@@ -50,12 +50,7 @@ public class AutoCrystal extends Module {
       priority = 200
    )
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          for (Entity entity : Module.minecraftClient.world.getEntities()) {
@@ -66,12 +61,9 @@ public class AutoCrystal extends Module {
                   double d = 3.0;
                   float pitch = rotation.pitch;
                   float yaw = rotation.yaw;
-                  Entity entity2 = entity;
-                  Box boundingBox = entity2.getBoundingBox();
-                  Box box = boundingBox;
-                  Box box2 = box;
+                  Box boundingBox = entity.getBoundingBox();
                   boolean flag2;
-                  if (box2 == null) {
+                  if (boundingBox == null) {
                      flag2 = false;
                   } else {
                      Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -80,21 +72,19 @@ public class AutoCrystal extends Module {
                      if (vec3d2.lengthSquared() < 1.0E-12) {
                         flag2 = false;
                      } else {
-                        double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d2, box2);
+                        double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d2, boundingBox);
                         if (Double.isFinite(d2) && !(d2 < 0.0) && !(d2 > d)) {
                            ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
                            World world = clientWorld;
-                           Vec3d vec3d3 = eyePos;
-                           Vec3d vec3d4 = vec3d2;
                            double d3 = d2;
                            Entity entity3 = player;
-                           int n = MathHelper.floor(vec3d3.x);
-                           int n2 = MathHelper.floor(vec3d3.y);
-                           int n3 = MathHelper.floor(vec3d3.z);
+                           int n = MathHelper.floor(eyePos.x);
+                           int n2 = MathHelper.floor(eyePos.y);
+                           int n3 = MathHelper.floor(eyePos.z);
                            byte b;
-                           if (vec3d4.x > 0.0) {
+                           if (vec3d2.x > 0.0) {
                               b = 1;
-                           } else if (vec3d4.x < 0.0) {
+                           } else if (vec3d2.x < 0.0) {
                               b = -1;
                            } else {
                               b = 0;
@@ -102,9 +92,9 @@ public class AutoCrystal extends Module {
 
                            byte b2 = b;
                            byte b3;
-                           if (vec3d4.y > 0.0) {
+                           if (vec3d2.y > 0.0) {
                               b3 = 1;
-                           } else if (vec3d4.y < 0.0) {
+                           } else if (vec3d2.y < 0.0) {
                               b3 = -1;
                            } else {
                               b3 = 0;
@@ -112,93 +102,63 @@ public class AutoCrystal extends Module {
 
                            byte b4 = b3;
                            byte b5;
-                           if (vec3d4.z > 0.0) {
+                           if (vec3d2.z > 0.0) {
                               b5 = 1;
-                           } else if (vec3d4.z < 0.0) {
+                           } else if (vec3d2.z < 0.0) {
                               b5 = -1;
                            } else {
                               b5 = 0;
                            }
 
                            byte b6 = b5;
-                           double d4 = vec3d4.x;
-                           double d5 = vec3d3.x;
+                           double d4 = vec3d2.x;
+                           double d5 = eyePos.x;
                            double d6;
                            if (b == 0) {
                               d6 = Double.POSITIVE_INFINITY;
                            } else {
-                              double d7;
-                              if (b > 0) {
-                                 d7 = (double)(n + 1);
-                              } else {
-                                 d7 = (double)n;
-                              }
+                              double d7 = b > 0 ? (double)(n + 1) : (double)n;
 
                               d6 = (d7 - d5) / d4;
                            }
 
                            double d8 = d6;
-                           double d9 = vec3d4.y;
-                           double d10 = vec3d3.y;
+                           double d9 = vec3d2.y;
+                           double d10 = eyePos.y;
                            double d11;
                            if (b3 == 0) {
                               d11 = Double.POSITIVE_INFINITY;
                            } else {
-                              double d12;
-                              if (b3 > 0) {
-                                 d12 = (double)(n2 + 1);
-                              } else {
-                                 d12 = (double)n2;
-                              }
+                              double d12 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                               d11 = (d12 - d10) / d9;
                            }
 
                            double d13 = d11;
-                           double d14 = vec3d4.z;
-                           double d15 = vec3d3.z;
+                           double d14 = vec3d2.z;
+                           double d15 = eyePos.z;
                            double d16;
                            if (b5 == 0) {
                               d16 = Double.POSITIVE_INFINITY;
                            } else {
-                              double d17;
-                              if (b5 > 0) {
-                                 d17 = (double)(n3 + 1);
-                              } else {
-                                 d17 = (double)n3;
-                              }
+                              double d17 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                               d16 = (d17 - d15) / d14;
                            }
 
                            double d18 = d16;
-                           double d19;
-                           if (b != 0) {
-                              d19 = 1.0 / Math.abs(vec3d4.x);
-                           } else {
-                              d19 = Double.POSITIVE_INFINITY;
-                           }
+                           double d19 = b != 0 ? 1.0 / Math.abs(vec3d2.x) : Double.POSITIVE_INFINITY;
 
                            double d20 = d19;
-                           double d21;
-                           if (b3 != 0) {
-                              d21 = 1.0 / Math.abs(vec3d4.y);
-                           } else {
-                              d21 = Double.POSITIVE_INFINITY;
-                           }
+                           double d21 = b3 != 0 ? 1.0 / Math.abs(vec3d2.y) : Double.POSITIVE_INFINITY;
 
                            double d22 = d21;
-                           double d23;
-                           if (b5 != 0) {
-                              d23 = 1.0 / Math.abs(vec3d4.z);
-                           } else {
-                              d23 = Double.POSITIVE_INFINITY;
-                           }
+                           double d23 = b5 != 0 ? 1.0 / Math.abs(vec3d2.z) : Double.POSITIVE_INFINITY;
 
                            double d24 = d23;
                            double d25 = Math.min(d2, d);
                            boolean flag3;
-                           if (BlockRaycastUtil.canSeeBlock(world, vec3d3, vec3d4, new BlockPos(n, n2, n3), d2, entity3)) {
+                           if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d2, entity3)) {
                               flag3 = true;
                            } else {
                               label205: {
@@ -210,7 +170,7 @@ public class AutoCrystal extends Module {
                                           }
 
                                           n += b2;
-                                          if (BlockRaycastUtil.canSeeBlock(world, vec3d3, vec3d4, new BlockPos(n, n2, n3), d3, entity3)) {
+                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                              flag3 = true;
                                              break label205;
                                           }
@@ -222,7 +182,7 @@ public class AutoCrystal extends Module {
                                           }
 
                                           n3 += b6;
-                                          if (BlockRaycastUtil.canSeeBlock(world, vec3d3, vec3d4, new BlockPos(n, n2, n3), d3, entity3)) {
+                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                              flag3 = true;
                                              break label205;
                                           }
@@ -235,7 +195,7 @@ public class AutoCrystal extends Module {
                                        }
 
                                        n2 += b4;
-                                       if (BlockRaycastUtil.canSeeBlock(world, vec3d3, vec3d4, new BlockPos(n, n2, n3), d3, entity3)) {
+                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                           flag3 = true;
                                           break label205;
                                        }
@@ -247,7 +207,7 @@ public class AutoCrystal extends Module {
                                        }
 
                                        n3 += b6;
-                                       if (BlockRaycastUtil.canSeeBlock(world, vec3d3, vec3d4, new BlockPos(n, n2, n3), d3, entity3)) {
+                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                           flag3 = true;
                                           break label205;
                                        }
@@ -276,22 +236,18 @@ public class AutoCrystal extends Module {
                      int keyIndex = this.getKeyIndex();
                      MoveFixMode moveFixMode = MoveFixMode.Silent;
                      int n4 = keyIndex;
-                     Rotation rotation3 = rotation2;
-                     Rotation rotation4 = rotation3;
-                     MoveFixMode moveFixMode2 = moveFixMode;
-                     Rotation rotation5 = rotation4;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation5, n4));
-                     RotationUtil.ddr$3 = moveFixMode2;
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation2, n4));
+                     RotationUtil.ddr$3 = moveFixMode;
                      PlayerInteractEntityC2SPacket playerInteractEntityC2SPacket = PlayerInteractEntityC2SPacket.attack(entity, Module.minecraftClient.player.isSneaking());
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInteractEntityC2SPacket, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerInteractEntityC2SPacket));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInteractEntityC2SPacket));
                      }
 
                      HandSwingC2SPacket handSwingC2SPacket = new HandSwingC2SPacket(Hand.MAIN_HAND);
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(handSwingC2SPacket, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(handSwingC2SPacket));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(handSwingC2SPacket));
                      }
                   }
                   break;

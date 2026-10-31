@@ -26,10 +26,10 @@ public class GobangBoard {
 
    public boolean checkWin(int n, int n2) {
       GobangBoard.GobangStone gobangStone = this.board[n2][n];
-      return !(!this.checkWinDirection(n, n2, 1, 0, gobangStone)
-         && !this.checkWinDirection(n, n2, 0, 1, gobangStone)
-         && !this.checkWinDirection(n, n2, 1, 1, gobangStone)
-         && !this.checkWinDirection(n, n2, 1, -1, gobangStone));
+      return (this.checkWinDirection(n, n2, 1, 0, gobangStone)
+         || this.checkWinDirection(n, n2, 0, 1, gobangStone)
+         || this.checkWinDirection(n, n2, 1, 1, gobangStone)
+         || this.checkWinDirection(n, n2, 1, -1, gobangStone));
    }
 
    @Generated
@@ -64,12 +64,7 @@ public class GobangBoard {
          } else if (this.moveCount == 225) {
             this.gameOver = true;
          } else {
-            GobangBoard.GobangStone gobangStone;
-            if (this.currentStone != GobangBoard.GobangStone.BLACK) {
-               gobangStone = GobangBoard.GobangStone.BLACK;
-            } else {
-               gobangStone = GobangBoard.GobangStone.WHITE;
-            }
+            GobangBoard.GobangStone gobangStone = this.currentStone != GobangBoard.GobangStone.BLACK ? GobangBoard.GobangStone.BLACK : GobangBoard.GobangStone.WHITE;
 
             this.currentStone = gobangStone;
          }

@@ -30,9 +30,9 @@ public class AntiFireball extends Module {
    }
 
    public boolean isNearbyThreatFireball(Entity entity) {
-      return !(!(entity instanceof FireballEntity)
-         || !(Module.minecraftClient.player.distanceTo(entity) < 6.0F)
-         || this.ignoreSelf.getValue() && ((FireballEntity)entity).getOwner() == Module.minecraftClient.player);
+      return (entity instanceof FireballEntity
+         && Module.minecraftClient.player.distanceTo(entity) < 6.0F
+         && (!this.ignoreSelf.getValue() || ((FireballEntity)entity).getOwner() != Module.minecraftClient.player));
    }
 
    @EventTarget
@@ -59,7 +59,7 @@ public class AntiFireball extends Module {
                   moduleManager2 = moduleManager;
                   Class clazz6 = clazz5;
                   ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow())
-                     .setEnabledSilently(false);
+                     .setEnabled(false);
                   this.velocitySuppressed = false;
                }
 
@@ -73,7 +73,7 @@ public class AntiFireball extends Module {
                   moduleManager2 = moduleManager;
                   Class clazz8 = clazz7;
                   ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz8, var1x)).findFirst().orElseThrow())
-                     .setEnabledSilently(true);
+                     .setEnabled(true);
                   this.velocitySuppressed = true;
                }
             } else {

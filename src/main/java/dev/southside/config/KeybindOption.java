@@ -33,9 +33,8 @@ public class KeybindOption extends Option implements FocusableOption {
       IconButton iconButton;
       boolean flag;
       if (this.isConditionMet()) {
-         IconButton iconButton2 = keybindBox;
          flag = false;
-         iconButton = iconButton2;
+         iconButton = keybindBox;
       } else {
          flag = true;
          iconButton = keybindBox;
@@ -59,10 +58,9 @@ public class KeybindOption extends Option implements FocusableOption {
                int n3;
                boolean flag2;
                if (GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), i) != 1) {
-                  boolean[] flags2 = mouseButtons;
                   flag2 = false;
                   n3 = i;
-                  flags = flags2;
+                  flags = mouseButtons;
                } else {
                   flag2 = true;
                   n3 = i;
@@ -163,12 +161,7 @@ public class KeybindOption extends Option implements FocusableOption {
       long windowHandle = MinecraftUtil.getWindowHandle();
 
       for (int i = 2; i < this.mouseButtons.length; i++) {
-         boolean flag;
-         if (GLFW.glfwGetMouseButton(windowHandle, i) == 1) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = GLFW.glfwGetMouseButton(windowHandle, i) == 1;
 
          if (flag && !this.mouseButtons[i]) {
             keybind.addKey(i, true);

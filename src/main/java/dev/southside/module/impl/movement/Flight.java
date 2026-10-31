@@ -185,14 +185,8 @@ public class Flight extends Module {
    public Boolean isCubeZoomMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "CubeZoom";
-      ModeSetting modeSetting = mode;
       String str = "CubeZoom";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -200,19 +194,17 @@ public class Flight extends Module {
    public Boolean isCubecraftMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Cubecraft";
-      ModeSetting modeSetting = mode;
       String str = "Cubecraft";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.blinkStarted = false;
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "CubeZoom";
-      ModeSetting modeSetting = mode;
       String str = "CubeZoom";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+      if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
             this.fakePlayer = new FakePlayerEntity(Module.minecraftClient.player, Module.minecraftClient.player.getGameProfile().getName(), 20.0F, true);
             this.fakePlayer.spawned = true;
@@ -229,14 +221,8 @@ public class Flight extends Module {
    public Boolean isCubeZoomMode2() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "CubeZoom";
-      ModeSetting modeSetting = mode;
       String str = "CubeZoom";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -254,9 +240,8 @@ public class Flight extends Module {
    public Boolean isCubecraftMode2() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Cubecraft";
-      ModeSetting modeSetting = mode;
       String str = "Cubecraft";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    @EventTarget
@@ -266,7 +251,7 @@ public class Flight extends Module {
          switch (currentValue) {
             case "CubeZoom":
                if (Module.minecraftClient.isInSingleplayer()) {
-                  this.setEnabledSilently(false);
+                  this.setEnabled(false);
                }
 
                this.viewBobbing.getValue();
@@ -292,8 +277,6 @@ public class Flight extends Module {
                            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-                           MutableText mutableText2 = mutableText;
-                           ChatHud chatHud2 = chatHud;
                            String str3 = "想死号?!";
                            Object[] objs6 = (Object[])objs5[2];
                            String str4 = str3;
@@ -316,10 +299,10 @@ public class Flight extends Module {
                               str4 = str5.replaceFirst(str6, str7);
                            }
 
-                           chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+                           chatHud.addMessage(mutableText.append(Text.literal(str4)));
                         }
 
-                        this.setEnabledSilently(false);
+                        this.setEnabled(false);
                      }
                      break;
                   }
@@ -357,12 +340,7 @@ public class Flight extends Module {
                   boolean pressed2 = minecraftClient.options.backKey.isPressed();
                   boolean pressed3 = minecraftClient.options.leftKey.isPressed();
                   boolean pressed4 = minecraftClient.options.rightKey.isPressed();
-                  boolean flag2;
-                  if (!pressed && !pressed2 && !pressed3 && !pressed4) {
-                     flag2 = false;
-                  } else {
-                     flag2 = true;
-                  }
+                  boolean flag2 = (pressed || pressed2 || pressed3 || pressed4);
 
                   float yaw = minecraftClient.player.getYaw();
                   float f = yaw;
@@ -403,15 +381,11 @@ public class Flight extends Module {
    public void onPlayerMove(PlayerMoveEvent playerMoveEvent) {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Cubecraft";
-      ModeSetting modeSetting = mode;
       String str = "Cubecraft";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+      if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          Vec3d vec3d = new Vec3d(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ());
          double d = 1.0;
-         Vec3d vec3d2 = vec3d;
-         Vec3d vec3d3 = vec3d2;
          double d2 = 1.0;
-         Vec3d vec3d4 = vec3d3;
          MinecraftClient minecraftClient = MinecraftClient.getInstance();
          Vec3d vec3d5;
          if (minecraftClient != null && minecraftClient.player != null) {
@@ -419,12 +393,7 @@ public class Flight extends Module {
             boolean pressed2 = minecraftClient.options.backKey.isPressed();
             boolean pressed3 = minecraftClient.options.leftKey.isPressed();
             boolean pressed4 = minecraftClient.options.rightKey.isPressed();
-            boolean flag;
-            if (!pressed && !pressed2 && !pressed3 && !pressed4) {
-               flag = false;
-            } else {
-               flag = true;
-            }
+            boolean flag = (pressed || pressed2 || pressed3 || pressed4);
 
             float yaw = minecraftClient.player.getYaw();
             float f = yaw;
@@ -447,9 +416,9 @@ public class Flight extends Module {
                f = yaw - 90.0F;
             }
 
-            vec3d5 = ItemUseUtil.applyHorizontalFriction(vec3d4, d, d2, flag, f);
+            vec3d5 = ItemUseUtil.applyHorizontalFriction(vec3d, d, d2, flag, f);
          } else {
-            vec3d5 = vec3d4;
+            vec3d5 = vec3d;
          }
 
          playerMoveEvent.setX(vec3d5.x);
@@ -461,14 +430,8 @@ public class Flight extends Module {
    public Boolean isCubecraftMode3() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Cubecraft";
-      ModeSetting modeSetting = mode;
       String str = "Cubecraft";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }

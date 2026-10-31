@@ -21,7 +21,7 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
-   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(KeyArgumentType::parseKey);
+   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(KeyArgumentType::createInvalidKeyMessage);
    public static final String[] STRING_ARRAY;
    public static final Collection<String> collection;
    public static final String[] STRING_ARRAY2 = new String[]{
@@ -125,19 +125,13 @@ public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
 
    @SneakyThrows
    public KeyArgumentType.KeyInput parse(StringReader stringReader) throws CommandSyntaxException {
-      String str;
-      if (stringReader.canRead()) {
-         str = stringReader.readString();
-      } else {
-         str = "";
-      }
+      String str = stringReader.canRead() ? stringReader.readString() : "";
 
-      String str2 = str;
       if (str.equalsIgnoreCase("none")) {
          return new KeyArgumentType.KeyInput(-1, "none");
       } else {
          try {
-            MethodHandle methodHandle = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + str2.toUpperCase(Locale.ENGLISH), int.class);
+            MethodHandle methodHandle = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + str.toUpperCase(Locale.ENGLISH), int.class);
             int n = (int)methodHandle.invoke();
             return new KeyArgumentType.KeyInput(n, InputUtil.fromKeyCode(n, 0).getLocalizedText().getString());
          } catch (Throwable throwable) {
@@ -150,11 +144,11 @@ public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
       return commandContext.getArgument(str, KeyArgumentType.KeyInput.class);
    }
 
-   public static Message parseKey(Object obj) {
+   public static Message createInvalidKeyMessage(Object obj) {
       return Text.literal("Invalid key: " + obj);
    }
 
-   public static KeyArgumentType parseKey() {
+   public static KeyArgumentType create() {
       return new KeyArgumentType();
    }
 

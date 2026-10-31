@@ -299,7 +299,7 @@ public class StickerManager {
 
    public static boolean avg(File file, String str) {
       String lowerCase = str.toLowerCase();
-      return !(!lowerCase.endsWith(".png") && !lowerCase.endsWith(".gif"));
+      return (lowerCase.endsWith(".png") || lowerCase.endsWith(".gif"));
    }
 
    public static void avg(Identifier identifier, NativeImageBackedTexture nativeImageBackedTexture) {

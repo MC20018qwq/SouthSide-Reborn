@@ -46,9 +46,8 @@ public abstract class PlayerListEntryMixin {
       if (MinecraftClient.getInstance().player != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<PlayerAppearance> clazz = PlayerAppearance.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         PlayerAppearance playerAppearance = (PlayerAppearance)moduleManager2.modules
+         PlayerAppearance playerAppearance = (PlayerAppearance)moduleManager.modules
             .stream()
             .filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x))
             .findFirst()
@@ -61,21 +60,15 @@ public abstract class PlayerListEntryMixin {
                }
 
                SkinTextures returnValue = (SkinTextures)callbackInfoReturnable.getReturnValue();
-               Identifier identifier;
-               if (playerAppearance.playerSkin.getValue()) {
-                  identifier = playerAppearance.getSkinTexture();
-               } else {
-                  identifier = returnValue.texture();
-               }
+               Identifier identifier = playerAppearance.playerSkin.getValue() ? playerAppearance.getSkinTexture() : returnValue.texture();
 
                String str = returnValue.textureUrl();
                Identifier identifier2;
                String str2;
                Identifier identifier3;
                if (!playerAppearance.clientCape.getValue()) {
-                  String str3 = str;
                   identifier3 = returnValue.capeTexture();
-                  str2 = str3;
+                  str2 = str;
                   identifier2 = identifier;
                } else {
                   identifier3 = playerAppearance.getCapeTexture();

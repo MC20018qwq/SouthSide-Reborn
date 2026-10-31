@@ -49,8 +49,6 @@ public class FriendCommand extends Command {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str3 = "好友列表为空。";
             Object[] objs6 = (Object[])objs5[2];
             String str4 = str3;
@@ -73,25 +71,17 @@ public class FriendCommand extends Command {
                str4 = str5.replaceFirst(str6, str7);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+            chatHud.addMessage(mutableText.append(Text.literal(str4)));
          }
       } else {
          String str9 = "好友列表 (" + Collections.unmodifiableList(friendManager.friends).size() + "):";
          Object[] objs7 = new Object[0];
-         String str10 = str9;
-         String str11 = str10;
-         Object[] objs8 = objs7;
-         String str12 = str11;
-         Object[] objs9 = objs8;
-         if (str12 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str9 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud4 = chatHud3;
-            String str13 = str12;
-            Object[] objs10 = objs9;
-            String str14 = str13;
+            String str14 = str9;
 
-            for (Object obj2 : objs10) {
+            for (Object obj2 : objs7) {
                String str15;
                String str16;
                String str17;
@@ -109,7 +99,7 @@ public class FriendCommand extends Command {
                str14 = str15.replaceFirst(str16, str17);
             }
 
-            chatHud4.addMessage(mutableText3.append(Text.literal(str14)));
+            chatHud3.addMessage(mutableText3.append(Text.literal(str14)));
          }
 
          Collections.unmodifiableList(friendManager.friends).stream().sorted(String.CASE_INSENSITIVE_ORDER).forEach(this::printFriendEntry);
@@ -137,8 +127,6 @@ public class FriendCommand extends Command {
                ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
                Object[] objs15 = new Object[]{str20, 6303195427365L, objs14};
-               MutableText mutableText5 = mutableText4;
-               ChatHud chatHud6 = chatHud5;
                String str21 = "在线玩家，可点击添加:";
                Object[] objs16 = (Object[])objs15[2];
                String str22 = str21;
@@ -161,7 +149,7 @@ public class FriendCommand extends Command {
                   str22 = str23.replaceFirst(str24, str25);
                }
 
-               chatHud6.addMessage(mutableText5.append(Text.literal(str22)));
+               chatHud5.addMessage(mutableText4.append(Text.literal(str22)));
             }
 
             strings.forEach(this::printAddablePlayer);
@@ -181,22 +169,15 @@ public class FriendCommand extends Command {
 
    public int addFriend(String str) {
       FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-      String str2 = str;
-      if (friendManager.friends.contains(str2)) {
+      if (friendManager.friends.contains(str)) {
          String str3 = str + " 已经在好友列表中。";
          Object[] objs = new Object[0];
-         String str4 = str3;
-         String str5 = str4;
-         Object[] objs2 = objs;
-         if (str5 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str3 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
-            String str6 = str5;
-            Object[] objs3 = objs2;
-            String str7 = str6;
+            String str7 = str3;
 
-            for (Object obj : objs3) {
+            for (Object obj : objs) {
                String str8;
                String str9;
                String str10;
@@ -214,7 +195,7 @@ public class FriendCommand extends Command {
                str7 = str8.replaceFirst(str9, str10);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str7).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str7).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          return 1;
@@ -222,19 +203,12 @@ public class FriendCommand extends Command {
          friendManager.addFriend(str);
          String str12 = "已添加好友: " + str;
          Object[] objs4 = new Object[0];
-         Object[] objs5 = objs4;
-         String str13 = str12;
-         String str14 = str13;
-         Object[] objs6 = objs5;
-         if (str14 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str12 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud4 = chatHud3;
-            String str15 = str14;
-            Object[] objs7 = objs6;
-            String str16 = str15;
+            String str16 = str12;
 
-            for (Object obj2 : objs7) {
+            for (Object obj2 : objs4) {
                String str17;
                String str18;
                String str19;
@@ -252,7 +226,7 @@ public class FriendCommand extends Command {
                str16 = str17.replaceFirst(str18, str19);
             }
 
-            chatHud4.addMessage(mutableText2.append(Text.literal(str16).setStyle(Style.EMPTY.withColor(Formatting.GRAY))));
+            chatHud3.addMessage(mutableText2.append(Text.literal(str16).setStyle(Style.EMPTY.withColor(Formatting.GRAY))));
          }
 
          return 1;
@@ -260,17 +234,14 @@ public class FriendCommand extends Command {
    }
 
    public static boolean isNotFriend(FriendManager friendManager, String str) {
-      String str2 = str;
-      return !friendManager.friends.contains(str2);
+      return !friendManager.friends.contains(str);
    }
 
    public void printAddablePlayer(String str) {
       MutableText mutableText = this.buildAddableLine(str);
-      MutableText mutableText2 = mutableText;
-      Text text = mutableText2;
-      Text text2 = text;
-      if (text2 != null && MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text2));
+      Text text = mutableText;
+      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
+         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text));
       }
    }
 
@@ -314,11 +285,9 @@ public class FriendCommand extends Command {
 
    public void printFriendEntry(String str) {
       MutableText mutableText = this.buildFriendLine(str);
-      MutableText mutableText2 = mutableText;
-      Text text = mutableText2;
-      Text text2 = text;
-      if (text2 != null && MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text2));
+      Text text = mutableText;
+      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
+         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text));
       }
    }
 
@@ -327,8 +296,7 @@ public class FriendCommand extends Command {
    }
 
    public static boolean isNotFriend2(FriendManager friendManager, String str) {
-      String str2 = str;
-      return !friendManager.friends.contains(str2);
+      return !friendManager.friends.contains(str);
    }
 
    public MutableText buildAddableLine(String str) {
@@ -373,22 +341,15 @@ public class FriendCommand extends Command {
 
    public int removeFriend(String str) {
       FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-      String str2 = str;
-      if (!friendManager.friends.contains(str2)) {
+      if (!friendManager.friends.contains(str)) {
          String str3 = "好友不存在: " + str;
          Object[] objs = new Object[0];
-         String str4 = str3;
-         String str5 = str4;
-         Object[] objs2 = objs;
-         if (str5 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str3 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
-            String str6 = str5;
-            Object[] objs3 = objs2;
-            String str7 = str6;
+            String str7 = str3;
 
-            for (Object obj : objs3) {
+            for (Object obj : objs) {
                String str8;
                String str9;
                String str10;
@@ -406,7 +367,7 @@ public class FriendCommand extends Command {
                str7 = str8.replaceFirst(str9, str10);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str7).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str7).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          return 1;
@@ -414,19 +375,12 @@ public class FriendCommand extends Command {
          friendManager.toggleFriend(str);
          String str12 = "已删除好友: " + str;
          Object[] objs4 = new Object[0];
-         Object[] objs5 = objs4;
-         String str13 = str12;
-         String str14 = str13;
-         Object[] objs6 = objs5;
-         if (str14 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str12 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud4 = chatHud3;
-            String str15 = str14;
-            Object[] objs7 = objs6;
-            String str16 = str15;
+            String str16 = str12;
 
-            for (Object obj2 : objs7) {
+            for (Object obj2 : objs4) {
                String str17;
                String str18;
                String str19;
@@ -444,7 +398,7 @@ public class FriendCommand extends Command {
                str16 = str17.replaceFirst(str18, str19);
             }
 
-            chatHud4.addMessage(mutableText2.append(Text.literal(str16).setStyle(Style.EMPTY.withColor(Formatting.GRAY))));
+            chatHud3.addMessage(mutableText2.append(Text.literal(str16).setStyle(Style.EMPTY.withColor(Formatting.GRAY))));
          }
 
          return 1;

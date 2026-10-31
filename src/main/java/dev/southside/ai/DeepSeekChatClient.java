@@ -255,8 +255,7 @@ public class DeepSeekChatClient {
             if (flag) {
                JsonObject asJsonObject4 = asJsonObject.getAsJsonObject("error");
                String str4 = "message";
-               JsonObject jsonObject2 = asJsonObject4;
-               return "API Error: " + jsonObject2.get(str4).getAsString();
+               return "API Error: " + asJsonObject4.get(str4).getAsString();
             } else {
                return "No valid response from API";
             }

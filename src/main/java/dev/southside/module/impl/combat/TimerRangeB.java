@@ -58,13 +58,13 @@ public class TimerRangeB extends Module {
    public static Map<Object, Object[]> cipherCache;
 
    public boolean shouldPauseTimer() {
-      return !(this.positiveTicksLeft < 1
-         && !Module.minecraftClient.player.isSpectator()
-         && !Module.minecraftClient.player.isDead()
-         && !Module.minecraftClient.player.isInLava()
-         && !Module.minecraftClient.player.isInFluid()
-         && !Module.minecraftClient.player.isHoldingOntoLadder()
-         && !Module.minecraftClient.player.isRiding());
+      return (this.positiveTicksLeft >= 1
+         || Module.minecraftClient.player.isSpectator()
+         || Module.minecraftClient.player.isDead()
+         || Module.minecraftClient.player.isInLava()
+         || Module.minecraftClient.player.isInFluid()
+         || Module.minecraftClient.player.isHoldingOntoLadder()
+         || Module.minecraftClient.player.isRiding());
    }
 
    static {
@@ -119,17 +119,16 @@ public class TimerRangeB extends Module {
                   boolean flag4;
                   label191: {
                      if (flag) {
-                        Entity entity2 = entity;
                         boolean flag5;
-                        if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+                        if (entity != null && !(entity instanceof FakePlayerEntity)) {
                            Targets targets = Targets.targets;
-                           if (entity2 instanceof PlayerEntity) {
+                           if (entity instanceof PlayerEntity) {
                               flag5 = targets.players.getValue();
-                           } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+                           } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                               flag5 = targets.mobs.getValue();
-                           } else if (entity2 instanceof VillagerEntity) {
+                           } else if (entity instanceof VillagerEntity) {
                               flag5 = targets.villagers.getValue();
-                           } else if (entity2 instanceof AnimalEntity) {
+                           } else if (entity instanceof AnimalEntity) {
                               flag5 = targets.animals.getValue();
                            } else {
                               flag5 = false;
@@ -163,20 +162,14 @@ public class TimerRangeB extends Module {
                            } else {
                               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                               Class<Teams> clazz = Teams.class;
-                              ModuleManager moduleManager2 = moduleManager;
                               Class clazz2 = clazz;
                               Class clazz3 = clazz2;
-                              if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                                  flag6 = false;
                               } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                  int teamColorValue = entity3.getTeamColorValue();
                                  int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                 boolean flag7;
-                                 if (teamColorValue == teamColorValue2) {
-                                    flag7 = true;
-                                 } else {
-                                    flag7 = false;
-                                 }
+                                 boolean flag7 = teamColorValue == teamColorValue2;
 
                                  flag6 = flag7;
                               } else {
@@ -201,19 +194,16 @@ public class TimerRangeB extends Module {
 
                         FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                         String string = livingEntity.getName().getString();
-                        FriendManager friendManager2 = friendManager;
-                        String str = string;
-                        if (friendManager2.friends.contains(str)) {
+                        if (friendManager.friends.contains(string)) {
                            flag3 = false;
                         } else {
                            Entity entity4 = livingEntity;
                            ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                            Class<AntiBot> clazz4 = AntiBot.class;
-                           ModuleManager moduleManager4 = moduleManager3;
                            Class clazz5 = clazz4;
                            Class clazz6 = clazz5;
                            boolean flag8;
-                           if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag8 = false;
                            } else if (entity4 instanceof PlayerEntity playerEntity3) {
                               if (playerEntity3.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -235,21 +225,11 @@ public class TimerRangeB extends Module {
                                           }
                                        }
 
-                                       boolean flag10;
-                                       if (playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty()) {
-                                          flag10 = true;
-                                       } else {
-                                          flag10 = false;
-                                       }
+                                       boolean flag10 = playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty();
 
                                        if (flag9 && flag10) {
                                           float f = Math.abs(MathHelper.wrapDegrees(playerEntity3.getYaw()));
-                                          boolean flag11;
-                                          if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                             flag11 = false;
-                                          } else {
-                                             flag11 = true;
-                                          }
+                                          boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                           if (flag11) {
                                              flag8 = true;
@@ -271,12 +251,7 @@ public class TimerRangeB extends Module {
                               flag8 = true;
                            }
 
-                           boolean flag12;
-                           if (!flag8) {
-                              flag12 = true;
-                           } else {
-                              flag12 = false;
-                           }
+                           boolean flag12 = !flag8;
 
                            flag3 = flag12;
                         }
@@ -383,12 +358,7 @@ public class TimerRangeB extends Module {
                   f = 1.0F;
                }
 
-               float f2;
-               if (f >= 0.0F) {
-                  f2 = f;
-               } else {
-                  f2 = 1.0F + this.positiveTicks.getValue().floatValue() - (float)this.positiveTicksLeft;
-               }
+               float f2 = f >= 0.0F ? f : 1.0F + this.positiveTicks.getValue().floatValue() - (float)this.positiveTicksLeft;
 
                float f3 = Math.max(f2, 0.0F);
                TimerSpeed.setSpeed(f3);
@@ -408,7 +378,7 @@ public class TimerRangeB extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.resetTimerSpeed();
       this.negativeTicksCount = 0;
       this.positiveTicksLeft = 0;
@@ -453,12 +423,7 @@ public class TimerRangeB extends Module {
             this.knockbackIgnored = true;
             double d = (double)Module.minecraftClient.player.distanceTo(Module.minecraftClient.world.getEntityById(playerInteractEntityC2SPacket.entityId));
             this.negativeTicksCount++;
-            boolean flag2;
-            if (this.negativeTicksCount >= this.negativeTicks.getValue().intValue() && d > (double)this.range.getValue().floatValue()) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
+            boolean flag2 = this.negativeTicksCount >= this.negativeTicks.getValue().intValue() && d > (double)this.range.getValue().floatValue();
 
             if (flag2 && this.knockbackIgnored) {
                this.knockbackIgnored = false;

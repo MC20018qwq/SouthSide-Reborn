@@ -74,7 +74,7 @@ public class NoSlowTest extends Module {
       PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, new BlockPos(0, 0, 0), Direction.DOWN);
       if (PacketDispatcher.client.getNetworkHandler() != null) {
          PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-         Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+         Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
       }
    }
 
@@ -116,7 +116,7 @@ public class NoSlowTest extends Module {
    }
 
    public boolean isStewFood(ItemStack itemStack) {
-      return !(!itemStack.isOf(Items.MUSHROOM_STEW) && !itemStack.isOf(Items.RABBIT_STEW) && !itemStack.isOf(Items.BEETROOT_SOUP) && !itemStack.isOf(Items.SUSPICIOUS_STEW));
+      return (itemStack.isOf(Items.MUSHROOM_STEW) || itemStack.isOf(Items.RABBIT_STEW) || itemStack.isOf(Items.BEETROOT_SOUP) || itemStack.isOf(Items.SUSPICIOUS_STEW));
    }
 
    public void sendSwapItemIfNeeded() {
@@ -124,7 +124,7 @@ public class NoSlowTest extends Module {
          PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
          if (PacketDispatcher.client.getNetworkHandler() != null) {
             PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-            Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
          }
 
          StateFlags.offhandSwapPending = true;
@@ -133,7 +133,7 @@ public class NoSlowTest extends Module {
          PlayerActionC2SPacket playerActionC2SPacket2 = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
          if (PacketDispatcher.client.getNetworkHandler() != null) {
             PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket2, null);
-            Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket2));
+            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket2));
          }
 
          StateFlags.offhandSwapPending = true;
@@ -216,7 +216,7 @@ public class NoSlowTest extends Module {
          PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
          if (PacketDispatcher.client.getNetworkHandler() != null) {
             PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-            Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
          }
 
          StateFlags.offhandSwapPending = true;
@@ -322,12 +322,7 @@ public class NoSlowTest extends Module {
          this.syncing = false;
          this.originalHand = hand;
          this.prevSelectedSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-         Hand hand2;
-         if (this.originalHand != Hand.MAIN_HAND) {
-            hand2 = Hand.MAIN_HAND;
-         } else {
-            hand2 = Hand.OFF_HAND;
-         }
+         Hand hand2 = this.originalHand != Hand.MAIN_HAND ? Hand.MAIN_HAND : Hand.OFF_HAND;
 
          this.hand = hand2;
          this.add();
@@ -341,7 +336,7 @@ public class NoSlowTest extends Module {
       PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
       if (PacketDispatcher.client.getNetworkHandler() != null) {
          PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-         Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+         Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
       }
 
       StateFlags.offhandSwapPending = true;
@@ -360,9 +355,7 @@ public class NoSlowTest extends Module {
                         : RotationUtil.currentRotation
                   )
             );
-         Hand hand2 = hand;
          Float yaw = rotation.getYaw();
-         Hand hand3 = hand2;
          Rotation rotation2 = RotationUtil.client.player == null && RotationUtil.currentRotation != null
             ? RotationUtil.currentRotation
             : (
@@ -374,10 +367,10 @@ public class NoSlowTest extends Module {
                         : RotationUtil.currentRotation
                   )
             );
-         PlayerInteractItemC2SPacket playerInteractItemC2SPacket = new PlayerInteractItemC2SPacket(hand3, 0, yaw, rotation2.getPitch());
+         PlayerInteractItemC2SPacket playerInteractItemC2SPacket = new PlayerInteractItemC2SPacket(hand, 0, yaw, rotation2.getPitch());
          if (PacketDispatcher.client.getNetworkHandler() != null) {
             PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInteractItemC2SPacket, null);
-            Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerInteractItemC2SPacket));
+            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInteractItemC2SPacket));
          }
       }
    }
@@ -423,7 +416,7 @@ public class NoSlowTest extends Module {
             PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
             if (PacketDispatcher.client.getNetworkHandler() != null) {
                PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-               Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+               Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
             }
 
             StateFlags.offhandSwapPending = true;
@@ -462,17 +455,12 @@ public class NoSlowTest extends Module {
          && holding
          && playerInteractBlockC2SPacket.getHand() == this.hand
          && Module.minecraftClient.player.getInventory().selectedSlot == this.prevSelectedSlot) {
-         Hand hand;
-         if (playerInteractBlockC2SPacket.getHand() == Hand.MAIN_HAND) {
-            hand = Hand.OFF_HAND;
-         } else {
-            hand = Hand.MAIN_HAND;
-         }
+         Hand hand = playerInteractBlockC2SPacket.getHand() == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
 
          PlayerInteractBlockC2SPacket playerInteractBlockC2SPacket2 = new PlayerInteractBlockC2SPacket(hand, playerInteractBlockC2SPacket.getBlockHitResult(), playerInteractBlockC2SPacket.getSequence());
          if (PacketDispatcher.client.getNetworkHandler() != null) {
             PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInteractBlockC2SPacket2, null);
-            Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerInteractBlockC2SPacket2));
+            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInteractBlockC2SPacket2));
          }
       }
    }
@@ -483,10 +471,9 @@ public class NoSlowTest extends Module {
       if (holding) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Scaffold> clazz = Scaffold.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
-         if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             this.syncing = false;
             boolean flag = true;
 

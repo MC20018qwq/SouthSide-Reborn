@@ -38,7 +38,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    public boolean visible = true;
 
    @Generated
-   public boolean cja$p3() {
+   public boolean isInitialized() {
       return this.initialized;
    }
 
@@ -53,8 +53,8 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    @Override
    public void queueConfigReload() {
       super.queueConfigReload();
-      this.bindKeybindCallback(this.bind.getValue(), this::toggle);
-      ((Keybind)this.bind.azj$p()).setAction(this.bind.getValue().getAction());
+      this.bindKeybindCallback(this.bind.getValue(), this::toggleFromKeybind);
+      ((Keybind)this.bind.getDefaultValue()).setAction(this.bind.getValue().getAction());
    }
 
    public Module(Category category, String str, int n, boolean flag) {
@@ -66,7 +66,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       this.addOptionChangeListener(numberSetting2.getName(), () -> clampMinToMax(numberSetting2, numberSetting));
    }
 
-   public void toggle() {
+   public void toggleFromKeybind() {
       if (minecraftClient.currentScreen == null) {
          Module module;
          boolean flag;
@@ -78,19 +78,14 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
             module = this;
          }
 
-         module.setEnabledSilently(flag);
+         module.setEnabled(flag);
       }
    }
 
-   public void cja$p2() {
-      boolean flag;
-      if ((Boolean)this.enabledToggle.getValue()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+   public void toggle() {
+      boolean flag = !((Boolean)this.enabledToggle.getValue());
 
-      this.setEnabledSilently(flag);
+      this.setEnabled(flag);
    }
 
    @Generated
@@ -98,7 +93,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       this.visible = flag;
    }
 
-   public void onEnable$k() {
+   public void onEnable() {
    }
 
    public Module(Category category, String str) {
@@ -137,7 +132,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    }
 
    @Generated
-   public String cja$p() {
+   public String getInfoText() {
       return this.infoText;
    }
 
@@ -206,7 +201,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    }
 
    @Override
-   public void setEnabledSilently(boolean flag) {
+   public void setEnabled(boolean flag) {
       long l = 0L ^ 11169211665612L;
       long l2 = 0L ^ 72616676147178L;
       if (flag != (Boolean)this.enabledToggle.getValue()) {
@@ -215,26 +210,18 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
             String str = "Toggled " + this.nameKey + " on.";
             Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
             String str2 = "Module";
-            String str3 = str;
-            String str4 = str3;
-            String str5 = str2;
-            Notification.NotificationType notificationType2 = notificationType;
             long l3 = 43501816573690L ^ l;
             long l4 = l3 ^ 135259291667548L;
             if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               String str6 = str4;
-               String str7 = str5;
-               Notification.NotificationType notificationType3 = notificationType2;
                long l5 = 43501816573690L ^ l4;
                long l6 = l5 ^ 7130828396354L;
                if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance.show(str7, str6, switch (notificationType4) {
+                  instance.show(str2, str, switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -244,12 +231,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
                }
             }
 
-            boolean flag2;
-            if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
+            boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
             if (!flag2) {
                String currentValue = ClientSettings.modeSetting.getCurrentValue();
@@ -269,32 +251,24 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
             }
 
             this.enabledToggle.setValue(true);
-            this.onEnable$k();
-            Southside.INSTANCE.getEventBus().postArray(l2, this);
+            this.onEnable();
+            Southside.INSTANCE.getEventBus().subscribe(l2, this);
          } else {
             String str8 = "Toggled " + this.nameKey + " off.";
             Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
             String str9 = "Module";
-            String str10 = str8;
-            String str11 = str10;
-            String str12 = str9;
-            Notification.NotificationType notificationType6 = notificationType5;
             long l8 = 43501816573690L ^ l;
             long l9 = l8 ^ 135259291667548L;
             if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
                double d2 = Notification.notification.keepTime.getValue().doubleValue();
-               String str13 = str11;
-               String str14 = str12;
-               Notification.NotificationType notificationType7 = notificationType6;
                long l10 = 43501816573690L ^ l9;
                long l11 = l10 ^ 7130828396354L;
                if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
-                  Notification.NotificationType notificationType8 = notificationType7;
 
-                  instance2.show(str14, str13, switch (notificationType8) {
+                  instance2.show(str9, str8, switch (notificationType5) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -304,12 +278,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
                }
             }
 
-            boolean flag3;
-            if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-               flag3 = false;
-            } else {
-               flag3 = true;
-            }
+            boolean flag3 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
             if (!flag3) {
                String currentValue2 = ClientSettings.modeSetting.getCurrentValue();
@@ -329,7 +298,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
             }
 
             this.enabledToggle.setValue(false);
-            Southside.INSTANCE.getEventBus().postEvent(this);
+            Southside.INSTANCE.getEventBus().unsubscribe(this);
             this.onDisable();
          }
       }
@@ -358,7 +327,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    }
 
    @Generated
-   public boolean cjb$p() {
+   public boolean isVisible() {
       return this.visible;
    }
 

@@ -70,12 +70,7 @@ public class DropdownOption extends Option {
          }
 
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         boolean flag;
-         if (this.layoutColumn == 1) {
-            flag = renderContext.isMouseOver((float)(n + 224), (float)n2, 256.0F, 32.0F, true);
-         } else {
-            flag = renderContext.isMouseOver((float)(n + 352), (float)n2, 640.0F, 32.0F, true);
-         }
+         boolean flag = this.layoutColumn == 1 ? renderContext.isMouseOver((float)(n + 224), (float)n2, 256.0F, 32.0F, true) : renderContext.isMouseOver((float)(n + 352), (float)n2, 640.0F, 32.0F, true);
 
          this.searchField.setFocused(this.filteredOptions.isEmpty());
          if (flag && ClientPlatform.getMouseInput().isLeftButtonDown()) {
@@ -124,12 +119,7 @@ public class DropdownOption extends Option {
                   renderContext.lockScroll();
                }
 
-               float f2;
-               if (this.scrollAnimation != null) {
-                  f2 = this.scrollAnimation.getCurrentValue();
-               } else {
-                  f2 = this.scrollOffset;
-               }
+               float f2 = this.scrollAnimation != null ? this.scrollAnimation.getCurrentValue() : this.scrollOffset;
 
                this.animatedScrollOffset = f2;
                float f3 = (float)(this.filteredOptions.size() * 32 + 8);
@@ -205,12 +195,7 @@ public class DropdownOption extends Option {
                   float f5 = this.animatedScrollOffset / f3 * (f - 8.0F) - 45.0F;
                   boolean flag5 = ClientPlatform.getMouseInput().isLeftButtonDown();
                   boolean flag6 = renderContext.isMouseOver((float)(n + 476), (float)n2 - f5, 12.0F, (float)((int)f4 - 5), true);
-                  boolean flag7;
-                  if (System.currentTimeMillis() - this.lastScrollTime < 1000L) {
-                     flag7 = true;
-                  } else {
-                     flag7 = false;
-                  }
+                  boolean flag7 = System.currentTimeMillis() - this.lastScrollTime < 1000L;
 
                   if (flag6 && flag5 && !this.mouseDown) {
                      this.dragStartMouseY = renderContext.getMouseY();
@@ -338,12 +323,7 @@ public class DropdownOption extends Option {
                   renderContext.lockScroll();
                }
 
-               float f23;
-               if (this.scrollAnimation != null) {
-                  f23 = this.scrollAnimation.getCurrentValue();
-               } else {
-                  f23 = this.scrollOffset;
-               }
+               float f23 = this.scrollAnimation != null ? this.scrollAnimation.getCurrentValue() : this.scrollOffset;
 
                this.animatedScrollOffset = f23;
                float f24 = (float)(this.filteredOptions.size() * 32 + 8);
@@ -419,12 +399,7 @@ public class DropdownOption extends Option {
                   float f26 = this.animatedScrollOffset / f24 * (f22 - 8.0F) - 45.0F;
                   boolean flag12 = ClientPlatform.getMouseInput().isLeftButtonDown();
                   boolean flag13 = renderContext.isMouseOver((float)(n + 988), (float)n2 - f26, 12.0F, (float)((int)f25 - 5), true);
-                  boolean flag14;
-                  if (System.currentTimeMillis() - this.lastScrollTime < 1000L) {
-                     flag14 = true;
-                  } else {
-                     flag14 = false;
-                  }
+                  boolean flag14 = System.currentTimeMillis() - this.lastScrollTime < 1000L;
 
                   if (flag13 && flag12 && !this.mouseDown) {
                      this.dragStartMouseY = renderContext.getMouseY();
@@ -535,21 +510,11 @@ public class DropdownOption extends Option {
       instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
       boolean flag;
       if (this.layoutColumn == 1) {
-         boolean flag2;
-         if (renderContext.isMouseOverDirect((float)(n + 224), (float)n2, 19324751501460L, 256.0F, 32.0F) && this.isConditionMet()) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = renderContext.isMouseOverDirect((float)(n + 224), (float)n2, 256.0F, 32.0F) && this.isConditionMet();
 
          flag = flag2;
       } else {
-         boolean flag3;
-         if (renderContext.isMouseOverDirect((float)(n + 352), (float)n2, 19324751501460L, 640.0F, 32.0F) && this.isConditionMet()) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = renderContext.isMouseOverDirect((float)(n + 352), (float)n2, 640.0F, 32.0F) && this.isConditionMet();
 
          flag = flag3;
       }
@@ -580,12 +545,7 @@ public class DropdownOption extends Option {
             }
          }
 
-         boolean flag5;
-         if (this.open) {
-            flag5 = false;
-         } else {
-            flag5 = true;
-         }
+         boolean flag5 = !(this.open);
 
          this.open = flag5;
          if (!this.open) {

@@ -23,8 +23,8 @@ public class Notification extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      this.setEnabledSilently(false);
+   public void onEnable() {
+      this.setEnabled(false);
    }
 
    public Notification() {

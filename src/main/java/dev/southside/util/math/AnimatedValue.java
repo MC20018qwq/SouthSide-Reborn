@@ -34,12 +34,7 @@ public class AnimatedValue {
    }
 
    public static double approachWithLimit(double d, double d2, double d3) {
-      boolean flag;
-      if (d2 > d) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = d2 > d;
 
       d3 *= 10.0;
       if (Math.abs(Math.max(d2, d) - Math.min(d2, d)) <= d3) {
@@ -153,12 +148,7 @@ public class AnimatedValue {
    }
 
    public static double lerpAbsolute(double d, double d2, double d3) {
-      boolean flag;
-      if (d2 > d) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = d2 > d;
 
       double d4 = Math.max(d2, d) - Math.min(d2, d);
       if (Math.abs(d4) <= 0.001) {

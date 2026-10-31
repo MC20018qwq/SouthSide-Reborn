@@ -198,9 +198,8 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       if (screen instanceof TitleScreen) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<ClientSettings> clazz = ClientSettings.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (((ClientSettings)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+         if (((ClientSettings)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
             .mainMenuStyle
             .getCurrentValue()
             .equals("Southside")) {
@@ -229,26 +228,19 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
 
       if (RotationUtil.client.player != null) {
          RotationUtil.updateEvent.setPre(false);
-         Southside.INSTANCE.getEventBus().getFromArray(RotationUtil.updateEvent);
+         Southside.INSTANCE.getEventBus().post(RotationUtil.updateEvent);
          if (RotationUtil.rotationCandidates.isEmpty()) {
             Object obj = null;
             Rotation rotation = (Rotation)obj;
-            Rotation rotation2 = rotation;
-            RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 0));
+            RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<StrafeFix> clazz = StrafeFix.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+            RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
                .resolveMoveFixMode();
          }
 
-         Rotation rotation3;
-         if (RotationUtil.updateEvent.isPre()) {
-            rotation3 = null;
-         } else {
-            rotation3 = RotationUtil.pickRotationByPriority(RotationUtil.rotationCandidates);
-         }
+         Rotation rotation3 = RotationUtil.updateEvent.isPre() ? null : RotationUtil.pickRotationByPriority(RotationUtil.rotationCandidates);
 
          RotationUtil.currentRotation = rotation3;
          RotationUtil.rotationCandidates.clear();
@@ -263,7 +255,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       at = {@At("HEAD")}
    )
    public void onSetWorldHead(ClientWorld clientWorld, CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new SetWorldEvent(clientWorld));
+      Southside.INSTANCE.getEventBus().post(new SetWorldEvent(clientWorld));
       MovementUtil.sprinting = false;
       PacketDelayQueue.delayedPackets.clear();
       OutboundPacketQueue.releaseAll();
@@ -346,7 +338,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       at = {@At("HEAD")}
    )
    private void onDisconnectHead(Screen screen, boolean flag, CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new DisconnectEvent());
+      Southside.INSTANCE.getEventBus().post(new DisconnectEvent());
    }
 
    @Shadow
@@ -357,7 +349,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       at = {@At("TAIL")}
    )
    public void onTickTail(CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new ClientTickPostEvent(EventPhase.POST));
+      Southside.INSTANCE.getEventBus().post(new ClientTickPostEvent(EventPhase.POST));
       StateFlags.skipSlotSync = false;
       StateFlags.offhandSwapPending = false;
    }
@@ -375,10 +367,9 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       if (!this.player.hasVehicle() && this.crosshairTarget != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<OldHitting> clazz = OldHitting.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
-         if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             UseAction useAction = this.player.getActiveItem().getUseAction();
             if ((
                   this.player.getActiveItem().getItem() instanceof SwordItem
@@ -406,7 +397,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void onRenderInvoke(CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new ClientRenderEvent(EventPhase.PRE, this.renderTickCounter.getTickDelta(false)));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(EventPhase.PRE, this.renderTickCounter.getTickDelta(false)));
    }
 
    @Override
@@ -435,7 +426,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void onRenderInvoke3(CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new ClientRenderEvent2(EventPhase.POST));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(EventPhase.POST));
    }
 
    @Inject(
@@ -501,7 +492,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void onRenderInvoke4(CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new ClientRenderEvent(EventPhase.POST, this.renderTickCounter.getTickDelta(false)));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(EventPhase.POST, this.renderTickCounter.getTickDelta(false)));
    }
 
    @Inject(
@@ -513,7 +504,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void onRenderInvoke2(CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new ClientRenderEvent2(EventPhase.PRE));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(EventPhase.PRE));
    }
 
    @Override
@@ -536,7 +527,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    )
    public void onTickHead(CallbackInfo callbackInfo) {
       TimerSpeed.setSpeed(1.0F);
-      Southside.INSTANCE.getEventBus().getFromArray(new ClientTickPostEvent(EventPhase.PRE));
+      Southside.INSTANCE.getEventBus().post(new ClientTickPostEvent(EventPhase.PRE));
       PacketDelayQueue.tick();
       OutboundPacketQueue.requestFlush();
    }

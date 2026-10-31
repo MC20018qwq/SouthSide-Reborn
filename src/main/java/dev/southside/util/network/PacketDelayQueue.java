@@ -18,9 +18,8 @@ public final class PacketDelayQueue implements MinecraftInstance {
    public static void updateActiveState() {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Stealer2> clazz = Stealer2.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      Stealer2 stealer2 = (Stealer2)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      Stealer2 stealer2 = (Stealer2)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
       if (stealer2.instant.getValue()) {
          delaying = true;
       } else if (delaying) {

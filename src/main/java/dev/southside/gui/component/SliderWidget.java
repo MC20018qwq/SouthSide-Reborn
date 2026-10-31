@@ -94,12 +94,7 @@ public class SliderWidget extends GuiWidget {
    public void updateMouseState(float f, long l, float f2, RenderContext renderContext) {
       super.updateMouseState(f, 35760205524711L, f2, renderContext);
       boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown();
-      boolean flag2;
-      if (this.orientation == 2) {
-         flag2 = renderContext.isMouseOverDirect(f - 6.0F, f2 - 3.0F, 19324751501460L, (float)(this.orientation + 12), (float)(this.height + 6));
-      } else {
-         flag2 = renderContext.isMouseOverDirect(f - 3.0F, f2 - 6.0F, 19324751501460L, (float)(this.orientation + 6), (float)(this.height + 12));
-      }
+      boolean flag2 = this.orientation == 2 ? renderContext.isMouseOverDirect(f - 6.0F, f2 - 3.0F, (float)(this.orientation + 12), (float)(this.height + 6)) : renderContext.isMouseOverDirect(f - 3.0F, f2 - 6.0F, (float)(this.orientation + 6), (float)(this.height + 12));
 
       if (flag2 && flag && !this.mouseWasDown) {
          this.dragging = true;

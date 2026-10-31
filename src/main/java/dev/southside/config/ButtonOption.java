@@ -25,9 +25,8 @@ public class ButtonOption extends Option {
       IconButton iconButton;
       boolean flag;
       if (this.isConditionMet()) {
-         IconButton iconButton2 = button;
          flag = false;
-         iconButton = iconButton2;
+         iconButton = button;
       } else {
          flag = true;
          iconButton = button;
@@ -88,8 +87,7 @@ public class ButtonOption extends Option {
             String name = method2.getDeclaringClass().getName();
             String str = Arrays.toString((Object[])method2.getGenericParameterTypes());
             String str2 = method2.getName();
-            String str3 = name;
-            throw new IllegalArgumentException("Button method " + str3 + "." + str2 + "(" + str + ") must take no arguments!");
+            throw new IllegalArgumentException("Button method " + name + "." + str2 + "(" + str + ") must take no arguments!");
          }
 
          exception.printStackTrace();

@@ -82,8 +82,6 @@ public class PathFinder {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str2 = "[PathFinder] 最终拼接失败，尝试重新开始寻路";
             Object[] objs4 = (Object[])objs3[2];
             String str3 = str2;
@@ -106,7 +104,7 @@ public class PathFinder {
                str3 = str4.replaceFirst(str5, str6);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
       }
 
@@ -122,8 +120,6 @@ public class PathFinder {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str2 = "[PathFinder] 无法找到到达目标的路径";
             Object[] objs4 = (Object[])objs3[2];
             String str3 = str2;
@@ -146,7 +142,7 @@ public class PathFinder {
                str3 = str4.replaceFirst(str5, str6);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
       }
    }
@@ -155,18 +151,12 @@ public class PathFinder {
       if (minecraftClient.player != null) {
          String message = "[PathFinder] 寻路异常: " + exception.getMessage();
          Object[] objs = new Object[0];
-         String str = message;
-         String str2 = str;
-         Object[] objs2 = objs;
-         if (str2 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (message != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
-            String str3 = str2;
-            Object[] objs3 = objs2;
-            String str4 = str3;
+            String str4 = message;
 
-            for (Object obj : objs3) {
+            for (Object obj : objs) {
                String str5;
                String str6;
                String str7;
@@ -184,7 +174,7 @@ public class PathFinder {
                str4 = str5.replaceFirst(str6, str7);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str4).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str4).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
       }
    }
@@ -203,21 +193,11 @@ public class PathFinder {
          int n3 = (int)Math.floor(d7);
          BlockPos blockPos = new BlockPos(n, n2, n3);
          BlockPos blockPos2 = blockPos.up(1);
-         boolean flag;
-         if (!minecraftClient.world.getBlockState(blockPos).getCollisionShape(minecraftClient.world, blockPos).isEmpty()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = !minecraftClient.world.getBlockState(blockPos).getCollisionShape(minecraftClient.world, blockPos).isEmpty();
 
-         boolean flag2;
-         if (!minecraftClient.world.getBlockState(blockPos2).getCollisionShape(minecraftClient.world, blockPos2).isEmpty()) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = !minecraftClient.world.getBlockState(blockPos2).getCollisionShape(minecraftClient.world, blockPos2).isEmpty();
 
-         return !(!flag && !flag2);
+         return (flag || flag2);
       }
    }
 
@@ -302,8 +282,6 @@ public class PathFinder {
                         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                         Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-                        MutableText mutableText2 = mutableText;
-                        ChatHud chatHud2 = chatHud;
                         String str2 = "[PathFinder] 到达目标";
                         Object[] objs4 = (Object[])objs3[2];
                         String str3 = str2;
@@ -326,28 +304,23 @@ public class PathFinder {
                            str3 = str4.replaceFirst(str5, str6);
                         }
 
-                        chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.GRAY))));
+                        chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.GRAY))));
                      }
                   } else {
-                     this.cid$p();
+                     this.schedulePathStitch();
                      minecraftClient.options.forwardKey.setPressed(false);
                   }
                } else {
                   float f = (float)Math.toDegrees(Math.atan2(-d7, d8));
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                   Class<StrafeFix> clazz = StrafeFix.class;
-                  ModuleManager moduleManager2 = moduleManager;
                   Class clazz2 = clazz;
                   Class clazz3 = clazz2;
-                  if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                  if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                      Rotation rotation = new Rotation(f, minecraftClient.player.getPitch());
                      MoveFixMode moveFixMode = MoveFixMode.Strict;
-                     Rotation rotation2 = rotation;
-                     Rotation rotation3 = rotation2;
-                     MoveFixMode moveFixMode2 = moveFixMode;
-                     Rotation rotation4 = rotation3;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation4, 0));
-                     RotationUtil.ddr$3 = moveFixMode2;
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
+                     RotationUtil.ddr$3 = moveFixMode;
                   } else {
                      minecraftClient.player.setYaw(f);
                   }
@@ -376,8 +349,6 @@ public class PathFinder {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str2 = "[PathFinder] 重新规划未找到路径";
             Object[] objs4 = (Object[])objs3[2];
             String str3 = str2;
@@ -400,7 +371,7 @@ public class PathFinder {
                str3 = str4.replaceFirst(str5, str6);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
       }
    }
@@ -659,7 +630,7 @@ public class PathFinder {
       }
    }
 
-   public void cid$p() {
+   public void schedulePathStitch() {
       if (this.pathTask == null || this.pathTask.isDone()) {
          this.pathTask = this.executorService.submit(this::stitchPath);
       }

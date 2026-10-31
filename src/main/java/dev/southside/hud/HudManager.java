@@ -23,7 +23,6 @@ public class HudManager {
    }
 
    public static void rebuildHudElements() {
-      getStringArray();
 
       for (HudSetting hudSetting : elements.keySet()) {
          if (hudSetting != null && hudSetting.getValue() != null) {

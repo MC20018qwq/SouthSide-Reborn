@@ -152,20 +152,14 @@ public class BedwarsHelper extends Module {
                         } else {
                            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                            Class<Teams> clazz = Teams.class;
-                           ModuleManager moduleManager2 = moduleManager;
                            Class clazz2 = clazz;
                            Class clazz3 = clazz2;
-                           if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                               flag = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue = entity.getTeamColorValue();
                               int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                              boolean flag2;
-                              if (teamColorValue == teamColorValue2) {
-                                 flag2 = true;
-                              } else {
-                                 flag2 = false;
-                              }
+                              boolean flag2 = teamColorValue == teamColorValue2;
 
                               flag = flag2;
                            } else {
@@ -183,20 +177,12 @@ public class BedwarsHelper extends Module {
                               if (this.debug.getValue()) {
                                  String str = "[AutoINC] " + name + " entered bed range";
                                  Object[] objs = new Object[0];
-                                 String str2 = str;
-                                 String str3 = str2;
-                                 Object[] objs2 = objs;
-                                 String str4 = str3;
-                                 Object[] objs3 = objs2;
-                                 if (str4 != null && MinecraftClient.getInstance().inGameHud != null) {
+                                 if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                                     ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                                     MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                                    ChatHud chatHud2 = chatHud;
-                                    String str5 = str4;
-                                    Object[] objs4 = objs3;
-                                    String str6 = str5;
+                                    String str6 = str;
 
-                                    for (Object obj : objs4) {
+                                    for (Object obj : objs) {
                                        String str7;
                                        String str8;
                                        String str9;
@@ -214,7 +200,7 @@ public class BedwarsHelper extends Module {
                                        str6 = str7.replaceFirst(str8, str9);
                                     }
 
-                                    chatHud2.addMessage(mutableText.append(Text.literal(str6)));
+                                    chatHud.addMessage(mutableText.append(Text.literal(str6)));
                                  }
                               }
                            }
@@ -239,20 +225,14 @@ public class BedwarsHelper extends Module {
                         } else {
                            ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                            Class<Teams> clazz4 = Teams.class;
-                           ModuleManager moduleManager4 = moduleManager3;
                            Class clazz5 = clazz4;
                            Class clazz6 = clazz5;
-                           if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                               flag3 = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue3 = entity2.getTeamColorValue();
                               int teamColorValue4 = Module.minecraftClient.player.getTeamColorValue();
-                              boolean flag4;
-                              if (teamColorValue3 == teamColorValue4) {
-                                 flag4 = true;
-                              } else {
-                                 flag4 = false;
-                              }
+                              boolean flag4 = teamColorValue3 == teamColorValue4;
 
                               flag3 = flag4;
                            } else {
@@ -271,20 +251,12 @@ public class BedwarsHelper extends Module {
                                  if (this.debug.getValue()) {
                                     String str11 = "[AntiBreakBed] " + name2 + " is breaking bed protection at " + lookedAtBlock.toShortString() + ", reporting...";
                                     Object[] objs5 = new Object[0];
-                                    String str12 = str11;
-                                    String str13 = str12;
-                                    Object[] objs6 = objs5;
-                                    String str14 = str13;
-                                    Object[] objs7 = objs6;
-                                    if (str14 != null && MinecraftClient.getInstance().inGameHud != null) {
+                                    if (str11 != null && MinecraftClient.getInstance().inGameHud != null) {
                                        ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                                        MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                                       ChatHud chatHud4 = chatHud3;
-                                       String str15 = str14;
-                                       Object[] objs8 = objs7;
-                                       String str16 = str15;
+                                       String str16 = str11;
 
-                                       for (Object obj2 : objs8) {
+                                       for (Object obj2 : objs5) {
                                           String str17;
                                           String str18;
                                           String str19;
@@ -302,7 +274,7 @@ public class BedwarsHelper extends Module {
                                           str16 = str17.replaceFirst(str18, str19);
                                        }
 
-                                       chatHud4.addMessage(mutableText2.append(Text.literal(str16)));
+                                       chatHud3.addMessage(mutableText2.append(Text.literal(str16)));
                                     }
                                  }
 

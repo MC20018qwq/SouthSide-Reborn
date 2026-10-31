@@ -162,12 +162,7 @@ public class QQAccountFetcher {
                while (matcher.find()) {
                   String str4 = matcher.group(1);
                   boolean flag = matcher2.find();
-                  String str5;
-                  if (flag) {
-                     str5 = matcher2.group(1);
-                  } else {
-                     str5 = "";
-                  }
+                  String str5 = flag ? matcher2.group(1) : "";
 
                   linkedHashMap.putIfAbsent(str4, new QQAccountFetcher.QqAccount(str4, str5));
                }

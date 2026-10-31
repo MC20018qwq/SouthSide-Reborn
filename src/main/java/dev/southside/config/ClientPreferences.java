@@ -44,12 +44,7 @@ public class ClientPreferences extends JsonConfig {
    }
 
    public Boolean isSmartResetEnabled() {
-      boolean flag;
-      if (this.openingBehavior.getValue() == 3) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = this.openingBehavior.getValue() == 3;
 
       return flag;
    }

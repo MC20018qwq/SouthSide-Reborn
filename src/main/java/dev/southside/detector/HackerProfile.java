@@ -227,12 +227,11 @@ public class HackerProfile {
    }
 
    public void flagPlayer(float f, String str) {
-      getSomeStrings();
+      getCachedStrings();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HackerDetector> clazz = HackerDetector.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      HackerDetector hackerDetector = (HackerDetector)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HackerDetector hackerDetector = (HackerDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       this.violationLevel += f;
       if (hackerDetector.log.getValue()) {
          Object[] objs = new Object[]{
@@ -255,16 +254,12 @@ public class HackerProfile {
          String str4 = this.playerEntity.getName().getString() + " → " + str;
          double d = 3.0;
          Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-         String str5 = str4;
-         String str6 = str5;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType3 = notificationType2;
 
-            instance.show("HackerDetector", str6, switch (notificationType3) {
+            instance.show("HackerDetector", str4, switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;
@@ -460,7 +455,7 @@ public class HackerProfile {
       this.someFlag3 = flag;
    }
 
-   public static String[] getSomeStrings() {
+   public static String[] getCachedStrings() {
       return cachedStrings;
    }
 
@@ -474,7 +469,7 @@ public class HackerProfile {
       return this.vec3d2;
    }
 
-   public static void addViolationLevel(String[] strs) {
+   public static void setCachedStrings(String[] strs) {
       cachedStrings = strs;
    }
 

@@ -125,16 +125,10 @@ public class FakeLagTest extends Module {
          if (activeItem.isEmpty()) {
             return false;
          } else {
-            ItemStack itemStack = activeItem;
-            UseAction useAction = itemStack.getUseAction();
-            boolean flag;
-            if (!useAction.equals(UseAction.NONE)) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            UseAction useAction = activeItem.getUseAction();
+            boolean flag = !useAction.equals(UseAction.NONE);
 
-            return !(!flag && activeItem.getItem() != Items.MILK_BUCKET && !(activeItem.getItem() instanceof PotionItem));
+            return (flag || activeItem.getItem() == Items.MILK_BUCKET || activeItem.getItem() instanceof PotionItem);
          }
       }
    }
@@ -200,7 +194,7 @@ public class FakeLagTest extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          this.linkedList.clear();
          this.linkedList.add(new ArrayList<>());
@@ -212,9 +206,9 @@ public class FakeLagTest extends Module {
          this.vec3d = vec3d;
          Module.minecraftClient.player.getAbilities().allowModifyWorld = true;
          Module.minecraftClient.player.onGameModeChanged(GameMode.SURVIVAL);
-         super.onEnable$k();
+         super.onEnable();
       } else {
-         this.setEnabledSilently(false);
+         this.setEnabled(false);
       }
    }
 
@@ -253,7 +247,7 @@ public class FakeLagTest extends Module {
 
    @EventTarget
    public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.setEnabledSilently(false);
+      this.setEnabled(false);
    }
 
    @EventTarget
@@ -300,8 +294,6 @@ public class FakeLagTest extends Module {
    }
 
    public boolean isProjectileHeadingToPath(Entity entity) {
-      float f = 1.2F;
-      f = 2.2F;
       if (!(entity instanceof ProjectileEntity)) {
          return false;
       } else {
@@ -507,20 +499,14 @@ public class FakeLagTest extends Module {
                      } else {
                         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                         Class<Teams> clazz = Teams.class;
-                        ModuleManager moduleManager2 = moduleManager;
                         Class clazz2 = clazz;
                         Class clazz3 = clazz2;
-                        if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag = false;
                         } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                            int teamColorValue = entity.getTeamColorValue();
                            int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                           boolean flag2;
-                           if (teamColorValue == teamColorValue2) {
-                              flag2 = true;
-                           } else {
-                              flag2 = false;
-                           }
+                           boolean flag2 = teamColorValue == teamColorValue2;
 
                            flag = flag2;
                         } else {

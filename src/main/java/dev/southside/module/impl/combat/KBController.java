@@ -48,9 +48,7 @@ public class KBController extends Module {
             if (!this.rotationReached) {
                Rotation targetRotation = this.targetRotation;
                int keyIndex = this.getKeyIndex();
-               Rotation rotation = targetRotation;
-               Rotation rotation2 = rotation;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation2, keyIndex));
+               RotationUtil.rotationCandidates.add(new Pair<>(targetRotation, keyIndex));
             }
          }
       }
@@ -149,7 +147,7 @@ public class KBController extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.resetState();
    }
 }

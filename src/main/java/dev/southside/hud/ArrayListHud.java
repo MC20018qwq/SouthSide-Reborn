@@ -90,12 +90,7 @@ public class ArrayListHud extends HudElement {
       if (d > 1.0) {
          double d3 = d % 1.0;
          long l = (long)d;
-         double d4;
-         if (l % 2L == 0L) {
-            d4 = d3;
-         } else {
-            d4 = 1.0 - d3;
-         }
+         double d4 = l % 2L == 0L ? d3 : 1.0 - d3;
 
          d2 = d4;
       }
@@ -110,17 +105,12 @@ public class ArrayListHud extends HudElement {
 
    public boolean shouldShowModule(Module module) {
       ArrayList keys = module.getBind().getValue().getKeys();
-      boolean flag;
-      if (!keys.isEmpty() && (Integer)keys.get(0) != 0 && (Integer)keys.get(0) != -1) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !keys.isEmpty() && (Integer)keys.get(0) != 0 && (Integer)keys.get(0) != -1;
 
-      return !(!module.isEnabled()
-         || !module.cjb$p()
-         || module.getCategory() == Category.Render && this.noRenderModules.getValue()
-         || this.onlyBoundModules.getValue() && !flag);
+      return (module.isEnabled()
+         && module.isVisible()
+         && (module.getCategory() != Category.Render || !this.noRenderModules.getValue())
+         && (!this.onlyBoundModules.getValue() || flag));
    }
 
    public void sortEntries(NanoVGRenderer nanoVGRenderer, float f, long l) {
@@ -240,9 +230,8 @@ public class ArrayListHud extends HudElement {
    public float getContentWidth(float f, boolean flag) {
       ModeSetting modeSetting2 = modeSetting;
       (new Object[1])[0] = "Southside";
-      ModeSetting modeSetting3 = modeSetting2;
       String str = "Southside";
-      return !modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
+      return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
          ? this.entryRenderer.getEntryHeight()
          : this.listHeightRatio * f;
    }
@@ -257,19 +246,9 @@ public class ArrayListHud extends HudElement {
       String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry2.module);
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       String arrayListLabelPlain2 = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry.module);
-      float f2;
-      if (useVanillaFont()) {
-         f2 = (float)client.textRenderer.getWidth(arrayListLabelPlain) * this.scale;
-      } else {
-         f2 = nanoVGRenderer.getTextWidth(l, arrayListLabelPlain, f, getFont());
-      }
+      float f2 = useVanillaFont() ? (float)client.textRenderer.getWidth(arrayListLabelPlain) * this.scale : nanoVGRenderer.getTextWidth(l, arrayListLabelPlain, f, getFont());
 
-      float f3;
-      if (useVanillaFont()) {
-         f3 = (float)client.textRenderer.getWidth(arrayListLabelPlain2) * this.scale;
-      } else {
-         f3 = nanoVGRenderer.getTextWidth(l, arrayListLabelPlain2, f, getFont());
-      }
+      float f3 = useVanillaFont() ? (float)client.textRenderer.getWidth(arrayListLabelPlain2) * this.scale : nanoVGRenderer.getTextWidth(l, arrayListLabelPlain2, f, getFont());
 
       return (int)(10000.0F * f2 - 10000.0F * f3);
    }
@@ -278,9 +257,8 @@ public class ArrayListHud extends HudElement {
    public float getContentHeight(float f, boolean flag) {
       ModeSetting modeSetting2 = modeSetting;
       (new Object[1])[0] = "Southside";
-      ModeSetting modeSetting3 = modeSetting2;
       String str = "Southside";
-      return !modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
+      return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
          ? this.entryRenderer.getVisibleListHeight()
          : this.contentWidthRatio * f;
    }
@@ -293,8 +271,7 @@ public class ArrayListHud extends HudElement {
       String[] strs = new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"};
       Integer integer = 1;
       String str = "Choose which color will show in the Arraylist";
-      String[] strs2 = strs;
-      this.color = new ModeSetting("Color", strs2, str, 5, integer);
+      this.color = new ModeSetting("Color", strs, str, 5, integer);
       this.customColorA = new ColorSetting("Custom Color A", new OneColor(Color.WHITE));
       this.customColorB = new ColorSetting("Custom Color B", new OneColor(Color.WHITE));
       this.gradient = null;
@@ -362,12 +339,7 @@ public class ArrayListHud extends HudElement {
       if (d > 1.0) {
          double d3 = d % 1.0;
          long l = (long)d;
-         double d4;
-         if (l % 2L == 0L) {
-            d4 = d3;
-         } else {
-            d4 = 1.0 - d3;
-         }
+         double d4 = l % 2L == 0L ? d3 : 1.0 - d3;
 
          d2 = d4;
       }
@@ -413,14 +385,12 @@ public class ArrayListHud extends HudElement {
                int n2 = textColor;
                byte b3 = 0;
                byte b4 = 0;
-               String str2 = text;
-               TextRenderer textRenderer3 = textRenderer;
                flag = false;
                n = n2;
                b2 = b3;
                b = b4;
-               str = str2;
-               textRenderer2 = textRenderer3;
+               str = text;
+               textRenderer2 = textRenderer;
                drawContext2 = drawContext;
             } else {
                flag = true;
@@ -475,19 +445,9 @@ public class ArrayListHud extends HudElement {
          String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(this.module);
          NanoVGRenderer instance = NanoVGRenderer.instance;
          boolean flag2 = ArrayListHud.useVanillaFont();
-         float f5;
-         if (flag2) {
-            f5 = (float)ArrayListHud.client.textRenderer.getWidth(arrayListLabelPlain) * f3;
-         } else {
-            f5 = instance.getTextWidth(l, arrayListLabelPlain, f4, ArrayListHud.getFont());
-         }
+         float f5 = flag2 ? (float)ArrayListHud.client.textRenderer.getWidth(arrayListLabelPlain) * f3 : instance.getTextWidth(l, arrayListLabelPlain, f4, ArrayListHud.getFont());
 
-         float f6;
-         if (flag2) {
-            f6 = 9.0F * f3;
-         } else {
-            f6 = instance.getLineHeight(l, f4, ArrayListHud.getFont());
-         }
+         float f6 = flag2 ? 9.0F * f3 : instance.getLineHeight(l, f4, ArrayListHud.getFont());
 
          float f7 = f6 + 3.0F * f3;
          this.entryHeight = f7;
@@ -530,19 +490,9 @@ public class ArrayListHud extends HudElement {
                float f14 = 0.0F;
                if (n2 > 1) {
                   int n3 = this.parent.entries.indexOf(this);
-                  boolean flag3;
-                  if (n3 == 0) {
-                     flag3 = true;
-                  } else {
-                     flag3 = false;
-                  }
+                  boolean flag3 = n3 == 0;
 
-                  boolean flag4;
-                  if (n3 == n2 - 1) {
-                     flag4 = true;
-                  } else {
-                     flag4 = false;
-                  }
+                  boolean flag4 = n3 == n2 - 1;
 
                   float f15 = 0.0F;
                   if (n3 < n2 - 1) {

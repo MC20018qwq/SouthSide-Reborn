@@ -236,8 +236,7 @@ public class WebsocketClient {
       OfflineProfile offlineProfile = OfflineProfile.LOCAL;
       String str2 = offlineProfile.username();
       List list = arrayList;
-      String str3 = str2;
-      OnlineUser onlineUser = new OnlineUser(str3, flag, list);
+      OnlineUser onlineUser = new OnlineUser(str2, flag, list);
 
       for (Object obj : copyOnWriteArraySet) {
          String username = ((OnlineUser)obj).getUsername();

@@ -57,23 +57,13 @@ public class Glow extends Module {
    }
 
    public Boolean isPlayerColorInactive() {
-      boolean flag;
-      if (!this.isCustomMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isCustomMode();
 
       return flag;
    }
 
    public Boolean isAnimalColorInactive() {
-      boolean flag;
-      if (!this.isCustomMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isCustomMode();
 
       return flag;
    }
@@ -145,12 +135,7 @@ public class Glow extends Module {
       for (int i = 3; i >= 2; i--) {
          ItemStack armorStack = playerEntity.getInventory().getArmorStack(i);
          if (!armorStack.isEmpty() && armorStack.getItem() instanceof ArmorItem) {
-            int n;
-            if (armorStack.isIn(ItemTags.DYEABLE)) {
-               n = DyedColorComponent.getColor(armorStack, 0);
-            } else {
-               n = 0;
-            }
+            int n = armorStack.isIn(ItemTags.DYEABLE) ? DyedColorComponent.getColor(armorStack, 0) : 0;
 
             if (n != 0) {
                return new Color(n | 0xFF000000, true);
@@ -162,23 +147,13 @@ public class Glow extends Module {
    }
 
    public Boolean isBedwarsItemsInactive() {
-      boolean flag;
-      if (!this.itemsGlow.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.itemsGlow.getValue();
 
       return flag;
    }
 
    public Boolean isGodItemsInactive() {
-      boolean flag;
-      if (!this.itemsGlow.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.itemsGlow.getValue();
 
       return flag;
    }
@@ -231,19 +206,9 @@ public class Glow extends Module {
                return true;
             }
 
-            Integer integer;
-            if (scoreboardTeam.getColor() != null) {
-               integer = scoreboardTeam.getColor().getColorValue();
-            } else {
-               integer = null;
-            }
+            Integer integer = scoreboardTeam.getColor() != null ? scoreboardTeam.getColor().getColorValue() : null;
 
-            Integer integer2;
-            if (scoreboardTeam2.getColor() != null) {
-               integer2 = scoreboardTeam2.getColor().getColorValue();
-            } else {
-               integer2 = null;
-            }
+            Integer integer2 = scoreboardTeam2.getColor() != null ? scoreboardTeam2.getColor().getColorValue() : null;
 
             if (integer != null && integer.equals(integer2)) {
                return true;
@@ -259,12 +224,7 @@ public class Glow extends Module {
    }
 
    public Boolean isMonsterColorInactive() {
-      boolean flag;
-      if (!this.isCustomMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isCustomMode();
 
       return flag;
    }
@@ -327,12 +287,7 @@ public class Glow extends Module {
    }
 
    public Boolean isEnemyColorInactive() {
-      boolean flag;
-      if (!this.isTeamsMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isTeamsMode();
 
       return flag;
    }
@@ -368,45 +323,25 @@ public class Glow extends Module {
    }
 
    public Boolean isFallbackColorInactive() {
-      boolean flag;
-      if (!this.isBedwarsMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isBedwarsMode();
 
       return flag;
    }
 
    public Boolean isTeammateColorInactive() {
-      boolean flag;
-      if (!this.isTeamsMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isTeamsMode();
 
       return flag;
    }
 
    public Boolean isUseArmorColorInactive() {
-      boolean flag;
-      if (!this.isBedwarsMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isBedwarsMode();
 
       return flag;
    }
 
    public Boolean isItemColorInactive() {
-      boolean flag;
-      if (!this.isCustomMode()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isCustomMode();
 
       return flag;
    }

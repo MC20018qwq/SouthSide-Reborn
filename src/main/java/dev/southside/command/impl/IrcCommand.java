@@ -65,9 +65,8 @@ public class IrcCommand extends Command {
       mutableText.append(Text.literal("online(" + UserUUIDList.onlineUsers.size() + "): ").formatted(Formatting.GRAY));
       UserUUIDList.onlineUsers.forEach(var1 -> appendOnlineUser(mutableText, var1));
       Text text = mutableText;
-      Text text2 = text;
-      if (text2 != null && MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text2));
+      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
+         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text));
       }
 
       return 1;
@@ -78,9 +77,8 @@ public class IrcCommand extends Command {
       Style style2;
       Formatting formatting;
       if (!onlineUser.getUuids().isEmpty()) {
-         Style style3 = style;
          formatting = Formatting.LIGHT_PURPLE;
-         style2 = style3;
+         style2 = style;
       } else {
          formatting = Formatting.RED;
          style2 = style;

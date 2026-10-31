@@ -22,12 +22,7 @@ public class FastWebCheck implements PlayerCheck {
             if (d3 > 0.04) {
                hackerProfile.setFastWebCounter(hackerProfile.getFastWebCounter() + 1);
                if (hackerProfile.getFastWebCounter() >= 5) {
-                  boolean flag2;
-                  if (age - hackerProfile.getLastFastWebFlagAge() > 20) {
-                     flag2 = true;
-                  } else {
-                     flag2 = false;
-                  }
+                  boolean flag2 = age - hackerProfile.getLastFastWebFlagAge() > 20;
 
                   if (flag2) {
                      float f = Math.min((float)(d3 / 0.04), 5.0F);

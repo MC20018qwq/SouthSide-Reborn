@@ -123,19 +123,16 @@ public class AimAssist extends Module {
       } else {
          Vec3d eyePos = Module.minecraftClient.player.getEyePos();
          Vec3d vec3d = this.getAimPoint((LivingEntity)entity);
-         Vec3d vec3d2 = eyePos;
-         Vec3d vec3d3 = vec3d;
-         double d = vec3d3.x - vec3d2.x;
+         double d = vec3d.x - eyePos.x;
          String marker = Rotation.getMarker();
-         double d2 = vec3d3.y - vec3d2.y;
-         double d3 = vec3d3.z - vec3d2.z;
-         String str = marker;
+         double d2 = vec3d.y - eyePos.y;
+         double d3 = vec3d.z - eyePos.z;
          double d4 = Math.sqrt(d * d + d3 * d3);
          float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
          float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-         Rotation rotation = new Rotation(f, f2, vec3d3, vec3d2);
+         Rotation rotation = new Rotation(f, f2, vec3d, eyePos);
          Rotation rotation2;
-         if (str != null) {
+         if (marker != null) {
             rotation2 = rotation;
          } else {
             Configurable.setGlobalFlag(false);
@@ -214,19 +211,16 @@ public class AimAssist extends Module {
          if (this.entity != null && this.entity instanceof LivingEntity livingEntity) {
             Vec3d aimPoint = this.getAimPoint(livingEntity);
             Vec3d eyePos = Module.minecraftClient.player.getEyePos();
-            Vec3d vec3d = eyePos;
-            Vec3d vec3d2 = aimPoint;
-            double d = vec3d2.x - vec3d.x;
+            double d = aimPoint.x - eyePos.x;
             String marker = Rotation.getMarker();
-            double d2 = vec3d2.y - vec3d.y;
-            double d3 = vec3d2.z - vec3d.z;
-            String str = marker;
+            double d2 = aimPoint.y - eyePos.y;
+            double d3 = aimPoint.z - eyePos.z;
             double d4 = Math.sqrt(d * d + d3 * d3);
             float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
             float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-            Rotation rotation = new Rotation(f, f2, vec3d2, vec3d);
+            Rotation rotation = new Rotation(f, f2, aimPoint, eyePos);
             Rotation rotation2;
-            if (str != null) {
+            if (marker != null) {
                rotation2 = rotation;
             } else {
                Configurable.setGlobalFlag(false);
@@ -298,19 +292,16 @@ public class AimAssist extends Module {
       } else {
          Vec3d eyePos = Module.minecraftClient.player.getEyePos();
          Vec3d vec3d = this.getAimPoint((LivingEntity)entity);
-         Vec3d vec3d2 = eyePos;
-         Vec3d vec3d3 = vec3d;
-         double d = vec3d3.x - vec3d2.x;
+         double d = vec3d.x - eyePos.x;
          String marker = Rotation.getMarker();
-         double d2 = vec3d3.y - vec3d2.y;
-         double d3 = vec3d3.z - vec3d2.z;
-         String str = marker;
+         double d2 = vec3d.y - eyePos.y;
+         double d3 = vec3d.z - eyePos.z;
          double d4 = Math.sqrt(d * d + d3 * d3);
          float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
          float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-         Rotation rotation = new Rotation(f, f2, vec3d3, vec3d2);
+         Rotation rotation = new Rotation(f, f2, vec3d, eyePos);
          Rotation rotation2;
-         if (str != null) {
+         if (marker != null) {
             rotation2 = rotation;
          } else {
             Configurable.setGlobalFlag(false);
@@ -351,7 +342,7 @@ public class AimAssist extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.entity = null;
       this.rotationInitialized = false;
       if (Module.minecraftClient.player != null) {
@@ -396,26 +387,24 @@ public class AimAssist extends Module {
          boolean targetCheck = this.targetCheck.getValue();
          boolean teamCheck = this.teamCheck.getValue();
          boolean flag = targetCheck;
-         Entity entity2 = entity;
          boolean flag2;
-         if (entity2 instanceof LivingEntity livingEntity) {
-            if (entity2 == MinecraftClient.getInstance().player) {
+         if (entity instanceof LivingEntity livingEntity) {
+            if (entity == MinecraftClient.getInstance().player) {
                flag2 = false;
             } else {
                boolean flag3;
                label174: {
                   if (flag) {
-                     Entity entity3 = entity2;
                      boolean flag4;
-                     if (entity3 != null && !(entity3 instanceof FakePlayerEntity)) {
+                     if (entity != null && !(entity instanceof FakePlayerEntity)) {
                         Targets targets = Targets.targets;
-                        if (entity3 instanceof PlayerEntity) {
+                        if (entity instanceof PlayerEntity) {
                            flag4 = targets.players.getValue();
-                        } else if (entity3 instanceof MobEntity && !(entity3 instanceof VillagerEntity) && !(entity3 instanceof AnimalEntity)) {
+                        } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                            flag4 = targets.mobs.getValue();
-                        } else if (entity3 instanceof VillagerEntity) {
+                        } else if (entity instanceof VillagerEntity) {
                            flag4 = targets.villagers.getValue();
-                        } else if (entity3 instanceof AnimalEntity) {
+                        } else if (entity instanceof AnimalEntity) {
                            flag4 = targets.animals.getValue();
                         } else {
                            flag4 = false;
@@ -435,7 +424,7 @@ public class AimAssist extends Module {
 
                if (!flag3) {
                   flag2 = false;
-               } else if (entity2 instanceof PlayerEntity) {
+               } else if (entity instanceof PlayerEntity) {
                   if (teamCheck) {
                      Entity entity4 = livingEntity;
                      boolean flag5;
@@ -446,20 +435,14 @@ public class AimAssist extends Module {
                      } else {
                         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                         Class<Teams> clazz = Teams.class;
-                        ModuleManager moduleManager2 = moduleManager;
                         Class clazz2 = clazz;
                         Class clazz3 = clazz2;
-                        if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                            flag5 = false;
                         } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                            int teamColorValue = entity4.getTeamColorValue();
                            int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                           boolean flag6;
-                           if (teamColorValue == teamColorValue2) {
-                              flag6 = true;
-                           } else {
-                              flag6 = false;
-                           }
+                           boolean flag6 = teamColorValue == teamColorValue2;
 
                            flag5 = flag6;
                         } else {
@@ -481,19 +464,16 @@ public class AimAssist extends Module {
                      if (!onlineUserIterator.hasNext()) {
                         FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                         String string = livingEntity.getName().getString();
-                        FriendManager friendManager2 = friendManager;
-                        String str = string;
-                        if (friendManager2.friends.contains(str)) {
+                        if (friendManager.friends.contains(string)) {
                            flag2 = false;
                         } else {
                            Entity entity5 = livingEntity;
                            ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                            Class<AntiBot> clazz4 = AntiBot.class;
-                           ModuleManager moduleManager4 = moduleManager3;
                            Class clazz5 = clazz4;
                            Class clazz6 = clazz5;
                            boolean flag7;
-                           if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                               flag7 = false;
                            } else if (entity5 instanceof PlayerEntity playerEntity) {
                               if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -515,21 +495,11 @@ public class AimAssist extends Module {
                                           }
                                        }
 
-                                       boolean flag9;
-                                       if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                          flag9 = true;
-                                       } else {
-                                          flag9 = false;
-                                       }
+                                       boolean flag9 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                        if (flag8 && flag9) {
                                           float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                          boolean flag10;
-                                          if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                             flag10 = false;
-                                          } else {
-                                             flag10 = true;
-                                          }
+                                          boolean flag10 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                           if (flag10) {
                                              flag7 = true;
@@ -551,12 +521,7 @@ public class AimAssist extends Module {
                               flag7 = true;
                            }
 
-                           boolean flag11;
-                           if (!flag7) {
-                              flag11 = true;
-                           } else {
-                              flag11 = false;
-                           }
+                           boolean flag11 = !flag7;
 
                            flag2 = flag11;
                         }
@@ -564,7 +529,7 @@ public class AimAssist extends Module {
                      }
 
                      OnlineUser onlineUser = onlineUserIterator.next();
-                     if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
+                     if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
                         flag2 = false;
                         break;
                      }

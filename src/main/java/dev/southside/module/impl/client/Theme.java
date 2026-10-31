@@ -11,8 +11,8 @@ public class Theme extends Module {
    public static final String[] STRING_ARRAY = new String[]{"Sky", "主题", "Theme", "Sky", "Color", "Color Speed"};
 
    @Override
-   public void onEnable$k() {
-      this.setEnabledSilently(false);
+   public void onEnable() {
+      this.setEnabled(false);
    }
 
    public Theme() {

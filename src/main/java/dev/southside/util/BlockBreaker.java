@@ -29,23 +29,13 @@ public final class BlockBreaker implements MinecraftInstance {
    }
 
    public void scheduleCooldown() {
-      long l;
-      if (this.extraDelay == 0L) {
-         l = 0L;
-      } else {
-         l = this.extraDelay;
-      }
+      long l = this.extraDelay == 0L ? 0L : this.extraDelay;
 
       this.nextBreakTime = System.currentTimeMillis() + Math.max(this.breakTime, l);
    }
 
    public boolean startBreaking(BlockPos blockPos, Direction direction, long l, @Nullable BlockBreaker.BlockBreakListener blockBreakListener) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag && client.interactionManager != null && blockPos != null && direction != null) {
          if (System.currentTimeMillis() < this.nextBreakTime) {
@@ -138,12 +128,7 @@ public final class BlockBreaker implements MinecraftInstance {
 
    public void tickBreaking() {
       if (this.breaking) {
-         boolean flag;
-         if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
          if (!flag && this.blockPos != null && this.direction != null) {
             BlockState blockState = client.world.getBlockState(this.blockPos);

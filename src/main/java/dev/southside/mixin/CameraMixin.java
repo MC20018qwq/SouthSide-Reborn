@@ -19,9 +19,8 @@ public class CameraMixin {
    private void onClipToSpaceHead(float f, CallbackInfoReturnable<Float> callbackInfoReturnable) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<ViewClip> clazz = ViewClip.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      ViewClip viewClip = (ViewClip)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      ViewClip viewClip = (ViewClip)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (viewClip != null && viewClip.isEnabled()) {
          float f2 = f * viewClip.scale.getValue().floatValue();
          callbackInfoReturnable.setReturnValue(f2);

@@ -23,19 +23,9 @@ public class ColorGradients {
 
       public int[] labToRgb(double d, double d2, double d3) {
          double d4 = (d + 16.0) / 116.0;
-         double d5;
-         if (Double.isNaN(d2)) {
-            d5 = d4;
-         } else {
-            d5 = d4 + d2 / 500.0;
-         }
+         double d5 = Double.isNaN(d2) ? d4 : d4 + d2 / 500.0;
 
-         double d6;
-         if (Double.isNaN(d3)) {
-            d6 = d4;
-         } else {
-            d6 = d4 - d3 / 200.0;
-         }
+         double d6 = Double.isNaN(d3) ? d4 : d4 - d3 / 200.0;
 
          d4 = 1.0 * this.srgbToLinear(d4);
          double d7 = 0.95047 * this.srgbToLinear(d5);
@@ -153,24 +143,14 @@ public class ColorGradients {
 
          for (int i = 0; i <= 1; i++) {
             if (d2 <= (double)i) {
-               Color color2;
-               if (i == 0) {
-                  color2 = this.color;
-               } else {
-                  color2 = this.color2;
-               }
+               Color color2 = i == 0 ? this.color : this.color2;
 
                color = color2;
                break;
             }
 
             if (d2 >= (double)i && i == 1) {
-               Color color3;
-               if (i == 0) {
-                  color3 = this.color;
-               } else {
-                  color3 = this.color2;
-               }
+               Color color3 = i == 0 ? this.color : this.color2;
 
                color = color3;
                break;
@@ -178,7 +158,7 @@ public class ColorGradients {
 
             if (d2 > (double)i && d2 < (double)(i + 1)) {
                d2 = (d2 - (double)i) / (double)(i + 1 - i);
-               color = this.mixLch(this.color, 13742839821789L, this.color2, (float)d2);
+               color = this.mixLch(this.color, this.color2, (float)d2);
                break;
             }
          }
@@ -221,7 +201,7 @@ public class ColorGradients {
          }
       }
 
-      public Color mixLch(Color color, long l, Color color2, float f) {
+      public Color mixLch(Color color, Color color2, float f) {
          float[] fs = rgbToLchFloat(color);
          float[] fs2 = rgbToLchFloat(color2);
          float f2 = fs[0];

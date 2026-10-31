@@ -121,15 +121,10 @@ public class Disabler extends Module {
       Class<Disabler> clazz5 = Disabler.class;
       moduleManager2 = moduleManager;
       Class clazz6 = clazz5;
-      boolean flag;
-      if (!((Disabler)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow()).isEnabled()
+      boolean flag = !(!((Disabler)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow()).isEnabled()
          || !booleanSetting.getValue()
          || grimFly.isEnabled() && grimFly.tickCounter % 2 == 0 && (grimFly.tickCounter >= 20 || grimFly.tickCounter % 4 == 0)
-         || noFall.isEnabled() && noFall.resetSprintNextTick) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+         || noFall.isEnabled() && noFall.resetSprintNextTick);
 
       if (disableActive && !flag) {
          disableActive = false;
@@ -199,12 +194,7 @@ public class Disabler extends Module {
                      float pitch = playerMoveC2SPacket.pitch;
                      float lastPitch = this.lastPitch;
                      RandomUtil.getString();
-                     double d5;
-                     if (lastPitch > pitch) {
-                        d5 = (double)(lastPitch - pitch);
-                     } else {
-                        d5 = (double)(pitch - lastPitch);
-                     }
+                     double d5 = lastPitch > pitch ? (double)(lastPitch - pitch) : (double)(pitch - lastPitch);
 
                      if (DeltaThreshold.isSuspicious(d4, d5)) {
                         playerMoveC2SPacket.yaw += 1.0E-4F;
@@ -371,13 +361,13 @@ public class Disabler extends Module {
                         UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket3 = new UpdateSelectedSlotC2SPacket(++lastSelectedSlot);
                         if (PacketDispatcher.client.getNetworkHandler() != null) {
                            PacketDispatcher.client.getNetworkHandler().getConnection().send(updateSelectedSlotC2SPacket3, null);
-                           Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(updateSelectedSlotC2SPacket3));
+                           Southside.INSTANCE.getEventBus().post(new PacketWrapper(updateSelectedSlotC2SPacket3));
                         }
                      }
 
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                      }
                   }
 
@@ -388,13 +378,13 @@ public class Disabler extends Module {
                         UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket4 = new UpdateSelectedSlotC2SPacket(--lastSelectedSlot);
                         if (PacketDispatcher.client.getNetworkHandler() != null) {
                            PacketDispatcher.client.getNetworkHandler().getConnection().send(updateSelectedSlotC2SPacket4, null);
-                           Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(updateSelectedSlotC2SPacket4));
+                           Southside.INSTANCE.getEventBus().post(new PacketWrapper(updateSelectedSlotC2SPacket4));
                         }
                      }
 
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                      }
                   }
                }
@@ -412,7 +402,7 @@ public class Disabler extends Module {
 
                if (PacketDispatcher.client.getNetworkHandler() != null) {
                   PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                  Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                  Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                }
 
                if (Module.minecraftClient.player.lastSprinting && Module.minecraftClient.player.isSprinting()) {
@@ -488,7 +478,7 @@ public class Disabler extends Module {
 
                if (PacketDispatcher.client.getNetworkHandler() != null) {
                   PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                  Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                  Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                }
 
                if (Module.minecraftClient.player.lastSprinting && Module.minecraftClient.player.isSprinting()) {

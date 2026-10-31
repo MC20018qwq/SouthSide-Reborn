@@ -36,12 +36,10 @@ public abstract class BackgroundHudElement extends HudElement {
    public void resetPositionToDefault() {
       NumberSetting xPadding = this.xPadding;
       Float defaultXPad = this.defaultXPad;
-      long l = 36882173571760L;
       Float floatValue = defaultXPad;
       xPadding.setValue(floatValue);
       xPadding = this.yPadding;
       defaultXPad = this.defaultYPadding;
-      l = 36882173571760L;
       Float floatValue2 = defaultXPad;
       xPadding.setValue(floatValue2);
       super.resetPositionToDefault();
@@ -106,8 +104,7 @@ public abstract class BackgroundHudElement extends HudElement {
    public void applyScaleAndResize(float f, boolean flag) {
       NumberSetting scale = this.scale;
       Float floatValue = f;
-      Float floatValue2 = floatValue;
-      scale.setValue(floatValue2);
+      scale.setValue(floatValue);
       ((HudPosition)this.positionSetting.getValue())
          .setContentSize(
             this.getContentWidth(f, flag) + this.xPadding.getValue().floatValue() * f * 2.0F,

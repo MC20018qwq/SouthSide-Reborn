@@ -100,8 +100,7 @@ public class ForgeConfigReader implements ConfigSource {
                if (line.contains("\"")) {
                   String str3 = line.replaceAll("\"", "");
                   String str4 = " ";
-                  String str5 = str3;
-                  line = str5.replaceAll(str4, "");
+                  line = str3.replaceAll(str4, "");
                }
 
                Matcher matcher2 = this.booleanPattern.matcher(line);

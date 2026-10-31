@@ -38,20 +38,12 @@ public class BlockHunter extends Module {
                if (this.hiddenBlocks.add(immutable)) {
                   String str = "Detected a hider! " + this.formatPos(immutable);
                   Object[] objs = new Object[0];
-                  String str2 = str;
-                  String str3 = str2;
-                  Object[] objs2 = objs;
-                  String str4 = str3;
-                  Object[] objs3 = objs2;
-                  if (str4 != null && MinecraftClient.getInstance().inGameHud != null) {
+                  if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                     ChatHud chatHud2 = chatHud;
-                     String str5 = str4;
-                     Object[] objs4 = objs3;
-                     String str6 = str5;
+                     String str6 = str;
 
-                     for (Object obj : objs4) {
+                     for (Object obj : objs) {
                         String str7;
                         String str8;
                         String str9;
@@ -69,7 +61,7 @@ public class BlockHunter extends Module {
                         str6 = str7.replaceFirst(str8, str9);
                      }
 
-                     chatHud2.addMessage(mutableText.append(Text.literal(str6)));
+                     chatHud.addMessage(mutableText.append(Text.literal(str6)));
                   }
                }
             }

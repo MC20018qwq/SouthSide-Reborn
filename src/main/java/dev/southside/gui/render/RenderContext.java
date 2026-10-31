@@ -17,7 +17,7 @@ public class RenderContext {
       return this.isMouseOver(f, f2, f3, f4, flag) && this.canClick(false);
    }
 
-   public boolean isOverAnyRegion(long l, float f, float f2) {
+   public boolean isOverAnyRegion(float f, float f2) {
       getStringArray();
 
       for (Rect rect : this.scissorStack) {
@@ -33,7 +33,7 @@ public class RenderContext {
       getStringArray();
       float mouseX = this.getMouseX();
       float mouseY = this.getMouseY();
-      return (flag || this.scissorStack.size() == 0 || !this.isOverAnyRegion(34165388737643L, mouseX, mouseY))
+      return (flag || this.scissorStack.size() == 0 || !this.isOverAnyRegion(mouseX, mouseY))
          && mouseX > f
          && mouseY > f2
          && mouseX < f + f3
@@ -63,12 +63,7 @@ public class RenderContext {
    }
 
    public double getScrollDelta(boolean flag) {
-      double d;
-      if (this.pendingScroll != 0.0) {
-         d = this.pendingScroll;
-      } else {
-         d = ClientPlatform.getMouseInput().getScrollDelta();
-      }
+      double d = this.pendingScroll != 0.0 ? this.pendingScroll : ClientPlatform.getMouseInput().getScrollDelta();
 
       this.pendingScroll = 0.0;
       return !flag && this.scrollLocked ? 0.0 : d;
@@ -114,7 +109,7 @@ public class RenderContext {
       return stringArray;
    }
 
-   public boolean isMouseOverDirect(float f, float f2, long l, float f3, float f4) {
+   public boolean isMouseOverDirect(float f, float f2, float f3, float f4) {
       return this.isMouseOver(f, f2, f3, f4, false);
    }
 
@@ -124,9 +119,9 @@ public class RenderContext {
 
    public boolean canClick(boolean flag) {
       getStringArray();
-      return !(!ScreenManager.isScreenOpen()
-         || ClientPlatform.getMouseInput().isLeftButtonDown()
-         || !flag && this.scissorStack.size() != 0 && this.isOverAnyRegion(34165388737643L, this.getMouseX(), this.getMouseY()));
+      return (ScreenManager.isScreenOpen()
+         && !ClientPlatform.getMouseInput().isLeftButtonDown()
+         && (flag || this.scissorStack.size() == 0 || !this.isOverAnyRegion(this.getMouseX(), this.getMouseY())));
    }
 
    public void clearRegions() {

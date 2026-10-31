@@ -31,19 +31,19 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class NelServerLauncher {
-   public static final NelServerLauncher bfv = new NelServerLauncher();
+   public static final NelServerLauncher INSTANCE = new NelServerLauncher();
    public static final boolean FLAG = false;
    public static final Logger logger;
-   public static final List<String> list;
-   public static final List<String> list2;
+   public static final List<String> SERVER_FILES;
+   public static final List<String> PLUGIN_FILES;
    public final ExecutorService executorService = Executors.newWorkStealingPool();
-   public CompletableFuture<RelayServer.RelayConnection> completableFuture = new CompletableFuture<>();
-   public boolean flag = false;
+   public CompletableFuture<RelayServer.RelayConnection> initializationFuture = new CompletableFuture<>();
+   public boolean processRunning = false;
    public Process process;
-   public Path path;
-   public RelayServer aiv;
-   public volatile RelayServer.RelayConnection aiv2;
-   public static String string = "nN24c";
+   public Path runtimeDirectory;
+   public RelayServer relayServer;
+   public volatile RelayServer.RelayConnection relayConnection;
+   public static String stateMarker = "nN24c";
    public static final String[] STRING_ARRAY = new String[]{
       "/assets/nel/server/plugins/",
       "。请检查 Mod JAR 文件结构。",
@@ -78,47 +78,47 @@ public class NelServerLauncher {
       "nel initialized: {}ms."
    };
 
-   public Future bfv6() {
-      return this.executorService.submit(this::bfw2);
+   public Future stopAsync() {
+      return this.executorService.submit(this::stop);
    }
 
-   public RelayServer.RelayConnection bfv() {
-      if (this.aiv2 != null && this.aiv2.isSocketConnected()) {
-         return this.aiv2;
+   public RelayServer.RelayConnection awaitRelayConnection() {
+      if (this.relayConnection != null && this.relayConnection.isSocketConnected()) {
+         return this.relayConnection;
       } else {
-         if (this.aiv == null) {
-            this.aiv = new RelayServer(35234);
-            this.aiv.start();
+         if (this.relayServer == null) {
+            this.relayServer = new RelayServer(35234);
+            this.relayServer.start();
          }
 
-         while (this.aiv.connections.isEmpty()) {
+         while (this.relayServer.connections.isEmpty()) {
          }
 
-         this.aiv2 = this.aiv.connections.getFirst();
-         return this.aiv2;
+         this.relayConnection = this.relayServer.connections.getFirst();
+         return this.relayConnection;
       }
    }
 
    @Generated
-   public ExecutorService bfv5() {
+   public ExecutorService getExecutorService() {
       return this.executorService;
    }
 
-   public void bfw2() {
+   public void stop() {
       if (this.process != null && this.process.isAlive()) {
          this.process.destroyForcibly();
       }
 
-      if (this.aiv != null) {
-         this.aiv.stop();
-         this.aiv = null;
+      if (this.relayServer != null) {
+         this.relayServer.stop();
+         this.relayServer = null;
       }
 
-      this.aiv2 = null;
+      this.relayConnection = null;
       logger.info("nel process stopped;");
    }
 
-   public static boolean bfv9(ProcessHandle processHandle) {
+   public static boolean isNelProcess(ProcessHandle processHandle) {
       if (!processHandle.isAlive()) {
          return false;
       } else {
@@ -133,113 +133,113 @@ public class NelServerLauncher {
       }
    }
 
-   public CompletableFuture<RelayServer.RelayConnection> bfv4() {
-      return CompletableFuture.supplyAsync(this::bfv, this.executorService);
+   public CompletableFuture<RelayServer.RelayConnection> awaitRelayConnectionAsync() {
+      return CompletableFuture.supplyAsync(this::awaitRelayConnection, this.executorService);
    }
 
-   public void bfv(ProcessHandle processHandle) {
+   public void terminateProcess(ProcessHandle processHandle) {
       try {
          processHandle.destroyForcibly();
-         this.aiv2 = null;
+         this.relayConnection = null;
       } catch (Exception exception) {
          exception.printStackTrace();
       }
    }
 
-   public static String bfv3() {
-      return string;
+   public static String getStateMarker() {
+      return stateMarker;
    }
 
    static {
       String[] strs = STRING_ARRAY;
       logger = LogManager.getLogger(strs[21]);
-      list = List.of(strs[16]);
-      list2 = Arrays.asList(strs[11], strs[3]);
+      SERVER_FILES = List.of(strs[16]);
+      PLUGIN_FILES = Arrays.asList(strs[11], strs[3]);
    }
 
-   public CompletableFuture<RelayServer.RelayConnection> bfw() {
+   public CompletableFuture<RelayServer.RelayConnection> restart() {
       try {
-         this.bfy();
-         this.completableFuture = new CompletableFuture<>();
-         this.flag = false;
-         this.bfv11();
+         this.stopAllNelProcesses();
+         this.initializationFuture = new CompletableFuture<>();
+         this.processRunning = false;
+         this.initializeRuntimeAsync();
       } catch (Throwable throwable) {
          logger.warn("error in restarting: ", throwable);
       }
 
-      return this.completableFuture;
+      return this.initializationFuture;
    }
 
-   public Throwable bfv(Path path) {
+   public Throwable prepareRuntimeFiles(Path path) {
       try {
          label38: {
-            if (Files.exists(this.path)) {
-               boolean flag = this.bfx2("/assets/nel/server/", this.path, list);
+            if (Files.exists(this.runtimeDirectory)) {
+               boolean flag = this.resourcesDiffer("/assets/nel/server/", this.runtimeDirectory, SERVER_FILES);
                if (!flag) {
                   break label38;
                }
             }
 
-            this.bfx("/assets/nel/server/", this.path, list);
+            this.extractResources("/assets/nel/server/", this.runtimeDirectory, SERVER_FILES);
          }
 
          if (Files.exists(path)) {
-            List list3 = list2;
+            List list3 = PLUGIN_FILES;
             String str = "/assets/nel/server/plugins/";
-            boolean flag2 = this.bfx2(str, path, list3);
+            boolean flag2 = this.resourcesDiffer(str, path, list3);
             if (!flag2) {
                return null;
             }
          }
 
-         List list4 = list2;
+         List list4 = PLUGIN_FILES;
          String str2 = "/assets/nel/server/plugins/";
-         this.bfx(str2, path, list4);
+         this.extractResources(str2, path, list4);
          return null;
       } catch (Throwable throwable) {
          return throwable;
       }
    }
 
-   public void bfy() {
-      ProcessHandle.allProcesses().filter(NelServerLauncher::bfv9).forEach(this::bfv);
-      if (this.aiv != null) {
-         this.aiv.stop();
-         this.aiv = null;
+   public void stopAllNelProcesses() {
+      ProcessHandle.allProcesses().filter(NelServerLauncher::isNelProcess).forEach(this::terminateProcess);
+      if (this.relayServer != null) {
+         this.relayServer.stop();
+         this.relayServer = null;
       }
    }
 
-   public boolean bfv8() {
-      return !(!this.flag);
+   public boolean isProcessRunning() {
+      return (this.processRunning);
    }
 
-   public void bfv11() {
+   public void initializeRuntimeAsync() {
       File file = Southside.DIRECTORY;
       Path path = Objects.requireNonNull(file).toPath();
       String[] strs = STRING_ARRAY;
       path = Objects.requireNonNull(path).resolve(strs[4]);
-      this.path = path;
-      bfv3();
+      this.runtimeDirectory = path;
+      getStateMarker();
       Path path2 = Objects.requireNonNull(path).resolve(strs[14]);
       long l = System.currentTimeMillis();
       MethodHandles.lookup();
-      Supplier<Throwable> supplier = () -> this.bfv(path2);
+      Supplier<Throwable> supplier = () -> this.prepareRuntimeFiles(path2);
       CompletableFuture completableFuture = CompletableFuture.supplyAsync(supplier);
       MethodHandles.lookup();
-      Consumer<Throwable> consumer = this::bfv10;
+      Consumer<Throwable> consumer = this::launchAfterInitialization;
       completableFuture = Objects.requireNonNull(completableFuture).thenAccept(consumer);
       MethodHandles.lookup();
-      Runnable runnable = () -> this.bfv(l);
+      Runnable runnable = () -> this.completeInitialization(l);
       Objects.requireNonNull(completableFuture).thenRun(runnable);
    }
 
    @Generated
-   public CompletableFuture<RelayServer.RelayConnection> bfx() {
-      return this.completableFuture;
+   public CompletableFuture<RelayServer.RelayConnection> getInitializationFuture() {
+      return this.initializationFuture;
    }
 
    @SneakyThrows
-   public boolean bfx2(String str, Path path, List<String> strings) throws IOException {
+   public boolean resourcesDiffer(String str, Path path, List<String> strings) throws IOException {
       for (String str2 : strings) {
          String str3 = str + str2;
          Path path2 = path.resolve(str2);
@@ -265,24 +265,24 @@ public class NelServerLauncher {
       return false;
    }
 
-   public static NelServerLauncher bfv2() {
-      return bfv;
+   public static NelServerLauncher getInstance() {
+      return INSTANCE;
    }
 
-   public void bfv7() {
+   public void monitorProcessExit() {
       try {
-         this.flag = true;
+         this.processRunning = true;
          logger.info("nel process created - pid: {}", this.process.pid());
          int n = this.process.waitFor();
-         this.flag = false;
+         this.processRunning = false;
          logger.info("nel process exit code: {}", n);
       } catch (Throwable throwable) {
       }
    }
 
-   public void bfv10(Throwable throwable) {
+   public void launchAfterInitialization(Throwable throwable) {
       if (throwable == null) {
-         Path path = this.path.resolve("OpenNEL_Lite.exe");
+         Path path = this.runtimeDirectory.resolve("OpenNEL_Lite.exe");
          if (!Files.exists(path)) {
             logger.warn("Missing OpenNEL_Lite");
             return;
@@ -295,10 +295,10 @@ public class NelServerLauncher {
          }
 
          try {
-            if (this.aiv == null) {
+            if (this.relayServer == null) {
                logger.info("Starting NEL Server...");
-               this.aiv = new RelayServer(35234);
-               RelayServer aiv = this.aiv;
+               this.relayServer = new RelayServer(35234);
+               RelayServer aiv = this.relayServer;
                aiv.start();
             }
          } catch (Exception exception) {
@@ -310,12 +310,12 @@ public class NelServerLauncher {
 
          try {
             this.process = new ProcessBuilder(path.toAbsolutePath().toString())
-               .directory(this.path.toFile())
+               .directory(this.runtimeDirectory.toFile())
                .redirectInput(Redirect.INHERIT)
                .redirectOutput(Redirect.INHERIT)
                .redirectError(Redirect.INHERIT)
                .start();
-            this.executorService.submit(this::bfv7);
+            this.executorService.submit(this::monitorProcessExit);
          } catch (Throwable throwable3) {
             logger.warn("error in creating process: ", throwable3);
          }
@@ -324,18 +324,18 @@ public class NelServerLauncher {
       }
    }
 
-   public boolean bfw3() {
-      bfv3();
-      return this.bfv8() && this.aiv2 != null && this.aiv2.isSocketConnected() && this.aiv2.isHandshakeFailed();
+   public boolean hasActiveHandshakeFailure() {
+      getStateMarker();
+      return this.isProcessRunning() && this.relayConnection != null && this.relayConnection.isSocketConnected() && this.relayConnection.isHandshakeFailed();
    }
 
-   public void bfv(long l) {
-      this.completableFuture.complete(null);
+   public void completeInitialization(long l) {
+      this.initializationFuture.complete(null);
       logger.info("nel initialized: {}ms.", System.currentTimeMillis() - l);
    }
 
    @SneakyThrows
-   public void bfx(String str, Path path, List<String> strings) throws IOException {
+   public void extractResources(String str, Path path, List<String> strings) throws IOException {
       logger.info("正在创建或确保服务器运行时目录存在: {}", path);
       Files.createDirectories(path);
 
@@ -355,8 +355,8 @@ public class NelServerLauncher {
       }
    }
 
-   public void bfw$p() {
-      this.bfy();
+   public void shutdown() {
+      this.stopAllNelProcesses();
 
       try {
          this.executorService.awaitTermination(1L, TimeUnit.MILLISECONDS);
@@ -365,7 +365,7 @@ public class NelServerLauncher {
       }
    }
 
-   public static void bfv(String str) {
-      string = str;
+   public static void setStateMarker(String str) {
+      stateMarker = str;
    }
 }

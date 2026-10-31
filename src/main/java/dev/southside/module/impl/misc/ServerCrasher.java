@@ -20,13 +20,8 @@ public class ServerCrasher extends Module {
    public float highYaw = 0.0F;
 
    @Override
-   public void onEnable$k() {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+   public void onEnable() {
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          this.highYaw = Module.minecraftClient.player.getYaw();
@@ -69,11 +64,10 @@ public class ServerCrasher extends Module {
          if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<ServerCrasher> clazz = ServerCrasher.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            ServerCrasher serverCrasher = (ServerCrasher)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            ServerCrasher serverCrasher = (ServerCrasher)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
             boolean flag2 = false;
-            serverCrasher.setEnabledSilently(flag2);
+            serverCrasher.setEnabled(flag2);
          }
       }
    }
@@ -87,9 +81,8 @@ public class ServerCrasher extends Module {
       if (motionEvent.getPhase() == EventPhase.PRE) {
          ModeSetting mode = this.mode;
          (new Object[1])[0] = "HighYaw";
-         ModeSetting modeSetting = mode;
          String str = "HighYaw";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
             this.highYaw = this.highYaw + this.yawIncrement.getValue().floatValue();
             motionEvent.setYaw(this.highYaw);
             motionEvent.setRotationModified(true);

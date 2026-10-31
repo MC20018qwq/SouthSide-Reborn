@@ -98,7 +98,7 @@ public class ImageWrapper {
       this.image = new BufferedImage(n, n2, 2);
    }
 
-   public static void setImage(int n) {
+   public static void setLineWidth(int n) {
       lineWidth = n;
    }
 
@@ -165,7 +165,7 @@ public class ImageWrapper {
    }
 
    public void flipHorizontal() {
-      this.resize(71450783003977L, -1.0, 1.0);
+      this.resize(-1.0, 1.0);
    }
 
    public void drawAt(int n, int n2) {
@@ -235,7 +235,7 @@ public class ImageWrapper {
       }
    }
 
-   public void resize(long l, double d, double d2) {
+   public void resize(double d, double d2) {
       if (d != 1.0 || d2 != 1.0) {
          BufferedImage image = this.image;
          this.image = new BufferedImage((int)Math.abs(d * (double)this.image.getWidth()), (int)Math.abs((double)this.image.getHeight() * d2), 2);
@@ -288,12 +288,12 @@ public class ImageWrapper {
 
    public void resizeTo(int n, int n2) {
       if (n != this.width || n2 != this.height) {
-         this.resize(99490698425824L, (double)n / (double)this.width, (double)n2 / (double)this.height);
+         this.resize((double)n / (double)this.width, (double)n2 / (double)this.height);
       }
    }
 
    public void flipVertical() {
-      this.resize(62357230838300L, 1.0, -1.0);
+      this.resize(1.0, -1.0);
    }
 
    @SneakyThrows

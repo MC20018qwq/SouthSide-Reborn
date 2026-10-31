@@ -33,8 +33,7 @@ public abstract class HudElement implements MinecraftInstance {
       float height = ((HudPosition)this.positionSetting.getValue()).getHeight();
       NumberSetting scale = this.scale;
       Float initialScale = this.initialScale;
-      Float floatValue = initialScale;
-      scale.setValue(floatValue);
+      scale.setValue(initialScale);
       ((HudPosition)this.positionSetting.getValue()).anchor = defaultPosition.anchor;
       float xFactor = ((HudPosition)this.positionSetting.getValue()).anchor.xFactor;
       float yFactor = ((HudPosition)this.positionSetting.getValue()).anchor.yFactor;
@@ -62,8 +61,7 @@ public abstract class HudElement implements MinecraftInstance {
    public void applyScaleAndResize(float f, boolean flag) {
       NumberSetting scale = this.scale;
       Float floatValue = f;
-      Float floatValue2 = floatValue;
-      scale.setValue(floatValue2);
+      scale.setValue(floatValue);
       ((HudPosition)this.positionSetting.getValue()).setContentSize(this.getContentWidth(f, flag), this.getContentHeight(f, flag));
    }
 
@@ -84,7 +82,7 @@ public abstract class HudElement implements MinecraftInstance {
    public abstract void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag);
 
    public boolean isLocked() {
-      return !(!this.locked.getValue() || this.configurable != null && !this.configurable.isEnabled());
+      return (this.locked.getValue() && (this.configurable == null || this.configurable.isEnabled()));
    }
 
    public float getScale() {
@@ -103,7 +101,7 @@ public abstract class HudElement implements MinecraftInstance {
       } else if (!this.showInChat.getValue() && ClientPlatform.getScreenManager().isChatScreenOpen()) {
          return false;
       } else {
-         return !(!this.showInF3Debug.getValue() && ClientPlatform.getScreenManager().isDebugHudReduced());
+         return (this.showInF3Debug.getValue() || !ClientPlatform.getScreenManager().isDebugHudReduced());
       }
    }
 
@@ -117,7 +115,6 @@ public abstract class HudElement implements MinecraftInstance {
          "Reset Position", "Reset", "Reset HUD to default position", 1, this::resetPositionToDefault
       );
       this.locked = new BooleanSetting("Locked", "If the position is locked", 2, false);
-      getStaticString();
       this.positionSetting = new ConfigValue<>("HUD Position", new HudPosition(null, 0.0F, 0.0F, 0.0F, 0.0F));
       this.scale = new NumberSetting("Scale", 0.2F, 10.0F, "The scale of the HUD", false, 1);
       this.positionInitialized = false;
@@ -155,7 +152,7 @@ public abstract class HudElement implements MinecraftInstance {
    }
 
    public boolean shouldDisplay() {
-      return !(this.configurable != null && !this.configurable.isEnabled());
+      return (this.configurable == null || this.configurable.isEnabled());
    }
 
    public static void setStaticString(String str) {

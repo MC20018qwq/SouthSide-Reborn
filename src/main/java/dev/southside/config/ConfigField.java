@@ -24,7 +24,7 @@ public abstract class ConfigField<T> {
       return configurableArray;
    }
 
-   public void isVisible(String str) {
+   public void setName(String str) {
       this.name = str;
    }
 

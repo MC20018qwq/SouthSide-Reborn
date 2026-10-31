@@ -79,12 +79,7 @@ public class BedAura extends Module {
    public static long LONG_VALUE = 250L;
 
    public void setCurrentBreakTarget(BlockPos blockPos) {
-      BlockPos blockPos2;
-      if (blockPos != null) {
-         blockPos2 = blockPos.toImmutable();
-      } else {
-         blockPos2 = null;
-      }
+      BlockPos blockPos2 = blockPos != null ? blockPos.toImmutable() : null;
 
       this.blockPos2 = blockPos2;
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && blockPos != null) {
@@ -176,14 +171,8 @@ public class BedAura extends Module {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          BlockPos blockPos = Module.minecraftClient.player.getBlockPos();
          int n = (int)Math.ceil(this.range.getValue().doubleValue());
-         BlockPos blockPos2;
-         if (this.ignoreSelf.getValue()) {
-            blockPos2 = OwnBedTracker.instance.getBedPos();
-         } else {
-            blockPos2 = null;
-         }
+         BlockPos blockPos2 = this.ignoreSelf.getValue() ? OwnBedTracker.instance.getBedPos() : null;
 
-         BlockPos blockPos3 = blockPos2;
          ArrayList<BlockPos> blockPoses = new ArrayList<>();
 
          for (int i = n; i >= -n; i--) {
@@ -194,7 +183,7 @@ public class BedAura extends Module {
                      BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos4);
                      if (blockState.getBlock() instanceof BedBlock
                         && blockState.get(BedBlock.PART) == BedPart.FOOT
-                        && (blockPos3 == null || !this.isSameBed(blockPos4, blockPos3, blockState))
+                        && (blockPos2 == null || !this.isSameBed(blockPos4, blockPos2, blockState))
                         && (!(this.FOV.getValue().doubleValue() < 360.0) || this.isWithinFov(blockPos4))) {
                         blockPoses.add(blockPos4.toImmutable());
                      }
@@ -257,22 +246,16 @@ public class BedAura extends Module {
    }
 
    public Boolean isCurrentBreakLineVisible() {
-      boolean flag;
-      if (!this.renderBox.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.renderBox.getValue();
 
       return flag;
    }
 
    public List<BlockPos> findPathToTarget(BlockPos blockPos) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
             RotationUtil.client.player.getEyePos(),
-            new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+            new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
             false
          );
          if (BlockRaycastUtil.minecraftClient.player != null) {
@@ -327,12 +310,7 @@ public class BedAura extends Module {
    }
 
    public Boolean isBedLineVisible() {
-      boolean flag;
-      if (!this.renderBox.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.renderBox.getValue();
 
       return flag;
    }
@@ -383,14 +361,12 @@ public class BedAura extends Module {
                   return;
                }
 
-               BlockPos blockPos2 = blockPos;
                Rotation rotation = RotationUtil.getRotationToPoint(
                   RotationUtil.client.player.getEyePos(),
-                  new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+                  new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
                   false
                );
-               Rotation rotation2 = rotation;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 2));
+               RotationUtil.rotationCandidates.add(new Pair<>(rotation, 2));
                this.runWithBestTool(() -> startBreakingBlock(blockHitResult));
                this.isBreaking = true;
                this.breakProgress = 0.0F;
@@ -408,14 +384,12 @@ public class BedAura extends Module {
                if (l >= this.nextMineTime) {
                   BlockHitResult blockHitResult2 = this.raycastOrFaceHit(blockPos);
                   if (blockHitResult2 != null) {
-                     BlockPos blockPos3 = blockPos;
                      Rotation rotation3 = RotationUtil.getRotationToPoint(
                         RotationUtil.client.player.getEyePos(),
-                        new Vec3d((double)blockPos3.getX() + 0.5, (double)blockPos3.getY() + 0.5, (double)blockPos3.getZ() + 0.5),
+                        new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
                         false
                      );
-                     Rotation rotation4 = rotation3;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation4, 2));
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 2));
                      this.runWithBestTool(() -> breakInstantly(blockHitResult2));
                      this.nextMineTime = l + l2;
                      this.setCurrentBreakTarget(blockPos);
@@ -433,7 +407,7 @@ public class BedAura extends Module {
          BlockPos blockPos3 = this.getBedHeadPos(blockPos2, Module.minecraftClient.world.getBlockState(blockPos2));
          BlockPos bedHeadPos = this.getBedHeadPos(blockPos, blockState);
          if (blockPos3 != null && bedHeadPos != null) {
-            return !(!blockPos.equals(blockPos3) && !bedHeadPos.equals(blockPos2) && !bedHeadPos.equals(blockPos3));
+            return (blockPos.equals(blockPos3) || bedHeadPos.equals(blockPos2) || bedHeadPos.equals(blockPos3));
          } else {
             return false;
          }
@@ -467,12 +441,7 @@ public class BedAura extends Module {
    }
 
    public Boolean isBedSideVisible() {
-      boolean flag;
-      if (!this.renderBox.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.renderBox.getValue();
 
       return flag;
    }
@@ -535,12 +504,7 @@ public class BedAura extends Module {
    }
 
    public Boolean isCurrentBreakSideVisible() {
-      boolean flag;
-      if (!this.renderBox.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.renderBox.getValue();
 
       return flag;
    }
@@ -556,18 +520,13 @@ public class BedAura extends Module {
    }
 
    public Boolean isPathSideVisible() {
-      boolean flag;
-      if (!this.renderBox.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.renderBox.getValue();
 
       return flag;
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.resetCurrentBreak();
       this.dismissProgressBar();
       this.blockPosArray = null;
@@ -576,10 +535,9 @@ public class BedAura extends Module {
    }
 
    public BlockHitResult raycastOrFaceHit(BlockPos blockPos) {
-      BlockPos blockPos2 = blockPos;
       Rotation rotation = RotationUtil.getRotationToPoint(
          RotationUtil.client.player.getEyePos(),
-         new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+         new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
          false
       );
       if (BlockRaycastUtil.minecraftClient.player != null) {
@@ -639,12 +597,7 @@ public class BedAura extends Module {
 
          if (n != -1) {
             this.bestToolSlot = n;
-            boolean flag;
-            if (n == this.previousToolSlot) {
-               flag = false;
-            } else {
-               flag = true;
-            }
+            boolean flag = (n != this.previousToolSlot);
 
             this.toolSwitched = flag;
          } else {
@@ -652,12 +605,7 @@ public class BedAura extends Module {
             this.toolSwitched = false;
          }
       } else {
-         int n2;
-         if (Module.minecraftClient.player == null) {
-            n2 = 0;
-         } else {
-            n2 = Module.minecraftClient.player.getInventory().selectedSlot;
-         }
+         int n2 = Module.minecraftClient.player == null ? 0 : Module.minecraftClient.player.getInventory().selectedSlot;
 
          this.bestToolSlot = n2;
          this.toolSwitched = false;
@@ -723,12 +671,7 @@ public class BedAura extends Module {
       this.breakProgress = 0.0F;
       this.blockPos = null;
       this.isBreaking = false;
-      int n;
-      if (Module.minecraftClient.player == null) {
-         n = 0;
-      } else {
-         n = Module.minecraftClient.player.getInventory().selectedSlot;
-      }
+      int n = Module.minecraftClient.player == null ? 0 : Module.minecraftClient.player.getInventory().selectedSlot;
 
       this.bestToolSlot = n;
       this.toolSwitched = false;
@@ -793,13 +736,12 @@ public class BedAura extends Module {
    }
 
    public static void startBreakingBlock(BlockHitResult blockHitResult) {
-      BlockHitResult blockHitResult2 = blockHitResult;
-      if (blockHitResult2 != null
+      if (blockHitResult != null
          && BlockBreakingUtil.client.player != null
          && BlockBreakingUtil.client.interactionManager != null
          && BlockBreakingUtil.client.world != null) {
-         BlockPos blockPos = blockHitResult2.getBlockPos();
-         Direction side = blockHitResult2.getSide();
+         BlockPos blockPos = blockHitResult.getBlockPos();
+         Direction side = blockHitResult.getSide();
          BlockState blockState = BlockBreakingUtil.client.world.getBlockState(blockPos);
          if (!blockState.isAir() && !(blockState.getHardness(BlockBreakingUtil.client.world, blockPos) < 0.0F)) {
             if (BlockBreakingUtil.blockPos == null || !BlockBreakingUtil.blockPos.equals(blockPos) || BlockBreakingUtil.direction != side) {
@@ -846,10 +788,9 @@ public class BedAura extends Module {
 
    public boolean canSeeBlock(BlockPos blockPos) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
             RotationUtil.client.player.getEyePos(),
-            new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+            new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
             false
          );
          if (BlockRaycastUtil.minecraftClient.player != null) {
@@ -866,12 +807,7 @@ public class BedAura extends Module {
    }
 
    public Boolean isPathLineVisible() {
-      boolean flag;
-      if (!this.renderBox.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.renderBox.getValue();
 
       return flag;
    }

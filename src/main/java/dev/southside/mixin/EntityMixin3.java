@@ -72,9 +72,8 @@ public abstract class EntityMixin3 {
    public final void onGetBoundingBoxHead(CallbackInfoReturnable<Box> callbackInfoReturnable) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HitBox> clazz = HitBox.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      HitBox hitBox = (HitBox)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HitBox hitBox = (HitBox)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (hitBox.isEnabled()
          && MinecraftClient.getInstance() != null
          && MinecraftClient.getInstance().player != null
@@ -119,9 +118,8 @@ public abstract class EntityMixin3 {
    private void modifyPushAwayFrom(Args args, Entity entity) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoPush> clazz = NoPush.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      if (((NoPush)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+      if (((NoPush)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
          args.set(0, 0.0);
          args.set(2, 0.0);
       }

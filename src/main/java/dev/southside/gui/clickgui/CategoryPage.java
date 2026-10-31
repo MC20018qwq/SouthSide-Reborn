@@ -25,7 +25,7 @@ public class CategoryPage extends GuiPage {
    public final ArrayList<OptionGroup> optionGroups = new ArrayList<>();
 
    public void selectSubcategory(String str) {
-      this.biv$p(str);
+      this.applySubcategorySelection(str);
    }
 
    @Override
@@ -37,7 +37,7 @@ public class CategoryPage extends GuiPage {
       return this.selectedSubcategory;
    }
 
-   public List<OptionGroup> biv() {
+   public List<OptionGroup> getVisibleOptionGroups() {
       if (ClickGuiScreen.instance.getSearchText().isEmpty()) {
          return this.category.groups.isEmpty() ? this.optionGroups : this.category.groups.get(this.selectedSubcategory).groups;
       } else {
@@ -49,7 +49,6 @@ public class CategoryPage extends GuiPage {
             } else {
                for (OptionGroup optionGroup : ((OptionGroupList)entry.getValue()).groups) {
                   String title = optionGroup.getTitle();
-                  long l = 24921869800387L;
                   String searchText = ClickGuiScreen.instance.getSearchText();
                   String str = title;
                   if (FuzzySearch.if_(str, searchText)) {
@@ -57,7 +56,6 @@ public class CategoryPage extends GuiPage {
                   } else {
                      for (Option option : optionGroup.options) {
                         title = option.displayName;
-                        l = 24921869800387L;
                         String searchText2 = ClickGuiScreen.instance.getSearchText();
                         String str2 = title;
                         if (FuzzySearch.if_(str2, searchText2)) {
@@ -74,7 +72,7 @@ public class CategoryPage extends GuiPage {
       }
    }
 
-   public void biv$p(String str) {
+   public void applySubcategorySelection(String str) {
       if (this.category.groups.containsKey(str)) {
          this.selectedSubcategory = str;
 
@@ -93,7 +91,7 @@ public class CategoryPage extends GuiPage {
    @Override
    public void onMouseReleased(double d, double d2, int n) {
       if (!this.category.groups.isEmpty()) {
-         for (OptionGroup optionGroup : this.biv()) {
+         for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
             for (Option option : optionGroup.options) {
                option.onMouseDragged(d, d2, n);
             }
@@ -120,7 +118,7 @@ public class CategoryPage extends GuiPage {
          }
 
          int tabRowOffset = n3 + b + this.tabRowOffset;
-         List<OptionGroup> optionGroups = this.biv();
+         List<OptionGroup> optionGroups = this.getVisibleOptionGroups();
 
          for (OptionGroup optionGroup : optionGroups) {
             tabRowOffset += optionGroup.renderOptions(l, n + 30, tabRowOffset, renderContext);
@@ -141,7 +139,7 @@ public class CategoryPage extends GuiPage {
    @Override
    public void onKeyPressed(int n) {
       if (!this.category.groups.isEmpty()) {
-         for (OptionGroup optionGroup : this.biv()) {
+         for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
             for (Option option : optionGroup.options) {
                option.onKeyPressed(n);
             }
@@ -157,12 +155,7 @@ public class CategoryPage extends GuiPage {
       } else {
          int n3 = n + 16;
          byte b = 0;
-         boolean flag;
-         if (!ClickGuiScreen.instance.getSearchText().trim().isEmpty()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = !ClickGuiScreen.instance.getSearchText().trim().isEmpty();
 
          boolean flag2 = flag;
 
@@ -182,8 +175,7 @@ public class CategoryPage extends GuiPage {
             if (flag2) {
                String text = iconButton.getText();
                String searchText = ClickGuiScreen.instance.getSearchText();
-               String str = text;
-               boolean flag3 = FuzzySearch.if_(str, searchText);
+               boolean flag3 = FuzzySearch.if_(text, searchText);
                boolean selected = iconButton.isSelected();
                iconButton.setSelected(flag3);
                iconButton.draw(l, 4616839855180L, (float)n3, (float)(n2 + 16 + b), renderContext);
@@ -202,7 +194,7 @@ public class CategoryPage extends GuiPage {
    @Override
    public void onMouseClicked(double d, double d2, int n) {
       if (!this.category.groups.isEmpty()) {
-         for (OptionGroup optionGroup : this.biv()) {
+         for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
             for (Option option : optionGroup.options) {
                option.onMouseReleased(d, d2, n);
             }
@@ -213,7 +205,7 @@ public class CategoryPage extends GuiPage {
    @Override
    public void onCharTyped(int n) {
       if (!this.category.groups.isEmpty()) {
-         for (OptionGroup optionGroup : this.biv()) {
+         for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
             for (Option option : optionGroup.options) {
                option.onCharTyped(n);
             }
@@ -226,7 +218,7 @@ public class CategoryPage extends GuiPage {
       this.category.owner.configurable.save();
       ClickGuiScreen.instance.closeAndGetColor();
 
-      for (OptionGroup optionGroup : this.biv()) {
+      for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
          for (Option option : optionGroup.options) {
             option.onFocusLost();
          }

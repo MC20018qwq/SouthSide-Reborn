@@ -24,9 +24,8 @@ public abstract class ChatHudMixin {
       if (MinecraftInstance.client.world != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Chatting> clazz = Chatting.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (((Chatting)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (((Chatting)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             callbackInfo.cancel();
             ChatRenderer.renderChat(drawContext, n, n2, n3);
          }

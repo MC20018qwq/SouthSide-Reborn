@@ -5,12 +5,7 @@ import java.awt.Color;
 public class GradientUtil {
    public static Color animatedGradient(int n, int n2, Color color, Color color2, boolean flag) {
       int n3 = (int)((System.currentTimeMillis() / (long)n + (long)n2) % 360L);
-      int n4;
-      if (n3 >= 180) {
-         n4 = 360 - n3;
-      } else {
-         n4 = n3;
-      }
+      int n4 = n3 >= 180 ? 360 - n3 : n3;
 
       n3 = n4 * 2;
       return flag ? mixHsb(color, color2, (float)n3 / 360.0F) : mixRgb(color, color2, (float)n3 / 360.0F);

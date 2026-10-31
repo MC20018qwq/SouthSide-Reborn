@@ -10,7 +10,7 @@ public class TextSetting extends Setting<String> {
    public final int maxLength;
    public static int guardState;
 
-   public int avn$p() {
+   public int getMaxLength() {
       return this.maxLength;
    }
 

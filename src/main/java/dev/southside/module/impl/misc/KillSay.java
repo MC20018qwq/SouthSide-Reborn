@@ -100,7 +100,7 @@ public class KillSay extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.loadMessagesFromFile();
       this.lastAttackTimes.clear();
    }
@@ -123,12 +123,7 @@ public class KillSay extends Module {
 
       while (matcher.find()) {
          String str2 = matcher.group(1);
-         int n;
-         if (str2 != null && !str2.isEmpty()) {
-            n = Integer.parseInt(str2);
-         } else {
-            n = 5;
-         }
+         int n = str2 != null && !str2.isEmpty() ? Integer.parseInt(str2) : 5;
 
          int n2 = Math.max(1, Math.min(n, 50));
          StringBuilder stringBuilder2 = new StringBuilder(n2);
@@ -153,22 +148,20 @@ public class KillSay extends Module {
          if (attackEntityEvent.entity != null && attackEntityEvent.entity instanceof PlayerEntity) {
             if (attackEntityEvent.entity != Module.minecraftClient.player) {
                Entity entity = attackEntityEvent.entity;
-               Entity entity2 = entity;
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<AntiBot> clazz = AntiBot.class;
-               ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
                Class clazz3 = clazz2;
                boolean flag;
-               if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                   flag = false;
-               } else if (entity2 instanceof PlayerEntity playerEntity) {
+               } else if (entity instanceof PlayerEntity playerEntity) {
                   if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
                      flag = true;
                   } else {
                      label103: {
                         if (AntiBot.checkLatestBot.getValue()) {
-                           if (AntiBot.latestBotList.contains(entity2)) {
+                           if (AntiBot.latestBotList.contains(entity)) {
                               flag = false;
                               break label103;
                            }
@@ -182,28 +175,18 @@ public class KillSay extends Module {
                               }
                            }
 
-                           boolean flag3;
-                           if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                              flag3 = true;
-                           } else {
-                              flag3 = false;
-                           }
+                           boolean flag3 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                            if (flag2 && flag3) {
                               float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                              boolean flag4;
-                              if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                 flag4 = false;
-                              } else {
-                                 flag4 = true;
-                              }
+                              boolean flag4 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                               if (flag4) {
                                  flag = true;
                                  break label103;
                               }
 
-                              AntiBot.latestBotList.add(entity2);
+                              AntiBot.latestBotList.add(entity);
                            }
                         }
 
@@ -305,21 +288,19 @@ public class KillSay extends Module {
       } else if (entity == Module.minecraftClient.player) {
          return false;
       } else {
-         Entity entity2 = entity;
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<AntiBot> clazz = AntiBot.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
          boolean flag;
-         if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             flag = false;
-         } else if (entity2 instanceof PlayerEntity playerEntity) {
+         } else if (entity instanceof PlayerEntity playerEntity) {
             if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
                flag = true;
             } else {
                if (AntiBot.checkLatestBot.getValue()) {
-                  if (AntiBot.latestBotList.contains(entity2)) {
+                  if (AntiBot.latestBotList.contains(entity)) {
                      flag = false;
                      return flag ? false : this.lastAttackTimes.containsKey(entity.getId());
                   }
@@ -333,28 +314,18 @@ public class KillSay extends Module {
                      }
                   }
 
-                  boolean flag3;
-                  if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                     flag3 = true;
-                  } else {
-                     flag3 = false;
-                  }
+                  boolean flag3 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                   if (flag2 && flag3) {
                      float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                     boolean flag4;
-                     if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                        flag4 = false;
-                     } else {
-                        flag4 = true;
-                     }
+                     boolean flag4 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                      if (flag4) {
                         flag = true;
                         return flag ? false : this.lastAttackTimes.containsKey(entity.getId());
                      }
 
-                     AntiBot.latestBotList.add(entity2);
+                     AntiBot.latestBotList.add(entity);
                   }
                }
 

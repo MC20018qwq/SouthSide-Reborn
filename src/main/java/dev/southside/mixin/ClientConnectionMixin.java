@@ -71,11 +71,9 @@ public class ClientConnectionMixin {
       ClientConnection clientConnection2;
       PacketListener packetListener;
       if (this.packetListener == null) {
-         ClientConnection clientConnection3 = clientConnection;
-         IEventBus iEventBus2 = eventBus;
          packetListener = this.prePlayStateListener;
-         clientConnection2 = clientConnection3;
-         iEventBus = iEventBus2;
+         clientConnection2 = clientConnection;
+         iEventBus = eventBus;
       } else {
          packetListener = this.packetListener;
          clientConnection2 = clientConnection;
@@ -104,11 +102,9 @@ public class ClientConnectionMixin {
       ClientConnection clientConnection2;
       PacketListener packetListener;
       if (this.packetListener == null) {
-         ClientConnection clientConnection3 = clientConnection;
-         IEventBus iEventBus2 = eventBus;
          packetListener = this.prePlayStateListener;
-         clientConnection2 = clientConnection3;
-         iEventBus = iEventBus2;
+         clientConnection2 = clientConnection;
+         iEventBus = eventBus;
       } else {
          packetListener = this.packetListener;
          clientConnection2 = clientConnection;
@@ -132,7 +128,7 @@ public class ClientConnectionMixin {
       if (!((PacketEvent)Southside.INSTANCE.getEventBus().postCancellable(packetEvent)).isCancelled()) {
          if (BlinkPacketQueue.shouldSendNow(packetEvent.getPacket())) {
             this.send(packetEvent.getPacket(), null);
-            Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packetEvent.getPacket()));
+            Southside.INSTANCE.getEventBus().post(new PacketWrapper(packetEvent.getPacket()));
          }
       }
    }
@@ -198,12 +194,7 @@ public class ClientConnectionMixin {
                               Object obj = serializedEntry.value();
                               if (obj instanceof Byte) {
                                  Byte byteValue = (Byte)obj;
-                                 boolean flag3;
-                                 if ((byteValue & 8) != 0) {
-                                    flag3 = true;
-                                 } else {
-                                    flag3 = false;
-                                 }
+                                 boolean flag3 = (byteValue & 8) != 0;
 
                                  MovementUtil.sprinting = flag3;
                               }
@@ -218,7 +209,7 @@ public class ClientConnectionMixin {
                         MinecraftClient.getInstance().execute(() -> Disabler.bufferedPackets.add(var22_lambda));
                      } else {
                         if (packet3 instanceof GameMessageS2CPacket gameMessageS2CPacket && gameMessageS2CPacket.content().getString().contains("Veta")) {
-                           Southside.INSTANCE.setSelfMessageFlag(true);
+                           Southside.INSTANCE.setInitialized(true);
                         }
 
                         PacketEvent serializedEntryIterator2 = new PacketEvent(PacketDirection.RECEIVE, packet3, (ClientConnection)(Object)this);
@@ -264,12 +255,7 @@ public class ClientConnectionMixin {
                               Object obj2 = serializedEntry2.value();
                               if (obj2 instanceof Byte) {
                                  Byte byteValue2 = (Byte)obj2;
-                                 boolean flag6;
-                                 if ((byteValue2 & 8) != 0) {
-                                    flag6 = true;
-                                 } else {
-                                    flag6 = false;
-                                 }
+                                 boolean flag6 = (byteValue2 & 8) != 0;
 
                                  MovementUtil.sprinting = flag6;
                               }
@@ -289,7 +275,7 @@ public class ClientConnectionMixin {
                   }
 
                   if (packet2 instanceof GameMessageS2CPacket gameMessageS2CPacket2 && gameMessageS2CPacket2.content().getString().contains("Veta")) {
-                     Southside.INSTANCE.setSelfMessageFlag(true);
+                     Southside.INSTANCE.setInitialized(true);
                   }
 
                   PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet2, (ClientConnection)(Object)this);

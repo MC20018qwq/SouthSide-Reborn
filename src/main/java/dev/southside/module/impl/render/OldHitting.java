@@ -404,7 +404,7 @@ public class OldHitting extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.animTick = 0;
    }
 

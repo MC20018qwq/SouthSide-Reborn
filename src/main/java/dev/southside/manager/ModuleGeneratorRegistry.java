@@ -21,7 +21,7 @@ public class ModuleGeneratorRegistry {
 
    public static class ActionConfig extends Configurable {
       @Override
-      public boolean sf$p() {
+      public boolean supportsConfigPersistence() {
          return false;
       }
 

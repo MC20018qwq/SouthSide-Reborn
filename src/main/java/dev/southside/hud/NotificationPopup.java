@@ -38,24 +38,14 @@ public final class NotificationPopup {
       instance.scale(l, f2, f2);
       this.bounds.setScale((double)f2, (double)f2);
       float f4 = (float)WindowUtil.getFramebufferWidth() / f2 - this.progressAnimation.advance(f3);
-      float f5;
-      if (this.popupIcon == null) {
-         f5 = f4 + 16.0F;
-      } else {
-         f5 = f4 + 64.0F;
-      }
+      float f5 = this.popupIcon == null ? f4 + 16.0F : f4 + 64.0F;
 
-      float f6;
-      if (this.popupIcon == null) {
-         f6 = 268.0F;
-      } else {
-         f6 = 220.0F;
-      }
+      float f6 = this.popupIcon == null ? 268.0F : 220.0F;
 
       float textBoxHeight = instance.getTextBoxHeight(l, this.description, f6, 12.0F, 1.0F, FontRegistry.interRegular);
       float popupHeight = this.getPopupHeight(textBoxHeight);
       float f7 = f - popupHeight;
-      this.hovered = this.bounds.isMouseOverDirect(f4, f7, 19324751501460L, 314.0F, popupHeight);
+      this.hovered = this.bounds.isMouseOverDirect(f4, f7, 314.0F, popupHeight);
       if (this.hovered && this.bounds.isClickReady() && this.clickAction != null) {
          this.clickAction.run();
       }
@@ -328,12 +318,7 @@ public final class NotificationPopup {
 
    @SneakyThrows
    public static Boolean isProgressComplete(Callable callable) throws Exception {
-      boolean flag;
-      if ((Float)callable.call() >= 1.0F) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = (Float)callable.call() >= 1.0F;
 
       return flag;
    }
@@ -349,12 +334,10 @@ public final class NotificationPopup {
       InstantAnimation instantAnimation;
       if (callable != null) {
          byte b2 = 1;
-         Animation[] animations4 = animations;
-         Animation[] animations5 = animations;
          instantAnimation = new InstantAnimation(330.0F, () -> isProgressComplete(callable));
          b = b2;
-         animations3 = animations4;
-         animations2 = animations5;
+         animations3 = animations;
+         animations2 = animations;
       } else {
          instantAnimation = new InstantAnimation(330.0F, f);
          b = 1;

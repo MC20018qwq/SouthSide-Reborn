@@ -21,7 +21,7 @@ public class KawaseBlurRenderer implements MinecraftInstance {
    }
 
    public static boolean needsResize(Framebuffer framebuffer) {
-      return !(framebuffer != null && framebuffer.textureWidth == client.getWindow().getWidth() && framebuffer.textureHeight == client.getWindow().getHeight());
+      return (framebuffer == null || framebuffer.textureWidth != client.getWindow().getWidth() || framebuffer.textureHeight != client.getWindow().getHeight());
    }
 
    public static void enableBlendState() {

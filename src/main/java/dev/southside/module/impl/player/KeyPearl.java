@@ -27,12 +27,7 @@ public class KeyPearl extends Module {
 
    @EventTarget
    public void onMouseButton(MouseButtonEvent mouseButtonEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          String currentValue = this.keyModes.getCurrentValue();
@@ -101,10 +96,9 @@ public class KeyPearl extends Module {
       StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<KeyPearl> clazz = KeyPearl.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      KeyPearl keyPearl = (KeyPearl)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
-      return !(keyPearl == null || !keyPearl.isEnabled() || !keyPearl.isPearlKeyHeld && !keyPearl.pearlKeyPressed && !keyPearl.pearlKeyReleased);
+      KeyPearl keyPearl = (KeyPearl)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      return (keyPearl != null && keyPearl.isEnabled() && (keyPearl.isPearlKeyHeld || keyPearl.pearlKeyPressed || keyPearl.pearlKeyReleased));
    }
 
    @EventTarget(

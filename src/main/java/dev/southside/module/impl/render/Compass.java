@@ -46,12 +46,7 @@ public class Compass extends Module {
 
    @EventTarget
    public void onRender3D(Render3DEvent render3DEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          this.lerpedX = MathHelper.lerp((double)render3DEvent.tickDelta, Module.minecraftClient.player.lastRenderX, Module.minecraftClient.player.getX());
@@ -78,12 +73,7 @@ public class Compass extends Module {
    }
 
    public boolean hasOtherPlayers() {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (flag) {
          return false;
@@ -99,12 +89,7 @@ public class Compass extends Module {
    }
 
    public void renderCompass(MatrixStack matrixStack) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (this.hasCompass || !this.compassOnly.getValue()) {
@@ -126,12 +111,7 @@ public class Compass extends Module {
 
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          this.blockPos = this.getWorldSpawnPos(Module.minecraftClient.world);

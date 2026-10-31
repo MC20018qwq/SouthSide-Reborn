@@ -23,7 +23,7 @@ public class ItemUseUtil {
    }
 
    public static boolean isConsumableAction(UseAction useAction) {
-      return !(useAction != UseAction.EAT && useAction != UseAction.DRINK && useAction != UseAction.BOW && useAction != UseAction.CROSSBOW);
+      return (useAction == UseAction.EAT || useAction == UseAction.DRINK || useAction == UseAction.BOW || useAction == UseAction.CROSSBOW);
    }
 
    public static boolean isChargedCrossbow(ItemStack itemStack) {
@@ -31,34 +31,14 @@ public class ItemUseUtil {
    }
 
    public static float applyMovementYaw(float f, PlayerInputState playerInputState) {
-      ConfigurableHolder.get();
-      boolean flag;
-      if (playerInputState.isForward() && !playerInputState.isBackward()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      ConfigurableHolder.getConfigurableArray();
+      boolean flag = playerInputState.isForward() && !playerInputState.isBackward();
 
-      boolean flag2;
-      if (playerInputState.isBackward() && !playerInputState.isForward()) {
-         flag2 = true;
-      } else {
-         flag2 = false;
-      }
+      boolean flag2 = playerInputState.isBackward() && !playerInputState.isForward();
 
-      boolean flag3;
-      if (playerInputState.isLeft() && !playerInputState.isRight()) {
-         flag3 = true;
-      } else {
-         flag3 = false;
-      }
+      boolean flag3 = playerInputState.isLeft() && !playerInputState.isRight();
 
-      boolean flag4;
-      if (playerInputState.isRight() && !playerInputState.isLeft()) {
-         flag4 = true;
-      } else {
-         flag4 = false;
-      }
+      boolean flag4 = playerInputState.isRight() && !playerInputState.isLeft();
 
       float f2 = f;
       float f3 = 1.0F;
@@ -87,7 +67,7 @@ public class ItemUseUtil {
          ItemStack mainHandStack = MinecraftInstance.client.player.getMainHandStack();
          ItemStack offHandStack = MinecraftInstance.client.player.getOffHandStack();
          if (!mainHandStack.isEmpty() && !offHandStack.isEmpty()) {
-            return !(mainHandStack.getItem() != offHandStack.getItem() && (!isConsumableAction(mainHandStack.getUseAction()) || !isConsumableAction(offHandStack.getUseAction())));
+            return (mainHandStack.getItem() == offHandStack.getItem() || isConsumableAction(mainHandStack.getUseAction()) && isConsumableAction(offHandStack.getUseAction()));
          } else {
             return false;
          }
@@ -95,6 +75,6 @@ public class ItemUseUtil {
    }
 
    public static boolean isRangedUseAction(UseAction useAction) {
-      return !(useAction != UseAction.BOW && useAction != UseAction.CROSSBOW && useAction != UseAction.SPEAR);
+      return (useAction == UseAction.BOW || useAction == UseAction.CROSSBOW || useAction == UseAction.SPEAR);
    }
 }

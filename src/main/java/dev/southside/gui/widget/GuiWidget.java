@@ -124,33 +124,17 @@ public class GuiWidget {
          this.hovered = renderContext.isMouseOverDirect(
             f - (float)this.hoverOffsetX,
             f2 - (float)this.hoverOffsetY,
-            19324751501460L,
             (float)(this.width + this.hoverOffsetX),
             (float)(this.height + this.hoverOffsetY)
          );
-         boolean flag;
-         if (this.hovered && ClientPlatform.getMouseInput().isLeftButtonDown()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = this.hovered && ClientPlatform.getMouseInput().isLeftButtonDown();
 
          this.pressed = flag;
-         boolean flag2;
-         if (renderContext.canClick(this.clickThrough) && this.hovered) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = renderContext.canClick(this.clickThrough) && this.hovered;
 
          this.clicked = flag2;
          if (this.clicked) {
-            boolean flag3;
-            if (this.selected) {
-               flag3 = false;
-            } else {
-               flag3 = true;
-            }
+            boolean flag3 = !(this.selected);
 
             this.selected = flag3;
             this.onClick(42436412329213L);

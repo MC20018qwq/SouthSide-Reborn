@@ -24,7 +24,7 @@ public class BindCommand extends Command {
    @Override
    public void build(LiteralArgumentBuilder literalArgumentBuilder) {
       literalArgumentBuilder.then(literal("list").executes(this::listBinds));
-      literalArgumentBuilder.then(argument("module", ModuleArgumentType.getModule()).then(argument("bind", KeyArgumentType.parseKey()).executes(BindCommand::bindModule)));
+      literalArgumentBuilder.then(argument("module", ModuleArgumentType.getInstance()).then(argument("bind", KeyArgumentType.create()).executes(BindCommand::bindModule)));
    }
 
    public int listBinds(CommandContext commandContext) throws CommandSyntaxException {

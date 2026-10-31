@@ -104,23 +104,16 @@ public class EntityEffectRenderer {
             matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
             Matrix4f positionMatrix = matrixStack.peek().getPositionMatrix();
             int n3 = (int)(180.0F * f4);
-            long l = 100853705404629L;
             int n4 = n3;
             String currentValue = Theme.modeSetting.getCurrentValue();
 
             int n5 = withAlphaScaled(switch (currentValue) {
                case "Sky" -> {
                   n3 = Theme.numberSetting.getValue().intValue();
-                  l = 76251396676858L;
                   int n6 = n3;
                   int n7 = (int)((System.currentTimeMillis() / (long)n6 + (long)n4) % 360L);
                   n7 %= 360;
-                  float f5;
-                  if ((double)((float)((double)n7 / 360.0)) < 0.5) {
-                     f5 = -((float)((double)n7 / 360.0));
-                  } else {
-                     f5 = (float)((double)n7 / 360.0);
-                  }
+                  float f5 = (double)((float)((double)n7 / 360.0)) < 0.5 ? -((float)((double)n7 / 360.0)) : (float)((double)n7 / 360.0);
 
                   yield Color.getHSBColor(f5, 0.5F, 1.0F);
                }
@@ -192,12 +185,7 @@ public class EntityEffectRenderer {
                   int n2 = n;
                   int n3 = (int)((System.currentTimeMillis() / (long)n2 + 90L) % 360L);
                   n3 %= 360;
-                  float f;
-                  if ((double)((float)((double)n3 / 360.0)) < 0.5) {
-                     f = -((float)((double)n3 / 360.0));
-                  } else {
-                     f = (float)((double)n3 / 360.0);
-                  }
+                  float f = (double)((float)((double)n3 / 360.0)) < 0.5 ? -((float)((double)n3 / 360.0)) : (float)((double)n3 / 360.0);
 
                   yield Color.getHSBColor(f, 0.5F, 1.0F);
                }
@@ -220,12 +208,7 @@ public class EntityEffectRenderer {
                         int n5 = n4;
                         int n6 = (int)((System.currentTimeMillis() / (long)n5 + 0L) % 360L);
                         n6 %= 360;
-                        float f2;
-                        if ((double)((float)((double)n6 / 360.0)) < 0.5) {
-                           f2 = -((float)((double)n6 / 360.0));
-                        } else {
-                           f2 = (float)((double)n6 / 360.0);
-                        }
+                        float f2 = (double)((float)((double)n6 / 360.0)) < 0.5 ? -((float)((double)n6 / 360.0)) : (float)((double)n6 / 360.0);
 
                         yield Color.getHSBColor(f2, 0.5F, 1.0F);
                      }
@@ -248,12 +231,7 @@ public class EntityEffectRenderer {
                               int n8 = n7;
                               int n9 = (int)((System.currentTimeMillis() / (long)n8 + 180L) % 360L);
                               n9 %= 360;
-                              float f3;
-                              if ((double)((float)((double)n9 / 360.0)) < 0.5) {
-                                 f3 = -((float)((double)n9 / 360.0));
-                              } else {
-                                 f3 = (float)((double)n9 / 360.0);
-                              }
+                              float f3 = (double)((float)((double)n9 / 360.0)) < 0.5 ? -((float)((double)n9 / 360.0)) : (float)((double)n9 / 360.0);
 
                               yield Color.getHSBColor(f3, 0.5F, 1.0F);
                            }
@@ -276,12 +254,7 @@ public class EntityEffectRenderer {
                                     int n11 = n10;
                                     int n12 = (int)((System.currentTimeMillis() / (long)n11 + 270L) % 360L);
                                     n12 %= 360;
-                                    float f4;
-                                    if ((double)((float)((double)n12 / 360.0)) < 0.5) {
-                                       f4 = -((float)((double)n12 / 360.0));
-                                    } else {
-                                       f4 = (float)((double)n12 / 360.0);
-                                    }
+                                    float f4 = (double)((float)((double)n12 / 360.0)) < 0.5 ? -((float)((double)n12 / 360.0)) : (float)((double)n12 / 360.0);
 
                                     yield Color.getHSBColor(f4, 0.5F, 1.0F);
                                  }
@@ -339,12 +312,7 @@ public class EntityEffectRenderer {
                int n2 = n;
                int n3 = (int)((System.currentTimeMillis() / (long)n2 + (long)i) % 360L);
                n3 %= 360;
-               float f3;
-               if ((double)((float)((double)n3 / 360.0)) < 0.5) {
-                  f3 = -((float)((double)n3 / 360.0));
-               } else {
-                  f3 = (float)((double)n3 / 360.0);
-               }
+               float f3 = (double)((float)((double)n3 / 360.0)) < 0.5 ? -((float)((double)n3 / 360.0)) : (float)((double)n3 / 360.0);
 
                yield Color.getHSBColor(f3, 0.5F, 1.0F);
             }
@@ -361,12 +329,7 @@ public class EntityEffectRenderer {
                int n5 = n4;
                int n6 = (int)((System.currentTimeMillis() / (long)n5 + (long)i) % 360L);
                n6 %= 360;
-               float f4;
-               if ((double)((float)((double)n6 / 360.0)) < 0.5) {
-                  f4 = -((float)((double)n6 / 360.0));
-               } else {
-                  f4 = (float)((double)n6 / 360.0);
-               }
+               float f4 = (double)((float)((double)n6 / 360.0)) < 0.5 ? -((float)((double)n6 / 360.0)) : (float)((double)n6 / 360.0);
 
                yield Color.getHSBColor(f4, 0.5F, 1.0F);
             }
@@ -421,7 +384,6 @@ public class EntityEffectRenderer {
             positionMatrix, (float)((Vec3d)arrayList.get(j)).x, (float)((Vec3d)arrayList.get(j)).y, (float)((Vec3d)arrayList.get(j)).z
          );
          int n = (int)((float)j / 20.0F);
-         long l = 100853705404629L;
          int n2 = n;
          VertexConsumer vertexConsumer2 = vertexConsumer;
          String currentValue = Theme.modeSetting.getCurrentValue();
@@ -439,12 +401,7 @@ public class EntityEffectRenderer {
                int n4 = n3;
                int n5 = (int)((System.currentTimeMillis() / (long)n4 + (long)n2) % 360L);
                n5 %= 360;
-               float f2;
-               if ((double)((float)((double)n5 / 360.0)) < 0.5) {
-                  f2 = -((float)((double)n5 / 360.0));
-               } else {
-                  f2 = (float)((double)n5 / 360.0);
-               }
+               float f2 = (double)((float)((double)n5 / 360.0)) < 0.5 ? -((float)((double)n5 / 360.0)) : (float)((double)n5 / 360.0);
 
                yield Color.getHSBColor(f2, 0.5F, 1.0F);
             }
@@ -456,7 +413,6 @@ public class EntityEffectRenderer {
             positionMatrix, (float)((Vec3d)arrayList.get(j + 1)).x, (float)((Vec3d)arrayList.get(j + 1)).y + 0.1F, (float)((Vec3d)arrayList.get(j + 1)).z
          );
          n = (int)((float)j / 20.0F);
-         l = 100853705404629L;
          int n6 = n;
          VertexConsumer vertexConsumer3 = vertexConsumer;
          currentValue = Theme.modeSetting.getCurrentValue();
@@ -467,12 +423,7 @@ public class EntityEffectRenderer {
                int n8 = n7;
                int n9 = (int)((System.currentTimeMillis() / (long)n8 + (long)n6) % 360L);
                n9 %= 360;
-               float f3;
-               if ((double)((float)((double)n9 / 360.0)) < 0.5) {
-                  f3 = -((float)((double)n9 / 360.0));
-               } else {
-                  f3 = (float)((double)n9 / 360.0);
-               }
+               float f3 = (double)((float)((double)n9 / 360.0)) < 0.5 ? -((float)((double)n9 / 360.0)) : (float)((double)n9 / 360.0);
 
                yield Color.getHSBColor(f3, 0.5F, 1.0F);
             }
@@ -490,7 +441,6 @@ public class EntityEffectRenderer {
             positionMatrix, (float)((Vec3d)arrayList2.get(k)).x, (float)((Vec3d)arrayList2.get(k)).y, (float)((Vec3d)arrayList2.get(k)).z
          );
          int n10 = (int)((float)k / 20.0F);
-         long l4 = 100853705404629L;
          int n11 = n10;
          VertexConsumer vertexConsumer5 = vertexConsumer4;
          String currentValue2 = Theme.modeSetting.getCurrentValue();
@@ -508,12 +458,7 @@ public class EntityEffectRenderer {
                int n13 = n12;
                int n14 = (int)((System.currentTimeMillis() / (long)n13 + (long)n11) % 360L);
                n14 %= 360;
-               float f5;
-               if ((double)((float)((double)n14 / 360.0)) < 0.5) {
-                  f5 = -((float)((double)n14 / 360.0));
-               } else {
-                  f5 = (float)((double)n14 / 360.0);
-               }
+               float f5 = (double)((float)((double)n14 / 360.0)) < 0.5 ? -((float)((double)n14 / 360.0)) : (float)((double)n14 / 360.0);
 
                yield Color.getHSBColor(f5, 0.5F, 1.0F);
             }
@@ -525,7 +470,6 @@ public class EntityEffectRenderer {
             positionMatrix, (float)((Vec3d)arrayList2.get(k + 1)).x, (float)((Vec3d)arrayList2.get(k + 1)).y + 0.1F, (float)((Vec3d)arrayList2.get(k + 1)).z
          );
          n10 = (int)((float)k / 20.0F);
-         l4 = 100853705404629L;
          int n15 = n10;
          VertexConsumer vertexConsumer6 = vertexConsumer4;
          currentValue2 = Theme.modeSetting.getCurrentValue();
@@ -536,12 +480,7 @@ public class EntityEffectRenderer {
                int n17 = n16;
                int n18 = (int)((System.currentTimeMillis() / (long)n17 + (long)n15) % 360L);
                n18 %= 360;
-               float f6;
-               if ((double)((float)((double)n18 / 360.0)) < 0.5) {
-                  f6 = -((float)((double)n18 / 360.0));
-               } else {
-                  f6 = (float)((double)n18 / 360.0);
-               }
+               float f6 = (double)((float)((double)n18 / 360.0)) < 0.5 ? -((float)((double)n18 / 360.0)) : (float)((double)n18 / 360.0);
 
                yield Color.getHSBColor(f6, 0.5F, 1.0F);
             }
@@ -559,7 +498,6 @@ public class EntityEffectRenderer {
             positionMatrix, (float)((Vec3d)arrayList3.get(m)).x, (float)((Vec3d)arrayList3.get(m)).y, (float)((Vec3d)arrayList3.get(m)).z
          );
          int n19 = (int)((float)m / 20.0F);
-         long l7 = 100853705404629L;
          int n20 = n19;
          VertexConsumer vertexConsumer8 = vertexConsumer7;
          String currentValue3 = Theme.modeSetting.getCurrentValue();
@@ -577,12 +515,7 @@ public class EntityEffectRenderer {
                int n22 = n21;
                int n23 = (int)((System.currentTimeMillis() / (long)n22 + (long)n20) % 360L);
                n23 %= 360;
-               float f8;
-               if ((double)((float)((double)n23 / 360.0)) < 0.5) {
-                  f8 = -((float)((double)n23 / 360.0));
-               } else {
-                  f8 = (float)((double)n23 / 360.0);
-               }
+               float f8 = (double)((float)((double)n23 / 360.0)) < 0.5 ? -((float)((double)n23 / 360.0)) : (float)((double)n23 / 360.0);
 
                yield Color.getHSBColor(f8, 0.5F, 1.0F);
             }
@@ -594,7 +527,6 @@ public class EntityEffectRenderer {
             positionMatrix, (float)((Vec3d)arrayList3.get(m + 1)).x, (float)((Vec3d)arrayList3.get(m + 1)).y + 0.1F, (float)((Vec3d)arrayList3.get(m + 1)).z
          );
          n19 = (int)((float)m / 20.0F);
-         l7 = 100853705404629L;
          int n24 = n19;
          VertexConsumer vertexConsumer9 = vertexConsumer7;
          currentValue3 = Theme.modeSetting.getCurrentValue();
@@ -605,12 +537,7 @@ public class EntityEffectRenderer {
                int n26 = n25;
                int n27 = (int)((System.currentTimeMillis() / (long)n26 + (long)n24) % 360L);
                n27 %= 360;
-               float f9;
-               if ((double)((float)((double)n27 / 360.0)) < 0.5) {
-                  f9 = -((float)((double)n27 / 360.0));
-               } else {
-                  f9 = (float)((double)n27 / 360.0);
-               }
+               float f9 = (double)((float)((double)n27 / 360.0)) < 0.5 ? -((float)((double)n27 / 360.0)) : (float)((double)n27 / 360.0);
 
                yield Color.getHSBColor(f9, 0.5F, 1.0F);
             }
@@ -639,12 +566,7 @@ public class EntityEffectRenderer {
          rotationFalling = false;
       }
 
-      float f;
-      if (rotationFalling) {
-         f = rotationSpeed - 0.5F;
-      } else {
-         f = rotationSpeed + 0.5F;
-      }
+      float f = rotationFalling ? rotationSpeed - 0.5F : rotationSpeed + 0.5F;
 
       rotationSpeed = f;
    }

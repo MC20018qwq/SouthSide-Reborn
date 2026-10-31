@@ -93,19 +93,14 @@ public class Account extends Module {
 
                String string = stringBuilder.toString();
                String str10 = String.valueOf(l);
-               String str11 = str10;
-               String str12 = string;
-               String str13 = str6;
-               String str14 = str11 + str12 + str13;
-               String str15 = str14;
-               String str16 = str15;
+               String str14 = str10 + string + str6;
 
                String str17;
                label173: {
                   String str18;
                   try {
                      MessageDigest instance = MessageDigest.getInstance("SHA-256");
-                     byte[] bs = instance.digest(str16.getBytes("UTF-8"));
+                     byte[] bs = instance.digest(str14.getBytes("UTF-8"));
                      StringBuilder stringBuilder2 = new StringBuilder();
 
                      for (byte b : bs) {
@@ -120,9 +115,8 @@ public class Account extends Module {
                      str18 = stringBuilder2.toString();
                   } catch (Exception exception2) {
                      String message = "SHA256计算失败: " + exception2.getMessage();
-                     String str20 = message;
                      if (account.debug.getValue() && Module.minecraftClient.player != null) {
-                        account.sendChatInfo(60676290860426L, str20, new Object[0]);
+                        account.sendChatInfo(60676290860426L, message, new Object[0]);
                      }
 
                      str17 = "";
@@ -138,14 +132,13 @@ public class Account extends Module {
                   + str21
                   + string
                   + str6;
-               String str23 = str22;
 
                String str24;
                label188: {
                   String str25;
                   try {
                      MessageDigest instance2 = MessageDigest.getInstance("SHA-256");
-                     byte[] bs2 = instance2.digest(str23.getBytes("UTF-8"));
+                     byte[] bs2 = instance2.digest(str22.getBytes("UTF-8"));
                      StringBuilder stringBuilder3 = new StringBuilder();
 
                      for (byte b2 : bs2) {
@@ -160,9 +153,8 @@ public class Account extends Module {
                      str25 = stringBuilder3.toString();
                   } catch (Exception exception3) {
                      String message2 = "SHA256计算失败: " + exception3.getMessage();
-                     String str27 = message2;
                      if (account.debug.getValue() && Module.minecraftClient.player != null) {
-                        account.sendChatInfo(60676290860426L, str27, new Object[0]);
+                        account.sendChatInfo(60676290860426L, message2, new Object[0]);
                      }
 
                      str24 = "";
@@ -176,9 +168,8 @@ public class Account extends Module {
                str8 = Base64.getEncoder().encodeToString(str28.getBytes());
             } catch (Exception exception4) {
                String message3 = "生成Token时发生异常: " + exception4.getMessage();
-               String str29 = message3;
                if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(60676290860426L, str29, new Object[0]);
+                  this.sendChatInfo(60676290860426L, message3, new Object[0]);
                }
 
                str7 = "";
@@ -207,9 +198,8 @@ public class Account extends Module {
       } catch (Exception exception5) {
          this.sendChatInfo(60676290860426L, "未知错误", new Object[0]);
          String message4 = "异常信息: " + exception5.getMessage();
-         String str34 = message4;
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, str34, new Object[0]);
+            this.sendChatInfo(60676290860426L, message4, new Object[0]);
          }
 
          exception5.printStackTrace();
@@ -242,17 +232,14 @@ public class Account extends Module {
             if (!autoFetchTriggered) {
                this.autoFetchTriggered = true;
                Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-               Notification.NotificationType notificationType2 = notificationType;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   double d = Notification.notification.keepTime.getValue().doubleValue();
-                  Notification.NotificationType notificationType3 = notificationType2;
                   if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                      System.currentTimeMillis();
                      EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                      NotificationManager instance = NotificationManager.instance;
-                     Notification.NotificationType notificationType4 = notificationType3;
 
-                     instance.show("Powered BY FreeCookie", "检测到断开，正在自动获取账号...", switch (notificationType4) {
+                     instance.show("Powered BY FreeCookie", "检测到断开，正在自动获取账号...", switch (notificationType) {
                         case INFO -> Notification.iconInfo;
                         case WARN -> Notification.iconWarn;
                         case ERROR -> Notification.iconError;
@@ -392,12 +379,7 @@ public class Account extends Module {
                   return null;
                } else {
                   boolean flag3 = jsonObject.has("msg");
-                  String str12;
-                  if (flag3) {
-                     str12 = jsonObject.get("msg").getAsString();
-                  } else {
-                     str12 = "未知错误 (code=" + asInt + ")";
-                  }
+                  String str12 = flag3 ? jsonObject.get("msg").getAsString() : "未知错误 (code=" + asInt + ")";
 
                   String str13 = str12;
                   if (consumer != null) {
@@ -418,9 +400,8 @@ public class Account extends Module {
       } catch (Exception exception2) {
          this.sendChatInfo(60676290860426L, "未知错误", new Object[0]);
          String message2 = "异常信息: " + exception2.getMessage();
-         String str14 = message2;
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, str14, new Object[0]);
+            this.sendChatInfo(60676290860426L, message2, new Object[0]);
          }
 
          exception2.printStackTrace();
@@ -445,17 +426,14 @@ public class Account extends Module {
 
    public void onFetchButtonPressed() {
       Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-      Notification.NotificationType notificationType2 = notificationType;
       if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
          double d = Notification.notification.keepTime.getValue().doubleValue();
-         Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType4 = notificationType3;
 
-            instance.show("FreeCookie", "正在获取...", switch (notificationType4) {
+            instance.show("FreeCookie", "正在获取...", switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;
@@ -478,7 +456,7 @@ public class Account extends Module {
    public void queueConfigReload() {
       long l = 0L ^ 80285990539817L;
       super.queueConfigReload();
-      Southside.INSTANCE.getEventBus().postArray(l, this);
+      Southside.INSTANCE.getEventBus().subscribe(l, this);
    }
 
    public void startFetchThread(@Nullable Consumer<Account.AccountCredentials> consumer, @Nullable Consumer<String> consumer2) {
@@ -539,17 +517,14 @@ public class Account extends Module {
       boolean flag = this.openUrl(str3);
       if (flag) {
          Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("FreeCookie", "获取成功！请检查浏览器。", switch (notificationType4) {
+               instance.show("FreeCookie", "获取成功！请检查浏览器。", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -560,17 +535,14 @@ public class Account extends Module {
          }
       } else {
          Notification.NotificationType notificationType5 = Notification.NotificationType.INFO;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("FreeCookie", "复制账号失败", switch (notificationType8) {
+               instance2.show("FreeCookie", "复制账号失败", switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -584,19 +556,14 @@ public class Account extends Module {
 
    public static void notifyFreeCookie(String str) {
       Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-      String str2 = str;
-      Notification.NotificationType notificationType2 = notificationType;
       if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
          double d = Notification.notification.keepTime.getValue().doubleValue();
-         String str3 = str2;
-         Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType4 = notificationType3;
 
-            instance.show("FreeCookie", str3, switch (notificationType4) {
+            instance.show("FreeCookie", str, switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;
@@ -621,8 +588,8 @@ public class Account extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      this.setEnabledSilently(false);
+   public void onEnable() {
+      this.setEnabled(false);
    }
 
    public static record AccountCredentials(String account, String password) {

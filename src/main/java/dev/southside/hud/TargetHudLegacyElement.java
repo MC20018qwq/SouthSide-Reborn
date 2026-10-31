@@ -59,7 +59,7 @@ public class TargetHudLegacyElement extends HudElement {
 
       public boolean isBlockingItem(ItemStack itemStack) {
          if (itemStack != null && !itemStack.isEmpty()) {
-            return !(!(itemStack.getItem() instanceof SwordItem) && !itemStack.isOf(Items.SHIELD));
+            return (itemStack.getItem() instanceof SwordItem || itemStack.isOf(Items.SHIELD));
          } else {
             return false;
          }
@@ -80,12 +80,7 @@ public class TargetHudLegacyElement extends HudElement {
       }
 
       public void updateBlockHistory() {
-         boolean flag;
-         if (this.abstractClientPlayerEntity.isUsingItem() && this.isBlockingItem(this.abstractClientPlayerEntity.getActiveItem())) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = this.abstractClientPlayerEntity.isUsingItem() && this.isBlockingItem(this.abstractClientPlayerEntity.getActiveItem());
 
          long l = this.blockHistory << 1;
          long l2;
@@ -160,12 +155,7 @@ public class TargetHudLegacyElement extends HudElement {
             float f19 = 1.0F;
             float f20 = 0.0F;
             float f21 = f18;
-            float f22;
-            if (f21 < f20) {
-               f22 = f20;
-            } else {
-               f22 = Math.min(f21, f19);
-            }
+            float f22 = f21 < f20 ? f20 : Math.min(f21, f19);
 
             this.healthAnimation.setTarget(f22);
             float healthAnimation = this.healthAnimation.getValue();

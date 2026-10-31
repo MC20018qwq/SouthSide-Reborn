@@ -38,7 +38,7 @@ public class AutoGApple extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.pendingOffhandSwap = true;
       appleUsed = false;
       this.awaitingAppleSwap = false;
@@ -98,8 +98,6 @@ public class AutoGApple extends Module {
                ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-               MutableText mutableText2 = mutableText;
-               ChatHud chatHud2 = chatHud;
                String str3 = "1swap";
                Object[] objs6 = (Object[])objs5[2];
                String str4 = str3;
@@ -122,7 +120,7 @@ public class AutoGApple extends Module {
                   str4 = str5.replaceFirst(str6, str7);
                }
 
-               chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+               chatHud.addMessage(mutableText.append(Text.literal(str4)));
             }
 
             this.awaitingAppleSwap = true;
@@ -142,8 +140,6 @@ public class AutoGApple extends Module {
                ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
                Object[] objs11 = new Object[]{str10, 6303195427365L, objs10};
-               MutableText mutableText4 = mutableText3;
-               ChatHud chatHud4 = chatHud3;
                String str11 = "2swap";
                Object[] objs12 = (Object[])objs11[2];
                String str12 = str11;
@@ -166,7 +162,7 @@ public class AutoGApple extends Module {
                   str12 = str13.replaceFirst(str14, str15);
                }
 
-               chatHud4.addMessage(mutableText4.append(Text.literal(str12)));
+               chatHud3.addMessage(mutableText3.append(Text.literal(str12)));
             }
 
             appleUsed = true;

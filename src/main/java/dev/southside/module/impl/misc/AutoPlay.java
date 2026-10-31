@@ -46,7 +46,7 @@ public class AutoPlay extends Module {
    public void onScreenshotSaved(String str, Text text) {
       Module.minecraftClient.inGameHud.getChatHud().addMessage(text);
       if (this.screenCopy.getValue()) {
-         this.aal$p(new File(Module.minecraftClient.runDirectory, "screenshots/" + str));
+         this.queueScreenshotClipboardCopy(new File(Module.minecraftClient.runDirectory, "screenshots/" + str));
       }
    }
 
@@ -69,17 +69,12 @@ public class AutoPlay extends Module {
                   String str = "Will join next game after " + this.nextGameDelay.getValue() + "s";
                   Notification.NotificationType notificationType = Notification.NotificationType.WARN;
                   double d = this.nextGameDelay.getValue().doubleValue();
-                  Notification.NotificationType notificationType2 = notificationType;
-                  String str2 = str;
-                  String str3 = str2;
-                  Notification.NotificationType notificationType3 = notificationType2;
                   if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                      System.currentTimeMillis();
                      EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                      NotificationManager instance = NotificationManager.instance;
-                     Notification.NotificationType notificationType4 = notificationType3;
 
-                     instance.show("AutoPlay", str3, switch (notificationType4) {
+                     instance.show("AutoPlay", str, switch (notificationType) {
                         case INFO -> Notification.iconInfo;
                         case WARN -> Notification.iconWarn;
                         case ERROR -> Notification.iconError;
@@ -95,17 +90,12 @@ public class AutoPlay extends Module {
                String str4 = "Will join next game after " + this.nextGameDelay.getValue() + "s";
                Notification.NotificationType notificationType5 = Notification.NotificationType.WARN;
                double d2 = this.nextGameDelay.getValue().doubleValue();
-               Notification.NotificationType notificationType6 = notificationType5;
-               String str5 = str4;
-               String str6 = str5;
-               Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
-                  Notification.NotificationType notificationType8 = notificationType7;
 
-                  instance2.show("AutoPlay", str6, switch (notificationType8) {
+                  instance2.show("AutoPlay", str4, switch (notificationType5) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -129,7 +119,7 @@ public class AutoPlay extends Module {
       Module.minecraftClient.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
    }
 
-   public void aal$p(File file) {
+   public void queueScreenshotClipboardCopy(File file) {
       EventQueue.invokeLater(() -> copyScreenshotToClipboard(file));
    }
 
@@ -170,17 +160,14 @@ public class AutoPlay extends Module {
                Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
                Module.minecraftClient.player.getInventory().selectedSlot = n3;
                Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-               Notification.NotificationType notificationType2 = notificationType;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   double d = Notification.notification.keepTime.getValue().doubleValue();
-                  Notification.NotificationType notificationType3 = notificationType2;
                   if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                      System.currentTimeMillis();
                      EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                      NotificationManager instance = NotificationManager.instance;
-                     Notification.NotificationType notificationType4 = notificationType3;
 
-                     instance.show("AutoPlay", "Used item to join next game", switch (notificationType4) {
+                     instance.show("AutoPlay", "Used item to join next game", switch (notificationType) {
                         case INFO -> Notification.iconInfo;
                         case WARN -> Notification.iconWarn;
                         case ERROR -> Notification.iconError;
@@ -204,17 +191,14 @@ public class AutoPlay extends Module {
             AutoPlay.ImageTransferable imageTransferable = new AutoPlay.ImageTransferable(bufferedImage);
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(imageTransferable, null);
             Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance.show("AutoPlay", "Screenshot copied to clipboard", switch (notificationType4) {
+                  instance.show("AutoPlay", "Screenshot copied to clipboard", switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -226,17 +210,14 @@ public class AutoPlay extends Module {
          }
       } catch (Exception exception) {
          Notification.NotificationType notificationType5 = Notification.NotificationType.WARN;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("AutoPlay", "Failed to copy screenshot", switch (notificationType8) {
+               instance2.show("AutoPlay", "Failed to copy screenshot", switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;

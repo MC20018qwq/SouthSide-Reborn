@@ -97,19 +97,9 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          double d2 = (double)(motionEvent.getPitch() - this.lastPitch);
          MovementUtil.lastPitchDelta = Math.abs(d2);
          this.ticksSinceLastPositionPacketSent++;
-         boolean flag;
-         if (!(MathHelper.squaredMagnitude(lastX, lastBaseY, lastZ) > MathHelper.square(2.0E-4)) && this.ticksSinceLastPositionPacketSent < (int)positionPacketIntervalTicks) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (MathHelper.squaredMagnitude(lastX, lastBaseY, lastZ) > MathHelper.square(2.0E-4) || this.ticksSinceLastPositionPacketSent >= ((int)positionPacketIntervalTicks));
 
-         boolean flag2;
-         if (d == 0.0 && d2 == 0.0) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
+         boolean flag2 = (d != 0.0 || d2 != 0.0);
 
          if (flag && flag2) {
             this.networkHandler
@@ -196,12 +186,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
       if (!sprintPacketEvent.isCancelled()) {
          boolean sprinting = sprintPacketEvent.isSprinting();
          if (sprinting != this.lastSprinting) {
-            Mode mode;
-            if (sprinting) {
-               mode = Mode.START_SPRINTING;
-            } else {
-               mode = Mode.STOP_SPRINTING;
-            }
+            Mode mode = sprinting ? Mode.START_SPRINTING : Mode.STOP_SPRINTING;
 
             this.networkHandler.sendPacket(new ClientCommandC2SPacket(this, mode));
             this.lastSprinting = sprinting;

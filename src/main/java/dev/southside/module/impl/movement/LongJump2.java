@@ -39,8 +39,8 @@ public class LongJump2 extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      super.onEnable$k();
+   public void onEnable() {
+      super.onEnable();
       this.reset();
    }
 
@@ -77,8 +77,6 @@ public class LongJump2 extends Module {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str3 = "321";
             Object[] objs6 = (Object[])objs5[2];
             String str4 = str3;
@@ -101,7 +99,7 @@ public class LongJump2 extends Module {
                str4 = str5.replaceFirst(str6, str7);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+            chatHud.addMessage(mutableText.append(Text.literal(str4)));
          }
 
          this.pendingMoveCancel = 1;
@@ -127,7 +125,7 @@ public class LongJump2 extends Module {
          if (packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket
             && entityVelocityUpdateS2CPacket.getEntityId() == Module.minecraftClient.player.getId()
             && entityVelocityUpdateS2CPacket.getVelocityY() / 8000.0 < 0.0) {
-            this.cja$p2();
+            this.toggle();
          }
 
          if (packet instanceof PlayerPositionLookS2CPacket) {
@@ -159,7 +157,7 @@ public class LongJump2 extends Module {
             this.pendingMoveCancel = 1;
             this.boostTicks++;
             if (this.boostTicks > 20) {
-               this.cja$p2();
+               this.toggle();
             }
          }
       }

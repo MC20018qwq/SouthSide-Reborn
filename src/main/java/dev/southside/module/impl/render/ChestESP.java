@@ -31,9 +31,8 @@ public class ChestESP extends Module {
    public Boolean isSidesModeOpenedLine() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Sides";
-      ModeSetting modeSetting = mode;
       String str = "Sides";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    @EventTarget
@@ -274,9 +273,8 @@ public class ChestESP extends Module {
    public Boolean isSidesModeUnopenedLine() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Sides";
-      ModeSetting modeSetting = mode;
       String str = "Sides";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    @Override

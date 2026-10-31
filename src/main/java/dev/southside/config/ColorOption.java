@@ -44,21 +44,15 @@ public class ColorOption extends Option {
          GuiWidget guiWidget;
          boolean flag;
          if (this.isConditionMet()) {
-            GuiWidget guiWidget2 = swatchWidget;
             flag = false;
-            guiWidget = guiWidget2;
+            guiWidget = swatchWidget;
          } else {
             flag = true;
             guiWidget = swatchWidget;
          }
 
          guiWidget.setDisabled2(flag);
-         int n3;
-         if (this.layoutColumn == 1) {
-            n3 = n;
-         } else {
-            n3 = n + 512;
-         }
+         int n3 = this.layoutColumn == 1 ? n : n + 512;
 
          OneColor oneColor;
          try {
@@ -79,8 +73,7 @@ public class ColorOption extends Option {
          float f5 = 56.0F;
          float f6 = f2;
          float f7 = f;
-         String str = path;
-         instance.drawImageRounded(l, str, f7, f6, f5, f4, f3, classValue);
+         instance.drawImageRounded(l, path, f7, f6, f5, f4, f3, classValue);
          instance.drawRoundedRect(l, (float)(n3 + 420), (float)(n2 + 4), 56.0F, 51467338689617L, 24.0F, oneColor.getArgb(), 8.0F);
          if (this.swatchWidget.wasClicked() && !this.pickerOpen) {
             OneColor oneColor2 = new OneColor(oneColor.getArgb());
@@ -110,17 +103,13 @@ public class ColorOption extends Option {
          this.writeFieldValue(oneColor);
       } catch (IllegalAccessException illegalAccessException) {
          Object[] objs = new Object[0];
-         Object[] objs2 = objs;
-         Object[] objs3 = objs2;
          if (MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
             String str = "?";
-            Object[] objs4 = objs3;
             String str2 = str;
 
-            for (Object obj : objs4) {
+            for (Object obj : objs) {
                String str3;
                String str4;
                String str5;
@@ -138,7 +127,7 @@ public class ColorOption extends Option {
                str2 = str3.replaceFirst(str4, str5);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str2)));
+            chatHud.addMessage(mutableText.append(Text.literal(str2)));
          }
       }
    }

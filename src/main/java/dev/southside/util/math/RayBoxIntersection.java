@@ -46,8 +46,7 @@ public class RayBoxIntersection {
       float f4 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
       Vec3d vec3d2 = new Vec3d((double)(f2 * f3), (double)(-f4), (double)(f * f3));
       int n = integer;
-      Vec3d vec3d3 = vec3d2;
-      Vec3d vec3d4 = vec3d.add(vec3d3.x * d, vec3d3.y * d, vec3d3.z * d);
+      Vec3d vec3d4 = vec3d.add(vec3d2.x * d, vec3d2.y * d, vec3d2.z * d);
       Vec3d vec3d5 = intersectPlaneX(vec3d, vec3d4, box.minX);
       Vec3d vec3d6 = intersectPlaneX(vec3d, vec3d4, box.maxX);
       Vec3d vec3d7 = intersectPlaneY(vec3d, vec3d4, box.minY);
@@ -404,11 +403,9 @@ public class RayBoxIntersection {
    }
 
    public static Vec3d clampToBox(Vec3d vec3d, Box box) {
-      Vec3d vec3d2 = vec3d;
-      Box box2 = box;
-      double d = MathHelper.clamp(vec3d2.x, box2.minX, box2.maxX);
-      double d2 = MathHelper.clamp(vec3d2.y, box2.minY, box2.maxY);
-      double d3 = MathHelper.clamp(vec3d2.z, box2.minZ, box2.maxZ);
+      double d = MathHelper.clamp(vec3d.x, box.minX, box.maxX);
+      double d2 = MathHelper.clamp(vec3d.y, box.minY, box.maxY);
+      double d3 = MathHelper.clamp(vec3d.z, box.minZ, box.maxZ);
       return new Vec3d(d, d2, d3);
    }
 

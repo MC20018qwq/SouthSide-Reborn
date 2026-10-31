@@ -59,21 +59,16 @@ public class GrimFly extends Module {
             if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
                ModeSetting mode = this.mode;
                (new Object[1])[0] = "2随意";
-               ModeSetting modeSetting = mode;
                String str = "2随意";
-               if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && !this.reachedPeak) {
+               if (mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.reachedPeak) {
                   PlayerPosition playerPosition = playerPositionLookS2CPacket.change();
                   Set set = playerPositionLookS2CPacket.relatives();
-                  Set set2 = set;
-                  PlayerPosition playerPosition2 = playerPosition;
-                  PlayerPosition playerPosition3 = playerPosition2;
-                  Set set3 = set2;
                   PlayerPosition playerPosition4;
                   if (MovementUtil.client.player == null) {
-                     playerPosition4 = playerPosition3;
+                     playerPosition4 = playerPosition;
                   } else {
                      PlayerPosition playerPosition5 = PlayerPosition.fromEntity(MovementUtil.client.player);
-                     playerPosition4 = PlayerPosition.apply(playerPosition5, playerPosition3, set3);
+                     playerPosition4 = PlayerPosition.apply(playerPosition5, playerPosition, set);
                   }
 
                   this.peakY = playerPosition4.position().y;
@@ -108,16 +103,14 @@ public class GrimFly extends Module {
    public void flushPendingPackets() {
       while (!this.linkedBlockingQueue.isEmpty()) {
          Packet packet = this.linkedBlockingQueue.poll();
-         long l = 82100827599884L;
          if (!OutboundPacketQueue.queuePacket(packet)) {
-            l = 119286489488984L;
             PacketDispatcher.sendOrQueuePacket(packet);
          }
       }
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.shouldFly = false;
       this.tickCounter = 0;
       this.reachedPeak = false;
@@ -129,7 +122,7 @@ public class GrimFly extends Module {
       this.maxJumpY = 0.0;
       this.maxHorizontalSpeed = 0.0;
       this.risingPhase = false;
-      super.onEnable$k();
+      super.onEnable();
    }
 
    @EventTarget
@@ -149,8 +142,7 @@ public class GrimFly extends Module {
       String[] strs = new String[]{"1平", "2随意", "3一直"};
       Integer integer = 0;
       String str = "Mode";
-      String[] strs2 = strs;
-      this.mode = new ModeSetting("Mode", strs2, str, 1, integer);
+      this.mode = new ModeSetting("Mode", strs, str, 1, integer);
       this.velocityHUD = new BooleanSetting("Velocity HUD", "Velocity HUD", true);
       this.selectMaxVelocity = new BooleanSetting("Select Max Velocity", "Select Max Velocity", false);
    }
@@ -160,9 +152,8 @@ public class GrimFly extends Module {
       if (Module.minecraftClient.player != null && motionEvent.getPhase() != EventPhase.POST) {
          ModeSetting mode = this.mode;
          (new Object[1])[0] = "2随意";
-         ModeSetting modeSetting = mode;
          String str = "2随意";
-         boolean flag = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+         boolean flag = mode.options[mode.getValue()].equalsIgnoreCase(str);
          if (flag && !this.wasSelectMaxVelocity) {
             this.reachedPeak = false;
             this.peakY = 0.0;
@@ -178,12 +169,7 @@ public class GrimFly extends Module {
          switch (currentValue) {
             case "1平":
                if (Math.abs(Module.minecraftClient.player.getY() % 1.0 - 0.24919) < 1.0E-4) {
-                  boolean flag2;
-                  if (!(Math.abs(Module.minecraftClient.player.getY() % 1.0 - 0.24919) < 0.001)) {
-                     flag2 = false;
-                  } else {
-                     flag2 = true;
-                  }
+                  boolean flag2 = (Math.abs(Module.minecraftClient.player.getY() % 1.0 - 0.24919) < 0.001);
 
                   this.shouldFly = flag2;
                }
@@ -265,12 +251,7 @@ public class GrimFly extends Module {
                if (pressed) {
                   this.shouldFly = true;
                } else {
-                  boolean flag4;
-                  if (flag3 && Module.minecraftClient.player.getY() <= this.peakY) {
-                     flag4 = true;
-                  } else {
-                     flag4 = false;
-                  }
+                  boolean flag4 = flag3 && Module.minecraftClient.player.getY() <= this.peakY;
 
                   this.shouldFly = flag4;
                }

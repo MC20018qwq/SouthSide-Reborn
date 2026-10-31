@@ -28,7 +28,7 @@ public class ImmediateVertexBuffer {
       this.vertexConsumerProviderImmediate = VertexConsumerProvider.immediate(bufferAllocator);
    }
 
-   public Immediate withMatrix() {
+   public Immediate getVertexConsumers() {
       return this.vertexConsumerProviderImmediate;
    }
 }

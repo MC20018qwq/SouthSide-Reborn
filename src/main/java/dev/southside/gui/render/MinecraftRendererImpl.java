@@ -24,7 +24,7 @@ public class MinecraftRendererImpl implements MinecraftRenderer {
    @Override
    public float drawString(MatrixStackWrapper matrixStackWrapper, String str, float f, float f2, int n, boolean flag) {
       ImmediateVertexBuffer immediateVertexBuffer = RenderBuffers.textBuffer.withMatrix(matrixStackWrapper.peek().getModelMatrix());
-      Immediate immediate = immediateVertexBuffer.withMatrix();
+      Immediate immediate = immediateVertexBuffer.getVertexConsumers();
       return (float)this.textRenderer.draw(str, f, f2, n, flag, immediateVertexBuffer.getMatrix(), immediate, TextLayerType.NORMAL, 0, 15728880);
    }
 
@@ -69,7 +69,7 @@ public class MinecraftRendererImpl implements MinecraftRenderer {
       float f12 = (float)ColorHelper.getRed(n) / 255.0F;
       float f13 = (float)ColorHelper.getGreen(n) / 255.0F;
       float f14 = (float)ColorHelper.getBlue(n) / 255.0F;
-      VertexConsumer vertexConsumer = RenderBuffers.guiQuadBuffer.withMatrix(modelMatrix).withMatrix().getBuffer(RenderLayer.getGui());
+      VertexConsumer vertexConsumer = RenderBuffers.guiQuadBuffer.withMatrix(modelMatrix).getVertexConsumers().getBuffer(RenderLayer.getGui());
       vertexConsumer.vertex(modelMatrix, f5, f6, 0.0F).color(f12, f13, f14, f11);
       vertexConsumer.vertex(modelMatrix, f5, f8, 0.0F).color(f12, f13, f14, f11);
       vertexConsumer.vertex(modelMatrix, f7, f8, 0.0F).color(f12, f13, f14, f11);

@@ -59,20 +59,14 @@ public class BalanceHitselect extends Module {
                } else {
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                   Class<Teams> clazz = Teams.class;
-                  ModuleManager moduleManager2 = moduleManager;
                   Class clazz2 = clazz;
                   Class clazz3 = clazz2;
-                  if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                  if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                      flag = false;
                   } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                      int teamColorValue = entity.getTeamColorValue();
                      int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                     boolean flag2;
-                     if (teamColorValue == teamColorValue2) {
-                        flag2 = true;
-                     } else {
-                        flag2 = false;
-                     }
+                     boolean flag2 = teamColorValue == teamColorValue2;
 
                      flag = flag2;
                   } else {
@@ -86,28 +80,13 @@ public class BalanceHitselect extends Module {
                   double d = this.startReach.getValue().doubleValue();
                   double d2 = this.attackReach.getValue().doubleValue();
                   double d3 = (double)Module.minecraftClient.player.distanceTo(playerEntity);
-                  boolean flag3;
-                  if (this.FOVCheck.getValue() && !this.isWithinFov(playerEntity, 180.0)) {
-                     flag3 = false;
-                  } else {
-                     flag3 = true;
-                  }
+                  boolean flag3 = (!this.FOVCheck.getValue() || this.isWithinFov(playerEntity, 180.0));
 
-                  boolean flag4;
-                  if (d3 < d && flag3) {
-                     flag4 = true;
-                  } else {
-                     flag4 = false;
-                  }
+                  boolean flag4 = d3 < d && flag3;
 
                   boolean flag5 = flag4;
                   if (this.distanceCheck.getValue()) {
-                     boolean flag6;
-                     if (flag4 && d3 >= d2) {
-                        flag6 = true;
-                     } else {
-                        flag6 = false;
-                     }
+                     boolean flag6 = flag4 && d3 >= d2;
 
                      flag5 = flag6;
                   }

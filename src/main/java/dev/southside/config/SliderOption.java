@@ -145,20 +145,14 @@ public class SliderOption extends Option implements FocusableOption {
       NanoVGRenderer instance = NanoVGRenderer.instance;
       int n3 = 0;
       float f = 0.0F;
-      boolean flag;
-      if (renderContext.isMouseOverDirect((float)(n + 352), (float)n2, 19324751501460L, 512.0F, 32.0F) && this.isConditionMet()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = renderContext.isMouseOverDirect((float)(n + 352), (float)n2, 512.0F, 32.0F) && this.isConditionMet();
 
       NumberInputWidget slider = this.slider;
       NumberInputWidget numberInputWidget;
       boolean flag2;
       if (this.isConditionMet()) {
-         NumberInputWidget numberInputWidget2 = slider;
          flag2 = false;
-         numberInputWidget = numberInputWidget2;
+         numberInputWidget = slider;
       } else {
          flag2 = true;
          numberInputWidget = slider;
@@ -174,12 +168,7 @@ public class SliderOption extends Option implements FocusableOption {
          this.isDragging = true;
       }
 
-      boolean flag4;
-      if (!this.wasLeftButtonDown && flag3) {
-         flag4 = true;
-      } else {
-         flag4 = false;
-      }
+      boolean flag4 = !this.wasLeftButtonDown && flag3;
 
       this.wasLeftButtonDown = flag3;
       if (this.isDragging) {
@@ -316,12 +305,7 @@ public class SliderOption extends Option implements FocusableOption {
          float f17 = currentValue * 16.0F;
 
          for (float f18 = (float)(n + 354); f18 <= (float)(n + 864); f18 += 512.0F / ((this.max - this.min) / (float)this.sliderSteps)) {
-            int n5;
-            if ((float)n3 > f18 - 2.0F) {
-               n5 = -15112193;
-            } else {
-               n5 = ThemeColors.INT_VALUE15;
-            }
+            int n5 = (float)n3 > f18 - 2.0F ? -15112193 : ThemeColors.INT_VALUE15;
 
             instance.drawRoundedRect(l, f18 - 2.0F, (float)(n2 + 16 - 1) - f17 / 2.0F, 4.0F, 51467338689617L, f17, n5, 2.0F);
          }

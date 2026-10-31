@@ -157,26 +157,11 @@ public class TextOption extends Option implements FocusableOption {
 
       textInputWidget4.draw(l2, 4616839855180L, (float)(n3 + s), (float)n2, renderContext);
       if (this.isPassword) {
-         SvgIcon svgIcon;
-         if (this.textField.isPassword()) {
-            svgIcon = SvgIcons.hiddenIcon;
-         } else {
-            svgIcon = SvgIcons.all;
-         }
+         SvgIcon svgIcon = this.textField.isPassword() ? SvgIcons.hiddenIcon : SvgIcons.all;
 
-         boolean flag2;
-         if (renderContext.isMouseOverDirect((float)(n + 967), (float)(n2 + 7), 19324751501460L, 18.0F, 18.0F) && this.isConditionMet()) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = renderContext.isMouseOverDirect((float)(n + 967), (float)(n2 + 7), 18.0F, 18.0F) && this.isConditionMet();
 
-         int n4;
-         if (flag2) {
-            n4 = -1;
-         } else {
-            n4 = ThemeColors.INT_VALUE26;
-         }
+         int n4 = flag2 ? -1 : ThemeColors.INT_VALUE26;
 
          if (flag2 && renderContext.isClickReady()) {
             textField = this.textField;

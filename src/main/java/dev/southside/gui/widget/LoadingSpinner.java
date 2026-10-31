@@ -38,12 +38,7 @@ public class LoadingSpinner extends GuiWidget {
       }
 
       if (this.loading || !(this.animationProgress <= 0.01F)) {
-         float f3;
-         if (this.loading) {
-            f3 = 1.0F;
-         } else {
-            f3 = 0.0F;
-         }
+         float f3 = this.loading ? 1.0F : 0.0F;
 
          this.animationProgress = this.animationProgress + (f3 - this.animationProgress) * 0.15F;
          float f4 = this.easeInOutQuad(this.animationProgress);
@@ -85,12 +80,7 @@ public class LoadingSpinner extends GuiWidget {
    public void setPendingTask(Future future, String str) {
       this.text = str;
       this.future = future;
-      boolean flag;
-      if (future.isDone()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = !(future.isDone());
 
       this.loading = flag;
    }

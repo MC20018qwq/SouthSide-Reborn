@@ -11,12 +11,7 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 public class FileDialogServiceImpl implements FileDialogService {
    @Override
    public File selectFolder(String str, @Nullable String str2) {
-      String str3;
-      if (str == null) {
-         str3 = "Select folder";
-      } else {
-         str3 = str;
-      }
+      String str3 = str == null ? "Select folder" : str;
 
       String str4 = TinyFileDialogs.tinyfd_selectFolderDialog(str3, str2);
       return str4 == null ? null : new File(str4);
@@ -48,12 +43,7 @@ public class FileDialogServiceImpl implements FileDialogService {
          pointerBuffer = allocateUtf8PointerBuffer((String[])((Object[])obj)[0]);
       }
 
-      String str4;
-      if (str == null) {
-         str4 = "Open files";
-      } else {
-         str4 = str;
-      }
+      String str4 = str == null ? "Open files" : str;
 
       String str5 = TinyFileDialogs.tinyfd_openFileDialog(str4, str2, pointerBuffer, str3, true);
       if (str5 == null) {
@@ -122,12 +112,7 @@ public class FileDialogServiceImpl implements FileDialogService {
          pointerBuffer = allocateUtf8PointerBuffer((String[])((Object[])obj)[0]);
       }
 
-      String str4;
-      if (str == null) {
-         str4 = "Save";
-      } else {
-         str4 = str;
-      }
+      String str4 = str == null ? "Save" : str;
 
       String str5 = TinyFileDialogs.tinyfd_saveFileDialog(str4, str2, pointerBuffer, str3);
       return str5 == null ? null : new File(str5);
@@ -154,12 +139,7 @@ public class FileDialogServiceImpl implements FileDialogService {
          pointerBuffer = allocateUtf8PointerBuffer((String[])((Object[])obj)[0]);
       }
 
-      String str4;
-      if (str == null) {
-         str4 = "Open file";
-      } else {
-         str4 = str;
-      }
+      String str4 = str == null ? "Open file" : str;
 
       String str5 = TinyFileDialogs.tinyfd_openFileDialog(str4, str2, pointerBuffer, str3, false);
       return str5 == null ? null : new File(str5);

@@ -55,12 +55,11 @@ public class ChestTracker implements MinecraftInstance, KeyedLogger {
          BlockPos blockPos = this.openedChests.poll();
          if (blockPos != null) {
             this.openedChestHistory.add(blockPos);
-            BlockPos blockPos2 = blockPos;
-            if (this.openedChests.remove(blockPos2)) {
-               this.openedChestHistory.add(blockPos2);
+            if (this.openedChests.remove(blockPos)) {
+               this.openedChestHistory.add(blockPos);
             }
 
-            this.chestPositions.add(blockPos2);
+            this.chestPositions.add(blockPos);
          }
       }
    }
@@ -94,9 +93,8 @@ public class ChestTracker implements MinecraftInstance, KeyedLogger {
          if (client.world != null) {
             BlockState blockState2 = client.world.getBlockState(blockPos);
             if (blockState2.getBlock() instanceof ChestBlock) {
-               BlockPos blockPos2 = blockPos;
-               if (!this.openedChests.contains(blockPos2) && !this.pendingOpenChests.contains(blockPos2)) {
-                  this.pendingOpenChests.offer(blockPos2);
+               if (!this.openedChests.contains(blockPos) && !this.pendingOpenChests.contains(blockPos)) {
+                  this.pendingOpenChests.offer(blockPos);
                }
             }
          }

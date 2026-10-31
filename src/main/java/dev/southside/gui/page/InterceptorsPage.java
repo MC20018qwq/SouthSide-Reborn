@@ -80,7 +80,7 @@ public class InterceptorsPage extends AbstractMenuPage {
    }
 
    public void refreshInterceptors() {
-      NelServerLauncher.bfv2().bfv4().thenAccept(this::populateRows);
+      NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(this::populateRows);
    }
 
    public class InterceptorRow extends GuiWidget {
@@ -91,7 +91,7 @@ public class InterceptorsPage extends AbstractMenuPage {
 
       public void stopGame() {
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(var2 -> this.stopGameOnConnection(relayConnectionFuture, var2));
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var2 -> this.stopGameOnConnection(relayConnectionFuture, var2));
          NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Loading");
       }
 
@@ -102,20 +102,14 @@ public class InterceptorsPage extends AbstractMenuPage {
       public void connectToServer() {
          String str = "Joining: '" + this.game.getAddress() + "'";
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str2 = str;
-         String str3 = str2;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str4 = str3;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Join", str4, switch (notificationType4) {
+               instance.show("Join", str, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -140,20 +134,14 @@ public class InterceptorsPage extends AbstractMenuPage {
          if (apiResult.getError() == null) {
             String str = "'" + this.game.getAddress() + "' stopped";
             Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-            String str2 = str;
-            String str3 = str2;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               String str4 = str3;
-               Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance.show("Stop", str4, switch (notificationType4) {
+                  instance.show("Stop", str, switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -201,12 +189,7 @@ public class InterceptorsPage extends AbstractMenuPage {
          float textWidth = instance.getTextWidth(l, "AAAAAAAAAA", 24.0F, FontRegistry.interRegular);
          instance.drawTextLeftTop(l, this.game.getRole(), f + 15.0F + textWidth, f3, -855638017, 24.0F, FontRegistry.interRegular);
          instance.drawTextLeftTop(l, this.game.getAddress(), f + (float)this.getWidth() - 195.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
-         float f4;
-         if (this.hovered) {
-            f4 = 1.0F;
-         } else {
-            f4 = 0.0F;
-         }
+         float f4 = this.hovered ? 1.0F : 0.0F;
 
          float f5 = 0.3F;
          this.buttonRowAlpha = this.buttonRowAlpha + (f4 - this.buttonRowAlpha) * f5;

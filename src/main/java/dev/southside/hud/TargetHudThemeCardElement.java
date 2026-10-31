@@ -89,8 +89,7 @@ public class TargetHudThemeCardElement extends HudElement {
             int rgb = Color.WHITE.getRGB();
             Font interSemiBold = FontRegistry.interSemiBold;
             int n = rgb;
-            String str = string;
-            instance.drawTextCenteredTop(l, str, f10, f15, n, f14, interSemiBold);
+            instance.drawTextCenteredTop(l, string, f10, f15, n, f14, interSemiBold);
             float maxHealth = this.abstractClientPlayerEntity.getHealth() / this.abstractClientPlayerEntity.getMaxHealth();
             this.healthAnimation.setTarget(maxHealth);
             String str2 = String.format("%.1f HP", this.abstractClientPlayerEntity.getHealth());

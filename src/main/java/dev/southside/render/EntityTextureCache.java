@@ -53,7 +53,7 @@ public class EntityTextureCache {
    }
 
    @Generated
-   public static LivingEntity drawEntityTexture() {
+   public static LivingEntity getCachedEntity() {
       return cachedEntity;
    }
 

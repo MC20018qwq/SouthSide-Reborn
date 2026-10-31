@@ -120,12 +120,7 @@ public final class IOUtil {
          }
       } else {
          File file = new File(str2);
-         InputStream inputStream2;
-         if (file.exists() && file.isFile()) {
-            inputStream2 = Files.newInputStream(file.toPath());
-         } else {
-            inputStream2 = clazz.getResourceAsStream(str2);
-         }
+         InputStream inputStream2 = file.exists() && file.isFile() ? Files.newInputStream(file.toPath()) : clazz.getResourceAsStream(str2);
 
          if (inputStream2 == null) {
             throw new FileNotFoundException(str2);

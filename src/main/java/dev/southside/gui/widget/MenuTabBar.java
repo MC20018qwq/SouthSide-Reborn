@@ -29,7 +29,7 @@ public class MenuTabBar {
       this.tabs.get(0).setPage(new AccountListPage());
       this.tabs.get(1).setPage(new InterceptorsPage());
       this.tabs.get(2).setPage(new FreeCookiePage());
-      this.setSelectedTab(40326739342625L, this.tabs.get(0), true);
+      this.setSelectedTab(this.tabs.get(0), true);
    }
 
    public int advanceCursorY(int n) {
@@ -43,7 +43,7 @@ public class MenuTabBar {
 
       for (MenuTab menuTab : this.tabs) {
          if (menuTab.wasClicked()) {
-            this.setSelectedTab(40326739342625L, menuTab, false);
+            this.setSelectedTab(menuTab, false);
             break;
          }
       }
@@ -76,10 +76,10 @@ public class MenuTabBar {
    }
 
    public void selectTab(MenuTab menuTab) {
-      this.setSelectedTab(139864393042566L, menuTab, false);
+      this.setSelectedTab(menuTab, false);
    }
 
-   public void setSelectedTab(long l, MenuTab menuTab, boolean flag) {
+   public void setSelectedTab(MenuTab menuTab, boolean flag) {
       if (!menuTab.equals(this.tabs.get(this.selectedIndex))) {
          this.tabs.get(this.selectedIndex).setPalette(ColorPalette.outline);
          if (flag) {
@@ -104,7 +104,7 @@ public class MenuTabBar {
 
       for (MenuTab menuTab : this.tabs) {
          if (menuTab.getText().equalsIgnoreCase(str)) {
-            this.setSelectedTab(19695049938656L, menuTab, flag);
+            this.setSelectedTab(menuTab, flag);
             return;
          }
       }

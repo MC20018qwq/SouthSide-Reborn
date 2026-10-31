@@ -19,7 +19,7 @@ public final class CustomButton extends PressableWidget {
    public final AnimatedPalette palette = new AnimatedPalette(
       new ColorPalette(new Color(32, 32, 32, 150).getRGB(), new Color(255, 255, 255, 100).getRGB(), 30997326182528L, new Color(21, 21, 21, 205).getRGB()), 200
    );
-   public static final CustomButton.NarrationProvider DEFAULT_NARRATION = CustomButton::isMouseOver;
+   public static final CustomButton.NarrationProvider DEFAULT_NARRATION = CustomButton::getDefaultNarrationText;
    public final CustomButton.ButtonPressListener pressAction;
    public final CustomButton.NarrationProvider narration;
    public final CustomButton.TextAlignment alignment;
@@ -70,12 +70,7 @@ public final class CustomButton extends PressableWidget {
             n7 = new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(120, color.getAlpha() / 2)).getRGB();
          }
 
-         int n8;
-         if (this.active) {
-            n8 = new Color(255, 255, 255, 190).getRGB();
-         } else {
-            n8 = new Color(255, 255, 255, 90).getRGB();
-         }
+         int n8 = this.active ? new Color(255, 255, 255, 190).getRGB() : new Color(255, 255, 255, 90).getRGB();
 
          int n9 = n8;
          int n10 = n7;
@@ -88,7 +83,7 @@ public final class CustomButton extends PressableWidget {
       this.pressAction.onButtonPress(this);
    }
 
-   public static MutableText isMouseOver(Supplier supplier) {
+   public static MutableText getDefaultNarrationText(Supplier supplier) {
       return (MutableText)supplier.get();
    }
 
@@ -97,7 +92,7 @@ public final class CustomButton extends PressableWidget {
       return this.narration.getNarrationText(this::getNarrationText);
    }
 
-   public static void isMouseOver(boolean flag) {
+   public static void setDisabledFlag(boolean flag) {
       disabled = flag;
    }
 

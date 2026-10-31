@@ -119,31 +119,20 @@ public class KillAura extends Module {
       priority = -200
    )
    public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
-         boolean flag2;
-         if (Module.minecraftClient.player == null
-            || !Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-               && !Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
+         boolean flag2 = (Module.minecraftClient.player != null
+            && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
+               || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
 
          if (!flag2) {
             if (entity != null && entity.isAlive() && Module.minecraftClient.player.canSee(entity)) {
                if (this.rayCast.getValue() && !this.canAttackThroughRaycast(entity)) {
                   ModeSetting targetMode = this.targetMode;
                   (new Object[1])[0] = "Multi";
-                  ModeSetting modeSetting = targetMode;
                   String str = "Multi";
-                  if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+                  if (!targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
                      return;
                   }
                }
@@ -164,14 +153,9 @@ public class KillAura extends Module {
 
                   if (this.attackReady) {
                      if (Module.minecraftClient.player != null && !Module.minecraftClient.player.isUsingItem()) {
-                        boolean flag3;
-                        if (Module.minecraftClient.player == null
-                           || !Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-                              && !Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)) {
-                           flag3 = false;
-                        } else {
-                           flag3 = true;
-                        }
+                        boolean flag3 = (Module.minecraftClient.player != null
+                           && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
+                              || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
 
                         label98:
                         if (!flag3 && Module.minecraftClient.player.getMainHandStack().getItem() != Items.ENDER_PEARL) {
@@ -208,20 +192,14 @@ public class KillAura extends Module {
                                  double d = (double)this.minCPS.getValue().intValue();
                                  double d2 = (double)this.maxCPS.getValue().intValue();
                                  double d3 = d;
-                                 double d4;
-                                 if (d3 != d2 && !(d2 - d3 <= 0.0)) {
-                                    d4 = d3 + (d2 - d3) * RandomUtil.random.nextDouble();
-                                 } else {
-                                    d4 = d3;
-                                 }
+                                 double d4 = d3 != d2 && !(d2 - d3 <= 0.0) ? d3 + (d2 - d3) * RandomUtil.random.nextDouble() : d3;
 
                                  Double doubleValue = d4;
                                  this.currentCps = doubleValue;
                                  ModeSetting targetMode2 = this.targetMode;
                                  (new Object[1])[0] = "Multi";
-                                 ModeSetting modeSetting2 = targetMode2;
                                  String str2 = "Multi";
-                                 if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2) && !targetRotationMap.isEmpty()) {
+                                 if (targetMode2.options[targetMode2.getValue()].equalsIgnoreCase(str2) && !targetRotationMap.isEmpty()) {
                                     targetRotationMap.forEach(this::attackWithRotation);
                                     attackTimer.reset();
                                     break label127;
@@ -245,9 +223,8 @@ public class KillAura extends Module {
 
                               ModeSetting modeSetting3 = Criticals.modeSetting;
                               (new Object[1])[0] = "Packet";
-                              ModeSetting modeSetting4 = modeSetting3;
                               String str3 = "Packet";
-                              if (modeSetting4.options[modeSetting4.getValue()].equalsIgnoreCase(str3)
+                              if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str3)
                                  && Velocity.pendingAttackTicks <= 0
                                  && Module.minecraftClient.player.getVelocity().y < 0.0) {
                                  moduleManager = Southside.INSTANCE.getModuleManager();
@@ -285,30 +262,15 @@ public class KillAura extends Module {
    )
    public void onUpdate(UpdateEvent updateEvent) {
       EntityEffectRenderer.updateAnimation();
-      boolean flag;
-      if (entity == null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (entity != null);
 
       this.hasTarget = flag;
-      boolean flag2;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag2 = false;
-      } else {
-         flag2 = true;
-      }
+      boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag2) {
-         boolean flag3;
-         if (Module.minecraftClient.player == null
-            || !Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-               && !Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)) {
-            flag3 = false;
-         } else {
-            flag3 = true;
-         }
+         boolean flag3 = (Module.minecraftClient.player != null
+            && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
+               || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
 
          if (flag3) {
             entity = null;
@@ -324,15 +286,13 @@ public class KillAura extends Module {
                      Rotation rotation = null;
                      ModeSetting targetMode = this.targetMode;
                      (new Object[1])[0] = "Multi";
-                     ModeSetting modeSetting = targetMode;
                      String str = "Multi";
-                     if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+                     if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
                         if (!targetRotationMap.isEmpty()) {
                            Rotation rotation2 = targetRotationMap.get(entity);
                            currentRotation = rotation2;
                            int keyIndex = this.getKeyIndex();
-                           Rotation rotation3 = rotation2;
-                           RotationUtil.rotationCandidates.add(new Pair<>(rotation3, keyIndex));
+                           RotationUtil.rotationCandidates.add(new Pair<>(rotation2, keyIndex));
                         }
                      } else {
                         label255: {
@@ -380,12 +340,9 @@ public class KillAura extends Module {
                               double d3 = d2;
                               float f4 = pitch;
                               float f5 = yaw;
-                              Entity entity6 = entity5;
-                              Box boundingBox = entity6.getBoundingBox();
-                              Box box = boundingBox;
-                              Box box2 = box;
+                              Box boundingBox = entity5.getBoundingBox();
                               boolean flag4;
-                              if (box2 == null) {
+                              if (boundingBox == null) {
                                  flag4 = false;
                               } else {
                                  Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -394,21 +351,19 @@ public class KillAura extends Module {
                                  if (vec3d.lengthSquared() < 1.0E-12) {
                                     flag4 = false;
                                  } else {
-                                    double d4 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, box2);
+                                    double d4 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
                                     if (Double.isFinite(d4) && !(d4 < 0.0) && !(d4 > d3)) {
                                        ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
                                        World world = clientWorld;
-                                       Vec3d vec3d2 = eyePos;
-                                       Vec3d vec3d3 = vec3d;
                                        double d5 = d4;
                                        Entity entity7 = player;
-                                       int n = MathHelper.floor(vec3d2.x);
-                                       int n2 = MathHelper.floor(vec3d2.y);
-                                       int n3 = MathHelper.floor(vec3d2.z);
+                                       int n = MathHelper.floor(eyePos.x);
+                                       int n2 = MathHelper.floor(eyePos.y);
+                                       int n3 = MathHelper.floor(eyePos.z);
                                        byte b;
-                                       if (vec3d3.x > 0.0) {
+                                       if (vec3d.x > 0.0) {
                                           b = 1;
-                                       } else if (vec3d3.x < 0.0) {
+                                       } else if (vec3d.x < 0.0) {
                                           b = -1;
                                        } else {
                                           b = 0;
@@ -416,9 +371,9 @@ public class KillAura extends Module {
 
                                        byte b2 = b;
                                        byte b3;
-                                       if (vec3d3.y > 0.0) {
+                                       if (vec3d.y > 0.0) {
                                           b3 = 1;
-                                       } else if (vec3d3.y < 0.0) {
+                                       } else if (vec3d.y < 0.0) {
                                           b3 = -1;
                                        } else {
                                           b3 = 0;
@@ -426,93 +381,63 @@ public class KillAura extends Module {
 
                                        byte b4 = b3;
                                        byte b5;
-                                       if (vec3d3.z > 0.0) {
+                                       if (vec3d.z > 0.0) {
                                           b5 = 1;
-                                       } else if (vec3d3.z < 0.0) {
+                                       } else if (vec3d.z < 0.0) {
                                           b5 = -1;
                                        } else {
                                           b5 = 0;
                                        }
 
                                        byte b6 = b5;
-                                       double d6 = vec3d3.x;
-                                       double d7 = vec3d2.x;
+                                       double d6 = vec3d.x;
+                                       double d7 = eyePos.x;
                                        double d8;
                                        if (b == 0) {
                                           d8 = Double.POSITIVE_INFINITY;
                                        } else {
-                                          double d9;
-                                          if (b > 0) {
-                                             d9 = (double)(n + 1);
-                                          } else {
-                                             d9 = (double)n;
-                                          }
+                                          double d9 = b > 0 ? (double)(n + 1) : (double)n;
 
                                           d8 = (d9 - d7) / d6;
                                        }
 
                                        double d10 = d8;
-                                       double d11 = vec3d3.y;
-                                       double d12 = vec3d2.y;
+                                       double d11 = vec3d.y;
+                                       double d12 = eyePos.y;
                                        double d13;
                                        if (b3 == 0) {
                                           d13 = Double.POSITIVE_INFINITY;
                                        } else {
-                                          double d14;
-                                          if (b3 > 0) {
-                                             d14 = (double)(n2 + 1);
-                                          } else {
-                                             d14 = (double)n2;
-                                          }
+                                          double d14 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                                           d13 = (d14 - d12) / d11;
                                        }
 
                                        double d15 = d13;
-                                       double d16 = vec3d3.z;
-                                       double d17 = vec3d2.z;
+                                       double d16 = vec3d.z;
+                                       double d17 = eyePos.z;
                                        double d18;
                                        if (b5 == 0) {
                                           d18 = Double.POSITIVE_INFINITY;
                                        } else {
-                                          double d19;
-                                          if (b5 > 0) {
-                                             d19 = (double)(n3 + 1);
-                                          } else {
-                                             d19 = (double)n3;
-                                          }
+                                          double d19 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                                           d18 = (d19 - d17) / d16;
                                        }
 
                                        double d20 = d18;
-                                       double d21;
-                                       if (b != 0) {
-                                          d21 = 1.0 / Math.abs(vec3d3.x);
-                                       } else {
-                                          d21 = Double.POSITIVE_INFINITY;
-                                       }
+                                       double d21 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
 
                                        double d22 = d21;
-                                       double d23;
-                                       if (b3 != 0) {
-                                          d23 = 1.0 / Math.abs(vec3d3.y);
-                                       } else {
-                                          d23 = Double.POSITIVE_INFINITY;
-                                       }
+                                       double d23 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
 
                                        double d24 = d23;
-                                       double d25;
-                                       if (b5 != 0) {
-                                          d25 = 1.0 / Math.abs(vec3d3.z);
-                                       } else {
-                                          d25 = Double.POSITIVE_INFINITY;
-                                       }
+                                       double d25 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
 
                                        double d26 = d25;
                                        double d27 = Math.min(d4, d3);
                                        boolean flag5;
-                                       if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d4, entity7)) {
+                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d4, entity7)) {
                                           flag5 = true;
                                        } else {
                                           label268: {
@@ -524,7 +449,7 @@ public class KillAura extends Module {
                                                       }
 
                                                       n += b2;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                          flag5 = true;
                                                          break label268;
                                                       }
@@ -536,7 +461,7 @@ public class KillAura extends Module {
                                                       }
 
                                                       n3 += b6;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                          flag5 = true;
                                                          break label268;
                                                       }
@@ -549,7 +474,7 @@ public class KillAura extends Module {
                                                    }
 
                                                    n2 += b4;
-                                                   if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                   if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                       flag5 = true;
                                                       break label268;
                                                    }
@@ -561,7 +486,7 @@ public class KillAura extends Module {
                                                    }
 
                                                    n3 += b6;
-                                                   if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                   if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                       flag5 = true;
                                                       break label268;
                                                    }
@@ -605,7 +530,7 @@ public class KillAura extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.hasTarget = false;
       this.attackReady = false;
       targetList.clear();
@@ -617,25 +542,15 @@ public class KillAura extends Module {
       double d = (double)this.minCPS.getValue().intValue();
       double d2 = (double)this.maxCPS.getValue().intValue();
       double d3 = d;
-      double d4;
-      if (d3 != d2 && !(d2 - d3 <= 0.0)) {
-         d4 = d3 + (d2 - d3) * RandomUtil.random.nextDouble();
-      } else {
-         d4 = d3;
-      }
+      double d4 = d3 != d2 && !(d2 - d3 <= 0.0) ? d3 + (d2 - d3) * RandomUtil.random.nextDouble() : d3;
 
       Double doubleValue = d4;
       this.currentCps = doubleValue;
-      super.onEnable$k();
+      super.onEnable();
    }
 
    public Boolean shouldRayCastTarget() {
-      boolean flag;
-      if (!this.targetMode.getCurrentValue().equals("Switch")) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.targetMode.getCurrentValue().equals("Switch");
 
       return flag;
    }
@@ -643,14 +558,8 @@ public class KillAura extends Module {
    public Boolean shouldUseHealthColor() {
       ModeSetting markMode = this.markMode;
       (new Object[1])[0] = "Box";
-      ModeSetting modeSetting = markMode;
       String str = "Box";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -658,14 +567,8 @@ public class KillAura extends Module {
    public static Boolean isOldHittingDisabled() {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<OldHitting> clazz = OldHitting.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      boolean flag;
-      if (!((OldHitting)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !((OldHitting)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled();
 
       return flag;
    }
@@ -674,28 +577,26 @@ public class KillAura extends Module {
       targetList.clear();
       if (!this.isScaffoldOrNoSlowActive()) {
          for (Entity entity2 : Module.minecraftClient.world.getEntities()) {
-            Entity entity3 = entity2;
             boolean flag = true;
             boolean flag2 = true;
             boolean flag3;
-            if (entity3 instanceof LivingEntity livingEntity) {
-               if (entity3 == MinecraftClient.getInstance().player) {
+            if (entity2 instanceof LivingEntity livingEntity) {
+               if (entity2 == MinecraftClient.getInstance().player) {
                   flag3 = false;
                } else {
                   boolean flag4;
                   label301: {
                      if (flag) {
-                        Entity entity4 = entity3;
                         boolean flag5;
-                        if (entity4 != null && !(entity4 instanceof FakePlayerEntity)) {
+                        if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
                            Targets targets = Targets.targets;
-                           if (entity4 instanceof PlayerEntity) {
+                           if (entity2 instanceof PlayerEntity) {
                               flag5 = targets.players.getValue();
-                           } else if (entity4 instanceof MobEntity && !(entity4 instanceof VillagerEntity) && !(entity4 instanceof AnimalEntity)) {
+                           } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
                               flag5 = targets.mobs.getValue();
-                           } else if (entity4 instanceof VillagerEntity) {
+                           } else if (entity2 instanceof VillagerEntity) {
                               flag5 = targets.villagers.getValue();
-                           } else if (entity4 instanceof AnimalEntity) {
+                           } else if (entity2 instanceof AnimalEntity) {
                               flag5 = targets.animals.getValue();
                            } else {
                               flag5 = false;
@@ -715,7 +616,7 @@ public class KillAura extends Module {
 
                   if (!flag4) {
                      flag3 = false;
-                  } else if (!(entity3 instanceof PlayerEntity)) {
+                  } else if (!(entity2 instanceof PlayerEntity)) {
                      flag3 = true;
                   } else {
                      label383: {
@@ -729,20 +630,14 @@ public class KillAura extends Module {
                            } else {
                               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                               Class<Teams> clazz = Teams.class;
-                              ModuleManager moduleManager2 = moduleManager;
                               Class clazz2 = clazz;
                               Class clazz3 = clazz2;
-                              if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                                  flag6 = false;
                               } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                  int teamColorValue = entity5.getTeamColorValue();
                                  int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                 boolean flag7;
-                                 if (teamColorValue == teamColorValue2) {
-                                    flag7 = true;
-                                 } else {
-                                    flag7 = false;
-                                 }
+                                 boolean flag7 = teamColorValue == teamColorValue2;
 
                                  flag6 = flag7;
                               } else {
@@ -759,7 +654,7 @@ public class KillAura extends Module {
                         }
 
                         for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                           if (onlineUser.getUuids().contains(entity3.getUuid().toString())) {
+                           if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                               flag3 = false;
                               break label383;
                            }
@@ -767,19 +662,16 @@ public class KillAura extends Module {
 
                         FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                         String string = livingEntity.getName().getString();
-                        FriendManager friendManager2 = friendManager;
-                        String str = string;
-                        if (friendManager2.friends.contains(str)) {
+                        if (friendManager.friends.contains(string)) {
                            flag3 = false;
                         } else {
                            Entity entity6 = livingEntity;
                            ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                            Class<AntiBot> clazz4 = AntiBot.class;
-                           ModuleManager moduleManager4 = moduleManager3;
                            Class clazz5 = clazz4;
                            Class clazz6 = clazz5;
                            boolean flag8;
-                           if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag8 = false;
                            } else if (entity6 instanceof PlayerEntity playerEntity) {
                               if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -801,21 +693,11 @@ public class KillAura extends Module {
                                           }
                                        }
 
-                                       boolean flag10;
-                                       if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                          flag10 = true;
-                                       } else {
-                                          flag10 = false;
-                                       }
+                                       boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                        if (flag9 && flag10) {
                                           float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                          boolean flag11;
-                                          if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                             flag11 = false;
-                                          } else {
-                                             flag11 = true;
-                                          }
+                                          boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                           if (flag11) {
                                              flag8 = true;
@@ -837,12 +719,7 @@ public class KillAura extends Module {
                               flag8 = true;
                            }
 
-                           boolean flag12;
-                           if (!flag8) {
-                              flag12 = true;
-                           } else {
-                              flag12 = false;
-                           }
+                           boolean flag12 = !flag8;
 
                            flag3 = flag12;
                         }
@@ -860,9 +737,8 @@ public class KillAura extends Module {
                targetList.add(entity2);
                ModeSetting targetMode = this.targetMode;
                (new Object[1])[0] = "Multi";
-               ModeSetting modeSetting = targetMode;
                String str2 = "Multi";
-               if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str2)) {
+               if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str2)) {
                   Rotation rotation = AimRotationUtil.toRotation(
                      AimRotationUtil.findBestRotation(Module.minecraftClient.player, entity2, Module.minecraftClient.getRenderTickCounter().getTickDelta(false))
                   );
@@ -871,12 +747,9 @@ public class KillAura extends Module {
                   double d = this.range.getValue().doubleValue();
                   float f2 = pitch;
                   float f3 = yaw;
-                  Entity entity7 = entity2;
-                  Box boundingBox = entity7.getBoundingBox();
-                  Box box = boundingBox;
-                  Box box2 = box;
+                  Box boundingBox = entity2.getBoundingBox();
                   boolean flag13;
-                  if (box2 == null) {
+                  if (boundingBox == null) {
                      flag13 = false;
                   } else {
                      Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -885,21 +758,19 @@ public class KillAura extends Module {
                      if (vec3d.lengthSquared() < 1.0E-12) {
                         flag13 = false;
                      } else {
-                        double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, box2);
+                        double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
                         if (Double.isFinite(d2) && !(d2 < 0.0) && !(d2 > d)) {
                            ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
                            World world = clientWorld;
-                           Vec3d vec3d2 = eyePos;
-                           Vec3d vec3d3 = vec3d;
                            double d3 = d2;
                            Entity entity8 = player;
-                           int n = MathHelper.floor(vec3d2.x);
-                           int n2 = MathHelper.floor(vec3d2.y);
-                           int n3 = MathHelper.floor(vec3d2.z);
+                           int n = MathHelper.floor(eyePos.x);
+                           int n2 = MathHelper.floor(eyePos.y);
+                           int n3 = MathHelper.floor(eyePos.z);
                            byte b;
-                           if (vec3d3.x > 0.0) {
+                           if (vec3d.x > 0.0) {
                               b = 1;
-                           } else if (vec3d3.x < 0.0) {
+                           } else if (vec3d.x < 0.0) {
                               b = -1;
                            } else {
                               b = 0;
@@ -907,9 +778,9 @@ public class KillAura extends Module {
 
                            byte b2 = b;
                            byte b3;
-                           if (vec3d3.y > 0.0) {
+                           if (vec3d.y > 0.0) {
                               b3 = 1;
-                           } else if (vec3d3.y < 0.0) {
+                           } else if (vec3d.y < 0.0) {
                               b3 = -1;
                            } else {
                               b3 = 0;
@@ -917,93 +788,63 @@ public class KillAura extends Module {
 
                            byte b4 = b3;
                            byte b5;
-                           if (vec3d3.z > 0.0) {
+                           if (vec3d.z > 0.0) {
                               b5 = 1;
-                           } else if (vec3d3.z < 0.0) {
+                           } else if (vec3d.z < 0.0) {
                               b5 = -1;
                            } else {
                               b5 = 0;
                            }
 
                            byte b6 = b5;
-                           double d4 = vec3d3.x;
-                           double d5 = vec3d2.x;
+                           double d4 = vec3d.x;
+                           double d5 = eyePos.x;
                            double d6;
                            if (b == 0) {
                               d6 = Double.POSITIVE_INFINITY;
                            } else {
-                              double d7;
-                              if (b > 0) {
-                                 d7 = (double)(n + 1);
-                              } else {
-                                 d7 = (double)n;
-                              }
+                              double d7 = b > 0 ? (double)(n + 1) : (double)n;
 
                               d6 = (d7 - d5) / d4;
                            }
 
                            double d8 = d6;
-                           double d9 = vec3d3.y;
-                           double d10 = vec3d2.y;
+                           double d9 = vec3d.y;
+                           double d10 = eyePos.y;
                            double d11;
                            if (b3 == 0) {
                               d11 = Double.POSITIVE_INFINITY;
                            } else {
-                              double d12;
-                              if (b3 > 0) {
-                                 d12 = (double)(n2 + 1);
-                              } else {
-                                 d12 = (double)n2;
-                              }
+                              double d12 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                               d11 = (d12 - d10) / d9;
                            }
 
                            double d13 = d11;
-                           double d14 = vec3d3.z;
-                           double d15 = vec3d2.z;
+                           double d14 = vec3d.z;
+                           double d15 = eyePos.z;
                            double d16;
                            if (b5 == 0) {
                               d16 = Double.POSITIVE_INFINITY;
                            } else {
-                              double d17;
-                              if (b5 > 0) {
-                                 d17 = (double)(n3 + 1);
-                              } else {
-                                 d17 = (double)n3;
-                              }
+                              double d17 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                               d16 = (d17 - d15) / d14;
                            }
 
                            double d18 = d16;
-                           double d19;
-                           if (b != 0) {
-                              d19 = 1.0 / Math.abs(vec3d3.x);
-                           } else {
-                              d19 = Double.POSITIVE_INFINITY;
-                           }
+                           double d19 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
 
                            double d20 = d19;
-                           double d21;
-                           if (b3 != 0) {
-                              d21 = 1.0 / Math.abs(vec3d3.y);
-                           } else {
-                              d21 = Double.POSITIVE_INFINITY;
-                           }
+                           double d21 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
 
                            double d22 = d21;
-                           double d23;
-                           if (b5 != 0) {
-                              d23 = 1.0 / Math.abs(vec3d3.z);
-                           } else {
-                              d23 = Double.POSITIVE_INFINITY;
-                           }
+                           double d23 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
 
                            double d24 = d23;
                            double d25 = Math.min(d2, d);
                            boolean flag14;
-                           if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d2, entity8)) {
+                           if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity8)) {
                               flag14 = true;
                            } else {
                               label387: {
@@ -1015,7 +856,7 @@ public class KillAura extends Module {
                                           }
 
                                           n += b2;
-                                          if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity8)) {
+                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                              flag14 = true;
                                              break label387;
                                           }
@@ -1027,7 +868,7 @@ public class KillAura extends Module {
                                           }
 
                                           n3 += b6;
-                                          if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity8)) {
+                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                              flag14 = true;
                                              break label387;
                                           }
@@ -1040,7 +881,7 @@ public class KillAura extends Module {
                                        }
 
                                        n2 += b4;
-                                       if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity8)) {
+                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                           flag14 = true;
                                           break label387;
                                        }
@@ -1052,7 +893,7 @@ public class KillAura extends Module {
                                        }
 
                                        n3 += b6;
-                                       if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity8)) {
+                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                           flag14 = true;
                                           break label387;
                                        }
@@ -1098,14 +939,8 @@ public class KillAura extends Module {
    public Boolean shouldUseCustomRotation() {
       ModeSetting rotationMode = this.rotationMode;
       (new Object[1])[0] = "Normal";
-      ModeSetting modeSetting = rotationMode;
       String str = "Normal";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !rotationMode.options[rotationMode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -1113,14 +948,8 @@ public class KillAura extends Module {
    public Boolean shouldUseCustomMark() {
       ModeSetting markMode = this.markMode;
       (new Object[1])[0] = "Box";
-      ModeSetting modeSetting = markMode;
       String str = "Box";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -1157,12 +986,9 @@ public class KillAura extends Module {
          double d = this.range.asDouble();
          float f2 = pitch;
          float f3 = f;
-         Entity entity2 = entity;
-         Box boundingBox = entity2.getBoundingBox();
-         Box box = boundingBox;
-         Box box2 = box;
+         Box boundingBox = entity.getBoundingBox();
          boolean flag;
-         if (box2 == null) {
+         if (boundingBox == null) {
             flag = false;
          } else {
             Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -1171,21 +997,19 @@ public class KillAura extends Module {
             if (vec3d.lengthSquared() < 1.0E-12) {
                flag = false;
             } else {
-               double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, box2);
+               double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
                if (Double.isFinite(d2) && !(d2 < 0.0) && !(d2 > d)) {
                   ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
                   World world = clientWorld;
-                  Vec3d vec3d2 = eyePos;
-                  Vec3d vec3d3 = vec3d;
                   double d3 = d2;
                   Entity entity3 = player;
-                  int n = MathHelper.floor(vec3d2.x);
-                  int n2 = MathHelper.floor(vec3d2.y);
-                  int n3 = MathHelper.floor(vec3d2.z);
+                  int n = MathHelper.floor(eyePos.x);
+                  int n2 = MathHelper.floor(eyePos.y);
+                  int n3 = MathHelper.floor(eyePos.z);
                   byte b;
-                  if (vec3d3.x > 0.0) {
+                  if (vec3d.x > 0.0) {
                      b = 1;
-                  } else if (vec3d3.x < 0.0) {
+                  } else if (vec3d.x < 0.0) {
                      b = -1;
                   } else {
                      b = 0;
@@ -1193,9 +1017,9 @@ public class KillAura extends Module {
 
                   byte b2 = b;
                   byte b3;
-                  if (vec3d3.y > 0.0) {
+                  if (vec3d.y > 0.0) {
                      b3 = 1;
-                  } else if (vec3d3.y < 0.0) {
+                  } else if (vec3d.y < 0.0) {
                      b3 = -1;
                   } else {
                      b3 = 0;
@@ -1203,93 +1027,63 @@ public class KillAura extends Module {
 
                   byte b4 = b3;
                   byte b5;
-                  if (vec3d3.z > 0.0) {
+                  if (vec3d.z > 0.0) {
                      b5 = 1;
-                  } else if (vec3d3.z < 0.0) {
+                  } else if (vec3d.z < 0.0) {
                      b5 = -1;
                   } else {
                      b5 = 0;
                   }
 
                   byte b6 = b5;
-                  double d4 = vec3d3.x;
-                  double d5 = vec3d2.x;
+                  double d4 = vec3d.x;
+                  double d5 = eyePos.x;
                   double d6;
                   if (b == 0) {
                      d6 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d7;
-                     if (b > 0) {
-                        d7 = (double)(n + 1);
-                     } else {
-                        d7 = (double)n;
-                     }
+                     double d7 = b > 0 ? (double)(n + 1) : (double)n;
 
                      d6 = (d7 - d5) / d4;
                   }
 
                   double d8 = d6;
-                  double d9 = vec3d3.y;
-                  double d10 = vec3d2.y;
+                  double d9 = vec3d.y;
+                  double d10 = eyePos.y;
                   double d11;
                   if (b3 == 0) {
                      d11 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d12;
-                     if (b3 > 0) {
-                        d12 = (double)(n2 + 1);
-                     } else {
-                        d12 = (double)n2;
-                     }
+                     double d12 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                      d11 = (d12 - d10) / d9;
                   }
 
                   double d13 = d11;
-                  double d14 = vec3d3.z;
-                  double d15 = vec3d2.z;
+                  double d14 = vec3d.z;
+                  double d15 = eyePos.z;
                   double d16;
                   if (b5 == 0) {
                      d16 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d17;
-                     if (b5 > 0) {
-                        d17 = (double)(n3 + 1);
-                     } else {
-                        d17 = (double)n3;
-                     }
+                     double d17 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                      d16 = (d17 - d15) / d14;
                   }
 
                   double d18 = d16;
-                  double d19;
-                  if (b != 0) {
-                     d19 = 1.0 / Math.abs(vec3d3.x);
-                  } else {
-                     d19 = Double.POSITIVE_INFINITY;
-                  }
+                  double d19 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
 
                   double d20 = d19;
-                  double d21;
-                  if (b3 != 0) {
-                     d21 = 1.0 / Math.abs(vec3d3.y);
-                  } else {
-                     d21 = Double.POSITIVE_INFINITY;
-                  }
+                  double d21 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
 
                   double d22 = d21;
-                  double d23;
-                  if (b5 != 0) {
-                     d23 = 1.0 / Math.abs(vec3d3.z);
-                  } else {
-                     d23 = Double.POSITIVE_INFINITY;
-                  }
+                  double d23 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
 
                   double d24 = d23;
                   double d25 = Math.min(d2, d);
                   boolean flag2;
-                  if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d2, entity3)) {
+                  if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
                      flag2 = true;
                   } else {
                      label210: {
@@ -1301,7 +1095,7 @@ public class KillAura extends Module {
                                  }
 
                                  n += b2;
-                                 if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label210;
                                  }
@@ -1313,7 +1107,7 @@ public class KillAura extends Module {
                                  }
 
                                  n3 += b6;
-                                 if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label210;
                                  }
@@ -1326,7 +1120,7 @@ public class KillAura extends Module {
                               }
 
                               n2 += b4;
-                              if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label210;
                               }
@@ -1338,7 +1132,7 @@ public class KillAura extends Module {
                               }
 
                               n3 += b6;
-                              if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label210;
                               }
@@ -1368,12 +1162,7 @@ public class KillAura extends Module {
 
    public void attackEntity(Entity entity) {
       AttackCounter instance = AttackCounter.instance;
-      boolean flag;
-      if (instance.getAttackCount() >= 20) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = instance.getAttackCount() >= 20;
 
       if (!flag) {
          Module.minecraftClient.interactionManager.attackEntity(Module.minecraftClient.player, entity);
@@ -1407,23 +1196,16 @@ public class KillAura extends Module {
    public boolean isScaffoldOrNoSlowActive() {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Scaffold> clazz = Scaffold.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      return !(!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() && !NoSlowTest.holding);
+      return (moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() || NoSlowTest.holding);
    }
 
    public Boolean shouldUseCustomMark2() {
       ModeSetting markMode = this.markMode;
       (new Object[1])[0] = "Box";
-      ModeSetting modeSetting = markMode;
       String str = "Box";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -1435,14 +1217,9 @@ public class KillAura extends Module {
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         boolean flag;
-         if (Module.minecraftClient.player == null
-            || !Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-               && !Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (Module.minecraftClient.player != null
+            && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
+               || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
 
          if (flag) {
             entity = null;
@@ -1453,12 +1230,12 @@ public class KillAura extends Module {
 
          if (this.autoDisable.getValue() && Module.minecraftClient.world != null) {
             if (!Module.minecraftClient.player.isAlive()) {
-               this.setEnabledSilently(false);
+               this.setEnabled(false);
                return;
             }
 
             if (Module.minecraftClient.player.age <= 1) {
-               this.setEnabledSilently(false);
+               this.setEnabled(false);
             }
          }
       }

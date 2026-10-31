@@ -48,12 +48,7 @@ public class MovementPredictor {
    public void applyMovementInput(float f, Vec3d vec3d) {
       double d = vec3d.lengthSquared();
       if (!(d < 1.0E-7)) {
-         Vec3d vec3d2;
-         if (d > 1.0) {
-            vec3d2 = vec3d.normalize();
-         } else {
-            vec3d2 = vec3d;
-         }
+         Vec3d vec3d2 = d > 1.0 ? vec3d.normalize() : vec3d;
 
          Vec3d vec3d3 = vec3d2.multiply((double)f);
          float f2 = MathHelper.sin(this.yaw * (float) (Math.PI / 180.0));
@@ -123,12 +118,7 @@ public class MovementPredictor {
    }
 
    public BlockPos predictPlacementPos(int n) {
-      float f;
-      if (this.minecraftClient.player != null) {
-         f = this.minecraftClient.player.getWidth() / 2.0F;
-      } else {
-         f = 0.3F;
-      }
+      float f = this.minecraftClient.player != null ? this.minecraftClient.player.getWidth() / 2.0F : 0.3F;
 
       float f2 = f;
 
@@ -233,8 +223,6 @@ public class MovementPredictor {
       } else {
          Rotation rotationToPoint = RotationUtil.getRotationToPoint(vec3d, vec3d2, false);
          float f = 1.0F;
-         Rotation rotation = rotationToPoint;
-         Rotation rotation2 = rotation;
          boolean flag = false;
          Entity cameraEntity = RaytraceUtil.client.cameraEntity;
          BlockHitResult blockHitResult;
@@ -242,11 +230,11 @@ public class MovementPredictor {
             blockHitResult = null;
          } else {
             Vec3d cameraPosVec = RaytraceUtil.client.player.getCameraPosVec(f);
-            float f2 = MathHelper.cos(-rotation2.yaw * (float) (Math.PI / 180.0));
-            float f3 = MathHelper.sin(-rotation2.yaw * (float) (Math.PI / 180.0));
+            float f2 = MathHelper.cos(-rotationToPoint.yaw * (float) (Math.PI / 180.0));
+            float f3 = MathHelper.sin(-rotationToPoint.yaw * (float) (Math.PI / 180.0));
             Rotation.getMarker();
-            float f4 = MathHelper.cos(rotation2.pitch * (float) (Math.PI / 180.0));
-            float f5 = MathHelper.sin(rotation2.pitch * (float) (Math.PI / 180.0));
+            float f4 = MathHelper.cos(rotationToPoint.pitch * (float) (Math.PI / 180.0));
+            float f5 = MathHelper.sin(rotationToPoint.pitch * (float) (Math.PI / 180.0));
             Vec3d vec3d3 = new Vec3d((double)(f3 * f4), (double)(-f5), (double)(f2 * f4));
             Vec3d vec3d4 = cameraPosVec.add(vec3d3.x * d, vec3d3.y * d, vec3d3.z * d);
             ClientWorld clientWorld;

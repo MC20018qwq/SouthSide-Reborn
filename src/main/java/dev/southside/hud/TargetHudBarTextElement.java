@@ -98,12 +98,7 @@ public class TargetHudBarTextElement extends HudElement {
                         int n2 = n;
                         int n3 = (int)((System.currentTimeMillis() / (long)n2 + 0L) % 360L);
                         n3 %= 360;
-                        float f11;
-                        if ((double)((float)((double)n3 / 360.0)) < 0.5) {
-                           f11 = -((float)((double)n3 / 360.0));
-                        } else {
-                           f11 = (float)((double)n3 / 360.0);
-                        }
+                        float f11 = (double)((float)((double)n3 / 360.0)) < 0.5 ? -((float)((double)n3 / 360.0)) : (float)((double)n3 / 360.0);
 
                         yield Color.getHSBColor(f11, 0.5F, 1.0F);
                      }

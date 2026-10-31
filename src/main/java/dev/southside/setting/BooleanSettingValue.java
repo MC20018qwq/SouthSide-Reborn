@@ -13,12 +13,7 @@ public class BooleanSettingValue extends ConfigField<Boolean> {
    @Override
    public void fromJson(JsonElement jsonElement, long l) {
       if (jsonElement.isJsonPrimitive()) {
-         boolean flag;
-         if (!jsonElement.getAsBoolean() && !jsonElement.getAsString().equals("true")) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (jsonElement.getAsBoolean() || jsonElement.getAsString().equals("true"));
 
          this.setRawValue(Boolean.valueOf(flag));
       }

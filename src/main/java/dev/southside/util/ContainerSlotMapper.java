@@ -379,23 +379,13 @@ public class ContainerSlotMapper implements MinecraftInstance {
          if (entity instanceof AbstractDonkeyEntity abstractDonkeyEntity) {
             boolean chest = abstractDonkeyEntity.hasChest();
             if (isInLowerSlotRange(l4, n)) {
-               int n2;
-               if (chest) {
-                  n2 = decryptIntConstant(689, 4759194553115059130L ^ l2);
-               } else {
-                  n2 = decryptIntConstant(27707, 3008114139143359803L ^ l2);
-               }
+               int n2 = chest ? decryptIntConstant(689, 4759194553115059130L ^ l2) : decryptIntConstant(27707, 3008114139143359803L ^ l2);
 
                return n2 + n;
             }
 
             if (isInUpperSlotRange(n, l3)) {
-               int n3;
-               if (chest) {
-                  n3 = decryptIntConstant(7698, 5537066783342968589L ^ l2);
-               } else {
-                  n3 = 2;
-               }
+               int n3 = chest ? decryptIntConstant(7698, 5537066783342968589L ^ l2) : 2;
 
                return n3 + (n - decryptIntConstant(24912, 1168959390162042952L ^ l2));
             }

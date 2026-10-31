@@ -110,12 +110,7 @@ public class ClickGuiScreen extends ComponentScreen {
       this.rendering = true;
       NanoVGRenderer instance = NanoVGRenderer.instance;
       ScissorStack instance2 = ScissorStack.instance;
-      boolean flag;
-      if (renderContext == null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = renderContext == null;
 
       if (ClientPreferences.instance.openingAnimation.getValue()) {
          int n = (int)(ClientPreferences.instance.openingTime.getValue().floatValue() * 1000.0F);
@@ -139,12 +134,7 @@ public class ClickGuiScreen extends ComponentScreen {
                }
             }
          } else if (!flag && this.pendingOpening) {
-            boolean flag2;
-            if (this.openingAnimation.isFinished() && this.openingAnimation.getEndValue() != 0.0F) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
+            boolean flag2 = this.openingAnimation.isFinished() && this.openingAnimation.getEndValue() != 0.0F;
 
             switch (ClientPreferences.instance.openingType.getValue()) {
                case 0:
@@ -221,7 +211,6 @@ public class ClickGuiScreen extends ComponentScreen {
             this.currentScale = this.currentAlpha = f22;
       }
 
-      long l5 = 100978207465174L;
       float currentAlpha = this.currentAlpha;
       instance.setAlpha(l, currentAlpha);
       if (renderContext == null) {
@@ -279,23 +268,19 @@ public class ClickGuiScreen extends ComponentScreen {
          float f30 = this.pageTransitionAnimation.advance(ScreenManager.getFrameDelta());
          if (!this.pageTransitionAnimation.isReversed()) {
             int n6 = (int)((float)n4 + f30);
-            l5 = 12239575156178L;
             int n7 = n5 + 72;
             int n8 = n6;
             this.previousPage.renderPage$p(l, n8, n7, renderContext2);
             n6 = (int)((float)(n4 - 1904) + f30);
-            l5 = 12239575156178L;
             int n9 = n5 + 72;
             int n10 = n6;
             this.currentPage.renderPage$p(l, n10, n9, renderContext2);
          } else {
             int n11 = (int)((float)(n4 - 1904) + f30);
-            l5 = 12239575156178L;
             int n12 = n5 + 72;
             int n13 = n11;
             this.previousPage.renderPage$p(l, n13, n12, renderContext2);
             n11 = (int)((float)n4 + f30);
-            l5 = 12239575156178L;
             int n14 = n5 + 72;
             int n15 = n11;
             this.currentPage.renderPage$p(l, n15, n14, renderContext2);
@@ -306,7 +291,6 @@ public class ClickGuiScreen extends ComponentScreen {
          }
       } else {
          int n16 = n4 + 224;
-         l5 = 12239575156178L;
          int n17 = n5 + 72;
          int n18 = n16;
          this.currentPage.renderPage$p(l, n18, n17, renderContext2);
@@ -319,7 +303,7 @@ public class ClickGuiScreen extends ComponentScreen {
       for (int i = 0; i < this.currentPage.history.size(); i++) {
          String title = this.currentPage.history.get(i).getTitle();
          float textWidth = instance.getTextWidth(l, title, 24.0F, FontRegistry.interSemiBold);
-         boolean flag5 = renderContext2.isMouseOverDirect((float)((int)f31), (float)(n5 + 24), 19324751501460L, (float)((int)textWidth), 36.0F);
+         boolean flag5 = renderContext2.isMouseOverDirect((float)((int)f31), (float)(n5 + 24), (float)((int)textWidth), 36.0F);
          int n19 = -1711276033;
          if (i == this.currentPage.history.size() - 1) {
             n19 = -1;
@@ -333,7 +317,7 @@ public class ClickGuiScreen extends ComponentScreen {
          }
 
          if (flag5 && renderContext2.isClickReady()) {
-            this.openPage(22158873383514L, this.currentPage.history.get(i));
+            this.openPage(this.currentPage.history.get(i));
          }
 
          f31 += textWidth + 32.0F;
@@ -352,7 +336,7 @@ public class ClickGuiScreen extends ComponentScreen {
       return instance == null ? new ClickGuiScreen() : instance;
    }
 
-   public void openPage(@NotNull long l, @NotNull GuiPage guiPage) {
+   public void openPage(@NotNull GuiPage guiPage) {
       this.pushPageAnimated(guiPage, true);
    }
 
@@ -454,12 +438,7 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public static float getNotificationScale() {
-      float f;
-      if (ClientPreferences.instance.useCustomNotificationScale.getValue()) {
-         f = ClientPreferences.instance.customNotificationScale.getValue().floatValue();
-      } else {
-         f = Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
-      }
+      float f = ClientPreferences.instance.useCustomNotificationScale.getValue() ? ClientPreferences.instance.customNotificationScale.getValue().floatValue() : Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
 
       float f2 = f;
       if (f < 1.0F && !ClientPreferences.instance.useCustomNotificationScale.getValue()) {
@@ -474,12 +453,7 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public static float getGuiScale() {
-      float f;
-      if (ClientPreferences.instance.useCustomGUIScale.getValue()) {
-         f = ClientPreferences.instance.customGUIScale.getValue().floatValue();
-      } else {
-         f = Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
-      }
+      float f = ClientPreferences.instance.useCustomGUIScale.getValue() ? ClientPreferences.instance.customGUIScale.getValue().floatValue() : Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
 
       float f2 = f;
       if (f < 1.0F && !ClientPreferences.instance.useCustomGUIScale.getValue()) {
@@ -604,12 +578,7 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public void applyOpeningBehavior() {
-      boolean flag;
-      if (!ClientPreferences.instance.showOpeningPageAnimation.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !ClientPreferences.instance.showOpeningPageAnimation.getValue();
 
       switch (ClientPreferences.instance.openingBehavior.getValue()) {
          case 0:

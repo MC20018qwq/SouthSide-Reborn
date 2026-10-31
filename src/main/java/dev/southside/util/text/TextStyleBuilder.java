@@ -48,12 +48,7 @@ public class TextStyleBuilder {
    }
 
    public TextStyleBuilder withFormatting(Formatting formatting) {
-      NamedColor namedColor;
-      if (formatting == null) {
-         namedColor = null;
-      } else {
-         namedColor = NamedColor.fromFormatting(formatting);
-      }
+      NamedColor namedColor = formatting == null ? null : NamedColor.fromFormatting(formatting);
 
       return this.withColor(namedColor);
    }
@@ -268,7 +263,6 @@ public class TextStyleBuilder {
       int[] formattingOrdinals = TextComponent.getFormattingOrdinals();
       NamedColor color = this.color;
       boolean bold = this.bold;
-      int[] ns = formattingOrdinals;
       boolean italic = this.italic;
       boolean strikethrough = this.strikethrough;
       boolean underlined = this.underlined;
@@ -278,7 +272,7 @@ public class TextStyleBuilder {
          switch (formatting) {
             case OBFUSCATED:
                obfuscated = true;
-               if (ns == null) {
+               if (formattingOrdinals == null) {
                   break;
                }
             case BOLD:
@@ -305,7 +299,7 @@ public class TextStyleBuilder {
                color = NamedColor.fromFormatting(formatting);
          }
 
-         if (ns != null) {
+         if (formattingOrdinals != null) {
             break;
          }
       }
@@ -324,21 +318,11 @@ public class TextStyleBuilder {
    }
 
    public static TextStyleBuilder fromJson(JsonObject jsonObject) {
-      NamedColor namedColor;
-      if (jsonObject.has("1")) {
-         namedColor = NamedColor.fromJson(jsonObject.get("1").getAsJsonObject());
-      } else {
-         namedColor = null;
-      }
+      NamedColor namedColor = jsonObject.has("1") ? NamedColor.fromJson(jsonObject.get("1").getAsJsonObject()) : null;
 
       Boolean booleanValue;
       if (jsonObject.has("2")) {
-         boolean flag;
-         if (jsonObject.get("2").getAsInt() == 1) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = jsonObject.get("2").getAsInt() == 1;
 
          booleanValue = flag;
       } else {
@@ -347,12 +331,7 @@ public class TextStyleBuilder {
 
       Boolean booleanValue2;
       if (jsonObject.has("3")) {
-         boolean flag2;
-         if (jsonObject.get("3").getAsInt() == 1) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = jsonObject.get("3").getAsInt() == 1;
 
          booleanValue2 = flag2;
       } else {
@@ -361,12 +340,7 @@ public class TextStyleBuilder {
 
       Boolean booleanValue3;
       if (jsonObject.has("4")) {
-         boolean flag3;
-         if (jsonObject.get("4").getAsInt() == 1) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = jsonObject.get("4").getAsInt() == 1;
 
          booleanValue3 = flag3;
       } else {
@@ -375,12 +349,7 @@ public class TextStyleBuilder {
 
       Boolean booleanValue4;
       if (jsonObject.has("5")) {
-         boolean flag4;
-         if (jsonObject.get("5").getAsInt() == 1) {
-            flag4 = true;
-         } else {
-            flag4 = false;
-         }
+         boolean flag4 = jsonObject.get("5").getAsInt() == 1;
 
          booleanValue4 = flag4;
       } else {
@@ -389,31 +358,16 @@ public class TextStyleBuilder {
 
       Boolean booleanValue5;
       if (jsonObject.has("6")) {
-         boolean flag5;
-         if (jsonObject.get("6").getAsInt() == 1) {
-            flag5 = true;
-         } else {
-            flag5 = false;
-         }
+         boolean flag5 = jsonObject.get("6").getAsInt() == 1;
 
          booleanValue5 = flag5;
       } else {
          booleanValue5 = null;
       }
 
-      ClickEvent clickEvent;
-      if (jsonObject.has("7")) {
-         clickEvent = ClickEvent.fromJson(jsonObject.get("7").getAsJsonObject());
-      } else {
-         clickEvent = null;
-      }
+      ClickEvent clickEvent = jsonObject.has("7") ? ClickEvent.fromJson(jsonObject.get("7").getAsJsonObject()) : null;
 
-      HoverEventData hoverEventData;
-      if (jsonObject.has("8")) {
-         hoverEventData = HoverEventData.fromJson(jsonObject.get("8").getAsJsonObject());
-      } else {
-         hoverEventData = null;
-      }
+      HoverEventData hoverEventData = jsonObject.has("8") ? HoverEventData.fromJson(jsonObject.get("8").getAsJsonObject()) : null;
 
       return new TextStyleBuilder(namedColor, booleanValue, booleanValue2, booleanValue3, booleanValue4, booleanValue5, clickEvent, hoverEventData);
    }

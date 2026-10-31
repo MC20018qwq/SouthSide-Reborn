@@ -59,10 +59,9 @@ public class Criticals extends Module {
             for (int i = 36; i < 45; i++) {
                ItemStack stack = screenHandler.getSlot(i).getStack();
                if (!stack.isEmpty() && Module.minecraftClient.player.getInventory().selectedSlot != i - 36) {
-                  ItemStack itemStack = stack;
                   double d2 = 0.0;
-                  if (itemStack.hasEnchantments()) {
-                     d2 += (double)EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) * 0.5;
+                  if (stack.hasEnchantments()) {
+                     d2 += (double)EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) * 0.5;
                   }
 
                   if (d2 > d) {
@@ -102,23 +101,16 @@ public class Criticals extends Module {
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
       ModeSetting modeSetting2 = modeSetting;
       (new Object[1])[0] = "Stuck";
-      ModeSetting modeSetting3 = modeSetting2;
       String str = "Stuck";
-      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str)) {
+      if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
          if (KillAura.entity != null) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<KillAura> clazz = KillAura.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            if (((KillAura)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+            if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
                .canAttackThroughRaycast(KillAura.entity)) {
                if (Module.minecraftClient.player.fallDistance > 0.0F && !this.fakeCritReady && Module.minecraftClient.player.getVelocity().y < 0.05) {
-                  boolean flag;
-                  if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-                     flag = false;
-                  } else {
-                     flag = true;
-                  }
+                  boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
                   if (!flag
                      && FreecamBridge.minecraftClient.player.getVelocity() != null

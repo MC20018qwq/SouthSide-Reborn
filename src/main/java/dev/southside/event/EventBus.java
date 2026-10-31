@@ -17,9 +17,9 @@ public class EventBus implements IEventBus {
    public final List<EventBus.LambdaListenerEntry> lambdaEntries = new ArrayList<>();
    public static Configurable[] configurableArray;
 
-   public void addOrRemoveListener(EventListener eventListener, boolean flag) {
+   public void addListener(EventListener eventListener, boolean flag) {
       if (flag) {
-         if (eventListener.isCancelled()) {
+         if (eventListener.isStatic()) {
             this.insertByPriority(this.listenersByEventClass.computeIfAbsent(eventListener.getEventClass(), EventBus::newListenerList), eventListener);
          }
       } else {
@@ -28,16 +28,16 @@ public class EventBus implements IEventBus {
    }
 
    @Override
-   public void registerClassListeners(Class clazz) {
+   public void unregisterClassListeners(Class clazz) {
       this.removeListeners(this.getListeners(clazz, null), true);
    }
 
    @Override
    public void registerListener(EventListener eventListener) {
-      this.addOrRemoveListener(eventListener, false);
+      this.addListener(eventListener, false);
    }
 
-   public void registerMethods(List list, Class clazz, Object obj) {
+   public void collectListenerMethods(List list, Class clazz, Object obj) {
       getConfigurables();
 
       for (Method method : clazz.getDeclaredMethods()) {
@@ -48,13 +48,13 @@ public class EventBus implements IEventBus {
 
       if (clazz.getSuperclass() != null) {
          Class superclass = clazz.getSuperclass();
-         this.registerMethods(list, superclass, obj);
+         this.collectListenerMethods(list, superclass, obj);
       }
    }
 
    @SneakyThrows
    @Override
-   public void registerLambdaListener(Object[] objs) {
+   public void registerLambdaLookup(Object[] objs) {
       String str = "";
       MethodListener.LambdaLookupProvider lambdaLookupProvider = (MethodListener.LambdaLookupProvider)objs[1];
       List lambdaEntries = this.lambdaEntries;
@@ -130,13 +130,13 @@ public class EventBus implements IEventBus {
    }
 
    @Override
-   public void unregisterClassListeners(Class clazz) {
+   public void registerClassListeners(Class clazz) {
       this.registerListenerList(this.getListeners(clazz, null), true);
    }
 
    public List buildListenerList(Class clazz, Object obj, Object obj2) {
       CopyOnWriteArrayList copyOnWriteArrayList = new CopyOnWriteArrayList();
-      this.registerMethods(copyOnWriteArrayList, clazz, obj);
+      this.collectListenerMethods(copyOnWriteArrayList, clazz, obj);
       return copyOnWriteArrayList;
    }
 
@@ -168,15 +168,14 @@ public class EventBus implements IEventBus {
 
    public void removeListeners(List<EventListener> eventListeners, boolean flag) {
       for (EventListener eventListener : eventListeners) {
-         EventListener eventListener2 = eventListener;
-         List list = this.listenersByEventClass.get(eventListener2.getEventClass());
+         List list = this.listenersByEventClass.get(eventListener.getEventClass());
          if (list != null) {
             if (flag) {
-               if (eventListener2.isCancelled()) {
-                  list.remove(eventListener2);
+               if (eventListener.isStatic()) {
+                  list.remove(eventListener);
                }
             } else {
-               list.remove(eventListener2);
+               list.remove(eventListener);
             }
          }
       }
@@ -205,28 +204,27 @@ public class EventBus implements IEventBus {
 
    @Override
    public void unregisterListener(EventListener eventListener) {
-      EventListener eventListener2 = eventListener;
       boolean flag = false;
-      List list = this.listenersByEventClass.get(eventListener2.getEventClass());
+      List list = this.listenersByEventClass.get(eventListener.getEventClass());
       if (list != null) {
          if (flag) {
-            if (eventListener2.isCancelled()) {
-               list.remove(eventListener2);
+            if (eventListener.isStatic()) {
+               list.remove(eventListener);
             }
          } else {
-            list.remove(eventListener2);
+            list.remove(eventListener);
          }
       }
    }
 
    @Override
-   public void post(Object obj) {
+   public void unregisterListenerObject(Object obj) {
       this.removeListeners(this.getListeners(obj.getClass(), obj), false);
    }
 
    public void registerListenerList(List<EventListener> eventListeners, boolean flag) {
       for (EventListener eventListener : eventListeners) {
-         this.addOrRemoveListener(eventListener, flag);
+         this.addListener(eventListener, flag);
       }
    }
 

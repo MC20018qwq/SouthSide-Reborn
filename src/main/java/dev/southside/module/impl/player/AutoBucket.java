@@ -76,9 +76,8 @@ public class AutoBucket extends Module {
          if (mainHandStack != null && mainHandStack.getItem() instanceof MaceItem && MaceItem.shouldDealAdditionalDamage(Module.minecraftClient.player)) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<KillAura> clazz = KillAura.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            KillAura killAura = (KillAura)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            KillAura killAura = (KillAura)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
             return killAura.getKeyIndex() - 1;
          }
       }
@@ -103,20 +102,15 @@ public class AutoBucket extends Module {
 
    public static boolean isBlockHidden(BlockPos blockPos) {
       StealerB.getObfuscatedState();
-      BlockPos blockPos2 = blockPos;
       StealerB.getObfuscatedState();
       Rotation rotation;
-      if (Module.minecraftClient.player != null && blockPos2 != null) {
+      if (Module.minecraftClient.player != null && blockPos != null) {
          Direction direction = Direction.UP;
-         BlockPos blockPos3 = blockPos2;
-         Direction direction2 = direction;
          ClientPlayerEntity player = RotationUtil.client.player;
-         if (blockPos3 != null && direction2 != null && player != null) {
+         if (blockPos != null && direction != null && player != null) {
             Vec3d eyePos = player.getEyePos();
-            Vec3d randomPointOnBlockFace = RotationUtil.getRandomPointOnBlockFace(blockPos3, direction2);
-            Vec3d vec3d = eyePos;
-            Vec3d vec3d2 = randomPointOnBlockFace;
-            Vec3d vec3d3 = vec3d2.subtract(vec3d);
+            Vec3d randomPointOnBlockFace = RotationUtil.getRandomPointOnBlockFace(blockPos, direction);
+            Vec3d vec3d3 = randomPointOnBlockFace.subtract(eyePos);
             double d = vec3d3.x;
             double d2 = vec3d3.y;
             double d3 = vec3d3.z;
@@ -136,23 +130,18 @@ public class AutoBucket extends Module {
       float pitch = rotation2.pitch;
       Direction direction3 = Direction.UP;
       Predicate<BlockState> blockStates2 = AutoBucket::isReplaceableState;
-      Direction direction4 = direction3;
       float f3 = pitch;
       float f4 = yaw;
-      ClientPlayerEntity clientPlayerEntity = player2;
-      PlayerEntity playerEntity = clientPlayerEntity;
-      BlockPos blockPos4 = blockPos;
-      Direction direction5 = direction4;
+      PlayerEntity playerEntity = player2;
       boolean flag = false;
-      Predicate<BlockState> blockStates = blockStates2;
       boolean flag2;
-      if (playerEntity != null && direction5 != null) {
-         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f4, f3, blockStates);
+      if (playerEntity != null && direction3 != null) {
+         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f4, f3, blockStates2);
          if (blockHitResult != null
-            && blockPos4.getX() == blockHitResult.getBlockPos().getX()
-            && blockPos4.getY() == blockHitResult.getBlockPos().getY()
-            && blockPos4.getZ() == blockHitResult.getBlockPos().getZ()
-            && (direction5 == blockHitResult.getSide() || !flag)) {
+            && blockPos.getX() == blockHitResult.getBlockPos().getX()
+            && blockPos.getY() == blockHitResult.getBlockPos().getY()
+            && blockPos.getZ() == blockHitResult.getBlockPos().getZ()
+            && (direction3 == blockHitResult.getSide() || !flag)) {
             flag2 = true;
          } else {
             flag2 = false;
@@ -228,11 +217,11 @@ public class AutoBucket extends Module {
          return false;
       } else {
          Block block = blockState.getBlock();
-         return !(!(block instanceof PlantBlock)
-            && !(block instanceof SnowBlock)
-            && !(block instanceof AirBlock)
-            && !(block instanceof ShortPlantBlock)
-            && !(block instanceof FluidBlock));
+         return (block instanceof PlantBlock
+            || block instanceof SnowBlock
+            || block instanceof AirBlock
+            || block instanceof ShortPlantBlock
+            || block instanceof FluidBlock);
       }
    }
 
@@ -241,12 +230,7 @@ public class AutoBucket extends Module {
    }
 
    public static Boolean isPlayerAboveTarget(AutoBucket.BucketTarget bucketTarget) {
-      boolean flag;
-      if (!bucketTarget.fluidBox.contains(Module.minecraftClient.player.getPos())) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !bucketTarget.fluidBox.contains(Module.minecraftClient.player.getPos());
 
       return flag;
    }
@@ -256,11 +240,11 @@ public class AutoBucket extends Module {
          return false;
       } else {
          Block block = blockState.getBlock();
-         return !(!(block instanceof PlantBlock)
-            && !(block instanceof SnowBlock)
-            && !(block instanceof AirBlock)
-            && !(block instanceof ShortPlantBlock)
-            && !(block instanceof FluidBlock));
+         return (block instanceof PlantBlock
+            || block instanceof SnowBlock
+            || block instanceof AirBlock
+            || block instanceof ShortPlantBlock
+            || block instanceof FluidBlock);
       }
    }
 
@@ -274,9 +258,8 @@ public class AutoBucket extends Module {
          if (!Module.minecraftClient.player.isCreative()) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<LongJump> clazz = LongJump.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            if (!((LongJump)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+            if (!((LongJump)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                if (!Module.minecraftClient.player.isUsingItem() && Module.minecraftClient.currentScreen == null) {
                   boolean flag;
                   label311: {
@@ -291,12 +274,7 @@ public class AutoBucket extends Module {
                            }
                         }
 
-                        boolean flag2;
-                        if (Module.minecraftClient.player.fallDistance > f) {
-                           flag2 = true;
-                        } else {
-                           flag2 = false;
-                        }
+                        boolean flag2 = Module.minecraftClient.player.fallDistance > f;
 
                         if (flag2 && !Module.minecraftClient.player.isInsideWaterOrBubbleColumn()) {
                            int n2 = (int)Math.ceil(Module.minecraftClient.player.getVelocity().y * Module.minecraftClient.player.getVelocity().y);
@@ -372,14 +350,9 @@ public class AutoBucket extends Module {
 
                            Class<Velocity> clazz5 = Velocity.class;
                            Class clazz6 = clazz5;
-                           boolean flag6;
-                           if (((Velocity)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow())
+                           boolean flag6 = ((Velocity)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow())
                                  .isEnabled()
-                              && Velocity.velocityHeld) {
-                              flag6 = true;
-                           } else {
-                              flag6 = false;
-                           }
+                              && Velocity.velocityHeld;
 
                            if (!flag5 && !flag6) {
                               flag4 = false;
@@ -397,17 +370,11 @@ public class AutoBucket extends Module {
                      flag3 = false;
                   }
 
-                  boolean flag7;
-                  if (!flag && !flag3) {
-                     flag7 = false;
-                  } else {
-                     flag7 = true;
-                  }
+                  boolean flag7 = (flag || flag3);
 
                   boolean flag8 = flag7;
                   if (flag7) {
                      Item item = Items.WATER_BUCKET;
-                     Item item2 = item;
                      StealerB.getObfuscatedState();
                      int n5 = 0;
 
@@ -419,7 +386,7 @@ public class AutoBucket extends Module {
                         }
 
                         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n5);
-                        if (stack != null && stack.getItem() == item2) {
+                        if (stack != null && stack.getItem() == item) {
                            n6 = n5;
                            break;
                         }
@@ -468,20 +435,15 @@ public class AutoBucket extends Module {
                         bucketTargets2.sort(Comparator.comparing(AutoBucket::isPlayerAboveTarget));
                         AutoBucket.BucketTarget first2 = (AutoBucket.BucketTarget)bucketTargets2.getFirst();
                         BlockPos targetPos = first2.getTargetPos();
-                        BlockPos blockPos2 = targetPos;
                         StealerB.getObfuscatedState();
                         Rotation rotation;
-                        if (Module.minecraftClient.player != null && blockPos2 != null) {
+                        if (Module.minecraftClient.player != null && targetPos != null) {
                            Direction direction = Direction.UP;
-                           BlockPos blockPos3 = blockPos2;
-                           Direction direction2 = direction;
                            ClientPlayerEntity player = RotationUtil.client.player;
-                           if (blockPos3 != null && direction2 != null && player != null) {
+                           if (targetPos != null && direction != null && player != null) {
                               Vec3d eyePos = player.getEyePos();
-                              Vec3d randomPointOnBlockFace = RotationUtil.getRandomPointOnBlockFace(blockPos3, direction2);
-                              Vec3d vec3d = eyePos;
-                              Vec3d vec3d2 = randomPointOnBlockFace;
-                              Vec3d vec3d3 = vec3d2.subtract(vec3d);
+                              Vec3d randomPointOnBlockFace = RotationUtil.getRandomPointOnBlockFace(targetPos, direction);
+                              Vec3d vec3d3 = randomPointOnBlockFace.subtract(eyePos);
                               double d2 = vec3d3.x;
                               double d3 = vec3d3.y;
                               double d4 = vec3d3.z;
@@ -496,15 +458,14 @@ public class AutoBucket extends Module {
                         }
 
                         if (first2.getFlag().get()) {
-                           rotation.setPitch(Module.minecraftClient.player.getYaw());
-                           rotation.setYaw(90.0F);
+                           rotation.setYaw(Module.minecraftClient.player.getYaw());
+                           rotation.setPitch(90.0F);
                         }
 
                         Module.minecraftClient.player.getInventory().selectedSlot = n6;
                         Rotation rotation2 = rotation;
                         int keyIndex = this.getKeyIndex();
-                        Rotation rotation3 = rotation2;
-                        RotationUtil.rotationCandidates.add(new Pair<>(rotation3, keyIndex));
+                        RotationUtil.rotationCandidates.add(new Pair<>(rotation2, keyIndex));
                         this.mlgRotationPending = true;
                         this.bucketThrown = true;
                      }
@@ -534,7 +495,6 @@ public class AutoBucket extends Module {
                         StealerB.getObfuscatedState();
                         this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
                         Item item3 = Items.BUCKET;
-                        Item item4 = item3;
                         StealerB.getObfuscatedState();
                         int n8 = 0;
 
@@ -546,7 +506,7 @@ public class AutoBucket extends Module {
                            }
 
                            ItemStack stack3 = Module.minecraftClient.player.getInventory().getStack(n8);
-                           if (stack3 != null && stack3.getItem() == item4) {
+                           if (stack3 != null && stack3.getItem() == item3) {
                               n9 = n8;
                               break;
                            }
@@ -577,28 +537,18 @@ public class AutoBucket extends Module {
                            }
 
                            blockPoses.removeIf(AutoBucket::isBlockHidden);
-                           BlockPos blockPos6;
-                           if (blockPoses.isEmpty()) {
-                              blockPos6 = null;
-                           } else {
-                              blockPos6 = blockPoses.getFirst();
-                           }
+                           BlockPos blockPos6 = blockPoses.isEmpty() ? null : blockPoses.getFirst();
 
                            if (blockPos6 != null) {
-                              BlockPos blockPos7 = blockPos6;
                               StealerB.getObfuscatedState();
                               Rotation rotation4;
-                              if (Module.minecraftClient.player != null && blockPos7 != null) {
+                              if (Module.minecraftClient.player != null && blockPos6 != null) {
                                  Direction direction3 = Direction.UP;
-                                 BlockPos blockPos8 = blockPos7;
-                                 Direction direction4 = direction3;
                                  ClientPlayerEntity player2 = RotationUtil.client.player;
-                                 if (blockPos8 != null && direction4 != null && player2 != null) {
+                                 if (blockPos6 != null && direction3 != null && player2 != null) {
                                     Vec3d eyePos2 = player2.getEyePos();
-                                    Vec3d randomPointOnBlockFace2 = RotationUtil.getRandomPointOnBlockFace(blockPos8, direction4);
-                                    Vec3d vec3d4 = eyePos2;
-                                    Vec3d vec3d5 = randomPointOnBlockFace2;
-                                    Vec3d vec3d6 = vec3d5.subtract(vec3d4);
+                                    Vec3d randomPointOnBlockFace2 = RotationUtil.getRandomPointOnBlockFace(blockPos6, direction3);
+                                    Vec3d vec3d6 = randomPointOnBlockFace2.subtract(eyePos2);
                                     double d5 = vec3d6.x;
                                     double d6 = vec3d6.y;
                                     double d7 = vec3d6.z;
@@ -615,8 +565,7 @@ public class AutoBucket extends Module {
                               Module.minecraftClient.player.getInventory().selectedSlot = n10;
                               Rotation rotation5 = rotation4;
                               int keyIndex2 = this.getKeyIndex();
-                              Rotation rotation6 = rotation5;
-                              RotationUtil.rotationCandidates.add(new Pair<>(rotation6, keyIndex2));
+                              RotationUtil.rotationCandidates.add(new Pair<>(rotation5, keyIndex2));
                               this.mlgRotationPending = true;
                               this.bucketThrown = false;
                            }

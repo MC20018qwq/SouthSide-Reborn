@@ -63,7 +63,7 @@ public class TP2Bed extends Module {
    @Override
    public void onDisable() {
       this.flushQueuedPackets();
-      this.aiw$p();
+      this.resetTeleportState();
    }
 
    public BlockPos resolveBedHead(BlockPos blockPos, BlockState blockState) {
@@ -109,9 +109,7 @@ public class TP2Bed extends Module {
       while (!this.linkedBlockingQueue.isEmpty()) {
          Packet packet = this.linkedBlockingQueue.poll();
          if (packet != null) {
-            long l = 85993646605273L;
             if (!OutboundPacketQueue.queuePacket(packet)) {
-               l = 115328172255629L;
                PacketDispatcher.sendOrQueuePacket(packet);
             }
          }
@@ -122,7 +120,7 @@ public class TP2Bed extends Module {
       clinit$body();
    }
 
-   public void aiw$p() {
+   public void resetTeleportState() {
       this.spectating = false;
       this.teleported = false;
       this.graceTicks = 0;
@@ -149,11 +147,11 @@ public class TP2Bed extends Module {
    @EventTarget
    public void onSetWorld(SetWorldEvent setWorldEvent) {
       this.linkedBlockingQueue.clear();
-      this.aiw$p();
+      this.resetTeleportState();
    }
 
    public void disableModule() {
-      this.setEnabledSilently(false);
+      this.setEnabled(false);
    }
 
    public void teleportToBed() {
@@ -167,8 +165,6 @@ public class TP2Bed extends Module {
                ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-               MutableText mutableText2 = mutableText;
-               ChatHud chatHud2 = chatHud;
                String str2 = "§c[TP2Bed] 未找到床";
                Object[] objs4 = (Object[])objs3[2];
                String str3 = str2;
@@ -191,7 +187,7 @@ public class TP2Bed extends Module {
                   str3 = str4.replaceFirst(str5, str6);
                }
 
-               chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+               chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
             }
 
             this.spectating = false;
@@ -202,7 +198,7 @@ public class TP2Bed extends Module {
             PositionAndOnGround positionAndOnGround = new PositionAndOnGround(this.targetX, this.targetY, this.targetZ, true, false);
             if (PacketDispatcher.client.getNetworkHandler() != null) {
                PacketDispatcher.client.getNetworkHandler().getConnection().send(positionAndOnGround, null);
-               Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(positionAndOnGround));
+               Southside.INSTANCE.getEventBus().post(new PacketWrapper(positionAndOnGround));
             }
 
             Module.minecraftClient.player.setPosition(this.targetX, this.targetY, this.targetZ);
@@ -216,21 +212,13 @@ public class TP2Bed extends Module {
             int n3 = x;
             String str8 = "§a[TP2Bed] 已传送到床 (" + n3 + ", " + n2 + ", " + z + ")";
             Object[] objs5 = new Object[0];
-            String str9 = str8;
-            String str10 = str9;
-            Object[] objs6 = objs5;
-            String str11 = str10;
-            Object[] objs7 = objs6;
             TimerSpeed.getMarker();
-            if (str11 != null && MinecraftClient.getInstance().inGameHud != null) {
+            if (str8 != null && MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-               ChatHud chatHud4 = chatHud3;
-               String str12 = str11;
-               Object[] objs8 = objs7;
-               String str13 = str12;
+               String str13 = str8;
 
-               for (Object obj2 : objs8) {
+               for (Object obj2 : objs5) {
                   String str14;
                   String str15;
                   String str16;
@@ -248,7 +236,7 @@ public class TP2Bed extends Module {
                   str13 = str14.replaceFirst(str15, str16);
                }
 
-               chatHud4.addMessage(mutableText3.append(Text.literal(str13)));
+               chatHud3.addMessage(mutableText3.append(Text.literal(str13)));
             }
          }
       }
@@ -316,13 +304,13 @@ public class TP2Bed extends Module {
                      TeleportConfirmC2SPacket teleportConfirmC2SPacket = new TeleportConfirmC2SPacket(playerPositionLookS2CPacket.teleportId());
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(teleportConfirmC2SPacket, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(teleportConfirmC2SPacket));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(teleportConfirmC2SPacket));
                      }
 
                      PositionAndOnGround positionAndOnGround = new PositionAndOnGround(this.targetX, this.targetY, this.targetZ, true, false);
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(positionAndOnGround, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(positionAndOnGround));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(positionAndOnGround));
                      }
 
                      Module.minecraftClient.player.setPosition(this.targetX, this.targetY, this.targetZ);
@@ -338,8 +326,6 @@ public class TP2Bed extends Module {
                            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-                           MutableText mutableText2 = mutableText;
-                           ChatHud chatHud2 = chatHud;
                            String str3 = "§7[TP2Bed] Grace中拦截Position包";
                            Object[] objs6 = (Object[])objs5[2];
                            String str4 = str3;
@@ -362,7 +348,7 @@ public class TP2Bed extends Module {
                               str4 = str5.replaceFirst(str6, str7);
                            }
 
-                           chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+                           chatHud.addMessage(mutableText.append(Text.literal(str4)));
                         }
                      }
 
@@ -374,7 +360,7 @@ public class TP2Bed extends Module {
                      TeleportConfirmC2SPacket teleportConfirmC2SPacket2 = new TeleportConfirmC2SPacket(playerPositionLookS2CPacket.teleportId());
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(teleportConfirmC2SPacket2, null);
-                        Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(teleportConfirmC2SPacket2));
+                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(teleportConfirmC2SPacket2));
                      }
 
                      this.teleportToBed();
@@ -400,8 +386,6 @@ public class TP2Bed extends Module {
                               ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                               MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
                               Object[] objs11 = new Object[]{str10, 6303195427365L, objs10};
-                              MutableText mutableText4 = mutableText3;
-                              ChatHud chatHud4 = chatHud3;
                               String str11 = "§7[TP2Bed] 进入旁观";
                               Object[] objs12 = (Object[])objs11[2];
                               String str12 = str11;
@@ -424,7 +408,7 @@ public class TP2Bed extends Module {
                                  str12 = str13.replaceFirst(str14, str15);
                               }
 
-                              chatHud4.addMessage(mutableText4.append(Text.literal(str12)));
+                              chatHud3.addMessage(mutableText3.append(Text.literal(str12)));
                            }
                         }
                      } else if (this.spectating && !this.teleported) {
@@ -439,8 +423,6 @@ public class TP2Bed extends Module {
                               ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                               MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
                               Object[] objs17 = new Object[]{str18, 6303195427365L, objs16};
-                              MutableText mutableText6 = mutableText5;
-                              ChatHud chatHud6 = chatHud5;
                               String str19 = "§a[TP2Bed] 退出旁观，立即传送";
                               Object[] objs18 = (Object[])objs17[2];
                               String str20 = str19;
@@ -463,7 +445,7 @@ public class TP2Bed extends Module {
                                  str20 = str21.replaceFirst(str22, str23);
                               }
 
-                              chatHud6.addMessage(mutableText6.append(Text.literal(str20)));
+                              chatHud5.addMessage(mutableText5.append(Text.literal(str20)));
                            }
                         }
 
@@ -486,8 +468,6 @@ public class TP2Bed extends Module {
                            ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText7 = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs23 = new Object[]{str26, 6303195427365L, objs22};
-                           MutableText mutableText8 = mutableText7;
-                           ChatHud chatHud8 = chatHud7;
                            String str27 = "§7[TP2Bed] 进入旁观 (Abilities)";
                            Object[] objs24 = (Object[])objs23[2];
                            String str28 = str27;
@@ -510,7 +490,7 @@ public class TP2Bed extends Module {
                               str28 = str29.replaceFirst(str30, str31);
                            }
 
-                           chatHud8.addMessage(mutableText8.append(Text.literal(str28)));
+                           chatHud7.addMessage(mutableText7.append(Text.literal(str28)));
                         }
 
                         Module.minecraftClient.player.setPosition(this.targetX, this.targetY, this.targetZ);
@@ -544,8 +524,6 @@ public class TP2Bed extends Module {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                      Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-                     MutableText mutableText2 = mutableText;
-                     ChatHud chatHud2 = chatHud;
                      String str3 = "§7[TP2Bed] Grace结束";
                      Object[] objs6 = (Object[])objs5[2];
                      String str4 = str3;
@@ -568,7 +546,7 @@ public class TP2Bed extends Module {
                         str4 = str5.replaceFirst(str6, str7);
                      }
 
-                     chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+                     chatHud.addMessage(mutableText.append(Text.literal(str4)));
                   }
                }
 
@@ -581,13 +559,13 @@ public class TP2Bed extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      this.aiw$p();
+   public void onEnable() {
+      this.resetTeleportState();
       if (Module.minecraftClient.player != null && Module.minecraftClient.player.getAbilities().flying) {
          this.spectating = true;
       }
 
-      super.onEnable$k();
+      super.onEnable();
    }
 
    private static void clinit$body() {

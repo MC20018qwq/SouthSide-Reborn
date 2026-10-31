@@ -52,12 +52,7 @@ public abstract class HudTextElement extends TextListHudElement {
    public abstract String getDisplayText();
 
    public final String appendTitle(String str) {
-      boolean flag;
-      if (!this.titleSetting.getValue().trim().isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.titleSetting.getValue().trim().isEmpty();
 
       StringBuilder stringBuilder = new StringBuilder();
       if (flag && this.titleLocation.getValue() == 0) {
@@ -112,8 +107,7 @@ public abstract class HudTextElement extends TextListHudElement {
       String[] strs = new String[]{"Left", "Right"};
       Integer integer = 0;
       String str2 = "";
-      String[] strs2 = strs;
-      this.titleLocation = new ModeSetting("Title Location", strs2, str2, 1, integer);
+      this.titleLocation = new ModeSetting("Title Location", strs, str2, 1, integer);
       this.titleSetting.setValue(str);
    }
 

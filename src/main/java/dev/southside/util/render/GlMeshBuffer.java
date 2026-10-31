@@ -81,9 +81,8 @@ public class GlMeshBuffer {
                ShaderUniform shaderUniform;
                Matrix4f matrix4f;
                if (this.projectionMatrix != null) {
-                  ShaderUniform shaderUniform2 = uniform;
                   matrix4f = this.projectionMatrix;
-                  shaderUniform = shaderUniform2;
+                  shaderUniform = uniform;
                } else {
                   matrix4f = RenderSystem.getProjectionMatrix();
                   shaderUniform = uniform;

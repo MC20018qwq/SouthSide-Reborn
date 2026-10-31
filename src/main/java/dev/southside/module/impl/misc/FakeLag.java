@@ -132,21 +132,11 @@ public class FakeLag extends Module {
                         }
                      }
 
-                     boolean flag4;
-                     if (playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty()) {
-                        flag4 = true;
-                     } else {
-                        flag4 = false;
-                     }
+                     boolean flag4 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
 
                      if (flag3 && flag4) {
                         float f = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                        boolean flag5;
-                        if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                           flag5 = false;
-                        } else {
-                           flag5 = true;
-                        }
+                        boolean flag5 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                         if (flag5) {
                            flag2 = true;
@@ -181,12 +171,7 @@ public class FakeLag extends Module {
                ModuleManager moduleManager3 = moduleManager;
                Class clazz5 = clazz4;
                Teams teams = (Teams)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow();
-               FriendManager friendManager;
-               if (Southside.INSTANCE != null) {
-                  friendManager = Southside.INSTANCE.getFriendManager();
-               } else {
-                  friendManager = null;
-               }
+               FriendManager friendManager = Southside.INSTANCE != null ? Southside.INSTANCE.getFriendManager() : null;
 
                if (teams != null && teams.isEnabled()) {
                   Entity entity2 = playerEntity;
@@ -206,12 +191,7 @@ public class FakeLag extends Module {
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity2.getTeamColorValue();
                         int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                        boolean flag7;
-                        if (teamColorValue == teamColorValue2) {
-                           flag7 = true;
-                        } else {
-                           flag7 = false;
-                        }
+                        boolean flag7 = teamColorValue == teamColorValue2;
 
                         flag6 = flag7;
                      } else {
@@ -227,16 +207,10 @@ public class FakeLag extends Module {
                }
 
                if (friendManager != null) {
-                  String str3;
-                  if (playerEntity.getGameProfile() != null) {
-                     str3 = playerEntity.getGameProfile().getName();
-                  } else {
-                     str3 = playerEntity.getName().getString();
-                  }
+                  String str3 = playerEntity.getGameProfile() != null ? playerEntity.getGameProfile().getName() : playerEntity.getName().getString();
 
                   if (str3 != null) {
-                     String str4 = str3;
-                     if (friendManager.friends.contains(str4)) {
+                     if (friendManager.friends.contains(str3)) {
                         return false;
                      }
                   }
@@ -253,12 +227,7 @@ public class FakeLag extends Module {
    }
 
    public void recordPathPoint(Vec3d vec3d) {
-      Vec3d vec3d2;
-      if (this.vec3d3 == null) {
-         vec3d2 = vec3d;
-      } else {
-         vec3d2 = this.vec3d3;
-      }
+      Vec3d vec3d2 = this.vec3d3 == null ? vec3d : this.vec3d3;
 
       this.vec3d2 = vec3d2;
       this.vec3d3 = vec3d;
@@ -281,12 +250,7 @@ public class FakeLag extends Module {
                   this.progressBarHandle = progressBarRenderer.createTask((int)l, "FakeLag");
                }
 
-               long l2;
-               if (this.blinkLagActive) {
-                  l2 = this.lagTimer.getElapsedMillis();
-               } else {
-                  l2 = this.inputTimer.getElapsedMillis();
-               }
+               long l2 = this.blinkLagActive ? this.lagTimer.getElapsedMillis() : this.inputTimer.getElapsedMillis();
 
                int n = (int)Math.min(l, Math.max(0L, l2));
                this.progressBarHandle.setProgress(n);
@@ -352,7 +316,7 @@ public class FakeLag extends Module {
             moduleManager2 = moduleManager;
             Class clazz9 = clazz8;
             Scaffold scaffold = (Scaffold)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz9, var1)).findFirst().orElseThrow();
-            return !((blink == null || !blink.isEnabled()) && (scaffold == null || !scaffold.isEnabled()));
+            return (blink != null && blink.isEnabled() || scaffold != null && scaffold.isEnabled());
          }
       }
 
@@ -513,7 +477,7 @@ public class FakeLag extends Module {
    }
 
    public final boolean isHostileEntity(Entity entity) {
-      return !(!(entity instanceof HostileEntity) && !(entity instanceof SlimeEntity) && !(entity instanceof GhastEntity) && !(entity instanceof EnderDragonEntity));
+      return (entity instanceof HostileEntity || entity instanceof SlimeEntity || entity instanceof GhastEntity || entity instanceof EnderDragonEntity);
    }
 
    public void dismissProgressBar() {
@@ -524,7 +488,7 @@ public class FakeLag extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.stopLagAndClear();
       this.blinkLagActive = false;
       this.vec3d = null;
@@ -540,9 +504,8 @@ public class FakeLag extends Module {
          && this.isEnabled()) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Blink> clazz = Blink.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (!((Blink)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((Blink)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()) {
             return true;
          }
       }
@@ -554,12 +517,7 @@ public class FakeLag extends Module {
       if (Module.minecraftClient.player != null) {
          String str2 = "Unknown";
          if (this.entity2 instanceof PlayerEntity playerEntity) {
-            String str3;
-            if (playerEntity.getGameProfile() != null) {
-               str3 = playerEntity.getGameProfile().getName();
-            } else {
-               str3 = playerEntity.getName().getString();
-            }
+            String str3 = playerEntity.getGameProfile() != null ? playerEntity.getGameProfile().getName() : playerEntity.getName().getString();
 
             str2 = str3;
          } else if (this.entity2 != null) {
@@ -567,12 +525,7 @@ public class FakeLag extends Module {
          }
 
          float health = Module.minecraftClient.player.getHealth();
-         float f2;
-         if (this.startHealth > 0.0F) {
-            f2 = this.startHealth - health;
-         } else {
-            f2 = 0.0F;
-         }
+         float f2 = this.startHealth > 0.0F ? this.startHealth - health : 0.0F;
 
          float f3 = f2;
          if (f2 < 0.0F) {
@@ -602,20 +555,12 @@ public class FakeLag extends Module {
 
          String str6 = String.format("Target: §f%s §7| Dmg: §f%.1f §7| Ping: §f%dms §7| Type: %s", str2, f3, n, str4);
          Object[] objs = new Object[0];
-         String str7 = str6;
-         String str8 = str7;
-         Object[] objs2 = objs;
-         String str9 = str8;
-         Object[] objs3 = objs2;
-         if (str9 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str6 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
-            String str10 = str9;
-            Object[] objs4 = objs3;
-            String str11 = str10;
+            String str11 = str6;
 
-            for (Object obj : objs4) {
+            for (Object obj : objs) {
                String str12;
                String str13;
                String str14;
@@ -633,7 +578,7 @@ public class FakeLag extends Module {
                str11 = str12.replaceFirst(str13, str14);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str11)));
+            chatHud.addMessage(mutableText.append(Text.literal(str11)));
          }
       }
    }
@@ -645,12 +590,7 @@ public class FakeLag extends Module {
          if (this.vec3d2 != null && this.vec3d3 != null) {
             long l = System.currentTimeMillis();
             long lastPathPointTime = l - this.lastPathPointTime;
-            float f;
-            if (this.blinkLagActive) {
-               f = 50.0F;
-            } else {
-               f = this.delay.getValue().floatValue();
-            }
+            float f = this.blinkLagActive ? 50.0F : this.delay.getValue().floatValue();
 
             float f2 = Math.min(1.0F, (float)lastPathPointTime / f);
             double d = this.vec3d2.x + (this.vec3d3.x - this.vec3d2.x) * (double)f2;
@@ -710,11 +650,11 @@ public class FakeLag extends Module {
    }
 
    public final boolean isPassiveOrAmbient(Entity entity) {
-      return !(!(entity instanceof AnimalEntity)
-         && !(entity instanceof SquidEntity)
-         && !(entity instanceof GolemEntity)
-         && !(entity instanceof VillagerEntity)
-         && !(entity instanceof BatEntity));
+      return (entity instanceof AnimalEntity
+         || entity instanceof SquidEntity
+         || entity instanceof GolemEntity
+         || entity instanceof VillagerEntity
+         || entity instanceof BatEntity);
    }
 
    public void beginHeldLag() {

@@ -15,12 +15,7 @@ public class NoJumpDelay extends Module {
       priority = 8964
    )
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          Module.minecraftClient.player.jumpingCooldown = 0;

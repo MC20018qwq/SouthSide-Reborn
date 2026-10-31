@@ -39,12 +39,7 @@ public enum Easing {
    public static final Easing[] values = valuesArray();
 
    public static Double easeInOutCirc(Double doubleValue) {
-      double d;
-      if (doubleValue < 0.5) {
-         d = (1.0 - Math.sqrt(1.0 - 4.0 * doubleValue * doubleValue)) / 2.0;
-      } else {
-         d = (Math.sqrt(1.0 - 4.0 * (doubleValue - 1.0) * doubleValue) + 1.0) / 2.0;
-      }
+      double d = doubleValue < 0.5 ? (1.0 - Math.sqrt(1.0 - 4.0 * doubleValue * doubleValue)) / 2.0 : (Math.sqrt(1.0 - 4.0 * (doubleValue - 1.0) * doubleValue) + 1.0) / 2.0;
 
       return d;
    }
@@ -60,12 +55,7 @@ public enum Easing {
    }
 
    public static Double easeInExpo(Double doubleValue) {
-      double d;
-      if (doubleValue == 0.0) {
-         d = 0.0;
-      } else {
-         d = Math.pow(2.0, 10.0 * doubleValue - 10.0);
-      }
+      double d = doubleValue == 0.0 ? 0.0 : Math.pow(2.0, 10.0 * doubleValue - 10.0);
 
       return d;
    }
@@ -137,12 +127,7 @@ public enum Easing {
    }
 
    public static Double easeInOutCubic(Double doubleValue) {
-      double d;
-      if (doubleValue < 0.5) {
-         d = 4.0 * doubleValue * doubleValue * doubleValue;
-      } else {
-         d = (doubleValue - 1.0) * (2.0 * doubleValue - 2.0) * (2.0 * doubleValue - 2.0) + 1.0;
-      }
+      double d = doubleValue < 0.5 ? 4.0 * doubleValue * doubleValue * doubleValue : (doubleValue - 1.0) * (2.0 * doubleValue - 2.0) * (2.0 * doubleValue - 2.0) + 1.0;
 
       return d;
    }
@@ -150,12 +135,7 @@ public enum Easing {
    public static Double easeInOutBack(Double doubleValue) {
       double d = 1.70158;
       double d2 = d * 1.525;
-      double d3;
-      if (doubleValue < 0.5) {
-         d3 = Math.pow(2.0 * doubleValue, 2.0) * ((d2 + 1.0) * 2.0 * doubleValue - d2) / 2.0;
-      } else {
-         d3 = (Math.pow(2.0 * doubleValue - 2.0, 2.0) * ((d2 + 1.0) * (doubleValue * 2.0 - 2.0) + d2) + 2.0) / 2.0;
-      }
+      double d3 = doubleValue < 0.5 ? Math.pow(2.0 * doubleValue, 2.0) * ((d2 + 1.0) * 2.0 * doubleValue - d2) / 2.0 : (Math.pow(2.0 * doubleValue - 2.0, 2.0) * ((d2 + 1.0) * (doubleValue * 2.0 - 2.0) + d2) + 2.0) / 2.0;
 
       return d3;
    }
@@ -226,12 +206,7 @@ public enum Easing {
    }
 
    public static Double easeInOutQuad(Double doubleValue) {
-      double d;
-      if (doubleValue < 0.5) {
-         d = 2.0 * doubleValue * doubleValue;
-      } else {
-         d = -1.0 + (4.0 - 2.0 * doubleValue) * doubleValue;
-      }
+      double d = doubleValue < 0.5 ? 2.0 * doubleValue * doubleValue : -1.0 + (4.0 - 2.0 * doubleValue) * doubleValue;
 
       return d;
    }
@@ -254,12 +229,7 @@ public enum Easing {
    }
 
    public static Double easeInOutBounce(Double doubleValue) {
-      double d;
-      if (doubleValue < 0.5) {
-         d = (1.0 - EASE_OUT_BOUNCE.getFunction().apply(1.0 - 2.0 * doubleValue)) / 2.0;
-      } else {
-         d = (1.0 + EASE_OUT_BOUNCE.getFunction().apply(2.0 * doubleValue - 1.0)) / 2.0;
-      }
+      double d = doubleValue < 0.5 ? (1.0 - EASE_OUT_BOUNCE.getFunction().apply(1.0 - 2.0 * doubleValue)) / 2.0 : (1.0 + EASE_OUT_BOUNCE.getFunction().apply(2.0 * doubleValue - 1.0)) / 2.0;
 
       return d;
    }
@@ -296,12 +266,7 @@ public enum Easing {
    }
 
    public static Double easeOutExpo(Double doubleValue) {
-      double d;
-      if (doubleValue == 1.0) {
-         d = 1.0;
-      } else {
-         d = 1.0 - Math.pow(2.0, -10.0 * doubleValue);
-      }
+      double d = doubleValue == 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * doubleValue);
 
       return d;
    }

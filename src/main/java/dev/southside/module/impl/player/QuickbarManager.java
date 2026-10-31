@@ -35,12 +35,7 @@ public class QuickbarManager extends Module {
    public AutoOffhand autoOffhand;
 
    public boolean shouldHoldSwap() {
-      boolean flag;
-      if (!Module.minecraftClient.player.isUsingItem() && !Module.minecraftClient.player.handSwinging && !Module.minecraftClient.options.useKey.isPressed()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (Module.minecraftClient.player.isUsingItem() || Module.minecraftClient.player.handSwinging || Module.minecraftClient.options.useKey.isPressed());
 
       if (flag) {
          this.swapSuppressTicks = 5;
@@ -137,9 +132,7 @@ public class QuickbarManager extends Module {
       NumberSetting pickaxeSlot = this.pickaxeSlot;
       Predicate<ItemStack> predicate = QuickbarManager::lt;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getToolMiningSpeed;
-      Predicate<ItemStack> itemStacks = predicate;
-      NumberSetting numberSetting = pickaxeSlot;
-      return this.swapToBetterItem(numberSetting, itemStacks, toDoubleFunction);
+      return this.swapToBetterItem(pickaxeSlot, predicate, toDoubleFunction);
    }
 
    public boolean isHotbarIndex(int n) {
@@ -150,9 +143,7 @@ public class QuickbarManager extends Module {
       NumberSetting goldenAppleSlot = this.goldenAppleSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isGoldenApple;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getStackPreferenceScore;
-      Predicate<ItemStack> itemStacks = predicate;
-      NumberSetting numberSetting = goldenAppleSlot;
-      return this.swapToBetterItem(numberSetting, itemStacks, toDoubleFunction);
+      return this.swapToBetterItem(goldenAppleSlot, predicate, toDoubleFunction);
    }
 
    public static double getDurabilityScore(ItemStack itemStack) {
@@ -192,9 +183,7 @@ public class QuickbarManager extends Module {
       NumberSetting shearsSlot = this.shearsSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isShears;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getDurabilityScore;
-      Predicate<ItemStack> itemStacks = predicate;
-      NumberSetting numberSetting = shearsSlot;
-      return this.swapToBetterItem(numberSetting, itemStacks, toDoubleFunction);
+      return this.swapToBetterItem(shearsSlot, predicate, toDoubleFunction);
    }
 
    public static double getCountScore(ItemStack itemStack) {
@@ -214,9 +203,8 @@ public class QuickbarManager extends Module {
          try {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<AutoOffhand> clazz = AutoOffhand.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            this.autoOffhand = (AutoOffhand)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            this.autoOffhand = (AutoOffhand)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
          } catch (Exception exception) {
          }
       }
@@ -232,7 +220,7 @@ public class QuickbarManager extends Module {
       if (itemStack.isEmpty()) {
          return false;
       } else {
-         return !(itemStack.getItem() != Items.GOLDEN_APPLE && itemStack.getItem() != Items.ENCHANTED_GOLDEN_APPLE);
+         return (itemStack.getItem() == Items.GOLDEN_APPLE || itemStack.getItem() == Items.ENCHANTED_GOLDEN_APPLE);
       }
    }
 
@@ -240,9 +228,7 @@ public class QuickbarManager extends Module {
       NumberSetting axeSlot = this.axeSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isAxe;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getToolMiningSpeed;
-      Predicate<ItemStack> itemStacks = predicate;
-      NumberSetting numberSetting = axeSlot;
-      return this.swapToBetterItem(numberSetting, itemStacks, toDoubleFunction);
+      return this.swapToBetterItem(axeSlot, predicate, toDoubleFunction);
    }
 
    public static boolean isShears(ItemStack itemStack) {
@@ -278,18 +264,14 @@ public class QuickbarManager extends Module {
       NumberSetting fireballSlot = this.fireballSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isFireCharge;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getCountScore;
-      Predicate<ItemStack> itemStacks = predicate;
-      NumberSetting numberSetting = fireballSlot;
-      return this.swapToBetterItem(numberSetting, itemStacks, toDoubleFunction);
+      return this.swapToBetterItem(fireballSlot, predicate, toDoubleFunction);
    }
 
    public boolean swapToSword() {
       NumberSetting swordSlot = this.swordSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isSword;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getSwordAttackDamage;
-      Predicate<ItemStack> itemStacks = predicate;
-      NumberSetting numberSetting = swordSlot;
-      return this.swapToBetterItem(numberSetting, itemStacks, toDoubleFunction);
+      return this.swapToBetterItem(swordSlot, predicate, toDoubleFunction);
    }
 
    public static double getStackPreferenceScore(ItemStack itemStack) {

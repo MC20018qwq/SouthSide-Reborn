@@ -44,7 +44,7 @@ public class CommandManager {
       this.commands.add(command);
    }
 
-   public static CommandManager findCommand() {
+   public static CommandManager getInstance() {
       return instance;
    }
 
@@ -58,9 +58,7 @@ public class CommandManager {
       Southside southside = Southside.INSTANCE;
       IEventBus eventBus = southside.getEventBus();
       Object[] objs = new Object[]{l ^ 140096958752505L, this};
-      IEventBus iEventBus = eventBus;
-      Object[] objs2 = objs;
-      iEventBus.registerListenerObject(objs2[1]);
+      eventBus.registerListenerObject(objs[1]);
       ChatCommand chatCommand = new ChatCommand();
       this.registerCommand(chatCommand);
       BindCommand bindCommand = new BindCommand();
@@ -148,7 +146,7 @@ public class CommandManager {
    public static class CommandRegistry extends SimpleRegistry<Command> {
       @Override
       public int size() {
-         return CommandManager.findCommand().commands.size();
+         return CommandManager.getInstance().commands.size();
       }
 
       @NotNull

@@ -100,10 +100,9 @@ public class SmoothRotationUtil {
          startRotation = rotation;
          Rotation rotation2 = interpolate(startRotation, targetRotation, 0.15F);
          Rotation rotation3 = targetRotation;
-         Rotation rotation4 = rotation3;
-         float pitch = rotation4.pitch;
+         float pitch = rotation3.pitch;
          float yaw = rotation2.yaw;
-         if ((float)Math.hypot((double)(((yaw - pitch) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation2.pitch - rotation4.pitch)) < 0.1F) {
+         if ((float)Math.hypot((double)(((yaw - pitch) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation2.pitch - rotation3.pitch)) < 0.1F) {
             active = false;
             Rotation rotation5 = targetRotation;
             return new Rotation(rotation5.yaw, rotation5.pitch, rotation5.vec3d, rotation5.vec3d2);
@@ -143,19 +142,16 @@ public class SmoothRotationUtil {
       } else {
          Vec3d vec3d = Vec3d.ofCenter(blockPos).add((double)direction.getOffsetX() * 0.501, (double)direction.getOffsetY() * 0.301, (double)direction.getOffsetZ() * 0.501);
          Vec3d eyePos = minecraftClient.player.getEyePos();
-         Vec3d vec3d2 = eyePos;
-         Vec3d vec3d3 = vec3d;
-         double d = vec3d3.x - vec3d2.x;
+         double d = vec3d.x - eyePos.x;
          String marker = Rotation.getMarker();
-         double d2 = vec3d3.y - vec3d2.y;
-         double d3 = vec3d3.z - vec3d2.z;
-         String str = marker;
+         double d2 = vec3d.y - eyePos.y;
+         double d3 = vec3d.z - eyePos.z;
          double d4 = Math.sqrt(d * d + d3 * d3);
          float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
          float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-         Rotation rotation = new Rotation(f, f2, vec3d3, vec3d2);
+         Rotation rotation = new Rotation(f, f2, vec3d, eyePos);
          Rotation rotation2;
-         if (str != null) {
+         if (marker != null) {
             rotation2 = rotation;
          } else {
             Configurable.setGlobalFlag(false);
@@ -185,19 +181,16 @@ public class SmoothRotationUtil {
       } else {
          Vec3d vec3d = Vec3d.ofCenter(blockPos).add((double)direction.getOffsetX() * 0.501, (double)direction.getOffsetY() * 0.501, (double)direction.getOffsetZ() * 0.501);
          Vec3d eyePos = minecraftClient.player.getEyePos();
-         Vec3d vec3d2 = eyePos;
-         Vec3d vec3d3 = vec3d;
-         double d = vec3d3.x - vec3d2.x;
+         double d = vec3d.x - eyePos.x;
          String marker = Rotation.getMarker();
-         double d2 = vec3d3.y - vec3d2.y;
-         double d3 = vec3d3.z - vec3d2.z;
-         String str = marker;
+         double d2 = vec3d.y - eyePos.y;
+         double d3 = vec3d.z - eyePos.z;
          double d4 = Math.sqrt(d * d + d3 * d3);
          float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
          float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-         Rotation rotation = new Rotation(f, f2, vec3d3, vec3d2);
+         Rotation rotation = new Rotation(f, f2, vec3d, eyePos);
          Rotation rotation2;
-         if (str != null) {
+         if (marker != null) {
             rotation2 = rotation;
          } else {
             Configurable.setGlobalFlag(false);

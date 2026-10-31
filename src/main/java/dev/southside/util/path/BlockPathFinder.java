@@ -197,12 +197,7 @@ public class BlockPathFinder {
       if (!chunkLoadCache.isLoaded(chunkPos) && !pathfinderSettings.allowUnloadedChunks) {
          return BlockPathFinder.PathMovementType.INVALID;
       } else {
-         boolean flag;
-         if (!chunkLoadCache.isLoaded(chunkPos)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = !chunkLoadCache.isLoaded(chunkPos);
 
          int y = blockPos2.getY() - blockPos.getY();
          if (!flag) {
@@ -215,26 +210,11 @@ public class BlockPathFinder {
             }
          }
 
-         BlockState blockState;
-         if (flag) {
-            blockState = Blocks.AIR.getDefaultState();
-         } else {
-            blockState = world.getBlockState(blockPos2);
-         }
+         BlockState blockState = flag ? Blocks.AIR.getDefaultState() : world.getBlockState(blockPos2);
 
-         boolean flag2;
-         if (!blockState.getFluidState().isIn(FluidTags.WATER) && !blockState.getFluidState().isStill()) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
+         boolean flag2 = (blockState.getFluidState().isIn(FluidTags.WATER) || blockState.getFluidState().isStill());
 
-         boolean flag3;
-         if (pathfinderSettings.allowLadder && !flag && isClimbable(world, blockPos2)) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = pathfinderSettings.allowLadder && !flag && isClimbable(world, blockPos2);
 
          if (flag2) {
             if (!pathfinderSettings.allowSwim) {
@@ -250,12 +230,7 @@ public class BlockPathFinder {
                return BlockPathFinder.PathMovementType.SWIM;
             }
          } else {
-            boolean flag4;
-            if (flag) {
-               flag4 = true;
-            } else {
-               flag4 = isSupported(world, blockPos2);
-            }
+            boolean flag4 = flag ? true : isSupported(world, blockPos2);
 
             if (!flag4 && !flag3) {
                return BlockPathFinder.PathMovementType.INVALID;
@@ -320,7 +295,7 @@ public class BlockPathFinder {
 
    public static boolean isSupported(World world, BlockPos blockPos) {
       BlockState blockState = world.getBlockState(blockPos.down());
-      return !(!blockState.isSolidBlock(world, blockPos.down()) && !blockState.getFluidState().isIn(FluidTags.WATER) && !isClimbable(world, blockPos.down()));
+      return (blockState.isSolidBlock(world, blockPos.down()) || blockState.getFluidState().isIn(FluidTags.WATER) || isClimbable(world, blockPos.down()));
    }
 
    public static BlockPathFinder.PathResult searchPath(
@@ -477,7 +452,7 @@ public class BlockPathFinder {
 
    public static boolean isClimbable(World world, BlockPos blockPos) {
       BlockState blockState = world.getBlockState(blockPos);
-      return !(!blockState.isOf(Blocks.LADDER) && !blockState.isOf(Blocks.VINE) && !blockState.isOf(Blocks.SCAFFOLDING));
+      return (blockState.isOf(Blocks.LADDER) || blockState.isOf(Blocks.VINE) || blockState.isOf(Blocks.SCAFFOLDING));
    }
 
    public static List reconstructPath(BlockPathFinder.AStarNode aStarNode) {
@@ -669,12 +644,7 @@ public class BlockPathFinder {
 
       public Boolean computeLoaded(ChunkPos chunkPos) {
          Chunk chunk = this.world.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false);
-         boolean flag;
-         if (chunk != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = chunk != null;
 
          return flag;
       }

@@ -48,7 +48,7 @@ public class InventoryMove extends Module {
          PlayerInputC2SPacket playerInputC2SPacket = new PlayerInputC2SPacket(new PlayerInput(false, false, false, false, false, false, false));
          if (PacketDispatcher.client.getNetworkHandler() != null) {
             PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInputC2SPacket, null);
-            Object obj = Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerInputC2SPacket));
+            Object obj = Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInputC2SPacket));
          }
       } catch (Exception exception) {
       }
@@ -62,7 +62,7 @@ public class InventoryMove extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.reset();
    }
 
@@ -105,7 +105,7 @@ public class InventoryMove extends Module {
             packetEvent.setCancelled(true);
             if (PacketDispatcher.client.getNetworkHandler() != null) {
                PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInputC2SPacket2, null);
-               Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerInputC2SPacket2));
+               Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInputC2SPacket2));
             }
          }
       } else {
@@ -161,7 +161,7 @@ public class InventoryMove extends Module {
 
                if (PacketDispatcher.client.getNetworkHandler() != null) {
                   PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                  Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                  Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                }
             }
          }
@@ -186,9 +186,8 @@ public class InventoryMove extends Module {
          KeyBinding keyBinding;
          boolean flag2;
          if (GLFW.glfwGetKey(Module.minecraftClient.getWindow().getHandle(), Module.minecraftClient.options.useKey.getDefaultKey().getCode()) != 1) {
-            KeyBinding keyBinding2 = useKey;
             flag2 = false;
-            keyBinding = keyBinding2;
+            keyBinding = useKey;
          } else {
             flag2 = true;
             keyBinding = useKey;
@@ -308,20 +307,10 @@ public class InventoryMove extends Module {
 
    public void pauseSprintOnClose() {
       if (Module.minecraftClient.player != null) {
-         boolean flag;
-         if (GLFW.glfwGetKey(Module.minecraftClient.getWindow().getHandle(), Module.minecraftClient.options.sprintKey.getDefaultKey().getCode()) != 1) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (GLFW.glfwGetKey(Module.minecraftClient.getWindow().getHandle(), Module.minecraftClient.options.sprintKey.getDefaultKey().getCode()) == 1);
 
          this.sprintKeyHeldOnClose = flag;
-         boolean flag2;
-         if (!Module.minecraftClient.player.isSprinting() && !this.sprintKeyHeldOnClose) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
+         boolean flag2 = (Module.minecraftClient.player.isSprinting() || this.sprintKeyHeldOnClose);
 
          this.wasSprintingOnClose = flag2;
          if (Module.minecraftClient.player.isSprinting()) {

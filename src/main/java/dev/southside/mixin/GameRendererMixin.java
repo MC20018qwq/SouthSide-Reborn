@@ -80,18 +80,17 @@ public abstract class GameRendererMixin {
          return entity.raycast(d, f, flag);
       } else {
          Rotation rotation = RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation() : new Rotation(entity.getYaw(f), entity.getPitch(f));
-         Rotation rotation2 = rotation;
          Entity cameraEntity = RaytraceUtil.client.cameraEntity;
          BlockHitResult blockHitResult;
          if (cameraEntity == null) {
             blockHitResult = null;
          } else {
             Vec3d cameraPosVec = RaytraceUtil.client.player.getCameraPosVec(f);
-            float f2 = MathHelper.cos(-rotation2.yaw * (float) (Math.PI / 180.0));
-            float f3 = MathHelper.sin(-rotation2.yaw * (float) (Math.PI / 180.0));
+            float f2 = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+            float f3 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
             Rotation.getMarker();
-            float f4 = MathHelper.cos(rotation2.pitch * (float) (Math.PI / 180.0));
-            float f5 = MathHelper.sin(rotation2.pitch * (float) (Math.PI / 180.0));
+            float f4 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
+            float f5 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
             Vec3d vec3d = new Vec3d((double)(f3 * f4), (double)(-f5), (double)(f2 * f4));
             Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
             ClientWorld clientWorld;
@@ -180,7 +179,7 @@ public abstract class GameRendererMixin {
          matrixStack.push();
          ScissorBatcher.begin(matrixStack);
          Render3DEvent render3DEvent = new Render3DEvent(this.camera, matrixStack, renderTickCounter.getTickDelta(false));
-         Southside.INSTANCE.getEventBus().getFromArray(render3DEvent);
+         Southside.INSTANCE.getEventBus().post(render3DEvent);
          ScissorBatcher.end();
          matrixStack.pop();
       });
@@ -226,7 +225,7 @@ public abstract class GameRendererMixin {
    public void onRenderInvoke(RenderTickCounter renderTickCounter, boolean flag, CallbackInfo callbackInfo) {
       DrawContext drawContext = new DrawContext(this.client, this.buffers.getEntityVertexConsumers());
       GameRendererRenderEvent gameRendererRenderEvent = new GameRendererRenderEvent(drawContext, renderTickCounter.getTickDelta(false));
-      Southside.INSTANCE.getEventBus().getFromArray(gameRendererRenderEvent);
+      Southside.INSTANCE.getEventBus().post(gameRendererRenderEvent);
       drawContext.draw();
    }
 

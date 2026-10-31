@@ -19,9 +19,8 @@ public class NameProtect extends Module {
       NoRender.getConfigurables();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NameProtect> clazz = NameProtect.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      NameProtect nameProtect = (NameProtect)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      NameProtect nameProtect = (NameProtect)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
       return nameProtect.isEnabled() && nameProtect.protectIRC.getValue();
    }
 

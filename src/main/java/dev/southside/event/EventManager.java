@@ -13,7 +13,7 @@ public final class EventManager {
    public static boolean direct;
 
    public void postDirect(Object obj) {
-      this.bus.postEvent(obj);
+      this.bus.unsubscribe(obj);
    }
 
    static {
@@ -34,7 +34,7 @@ public final class EventManager {
    }
 
    public void postArray(Object obj) {
-      this.bus.postArray(82029067489848L, obj);
+      this.bus.subscribe(82029067489848L, obj);
    }
 
    public EventManager() {

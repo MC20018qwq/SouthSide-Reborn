@@ -173,7 +173,7 @@ public class RelayServer {
       }
 
       public boolean isSocketConnected() {
-         NelServerLauncher.bfv3();
+         NelServerLauncher.getStateMarker();
          return this.socket != null && !this.socket.isClosed() && this.socket.isConnected();
       }
 
@@ -209,7 +209,7 @@ public class RelayServer {
          long l = (Long)objs[3];
          TimeUnit timeUnit = (TimeUnit)objs[4];
          CompletableFuture<ApiResult> apiResultFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv5().submit(() -> this.joinGameAndRecord(str, str2, apiResultFuture, str3, l, timeUnit));
+         NelServerLauncher.getInstance().getExecutorService().submit(() -> this.joinGameAndRecord(str, str2, apiResultFuture, str3, l, timeUnit));
          return apiResultFuture;
       }
 
@@ -328,12 +328,12 @@ public class RelayServer {
          this.server = relayServer;
          this.socket.setSoTimeout(0);
          this.printWriter = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
-         this.protocol = new RelayProtocolClient(NelServerLauncher.bfv2().bfv5(), new RelayServer.MessageChannelImpl(this));
+         this.protocol = new RelayProtocolClient(NelServerLauncher.getInstance().getExecutorService(), new RelayServer.MessageChannelImpl(this));
       }
 
       public CompletableFuture<ApiResult> shutdownGamesAsync(List list, TimeUnit timeUnit) {
          CompletableFuture<ApiResult> apiResultFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv5().submit(() -> this.shutdownGamesOnPool(list, 5L, timeUnit, apiResultFuture));
+         NelServerLauncher.getInstance().getExecutorService().submit(() -> this.shutdownGamesOnPool(list, 5L, timeUnit, apiResultFuture));
          return apiResultFuture;
       }
 

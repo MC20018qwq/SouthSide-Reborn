@@ -173,8 +173,7 @@ public final class TextureCacheImpl implements TextureCache {
       int flags = pngTexture.flags;
       Class classValue = pngTexture.getClass();
       int n = flags;
-      String str = path;
-      return this.ge(l, str, n, classValue);
+      return this.ge(l, path, n, classValue);
    }
 
    @Override

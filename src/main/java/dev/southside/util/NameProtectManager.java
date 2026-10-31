@@ -49,12 +49,7 @@ public class NameProtectManager implements MinecraftInstance {
       String name = nameProtect.name.getValue();
       int argb = nameProtect.color.getValue().getArgb();
       int n = ControlFlowState.nameProtectReplacements.hashCode();
-      String str;
-      if (client.player != null) {
-         str = client.player.getGameProfile().getName();
-      } else {
-         str = "";
-      }
+      String str = client.player != null ? client.player.getGameProfile().getName() : "";
 
       int n2 = Objects.hash(serverReplaceTo, enabled, name, argb, n, str, IrcManager.nameOverrides);
       if (n2 != lastHash || replacements.isEmpty()) {
@@ -174,9 +169,7 @@ public class NameProtectManager implements MinecraftInstance {
       Southside southside = Southside.INSTANCE;
       IEventBus eventBus = southside.getEventBus();
       Object[] objs = new Object[]{l, nameProtectManager};
-      IEventBus iEventBus = eventBus;
-      Object[] objs2 = objs;
-      iEventBus.postArray((Long)objs2[0], objs2[1]);
+      eventBus.subscribe((Long)objs[0], objs[1]);
    }
 
    public static void addServerNameReplacement(String str, String str2) {
@@ -195,12 +188,7 @@ public class NameProtectManager implements MinecraftInstance {
 
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (clientTickPostEvent.getPhase() == EventPhase.PRE) {

@@ -17,7 +17,7 @@ public class ConsumerEventListener<T> implements EventListener {
    }
 
    @Override
-   public boolean isCancelled() {
+   public boolean isStatic() {
       return false;
    }
 

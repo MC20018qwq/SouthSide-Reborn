@@ -22,9 +22,8 @@ public class FishingBobberEntityRendererMixin {
    private void onRenderHead(FishingBobberEntityState fishingBobberEntityState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, CallbackInfo callbackInfo) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoRender> clazz = NoRender.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).fishingHook.getValue()) {
+      if (((NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).fishingHook.getValue()) {
          callbackInfo.cancel();
       }
    }

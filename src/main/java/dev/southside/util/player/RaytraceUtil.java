@@ -44,7 +44,7 @@ public class RaytraceUtil implements MinecraftInstance {
       } else if (!blockHitResult.getBlockPos().equals(blockPos)) {
          return false;
       } else {
-         return !(flag && !blockHitResult.getSide().equals(direction));
+         return (!flag || blockHitResult.getSide().equals(direction));
       }
    }
 
@@ -53,8 +53,7 @@ public class RaytraceUtil implements MinecraftInstance {
       if (entity != null && client.world != null) {
          float pitch = rotation.getPitch();
          float yaw = rotation.getYaw();
-         Entity entity2 = entity;
-         Vec3d cameraPosVec = entity2.getCameraPosVec(f3);
+         Vec3d cameraPosVec = entity.getCameraPosVec(f3);
          float f4 = yaw * (float) (Math.PI / 180.0);
          float f5 = -pitch * (float) (Math.PI / 180.0);
          float f6 = MathHelper.cos(f5);
@@ -63,7 +62,7 @@ public class RaytraceUtil implements MinecraftInstance {
          float f9 = MathHelper.sin(f4);
          Vec3d vec3d = new Vec3d((double)(f7 * f8), (double)(-f9), (double)(f6 * f8));
          Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-         HitResult hitResult = entity2.getWorld().raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, entity2));
+         HitResult hitResult = entity.getWorld().raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, entity));
          double d2 = d;
          Vec3d cameraPosVec2 = entity.getCameraPosVec(f3);
          if (hitResult != null && hitResult.getType() == Type.BLOCK && !flag) {
@@ -110,12 +109,7 @@ public class RaytraceUtil implements MinecraftInstance {
                if (box.contains(cameraPosVec2)) {
                   if (d3 >= 0.0) {
                      entity3 = entity4;
-                     Vec3d vec3d7;
-                     if (blockHitResult == null) {
-                        vec3d7 = cameraPosVec2;
-                     } else {
-                        vec3d7 = blockHitResult.getPos();
-                     }
+                     Vec3d vec3d7 = blockHitResult == null ? cameraPosVec2 : blockHitResult.getPos();
 
                      vec3d5 = vec3d7;
                      d3 = 0.0;
@@ -164,8 +158,7 @@ public class RaytraceUtil implements MinecraftInstance {
 
    public static HitResult raycastEntitiesFromPlayer(Rotation rotation, double d) {
       float f = 0.0F;
-      Rotation rotation2 = rotation;
-      return all(rotation2, d, f, client.player);
+      return all(rotation, d, f, client.player);
    }
 
    public static boolean hasLineOfSight(Entity entity, Entity entity2, Rotation rotation, double d, double d2) {
@@ -188,14 +181,7 @@ public class RaytraceUtil implements MinecraftInstance {
          double d5 = eyePos.squaredDistanceTo(entityHitResult.getPos());
          if (d5 <= d3) {
             Vec3d pos = entityHitResult.getPos();
-            Vec3d vec3d3 = eyePos;
-            Vec3d vec3d4 = pos;
-            boolean flag;
-            if (client.world.raycast(new RaycastContext(vec3d3, vec3d4, ShapeType.OUTLINE, FluidHandling.NONE, client.player)).getType() == Type.MISS) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            boolean flag = client.world.raycast(new RaycastContext(eyePos, pos, ShapeType.OUTLINE, FluidHandling.NONE, client.player)).getType() == Type.MISS;
 
             if (flag) {
                return true;
@@ -210,11 +196,10 @@ public class RaytraceUtil implements MinecraftInstance {
       if (client.player != null && client.world != null) {
          Vec3d cameraPosVec = client.player.getCameraPosVec(1.0F);
          Rotation rotation = new Rotation(f, f2);
-         Rotation rotation2 = rotation;
-         float f3 = (float)Math.cos((double)(-rotation2.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f4 = (float)Math.sin((double)(-rotation2.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f5 = (float)(-Math.cos((double)(-rotation2.getPitch() * (float) (Math.PI / 180.0))));
-         float f6 = (float)Math.sin((double)(-rotation2.getPitch() * (float) (Math.PI / 180.0)));
+         float f3 = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float f4 = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float f5 = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
+         float f6 = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
          Vec3d vec3d = new Vec3d((double)(f4 * f5), (double)f6, (double)(f3 * f5));
          Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
          return client.world.raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, client.player));
@@ -232,11 +217,10 @@ public class RaytraceUtil implements MinecraftInstance {
       if (entity != null && client.world != null) {
          float tickDelta = client.getRenderTickCounter().getTickDelta(false);
          Vec3d cameraPosVec = entity.getCameraPosVec(tickDelta);
-         Rotation rotation2 = rotation;
-         float f2 = (float)Math.cos((double)(-rotation2.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f3 = (float)Math.sin((double)(-rotation2.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f4 = (float)(-Math.cos((double)(-rotation2.getPitch() * (float) (Math.PI / 180.0))));
-         float f5 = (float)Math.sin((double)(-rotation2.getPitch() * (float) (Math.PI / 180.0)));
+         float f2 = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float f3 = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float f4 = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
+         float f5 = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
          Vec3d vec3d = new Vec3d((double)(f3 * f4), (double)f5, (double)(f2 * f4));
          Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
          double d2 = d + (double)f;

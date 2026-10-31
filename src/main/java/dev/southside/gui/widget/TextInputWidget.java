@@ -611,30 +611,26 @@ public class TextInputWidget extends GuiWidget {
          float f = this.contentX + 12.0F;
          long nvgContext = this.nvgContext;
          String str = this.wrappedLines.get(n).substring(0, this.getCharOffsetInLine(8908185215812L, this.selectionAnchor));
-         String str2 = str;
          long l2 = nvgContext;
-         this.id = f + this.measureTextWidth(l2, 41833626265291L, str2);
+         this.id = f + this.measureTextWidth(l2, 41833626265291L, str);
          long nvgContext2 = this.nvgContext;
          String str3 = this.wrappedLines
             .get(n)
             .substring(this.getCharOffsetInLine(8908185215812L, this.selectionAnchor), this.getCharOffsetInLine(8908185215812L, this.cursorIndex));
          nvgContext = 41833626265291L;
-         String str4 = str3;
          long l3 = nvgContext2;
-         this.selectionWidth = this.measureTextWidth(l3, 41833626265291L, str4);
+         this.selectionWidth = this.measureTextWidth(l3, 41833626265291L, str3);
       } else {
          float f2 = this.contentX + 12.0F;
          long nvgContext3 = this.nvgContext;
          String str5 = this.text.substring(0, this.selectionAnchor);
-         String str6 = str5;
          long l5 = nvgContext3;
-         this.id = f2 + this.measureTextWidth(l5, 41833626265291L, str6);
+         this.id = f2 + this.measureTextWidth(l5, 41833626265291L, str5);
          long nvgContext4 = this.nvgContext;
          String str7 = this.text.substring(this.selectionAnchor, this.cursorIndex);
          nvgContext3 = 41833626265291L;
-         String str8 = str7;
          long l6 = nvgContext4;
-         this.selectionWidth = this.measureTextWidth(l6, 41833626265291L, str8);
+         this.selectionWidth = this.measureTextWidth(l6, 41833626265291L, str7);
       }
    }
 
@@ -711,12 +707,7 @@ public class TextInputWidget extends GuiWidget {
             -15395047,
             this.cornerRadius
          );
-         int n;
-         if (this.focused) {
-            n = -4974568;
-         } else {
-            n = ThemeColors.INT_VALUE8;
-         }
+         int n = this.focused ? -4974568 : ThemeColors.INT_VALUE8;
 
          if (!this.focused) {
             instance2.drawRoundedOutline(
@@ -768,12 +759,7 @@ public class TextInputWidget extends GuiWidget {
             }
          }
 
-         int n3;
-         if (this.focused) {
-            n3 = -1;
-         } else {
-            n3 = ThemeColors.INT_VALUE25;
-         }
+         int n3 = this.focused ? -1 : ThemeColors.INT_VALUE25;
 
          int n4 = n3;
          if (!this.focused) {
@@ -900,36 +886,30 @@ public class TextInputWidget extends GuiWidget {
                      if (!this.centered) {
                         float f18 = f3 + 12.0F;
                         String str = this.text.substring(0, this.selectionAnchor);
-                        String str2 = str;
-                        this.id = f18 + this.measureTextWidth(l, 41833626265291L, str2);
+                        this.id = f18 + this.measureTextWidth(l, 41833626265291L, str);
                      } else {
                         float f19 = f3 + (float)this.cursorIndex / 2.0F - f16;
                         String str3 = this.text.substring(0, this.selectionAnchor);
-                        String str4 = str3;
-                        this.id = f19 + this.measureTextWidth(l, 41833626265291L, str4);
+                        this.id = f19 + this.measureTextWidth(l, 41833626265291L, str3);
                      }
 
                      String str5 = this.text.substring(this.selectionAnchor, this.cursorIndex);
-                     String str6 = str5;
-                     this.selectionWidth = this.measureTextWidth(l, 41833626265291L, str6);
+                     this.selectionWidth = this.measureTextWidth(l, 41833626265291L, str5);
                      this.selection = this.text.substring(this.selectionAnchor, this.cursorIndex);
                   } else {
                      boolean centered = this.centered;
                      if (!centered) {
                         float f20 = f3 + 12.0F;
                         String str7 = this.text.substring(0, this.selectionAnchor);
-                        String str8 = str7;
-                        this.id = f20 + this.measureTextWidth(l, 41833626265291L, str8);
+                        this.id = f20 + this.measureTextWidth(l, 41833626265291L, str7);
                      } else {
                         float f21 = f3 + (float)this.cursorIndex / 2.0F - f16;
                         String str9 = this.text.substring(0, this.selectionAnchor);
-                        String str10 = str9;
-                        this.id = f21 + this.measureTextWidth(l, 41833626265291L, str10);
+                        this.id = f21 + this.measureTextWidth(l, 41833626265291L, str9);
                      }
 
                      String str11 = this.text.substring(this.cursorIndex, this.selectionAnchor);
-                     String str12 = str11;
-                     this.selectionWidth = -this.measureTextWidth(l, 41833626265291L, str12);
+                     this.selectionWidth = -this.measureTextWidth(l, 41833626265291L, str11);
                      this.selection = this.text.substring(this.cursorIndex, this.selectionAnchor);
                   }
                }

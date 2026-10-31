@@ -10,7 +10,7 @@ public class ShaderStage {
    public final String source;
 
    @Generated
-   public int attachProgram() {
+   public int getShaderId() {
       return this.glShaderId;
    }
 
@@ -56,7 +56,7 @@ public class ShaderStage {
    }
 
    @Generated
-   public String detachProgram() {
+   public String getSource() {
       return this.source;
    }
 }

@@ -50,9 +50,8 @@ public class DragonWingsFeatureRenderer extends FeatureRenderer<PlayerEntityRend
    public void renderWings(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, PlayerEntityRenderState playerEntityRenderState, float f, float f2) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<PlayerAppearance> clazz = PlayerAppearance.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      PlayerAppearance playerAppearance = (PlayerAppearance)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      PlayerAppearance playerAppearance = (PlayerAppearance)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (playerAppearance.dragonWings.getValue() && playerAppearance.isEnabled() && !playerEntityRenderState.invisible && playerEntityRenderState.id == MinecraftClient.getInstance().player.getId()) {
          matrixStack.push();
          this.getContextModel().body.rotate(matrixStack);

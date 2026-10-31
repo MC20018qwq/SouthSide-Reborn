@@ -92,12 +92,7 @@ public class EasedValue {
 
          this.targetValue = d;
       } else {
-         boolean flag;
-         if (this.lastUpdateTime - this.duration <= this.startTime) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (this.lastUpdateTime - this.duration > this.startTime);
 
          this.finished = flag;
          if (this.finished) {

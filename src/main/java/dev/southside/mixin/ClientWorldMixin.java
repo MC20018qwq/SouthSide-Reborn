@@ -20,7 +20,7 @@ public class ClientWorldMixin {
    private void onRemoveEntityHead(int n, RemovalReason removalReason, CallbackInfo callbackInfo) {
       ClientWorld clientWorld = (ClientWorld)(Object)this;
       Entity entityById = clientWorld.getEntityById(n);
-      Southside.INSTANCE.getEventBus().getFromArray(new RemoveEntityEvent(entityById, removalReason, clientWorld));
+      Southside.INSTANCE.getEventBus().post(new RemoveEntityEvent(entityById, removalReason, clientWorld));
    }
 
    @Inject(
@@ -28,6 +28,6 @@ public class ClientWorldMixin {
       at = {@At("RETURN")}
    )
    private void onAddEntityReturn(Entity entity, CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().getFromArray(new AddEntityEvent(entity, (ClientWorld)(Object)this));
+      Southside.INSTANCE.getEventBus().post(new AddEntityEvent(entity, (ClientWorld)(Object)this));
    }
 }

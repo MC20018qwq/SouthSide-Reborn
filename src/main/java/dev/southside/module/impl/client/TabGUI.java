@@ -44,9 +44,8 @@ public class TabGUI extends Module {
       TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.can.categories.get(selectedCategory);
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Category category = tabGuiCategoryTab.category;
-      ModuleManager moduleManager2 = moduleManager;
       Category category2 = category;
-      List list = moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInCategory(category2, var1x)).collect(Collectors.toCollection(java.util.ArrayList::new));
+      List list = moduleManager.modules.stream().filter(var1x -> ModuleManager.isInCategory(category2, var1x)).collect(Collectors.toCollection(java.util.ArrayList::new));
       NanoVGRenderer instance = NanoVGRenderer.instance;
       instance.renderFrame(var5 -> this.can(instance, gameRendererRenderEvent, list, tabGuiCategoryTab, var5));
    }
@@ -154,13 +153,12 @@ public class TabGUI extends Module {
                byte b2 = -1;
                float f27 = f22;
                float f28 = f;
-               String str2 = displayName;
                font = FontRegistry.jelloLight;
                f25 = f26;
                b = b2;
                f24 = f27;
                f23 = f28;
-               str = str2;
+               str = displayName;
                l4 = l;
                nanoVGRenderer2 = nanoVGRenderer;
             } else {
@@ -286,10 +284,9 @@ public class TabGUI extends Module {
       tabGuiCategoryTab2.moduleListAnimation.animateTo((float)tabGuiCategoryTab2.selectedModuleIndex * 15.0F, 3.0);
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Category category = tabGuiCategoryTab2.category;
-      ModuleManager moduleManager2 = moduleManager;
       Category category2 = category;
 
-      for (Module module : (List<Module>)(List<?>)moduleManager2.modules
+      for (Module module : (List<Module>)(List<?>)moduleManager.modules
          .stream()
          .filter(var1x -> ModuleManager.isInCategory(category2, var1x))
          .collect(Collectors.toCollection(java.util.ArrayList::new))) {
@@ -329,7 +326,7 @@ public class TabGUI extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.can = new TabGUI.TabGuiState();
    }
 
@@ -486,9 +483,8 @@ public class TabGUI extends Module {
                TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.categories.get(this.selectedCategory);
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Category category = this.categories.get(this.selectedCategory).category;
-               ModuleManager moduleManager2 = moduleManager;
                Category category2 = category;
-               tabGuiCategoryTab.selectedModuleIndex = moduleManager2.modules
+               tabGuiCategoryTab.selectedModuleIndex = moduleManager.modules
                      .stream()
                      .filter(var1 -> ModuleManager.isInCategory(category2, var1))
                      .collect(Collectors.toCollection(java.util.ArrayList::new))
@@ -534,7 +530,7 @@ public class TabGUI extends Module {
                      module2 = module;
                   }
 
-                  module2.setEnabledSilently(flag);
+                  module2.setEnabled(flag);
                }
             }
          }
@@ -552,10 +548,9 @@ public class TabGUI extends Module {
                int n = this.categories.get(this.selectedCategory).selectedModuleIndex;
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Category category = this.categories.get(this.selectedCategory).category;
-               ModuleManager moduleManager2 = moduleManager;
                Category category2 = category;
                if (n
-                  < moduleManager2.modules
+                  < moduleManager.modules
                         .stream()
                         .filter(var1 -> ModuleManager.isInCategory(category2, var1))
                         .collect(Collectors.toCollection(java.util.ArrayList::new))

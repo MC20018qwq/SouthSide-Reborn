@@ -61,14 +61,14 @@ public class Blink extends Module {
    public void sendPacket(Packet packet) {
       if (PacketDispatcher.client.getNetworkHandler() != null) {
          PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-         Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+         Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
       }
 
       this.syncFakePlayer(packet);
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          this.linkedList.clear();
          this.linkedList.add(new ArrayList<>());
@@ -80,9 +80,9 @@ public class Blink extends Module {
          this.fakePlayer.spawn();
          this.ticks = 0;
          this.positionHistory.add(new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ()));
-         super.onEnable$k();
+         super.onEnable();
       } else {
-         this.setEnabledSilently(false);
+         this.setEnabled(false);
       }
    }
 
@@ -114,8 +114,6 @@ public class Blink extends Module {
    }
 
    public boolean isEntityThreat(Entity entity) {
-      float f = 1.2F;
-      f = 2.2F;
       if (entity instanceof ProjectileEntity projectileEntity) {
          float f2 = 0.99F;
          float f3 = 1.2F;
@@ -293,7 +291,7 @@ public class Blink extends Module {
 
    @EventTarget
    public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.setEnabledSilently(false);
+      this.setEnabled(false);
    }
 
    public void syncFakePlayer(Packet packet) {

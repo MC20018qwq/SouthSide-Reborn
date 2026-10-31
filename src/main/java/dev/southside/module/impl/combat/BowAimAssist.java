@@ -87,12 +87,7 @@ public class BowAimAssist extends Module {
    public boolean isInFov(LivingEntity livingEntity) {
       float f = this.fov.getValue().floatValue();
       Entity entity = livingEntity;
-      float f2;
-      if (Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F) {
-         f2 = 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-      } else {
-         f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-      }
+      float f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F : Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
 
       return f2 <= f;
    }
@@ -311,28 +306,13 @@ public class BowAimAssist extends Module {
 
    @EventTarget
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-         boolean flag2;
-         if (mainHandStack != null && mainHandStack.getItem() == Items.BOW && Module.minecraftClient.player.isUsingItem()) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = mainHandStack != null && mainHandStack.getItem() == Items.BOW && Module.minecraftClient.player.isUsingItem();
 
-         boolean flag3;
-         if (mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack)) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack);
 
          if (!flag2 && !flag3) {
             this.livingEntity = null;
@@ -349,14 +329,11 @@ public class BowAimAssist extends Module {
                if (flag2) {
                   Rotation rotation = this.calcArrowRotation(this.livingEntity);
                   this.vec3d = null;
-                  Rotation rotation2 = rotation;
-                  Rotation rotation3 = rotation2;
-                  RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+                  RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                   Class<StrafeFix> clazz = StrafeFix.class;
-                  ModuleManager moduleManager2 = moduleManager;
                   Class clazz2 = clazz;
-                  RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules
+                  RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules
                         .stream()
                         .filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x))
                         .findFirst()
@@ -371,12 +348,9 @@ public class BowAimAssist extends Module {
                      this.vec3d = this.predictTargetPos(this.livingEntity);
                      Vec3d eyePos = Module.minecraftClient.player.getEyePos();
                      Vec3d vec3d = this.vec3d;
-                     Vec3d vec3d2 = eyePos;
-                     Vec3d vec3d3 = vec3d2;
-                     Vec3d vec3d4 = vec3d;
-                     double d = vec3d4.getX() - vec3d3.x;
-                     double d2 = vec3d4.getY() - vec3d3.y;
-                     double d3 = vec3d4.getZ() - vec3d3.z;
+                     double d = vec3d.getX() - eyePos.x;
+                     double d2 = vec3d.getY() - eyePos.y;
+                     double d3 = vec3d.getZ() - eyePos.z;
                      double d4 = Math.sqrt(d * d + d3 * d3);
                      float f = (float)(Math.atan2(d3, d) * 180.0 / Math.PI) - 90.0F;
                      float f2 = (float)(-(Math.atan2(d2, d4) * 180.0 / Math.PI));
@@ -390,13 +364,11 @@ public class BowAimAssist extends Module {
                      if (this.shotInProgress) {
                         this.shotTicks++;
                         Rotation rotation5 = rotation4;
-                        Rotation rotation6 = rotation5;
-                        RotationUtil.rotationCandidates.add(new Pair<>(rotation6, 0));
+                        RotationUtil.rotationCandidates.add(new Pair<>(rotation5, 0));
                         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                         Class<StrafeFix> clazz3 = StrafeFix.class;
-                        ModuleManager moduleManager4 = moduleManager3;
                         Class clazz4 = clazz3;
-                        RotationUtil.ddr$3 = ((StrafeFix)moduleManager4.modules
+                        RotationUtil.ddr$3 = ((StrafeFix)moduleManager3.modules
                               .stream()
                               .filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x))
                               .findFirst()
@@ -406,13 +378,11 @@ public class BowAimAssist extends Module {
                      }
                   } else {
                      Rotation rotation7 = rotation4;
-                     Rotation rotation8 = rotation7;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation8, 0));
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation7, 0));
                      ModuleManager moduleManager5 = Southside.INSTANCE.getModuleManager();
                      Class<StrafeFix> clazz5 = StrafeFix.class;
-                     ModuleManager moduleManager6 = moduleManager5;
                      Class clazz6 = clazz5;
-                     RotationUtil.ddr$3 = ((StrafeFix)moduleManager6.modules
+                     RotationUtil.ddr$3 = ((StrafeFix)moduleManager5.modules
                            .stream()
                            .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
                            .findFirst()
@@ -437,17 +407,16 @@ public class BowAimAssist extends Module {
             boolean flag4;
             label169: {
                if (flag) {
-                  Entity entity2 = entity;
                   boolean flag5;
-                  if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+                  if (entity != null && !(entity instanceof FakePlayerEntity)) {
                      Targets targets = Targets.targets;
-                     if (entity2 instanceof PlayerEntity) {
+                     if (entity instanceof PlayerEntity) {
                         flag5 = targets.players.getValue();
-                     } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+                     } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                         flag5 = targets.mobs.getValue();
-                     } else if (entity2 instanceof VillagerEntity) {
+                     } else if (entity instanceof VillagerEntity) {
                         flag5 = targets.villagers.getValue();
-                     } else if (entity2 instanceof AnimalEntity) {
+                     } else if (entity instanceof AnimalEntity) {
                         flag5 = targets.animals.getValue();
                      } else {
                         flag5 = false;
@@ -478,20 +447,14 @@ public class BowAimAssist extends Module {
                   } else {
                      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                      Class<Teams> clazz = Teams.class;
-                     ModuleManager moduleManager2 = moduleManager;
                      Class clazz2 = clazz;
                      Class clazz3 = clazz2;
-                     if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                         flag6 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity3.getTeamColorValue();
                         int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                        boolean flag7;
-                        if (teamColorValue == teamColorValue2) {
-                           flag7 = true;
-                        } else {
-                           flag7 = false;
-                        }
+                        boolean flag7 = teamColorValue == teamColorValue2;
 
                         flag6 = flag7;
                      } else {
@@ -513,19 +476,16 @@ public class BowAimAssist extends Module {
                   if (!onlineUserIterator.hasNext()) {
                      FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                      String string = livingEntity2.getName().getString();
-                     FriendManager friendManager2 = friendManager;
-                     String str = string;
-                     if (friendManager2.friends.contains(str)) {
+                     if (friendManager.friends.contains(string)) {
                         flag3 = false;
                      } else {
                         Entity entity4 = livingEntity2;
                         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                         Class<AntiBot> clazz4 = AntiBot.class;
-                        ModuleManager moduleManager4 = moduleManager3;
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity4 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -547,21 +507,11 @@ public class BowAimAssist extends Module {
                                        }
                                     }
 
-                                    boolean flag10;
-                                    if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                       flag10 = true;
-                                    } else {
-                                       flag10 = false;
-                                    }
+                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                     if (flag9 && flag10) {
                                        float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11;
-                                       if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                          flag11 = false;
-                                       } else {
-                                          flag11 = true;
-                                       }
+                                       boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                        if (flag11) {
                                           flag8 = true;
@@ -583,12 +533,7 @@ public class BowAimAssist extends Module {
                            flag8 = true;
                         }
 
-                        boolean flag12;
-                        if (!flag8) {
-                           flag12 = true;
-                        } else {
-                           flag12 = false;
-                        }
+                        boolean flag12 = !flag8;
 
                         flag3 = flag12;
                      }
@@ -637,12 +582,7 @@ public class BowAimAssist extends Module {
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (clientTickPostEvent.getPhase() == EventPhase.PRE && Module.minecraftClient.player != null) {
          ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-         boolean flag;
-         if (mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack);
 
          if (this.rotationShot.getValue() && flag && Module.minecraftClient.options.useKey.isPressed() && this.livingEntity != null && !this.shotInProgress) {
             this.shotInProgress = true;

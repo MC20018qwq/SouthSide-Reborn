@@ -79,23 +79,13 @@ public class IconButton extends GuiWidget {
 
       this.colorPalette = colorPalette;
       this.layoutMode = n6;
-      float f;
-      if (n2 != 48) {
-         f = 10.0F;
-      } else {
-         f = 14.0F;
-      }
+      float f = n2 != 48 ? 10.0F : 14.0F;
 
       this.cornerRadius = f;
       this.iconSpacing = (float)n4;
       this.paddingX = (float)n5;
       this.iconSize = n3;
-      float f2;
-      if (n2 != 48) {
-         f2 = (float)(n2 / 2 - 4);
-      } else {
-         f2 = 20.0F;
-      }
+      float f2 = n2 != 48 ? (float)(n2 / 2 - 4) : 20.0F;
 
       this.fontSize = f2;
    }
@@ -124,7 +114,7 @@ public class IconButton extends GuiWidget {
    }
 
    public boolean hasAction() {
-      return !(this.targetPage == null && this.clickAction == null);
+      return (this.targetPage != null || this.clickAction != null);
    }
 
    public IconButton(int n, int n2, String str, ColorPalette colorPalette) {
@@ -142,10 +132,9 @@ public class IconButton extends GuiWidget {
 
    @Override
    public void onClick(long l) {
-      long l2 = l ^ 55796936122023L;
       if (!this.disabled) {
          if (this.targetPage != null && ClickGuiScreen.instance != null) {
-            ClickGuiScreen.instance.openPage(l2, this.targetPage);
+            ClickGuiScreen.instance.openPage(this.targetPage);
          } else if (this.clickAction != null) {
             this.clickAction.run();
          }

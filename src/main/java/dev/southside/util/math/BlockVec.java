@@ -95,7 +95,7 @@ public class BlockVec {
       return "(" + d3 + ", " + d2 + ", " + d + ")";
    }
 
-   public BlockVec subtract(long l, double d, double d2, double d3) {
+   public BlockVec subtract(double d, double d2, double d3) {
       return this.add(35559193216848L, -d, -d2, -d3);
    }
 
@@ -124,7 +124,7 @@ public class BlockVec {
    }
 
    public BlockVec negate(BlockVec blockVec) {
-      return this.subtract(79172649208789L, blockVec.x, blockVec.y, blockVec.z);
+      return this.subtract(blockVec.x, blockVec.y, blockVec.z);
    }
 
    public BlockVec scale(double d) {

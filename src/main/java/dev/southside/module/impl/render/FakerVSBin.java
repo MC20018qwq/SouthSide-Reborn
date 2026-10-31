@@ -46,8 +46,8 @@ public class FakerVSBin extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      super.onEnable$k();
+   public void onEnable() {
+      super.onEnable();
       this.scrollOffset = 0.0F;
    }
 

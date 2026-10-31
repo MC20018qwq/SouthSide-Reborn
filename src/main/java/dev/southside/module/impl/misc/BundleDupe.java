@@ -43,16 +43,13 @@ public class BundleDupe extends Module {
       MinecraftClient minecraftClient = MinecraftClient.getInstance();
       if (minecraftClient.player == null) {
          Object[] objs = new Object[0];
-         Object[] objs2 = objs;
          if (MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
             String str = "Player is null";
-            Object[] objs3 = objs2;
             String str2 = str;
 
-            for (Object obj : objs3) {
+            for (Object obj : objs) {
                String str3;
                String str4;
                String str5;
@@ -70,22 +67,19 @@ public class BundleDupe extends Module {
                str2 = str3.replaceFirst(str4, str5);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str2).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str2).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          return false;
       } else if (minecraftClient.player.currentScreenHandler == null) {
          Object[] objs4 = new Object[0];
-         Object[] objs5 = objs4;
          if (MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud4 = chatHud3;
             String str7 = "Screen handler is null";
-            Object[] objs6 = objs5;
             String str8 = str7;
 
-            for (Object obj2 : objs6) {
+            for (Object obj2 : objs4) {
                String str9;
                String str10;
                String str11;
@@ -103,7 +97,7 @@ public class BundleDupe extends Module {
                str8 = str9.replaceFirst(str10, str11);
             }
 
-            chatHud4.addMessage(mutableText2.append(Text.literal(str8).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud3.addMessage(mutableText2.append(Text.literal(str8).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          return false;
@@ -111,16 +105,13 @@ public class BundleDupe extends Module {
          ItemStack stack = minecraftClient.player.getInventory().getStack(0);
          if (!stack.isOf(Items.BUNDLE)) {
             Object[] objs7 = new Object[0];
-            Object[] objs8 = objs7;
             if (MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-               ChatHud chatHud6 = chatHud5;
                String str13 = "First item must be a bundle";
-               Object[] objs9 = objs8;
                String str14 = str13;
 
-               for (Object obj3 : objs9) {
+               for (Object obj3 : objs7) {
                   String str15;
                   String str16;
                   String str17;
@@ -138,7 +129,7 @@ public class BundleDupe extends Module {
                   str14 = str15.replaceFirst(str16, str17);
                }
 
-               chatHud6.addMessage(mutableText3.append(Text.literal(str14).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+               chatHud5.addMessage(mutableText3.append(Text.literal(str14).setStyle(Style.EMPTY.withColor(Formatting.RED))));
             }
 
             return false;
@@ -146,16 +137,13 @@ public class BundleDupe extends Module {
             return true;
          } else {
             Object[] objs10 = new Object[0];
-            Object[] objs11 = objs10;
             if (MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
-               ChatHud chatHud8 = chatHud7;
                String str19 = "Bundle is empty";
-               Object[] objs12 = objs11;
                String str20 = str19;
 
-               for (Object obj4 : objs12) {
+               for (Object obj4 : objs10) {
                   String str21;
                   String str22;
                   String str23;
@@ -173,7 +161,7 @@ public class BundleDupe extends Module {
                   str20 = str21.replaceFirst(str22, str23);
                }
 
-               chatHud8.addMessage(mutableText4.append(Text.literal(str20).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+               chatHud7.addMessage(mutableText4.append(Text.literal(str20).setStyle(Style.EMPTY.withColor(Formatting.RED))));
             }
 
             return false;
@@ -206,16 +194,13 @@ public class BundleDupe extends Module {
          this.thread.start();
       } else {
          Object[] objs = new Object[0];
-         Object[] objs2 = objs;
          if (MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
             String str = "Player or screen handler is null";
-            Object[] objs3 = objs2;
             String str2 = str;
 
-            for (Object obj : objs3) {
+            for (Object obj : objs) {
                String str3;
                String str4;
                String str5;
@@ -233,10 +218,10 @@ public class BundleDupe extends Module {
                str2 = str3.replaceFirst(str4, str5);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str2).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str2).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
-         this.setEnabledSilently(false);
+         this.setEnabled(false);
       }
    }
 
@@ -267,8 +252,6 @@ public class BundleDupe extends Module {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
          Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-         MutableText mutableText2 = mutableText;
-         ChatHud chatHud2 = chatHud;
          String str3 = "Bundle dupe started";
          Object[] objs6 = (Object[])objs5[2];
          String str4 = str3;
@@ -291,7 +274,7 @@ public class BundleDupe extends Module {
             str4 = str5.replaceFirst(str6, str7);
          }
 
-         chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+         chatHud.addMessage(mutableText.append(Text.literal(str4)));
       }
 
       while (this.atomicBoolean.get() && minecraftClient.player != null) {
@@ -329,8 +312,6 @@ public class BundleDupe extends Module {
                      ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
                      Object[] objs7 = new Object[]{str2, 6303195427365L, objs4};
-                     MutableText mutableText4 = mutableText3;
-                     ChatHud chatHud4 = chatHud3;
                      String str9 = "Duping items...";
                      Object[] objs8 = (Object[])objs7[2];
                      String str10 = str9;
@@ -353,7 +334,7 @@ public class BundleDupe extends Module {
                         str10 = str12.replaceFirst(str13, str14);
                      }
 
-                     chatHud4.addMessage(mutableText4.append(Text.literal(str10)));
+                     chatHud3.addMessage(mutableText3.append(Text.literal(str10)));
                   }
 
                   minecraftClient.getNetworkHandler()
@@ -369,18 +350,12 @@ public class BundleDupe extends Module {
          } catch (Exception exception) {
             String message = "Bundle dupe error: " + exception.getMessage();
             Object[] objs9 = new Object[0];
-            String str15 = message;
-            String str16 = str15;
-            Object[] objs10 = objs9;
-            if (str16 != null && MinecraftClient.getInstance().inGameHud != null) {
+            if (message != null && MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
-               ChatHud chatHud6 = chatHud5;
-               String str17 = str16;
-               Object[] objs11 = objs10;
-               String str18 = str17;
+               String str18 = message;
 
-               for (Object obj3 : objs11) {
+               for (Object obj3 : objs9) {
                   String str19;
                   String str20;
                   String str21;
@@ -398,7 +373,7 @@ public class BundleDupe extends Module {
                   str18 = str19.replaceFirst(str20, str21);
                }
 
-               chatHud6.addMessage(mutableText5.append(Text.literal(str18).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+               chatHud5.addMessage(mutableText5.append(Text.literal(str18).setStyle(Style.EMPTY.withColor(Formatting.RED))));
             }
             break;
          }
@@ -416,8 +391,6 @@ public class BundleDupe extends Module {
          ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
          Object[] objs12 = new Object[]{str2, 6303195427365L, objs4};
-         MutableText mutableText7 = mutableText6;
-         ChatHud chatHud8 = chatHud7;
          String str23 = "Bundle dupe stopped";
          Object[] objs13 = (Object[])objs12[2];
          String str24 = str23;
@@ -440,31 +413,27 @@ public class BundleDupe extends Module {
             str24 = str25.replaceFirst(str26, str27);
          }
 
-         chatHud8.addMessage(mutableText7.append(Text.literal(str24)));
+         chatHud7.addMessage(mutableText6.append(Text.literal(str24)));
       }
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       if (!this.atomicBoolean.get()) {
          if (!this.validateDupePreconditions()) {
-            this.setEnabledSilently(false);
+            this.setEnabled(false);
          } else {
             this.startDupe();
          }
       } else {
          Object[] objs = new Object[0];
-         Object[] objs2 = objs;
-         Object[] objs3 = objs2;
          if (MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
             String str = "Bundle dupe already started";
-            Object[] objs4 = objs3;
             String str2 = str;
 
-            for (Object obj : objs4) {
+            for (Object obj : objs) {
                String str3;
                String str4;
                String str5;
@@ -482,10 +451,10 @@ public class BundleDupe extends Module {
                str2 = str3.replaceFirst(str4, str5);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str2)));
+            chatHud.addMessage(mutableText.append(Text.literal(str2)));
          }
 
-         this.setEnabledSilently(false);
+         this.setEnabled(false);
       }
    }
 

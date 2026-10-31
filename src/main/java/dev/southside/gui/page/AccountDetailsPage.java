@@ -69,17 +69,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
          this.roles.clear();
          this.roles.addAll((Collection<? extends ServerRole>)apiResult.getValue());
          Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Fetching success", "", switch (notificationType4) {
+               instance.show("Fetching success", "", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -93,20 +90,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
       } else {
          String error = apiResult.getError();
          Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-         String str = error;
-         String str2 = str;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Fetching failed", str3, switch (notificationType8) {
+               instance2.show("Fetching failed", error, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -137,23 +128,20 @@ public class AccountDetailsPage extends AbstractMenuPage {
       if (!this.nameField.getText().isEmpty()) {
          this.addButton.setDisabled2(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(var3 -> this.createRoleOnConnection(str, relayConnectionFuture, var3));
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.createRoleOnConnection(str, relayConnectionFuture, var3));
          this.completableFuture = relayConnectionFuture;
          LoadingSpinner notifications = NelScreen.instance.notifications;
          notifications.setPendingTask(relayConnectionFuture, "Creating role..");
       } else {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Add", "名字为空", switch (notificationType4) {
+               instance.show("Add", "名字为空", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -169,7 +157,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
       if (this.completableFuture == null || this.completableFuture.isDone()) {
          this.refreshButton.setDisabled2(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(var3 -> this.refreshRolesFromConnection(str, relayConnectionFuture, var3));
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.refreshRolesFromConnection(str, relayConnectionFuture, var3));
          this.completableFuture = relayConnectionFuture;
          LoadingSpinner notifications = NelScreen.instance.notifications;
          notifications.setPendingTask(relayConnectionFuture, "Fetching roles..");
@@ -180,20 +168,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
       if (apiResult.getError() == null) {
          String str2 = "Role '" + this.nameField.getText() + "' created";
          Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-         String str3 = str2;
-         String str4 = str3;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str5 = str4;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Role", str5, switch (notificationType4) {
+               instance.show("Role", str2, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -207,20 +189,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
       } else {
          String error = apiResult.getError();
          Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-         String str6 = error;
-         String str7 = str6;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str8 = str7;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Create failed", str8, switch (notificationType8) {
+               instance2.show("Create failed", error, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -235,20 +211,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
    public static void joinServer(String str) {
       String str2 = "Joining: '" + str + "'";
       Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-      String str3 = str2;
-      String str4 = str3;
-      Notification.NotificationType notificationType2 = notificationType;
       if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
          double d = Notification.notification.keepTime.getValue().doubleValue();
-         String str5 = str4;
-         Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType4 = notificationType3;
 
-            instance.show("Join", str5, switch (notificationType4) {
+            instance.show("Join", str2, switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;
@@ -286,17 +256,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
          this.roles.clear();
          this.roles.addAll((Collection<? extends ServerRole>)apiResult.getValue());
          Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Fetching success", "", switch (notificationType4) {
+               instance.show("Fetching success", "", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -310,20 +277,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
       } else {
          String error = apiResult.getError();
          Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-         String str = error;
-         String str2 = str;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Fetching failed", str3, switch (notificationType8) {
+               instance2.show("Fetching failed", error, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -372,17 +333,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
          this.roles.clear();
          this.roles.addAll((Collection<? extends ServerRole>)apiResult.getValue());
          Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Fetching success", "", switch (notificationType4) {
+               instance.show("Fetching success", "", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -396,20 +354,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
       } else {
          String error = apiResult.getError();
          Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-         String str = error;
-         String str2 = str;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Fetching failed", str3, switch (notificationType8) {
+               instance2.show("Fetching failed", error, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -436,20 +388,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
       } else {
          String error = apiResult.getError();
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str = error;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Join failed", str3, switch (notificationType4) {
+               instance.show("Join failed", error, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -470,22 +416,19 @@ public class AccountDetailsPage extends AbstractMenuPage {
          this.cancelButton.setDisabled2(true);
          this.joinButton.setDisabled2(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(var4 -> this.loginAndJoinRole(str, serverRole, relayConnectionFuture, var4));
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var4 -> this.loginAndJoinRole(str, serverRole, relayConnectionFuture, var4));
          LoadingSpinner notifications = NelScreen.instance.notifications;
          notifications.setPendingTask(relayConnectionFuture, "Starting...");
       } else {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Join failed", "未获取到角色信息", switch (notificationType4) {
+               instance.show("Join failed", "未获取到角色信息", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -547,7 +490,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
       this.addButton.setDisabled2(true);
       this.refreshButton.setDisabled2(true);
       CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-      NelServerLauncher.bfv2().bfv4().thenAccept(var2 -> this.fetchRolesWithConnection(relayConnectionFuture, var2));
+      NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var2 -> this.fetchRolesWithConnection(relayConnectionFuture, var2));
       this.completableFuture = relayConnectionFuture;
       NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Fetching roles..");
    }

@@ -29,12 +29,11 @@ public class TimerChange extends Module {
    }
 
    @Override
-   public String cja$p() {
+   public String getInfoText() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Pinned";
-      ModeSetting modeSetting = mode;
       String str = "Pinned";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) ? "Pinned" : "Fast";
+      return mode.options[mode.getValue()].equalsIgnoreCase(str) ? "Pinned" : "Fast";
    }
 
    @EventTarget
@@ -50,9 +49,8 @@ public class TimerChange extends Module {
       if (Module.minecraftClient.world != null) {
          ModeSetting mode = this.mode;
          (new Object[1])[0] = "Pinned";
-         ModeSetting modeSetting = mode;
          String str = "Pinned";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
             Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timer.getValue().longValue() * 1000L, false);
          } else {
             long l = System.currentTimeMillis();
@@ -82,14 +80,8 @@ public class TimerChange extends Module {
    public Boolean shouldShowSpeedSetting() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Fast";
-      ModeSetting modeSetting = mode;
       String str = "Fast";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -97,20 +89,14 @@ public class TimerChange extends Module {
    public Boolean shouldShowTimerSetting() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Pinned";
-      ModeSetting modeSetting = mode;
       String str = "Pinned";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       if (Module.minecraftClient.world != null) {
          this.serverWorldTime = Module.minecraftClient.world.getTime();
          this.timeOfDayTickEnabled = Module.minecraftClient.world.shouldTickTimeOfDay;

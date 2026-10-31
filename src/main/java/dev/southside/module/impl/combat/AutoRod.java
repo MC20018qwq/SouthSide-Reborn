@@ -79,12 +79,7 @@ public class AutoRod extends Module {
          this.targetRotation = null;
       } else if (packetEvent.getPacket() instanceof PlayerInteractItemC2SPacket) {
          PlayerInteractItemC2SPacket packet = (PlayerInteractItemC2SPacket)packetEvent.getPacket();
-         ItemStack itemStack;
-         if (packet.getHand() == Hand.MAIN_HAND) {
-            itemStack = Module.minecraftClient.player.getMainHandStack();
-         } else {
-            itemStack = Module.minecraftClient.player.getOffHandStack();
-         }
+         ItemStack itemStack = packet.getHand() == Hand.MAIN_HAND ? Module.minecraftClient.player.getMainHandStack() : Module.minecraftClient.player.getOffHandStack();
 
          if (itemStack.getItem() instanceof FishingRodItem) {
             return;
@@ -105,12 +100,7 @@ public class AutoRod extends Module {
 
    @EventTarget
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (Module.minecraftClient.currentScreen == null) {
@@ -196,12 +186,7 @@ public class AutoRod extends Module {
                            return;
                         }
 
-                        Hand hand;
-                        if (n != -2) {
-                           hand = Hand.MAIN_HAND;
-                        } else {
-                           hand = Hand.OFF_HAND;
-                        }
+                        Hand hand = n != -2 ? Hand.MAIN_HAND : Hand.OFF_HAND;
 
                         this.rodHand = hand;
                         if (n != -2) {
@@ -246,28 +231,26 @@ public class AutoRod extends Module {
                            ArrayList<Entity> entities2 = new ArrayList<>();
 
                            for (Entity entity2 : entities) {
-                              Entity entity3 = entity2;
                               boolean flag2 = true;
                               boolean flag3 = true;
                               boolean flag4;
-                              if (entity3 instanceof LivingEntity livingEntity) {
-                                 if (entity3 == MinecraftClient.getInstance().player) {
+                              if (entity2 instanceof LivingEntity livingEntity) {
+                                 if (entity2 == MinecraftClient.getInstance().player) {
                                     flag4 = false;
                                  } else {
                                     boolean flag5;
                                     label376: {
                                        if (flag2) {
-                                          Entity entity4 = entity3;
                                           boolean flag6;
-                                          if (entity4 != null && !(entity4 instanceof FakePlayerEntity)) {
+                                          if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
                                              Targets targets = Targets.targets;
-                                             if (entity4 instanceof PlayerEntity) {
+                                             if (entity2 instanceof PlayerEntity) {
                                                 flag6 = targets.players.getValue();
-                                             } else if (entity4 instanceof MobEntity && !(entity4 instanceof VillagerEntity) && !(entity4 instanceof AnimalEntity)) {
+                                             } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
                                                 flag6 = targets.mobs.getValue();
-                                             } else if (entity4 instanceof VillagerEntity) {
+                                             } else if (entity2 instanceof VillagerEntity) {
                                                 flag6 = targets.villagers.getValue();
-                                             } else if (entity4 instanceof AnimalEntity) {
+                                             } else if (entity2 instanceof AnimalEntity) {
                                                 flag6 = targets.animals.getValue();
                                              } else {
                                                 flag6 = false;
@@ -287,7 +270,7 @@ public class AutoRod extends Module {
 
                                     if (!flag5) {
                                        flag4 = false;
-                                    } else if (!(entity3 instanceof PlayerEntity)) {
+                                    } else if (!(entity2 instanceof PlayerEntity)) {
                                        flag4 = true;
                                     } else {
                                        label426: {
@@ -314,12 +297,7 @@ public class AutoRod extends Module {
                                                 } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                                    int teamColorValue = entity5.getTeamColorValue();
                                                    int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                                   boolean flag8;
-                                                   if (teamColorValue == teamColorValue2) {
-                                                      flag8 = true;
-                                                   } else {
-                                                      flag8 = false;
-                                                   }
+                                                   boolean flag8 = teamColorValue == teamColorValue2;
 
                                                    flag7 = flag8;
                                                 } else {
@@ -336,7 +314,7 @@ public class AutoRod extends Module {
                                           }
 
                                           for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                                             if (onlineUser.getUuids().contains(entity3.getUuid().toString())) {
+                                             if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                                                 flag4 = false;
                                                 break label426;
                                              }
@@ -344,9 +322,7 @@ public class AutoRod extends Module {
 
                                           FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                                           String string = livingEntity.getName().getString();
-                                          FriendManager friendManager2 = friendManager;
-                                          String str = string;
-                                          if (friendManager2.friends.contains(str)) {
+                                          if (friendManager.friends.contains(string)) {
                                              flag4 = false;
                                           } else {
                                              Entity entity6 = livingEntity;
@@ -383,23 +359,13 @@ public class AutoRod extends Module {
                                                             }
                                                          }
 
-                                                         boolean flag11;
-                                                         if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                                            flag11 = true;
-                                                         } else {
-                                                            flag11 = false;
-                                                         }
+                                                         boolean flag11 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                                          if (flag10 && flag11) {
                                                             float f6 = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                                            boolean flag12;
-                                                            if (!(f6 <= 0.0F)
-                                                               && !(Math.abs(f6 - 90.0F) <= 0.0F)
-                                                               && !(Math.abs(f6 - 180.0F) <= 0.0F)) {
-                                                               flag12 = false;
-                                                            } else {
-                                                               flag12 = true;
-                                                            }
+                                                            boolean flag12 = (f6 <= 0.0F
+                                                               || Math.abs(f6 - 90.0F) <= 0.0F
+                                                               || Math.abs(f6 - 180.0F) <= 0.0F);
 
                                                             if (flag12) {
                                                                flag9 = true;
@@ -421,12 +387,7 @@ public class AutoRod extends Module {
                                                 flag9 = true;
                                              }
 
-                                             boolean flag13;
-                                             if (!flag9) {
-                                                flag13 = true;
-                                             } else {
-                                                flag13 = false;
-                                             }
+                                             boolean flag13 = !flag9;
 
                                              flag4 = flag13;
                                           }
@@ -510,11 +471,10 @@ public class AutoRod extends Module {
                            return;
                         }
 
-                        Vec3d vec3d4 = vec3d3;
                         boolean flag14;
                         if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
                            new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getEyeY(), Module.minecraftClient.player.getZ());
-                           List list = this.traceThrowPath(vec3d4, d);
+                           List list = this.traceThrowPath(vec3d3, d);
                            int n5 = 0;
 
                            while (true) {
@@ -547,7 +507,6 @@ public class AutoRod extends Module {
                            return;
                         }
 
-                        Vec3d vec3d7 = vec3d3;
                         MinecraftClient minecraftClient = MinecraftClient.getInstance();
                         ClientPlayerEntity player2 = minecraftClient.player;
                         Rotation rotation;
@@ -555,9 +514,7 @@ public class AutoRod extends Module {
                            rotation = new Rotation(0.0F, 0.0F);
                         } else {
                            Vec3d vec3d8 = new Vec3d(player2.getX(), player2.getEyeY(), player2.getZ());
-                           Vec3d vec3d9 = vec3d8;
-                           Vec3d vec3d10 = vec3d7;
-                           Vec3d vec3d11 = vec3d10.subtract(vec3d9);
+                           Vec3d vec3d11 = vec3d3.subtract(vec3d8);
                            double d5 = MathHelper.hypot(vec3d11.x, vec3d11.z);
                            float f7 = (float)(MathHelper.atan2(vec3d11.z, vec3d11.x) * (180.0 / Math.PI)) - 90.0F;
                            float f8 = (float)(-(MathHelper.atan2(vec3d11.y, d5) * (180.0 / Math.PI)));
@@ -566,9 +523,7 @@ public class AutoRod extends Module {
 
                         this.targetRotation = rotation;
                         Rotation targetRotation = this.targetRotation;
-                        Rotation rotation2 = targetRotation;
-                        Rotation rotation3 = rotation2;
-                        RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+                        RotationUtil.rotationCandidates.add(new Pair<>(targetRotation, 0));
                         moduleManager = Southside.INSTANCE.getModuleManager();
                         Class<StrafeFix> clazz9 = StrafeFix.class;
                         ModuleManager moduleManager5 = moduleManager;
@@ -594,19 +549,13 @@ public class AutoRod extends Module {
 
    public boolean isWithinFov(Entity entity) {
       float f = this.fov.getValue().floatValue();
-      Entity entity2 = entity;
-      float f2;
-      if (Math.abs(RotationUtil.getRotationToEntityCenter(entity2)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F) {
-         f2 = 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity2)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-      } else {
-         f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity2)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-      }
+      float f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F : Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
 
       return f2 <= f;
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.rodTimer.reset();
       this.targetRotation = null;
       this.rodHand = null;

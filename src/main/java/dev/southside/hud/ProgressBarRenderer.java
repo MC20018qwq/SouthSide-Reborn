@@ -74,12 +74,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
 
    public void createTask(ProgressBarRenderer.ProgressRenderEntry progressRenderEntry, float f, float f2, float f3) {
       FontRenderer2 defaultFont = FontManager.defaultFont;
-      float f4;
-      if (progressRenderEntry.totalSteps <= 0) {
-         f4 = 0.0F;
-      } else {
-         f4 = (float)progressRenderEntry.currentStep / (float)progressRenderEntry.totalSteps;
-      }
+      float f4 = progressRenderEntry.totalSteps <= 0 ? 0.0F : (float)progressRenderEntry.currentStep / (float)progressRenderEntry.totalSteps;
 
       float f5 = MathHelper.clamp(f4, 0.0F, 1.0F);
       int n = (int)(f5 * 100.0F);
@@ -91,12 +86,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
 
       String str = n + "%";
       float textWidth = defaultFont.getTextWidth(str, 11.0F);
-      Color color;
-      if (n >= 100) {
-         color = Color.WHITE;
-      } else {
-         color = percentColor;
-      }
+      Color color = n >= 100 ? Color.WHITE : percentColor;
 
       defaultFont.drawTextLeftAligned(str, f6 + f7 - textWidth, f2 + 1.0F, 11.0F, createTask(color, f3));
       float f8 = f2 + 20.0F - 4.0F;
@@ -205,12 +195,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
    @EventTarget
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       List<ProgressBarRenderer.ProgressRenderEntry> progressRenderEntries = this.createTask();
-      boolean flag;
-      if (!progressRenderEntries.isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !progressRenderEntries.isEmpty();
 
       if (flag && !this.hadActiveTasks) {
          this.globalAlphaAnimation.setTarget(1.0F);
@@ -223,9 +208,8 @@ public class ProgressBarRenderer implements MinecraftInstance {
       if (!(globalAlphaAnimation <= 0.01F) || flag) {
          ModeSetting progressBarStyle = ClientSettings.progressBarStyle;
          (new Object[1])[0] = "Classic";
-         ModeSetting modeSetting = progressBarStyle;
          String str = "Classic";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (progressBarStyle.options[progressBarStyle.getValue()].equalsIgnoreCase(str)) {
             this.createTask(gameRendererRenderEvent.getDrawContext(), progressRenderEntries, globalAlphaAnimation);
          } else {
             this.createTask(progressRenderEntries, globalAlphaAnimation);
@@ -267,12 +251,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
             int n2 = Math.max(b, n);
             int n3 = (scaledWidth - n2) / 2;
             int n4 = scaledHeight / 2 + ClientSettings.progressBarOffset.getValue().intValue() + progressRenderEntry.index * 20;
-            float f2;
-            if (progressRenderEntry.totalSteps <= 0) {
-               f2 = 0.0F;
-            } else {
-               f2 = (float)progressRenderEntry.currentStep / (float)progressRenderEntry.totalSteps;
-            }
+            float f2 = progressRenderEntry.totalSteps <= 0 ? 0.0F : (float)progressRenderEntry.currentStep / (float)progressRenderEntry.totalSteps;
 
             float f3 = MathHelper.clamp(f2, 0.0F, 1.0F);
             String str = (int)(f3 * 100.0F) + "%";
@@ -292,12 +271,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
       int scaledWidth = client.getWindow().getScaledWidth();
       int scaledHeight = client.getWindow().getScaledHeight();
       int n = progressRenderEntries.size();
-      float f2;
-      if (n > 0) {
-         f2 = 10.0F + (float)n * 20.0F + (float)(n - 1) * 8.0F + 10.0F;
-      } else {
-         f2 = 0.0F;
-      }
+      float f2 = n > 0 ? 10.0F + (float)n * 20.0F + (float)(n - 1) * 8.0F + 10.0F : 0.0F;
 
       this.listHeightAnimation.setTarget(f2);
       float listHeightAnimation = this.listHeightAnimation.getValue();

@@ -125,12 +125,7 @@ public abstract class GuiScreenBase extends Screen {
       this.pageIndex = 0;
       this.pageName = str;
       this.iconHeight = -1;
-      Screen screen;
-      if (!this.flag) {
-         screen = null;
-      } else {
-         screen = screenAccessor.getScreen();
-      }
+      Screen screen = !this.flag ? null : screenAccessor.getScreen();
 
       this.screen = screen;
    }

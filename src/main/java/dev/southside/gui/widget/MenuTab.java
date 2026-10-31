@@ -115,7 +115,7 @@ public class MenuTab extends GuiWidget {
    }
 
    public boolean hasAction() {
-      return !(this.page == null && this.onClick == null);
+      return (this.page != null || this.onClick != null);
    }
 
    public String getText() {

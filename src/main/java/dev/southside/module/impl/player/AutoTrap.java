@@ -71,12 +71,7 @@ public class AutoTrap extends Module {
 
    @EventTarget
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -123,9 +118,7 @@ public class AutoTrap extends Module {
                   if (Module.minecraftClient.player.getInventory().getStack(n).getItem() == Items.COBWEB) {
                      Rotation rotation = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
                      int keyIndex = this.getKeyIndex();
-                     Rotation rotation2 = rotation;
-                     Rotation rotation3 = rotation2;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation3, keyIndex));
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation, keyIndex));
                      Vec3d vec3d = new Vec3d((double)blockPos.getX() + 0.5, (double)(blockPos.getY() + 1), (double)blockPos.getZ() + 0.5);
                      BlockHitResult blockHitResult = new BlockHitResult(vec3d, Direction.UP, blockPos, false);
                      Module.minecraftClient.interactionManager.interactBlock(Module.minecraftClient.player, Hand.MAIN_HAND, blockHitResult);
@@ -133,9 +126,7 @@ public class AutoTrap extends Module {
                   } else {
                      Rotation rotation4 = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
                      int keyIndex2 = this.getKeyIndex();
-                     Rotation rotation5 = rotation4;
-                     Rotation rotation6 = rotation5;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation6, keyIndex2));
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation4, keyIndex2));
                      Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
                      BlockPos blockPos2 = blockPos.up();
                      this.placedLavaTicks.put(blockPos2, 0);
@@ -158,28 +149,26 @@ public class AutoTrap extends Module {
       candidates.clear();
 
       for (Entity entity2 : Module.minecraftClient.world.getEntities()) {
-         Entity entity3 = entity2;
          boolean flag = true;
          boolean flag2 = true;
          boolean flag3;
-         if (entity3 instanceof LivingEntity livingEntity) {
-            if (entity3 == MinecraftClient.getInstance().player) {
+         if (entity2 instanceof LivingEntity livingEntity) {
+            if (entity2 == MinecraftClient.getInstance().player) {
                flag3 = false;
             } else {
                boolean flag4;
                label189: {
                   if (flag) {
-                     Entity entity4 = entity3;
                      boolean flag5;
-                     if (entity4 != null && !(entity4 instanceof FakePlayerEntity)) {
+                     if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
                         Targets targets = Targets.targets;
-                        if (entity4 instanceof PlayerEntity) {
+                        if (entity2 instanceof PlayerEntity) {
                            flag5 = targets.players.getValue();
-                        } else if (entity4 instanceof MobEntity && !(entity4 instanceof VillagerEntity) && !(entity4 instanceof AnimalEntity)) {
+                        } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
                            flag5 = targets.mobs.getValue();
-                        } else if (entity4 instanceof VillagerEntity) {
+                        } else if (entity2 instanceof VillagerEntity) {
                            flag5 = targets.villagers.getValue();
-                        } else if (entity4 instanceof AnimalEntity) {
+                        } else if (entity2 instanceof AnimalEntity) {
                            flag5 = targets.animals.getValue();
                         } else {
                            flag5 = false;
@@ -199,7 +188,7 @@ public class AutoTrap extends Module {
 
                if (!flag4) {
                   flag3 = false;
-               } else if (!(entity3 instanceof PlayerEntity)) {
+               } else if (!(entity2 instanceof PlayerEntity)) {
                   flag3 = true;
                } else {
                   label206: {
@@ -213,20 +202,14 @@ public class AutoTrap extends Module {
                         } else {
                            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                            Class<Teams> clazz = Teams.class;
-                           ModuleManager moduleManager2 = moduleManager;
                            Class clazz2 = clazz;
                            Class clazz3 = clazz2;
-                           if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag6 = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue = entity5.getTeamColorValue();
                               int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                              boolean flag7;
-                              if (teamColorValue == teamColorValue2) {
-                                 flag7 = true;
-                              } else {
-                                 flag7 = false;
-                              }
+                              boolean flag7 = teamColorValue == teamColorValue2;
 
                               flag6 = flag7;
                            } else {
@@ -243,7 +226,7 @@ public class AutoTrap extends Module {
                      }
 
                      for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                        if (onlineUser.getUuids().contains(entity3.getUuid().toString())) {
+                        if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                            flag3 = false;
                            break label206;
                         }
@@ -251,19 +234,16 @@ public class AutoTrap extends Module {
 
                      FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                      String string = livingEntity.getName().getString();
-                     FriendManager friendManager2 = friendManager;
-                     String str = string;
-                     if (friendManager2.friends.contains(str)) {
+                     if (friendManager.friends.contains(string)) {
                         flag3 = false;
                      } else {
                         Entity entity6 = livingEntity;
                         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                         Class<AntiBot> clazz4 = AntiBot.class;
-                        ModuleManager moduleManager4 = moduleManager3;
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity6 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -285,21 +265,11 @@ public class AutoTrap extends Module {
                                        }
                                     }
 
-                                    boolean flag10;
-                                    if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                       flag10 = true;
-                                    } else {
-                                       flag10 = false;
-                                    }
+                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                     if (flag9 && flag10) {
                                        float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11;
-                                       if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                          flag11 = false;
-                                       } else {
-                                          flag11 = true;
-                                       }
+                                       boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                        if (flag11) {
                                           flag8 = true;
@@ -321,12 +291,7 @@ public class AutoTrap extends Module {
                            flag8 = true;
                         }
 
-                        boolean flag12;
-                        if (!flag8) {
-                           flag12 = true;
-                        } else {
-                           flag12 = false;
-                        }
+                        boolean flag12 = !flag8;
 
                         flag3 = flag12;
                      }
@@ -372,11 +337,9 @@ public class AutoTrap extends Module {
                int n2 = Module.minecraftClient.player.getInventory().selectedSlot;
                Module.minecraftClient.player.getInventory().selectedSlot = n;
                Vec3d centerPos = blockPos.toCenterPos();
-               Vec3d vec3d = centerPos;
-               RotationUtil.getRotationList(vec3d.x, vec3d.y, vec3d.z);
+               RotationUtil.getRotationList(centerPos.x, centerPos.y, centerPos.z);
                Rotation rotation = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
-               Rotation rotation2 = rotation;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 0));
+               RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
                ActionResult actionResult = Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
                if (actionResult.isAccepted()) {
                   Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);

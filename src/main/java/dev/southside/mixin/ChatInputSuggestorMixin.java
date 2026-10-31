@@ -47,12 +47,12 @@ public abstract class ChatInputSuggestorMixin {
       if (stringReader.canRead(n) && stringReader.getString().startsWith(str2, stringReader.getCursor())) {
          stringReader.setCursor(stringReader.getCursor() + n);
          if (this.parse == null) {
-            this.parse = CommandManager.findCommand().commandDispatcher.parse(stringReader, CommandManager.findCommand().commandSource);
+            this.parse = CommandManager.getInstance().commandDispatcher.parse(stringReader, CommandManager.getInstance().commandSource);
          }
 
          int cursor = this.textField.getCursor();
          if (cursor >= 1 && (this.window == null || !this.completingSuggestions)) {
-            this.pendingSuggestions = CommandManager.findCommand().commandDispatcher.getCompletionSuggestions(this.parse, cursor);
+            this.pendingSuggestions = CommandManager.getInstance().commandDispatcher.getCompletionSuggestions(this.parse, cursor);
             this.pendingSuggestions.thenRun(this::lambda$onRefresh$0);
          }
 

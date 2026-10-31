@@ -113,8 +113,6 @@ public class NameTags extends Module {
          float f16 = lineHeight2 + f14 * 2.0F;
          float f17 = -f15 / 2.0F;
          float f18 = -f16 / 2.0F;
-         float f19 = 2.0F;
-         f19 = 2.0F;
          float f20 = 7.5F;
          if (this.backgroundGlow.getValue()) {
             nanoVGRenderer.drawRoundedGlowShadow(l, f17, f18, f15, f16, 10.0F, 0.0F, f20, new Color(0, 0, 0, 76));
@@ -124,19 +122,16 @@ public class NameTags extends Module {
          float f21 = f18 + f14 + lineHeight2 / 2.0F;
          float f22 = f17 + f14;
          int n2 = new Color(255, 255, 255).getRGB();
-         long l2 = 3853538482880L;
          Font interSemiBold = FontRegistry.interSemiBold;
          int n3 = n2;
          nanoVGRenderer.drawTextCenteredTop(l, str, f22, f21, n3, f12, interSemiBold);
          f22 += textWidth;
          n2 = new Color(255, 255, 255).getRGB();
-         l2 = 3853538482880L;
          Font interSemiBold2 = FontRegistry.interSemiBold;
          int n4 = n2;
          nanoVGRenderer.drawTextCenteredTop(l, str2, f22, f21, n4, f12, interSemiBold2);
          f22 += textWidth2;
          n2 = new Color(128, 128, 128).getRGB();
-         l2 = 3853538482880L;
          Font interSemiBold3 = FontRegistry.interSemiBold;
          int n5 = n2;
          nanoVGRenderer.drawTextCenteredTop(l, str3, f22, f21, n5, f12, interSemiBold3);
@@ -208,19 +203,16 @@ public class NameTags extends Module {
          float f39 = f38 + f34 + lineHeight4 / 2.0F;
          float f40 = f37 + f34;
          int rgb = Color.WHITE.getRGB();
-         long l3 = 3853538482880L;
          Font interSemiBold4 = FontRegistry.interSemiBold;
          int n8 = rgb;
          nanoVGRenderer.drawTextCenteredTop(l, str, f40, f39, n8, f32, interSemiBold4);
          f40 += textWidth4;
          rgb = Color.WHITE.getRGB();
-         l3 = 3853538482880L;
          Font interSemiBold5 = FontRegistry.interSemiBold;
          int n9 = rgb;
          nanoVGRenderer.drawTextCenteredTop(l, str4, f40, f39, n9, f32, interSemiBold5);
          f40 += textWidth5;
          rgb = new Color(180, 180, 180).getRGB();
-         l3 = 3853538482880L;
          Font interSemiBold6 = FontRegistry.interSemiBold;
          int n10 = rgb;
          nanoVGRenderer.drawTextCenteredTop(l, str5, f40, f39, n10, f32, interSemiBold6);
@@ -244,8 +236,7 @@ public class NameTags extends Module {
       String[] strs = new String[]{"Classic", "Summer", "Retro", "Simple"};
       Integer integer = 0;
       String str = "Choose nametag style";
-      String[] strs2 = strs;
-      this.style = new ModeSetting("Style", strs2, str, 2, integer);
+      this.style = new ModeSetting("Style", strs, str, 2, integer);
       this.distanceScale = new BooleanSetting("Distance Scale", false);
       this.showGodItem = new BooleanSetting("Show GodItem", true);
       this.showMurder = new BooleanSetting("Show Murder", true);
@@ -266,12 +257,7 @@ public class NameTags extends Module {
    }
 
    public Boolean isScaleSliderHidden() {
-      boolean flag;
-      if (this.customScale.getValue() && !this.distanceScale.getValue()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (!this.customScale.getValue() || this.distanceScale.getValue());
 
       return flag;
    }
@@ -279,17 +265,16 @@ public class NameTags extends Module {
    @EventTarget
    public final void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       for (Entity entity : Module.minecraftClient.world.getEntities()) {
-         Entity entity2 = entity;
          boolean flag;
-         if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+         if (entity != null && !(entity instanceof FakePlayerEntity)) {
             Targets targets = Targets.targets;
-            if (entity2 instanceof PlayerEntity) {
+            if (entity instanceof PlayerEntity) {
                flag = targets.players.getValue();
-            } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+            } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                flag = targets.mobs.getValue();
-            } else if (entity2 instanceof VillagerEntity) {
+            } else if (entity instanceof VillagerEntity) {
                flag = targets.villagers.getValue();
-            } else if (entity2 instanceof AnimalEntity) {
+            } else if (entity instanceof AnimalEntity) {
                flag = targets.animals.getValue();
             } else {
                flag = false;
@@ -326,17 +311,16 @@ public class NameTags extends Module {
                }
             }
 
-            LivingEntity livingEntity2 = livingEntity;
             boolean flag3;
-            if (livingEntity2 != null && !(livingEntity2 instanceof FakePlayerEntity)) {
+            if (livingEntity != null && !(livingEntity instanceof FakePlayerEntity)) {
                Targets targets = Targets.targets;
-               if (livingEntity2 instanceof PlayerEntity) {
+               if (livingEntity instanceof PlayerEntity) {
                   flag3 = targets.players.getValue();
-               } else if (livingEntity2 instanceof MobEntity && !(livingEntity2 instanceof VillagerEntity) && !(livingEntity2 instanceof AnimalEntity)) {
+               } else if (livingEntity instanceof MobEntity && !(livingEntity instanceof VillagerEntity) && !(livingEntity instanceof AnimalEntity)) {
                   flag3 = targets.mobs.getValue();
-               } else if (livingEntity2 instanceof VillagerEntity) {
+               } else if (livingEntity instanceof VillagerEntity) {
                   flag3 = targets.villagers.getValue();
-               } else if (livingEntity2 instanceof AnimalEntity) {
+               } else if (livingEntity instanceof AnimalEntity) {
                   flag3 = targets.animals.getValue();
                } else {
                   flag3 = false;
@@ -357,20 +341,14 @@ public class NameTags extends Module {
                   } else {
                      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                      Class<Teams> clazz = Teams.class;
-                     ModuleManager moduleManager2 = moduleManager;
                      Class clazz2 = clazz;
                      Class clazz3 = clazz2;
-                     if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                         flag5 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity.getTeamColorValue();
                         int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                        boolean flag6;
-                        if (teamColorValue == teamColorValue2) {
-                           flag6 = true;
-                        } else {
-                           flag6 = false;
-                        }
+                        boolean flag6 = teamColorValue == teamColorValue2;
 
                         flag5 = flag6;
                      } else {
@@ -423,21 +401,11 @@ public class NameTags extends Module {
                         }
                      }
 
-                     boolean flag9;
-                     if (playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty()) {
-                        flag9 = true;
-                     } else {
-                        flag9 = false;
-                     }
+                     boolean flag9 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
 
                      if (flag8 && flag9) {
                         float f2 = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                        boolean flag10;
-                        if (!(f2 <= 0.0F) && !(Math.abs(f2 - 90.0F) <= 0.0F) && !(Math.abs(f2 - 180.0F) <= 0.0F)) {
-                           flag10 = false;
-                        } else {
-                           flag10 = true;
-                        }
+                        boolean flag10 = (f2 <= 0.0F || Math.abs(f2 - 90.0F) <= 0.0F || Math.abs(f2 - 180.0F) <= 0.0F);
 
                         if (flag10) {
                            flag7 = true;
@@ -461,12 +429,7 @@ public class NameTags extends Module {
 
          entity2 = livingEntity;
          GodItemDetector godItemDetector = GodItemDetector.getInstance();
-         boolean flag11;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAxeEntities.contains(entity2)) {
-            flag11 = true;
-         } else {
-            flag11 = false;
-         }
+         boolean flag11 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAxeEntities.contains(entity2);
 
          moduleManager3 = Southside.INSTANCE.getModuleManager();
          Class<HackerDetector> clazz7 = HackerDetector.class;
@@ -476,30 +439,15 @@ public class NameTags extends Module {
             .isFlaggedHacker(livingEntity);
          Entity entity3 = livingEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag13;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.endCrystalEntities.contains(entity3)) {
-            flag13 = true;
-         } else {
-            flag13 = false;
-         }
+         boolean flag13 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.endCrystalEntities.contains(entity3);
 
          entity3 = livingEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag14;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAppleEntities.contains(entity3)) {
-            flag14 = true;
-         } else {
-            flag14 = false;
-         }
+         boolean flag14 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAppleEntities.contains(entity3);
 
          entity3 = livingEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag15;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.maceEntities.contains(entity3)) {
-            flag15 = true;
-         } else {
-            flag15 = false;
-         }
+         boolean flag15 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.maceEntities.contains(entity3);
 
          Vec3d lerpedPos = livingEntity.getLerpedPos(f);
          double d = ((double)livingEntity.getWidth() + 0.2) / 2.0;
@@ -520,14 +468,13 @@ public class NameTags extends Module {
          if (boxScreenCenter != null) {
             if (this.showGodItem.getValue()) {
                GodItemDetector.DetectionSource detectionSource = GodItemDetector.DetectionSource.NAMETAG;
-               GodItemDetector.DetectionSource detectionSource2 = detectionSource;
                godItemDetector = GodItemDetector.getInstance();
                boolean flag16;
                if (godItemDetector != null && godItemDetector.isEnabled()) {
                   GodItemDetector.GodItemTagMode godItemTagMode = GodItemDetector.GodItemTagMode.values()[godItemDetector.godItemTags.getValue()];
                   if (godItemTagMode != GodItemDetector.GodItemTagMode.BOTH
-                     && (godItemTagMode != GodItemDetector.GodItemTagMode.NAMETAG || detectionSource2 != GodItemDetector.DetectionSource.NAMETAG)
-                     && (godItemTagMode != GodItemDetector.GodItemTagMode.DETECTOR || detectionSource2 != GodItemDetector.DetectionSource.DETECTOR)) {
+                     && (godItemTagMode != GodItemDetector.GodItemTagMode.NAMETAG || detectionSource != GodItemDetector.DetectionSource.NAMETAG)
+                     && (godItemTagMode != GodItemDetector.GodItemTagMode.DETECTOR || detectionSource != GodItemDetector.DetectionSource.DETECTOR)) {
                      flag16 = false;
                   } else {
                      flag16 = true;

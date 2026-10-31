@@ -79,12 +79,7 @@ public class ItemTag extends Module {
       ArrayList<ItemTag.DroppedItemGroup> droppedItemGroups = new ArrayList<>();
       double d = this.mergeRadius.getValue().doubleValue();
       double d2 = d * d;
-      boolean flag;
-      if (d > 0.0) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = d > 0.0;
 
       boolean flag2 = flag;
 
@@ -197,17 +192,16 @@ public class ItemTag extends Module {
             if (itemStack.getItem() == Items.DIAMOND) {
                return -10308865;
             } else if (itemStack.getItem() != Items.EMERALD && itemStack.getItem() != Items.SLIME_BALL) {
-               ItemStack itemStack2 = itemStack;
                boolean flag;
-               if (itemStack2.isEmpty()) {
+               if (itemStack.isEmpty()) {
                   flag = false;
                } else {
-                  String string = itemStack2.getName().getString();
+                  String string = itemStack.getName().getString();
                   if (string.contains("一刀")) {
                      flag = true;
-                  } else if (itemStack2.getComponents() != null && itemStack2.getComponents().toString().contains("一刀")) {
+                  } else if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀")) {
                      flag = true;
-                  } else if (itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+                  } else if (itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                      flag = true;
                   } else {
                      flag = false;

@@ -44,12 +44,7 @@ public class BridgeLinePlanner {
          return null;
       } else {
          Line line = this.lastSegmentLine();
-         Vec3d vec3d2;
-         if (line != null && !this.planOrCheckLine(line, vec3d)) {
-            vec3d2 = line.vec3d;
-         } else {
-            vec3d2 = Vec3d.ofBottomCenter(groundPos);
-         }
+         Vec3d vec3d2 = line != null && !this.planOrCheckLine(line, vec3d) ? line.vec3d : Vec3d.ofBottomCenter(groundPos);
 
          return new Line(new Vec3d(vec3d2.x + 0.5, MinecraftInstance.client.player.getY(), vec3d2.z + 0.5), vec3d);
       }

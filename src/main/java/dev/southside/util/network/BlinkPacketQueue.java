@@ -257,7 +257,7 @@ public class BlinkPacketQueue {
                   replaying = true;
                   if (PacketDispatcher.client.getNetworkHandler() != null) {
                      PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                     Object obj = Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                     Object obj = Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                   }
 
                   replaying = false;
@@ -290,7 +290,7 @@ public class BlinkPacketQueue {
       replaying = true;
       if (PacketDispatcher.client.getNetworkHandler() != null) {
          PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-         Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+         Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
       }
 
       replaying = false;

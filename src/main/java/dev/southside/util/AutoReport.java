@@ -27,8 +27,6 @@ public class AutoReport {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
          Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-         MutableText mutableText2 = mutableText;
-         ChatHud chatHud2 = chatHud;
          String str2 = "Diamond sword not found in report menu (timeout 2s).";
          Object[] objs4 = (Object[])objs3[2];
          String str3 = str2;
@@ -51,10 +49,10 @@ public class AutoReport {
             str3 = str4.replaceFirst(str5, str6);
          }
 
-         chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+         chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
       }
 
-      Southside.INSTANCE.getEventBus().registerClass(AutoReport.class);
+      Southside.INSTANCE.getEventBus().unsubscribeClass(AutoReport.class);
    }
 
    public static void submitReport(GenericContainerScreen genericContainerScreen, Slot slot) {
@@ -69,8 +67,6 @@ public class AutoReport {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
          Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-         MutableText mutableText2 = mutableText;
-         ChatHud chatHud2 = chatHud;
          String str3 = "Report submitted.";
          Object[] objs6 = (Object[])objs5[2];
          String str4 = str3;
@@ -93,10 +89,10 @@ public class AutoReport {
             str4 = str5.replaceFirst(str6, str7);
          }
 
-         chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+         chatHud.addMessage(mutableText.append(Text.literal(str4)));
       }
 
-      Southside.INSTANCE.getEventBus().registerClass(AutoReport.class);
+      Southside.INSTANCE.getEventBus().unsubscribeClass(AutoReport.class);
    }
 
    public static void awaitReportMenu(GenericContainerScreen genericContainerScreen) {
@@ -122,25 +118,17 @@ public class AutoReport {
    public static void startReport(String str) {
       if (minecraftClient.player != null && minecraftClient.player.networkHandler != null) {
          pendingReport = true;
-         Southside.INSTANCE.getEventBus().unregisterClass(AutoReport.class);
+         Southside.INSTANCE.getEventBus().subscribeClass(AutoReport.class);
          minecraftClient.player.networkHandler.sendCommand("report " + str);
          String str2 = "Sending report for " + str + "...";
          Object[] objs = new Object[0];
-         String str3 = str2;
-         String str4 = str3;
-         Object[] objs2 = objs;
-         String str5 = str4;
-         Object[] objs3 = objs2;
          TimerSpeed.getMarker();
-         if (str5 != null && MinecraftClient.getInstance().inGameHud != null) {
+         if (str2 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            ChatHud chatHud2 = chatHud;
-            String str6 = str5;
-            Object[] objs4 = objs3;
-            String str7 = str6;
+            String str7 = str2;
 
-            for (Object obj : objs4) {
+            for (Object obj : objs) {
                String str8;
                String str9;
                String str10;
@@ -158,7 +146,7 @@ public class AutoReport {
                str7 = str8.replaceFirst(str9, str10);
             }
 
-            chatHud2.addMessage(mutableText.append(Text.literal(str7)));
+            chatHud.addMessage(mutableText.append(Text.literal(str7)));
          }
       } else {
          Object[] objs5 = new Object[]{110596345490130L, "Player is not in game.", new Object[0]};
@@ -168,8 +156,6 @@ public class AutoReport {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs7 = new Object[]{str12, 6303195427365L, objs6};
-            MutableText mutableText3 = mutableText2;
-            ChatHud chatHud4 = chatHud3;
             String str13 = "Player is not in game.";
             Object[] objs8 = (Object[])objs7[2];
             String str14 = str13;
@@ -192,7 +178,7 @@ public class AutoReport {
                str14 = str15.replaceFirst(str16, str17);
             }
 
-            chatHud4.addMessage(mutableText3.append(Text.literal(str14).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud3.addMessage(mutableText2.append(Text.literal(str14).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
       }
    }

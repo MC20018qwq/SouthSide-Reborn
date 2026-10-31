@@ -32,7 +32,7 @@ public class OptionFactory {
    }
 
    public static Option registerOption(ModuleSettings moduleSettings, Setting setting) {
-      OneColor.gt2();
+      OneColor.getConfigurableArray();
       Option option = createOption(setting);
       if (option == null) {
          return null;
@@ -78,7 +78,7 @@ public class OptionFactory {
    }
 
    public static Annotation findAnnotationOnMethod(Method method, Class clazz) {
-      OneColor.gt2();
+      OneColor.getConfigurableArray();
       if (method.isAnnotationPresent(clazz)) {
          return method.getAnnotation(clazz);
       } else {
@@ -105,7 +105,7 @@ public class OptionFactory {
    }
 
    public static void validateFieldType(String str, Field field, Class... clazzs) {
-      OneColor.gt2();
+      OneColor.getConfigurableArray();
 
       for (Class clazz : clazzs) {
          if (clazz.isAssignableFrom(field.getType())) {
@@ -117,11 +117,8 @@ public class OptionFactory {
       String name = field.getDeclaringClass().getName();
       String str3 = Arrays.toString((Object[])clazzs);
       String str4 = String.valueOf(field.getType());
-      String str5 = str3;
-      String str6 = name;
-      String str7 = str2;
       throw new ZkmException(
-         "Field " + str7 + " in config " + str6 + " is annotated as a " + str + ", but is not of valid type, expected " + str5 + " (found " + str4 + ")"
+         "Field " + str2 + " in config " + name + " is annotated as a " + str + ", but is not of valid type, expected " + str3 + " (found " + str4 + ")"
       );
    }
 
@@ -190,7 +187,7 @@ public class OptionFactory {
             return new CheckboxOption(field, setting, booleanSetting2.getName(), booleanSetting2.getDescription(), str, str2, booleanSetting2.getWidth());
          case INFO:
             EnumSetting enumSetting = (EnumSetting)setting;
-            return new InfoOption(field, setting, (String)enumSetting.azj$p(), str, str2, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
+            return new InfoOption(field, setting, (String)enumSetting.getDefaultValue(), str, str2, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
          case HEADER:
             StringSetting stringSetting = (StringSetting)setting;
             return new StringOption(field, setting, stringSetting.getValue(), str, str2, stringSetting.getColumnSpan());
@@ -230,13 +227,11 @@ public class OptionFactory {
                   field3 = field;
                } else {
                   if (!textSetting.isMultiline()) {
-                     String str12 = description;
-                     String str13 = str7;
-                     n = textSetting.avn$p();
+                     n = textSetting.getMaxLength();
                      str6 = str2;
                      str5 = str;
-                     str4 = str12;
-                     str3 = str13;
+                     str4 = description;
+                     str3 = str7;
                      setting2 = setting;
                      field2 = field;
                      break label38;
@@ -311,7 +306,7 @@ public class OptionFactory {
    }
 
    public static Annotation findAnnotation(Class clazz, Class clazz2) {
-      OneColor.gt2();
+      OneColor.getConfigurableArray();
       if (clazz.isAnnotationPresent(clazz2)) {
          return clazz.getAnnotation(clazz2);
       } else {
@@ -346,7 +341,7 @@ public class OptionFactory {
    }
 
    public static Annotation findAnnotationOnField(Field field, Class clazz) {
-      OneColor.gt2();
+      OneColor.getConfigurableArray();
       if (field.isAnnotationPresent(clazz)) {
          return field.getAnnotation(clazz);
       } else {

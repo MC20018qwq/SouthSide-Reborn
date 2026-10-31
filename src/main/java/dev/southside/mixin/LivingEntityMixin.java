@@ -138,10 +138,9 @@ public abstract class LivingEntityMixin extends Entity {
       } else {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<StrafeFix> clazz = StrafeFix.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          boolean flag;
-         if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
          } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;
@@ -257,10 +256,9 @@ public abstract class LivingEntityMixin extends Entity {
       } else {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<StrafeFix> clazz = StrafeFix.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          boolean flag;
-         if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
          } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;

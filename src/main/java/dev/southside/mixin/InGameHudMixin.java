@@ -130,9 +130,8 @@ public abstract class InGameHudMixin {
    public void onRenderStatusEffectOverlayHead(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoRender> clazz = NoRender.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      NoRender noRender = (NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (noRender.isEnabled() && noRender.vanillaEffects.getValue()) {
          callbackInfo.cancel();
       }
@@ -146,9 +145,8 @@ public abstract class InGameHudMixin {
 
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HUD> clazz = HUD.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      HUD hud = (HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HUD hud = (HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       PlayerEntity cameraPlayer = this.getCameraPlayer();
       if (cameraPlayer != null) {
          int n = drawContext.getScaledWindowWidth() / 2;
@@ -172,10 +170,9 @@ public abstract class InGameHudMixin {
             long l;
             float f3;
             if (!hud.hotbarAnimation.getValue()) {
-               NanoVGRenderer nanoVGRenderer2 = instance;
                f3 = (float)n5;
                l = var6;
-               nanoVGRenderer = nanoVGRenderer2;
+               nanoVGRenderer = instance;
             } else {
                f3 = (float)this.H.getValue();
                l = var6;
@@ -195,12 +192,7 @@ public abstract class InGameHudMixin {
          ItemStack offHandStack = cameraPlayer.getOffHandStack();
          if (!offHandStack.isEmpty()) {
             Arm opposite = cameraPlayer.getMainArm().getOpposite();
-            int n9;
-            if (opposite == Arm.LEFT) {
-               n9 = n - 198 / 2 - 24;
-            } else {
-               n9 = n + 198 / 2 + 4;
-            }
+            int n9 = opposite == Arm.LEFT ? n - 198 / 2 - 24 : n + 198 / 2 + 4;
 
             this.renderHotbarItem(drawContext, n9, n2 + 3, renderTickCounter, cameraPlayer, offHandStack, 10);
          }
@@ -209,12 +201,7 @@ public abstract class InGameHudMixin {
             float attackCooldownProgress = cameraPlayer.getAttackCooldownProgress(0.0F);
             if (attackCooldownProgress < 1.0F) {
                int n10 = n2 + 2;
-               int n11;
-               if (cameraPlayer.getMainArm() == Arm.RIGHT) {
-                  n11 = n - 198 / 2 - 22;
-               } else {
-                  n11 = n + 198 / 2 + 6;
-               }
+               int n11 = cameraPlayer.getMainArm() == Arm.RIGHT ? n - 198 / 2 - 22 : n + 198 / 2 + 6;
 
                int n12 = (int)(attackCooldownProgress * 19.0F);
                drawContext.drawGuiTexture(RenderLayer::getGuiTextured, HOTBAR_ATTACK_INDICATOR_BACKGROUND_TEXTURE, n11, n10, 18, 18);
@@ -234,9 +221,8 @@ public abstract class InGameHudMixin {
    public void onRenderHotbarHead(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HUD> clazz = HUD.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      HUD hud = (HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HUD hud = (HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (hud.isEnabled() && hud.hotbar.getValue()) {
          this.k(renderTickCounter.getTickDelta(false), drawContext, renderTickCounter);
          callbackInfo.cancel();
@@ -263,12 +249,7 @@ public abstract class InGameHudMixin {
       PlayerEntity cameraPlayer = this.getCameraPlayer();
       if (cameraPlayer != null) {
          int n = MathHelper.ceil(cameraPlayer.getHealth());
-         boolean flag;
-         if (this.heartJumpEndTick > (long)this.ticks && (this.heartJumpEndTick - (long)this.ticks) / 3L % 2L == 1L) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = this.heartJumpEndTick > (long)this.ticks && (this.heartJumpEndTick - (long)this.ticks) / 3L % 2L == 1L;
 
          long measuringTimeMs = Util.getMeasuringTimeMs();
          if (n < this.lastHealthValue && cameraPlayer.timeUntilRegen > 0) {
@@ -419,9 +400,8 @@ public abstract class InGameHudMixin {
       if (MinecraftInstance.client.world != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<ScoreBoard> clazz = ScoreBoard.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (((ScoreBoard)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (((ScoreBoard)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             callbackInfo.cancel();
          }
       }
@@ -431,9 +411,8 @@ public abstract class InGameHudMixin {
    private void renderExperienceBar(DrawContext drawContext, int n) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HUD> clazz = HUD.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      boolean hotbar = ((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).hotbar.getValue();
+      boolean hotbar = ((HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).hotbar.getValue();
       int nextLevelExperience = this.client.player.getNextLevelExperience();
       if (nextLevelExperience > 0) {
          Profilers.get().push("expBar");

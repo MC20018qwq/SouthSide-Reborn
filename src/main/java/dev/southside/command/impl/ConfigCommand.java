@@ -61,8 +61,8 @@ public class ConfigCommand extends Command {
    @Override
    public void build(LiteralArgumentBuilder literalArgumentBuilder) {
       literalArgumentBuilder.then(literal("list").executes(this::listConfigs));
-      literalArgumentBuilder.then(literal("load").then(argument("name", ConfigArgumentType.getConfigName()).executes(this::loadConfig)));
-      literalArgumentBuilder.then(literal("remove").then(argument("name", ConfigArgumentType.getConfigName()).executes(this::deleteConfig)));
+      literalArgumentBuilder.then(literal("load").then(argument("name", ConfigArgumentType.getInstance()).executes(this::loadConfig)));
+      literalArgumentBuilder.then(literal("remove").then(argument("name", ConfigArgumentType.getInstance()).executes(this::deleteConfig)));
       literalArgumentBuilder.then(literal("save").then(argument("name", StringArgumentType.string()).executes(this::saveConfig)));
    }
 

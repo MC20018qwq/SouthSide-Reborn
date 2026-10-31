@@ -138,12 +138,7 @@ public class SouthsideTitleScreen extends Screen {
       int n8 = Math.max(this.scalePx(12), Math.round((float)n5 * this.buttonSpacingRatio));
       int n9 = Math.max(this.scalePx(12), Math.round((float)n5 * this.buttonSpacingRatio2));
       int n10 = (int)this.drawables.stream().filter(SouthsideTitleScreen::isCustomButton).count();
-      int n11;
-      if (n10 > 0) {
-         n11 = n10 * n5 + (n10 - 1) * n6;
-      } else {
-         n11 = 0;
-      }
+      int n11 = n10 > 0 ? n10 * n5 + (n10 - 1) * n6 : 0;
 
       int n12 = n11 + n8 * 2;
       int n13 = n7 + n9 * 2;

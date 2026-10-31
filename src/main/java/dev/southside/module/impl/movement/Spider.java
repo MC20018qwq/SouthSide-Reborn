@@ -22,9 +22,8 @@ public class Spider extends Module {
       this.setInfoText(this.mode.getCurrentValue());
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Test";
-      ModeSetting modeSetting = mode;
       String str = "Test";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+      if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player.horizontalCollision) {
             if (Module.minecraftClient.player.isSprinting()) {
                Module.minecraftClient.player.setSprinting(false);

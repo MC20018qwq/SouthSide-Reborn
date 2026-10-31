@@ -24,12 +24,7 @@ public class BooleanSetting extends Setting<Boolean> {
 
    public BooleanSetting(String str, String str2, int n, boolean flag) {
       super(str, flag);
-      String str3;
-      if (str2 != null) {
-         str3 = str2;
-      } else {
-         str3 = "";
-      }
+      String str3 = str2 != null ? str2 : "";
 
       this.description = str3;
       this.width = n;

@@ -256,11 +256,10 @@ public final class ItemComponentSpoofer {
                break;
             }
 
-            ItemStack itemStack4 = itemStack3;
-            defaultedList.set(n3, itemStack4);
+            defaultedList.set(n3, itemStack3);
             boolean flag2;
             boolean flag3;
-            if (itemStack4 == itemStack2) {
+            if (itemStack3 == itemStack2) {
                flag3 = false;
                flag2 = flag;
             } else {

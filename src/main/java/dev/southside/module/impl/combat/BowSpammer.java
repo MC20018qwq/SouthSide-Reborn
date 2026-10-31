@@ -141,9 +141,8 @@ public class BowSpammer extends Module {
    public Comparator getTargetComparator() {
       ModeSetting priority = this.priority;
       (new Object[1])[0] = "Health";
-      ModeSetting modeSetting = priority;
       String str = "Health";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)
+      return priority.options[priority.getValue()].equalsIgnoreCase(str)
          ? Comparator.comparingDouble(LivingEntity::getHealth)
          : Comparator.comparingDouble(BowSpammer::getDistanceToTarget);
    }
@@ -166,7 +165,7 @@ public class BowSpammer extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.state = BowSpammer.BowSpamState.IDLE;
       this.weaponType = BowSpammer.RangedWeaponType.NONE;
       this.livingEntity = null;
@@ -207,7 +206,7 @@ public class BowSpammer extends Module {
 
    public boolean isRangedWeapon(ItemStack itemStack) {
       if (itemStack != null && !itemStack.isEmpty()) {
-         return !(!(itemStack.getItem() instanceof BowItem) && !(itemStack.getItem() instanceof CrossbowItem));
+         return (itemStack.getItem() instanceof BowItem || itemStack.getItem() instanceof CrossbowItem);
       } else {
          return false;
       }
@@ -354,20 +353,14 @@ public class BowSpammer extends Module {
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
-         boolean flag;
-         if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
          if (!flag) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<NoSlowTest> clazz = NoSlowTest.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
-            if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                if (this.state != BowSpammer.BowSpamState.IDLE) {
                   this.resetState();
                }
@@ -397,12 +390,7 @@ public class BowSpammer extends Module {
                      this.onFiringTick();
                }
 
-               boolean flag2;
-               if (this.state != BowSpammer.BowSpamState.IDLE) {
-                  flag2 = true;
-               } else {
-                  flag2 = false;
-               }
+               boolean flag2 = this.state != BowSpammer.BowSpamState.IDLE;
 
                active = flag2;
             }
@@ -414,20 +402,14 @@ public class BowSpammer extends Module {
       priority = -100
    )
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (this.state == BowSpammer.BowSpamState.AIMING || this.state == BowSpammer.BowSpamState.FIRING) {
             if (this.livingEntity != null && this.livingEntity.isAlive()) {
                Rotation rotation = this.calculateBowRotation(this.livingEntity);
                if (rotation != null) {
-                  Rotation rotation2 = rotation;
-                  RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 2));
+                  RotationUtil.rotationCandidates.add(new Pair<>(rotation, 2));
                }
             }
          }
@@ -508,17 +490,16 @@ public class BowSpammer extends Module {
             boolean flag4;
             label169: {
                if (flag) {
-                  Entity entity2 = entity;
                   boolean flag5;
-                  if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+                  if (entity != null && !(entity instanceof FakePlayerEntity)) {
                      Targets targets = Targets.targets;
-                     if (entity2 instanceof PlayerEntity) {
+                     if (entity instanceof PlayerEntity) {
                         flag5 = targets.players.getValue();
-                     } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+                     } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                         flag5 = targets.mobs.getValue();
-                     } else if (entity2 instanceof VillagerEntity) {
+                     } else if (entity instanceof VillagerEntity) {
                         flag5 = targets.villagers.getValue();
-                     } else if (entity2 instanceof AnimalEntity) {
+                     } else if (entity instanceof AnimalEntity) {
                         flag5 = targets.animals.getValue();
                      } else {
                         flag5 = false;
@@ -549,20 +530,14 @@ public class BowSpammer extends Module {
                   } else {
                      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                      Class<Teams> clazz = Teams.class;
-                     ModuleManager moduleManager2 = moduleManager;
                      Class clazz2 = clazz;
                      Class clazz3 = clazz2;
-                     if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                         flag6 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity3.getTeamColorValue();
                         int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                        boolean flag7;
-                        if (teamColorValue == teamColorValue2) {
-                           flag7 = true;
-                        } else {
-                           flag7 = false;
-                        }
+                        boolean flag7 = teamColorValue == teamColorValue2;
 
                         flag6 = flag7;
                      } else {
@@ -584,19 +559,16 @@ public class BowSpammer extends Module {
                   if (!onlineUserIterator.hasNext()) {
                      FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                      String string = livingEntity2.getName().getString();
-                     FriendManager friendManager2 = friendManager;
-                     String str = string;
-                     if (friendManager2.friends.contains(str)) {
+                     if (friendManager.friends.contains(string)) {
                         flag3 = false;
                      } else {
                         Entity entity4 = livingEntity2;
                         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                         Class<AntiBot> clazz4 = AntiBot.class;
-                        ModuleManager moduleManager4 = moduleManager3;
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity4 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -618,21 +590,11 @@ public class BowSpammer extends Module {
                                        }
                                     }
 
-                                    boolean flag10;
-                                    if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                       flag10 = true;
-                                    } else {
-                                       flag10 = false;
-                                    }
+                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                     if (flag9 && flag10) {
                                        float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11;
-                                       if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                          flag11 = false;
-                                       } else {
-                                          flag11 = true;
-                                       }
+                                       boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                        if (flag11) {
                                           flag8 = true;
@@ -654,12 +616,7 @@ public class BowSpammer extends Module {
                            flag8 = true;
                         }
 
-                        boolean flag12;
-                        if (!flag8) {
-                           flag12 = true;
-                        } else {
-                           flag12 = false;
-                        }
+                        boolean flag12 = !flag8;
 
                         flag3 = flag12;
                      }
@@ -686,12 +643,7 @@ public class BowSpammer extends Module {
    public boolean isInFov(LivingEntity livingEntity) {
       float f = this.fieldOfView.getValue().floatValue();
       Entity entity = livingEntity;
-      float f2;
-      if (Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F) {
-         f2 = 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-      } else {
-         f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-      }
+      float f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F : Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
 
       return f2 <= f;
    }

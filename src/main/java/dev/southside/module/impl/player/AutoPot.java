@@ -79,9 +79,8 @@ public class AutoPot extends Module {
       StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      InvManager invManager = (InvManager)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
       if (invManager != null && invManager.isEnabled()) {
          if (invManager.switchSword.getValue()) {
             hashSet.add(invManager.swordSlot.getValue().intValue() - 1);
@@ -118,9 +117,8 @@ public class AutoPot extends Module {
          if (invManager.switchGoldenApple.getValue()) {
             ModeSetting offhandItems = invManager.offhandItems;
             (new Object[1])[0] = "Golden Apple";
-            ModeSetting modeSetting = offhandItems;
             String str = "Golden Apple";
-            if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+            if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                hashSet.add(invManager.goldenAppleSlot.getValue().intValue() - 1);
             }
          }
@@ -128,9 +126,8 @@ public class AutoPot extends Module {
          if (invManager.switchEggsSnowballs.getValue() && InvManager.booleanSetting.getValue()) {
             ModeSetting offhandItems2 = invManager.offhandItems;
             (new Object[1])[0] = "Projectile";
-            ModeSetting modeSetting2 = offhandItems2;
             String str2 = "Projectile";
-            if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
+            if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                hashSet.add(invManager.eggsSnowballsSlot.getValue().intValue() - 1);
             }
          }
@@ -138,9 +135,8 @@ public class AutoPot extends Module {
          if (invManager.switchRod.getValue()) {
             ModeSetting offhandItems3 = invManager.offhandItems;
             (new Object[1])[0] = "Fishing Rod";
-            ModeSetting modeSetting3 = offhandItems3;
             String str3 = "Fishing Rod";
-            if (!modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str3)) {
+            if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                hashSet.add(invManager.rodSlot.getValue().intValue() - 1);
             }
          }
@@ -314,9 +310,7 @@ public class AutoPot extends Module {
             if (this.id > 0) {
                Rotation rotation = new Rotation(Module.minecraftClient.player.getYaw(), 89.0F);
                int keyIndex = this.getKeyIndex();
-               Rotation rotation2 = rotation;
-               Rotation rotation3 = rotation2;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation3, keyIndex));
+               RotationUtil.rotationCandidates.add(new Pair<>(rotation, keyIndex));
                this.id--;
             } else {
                this.id = -1;
@@ -351,9 +345,7 @@ public class AutoPot extends Module {
                   } else {
                      Rotation rotation4 = new Rotation(Module.minecraftClient.player.getYaw(), 80.0F);
                      int keyIndex2 = this.getKeyIndex();
-                     Rotation rotation5 = rotation4;
-                     Rotation rotation6 = rotation5;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation6, keyIndex2));
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation4, keyIndex2));
                      this.shouldThrow = true;
                   }
                }

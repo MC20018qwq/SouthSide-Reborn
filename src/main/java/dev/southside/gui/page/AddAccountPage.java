@@ -57,20 +57,14 @@ public class AddAccountPage extends AbstractMenuPage {
       } catch (Throwable throwable) {
          String message = "captcha图片下载失败: " + throwable.getMessage();
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str = message;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("ca failed", str3, switch (notificationType4) {
+               instance.show("ca failed", message, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -133,17 +127,14 @@ public class AddAccountPage extends AbstractMenuPage {
             this.captchaFilePath = path.toAbsolutePath().toString();
          } catch (IOException ioException) {
             Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance2.show("Temp", "文件加载失败", switch (notificationType4) {
+                  instance2.show("Temp", "文件加载失败", switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -161,8 +152,7 @@ public class AddAccountPage extends AbstractMenuPage {
          float f10 = 100.0F;
          float f11 = f8;
          float f12 = f7;
-         String str = captchaFilePath;
-         instance.drawImage2(l, str, f12, f11, f10, f9);
+         instance.drawImage2(l, captchaFilePath, f12, f11, f10, f9);
       }
    }
 
@@ -171,26 +161,23 @@ public class AddAccountPage extends AbstractMenuPage {
          this.addButton.setDisabled2(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
          if (this.passwordField.getText().isEmpty()) {
-            NelServerLauncher.bfv2().bfv4().thenAccept(var3 -> this.loginByCookieOnConnection(relayConnectionFuture, abstractMenuPage, var3));
+            NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.loginByCookieOnConnection(relayConnectionFuture, abstractMenuPage, var3));
          } else {
-            NelServerLauncher.bfv2().bfv4().thenAccept(var3 -> this.login4399OnConnection(relayConnectionFuture, abstractMenuPage, var3));
+            NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.login4399OnConnection(relayConnectionFuture, abstractMenuPage, var3));
          }
 
          LoadingSpinner notifications = NelScreen.instance.notifications;
          notifications.setPendingTask(relayConnectionFuture, "Requesting..");
       } else {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Error", "请输入Cookie或有效账号", switch (notificationType4) {
+               instance.show("Error", "请输入Cookie或有效账号", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -244,17 +231,14 @@ public class AddAccountPage extends AbstractMenuPage {
       if (str != null) {
          if (str.startsWith("@")) {
             Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance.show("Captcha", "需要Captcha", switch (notificationType4) {
+                  instance.show("Captcha", "需要Captcha", switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -267,26 +251,19 @@ public class AddAccountPage extends AbstractMenuPage {
             String str2 = str.substring(1);
             this.captchaRequired = true;
             this.captchaId = str2;
-            NelServerLauncher.bfv2().bfv5().submit(this::downloadCaptcha);
+            NelServerLauncher.getInstance().getExecutorService().submit(this::downloadCaptcha);
             NelScreen.instance.notifications.setPendingTask(this.captchaImage, "Downloading captcha..");
          } else {
             Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
             String str3 = "Login failed";
-            String str4 = str;
-            String str5 = str3;
-            Notification.NotificationType notificationType6 = notificationType5;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d2 = Notification.notification.keepTime.getValue().doubleValue();
-               String str6 = str4;
-               String str7 = str5;
-               Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
-                  Notification.NotificationType notificationType8 = notificationType7;
 
-                  instance2.show(str7, str6, switch (notificationType8) {
+                  instance2.show(str3, str, switch (notificationType5) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -299,19 +276,14 @@ public class AddAccountPage extends AbstractMenuPage {
       } else {
          Notification.NotificationType notificationType9 = Notification.NotificationType.ENABLED;
          String str8 = "Login successful";
-         String str9 = str8;
-         Notification.NotificationType notificationType10 = notificationType9;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d3 = Notification.notification.keepTime.getValue().doubleValue();
-            String str10 = str9;
-            Notification.NotificationType notificationType11 = notificationType10;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation3 = new EaseInOutQuadAnimation((int)(d3 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance3 = NotificationManager.instance;
-               Notification.NotificationType notificationType12 = notificationType11;
 
-               instance3.show("Added", str10, switch (notificationType12) {
+               instance3.show("Added", str8, switch (notificationType9) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -339,19 +311,14 @@ public class AddAccountPage extends AbstractMenuPage {
       this.addButton.setDisabled2(false);
       if (str != null) {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Login failed", str3, switch (notificationType4) {
+               instance.show("Login failed", str, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -363,19 +330,14 @@ public class AddAccountPage extends AbstractMenuPage {
       } else {
          Notification.NotificationType notificationType5 = Notification.NotificationType.ENABLED;
          String str4 = "Login successful";
-         String str5 = str4;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str6 = str5;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Added", str6, switch (notificationType8) {
+               instance2.show("Added", str4, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -405,14 +367,11 @@ public class AddAccountPage extends AbstractMenuPage {
       String str4;
       if (this.captchaId == null) {
          String captchaId2 = this.captchaId;
-         String str5 = text2;
-         String str6 = text;
-         RelayProtocolClient relayProtocolClient2 = protocol;
          str4 = null;
          str3 = captchaId2;
-         str2 = str5;
-         str = str6;
-         relayProtocolClient = relayProtocolClient2;
+         str2 = text2;
+         str = text;
+         relayProtocolClient = protocol;
       } else {
          str4 = this.captchaField.getText();
          str3 = captchaId;

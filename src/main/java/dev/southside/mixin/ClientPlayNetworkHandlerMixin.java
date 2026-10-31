@@ -152,12 +152,7 @@ public class ClientPlayNetworkHandlerMixin {
          PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
          PlayerPosition playerPosition2 = PlayerPosition.fromEntityLerpTarget(entity);
          PlayerPosition playerPosition3 = PlayerPosition.apply(playerPosition2, playerPosition, positionFlags);
-         boolean flag2;
-         if (playerPosition2.position().squaredDistanceTo(playerPosition3.position()) > 4096.0) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = playerPosition2.position().squaredDistanceTo(playerPosition3.position()) > 4096.0;
 
          if (flag && !flag2) {
             entity.updateTrackedPositionAndAngles(playerPosition3.position().getX(), playerPosition3.position().getY(), playerPosition3.position().getZ(), playerPosition3.yaw(), playerPosition3.pitch(), 3);
@@ -229,9 +224,8 @@ public class ClientPlayNetworkHandlerMixin {
    private String modifySendChatMessage(String str) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<ChatBypass> clazz = ChatBypass.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      return ((ChatBypass)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
+      return ((ChatBypass)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
          ? ChatBypass.bypassFilter(str)
          : str;
    }
@@ -251,18 +245,12 @@ public class ClientPlayNetworkHandlerMixin {
          } catch (CommandSyntaxException commandSyntaxException) {
             String message = commandSyntaxException.getMessage();
             Object[] objs = new Object[0];
-            String str3 = message;
-            String str4 = str3;
-            Object[] objs2 = objs;
-            if (str4 != null && MinecraftClient.getInstance().inGameHud != null) {
+            if (message != null && MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-               ChatHud chatHud2 = chatHud;
-               String str5 = str4;
-               Object[] objs3 = objs2;
-               String str6 = str5;
+               String str6 = message;
 
-               for (Object obj : objs3) {
+               for (Object obj : objs) {
                   String str7;
                   String str8;
                   String str9;
@@ -280,7 +268,7 @@ public class ClientPlayNetworkHandlerMixin {
                   str6 = str7.replaceFirst(str8, str9);
                }
 
-               chatHud2.addMessage(mutableText.append(Text.literal(str6).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+               chatHud.addMessage(mutableText.append(Text.literal(str6).setStyle(Style.EMPTY.withColor(Formatting.RED))));
             }
          }
 
@@ -298,12 +286,7 @@ public class ClientPlayNetworkHandlerMixin {
       at = {@At("HEAD")}
    )
    private void onOnGameJoinHead(GameJoinS2CPacket gameJoinS2CPacket, CallbackInfo callbackInfo) {
-      boolean flag;
-      if (this.world == null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (this.world != null);
 
       this.b = flag;
    }

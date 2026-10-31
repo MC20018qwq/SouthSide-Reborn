@@ -159,9 +159,7 @@ public class ModuleManager {
       Southside southside = Southside.INSTANCE;
       IEventBus eventBus = southside.getEventBus();
       Object[] objs = new Object[]{124473450299830L, this};
-      IEventBus iEventBus = eventBus;
-      Object[] objs2 = objs;
-      iEventBus.postArray((Long)objs2[0], objs2[1]);
+      eventBus.subscribe((Long)objs[0], objs[1]);
       register(this, new dev.southside.module.impl.client.ArrayList());
       register(this, new ClientSettings());
       register(this, new Notification());
@@ -339,7 +337,7 @@ public class ModuleManager {
 
    public String getArrayListLabelGradient(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         return module.cja$p().isEmpty() ? module.getName() : String.format("%s %s%s", module.getName(), Formatting.GRAY, module.cja$p());
+         return module.getInfoText().isEmpty() ? module.getName() : String.format("%s %s%s", module.getName(), Formatting.GRAY, module.getInfoText());
       } else {
          return module.getName();
       }
@@ -392,7 +390,7 @@ public class ModuleManager {
 
    public String getArrayListLabelPlain(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         return module.cja$p().isEmpty() ? module.getName() : String.format("%s %s", module.getName(), module.cja$p());
+         return module.getInfoText().isEmpty() ? module.getName() : String.format("%s %s", module.getName(), module.getInfoText());
       } else {
          return module.getName();
       }
@@ -448,8 +446,7 @@ public class ModuleManager {
 
    private static void moduleCall$sh(Object obj, String str, Object... objs) throws Throwable {
       Module module = (Module)obj;
-      Object[] objs2 = objs;
-      module.setEnabledSilently((Boolean)objs2[1]);
+      module.setEnabled((Boolean)objs[1]);
    }
 
    private static void moduleCall$sg(Object obj, String str, Object... objs) throws Throwable {

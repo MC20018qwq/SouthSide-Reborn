@@ -256,21 +256,13 @@ public class AutoReply extends Module {
                      if (debug) {
                         String str5 = "§7[AutoReply] 服务器冷却中，等待 " + String.format("%.1f", (double)l / 1000.0) + "s 后发送";
                         Object[] objs = new Object[0];
-                        String str6 = str5;
-                        String str7 = str6;
-                        Object[] objs2 = objs;
-                        String str8 = str7;
-                        Object[] objs3 = objs2;
                         TimerSpeed.getMarker();
-                        if (str8 != null && MinecraftClient.getInstance().inGameHud != null) {
+                        if (str5 != null && MinecraftClient.getInstance().inGameHud != null) {
                            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                           ChatHud chatHud2 = chatHud;
-                           String str9 = str8;
-                           Object[] objs4 = objs3;
-                           String str10 = str9;
+                           String str10 = str5;
 
-                           for (Object obj : objs4) {
+                           for (Object obj : objs) {
                               String str11 = "\\{}";
                               String str12;
                               String str13;
@@ -288,7 +280,7 @@ public class AutoReply extends Module {
                               str10 = str12.replaceFirst(str13, str14);
                            }
 
-                           chatHud2.addMessage(mutableText.append(Text.literal(str10)));
+                           chatHud.addMessage(mutableText.append(Text.literal(str10)));
                         }
                      }
 
@@ -308,18 +300,12 @@ public class AutoReply extends Module {
          if (this.debug.getValue()) {
             String message = "[AutoReply] API error: " + exception.getMessage();
             Object[] objs5 = new Object[0];
-            String str16 = message;
-            String str17 = str16;
-            Object[] objs6 = objs5;
-            if (str17 != null && MinecraftClient.getInstance().inGameHud != null) {
+            if (message != null && MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-               ChatHud chatHud4 = chatHud3;
-               String str18 = str17;
-               Object[] objs7 = objs6;
-               String str19 = str18;
+               String str19 = message;
 
-               for (Object obj2 : objs7) {
+               for (Object obj2 : objs5) {
                   String str20;
                   String str21;
                   String str22;
@@ -337,7 +323,7 @@ public class AutoReply extends Module {
                   str19 = str20.replaceFirst(str21, str22);
                }
 
-               chatHud4.addMessage(mutableText2.append(Text.literal(str19).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+               chatHud3.addMessage(mutableText2.append(Text.literal(str19).setStyle(Style.EMPTY.withColor(Formatting.RED))));
             }
          }
       }
@@ -394,8 +380,7 @@ public class AutoReply extends Module {
                   if (asJsonObject2.has("message")) {
                      JsonObject asJsonObject3 = asJsonObject2.getAsJsonObject("message");
                      String str4 = "content";
-                     JsonObject jsonObject2 = asJsonObject3;
-                     String asString = jsonObject2.get(str4).getAsString();
+                     String asString = asJsonObject3.get(str4).getAsString();
                      list.add(new DeepSeekChatClient.ChatMessage("assistant", asString));
                      if (list.size() > 20) {
                         List list2 = list.subList(0, list.size() - 20);

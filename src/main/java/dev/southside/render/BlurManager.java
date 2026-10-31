@@ -181,12 +181,7 @@ public class BlurManager implements BlurRenderer {
             float f = Math.max(0.0F, clientPreferences.blurMaxRadius.getValue().floatValue());
             float f2 = Math.max(0.005F, clientPreferences.blurFadeStep.getValue().floatValue()) * 60.0F;
             float f3 = Math.max(1.0F, clientPreferences.blurSampleRate.getValue().floatValue());
-            float f4;
-            if (this.blurRequested) {
-               f4 = f;
-            } else {
-               f4 = 0.0F;
-            }
+            float f4 = this.blurRequested ? f : 0.0F;
 
             float f5 = this.getFrameDeltaSeconds(l);
             float f6 = f2 * f5;
@@ -203,19 +198,9 @@ public class BlurManager implements BlurRenderer {
                label49:
                if (this.isBlurActive()) {
                   float f7 = Math.max(this.currentRadius, 0.01F);
-                  boolean flag;
-                  if (Math.abs(f7 - this.appliedRadius) < 0.01F) {
-                     flag = true;
-                  } else {
-                     flag = false;
-                  }
+                  boolean flag = Math.abs(f7 - this.appliedRadius) < 0.01F;
 
-                  boolean flag2;
-                  if (Math.abs(f3 - this.appliedSampleRate) < 0.01F) {
-                     flag2 = true;
-                  } else {
-                     flag2 = false;
-                  }
+                  boolean flag2 = Math.abs(f3 - this.appliedSampleRate) < 0.01F;
 
                   if (!flag || !flag2) {
                      this.applyBlurUniforms(f7, f3);

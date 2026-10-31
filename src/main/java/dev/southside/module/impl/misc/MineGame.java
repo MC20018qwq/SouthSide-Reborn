@@ -10,9 +10,9 @@ public class MineGame extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       Module.minecraftClient.setScreen(new GobangScreen());
-      this.setEnabledSilently(false);
-      super.onEnable$k();
+      this.setEnabled(false);
+      super.onEnable();
    }
 }

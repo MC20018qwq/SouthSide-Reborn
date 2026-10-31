@@ -29,11 +29,10 @@ public class MCF extends Module {
          if (this.clickStopwatch.hasElapsed(200.0)) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<KillAura> clazz = KillAura.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
             if ((
-                  !moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+                  !moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
                      || KillAura.entity == null
                )
                && Module.minecraftClient.crosshairTarget != null
@@ -42,8 +41,7 @@ public class MCF extends Module {
                && entityHitResult.getEntity() instanceof PlayerEntity playerEntity) {
                String str = StringUtil.stripColors(playerEntity.getName().getString());
                FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-               String str2 = str;
-               if (friendManager.friends.contains(str2)) {
+               if (friendManager.friends.contains(str)) {
                   friendManager.toggleFriend(str);
                   this.sendChatPrefix(24451319280204L, "Removed " + str + " from friends", new Object[0]);
                } else {
@@ -62,12 +60,7 @@ public class MCF extends Module {
    @EventTarget
    public void onMouseButton(MouseButtonEvent mouseButtonEvent) {
       if (mouseButtonEvent.getAction() == 0) {
-         boolean flag;
-         if (mouseButtonEvent.getButton() != 2) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (mouseButtonEvent.getButton() == 2);
 
          this.middleClickPending = flag;
       }

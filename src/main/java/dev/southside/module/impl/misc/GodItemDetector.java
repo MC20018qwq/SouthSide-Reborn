@@ -51,12 +51,7 @@ public class GodItemDetector extends Module {
             string = playerEntity.getGameProfile().getName();
          }
 
-         String str;
-         if (flag) {
-            str = " on offhand";
-         } else {
-            str = "";
-         }
+         String str = flag ? " on offhand" : "";
 
          if (itemStack.getItem().equals(Items.GOLDEN_AXE)) {
             if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀999!")) {
@@ -66,16 +61,12 @@ public class GodItemDetector extends Module {
                String str2 = string + " has " + string2 + str;
                double d = 4.0;
                Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-               String str3 = str2;
-               String str4 = str3;
-               Notification.NotificationType notificationType2 = notificationType;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType3 = notificationType2;
 
-                  instance.show("GodAxe Detected!", str4, switch (notificationType3) {
+                  instance.show("GodAxe Detected!", str2, switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -91,16 +82,12 @@ public class GodItemDetector extends Module {
             String str5 = string + " has " + string3 + str;
             double d2 = 4.0;
             Notification.NotificationType notificationType4 = Notification.NotificationType.WARN;
-            String str6 = str5;
-            String str7 = str6;
-            Notification.NotificationType notificationType5 = notificationType4;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType6 = notificationType5;
 
-               instance2.show("Mace Detected!", str7, switch (notificationType6) {
+               instance2.show("Mace Detected!", str5, switch (notificationType4) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -115,16 +102,12 @@ public class GodItemDetector extends Module {
             String str8 = string + " has " + string4 + str;
             double d3 = 4.0;
             Notification.NotificationType notificationType7 = Notification.NotificationType.WARN;
-            String str9 = str8;
-            String str10 = str9;
-            Notification.NotificationType notificationType8 = notificationType7;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation3 = new EaseInOutQuadAnimation((int)(d3 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance3 = NotificationManager.instance;
-               Notification.NotificationType notificationType9 = notificationType8;
 
-               instance3.show("AppleCare+ Detected!", str10, switch (notificationType9) {
+               instance3.show("AppleCare+ Detected!", str8, switch (notificationType7) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -139,16 +122,12 @@ public class GodItemDetector extends Module {
             String str11 = string + " has " + string5 + str;
             double d4 = 4.0;
             Notification.NotificationType notificationType10 = Notification.NotificationType.WARN;
-            String str12 = str11;
-            String str13 = str12;
-            Notification.NotificationType notificationType11 = notificationType10;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation4 = new EaseInOutQuadAnimation((int)(d4 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance4 = NotificationManager.instance;
-               Notification.NotificationType notificationType12 = notificationType11;
 
-               instance4.show("EndCrystal Detected!", str13, switch (notificationType12) {
+               instance4.show("EndCrystal Detected!", str11, switch (notificationType10) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -157,13 +136,12 @@ public class GodItemDetector extends Module {
                }, (float)(d4 * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation4));
             }
          } else {
-            ItemStack itemStack2 = itemStack;
             boolean flag2;
-            if (itemStack2.isEmpty()) {
+            if (itemStack.isEmpty()) {
                flag2 = false;
-            } else if (itemStack2.getItem() != Items.SLIME_BALL) {
+            } else if (itemStack.getItem() != Items.SLIME_BALL) {
                flag2 = false;
-            } else if (!itemStack2.contains(DataComponentTypes.CUSTOM_NAME)) {
+            } else if (!itemStack.contains(DataComponentTypes.CUSTOM_NAME)) {
                flag2 = true;
             } else {
                flag2 = false;
@@ -176,16 +154,12 @@ public class GodItemDetector extends Module {
                String str14 = string + " has " + string6 + str;
                double d5 = 4.0;
                Notification.NotificationType notificationType13 = Notification.NotificationType.WARN;
-               String str15 = str14;
-               String str16 = str15;
-               Notification.NotificationType notificationType14 = notificationType13;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation5 = new EaseInOutQuadAnimation((int)(d5 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance5 = NotificationManager.instance;
-                  Notification.NotificationType notificationType15 = notificationType14;
 
-                  instance5.show("KBBall Detected!", str16, switch (notificationType15) {
+                  instance5.show("KBBall Detected!", str14, switch (notificationType13) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -202,17 +176,16 @@ public class GodItemDetector extends Module {
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
          for (Entity entity : Module.minecraftClient.world.getEntities()) {
-            Entity entity2 = entity;
             boolean flag;
-            if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+            if (entity != null && !(entity instanceof FakePlayerEntity)) {
                Targets targets = Targets.targets;
-               if (entity2 instanceof PlayerEntity) {
+               if (entity instanceof PlayerEntity) {
                   flag = targets.players.getValue();
-               } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+               } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                   flag = targets.mobs.getValue();
-               } else if (entity2 instanceof VillagerEntity) {
+               } else if (entity instanceof VillagerEntity) {
                   flag = targets.villagers.getValue();
-               } else if (entity2 instanceof AnimalEntity) {
+               } else if (entity instanceof AnimalEntity) {
                   flag = targets.animals.getValue();
                } else {
                   flag = false;
@@ -225,12 +198,7 @@ public class GodItemDetector extends Module {
                UUID uuid = livingEntity.getUuid();
                ItemStack mainHandStack = livingEntity.getMainHandStack();
                ItemStack offHandStack = livingEntity.getOffHandStack();
-               String str;
-               if (mainHandStack.isEmpty()) {
-                  str = "";
-               } else {
-                  str = mainHandStack.getItem().toString() + mainHandStack.getComponents();
-               }
+               String str = mainHandStack.isEmpty() ? "" : mainHandStack.getItem().toString() + mainHandStack.getComponents();
 
                String str2;
                String str3;
@@ -275,9 +243,8 @@ public class GodItemDetector extends Module {
       try {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<GodItemDetector> clazz = GodItemDetector.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         return (GodItemDetector)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         return (GodItemDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       } catch (Exception exception) {
          return null;
       }
@@ -288,8 +255,7 @@ public class GodItemDetector extends Module {
       String[] strs = new String[]{"Disabled", "NameTag", "Detector", "Both"};
       Integer integer = 1;
       String str = "Select which module renders God item tags";
-      String[] strs2 = strs;
-      this.godItemTags = new ModeSetting("God Item Tags", strs2, str, 4, integer);
+      this.godItemTags = new ModeSetting("God Item Tags", strs, str, 4, integer);
    }
 
    @Override
@@ -330,16 +296,12 @@ public class GodItemDetector extends Module {
                String str = string + "'s GodAxe has been used up!";
                double d = 4.0;
                Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-               String str2 = str;
-               String str3 = str2;
-               Notification.NotificationType notificationType2 = notificationType;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType3 = notificationType2;
 
-                  instance.show("GodAxe Consumed!", str3, switch (notificationType3) {
+                  instance.show("GodAxe Consumed!", str, switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;

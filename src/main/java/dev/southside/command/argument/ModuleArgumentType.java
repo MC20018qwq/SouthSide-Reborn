@@ -20,7 +20,7 @@ import net.minecraft.text.Text;
 
 public class ModuleArgumentType implements ArgumentType<Module> {
    public static final ModuleArgumentType INSTANCE = new ModuleArgumentType();
-   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(ModuleArgumentType::getModule);
+   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(ModuleArgumentType::createUnknownModuleMessage);
    public static final Collection<String> collection = Southside.INSTANCE
       .getModuleManager()
       .getConfigModules()
@@ -46,9 +46,8 @@ public class ModuleArgumentType implements ArgumentType<Module> {
       String string = stringReader.readString();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       String str = string.replaceAll("-", " ");
-      ModuleManager moduleManager2 = moduleManager;
       String str2 = str;
-      Module module = moduleManager2.modules.stream().filter(var1x -> ModuleManager.matchesName(str2, var1x)).findFirst().orElse(null);
+      Module module = moduleManager.modules.stream().filter(var1x -> ModuleManager.matchesName(str2, var1x)).findFirst().orElse(null);
       if (module == null) {
          throw dynamicCommandExceptionType.create(string);
       } else {
@@ -56,7 +55,7 @@ public class ModuleArgumentType implements ArgumentType<Module> {
       }
    }
 
-   public static Message getModule(Object obj) {
+   public static Message createUnknownModuleMessage(Object obj) {
       return Text.literal("Module with name " + obj + " doesn't exist.");
    }
 
@@ -65,7 +64,7 @@ public class ModuleArgumentType implements ArgumentType<Module> {
       return CommandSource.suggestMatching(Southside.INSTANCE.getModuleManager().getConfigModules().stream().map(Module::getNameId), suggestionsBuilder);
    }
 
-   public static ModuleArgumentType getModule() {
+   public static ModuleArgumentType getInstance() {
       return INSTANCE;
    }
 }

@@ -50,8 +50,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
       String[] strs = new String[]{"No Shadow", "Shadow", "Full Shadow"};
       Integer integer = 0;
       String str = "";
-      String[] strs2 = strs;
-      this.textType = new ModeSetting("Text Type", strs2, str, 1, integer);
+      this.textType = new ModeSetting("Text Type", strs, str, 1, integer);
       EventManager.instance.postArray(new TextListHudElement.HudListRefresher());
    }
 
@@ -97,8 +96,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
       String[] strs = new String[]{"No Shadow", "Shadow", "Full Shadow"};
       Integer integer = 0;
       String str = "";
-      String[] strs2 = strs;
-      this.textType = new ModeSetting("Text Type", strs2, str, 1, integer);
+      this.textType = new ModeSetting("Text Type", strs, str, 1, integer);
       EventManager.instance.postArray(new TextListHudElement.HudListRefresher());
    }
 

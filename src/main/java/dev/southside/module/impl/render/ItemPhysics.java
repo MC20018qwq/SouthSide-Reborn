@@ -50,12 +50,7 @@ public class ItemPhysics extends Module {
       int n = itemEntityRenderEvent.number.intValue();
       ItemRenderState itemRenderState = renderState.itemRenderState;
       if (!itemRenderState.isEmpty()) {
-         boolean flag;
-         if (!itemRenderState.hasDepth()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = !itemRenderState.hasDepth();
 
          boolean flag2 = flag;
          Transformation transformation = itemRenderState.getTransformation();
@@ -73,12 +68,7 @@ public class ItemPhysics extends Module {
             }
 
             if (this.randomRotation.getValue()) {
-               RotationAxis rotationAxis;
-               if (flag2) {
-                  rotationAxis = RotationAxis.POSITIVE_Z;
-               } else {
-                  rotationAxis = RotationAxis.POSITIVE_Y;
-               }
+               RotationAxis rotationAxis = flag2 ? RotationAxis.POSITIVE_Z : RotationAxis.POSITIVE_Y;
 
                float f2 = (this.random.nextFloat() * 2.0F - 1.0F) * 90.0F;
                matrixStack.multiply(rotationAxis.rotationDegrees(f2));

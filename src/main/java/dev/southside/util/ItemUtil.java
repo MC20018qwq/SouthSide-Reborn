@@ -60,8 +60,7 @@ public class ItemUtil {
          return 0.0F;
       } else {
          if (itemStack.getItem() instanceof ArmorItem) {
-            ItemStack itemStack2 = itemStack;
-            EquippableComponent equippableComponent = itemStack2.get(DataComponentTypes.EQUIPPABLE);
+            EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
             RegistryKey registryKey;
             if (equippableComponent != null) {
                registryKey = equippableComponent.assetId().orElse(null);
@@ -99,17 +98,16 @@ public class ItemUtil {
       } else if (itemStack.isEmpty()) {
          f2 = 0.0F;
       } else {
-         ItemStack itemStack2 = itemStack;
          boolean flag;
-         if (itemStack2.isEmpty()) {
+         if (itemStack.isEmpty()) {
             flag = false;
-         } else if (itemStack2.getItem() instanceof AxeItem && itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+         } else if (itemStack.getItem() instanceof AxeItem && itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack2) > 1) {
+         } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.TOTEM_OF_UNDYING) {
+         } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.END_CRYSTAL) {
+         } else if (itemStack.getItem() == Items.END_CRYSTAL) {
             flag = true;
          } else {
             flag = false;
@@ -117,7 +115,7 @@ public class ItemUtil {
 
          if (flag) {
             f2 = 0.0F;
-         } else if (afp$p(itemStack)) {
+         } else if (isSharpness8To49Axe(itemStack)) {
             f2 = 0.0F;
          } else {
             if (itemStack.getItem() instanceof PickaxeItem) {
@@ -149,14 +147,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -229,14 +226,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof ShovelItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -286,8 +282,7 @@ public class ItemUtil {
 
    public static boolean isArmorForSlot(EquipmentSlot equipmentSlot, ItemStack itemStack) {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof ArmorItem) {
-         ItemStack itemStack2 = itemStack;
-         if (Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot() == equipmentSlot) {
+         if (Objects.requireNonNull(itemStack.get(DataComponentTypes.EQUIPPABLE)).slot() == equipmentSlot) {
             return true;
          }
       }
@@ -300,7 +295,7 @@ public class ItemUtil {
          return false;
       } else {
          String string = itemStack.getName().getString();
-         return !(!string.contains("长按点击") && !string.contains("点击使用") && !string.contains("离开游戏") && !string.contains("选择一个队伍") && !string.contains("再来一局"));
+         return (string.contains("长按点击") || string.contains("点击使用") || string.contains("离开游戏") || string.contains("选择一个队伍") || string.contains("再来一局"));
       }
    }
 
@@ -308,14 +303,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof PickaxeItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -382,12 +376,7 @@ public class ItemUtil {
                   obj = EmptyBlockView.INSTANCE;
                }
 
-               boolean flag2;
-               if (defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) && !Scaffold.excludedBlocks.contains(blockItem.getBlock())) {
-                  flag2 = false;
-               } else {
-                  flag2 = true;
-               }
+               boolean flag2 = (!defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem.getBlock()));
 
                flag = flag2;
             } else {
@@ -460,14 +449,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof FishingRodItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -519,14 +507,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof ArrowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -578,14 +565,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && (itemStack.getItem() == Items.EGG || itemStack.getItem() == Items.SNOWBALL)) {
          boolean flag;
          label48: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -637,14 +623,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -700,17 +685,16 @@ public class ItemUtil {
       } else if (itemStack.isEmpty()) {
          f2 = 0.0F;
       } else {
-         ItemStack itemStack2 = itemStack;
          boolean flag;
-         if (itemStack2.isEmpty()) {
+         if (itemStack.isEmpty()) {
             flag = false;
-         } else if (itemStack2.getItem() instanceof AxeItem && itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+         } else if (itemStack.getItem() instanceof AxeItem && itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack2) > 1) {
+         } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.TOTEM_OF_UNDYING) {
+         } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.END_CRYSTAL) {
+         } else if (itemStack.getItem() == Items.END_CRYSTAL) {
             flag = true;
          } else {
             flag = false;
@@ -718,7 +702,7 @@ public class ItemUtil {
 
          if (flag) {
             f2 = 0.0F;
-         } else if (afp$p(itemStack)) {
+         } else if (isSharpness8To49Axe(itemStack)) {
             f2 = 0.0F;
          } else {
             if (itemStack.getItem() instanceof PickaxeItem) {
@@ -754,14 +738,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof CrossbowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -828,12 +811,7 @@ public class ItemUtil {
                   obj = EmptyBlockView.INSTANCE;
                }
 
-               boolean flag2;
-               if (defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) && !Scaffold.excludedBlocks.contains(blockItem.getBlock())) {
-                  flag2 = false;
-               } else {
-                  flag2 = true;
-               }
+               boolean flag2 = (!defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem.getBlock()));
 
                flag = flag2;
             } else {
@@ -906,14 +884,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof PickaxeItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -965,14 +942,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1024,14 +1000,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1150,24 +1125,11 @@ public class ItemUtil {
             Hand hand = Hand.MAIN_HAND;
             RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
             Float floatValue = f;
-            ItemStack itemStack2 = itemStack;
-            RegistryEntry registryEntry2 = registryEntry;
-            Hand hand2 = hand;
-            EquipmentSlot equipmentSlot;
-            if (hand2.equals(Hand.MAIN_HAND)) {
-               equipmentSlot = EquipmentSlot.MAINHAND;
-            } else {
-               equipmentSlot = EquipmentSlot.OFFHAND;
-            }
+            EquipmentSlot equipmentSlot = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-            double d;
-            if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-               d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-            } else {
-               d = 0.0;
-            }
+            double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
-            AttributeModifiersComponent orDefault = itemStack2.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+            AttributeModifiersComponent orDefault = itemStack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
             Double doubleValue = orDefault.applyOperations(d, equipmentSlot);
             f = floatValue + (float)doubleValue.doubleValue();
          }
@@ -1211,24 +1173,11 @@ public class ItemUtil {
             Hand hand = Hand.MAIN_HAND;
             RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
             Float floatValue = f;
-            ItemStack itemStack2 = itemStack;
-            RegistryEntry registryEntry2 = registryEntry;
-            Hand hand2 = hand;
-            EquipmentSlot equipmentSlot;
-            if (hand2.equals(Hand.MAIN_HAND)) {
-               equipmentSlot = EquipmentSlot.MAINHAND;
-            } else {
-               equipmentSlot = EquipmentSlot.OFFHAND;
-            }
+            EquipmentSlot equipmentSlot = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-            double d;
-            if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-               d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-            } else {
-               d = 0.0;
-            }
+            double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
-            AttributeModifiersComponent orDefault = itemStack2.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+            AttributeModifiersComponent orDefault = itemStack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
             Double doubleValue = orDefault.applyOperations(d, equipmentSlot);
             f = floatValue + (float)doubleValue.doubleValue();
          }
@@ -1250,14 +1199,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof ShovelItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1330,41 +1278,27 @@ public class ItemUtil {
    }
 
    public static int getGoldenAxeAttackScore(ItemStack itemStack) {
-      ItemStack itemStack2 = itemStack;
       float f = 0.0F;
       float f2;
-      if (itemStack2 == null) {
+      if (itemStack == null) {
          f2 = 0.0F;
-      } else if (itemStack2.isEmpty()) {
+      } else if (itemStack.isEmpty()) {
          f2 = 0.0F;
       } else {
-         if (itemStack2.getItem() instanceof AxeItem && afp$p(itemStack2)) {
+         if (itemStack.getItem() instanceof AxeItem && isSharpness8To49Axe(itemStack)) {
             Hand hand = Hand.MAIN_HAND;
             RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
             Float floatValue = f;
-            ItemStack itemStack3 = itemStack2;
-            RegistryEntry registryEntry2 = registryEntry;
-            Hand hand2 = hand;
-            EquipmentSlot equipmentSlot;
-            if (hand2.equals(Hand.MAIN_HAND)) {
-               equipmentSlot = EquipmentSlot.MAINHAND;
-            } else {
-               equipmentSlot = EquipmentSlot.OFFHAND;
-            }
+            EquipmentSlot equipmentSlot = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-            double d;
-            if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-               d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-            } else {
-               d = 0.0;
-            }
+            double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
-            AttributeModifiersComponent orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+            AttributeModifiersComponent orDefault = itemStack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
             Double doubleValue = orDefault.applyOperations(d, equipmentSlot);
             f = floatValue + (float)doubleValue.doubleValue();
          }
 
-         int level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2);
+         int level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack);
          if (level > 0) {
             f += 1.25F * (float)level;
          }
@@ -1382,17 +1316,16 @@ public class ItemUtil {
       } else if (itemStack.isEmpty()) {
          return 0.0F;
       } else {
-         ItemStack itemStack2 = itemStack;
          boolean flag;
-         if (itemStack2.isEmpty()) {
+         if (itemStack.isEmpty()) {
             flag = false;
-         } else if (itemStack2.getItem() instanceof AxeItem && itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+         } else if (itemStack.getItem() instanceof AxeItem && itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack2) > 1) {
+         } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.TOTEM_OF_UNDYING) {
+         } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.END_CRYSTAL) {
+         } else if (itemStack.getItem() == Items.END_CRYSTAL) {
             flag = true;
          } else {
             flag = false;
@@ -1400,7 +1333,7 @@ public class ItemUtil {
 
          if (flag) {
             return 0.0F;
-         } else if (afp$p(itemStack)) {
+         } else if (isSharpness8To49Axe(itemStack)) {
             return 0.0F;
          } else {
             if (itemStack.getItem() instanceof PickaxeItem) {
@@ -1446,14 +1379,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1505,14 +1437,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1561,17 +1492,16 @@ public class ItemUtil {
    }
 
    public static boolean isUsableAxeClean(ItemStack itemStack) {
-      if (!itemStack.isEmpty() && itemStack.getItem() instanceof AxeItem && !afp$p(itemStack)) {
+      if (!itemStack.isEmpty() && itemStack.getItem() instanceof AxeItem && !isSharpness8To49Axe(itemStack)) {
          boolean flag;
          label48: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -1627,17 +1557,16 @@ public class ItemUtil {
       } else if (itemStack.isEmpty()) {
          f2 = 0.0F;
       } else {
-         ItemStack itemStack2 = itemStack;
          boolean flag;
-         if (itemStack2.isEmpty()) {
+         if (itemStack.isEmpty()) {
             flag = false;
-         } else if (itemStack2.getItem() instanceof AxeItem && itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+         } else if (itemStack.getItem() instanceof AxeItem && itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack2) > 1) {
+         } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.TOTEM_OF_UNDYING) {
+         } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
             flag = true;
-         } else if (itemStack2.getItem() == Items.END_CRYSTAL) {
+         } else if (itemStack.getItem() == Items.END_CRYSTAL) {
             flag = true;
          } else {
             flag = false;
@@ -1645,7 +1574,7 @@ public class ItemUtil {
 
          if (flag) {
             f2 = 0.0F;
-         } else if (afp$p(itemStack)) {
+         } else if (isSharpness8To49Axe(itemStack)) {
             f2 = 0.0F;
          } else {
             if (itemStack.getItem() instanceof PickaxeItem) {
@@ -1689,17 +1618,16 @@ public class ItemUtil {
    }
 
    public static boolean isNormalAxe(ItemStack itemStack) {
-      if (!itemStack.isEmpty() && itemStack.getItem() instanceof AxeItem && afp$p(itemStack)) {
+      if (!itemStack.isEmpty() && itemStack.getItem() instanceof AxeItem && isSharpness8To49Axe(itemStack)) {
          boolean flag;
          label73: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label73;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label73;
@@ -1740,17 +1668,16 @@ public class ItemUtil {
          }
 
          if (flag) {
-            ItemStack itemStack3 = itemStack;
             boolean flag2;
-            if (itemStack3.isEmpty()) {
+            if (itemStack.isEmpty()) {
                flag2 = false;
             } else {
-               String string2 = itemStack3.getName().getString();
+               String string2 = itemStack.getName().getString();
                if (string2.contains("一刀")) {
                   flag2 = true;
-               } else if (itemStack3.getComponents() != null && itemStack3.getComponents().toString().contains("一刀")) {
+               } else if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀")) {
                   flag2 = true;
-               } else if (itemStack3.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack3) > 100) {
+               } else if (itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                   flag2 = true;
                } else {
                   flag2 = false;
@@ -1774,14 +1701,13 @@ public class ItemUtil {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof CrossbowItem) {
          boolean flag;
          label47: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1851,17 +1777,16 @@ public class ItemUtil {
    }
 
    public static boolean isUsableAxe(ItemStack itemStack) {
-      if (!itemStack.isEmpty() && itemStack.getItem() instanceof AxeItem && !afp$p(itemStack)) {
+      if (!itemStack.isEmpty() && itemStack.getItem() instanceof AxeItem && !isSharpness8To49Axe(itemStack)) {
          boolean flag;
          label48: {
-            ItemStack itemStack2 = itemStack;
-            if (!itemStack2.isEmpty()) {
-               if (itemStack2.getItem() instanceof PlayerHeadItem) {
+            if (!itemStack.isEmpty()) {
+               if (itemStack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack2.getName().getString();
+               String string = itemStack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -1909,7 +1834,7 @@ public class ItemUtil {
       return false;
    }
 
-   public static boolean afp$p(ItemStack itemStack) {
+   public static boolean isSharpness8To49Axe(ItemStack itemStack) {
       if (itemStack.isEmpty()) {
          return false;
       } else if (!(itemStack.getItem() instanceof AxeItem)) {
@@ -1939,12 +1864,7 @@ public class ItemUtil {
                   obj = EmptyBlockView.INSTANCE;
                }
 
-               boolean flag2;
-               if (defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) && !Scaffold.excludedBlocks.contains(blockItem.getBlock())) {
-                  flag2 = false;
-               } else {
-                  flag2 = true;
-               }
+               boolean flag2 = (!defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem.getBlock()));
 
                flag = flag2;
             } else {

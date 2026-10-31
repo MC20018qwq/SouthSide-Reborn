@@ -1,33 +1,33 @@
 package dev.southside.event;
 
 public interface IEventBus {
-   default void postEvent(Object obj) {
-      this.post(obj);
+   default void unsubscribe(Object obj) {
+      this.unregisterListenerObject(obj);
    }
 
    void unregisterListener(EventListener eventListener);
 
    boolean hasListeners(long l, Class clazz);
 
-   void registerClassListeners(Class clazz);
+   void unregisterClassListeners(Class clazz);
 
-   void post(Object obj);
+   void unregisterListenerObject(Object obj);
 
-   default void postArray(long l, Object obj) {
+   default void subscribe(long l, Object obj) {
       this.registerListenerObject(obj);
    }
 
    Object dispatch(Object obj);
 
-   default void registerClass(Class clazz) {
-      this.registerClassListeners(clazz);
+   default void unsubscribeClass(Class clazz) {
+      this.unregisterClassListeners(clazz);
    }
 
-   void registerLambdaListener(Object[] objs);
+   void registerLambdaLookup(Object[] objs);
 
-   void unregisterClassListeners(Class clazz);
+   void registerClassListeners(Class clazz);
 
-   default void postEventKeyed(EventListener eventListener) {
+   default void unsubscribeListener(EventListener eventListener) {
       this.unregisterListener(eventListener);
    }
 
@@ -35,19 +35,19 @@ public interface IEventBus {
       return this.postCancellableEvent(cancellable);
    }
 
-   default void postEventKeyed2(EventListener eventListener) {
+   default void subscribeListener(EventListener eventListener) {
       this.registerListener(eventListener);
    }
 
    Cancellable postCancellableEvent(Cancellable cancellable);
 
-   default void unregisterClass(Class clazz) {
-      this.unregisterClassListeners(clazz);
+   default void subscribeClass(Class clazz) {
+      this.registerClassListeners(clazz);
    }
 
    void registerListenerObject(Object obj);
 
-   default Object getFromArray(Object obj) {
+   default Object post(Object obj) {
       return this.dispatch(obj);
    }
 

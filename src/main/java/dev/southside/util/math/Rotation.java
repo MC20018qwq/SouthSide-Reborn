@@ -11,7 +11,7 @@ public final class Rotation {
    public Vec3d vec3d2;
 
    @Generated
-   public void setPitch(float f) {
+   public void setYaw(float f) {
       this.yaw = f;
    }
 
@@ -61,7 +61,7 @@ public final class Rotation {
    }
 
    @Generated
-   public void setYaw(float f) {
+   public void setPitch(float f) {
       this.pitch = f;
    }
 

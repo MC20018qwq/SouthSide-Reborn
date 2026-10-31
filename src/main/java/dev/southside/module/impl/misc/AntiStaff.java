@@ -85,8 +85,6 @@ public class AntiStaff extends Module {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs4 = new Object[]{str, 6303195427365L, objs3};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str2 = "Staff Detected!";
             Object[] objs5 = (Object[])objs4[2];
             String str3 = str2;
@@ -109,7 +107,7 @@ public class AntiStaff extends Module {
                str3 = str4.replaceFirst(str5, str6);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          objs2 = new Object[]{83476882149184L, "Staff Detected!", new Object[0]};
@@ -120,8 +118,6 @@ public class AntiStaff extends Module {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs6 = new Object[]{str, 6303195427365L, objs3};
-            MutableText mutableText4 = mutableText3;
-            ChatHud chatHud4 = chatHud3;
             String str8 = "Staff Detected!";
             Object[] objs7 = (Object[])objs6[2];
             String str9 = str8;
@@ -144,7 +140,7 @@ public class AntiStaff extends Module {
                str9 = str10.replaceFirst(str11, str12);
             }
 
-            chatHud4.addMessage(mutableText4.append(Text.literal(str9).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud3.addMessage(mutableText3.append(Text.literal(str9).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          int n = integer;
@@ -155,8 +151,6 @@ public class AntiStaff extends Module {
             ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs8 = new Object[]{str, 6303195427365L, objs3};
-            MutableText mutableText6 = mutableText5;
-            ChatHud chatHud6 = chatHud5;
             String str14 = "Staff Detected!";
             Object[] objs9 = (Object[])objs8[2];
             String str15 = str14;
@@ -179,7 +173,7 @@ public class AntiStaff extends Module {
                str15 = str16.replaceFirst(str17, str18);
             }
 
-            chatHud6.addMessage(mutableText6.append(Text.literal(str15).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            chatHud5.addMessage(mutableText5.append(Text.literal(str15).setStyle(Style.EMPTY.withColor(Formatting.RED))));
          }
 
          if (this.autoHub.getValue()) {
@@ -218,13 +212,11 @@ public class AntiStaff extends Module {
 
                String str21 = "Auto Hub → " + str20;
                Object[] objs10 = new Object[0];
-               String str22 = str21;
-               str = str22;
+               str = str21;
                objs3 = objs10;
                if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText7 = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud8 = chatHud7;
                   String str23 = str;
                   Object[] objs11 = objs3;
                   String str24 = str23;
@@ -247,7 +239,7 @@ public class AntiStaff extends Module {
                      str24 = str25.replaceFirst(str26, str27);
                   }
 
-                  chatHud8.addMessage(mutableText7.append(Text.literal(str24).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                  chatHud7.addMessage(mutableText7.append(Text.literal(str24).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                }
 
                flag = str20.startsWith("/");
@@ -300,8 +292,6 @@ public class AntiStaff extends Module {
                            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs4 = new Object[]{str3, 6303195427365L, objs3};
-                           MutableText mutableText2 = mutableText;
-                           ChatHud chatHud2 = chatHud;
                            String str4 = "Staff Detected!";
                            Object[] objs5 = (Object[])objs4[2];
                            String str5 = str4;
@@ -324,7 +314,7 @@ public class AntiStaff extends Module {
                               str5 = str6.replaceFirst(str7, str8);
                            }
 
-                           chatHud2.addMessage(mutableText2.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                           chatHud.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                         }
 
                         objs2 = new Object[]{83476882149184L, "Staff Detected!", new Object[0]};
@@ -335,8 +325,6 @@ public class AntiStaff extends Module {
                            ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs6 = new Object[]{str3, 6303195427365L, objs3};
-                           MutableText mutableText4 = mutableText3;
-                           ChatHud chatHud4 = chatHud3;
                            String str10 = "Staff Detected!";
                            Object[] objs7 = (Object[])objs6[2];
                            String str11 = str10;
@@ -359,7 +347,7 @@ public class AntiStaff extends Module {
                               str11 = str12.replaceFirst(str13, str14);
                            }
 
-                           chatHud4.addMessage(mutableText4.append(Text.literal(str11).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                           chatHud3.addMessage(mutableText3.append(Text.literal(str11).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                         }
 
                         n = integer;
@@ -370,8 +358,6 @@ public class AntiStaff extends Module {
                            ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs8 = new Object[]{str3, 6303195427365L, objs3};
-                           MutableText mutableText6 = mutableText5;
-                           ChatHud chatHud6 = chatHud5;
                            String str16 = "Staff Detected!";
                            Object[] objs9 = (Object[])objs8[2];
                            String str17 = str16;
@@ -394,7 +380,7 @@ public class AntiStaff extends Module {
                               str17 = str18.replaceFirst(str19, str20);
                            }
 
-                           chatHud6.addMessage(mutableText6.append(Text.literal(str17).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                           chatHud5.addMessage(mutableText5.append(Text.literal(str17).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                         }
 
                         if (this.autoHub.getValue()) {
@@ -433,18 +419,12 @@ public class AntiStaff extends Module {
                if (!empty) {
                   String str22 = "Auto Hub → " + str;
                   Object[] objs10 = new Object[0];
-                  String str23 = str22;
-                  String str24 = str23;
-                  Object[] objs11 = objs10;
-                  if (str24 != null && MinecraftClient.getInstance().inGameHud != null) {
+                  if (str22 != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText7 = Text.empty().append(ChatUtil.chatPrefix);
-                     ChatHud chatHud8 = chatHud7;
-                     String str25 = str24;
-                     Object[] objs12 = objs11;
-                     String str26 = str25;
+                     String str26 = str22;
 
-                     for (Object obj5 : objs12) {
+                     for (Object obj5 : objs10) {
                         String str27;
                         String str28;
                         String str29;
@@ -462,7 +442,7 @@ public class AntiStaff extends Module {
                         str26 = str27.replaceFirst(str28, str29);
                      }
 
-                     chatHud8.addMessage(mutableText7.append(Text.literal(str26).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                     chatHud7.addMessage(mutableText7.append(Text.literal(str26).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                   }
 
                   flag = str.startsWith("/");

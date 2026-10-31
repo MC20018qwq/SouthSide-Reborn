@@ -46,14 +46,13 @@ public class ConfigFile {
    }
 
    public static void loadFromDisk(JsonObject jsonObject, Module module) {
-      JsonObject jsonObject2 = jsonObject;
-      boolean flag = jsonObject2.has(module.descriptor.name);
+      boolean flag = jsonObject.has(module.descriptor.name);
       if (flag) {
-         module.load(jsonObject2);
+         module.load(jsonObject);
       }
    }
 
-   public static void loadFromDisk(String str) {
+   public static void setLastLoadedConfigName(String str) {
       lastLoadedConfigName = str;
    }
 }

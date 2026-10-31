@@ -42,17 +42,14 @@ public final class BlockRaycastUtil {
       float yaw = rotation.yaw;
       ClientPlayerEntity player = minecraftClient.player;
       PlayerEntity playerEntity = player;
-      BlockPos blockPos2 = blockPos;
-      Direction direction2 = direction;
-      Predicate predicate2 = predicate;
       boolean flag2;
-      if (playerEntity != null && direction2 != null) {
-         BlockHitResult blockHitResult = raycast(yaw, pitch, predicate2);
+      if (playerEntity != null && direction != null) {
+         BlockHitResult blockHitResult = raycast(yaw, pitch, predicate);
          if (blockHitResult != null
-            && blockPos2.getX() == blockHitResult.getBlockPos().getX()
-            && blockPos2.getY() == blockHitResult.getBlockPos().getY()
-            && blockPos2.getZ() == blockHitResult.getBlockPos().getZ()
-            && (direction2 == blockHitResult.getSide() || !flag)) {
+            && blockPos.getX() == blockHitResult.getBlockPos().getX()
+            && blockPos.getY() == blockHitResult.getBlockPos().getY()
+            && blockPos.getZ() == blockHitResult.getBlockPos().getZ()
+            && (direction == blockHitResult.getSide() || !flag)) {
             flag2 = true;
          } else {
             flag2 = false;
@@ -67,7 +64,6 @@ public final class BlockRaycastUtil {
    public static double rayIntersectsBox(Vec3d vec3d, Vec3d vec3d2, Box box) {
       double d = 0.0;
       double d2 = Double.POSITIVE_INFINITY;
-      long l = 126697435028328L;
       double[] slabResult = BlockRaycastUtil.RayBoxScratch.slabResult;
       double maxX = box.maxX;
       double minX = box.minX;
@@ -106,7 +102,6 @@ public final class BlockRaycastUtil {
          if (d2 < d) {
             return Double.POSITIVE_INFINITY;
          } else {
-            l = 126697435028328L;
             double[] slabResult2 = BlockRaycastUtil.RayBoxScratch.slabResult;
             double maxY = box.maxY;
             double minY = box.minY;
@@ -145,7 +140,6 @@ public final class BlockRaycastUtil {
                if (d2 < d) {
                   return Double.POSITIVE_INFINITY;
                } else {
-                  l = 126697435028328L;
                   double[] slabResult3 = BlockRaycastUtil.RayBoxScratch.slabResult;
                   double maxZ = box.maxZ;
                   double minZ = box.minZ;
@@ -191,7 +185,6 @@ public final class BlockRaycastUtil {
 
    public static BlockHitResult raycast(float f, float f2, Predicate<BlockState> predicate) {
       MinecraftClient minecraftClient2 = MinecraftClient.getInstance();
-      getAnchorMarker();
       double blockInteractionRange = minecraftClient2.player.getBlockInteractionRange();
       if (f == 0.0F && f2 == 0.0F) {
          return null;
@@ -215,26 +208,11 @@ public final class BlockRaycastUtil {
          int n = (int)Math.signum(vec3d2.x);
          int n2 = (int)Math.signum(vec3d2.y);
          int n3 = (int)Math.signum(vec3d2.z);
-         double d;
-         if (n > 0) {
-            d = (double)(blockPos.getX() + 1);
-         } else {
-            d = (double)blockPos.getX();
-         }
+         double d = n > 0 ? (double)(blockPos.getX() + 1) : (double)blockPos.getX();
 
-         double d2;
-         if (n2 > 0) {
-            d2 = (double)(blockPos.getY() + 1);
-         } else {
-            d2 = (double)blockPos.getY();
-         }
+         double d2 = n2 > 0 ? (double)(blockPos.getY() + 1) : (double)blockPos.getY();
 
-         double d3;
-         if (n3 > 0) {
-            d3 = (double)(blockPos.getZ() + 1);
-         } else {
-            d3 = (double)blockPos.getZ();
-         }
+         double d3 = n3 > 0 ? (double)(blockPos.getZ() + 1) : (double)blockPos.getZ();
 
          double d4 = (d - vec3d.x) / vec3d2.x;
          double d5 = (d2 - vec3d.y) / vec3d2.y;
@@ -249,12 +227,7 @@ public final class BlockRaycastUtil {
                BlockState blockState = world.getBlockState(blockPos);
                if (!predicate.test(blockState)) {
                   FluidState fluidState = world.getFluidState(blockPos);
-                  VoxelShape voxelShape;
-                  if (fluidState != null && fluidState.isStill() && fluidState.getFluid() == Fluids.WATER) {
-                     voxelShape = VoxelShapes.fullCube();
-                  } else {
-                     voxelShape = blockState.getCollisionShape(world, blockPos, ShapeContext.of(minecraftClient2.player));
-                  }
+                  VoxelShape voxelShape = fluidState != null && fluidState.isStill() && fluidState.getFluid() == Fluids.WATER ? VoxelShapes.fullCube() : blockState.getCollisionShape(world, blockPos, ShapeContext.of(minecraftClient2.player));
 
                   if (!voxelShape.isEmpty()) {
                      for (Box box : voxelShape.getBoundingBoxes()) {
@@ -262,29 +235,26 @@ public final class BlockRaycastUtil {
                         Optional optional = box2.raycast(vec3d, vec3d3);
                         if (optional.isPresent()) {
                            Vec3d vec3d4 = (Vec3d)optional.get();
-                           Vec3d vec3d5 = vec3d4;
-                           Box box3 = box2;
-                           getAnchorMarker();
                            Direction direction;
-                           if (Math.abs(vec3d5.x - box3.minX) <= 1.0E-7) {
+                           if (Math.abs(vec3d4.x - box2.minX) <= 1.0E-7) {
                               direction = Direction.WEST;
-                           } else if (Math.abs(vec3d5.x - box3.maxX) <= 1.0E-7) {
+                           } else if (Math.abs(vec3d4.x - box2.maxX) <= 1.0E-7) {
                               direction = Direction.EAST;
-                           } else if (Math.abs(vec3d5.y - box3.minY) <= 1.0E-7) {
+                           } else if (Math.abs(vec3d4.y - box2.minY) <= 1.0E-7) {
                               direction = Direction.DOWN;
-                           } else if (Math.abs(vec3d5.y - box3.maxY) <= 1.0E-7) {
+                           } else if (Math.abs(vec3d4.y - box2.maxY) <= 1.0E-7) {
                               direction = Direction.UP;
-                           } else if (Math.abs(vec3d5.z - box3.minZ) <= 1.0E-7) {
+                           } else if (Math.abs(vec3d4.z - box2.minZ) <= 1.0E-7) {
                               direction = Direction.NORTH;
-                           } else if (Math.abs(vec3d5.z - box3.maxZ) <= 1.0E-7) {
+                           } else if (Math.abs(vec3d4.z - box2.maxZ) <= 1.0E-7) {
                               direction = Direction.SOUTH;
                            } else {
-                              double d11 = Math.abs(vec3d5.x - box3.minX);
-                              double d12 = Math.abs(vec3d5.x - box3.maxX);
-                              double d13 = Math.abs(vec3d5.y - box3.minY);
-                              double d14 = Math.abs(vec3d5.y - box3.maxY);
-                              double d15 = Math.abs(vec3d5.z - box3.minZ);
-                              double d16 = Math.abs(vec3d5.z - box3.maxZ);
+                              double d11 = Math.abs(vec3d4.x - box2.minX);
+                              double d12 = Math.abs(vec3d4.x - box2.maxX);
+                              double d13 = Math.abs(vec3d4.y - box2.minY);
+                              double d14 = Math.abs(vec3d4.y - box2.maxY);
+                              double d15 = Math.abs(vec3d4.z - box2.minZ);
+                              double d16 = Math.abs(vec3d4.z - box2.maxZ);
                               double d17 = d11;
                               Direction direction2 = Direction.WEST;
                               if (d12 < d11) {
@@ -349,11 +319,11 @@ public final class BlockRaycastUtil {
 
    public static boolean isReplaceableBlock(BlockState blockState) {
       Block block = blockState.getBlock();
-      return !(!(block instanceof PlantBlock)
-         && !(block instanceof SnowBlock)
-         && !(block instanceof AirBlock)
-         && !(block instanceof ShortPlantBlock)
-         && !(block instanceof FluidBlock));
+      return (block instanceof PlantBlock
+         || block instanceof SnowBlock
+         || block instanceof AirBlock
+         || block instanceof ShortPlantBlock
+         || block instanceof FluidBlock);
    }
 
    public static double getBoxHitDistance(float f, float f2, Entity entity) {

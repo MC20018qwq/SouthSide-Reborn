@@ -46,12 +46,7 @@ public class UniformBuffer implements AutoCloseable {
 
    public final int getId() {
       if (this.bufferId == 0) {
-         int n;
-         if (!this.supportsDirectStateAccess()) {
-            n = GL45C.glGenBuffers();
-         } else {
-            n = GL45C.glCreateBuffers();
-         }
+         int n = !this.supportsDirectStateAccess() ? GL45C.glGenBuffers() : GL45C.glCreateBuffers();
 
          this.bufferId = n;
       }

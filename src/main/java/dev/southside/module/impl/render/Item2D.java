@@ -29,12 +29,7 @@ public class Item2D extends Module {
       if (!itemRenderState.isEmpty()) {
          Camera camera = Module.minecraftClient.gameRenderer.getCamera();
          matrixStack.push();
-         float f;
-         if (this.bobbing.getValue()) {
-            f = MathHelper.sin(renderState.age / 10.0F + renderState.uniqueOffset) * 0.1F + 0.1F;
-         } else {
-            f = 0.05F;
-         }
+         float f = this.bobbing.getValue() ? MathHelper.sin(renderState.age / 10.0F + renderState.uniqueOffset) * 0.1F + 0.1F : 0.05F;
 
          float f2 = itemRenderState.getTransformation().scale.y();
          matrixStack.translate(0.0F, f + 0.25F * f2, 0.0F);

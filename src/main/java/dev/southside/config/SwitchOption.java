@@ -34,20 +34,10 @@ public class SwitchOption extends Option {
       try {
          flag = (Boolean)this.readFieldValue();
          if (this.toggleAnimation == null) {
-            float f;
-            if (!flag) {
-               f = 0.0F;
-            } else {
-               f = 1.0F;
-            }
+            float f = !flag ? 0.0F : 1.0F;
 
             this.toggleAnimation = new InstantAnimation(f);
-            ColorPalette colorPalette;
-            if (!flag) {
-               colorPalette = ColorPalette.secondary;
-            } else {
-               colorPalette = ColorPalette.primary;
-            }
+            ColorPalette colorPalette = !flag ? ColorPalette.secondary : ColorPalette.primary;
 
             this.switchPalette = new AnimatedPalette(colorPalette);
          }
@@ -56,7 +46,7 @@ public class SwitchOption extends Option {
 
       float currentValue = this.toggleAnimation.getCurrentValue();
       int n3 = n + 3 + (int)(currentValue * 18.0F);
-      boolean flag2 = renderContext.isMouseOverDirect((float)n, (float)n2, 19324751501460L, 42.0F, 32.0F);
+      boolean flag2 = renderContext.isMouseOverDirect((float)n, (float)n2, 42.0F, 32.0F);
       if (!this.isConditionMet()) {
          instance.setAlpha(l, 0.5F);
       }
@@ -133,12 +123,7 @@ public class SwitchOption extends Option {
       instance.drawRoundedRect(l, (float)n3, (float)(n2 + 7), 18.0F, 51467338689617L, 18.0F, -1, 9.0F);
       instance.drawTextLeftTop(l, this.displayName, (float)(n + 50), (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
       if (renderContext.isHoveredDirect((float)n, (float)n2, 42.0F, 32.0F) && this.isConditionMet()) {
-         boolean flag6;
-         if (!flag) {
-            flag6 = true;
-         } else {
-            flag6 = false;
-         }
+         boolean flag6 = !flag;
 
          flag = flag6;
 

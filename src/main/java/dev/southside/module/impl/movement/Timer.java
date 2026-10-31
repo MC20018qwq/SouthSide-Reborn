@@ -47,39 +47,24 @@ public class Timer extends Module {
    }
 
    public Boolean shouldHideProgressBar() {
-      boolean flag;
-      if (!this.progressBar.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.progressBar.getValue();
 
       return flag;
    }
 
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (flag) {
          this.accumulatedBoost = 0.0F;
          TimerSpeed.setSpeed(1.0F);
       } else {
          if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
-            boolean flag2;
-            if (!Module.minecraftClient.options.forwardKey.isPressed()
-               && !Module.minecraftClient.options.backKey.isPressed()
-               && !Module.minecraftClient.options.leftKey.isPressed()
-               && !Module.minecraftClient.options.rightKey.isPressed()) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
+            boolean flag2 = (Module.minecraftClient.options.forwardKey.isPressed()
+               || Module.minecraftClient.options.backKey.isPressed()
+               || Module.minecraftClient.options.leftKey.isPressed()
+               || Module.minecraftClient.options.rightKey.isPressed());
 
             boolean onGround = Module.minecraftClient.player.isOnGround();
             if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 3) == 1 && this.accumulatedBoost > 0.1F) {
@@ -93,12 +78,7 @@ public class Timer extends Module {
             } else if (!((double)this.accumulatedBoost < this.ticks.getValue().doubleValue())) {
                TimerSpeed.setSpeed(1.0F);
             } else {
-               float f2;
-               if (!flag2 && onGround) {
-                  f2 = 0.8F;
-               } else {
-                  f2 = 0.96F;
-               }
+               float f2 = !flag2 && onGround ? 0.8F : 0.96F;
 
                TimerSpeed.setSpeed(f2);
                this.accumulatedBoost += 1.0F - f2;

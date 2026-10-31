@@ -25,26 +25,11 @@ public class ScaffoldTowerCheck implements PlayerCheck {
 
             Vec3d velocity = player.getVelocity();
             double d = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-            boolean flag;
-            if (d > 0.05) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            boolean flag = d > 0.05;
 
-            boolean flag2;
-            if (!player.isOnGround() && velocity.y > 0.2) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
+            boolean flag2 = !player.isOnGround() && velocity.y > 0.2;
 
-            boolean flag3;
-            if (age - hackerProfile.getLastTowerTick() > 50) {
-               flag3 = true;
-            } else {
-               flag3 = false;
-            }
+            boolean flag3 = age - hackerProfile.getLastTowerTick() > 50;
 
             if (flag && flag2 && flag3) {
                int n = hackerProfile.getTowerJumpCount() + 1;

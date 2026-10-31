@@ -102,9 +102,8 @@ public class BackTrack extends Module {
          && Module.minecraftClient.player.getPos().distanceTo(otherClientPlayerEntity.getPos()) <= 4.7) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<KillAura> clazz = KillAura.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (((KillAura)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+         if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
             .canAttackThroughRaycast(KillAura.entity)) {
             if (!this.backtracking) {
                OutboundPacketQueue.startHolding();
@@ -126,13 +125,12 @@ public class BackTrack extends Module {
       if (this.backtracking && OutboundPacketQueue.holding && KillAura.entity != null) {
          Box box = KillAura.entity.dimensions.getBoxAt(KillAura.entity.getPos());
          Color color = Color.BLUE;
-         Box box2 = box;
-         double maxZ = box2.maxZ;
-         double maxY = box2.maxY;
-         double maxX = box2.maxX;
-         double minZ = box2.minZ;
-         double minY = box2.minY;
-         double minX = box2.minX;
+         double maxZ = box.maxZ;
+         double maxY = box.maxY;
+         double maxX = box.maxX;
+         double minZ = box.minZ;
+         double minY = box.minY;
+         double minX = box.minX;
          int n = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color).vertex();
          int n2 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color).vertex();
          int n3 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color).vertex();

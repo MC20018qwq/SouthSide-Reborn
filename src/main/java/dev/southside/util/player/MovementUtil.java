@@ -56,47 +56,17 @@ public class MovementUtil implements MinecraftInstance {
 
    public static float getMovementYawFromInput(float f, float f2) {
       float yaw = MinecraftClient.getInstance().player.getYaw();
-      boolean flag;
-      if (f > 0.0F) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = f > 0.0F;
 
-      boolean flag2;
-      if (f < 0.0F) {
-         flag2 = true;
-      } else {
-         flag2 = false;
-      }
+      boolean flag2 = f < 0.0F;
 
-      boolean flag3;
-      if (f2 > 0.0F) {
-         flag3 = true;
-      } else {
-         flag3 = false;
-      }
+      boolean flag3 = f2 > 0.0F;
 
-      boolean flag4;
-      if (f2 < 0.0F) {
-         flag4 = true;
-      } else {
-         flag4 = false;
-      }
+      boolean flag4 = f2 < 0.0F;
 
-      boolean flag5;
-      if (!flag3 && !flag4) {
-         flag5 = false;
-      } else {
-         flag5 = true;
-      }
+      boolean flag5 = (flag3 || flag4);
 
-      boolean flag6;
-      if (!flag && !flag2) {
-         flag6 = false;
-      } else {
-         flag6 = true;
-      }
+      boolean flag6 = (flag || flag2);
 
       if (f != 0.0F || f2 != 0.0F) {
          if (flag2 && !flag5) {
@@ -147,21 +117,20 @@ public class MovementUtil implements MinecraftInstance {
          return false;
       } else {
          MovementPredictor movementPredictor = new MovementPredictor(client.player);
-         MovementPredictor movementPredictor2 = movementPredictor;
 
          for (int i = 0; i < 1; i++) {
             float f = 0.91F;
             float f2 = 0.98F;
-            float acceleration = movementPredictor2.acceleration;
-            movementPredictor2.applyMovementInput(acceleration, new Vec3d((double)movementPredictor2.movementSideways, 0.0, (double)movementPredictor2.movementForward));
-            movementPredictor2.posX = movementPredictor2.posX + movementPredictor2.velocity.x;
-            movementPredictor2.posY = movementPredictor2.posY + movementPredictor2.velocity.y;
-            movementPredictor2.posZ = movementPredictor2.posZ + movementPredictor2.velocity.z;
-            movementPredictor2.updateOnGround();
+            float acceleration = movementPredictor.acceleration;
+            movementPredictor.applyMovementInput(acceleration, new Vec3d((double)movementPredictor.movementSideways, 0.0, (double)movementPredictor.movementForward));
+            movementPredictor.posX = movementPredictor.posX + movementPredictor.velocity.x;
+            movementPredictor.posY = movementPredictor.posY + movementPredictor.velocity.y;
+            movementPredictor.posZ = movementPredictor.posZ + movementPredictor.velocity.z;
+            movementPredictor.updateOnGround();
             double d = 0.08;
-            movementPredictor2.velocity = movementPredictor2.velocity.add(0.0, -d, 0.0);
-            movementPredictor2.eyePos = new Vec3d(movementPredictor2.posX, movementPredictor2.posY + (double)movementPredictor2.minecraftClient.player.dimensions.eyeHeight(), movementPredictor2.posZ);
-            movementPredictor2.velocity = new Vec3d(movementPredictor2.velocity.x * (double)f, movementPredictor2.velocity.y * (double)f2, movementPredictor2.velocity.z * (double)f);
+            movementPredictor.velocity = movementPredictor.velocity.add(0.0, -d, 0.0);
+            movementPredictor.eyePos = new Vec3d(movementPredictor.posX, movementPredictor.posY + (double)movementPredictor.minecraftClient.player.dimensions.eyeHeight(), movementPredictor.posZ);
+            movementPredictor.velocity = new Vec3d(movementPredictor.velocity.x * (double)f, movementPredictor.velocity.y * (double)f2, movementPredictor.velocity.z * (double)f);
          }
 
          BlockPos blockPos = new BlockPos((int)movementPredictor.getX(), (int)(client.player.getY() - 0.1), (int)movementPredictor.getZ());
@@ -239,10 +208,7 @@ public class MovementUtil implements MinecraftInstance {
       } else {
          Vec3d cameraPosVec = client.player.getCameraPosVec(1.0F);
          Vec3d center = entity.getBoundingBox().getCenter();
-         Vec3d vec3d = cameraPosVec;
-         Vec3d vec3d2 = vec3d;
-         Vec3d vec3d3 = center;
-         Vec3d vec3d4 = vec3d3.subtract(vec3d2);
+         Vec3d vec3d4 = center.subtract(cameraPosVec);
          double d2 = MathHelper.hypot(vec3d4.x, vec3d4.z);
          float f = (float)(MathHelper.atan2(vec3d4.z, vec3d4.x) * (180.0 / Math.PI)) - 90.0F;
          float f2 = (float)(-(MathHelper.atan2(vec3d4.y, d2) * (180.0 / Math.PI)));
@@ -352,7 +318,7 @@ public class MovementUtil implements MinecraftInstance {
    }
 
    public void resetToDefaults() {
-      Southside.INSTANCE.getEventBus().postArray(124473450299830L, this);
+      Southside.INSTANCE.getEventBus().subscribe(124473450299830L, this);
    }
 
    public static void republishEntityPositions() {
@@ -369,8 +335,8 @@ public class MovementUtil implements MinecraftInstance {
 
    public static boolean isOnClimbable() {
       BlockState blockState = client.world.getBlockState(client.player.getBlockPos());
-      return !(!blockState.isIn(BlockTags.CLIMBABLE)
-         && (client.player.isOnGround() || !(client.player.getVelocity().y < 0.0) || !(blockState.getBlock() instanceof LadderBlock)));
+      return (blockState.isIn(BlockTags.CLIMBABLE)
+         || !client.player.isOnGround() && client.player.getVelocity().y < 0.0 && blockState.getBlock() instanceof LadderBlock);
    }
 
    @EventTarget
@@ -392,22 +358,12 @@ public class MovementUtil implements MinecraftInstance {
       Vec3d vec3d2 = new Vec3d(0.0, 0.0, 0.0);
       ((MutableVec3d)vec3d).set(client.player.getX(), client.player.getY() + (double)client.player.getStandingEyeHeight(), client.player.getZ());
       ((MutableVec3d)vec3d2).set(entity.getX(), entity.getY(), entity.getZ());
-      boolean flag;
-      if (client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
 
       ((MutableVec3d)vec3d2).set(entity.getX(), entity.getY() + (double)entity.getStandingEyeHeight(), entity.getZ());
-      boolean flag2;
-      if (client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS) {
-         flag2 = true;
-      } else {
-         flag2 = false;
-      }
+      boolean flag2 = client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
 
-      return !(!flag && !flag2);
+      return (flag || flag2);
    }
 
    public static boolean isInLiquid() {

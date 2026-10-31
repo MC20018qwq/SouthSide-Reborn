@@ -36,12 +36,7 @@ public class AiAssistantClient {
    public static final Map<Object, Object[]> cipherCache = new HashMap<>(13);
 
    public static void handleAction(JsonObject jsonObject) {
-      String str;
-      if (jsonObject.has("action")) {
-         str = jsonObject.get("action").getAsString();
-      } else {
-         str = "";
-      }
+      String str = jsonObject.has("action") ? jsonObject.get("action").getAsString() : "";
 
       MinecraftClient minecraftClient = MinecraftClient.getInstance();
       ClientPlayerEntity player = minecraftClient.player;
@@ -161,8 +156,7 @@ public class AiAssistantClient {
             if (flag) {
                JsonObject asJsonObject4 = asJsonObject.getAsJsonObject("error");
                String str4 = "message";
-               JsonObject jsonObject2 = asJsonObject4;
-               return "API Error: " + jsonObject2.get(str4).getAsString();
+               return "API Error: " + asJsonObject4.get(str4).getAsString();
             } else {
                return "No valid response from API";
             }

@@ -12,17 +12,11 @@ public class FastWeb extends Module {
    @EventTarget
    public void onEntityCollision(EntityCollisionEvent entityCollisionEvent) {
       if (entityCollisionEvent.getEntity().getId() == Module.minecraftClient.player.getId()) {
-         boolean flag;
-         if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
          if (!flag) {
             if (MovementUtil.groundTicks >= 2) {
                Float floatValue = 0.5F;
-               Float floatValue2 = floatValue;
                if (MovementUtil.client.player != null) {
                   boolean flag2;
                   if (MovementUtil.client.player == null) {
@@ -45,14 +39,13 @@ public class FastWeb extends Module {
 
                      MovementUtil.client
                         .player
-                        .setVelocity(d2 * (double)floatValue2.floatValue(), MovementUtil.client.player.getVelocity().y, d3 * (double)floatValue2.floatValue());
+                        .setVelocity(d2 * (double)floatValue.floatValue(), MovementUtil.client.player.getVelocity().y, d3 * (double)floatValue.floatValue());
                   } else {
                      MovementUtil.resetMotion();
                   }
                }
             } else {
                Float floatValue3 = 0.35F;
-               Float floatValue4 = floatValue3;
                if (MovementUtil.client.player != null) {
                   boolean flag3;
                   if (MovementUtil.client.player == null) {
@@ -75,7 +68,7 @@ public class FastWeb extends Module {
 
                      MovementUtil.client
                         .player
-                        .setVelocity(d6 * (double)floatValue4.floatValue(), MovementUtil.client.player.getVelocity().y, d7 * (double)floatValue4.floatValue());
+                        .setVelocity(d6 * (double)floatValue3.floatValue(), MovementUtil.client.player.getVelocity().y, d7 * (double)floatValue3.floatValue());
                   } else {
                      MovementUtil.resetMotion();
                   }
@@ -89,10 +82,9 @@ public class FastWeb extends Module {
             double d11;
             if (!Module.minecraftClient.options.jumpKey.isPressed()) {
                double d12 = d9;
-               ClientPlayerEntity clientPlayerEntity2 = player;
                d11 = -3.6;
                d10 = d12;
-               clientPlayerEntity = clientPlayerEntity2;
+               clientPlayerEntity = player;
             } else {
                d11 = 1.4;
                d10 = d9;

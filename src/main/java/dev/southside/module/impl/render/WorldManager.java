@@ -54,7 +54,7 @@ public class WorldManager extends Module {
    };
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       if (Module.minecraftClient.world != null) {
          this.worldTime = Module.minecraftClient.world.getTime();
          this.shouldTickTimeOfDay = Module.minecraftClient.world.shouldTickTimeOfDay;
@@ -70,9 +70,8 @@ public class WorldManager extends Module {
       if (this.time.getValue()) {
          ModeSetting timeMode = this.timeMode;
          (new Object[1])[0] = "Pinned";
-         ModeSetting modeSetting = timeMode;
          String str = "Pinned";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -83,12 +82,7 @@ public class WorldManager extends Module {
    }
 
    public Boolean isTimeModeVisible() {
-      boolean flag;
-      if (!this.time.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.time.getValue();
 
       return flag;
    }
@@ -97,9 +91,8 @@ public class WorldManager extends Module {
       if (this.time.getValue()) {
          ModeSetting timeMode = this.timeMode;
          (new Object[1])[0] = "Fast";
-         ModeSetting modeSetting = timeMode;
          String str = "Fast";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -110,12 +103,7 @@ public class WorldManager extends Module {
    }
 
    public Boolean isWeatherModeVisible() {
-      boolean flag;
-      if (!this.weather.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.weather.getValue();
 
       return flag;
    }
@@ -137,16 +125,15 @@ public class WorldManager extends Module {
    }
 
    @Override
-   public String cja$p() {
+   public String getInfoText() {
       ArrayList arrayList = new ArrayList();
       if (this.time.getValue()) {
          ModeSetting timeMode = this.timeMode;
          (new Object[1])[0] = "Pinned";
-         ModeSetting modeSetting = timeMode;
          String str = "Pinned";
          ArrayList arrayList2;
          String str2;
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             String[] strs = STRING_ARRAY;
             str2 = strs[1];
             arrayList2 = arrayList;
@@ -201,9 +188,8 @@ public class WorldManager extends Module {
          if (this.time.getValue()) {
             ModeSetting timeMode = this.timeMode;
             (new Object[1])[0] = "Pinned";
-            ModeSetting modeSetting = timeMode;
             String str = "Pinned";
-            if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+            if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
                Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timeValue.getValue().longValue() * 1000L, false);
             } else {
                long l = System.currentTimeMillis();

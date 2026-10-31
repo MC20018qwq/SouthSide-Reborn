@@ -85,8 +85,6 @@ public class GrimFull extends Module {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-            MutableText mutableText2 = mutableText;
-            ChatHud chatHud2 = chatHud;
             String str3 = "send";
             Object[] objs6 = (Object[])objs5[2];
             String str4 = str3;
@@ -109,7 +107,7 @@ public class GrimFull extends Module {
                str4 = str5.replaceFirst(str6, str7);
             }
 
-            chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+            chatHud.addMessage(mutableText.append(Text.literal(str4)));
          }
 
          this.positionFound = false;
@@ -194,8 +192,6 @@ public class GrimFull extends Module {
                   ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                   Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-                  MutableText mutableText2 = mutableText;
-                  ChatHud chatHud2 = chatHud;
                   String str3 = "found";
                   Object[] objs6 = (Object[])objs5[2];
                   String str4 = str3;
@@ -218,21 +214,15 @@ public class GrimFull extends Module {
                      str4 = str5.replaceFirst(str6, str7);
                   }
 
-                  chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+                  chatHud.addMessage(mutableText.append(Text.literal(str4)));
                }
 
                this.positionFound = true;
                Rotation rotation = new Rotation(Module.minecraftClient.player.getYaw(), 90.0F);
-               Rotation rotation2 = rotation;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation2, Integer.MAX_VALUE));
+               RotationUtil.rotationCandidates.add(new Pair<>(rotation, Integer.MAX_VALUE));
             }
 
-            boolean flag2;
-            if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
+            boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
             if (!flag2
                && FreecamBridge.minecraftClient.player.getVelocity() != null
@@ -270,8 +260,6 @@ public class GrimFull extends Module {
                ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-               MutableText mutableText2 = mutableText;
-               ChatHud chatHud2 = chatHud;
                String str3 = "kb";
                Object[] objs6 = (Object[])objs5[2];
                String str4 = str3;
@@ -294,7 +282,7 @@ public class GrimFull extends Module {
                   str4 = str5.replaceFirst(str6, str7);
                }
 
-               chatHud2.addMessage(mutableText2.append(Text.literal(str4)));
+               chatHud.addMessage(mutableText.append(Text.literal(str4)));
             }
          }
       }
@@ -313,8 +301,6 @@ public class GrimFull extends Module {
             ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
             Object[] objs11 = new Object[]{str10, 6303195427365L, objs10};
-            MutableText mutableText4 = mutableText3;
-            ChatHud chatHud4 = chatHud3;
             String str11 = "received";
             Object[] objs12 = (Object[])objs11[2];
             String str12 = str11;
@@ -337,7 +323,7 @@ public class GrimFull extends Module {
                str12 = str13.replaceFirst(str14, str15);
             }
 
-            chatHud4.addMessage(mutableText4.append(Text.literal(str12)));
+            chatHud3.addMessage(mutableText3.append(Text.literal(str12)));
          }
 
          this.flushPackets = true;

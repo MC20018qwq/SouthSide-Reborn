@@ -18,9 +18,8 @@ public class KeepSprint extends Module {
       if (Module.minecraftClient.player != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<KeepSprint> clazz = KeepSprint.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (((KeepSprint)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
+         if (((KeepSprint)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
             && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, MinecraftClient.getInstance().player.getMainHandStack()) <= 0
             && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, MinecraftClient.getInstance().player.getOffHandStack()) <= 0) {
             return true;

@@ -31,7 +31,7 @@ public class SuperKnockBack extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.knockbackState = 0;
    }
 

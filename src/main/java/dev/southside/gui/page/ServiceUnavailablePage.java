@@ -29,12 +29,12 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
    public static void connectTransport() {
       if (completableFuture == null || completableFuture.isDone()) {
          completableFuture = new CompletableFuture<>();
-         if (!NelServerLauncher.bfv2().bfv8()) {
-            CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = NelServerLauncher.bfv2().bfw();
+         if (!NelServerLauncher.getInstance().isProcessRunning()) {
+            CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = NelServerLauncher.getInstance().restart();
             NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Restarting..");
-            relayConnectionFuture.thenRunAsync(ServiceUnavailablePage::beginHandshake, NelServerLauncher.bfv2().bfv5());
+            relayConnectionFuture.thenRunAsync(ServiceUnavailablePage::beginHandshake, NelServerLauncher.getInstance().getExecutorService());
          } else {
-            CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture2 = NelServerLauncher.bfv2().bfv4();
+            CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture2 = NelServerLauncher.getInstance().awaitRelayConnectionAsync();
             NelScreen.instance.notifications.setPendingTask(relayConnectionFuture2, "Connecting..");
             relayConnectionFuture2.whenComplete(ServiceUnavailablePage::onConnectionResult);
          }
@@ -43,14 +43,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
 
    @Override
    public void onOpen() {
-      if (!NelServerLauncher.bfv2().bfw3()) {
+      if (!NelServerLauncher.getInstance().hasActiveHandshakeFailure()) {
          this.retryButton.getAction().run();
       }
    }
 
    @Override
    public void renderPage2(long l, int n, int n2, RenderContext renderContext) {
-      if (!NelServerLauncher.bfv2().bfw3()) {
+      if (!NelServerLauncher.getInstance().hasActiveHandshakeFailure()) {
          this.renderPage(l, n, n2, renderContext);
       } else {
          NelScreen.instance.switchPage(this.targetPage, 111269124032852L);
@@ -70,20 +70,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          completableFuture2.complete(null);
          String message = throwable.getMessage();
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str = message;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Handshake failed", str3, switch (notificationType4) {
+               instance.show("Handshake failed", message, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -96,17 +90,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          if (!relayConnection.isSocketConnected()) {
             completableFuture2.complete(null);
             Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-            Notification.NotificationType notificationType6 = notificationType5;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d2 = Notification.notification.keepTime.getValue().doubleValue();
-               Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
-                  Notification.NotificationType notificationType8 = notificationType7;
 
-                  instance2.show("Connect failed", "再开一次", switch (notificationType8) {
+                  instance2.show("Connect failed", "再开一次", switch (notificationType5) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -149,20 +140,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          relayConnectionFuture.complete(null);
          String message = throwable.getMessage();
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str = message;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Handshake failed", str3, switch (notificationType4) {
+               instance.show("Handshake failed", message, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -175,17 +160,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          if (!relayConnection.isSocketConnected()) {
             relayConnectionFuture.complete(null);
             Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-            Notification.NotificationType notificationType6 = notificationType5;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d2 = Notification.notification.keepTime.getValue().doubleValue();
-               Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
-                  Notification.NotificationType notificationType8 = notificationType7;
 
-                  instance2.show("Connect failed", "再开一次", switch (notificationType8) {
+                  instance2.show("Connect failed", "再开一次", switch (notificationType5) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -214,19 +196,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       completableFuture.complete(null);
       if (str != null) {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Handshake failed", str3, switch (notificationType4) {
+               instance.show("Handshake failed", str, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -238,19 +215,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       } else {
          Notification.NotificationType notificationType5 = Notification.NotificationType.ENABLED;
          String str4 = "Handshake successful";
-         String str5 = str4;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str6 = str5;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Handshake", str6, switch (notificationType8) {
+               instance2.show("Handshake", str4, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -272,7 +244,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          throw new RuntimeException(interruptedException);
       }
 
-      CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture2 = NelServerLauncher.bfv2().bfv4();
+      CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture2 = NelServerLauncher.getInstance().awaitRelayConnectionAsync();
       relayConnectionFuture2.whenComplete((var1, var2) -> onConnectResult(relayConnectionFuture, var1, var2));
    }
 
@@ -280,19 +252,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       completableFuture.complete(null);
       if (str != null) {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Handshake failed", str3, switch (notificationType4) {
+               instance.show("Handshake failed", str, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -304,19 +271,14 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       } else {
          Notification.NotificationType notificationType5 = Notification.NotificationType.ENABLED;
          String str4 = "Handshake successful";
-         String str5 = str4;
-         Notification.NotificationType notificationType6 = notificationType5;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            String str6 = str5;
-            Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
-               Notification.NotificationType notificationType8 = notificationType7;
 
-               instance2.show("Handshake", str6, switch (notificationType8) {
+               instance2.show("Handshake", str4, switch (notificationType5) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;

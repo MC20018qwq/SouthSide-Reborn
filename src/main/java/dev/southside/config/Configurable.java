@@ -62,7 +62,7 @@ public class Configurable {
       }
    }
 
-   public boolean sf$p() {
+   public boolean supportsConfigPersistence() {
       return true;
    }
 
@@ -206,7 +206,7 @@ public class Configurable {
       }
    }
 
-   public void setEnabledSilently(boolean flag) {
+   public void setEnabled(boolean flag) {
       ConfigValue enabledToggle = this.enabledToggle;
       Boolean booleanValue = flag;
       enabledToggle.setValue(booleanValue);
@@ -489,7 +489,7 @@ public class Configurable {
             Class type = configValue.getType();
             if (jsonObject == null) {
                if (str.equals("Enabled") && obj instanceof Module module) {
-                  module.setEnabledSilently((Boolean)configValue.getDefaultValue());
+                  module.setEnabled((Boolean)configValue.getDefaultValue());
                   continue;
                }
 
@@ -501,7 +501,7 @@ public class Configurable {
             if (jsonElement != null) {
                if (type.isAssignableFrom(Boolean.class)) {
                   if (str.equals("Enabled") && obj instanceof Module module2) {
-                     module2.setEnabledSilently(jsonElement.getAsBoolean());
+                     module2.setEnabled(jsonElement.getAsBoolean());
                   } else {
                      Boolean asBoolean = jsonElement.getAsBoolean();
                      configValue.setValue(asBoolean);

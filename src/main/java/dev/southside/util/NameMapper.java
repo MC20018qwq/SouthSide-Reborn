@@ -61,12 +61,7 @@ public class NameMapper {
 
       for (int i = 0; i < charArray.length; i++) {
          char c = charArray[i];
-         byte b;
-         if (i < bs2.length - 1) {
-            b = bs2[i];
-         } else {
-            b = bs2[i % bs2.length];
-         }
+         byte b = i < bs2.length - 1 ? bs2[i] : bs2[i % bs2.length];
 
          stringBuilder.append((char)(c ^ (char)b));
       }
@@ -238,12 +233,7 @@ public class NameMapper {
                str2 = str2.substring(1, str2.length() - 1);
             }
 
-            boolean flag2;
-            if (str2.indexOf(46) > -1) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
+            boolean flag2 = str2.indexOf(46) > -1;
 
             if (flag2) {
                str2 = str2.replace('.', '/');

@@ -52,9 +52,8 @@ public class InventoryHudElement extends HudElement {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ModeSetting modeSetting = InventoryHUD.modeSetting;
       (new Object[1])[0] = "Simple";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "Simple";
-      boolean flag2 = modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str);
+      boolean flag2 = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
       byte b;
       if (!flag2 && this.showTitle != null && this.showTitle.getValue()) {
          b = 12;
@@ -76,9 +75,8 @@ public class InventoryHudElement extends HudElement {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ModeSetting modeSetting = InventoryHUD.modeSetting;
       (new Object[1])[0] = "Simple";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "Simple";
-      boolean flag = modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str);
+      boolean flag = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
       byte b;
       if (!flag && this.showTitle != null && this.showTitle.getValue()) {
          b = 12;
@@ -95,12 +93,7 @@ public class InventoryHudElement extends HudElement {
          drawContext.fill(0, 0, 168, n, -1275068416);
       } else {
          if (this.background != null && this.background.getValue()) {
-            int n2;
-            if (this.backgroundAlpha != null) {
-               n2 = this.backgroundAlpha.getValue().intValue();
-            } else {
-               n2 = 120;
-            }
+            int n2 = this.backgroundAlpha != null ? this.backgroundAlpha.getValue().intValue() : 120;
 
             int n3 = n2 << 24 | 1315860;
             drawContext.fill(0, 0, 168, n, n3);

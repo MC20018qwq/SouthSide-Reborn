@@ -10,12 +10,7 @@ public class ArrayList extends Module {
    public final HudSetting hudSetting = new HudSetting("ArrayList", new ArrayListHud(0.0F, 0.0F, 1.0F));
 
    public Boolean isCustomColorMode() {
-      boolean flag;
-      if (!((ArrayListHud)this.hudSetting.getValue()).color.getCurrentValue().equals("Custom")) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !((ArrayListHud)this.hudSetting.getValue()).color.getCurrentValue().equals("Custom");
 
       return flag;
    }
@@ -25,12 +20,7 @@ public class ArrayList extends Module {
    }
 
    public Boolean isNotCustomColorMode() {
-      boolean flag;
-      if (!((ArrayListHud)this.hudSetting.getValue()).color.getCurrentValue().equals("Custom")) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !((ArrayListHud)this.hudSetting.getValue()).color.getCurrentValue().equals("Custom");
 
       return flag;
    }
@@ -58,9 +48,8 @@ public class ArrayList extends Module {
       if (ArrayListHud.background.getValue()) {
          ModeSetting modeSetting = ArrayListHud.modeSetting;
          (new Object[1])[0] = "SigmaJello";
-         ModeSetting modeSetting2 = modeSetting;
          String str = "SigmaJello";
-         if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
+         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -71,12 +60,7 @@ public class ArrayList extends Module {
    }
 
    public Boolean isCustomColorModeB() {
-      boolean flag;
-      if (!((ArrayListHud)this.hudSetting.getValue()).color.getCurrentValue().equals("Custom")) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !((ArrayListHud)this.hudSetting.getValue()).color.getCurrentValue().equals("Custom");
 
       return flag;
    }
@@ -84,24 +68,21 @@ public class ArrayList extends Module {
    public static Boolean isSigmaJelloMode() {
       ModeSetting modeSetting = ArrayListHud.modeSetting;
       (new Object[1])[0] = "SigmaJello";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "SigmaJello";
-      return modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str);
+      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isSigmaJelloModeB() {
       ModeSetting modeSetting = ArrayListHud.modeSetting;
       (new Object[1])[0] = "SigmaJello";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "SigmaJello";
-      return modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str);
+      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isSigmaJelloModeC() {
       ModeSetting modeSetting = ArrayListHud.modeSetting;
       (new Object[1])[0] = "SigmaJello";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "SigmaJello";
-      return modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str);
+      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 }

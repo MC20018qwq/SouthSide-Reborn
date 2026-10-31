@@ -9,17 +9,15 @@ public class EntityReachCheck {
    public static double distanceToBox(PlayerEntity playerEntity, Entity entity) {
       Vec3d eyePos = playerEntity.getEyePos();
       Box boundingBox = entity.getBoundingBox();
-      Vec3d vec3d = eyePos;
-      Box box = boundingBox;
-      double d = vec3d.x;
-      double d2 = vec3d.y;
-      double d3 = vec3d.z;
-      double minX = box.minX;
-      double minY = box.minY;
-      double minZ = box.minZ;
-      double maxX = box.maxX;
-      double maxY = box.maxY;
-      double maxZ = box.maxZ;
+      double d = eyePos.x;
+      double d2 = eyePos.y;
+      double d3 = eyePos.z;
+      double minX = boundingBox.minX;
+      double minY = boundingBox.minY;
+      double minZ = boundingBox.minZ;
+      double maxX = boundingBox.maxX;
+      double maxY = boundingBox.maxY;
+      double maxZ = boundingBox.maxZ;
       double d4 = Math.max(minX, Math.min(d, maxX));
       double d5 = Math.max(minY, Math.min(d2, maxY));
       double d6 = Math.max(minZ, Math.min(d3, maxZ));

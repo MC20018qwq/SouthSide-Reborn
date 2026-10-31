@@ -62,7 +62,7 @@ public class HackerDetector extends Module {
    public boolean active = false;
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.checks.clear();
       this.checks.add(new FastWebCheck());
       this.checks.add(new BlinkCheck());
@@ -74,7 +74,7 @@ public class HackerDetector extends Module {
          this.persistedProfiles = (Map<UUID, Float>)(Map<?, ?>)loadProfilesFromFile();
       }
 
-      super.onEnable$k();
+      super.onEnable();
    }
 
    public static Float violationLevelFromEntry(Entry entry) {
@@ -161,12 +161,7 @@ public class HackerDetector extends Module {
 
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (Module.minecraftClient.player.age > 10) {
@@ -205,18 +200,12 @@ public class HackerDetector extends Module {
                      if (hackerProfile.getViolationLevel() > (float)this.flagVL.getValue().intValue() && hackerProfile.isLoggingEnabled()) {
                         String str = playerEntity.getName().getString() + " flagged as hacker (VL: " + String.format("%.1f", hackerProfile.getViolationLevel()) + ")";
                         Object[] objs = new Object[0];
-                        String str2 = str;
-                        String str3 = str2;
-                        Object[] objs2 = objs;
-                        if (str3 != null && MinecraftClient.getInstance().inGameHud != null) {
+                        if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                           ChatHud chatHud2 = chatHud;
-                           String str4 = str3;
-                           Object[] objs3 = objs2;
-                           String str5 = str4;
+                           String str5 = str;
 
-                           for (Object obj : objs3) {
+                           for (Object obj : objs) {
                               String str6;
                               String str7;
                               String str8;
@@ -234,7 +223,7 @@ public class HackerDetector extends Module {
                               str5 = str6.replaceFirst(str7, str8);
                            }
 
-                           chatHud2.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                           chatHud.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                         }
 
                         if (!this.flaggedPlayers.contains(playerEntity)) {

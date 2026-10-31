@@ -280,11 +280,11 @@ public class Scaffold extends Module {
    public boolean canReplaceAt(BlockPos blockPos) {
       BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
       Block block = blockState.getBlock();
-      return !(!(block instanceof PlantBlock)
-         && !(block instanceof SnowBlock)
-         && !(block instanceof AirBlock)
-         && !(block instanceof ShortPlantBlock)
-         && !(block instanceof FluidBlock));
+      return (block instanceof PlantBlock
+         || block instanceof SnowBlock
+         || block instanceof AirBlock
+         || block instanceof ShortPlantBlock
+         || block instanceof FluidBlock);
    }
 
    public PlacementTarget findNeighborSupport(BlockPos blockPos) {
@@ -304,23 +304,16 @@ public class Scaffold extends Module {
    public int findBlockSlotMostBlocks() {
       ModeSetting blockSlotMode = this.blockSlotMode;
       (new Object[1])[0] = "Most Blocks";
-      ModeSetting modeSetting = blockSlotMode;
       String str = "Most Blocks";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+      if (blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
          return this.findBlockSlotMostBlocksInHotbar();
       } else {
          int n = -1;
 
          for (int i = 0; i <= 8; i++) {
             ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-            ItemStack itemStack = stack;
-            Item item = itemStack.getItem();
-            boolean flag;
-            if (item instanceof BlockItem) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            Item item = stack.getItem();
+            boolean flag = item instanceof BlockItem;
 
             if (flag && this.isUsableBlockItem(stack.getItem())) {
                n = i;
@@ -355,14 +348,8 @@ public class Scaffold extends Module {
    public Boolean isNotTellyMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Telly";
-      ModeSetting modeSetting = mode;
       String str = "Telly";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -428,12 +415,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isKeepFovDisabled() {
-      boolean flag;
-      if (!this.keepFoV.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.keepFoV.getValue();
 
       return flag;
    }
@@ -456,12 +438,7 @@ public class Scaffold extends Module {
 
          if (flag) {
             Float floatValue = this.fov.getValue().floatValue();
-            int n;
-            if (MovementUtil.client.player.hasStatusEffect(StatusEffects.SPEED)) {
-               n = MovementUtil.client.player.getStatusEffect(StatusEffects.SPEED).getAmplifier() + 1;
-            } else {
-               n = 0;
-            }
+            int n = MovementUtil.client.player.hasStatusEffect(StatusEffects.SPEED) ? MovementUtil.client.player.getStatusEffect(StatusEffects.SPEED).getAmplifier() + 1 : 0;
 
             Integer integer = n;
             getFovMultiplierEvent.setFovMultiplier(floatValue + (float)integer.intValue() * 0.13F);
@@ -501,12 +478,7 @@ public class Scaffold extends Module {
          double d5 = 0.3;
          Double doubleValue = d2;
          SecureRandom secureRandom = new SecureRandom();
-         double d6;
-         if (d5 == d4) {
-            d6 = d5;
-         } else {
-            d6 = secureRandom.nextDouble() * (d4 - d5) + d5;
-         }
+         double d6 = d5 == d4 ? d5 : secureRandom.nextDouble() * (d4 - d5) + d5;
 
          Double doubleValue2 = d6;
          d2 = doubleValue + doubleValue2;
@@ -515,12 +487,7 @@ public class Scaffold extends Module {
          double d8 = 0.3;
          Double doubleValue3 = d;
          SecureRandom secureRandom2 = new SecureRandom();
-         double d9;
-         if (d8 == d7) {
-            d9 = d8;
-         } else {
-            d9 = secureRandom2.nextDouble() * (d7 - d8) + d8;
-         }
+         double d9 = d8 == d7 ? d8 : secureRandom2.nextDouble() * (d7 - d8) + d8;
 
          Double doubleValue4 = d9;
          d = doubleValue3 + doubleValue4;
@@ -528,12 +495,7 @@ public class Scaffold extends Module {
          double d11 = 0.3;
          Double doubleValue5 = d3;
          secureRandom2 = new SecureRandom();
-         double d12;
-         if (d11 == d10) {
-            d12 = d11;
-         } else {
-            d12 = secureRandom2.nextDouble() * (d10 - d11) + d11;
-         }
+         double d12 = d11 == d10 ? d11 : secureRandom2.nextDouble() * (d10 - d11) + d11;
 
          Double doubleValue6 = d12;
          d3 = doubleValue5 + doubleValue6;
@@ -544,12 +506,7 @@ public class Scaffold extends Module {
          double d14 = 0.3;
          Double doubleValue7 = d3;
          SecureRandom secureRandom3 = new SecureRandom();
-         double d15;
-         if (d14 == d13) {
-            d15 = d14;
-         } else {
-            d15 = secureRandom3.nextDouble() * (d13 - d14) + d14;
-         }
+         double d15 = d14 == d13 ? d14 : secureRandom3.nextDouble() * (d13 - d14) + d14;
 
          Double doubleValue8 = d15;
          d3 = doubleValue7 + doubleValue8;
@@ -560,12 +517,7 @@ public class Scaffold extends Module {
          double d17 = 0.3;
          Double doubleValue9 = d;
          SecureRandom secureRandom4 = new SecureRandom();
-         double d18;
-         if (d17 == d16) {
-            d18 = d17;
-         } else {
-            d18 = secureRandom4.nextDouble() * (d16 - d17) + d17;
-         }
+         double d18 = d17 == d16 ? d17 : secureRandom4.nextDouble() * (d16 - d17) + d17;
 
          Double doubleValue10 = d18;
          d = doubleValue9 + doubleValue10;
@@ -581,12 +533,7 @@ public class Scaffold extends Module {
       ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n);
       ItemStack itemStack = stack;
       Item item = itemStack.getItem();
-      boolean flag;
-      if (item instanceof BlockItem) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = item instanceof BlockItem;
 
       if (flag && this.isUsableBlockItem(stack.getItem())) {
          n2 = n;
@@ -597,12 +544,7 @@ public class Scaffold extends Module {
          ItemStack stack2 = Module.minecraftClient.player.getInventory().getStack(i);
          itemStack = stack2;
          item = itemStack.getItem();
-         boolean flag2;
-         if (item instanceof BlockItem) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = item instanceof BlockItem;
 
          if (flag2 && this.isUsableBlockItem(stack2.getItem()) && stack2.getCount() > n3) {
             n2 = i;
@@ -618,12 +560,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isBlockCountStyleHidden() {
-      boolean flag;
-      if (!this.blockCount.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.blockCount.getValue();
 
       return flag;
    }
@@ -751,12 +688,7 @@ public class Scaffold extends Module {
       ItemStack itemStack = offHandStack;
       TimerSpeed.getMarker();
       Item item = itemStack.getItem();
-      boolean flag;
-      if (item instanceof BlockItem) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = item instanceof BlockItem;
 
       if (flag && this.isUsableBlockItem(Module.minecraftClient.player.getOffHandStack().getItem())) {
          this.blockSource = new Scaffold.ScaffoldBlockSource(45, Hand.OFF_HAND);
@@ -765,19 +697,13 @@ public class Scaffold extends Module {
       if (this.blockSource == null) {
          ModeSetting blockSlotMode = this.blockSlotMode;
          (new Object[1])[0] = "Most Blocks";
-         ModeSetting modeSetting = blockSlotMode;
          String str = "Most Blocks";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
             ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
             itemStack = mainHandStack;
             TimerSpeed.getMarker();
             item = itemStack.getItem();
-            boolean flag2;
-            if (item instanceof BlockItem) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
+            boolean flag2 = item instanceof BlockItem;
 
             if (flag2 && this.isUsableBlockItem(Module.minecraftClient.player.getMainHandStack().getItem())) {
                this.blockSource = new Scaffold.ScaffoldBlockSource(Module.minecraftClient.player.getInventory().selectedSlot, Hand.MAIN_HAND);
@@ -796,12 +722,7 @@ public class Scaffold extends Module {
          int keyIndex = this.getKeyIndex();
          int n = keyIndex;
          int n2 = RotationUtil.rotationCandidates.stream().mapToInt(p -> (Integer) p.getSecond()).max().orElse(Integer.MIN_VALUE);
-         boolean flag3;
-         if (n >= n2) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = n >= n2;
 
          if (flag3) {
             if (Module.minecraftClient.player.isOnGround()) {
@@ -823,16 +744,11 @@ public class Scaffold extends Module {
                );
             BlockRaycastUtil.getAnchorMarker();
             Block block = blockState.getBlock();
-            boolean flag4;
-            if (!(block instanceof PlantBlock)
-               && !(block instanceof SnowBlock)
-               && !(block instanceof AirBlock)
-               && !(block instanceof ShortPlantBlock)
-               && !(block instanceof FluidBlock)) {
-               flag4 = false;
-            } else {
-               flag4 = true;
-            }
+            boolean flag4 = (block instanceof PlantBlock
+               || block instanceof SnowBlock
+               || block instanceof AirBlock
+               || block instanceof ShortPlantBlock
+               || block instanceof FluidBlock);
 
             PlacementTarget placementTarget = null;
             label530:
@@ -840,9 +756,8 @@ public class Scaffold extends Module {
                BlockPos blockPos = new BlockPos(
                   (int)Math.floor(Module.minecraftClient.player.getX()), (int)this.placeY, (int)Math.floor(Module.minecraftClient.player.getZ())
                );
-               BlockPos blockPos2 = blockPos;
                PlacementTarget placementTarget2;
-               if (this.findNeighborSupport(blockPos2) == null) {
+               if (this.findNeighborSupport(blockPos) == null) {
                   BlockPos nearestPlaceablePos = this.findNearestPlaceablePos();
                   if (nearestPlaceablePos == null) {
                      placementTarget = null;
@@ -857,22 +772,17 @@ public class Scaffold extends Module {
 
                   placementTarget2 = new PlacementTarget(nearestPlaceablePos, direction);
                } else {
-                  placementTarget2 = this.findNeighborSupport(blockPos2);
+                  placementTarget2 = this.findNeighborSupport(blockPos);
                }
 
                BlockState blockState2 = Module.minecraftClient.world.getBlockState(placementTarget2.getPos().offset(placementTarget2.getFace()));
                BlockRaycastUtil.getAnchorMarker();
                Block blockStates = blockState2.getBlock();
-               boolean flag5;
-               if (!(blockStates instanceof PlantBlock)
-                  && !(blockStates instanceof SnowBlock)
-                  && !(blockStates instanceof AirBlock)
-                  && !(blockStates instanceof ShortPlantBlock)
-                  && !(blockStates instanceof FluidBlock)) {
-                  flag5 = false;
-               } else {
-                  flag5 = true;
-               }
+               boolean flag5 = (blockStates instanceof PlantBlock
+                  || blockStates instanceof SnowBlock
+                  || blockStates instanceof AirBlock
+                  || blockStates instanceof ShortPlantBlock
+                  || blockStates instanceof FluidBlock);
 
                placementTarget = flag5 ? placementTarget2 : null;
             } else {
@@ -887,33 +797,21 @@ public class Scaffold extends Module {
             this.lastTarget = placementTarget3;
             ModeSetting mode = this.mode;
             (new Object[1])[0] = "Normal";
-            ModeSetting modeSetting2 = mode;
             String str2 = "Normal";
-            if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
+            if (mode.options[mode.getValue()].equalsIgnoreCase(str2)) {
                this.shouldPlace = true;
             } else {
                ModeSetting mode2 = this.mode;
                (new Object[1])[0] = "Snap";
-               ModeSetting modeSetting3 = mode2;
                str2 = "Snap";
-               if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str2)) {
+               if (mode2.options[mode2.getValue()].equalsIgnoreCase(str2)) {
                   this.shouldPlace = this.isBelowHeadBlockTransparent();
                } else {
-                  boolean flag6;
-                  if (MovementUtil.airTicks < this.placeTick.getValue().intValue()) {
-                     flag6 = false;
-                  } else {
-                     flag6 = true;
-                  }
+                  boolean flag6 = (MovementUtil.airTicks >= this.placeTick.getValue().intValue());
 
                   this.shouldPlace = flag6;
                   if (this.safeMode.getValue() && this.testOnGround.getValue() && !this.shouldPlace && Module.minecraftClient.options.jumpKey.isPressed()) {
-                     boolean flag7;
-                     if (MovementUtil.groundTicks != 1) {
-                        flag7 = false;
-                     } else {
-                        flag7 = true;
-                     }
+                     boolean flag7 = (MovementUtil.groundTicks == 1);
 
                      this.shouldPlace = flag7;
                   }
@@ -927,40 +825,38 @@ public class Scaffold extends Module {
             MovementPredictor movementPredictor = new MovementPredictor(Module.minecraftClient.player);
             boolean flag8 = true;
             new Object[]{null, 1}[0] = 112447172555624L;
-            MovementPredictor movementPredictor2 = movementPredictor;
 
             for (int i = 0; i < 1; i++) {
                float f = 0.91F;
                float f2 = 0.98F;
-               float acceleration = movementPredictor2.acceleration;
-               movementPredictor2.applyMovementInput(acceleration, new Vec3d((double)movementPredictor2.movementSideways, 0.0, (double)movementPredictor2.movementForward));
-               movementPredictor2.posX = movementPredictor2.posX + movementPredictor2.velocity.x;
-               movementPredictor2.posY = movementPredictor2.posY + movementPredictor2.velocity.y;
-               movementPredictor2.posZ = movementPredictor2.posZ + movementPredictor2.velocity.z;
-               movementPredictor2.updateOnGround();
+               float acceleration = movementPredictor.acceleration;
+               movementPredictor.applyMovementInput(acceleration, new Vec3d((double)movementPredictor.movementSideways, 0.0, (double)movementPredictor.movementForward));
+               movementPredictor.posX = movementPredictor.posX + movementPredictor.velocity.x;
+               movementPredictor.posY = movementPredictor.posY + movementPredictor.velocity.y;
+               movementPredictor.posZ = movementPredictor.posZ + movementPredictor.velocity.z;
+               movementPredictor.updateOnGround();
                double d = 0.08;
-               movementPredictor2.velocity = movementPredictor2.velocity.add(0.0, -d, 0.0);
-               movementPredictor2.eyePos = new Vec3d(movementPredictor2.posX, movementPredictor2.posY + (double)movementPredictor2.minecraftClient.player.dimensions.eyeHeight(), movementPredictor2.posZ);
-               movementPredictor2.velocity = new Vec3d(movementPredictor2.velocity.x * (double)f, movementPredictor2.velocity.y * (double)f2, movementPredictor2.velocity.z * (double)f);
+               movementPredictor.velocity = movementPredictor.velocity.add(0.0, -d, 0.0);
+               movementPredictor.eyePos = new Vec3d(movementPredictor.posX, movementPredictor.posY + (double)movementPredictor.minecraftClient.player.dimensions.eyeHeight(), movementPredictor.posZ);
+               movementPredictor.velocity = new Vec3d(movementPredictor.velocity.x * (double)f, movementPredictor.velocity.y * (double)f2, movementPredictor.velocity.z * (double)f);
             }
 
             Vec3d eyePosition = movementPredictor.getEyePosition();
             new Object[]{null, 1}[0] = 112447172555624L;
-            MovementPredictor movementPredictor3 = movementPredictor;
 
             for (int j = 0; j < 1; j++) {
                float f3 = 0.91F;
                float f4 = 0.98F;
-               float acceleration2 = movementPredictor3.acceleration;
-               movementPredictor3.applyMovementInput(acceleration2, new Vec3d((double)movementPredictor3.movementSideways, 0.0, (double)movementPredictor3.movementForward));
-               movementPredictor3.posX = movementPredictor3.posX + movementPredictor3.velocity.x;
-               movementPredictor3.posY = movementPredictor3.posY + movementPredictor3.velocity.y;
-               movementPredictor3.posZ = movementPredictor3.posZ + movementPredictor3.velocity.z;
-               movementPredictor3.updateOnGround();
+               float acceleration2 = movementPredictor.acceleration;
+               movementPredictor.applyMovementInput(acceleration2, new Vec3d((double)movementPredictor.movementSideways, 0.0, (double)movementPredictor.movementForward));
+               movementPredictor.posX = movementPredictor.posX + movementPredictor.velocity.x;
+               movementPredictor.posY = movementPredictor.posY + movementPredictor.velocity.y;
+               movementPredictor.posZ = movementPredictor.posZ + movementPredictor.velocity.z;
+               movementPredictor.updateOnGround();
                double d2 = 0.08;
-               movementPredictor3.velocity = movementPredictor3.velocity.add(0.0, -d2, 0.0);
-               movementPredictor3.eyePos = new Vec3d(movementPredictor3.posX, movementPredictor3.posY + (double)movementPredictor3.minecraftClient.player.dimensions.eyeHeight(), movementPredictor3.posZ);
-               movementPredictor3.velocity = new Vec3d(movementPredictor3.velocity.x * (double)f3, movementPredictor3.velocity.y * (double)f4, movementPredictor3.velocity.z * (double)f3);
+               movementPredictor.velocity = movementPredictor.velocity.add(0.0, -d2, 0.0);
+               movementPredictor.eyePos = new Vec3d(movementPredictor.posX, movementPredictor.posY + (double)movementPredictor.minecraftClient.player.dimensions.eyeHeight(), movementPredictor.posZ);
+               movementPredictor.velocity = new Vec3d(movementPredictor.velocity.x * (double)f3, movementPredictor.velocity.y * (double)f4, movementPredictor.velocity.z * (double)f3);
             }
 
             PlacementTarget placementTarget4 = null;
@@ -970,9 +866,8 @@ public class Scaffold extends Module {
                   Module.minecraftClient.player.getBlockY() - 1,
                   (int)Math.floor(Module.minecraftClient.player.getZ())
                );
-               BlockPos blockPos4 = blockPos3;
                PlacementTarget placementTarget5;
-               if (this.findNeighborSupport(blockPos4) == null) {
+               if (this.findNeighborSupport(blockPos3) == null) {
                   BlockPos nearestPlaceablePos2 = this.findNearestPlaceablePos();
                   if (nearestPlaceablePos2 == null) {
                      placementTarget4 = null;
@@ -987,22 +882,17 @@ public class Scaffold extends Module {
 
                   placementTarget5 = new PlacementTarget(nearestPlaceablePos2, direction2);
                } else {
-                  placementTarget5 = this.findNeighborSupport(blockPos4);
+                  placementTarget5 = this.findNeighborSupport(blockPos3);
                }
 
                BlockState blockState3 = Module.minecraftClient.world.getBlockState(placementTarget5.getPos().offset(placementTarget5.getFace()));
                BlockRaycastUtil.getAnchorMarker();
                Block block2 = blockState3.getBlock();
-               boolean flag9;
-               if (!(block2 instanceof PlantBlock)
-                  && !(block2 instanceof SnowBlock)
-                  && !(block2 instanceof AirBlock)
-                  && !(block2 instanceof ShortPlantBlock)
-                  && !(block2 instanceof FluidBlock)) {
-                  flag9 = false;
-               } else {
-                  flag9 = true;
-               }
+               boolean flag9 = (block2 instanceof PlantBlock
+                  || block2 instanceof SnowBlock
+                  || block2 instanceof AirBlock
+                  || block2 instanceof ShortPlantBlock
+                  || block2 instanceof FluidBlock);
 
                placementTarget4 = flag9 ? placementTarget5 : null;
             }
@@ -1040,9 +930,8 @@ public class Scaffold extends Module {
                         (int)Math.floor(this.placeY),
                         (int)Math.floor(Module.minecraftClient.player.getZ())
                      );
-                     BlockPos blockPos6 = blockPos5;
                      PlacementTarget placementTarget8;
-                     if (this.findNeighborSupport(blockPos6) == null) {
+                     if (this.findNeighborSupport(blockPos5) == null) {
                         BlockPos nearestPlaceablePos3 = this.findNearestPlaceablePos();
                         if (nearestPlaceablePos3 == null) {
                            placementTarget7 = null;
@@ -1057,22 +946,17 @@ public class Scaffold extends Module {
 
                         placementTarget8 = new PlacementTarget(nearestPlaceablePos3, direction3);
                      } else {
-                        placementTarget8 = this.findNeighborSupport(blockPos6);
+                        placementTarget8 = this.findNeighborSupport(blockPos5);
                      }
 
                      BlockState blockState4 = Module.minecraftClient.world.getBlockState(placementTarget8.getPos().offset(placementTarget8.getFace()));
                      BlockRaycastUtil.getAnchorMarker();
                      Block block3 = blockState4.getBlock();
-                     boolean flag11;
-                     if (!(block3 instanceof PlantBlock)
-                        && !(block3 instanceof SnowBlock)
-                        && !(block3 instanceof AirBlock)
-                        && !(block3 instanceof ShortPlantBlock)
-                        && !(block3 instanceof FluidBlock)) {
-                        flag11 = false;
-                     } else {
-                        flag11 = true;
-                     }
+                     boolean flag11 = (block3 instanceof PlantBlock
+                        || block3 instanceof SnowBlock
+                        || block3 instanceof AirBlock
+                        || block3 instanceof ShortPlantBlock
+                        || block3 instanceof FluidBlock);
 
                      placementTarget7 = flag11 ? placementTarget8 : null;
                   }
@@ -1095,8 +979,6 @@ public class Scaffold extends Module {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                      Object[] objs5 = new Object[]{str4, 6303195427365L, objs4};
-                     MutableText mutableText2 = mutableText;
-                     ChatHud chatHud2 = chatHud;
                      String str5 = "working";
                      Object[] objs6 = (Object[])objs5[2];
                      String str6 = str5;
@@ -1119,16 +1001,11 @@ public class Scaffold extends Module {
                         str6 = str7.replaceFirst(str8, str9);
                      }
 
-                     chatHud2.addMessage(mutableText2.append(Text.literal(str6)));
+                     chatHud.addMessage(mutableText.append(Text.literal(str6)));
                   }
                }
 
-               boolean flag12;
-               if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-                  flag12 = false;
-               } else {
-                  flag12 = true;
-               }
+               boolean flag12 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
                if (!flag12
                   && FreecamBridge.minecraftClient.player.getVelocity() != null
@@ -1146,14 +1023,9 @@ public class Scaffold extends Module {
             }
 
             getDecodeScratchArray();
-            Rotation rotation;
-            if (this.currentTarget != null) {
-               rotation = RotationUtil.getRotationTowardBlock(
+            Rotation rotation = this.currentTarget != null ? RotationUtil.getRotationTowardBlock(
                   this.currentTarget.getPos(), this.currentTarget.getFace(), RotationUtil.getServerRotation().yaw, RotationUtil.getServerRotation().pitch
-               );
-            } else {
-               rotation = null;
-            }
+               ) : null;
 
             Rotation rotation2 = rotation;
             if (rotation == null) {
@@ -1187,9 +1059,8 @@ public class Scaffold extends Module {
                   double d7 = ((d6 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
                   ModeSetting mode3 = this.mode;
                   (new Object[1])[0] = "Telly";
-                  ModeSetting modeSetting4 = mode3;
                   String str11 = "Telly";
-                  if (modeSetting4.options[modeSetting4.getValue()].equalsIgnoreCase(str11)) {
+                  if (mode3.options[mode3.getValue()].equalsIgnoreCase(str11)) {
                      if (Module.minecraftClient.options.jumpKey.isPressed() && this.noUptelly.getValue()) {
                         rotation3 = rotation2;
                         break label604;
@@ -1258,29 +1129,20 @@ public class Scaffold extends Module {
                      float pitch = this.lastRotation.pitch;
                      BlockPos pos = this.currentTarget.getPos();
                      Direction face = this.currentTarget.getFace();
-                     Direction direction4 = face;
-                     BlockPos blockPos7 = pos;
                      float f19 = pitch;
                      float f20 = yaw4;
-                     ClientPlayerEntity clientPlayerEntity = player;
-                     PlayerEntity playerEntity = clientPlayerEntity;
-                     BlockPos blockPos8 = blockPos7;
-                     Direction direction5 = direction4;
+                     PlayerEntity playerEntity = player;
                      boolean flag13 = true;
                      Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-                     PlayerEntity playerEntity2 = playerEntity;
-                     BlockPos blockPos9 = blockPos8;
-                     Direction direction6 = direction5;
-                     Predicate<BlockState> blockStates4 = blockStates2;
                      BlockRaycastUtil.getAnchorMarker();
                      boolean flag14;
-                     if (playerEntity2 != null && direction6 != null) {
-                        BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f20, f19, blockStates4);
+                     if (playerEntity != null && face != null) {
+                        BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f20, f19, blockStates2);
                         if (blockHitResult != null
-                           && blockPos9.getX() == blockHitResult.getBlockPos().getX()
-                           && blockPos9.getY() == blockHitResult.getBlockPos().getY()
-                           && blockPos9.getZ() == blockHitResult.getBlockPos().getZ()
-                           && (direction6 == blockHitResult.getSide() || !flag13)) {
+                           && pos.getX() == blockHitResult.getBlockPos().getX()
+                           && pos.getY() == blockHitResult.getBlockPos().getY()
+                           && pos.getZ() == blockHitResult.getBlockPos().getZ()
+                           && (face == blockHitResult.getSide() || !flag13)) {
                            flag14 = true;
                         } else {
                            flag14 = false;
@@ -1301,29 +1163,20 @@ public class Scaffold extends Module {
                      float pitch2 = rotation2.pitch;
                      BlockPos pos2 = this.currentTarget.getPos();
                      Direction face2 = this.currentTarget.getFace();
-                     Direction direction7 = face2;
-                     BlockPos blockPos10 = pos2;
                      float f21 = pitch2;
                      float f22 = yaw5;
-                     ClientPlayerEntity clientPlayerEntity2 = player2;
-                     PlayerEntity playerEntity3 = clientPlayerEntity2;
-                     BlockPos blockPos11 = blockPos10;
-                     Direction direction8 = direction7;
+                     PlayerEntity playerEntity3 = player2;
                      boolean flag15 = true;
                      Predicate<BlockState> blockStates3 = BlockRaycastUtil::isReplaceableBlock;
-                     PlayerEntity playerEntity4 = playerEntity3;
-                     BlockPos blockPos12 = blockPos11;
-                     Direction direction9 = direction8;
-                     Predicate<BlockState> blockStates = blockStates3;
                      BlockRaycastUtil.getAnchorMarker();
                      boolean flag16;
-                     if (playerEntity4 != null && direction9 != null) {
-                        BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f22, f21, blockStates);
+                     if (playerEntity3 != null && face2 != null) {
+                        BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f22, f21, blockStates3);
                         if (blockHitResult2 != null
-                           && blockPos12.getX() == blockHitResult2.getBlockPos().getX()
-                           && blockPos12.getY() == blockHitResult2.getBlockPos().getY()
-                           && blockPos12.getZ() == blockHitResult2.getBlockPos().getZ()
-                           && (direction9 == blockHitResult2.getSide() || !flag15)) {
+                           && pos2.getX() == blockHitResult2.getBlockPos().getX()
+                           && pos2.getY() == blockHitResult2.getBlockPos().getY()
+                           && pos2.getZ() == blockHitResult2.getBlockPos().getZ()
+                           && (face2 == blockHitResult2.getSide() || !flag15)) {
                            flag16 = true;
                         } else {
                            flag16 = false;
@@ -1367,33 +1220,27 @@ public class Scaffold extends Module {
             if (this.fixRotation.getValue() && this.targetRotation != null) {
                Rotation targetRotation = this.targetRotation;
                float f23 = Module.minecraftClient.options.getMouseSensitivity().getValue().floatValue();
-               Rotation rotation5 = targetRotation;
                float f24 = f23 * 0.6F + 0.2F;
                float f25 = f24 * f24 * f24 * 1.2F;
-               rotation5.yaw = rotation5.yaw - rotation5.yaw % f25;
-               rotation5.pitch = rotation5.pitch - rotation5.pitch % f25;
+               targetRotation.yaw = targetRotation.yaw - targetRotation.yaw % f25;
+               targetRotation.pitch = targetRotation.pitch - targetRotation.pitch % f25;
             }
 
             Rotation targetRotation2 = this.targetRotation;
             keyIndex = this.getKeyIndex();
             MoveFixMode moveFixMode = MoveFixMode.Silent;
             int n3 = keyIndex;
-            Rotation rotation6 = targetRotation2;
-            Rotation rotation7 = rotation6;
-            MoveFixMode moveFixMode2 = moveFixMode;
-            Rotation rotation8 = rotation7;
-            RotationUtil.rotationCandidates.add(new Pair<>(rotation8, n3));
-            RotationUtil.ddr$3 = moveFixMode2;
+            RotationUtil.rotationCandidates.add(new Pair<>(targetRotation2, n3));
+            RotationUtil.ddr$3 = moveFixMode;
             if (this.currentTarget != null) {
                if (Module.minecraftClient.player.isSpectator()) {
-                  this.setEnabledSilently(false);
+                  this.setEnabled(false);
                }
 
                ModeSetting mode4 = this.mode;
                (new Object[1])[0] = "Telly";
-               ModeSetting modeSetting5 = mode4;
                str2 = "Telly";
-               if (!modeSetting5.options[modeSetting5.getValue()].equalsIgnoreCase(str2)) {
+               if (!mode4.options[mode4.getValue()].equalsIgnoreCase(str2)) {
                   if (this.eagleActive) {
                      this.eagleTickCounter++;
                      if (this.eagleTickCounter == this.eagleTick.getValue().intValue() && !Module.minecraftClient.options.sneakKey.isPressed()) {
@@ -1438,12 +1285,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isMarkDisabled() {
-      boolean flag;
-      if (!this.mark.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.mark.getValue();
 
       return flag;
    }
@@ -1474,30 +1316,22 @@ public class Scaffold extends Module {
       if (placementTarget != null) {
          BlockPos pos = placementTarget.getPos();
          Direction face = placementTarget.getFace();
-         BlockPos blockPos = pos;
-         Rotation rotation2 = rotation;
-         BlockPos blockPos2 = blockPos;
-         Direction direction = face;
          boolean flag = true;
          ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-         float yaw = rotation2.yaw;
-         float pitch = rotation2.pitch;
+         float yaw = rotation.yaw;
+         float pitch = rotation.pitch;
          Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
          float f = pitch;
          float f2 = yaw;
-         ClientPlayerEntity clientPlayerEntity = player;
-         PlayerEntity playerEntity = clientPlayerEntity;
-         BlockPos blockPos3 = blockPos2;
-         Direction direction2 = direction;
-         Predicate<BlockState> blockStates = blockStates2;
+         PlayerEntity playerEntity = player;
          boolean flag2;
-         if (playerEntity != null && direction2 != null) {
-            BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, blockStates);
+         if (playerEntity != null && face != null) {
+            BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, blockStates2);
             if (blockHitResult != null
-               && blockPos3.getX() == blockHitResult.getBlockPos().getX()
-               && blockPos3.getY() == blockHitResult.getBlockPos().getY()
-               && blockPos3.getZ() == blockHitResult.getBlockPos().getZ()
-               && (direction2 == blockHitResult.getSide() || !flag)) {
+               && pos.getX() == blockHitResult.getBlockPos().getX()
+               && pos.getY() == blockHitResult.getBlockPos().getY()
+               && pos.getZ() == blockHitResult.getBlockPos().getZ()
+               && (face == blockHitResult.getSide() || !flag)) {
                flag2 = true;
             } else {
                flag2 = false;
@@ -1535,7 +1369,7 @@ public class Scaffold extends Module {
 
    @SneakyThrows
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.placeCount = 0;
       this.slowUpTellyTick = 0;
       if (Module.minecraftClient.player != null) {
@@ -1594,12 +1428,7 @@ public class Scaffold extends Module {
 
          double d = 0.2;
          double d2 = 0.1;
-         double d3;
-         if (d2 != d && !(d - d2 <= 0.0)) {
-            d3 = d2 + (d - d2) * RandomUtil.random.nextDouble();
-         } else {
-            d3 = d2;
-         }
+         double d3 = d2 != d && !(d - d2 <= 0.0) ? d2 + (d - d2) * RandomUtil.random.nextDouble() : d2;
 
          Double doubleValue = d3;
          this.fovJitter = doubleValue;
@@ -1614,7 +1443,7 @@ public class Scaffold extends Module {
          this.eagleTickCounter = 0;
          this.eagleActive = false;
          this.targetRotation = null;
-         super.onEnable$k();
+         super.onEnable();
       }
    }
 
@@ -1719,16 +1548,11 @@ public class Scaffold extends Module {
             .contains(block)) {
             BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
             Block block2 = blockState.getBlock();
-            boolean flag;
-            if (!(block2 instanceof PlantBlock)
-               && !(block2 instanceof SnowBlock)
-               && !(block2 instanceof AirBlock)
-               && !(block2 instanceof ShortPlantBlock)
-               && !(block2 instanceof FluidBlock)) {
-               flag = false;
-            } else {
-               flag = true;
-            }
+            boolean flag = (block2 instanceof PlantBlock
+               || block2 instanceof SnowBlock
+               || block2 instanceof AirBlock
+               || block2 instanceof ShortPlantBlock
+               || block2 instanceof FluidBlock);
 
             if (!flag) {
                return true;
@@ -1744,14 +1568,8 @@ public class Scaffold extends Module {
    public Boolean isNotNormalMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Normal";
-      ModeSetting modeSetting = mode;
       String str = "Normal";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -1759,14 +1577,8 @@ public class Scaffold extends Module {
    public Boolean isTellyOrSnapMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Telly";
-      ModeSetting modeSetting = mode;
       String str = "Telly";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -1779,9 +1591,8 @@ public class Scaffold extends Module {
    public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Telly";
-      ModeSetting modeSetting = mode;
       String str = "Telly";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && this.eagle.getValue()) {
+      if (mode.options[mode.getValue()].equalsIgnoreCase(str) && this.eagle.getValue()) {
          KeyboardInputTickEvent keyboardInputTickEvent2;
          boolean flag;
          if (this.placeCount % 4 != 0) {
@@ -1826,12 +1637,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isMarkHidden() {
-      boolean flag;
-      if (!this.mark.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.mark.getValue();
 
       return flag;
    }
@@ -1856,28 +1662,19 @@ public class Scaffold extends Module {
          float f5 = RotationUtil.getCurrentRotation().pitch;
          BlockPos pos = this.currentTarget.getPos();
          Direction face = this.currentTarget.getFace();
-         Direction direction = face;
-         BlockPos blockPos = pos;
          float f6 = f5;
          float f7 = f4;
-         ClientPlayerEntity clientPlayerEntity = player;
-         PlayerEntity playerEntity = clientPlayerEntity;
-         BlockPos blockPos2 = blockPos;
-         Direction direction2 = direction;
+         PlayerEntity playerEntity = player;
          boolean flag = true;
          Predicate<BlockState> blockStates = BlockRaycastUtil::isReplaceableBlock;
-         PlayerEntity playerEntity2 = playerEntity;
-         BlockPos blockPos3 = blockPos2;
-         Direction direction3 = direction2;
-         Predicate<BlockState> blockStates2 = blockStates;
          boolean flag2;
-         if (playerEntity2 != null && direction3 != null) {
-            BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f7, f6, blockStates2);
+         if (playerEntity != null && face != null) {
+            BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f7, f6, blockStates);
             if (blockHitResult2 != null
-               && blockPos3.getX() == blockHitResult2.getBlockPos().getX()
-               && blockPos3.getY() == blockHitResult2.getBlockPos().getY()
-               && blockPos3.getZ() == blockHitResult2.getBlockPos().getZ()
-               && (direction3 == blockHitResult2.getSide() || !flag)) {
+               && pos.getX() == blockHitResult2.getBlockPos().getX()
+               && pos.getY() == blockHitResult2.getBlockPos().getY()
+               && pos.getZ() == blockHitResult2.getBlockPos().getZ()
+               && (face == blockHitResult2.getSide() || !flag)) {
                flag2 = true;
             } else {
                flag2 = false;
@@ -1907,7 +1704,7 @@ public class Scaffold extends Module {
                   PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
                   if (PacketDispatcher.client.getNetworkHandler() != null) {
                      PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-                     Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+                     Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
                   }
 
                   StateFlags.offhandSwapPending = true;
@@ -2062,16 +1859,11 @@ public class Scaffold extends Module {
    public static boolean isTargetBlocked(PlacementTarget placementTarget) {
       BlockState blockState = Module.minecraftClient.world.getBlockState(placementTarget.getPos().offset(placementTarget.getFace()));
       Block block = blockState.getBlock();
-      boolean flag;
-      if (!(block instanceof PlantBlock)
-         && !(block instanceof SnowBlock)
-         && !(block instanceof AirBlock)
-         && !(block instanceof ShortPlantBlock)
-         && !(block instanceof FluidBlock)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (block instanceof PlantBlock
+         || block instanceof SnowBlock
+         || block instanceof AirBlock
+         || block instanceof ShortPlantBlock
+         || block instanceof FluidBlock);
 
       return !flag;
    }
@@ -2113,34 +1905,19 @@ public class Scaffold extends Module {
    }
 
    public Boolean isEagleDisabled() {
-      boolean flag;
-      if (!this.eagle.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.eagle.getValue();
 
       return flag;
    }
 
    public Boolean isHeypixelUpTellyDisabled() {
-      boolean flag;
-      if (!this.heypixelUpTelly.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.heypixelUpTelly.getValue();
 
       return flag;
    }
 
    public Boolean isBlockCountOffsetHidden() {
-      boolean flag;
-      if (!this.blockCount.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.blockCount.getValue();
 
       return flag;
    }
@@ -2169,14 +1946,8 @@ public class Scaffold extends Module {
    public Boolean isNotTellyModeSetting() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Telly";
-      ModeSetting modeSetting = mode;
       String str = "Telly";
-      boolean flag;
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -2209,12 +1980,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isEagleTickHidden() {
-      boolean flag;
-      if (!this.eagle.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.eagle.getValue();
 
       return flag;
    }
@@ -2242,10 +2008,10 @@ public class Scaffold extends Module {
             return false;
          } else if (this.hand.equals(Hand.OFF_HAND)) {
             ItemStack offHandStack = Scaffold.getClient().player.getOffHandStack();
-            return !(!offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem);
+            return (offHandStack.isEmpty() || !(offHandStack.getItem() instanceof BlockItem));
          } else {
-            return !(!Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).isEmpty()
-               && Scaffold.getMinecraft().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem);
+            return (Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).isEmpty()
+               || !(Scaffold.getMinecraft().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem));
          }
       }
 

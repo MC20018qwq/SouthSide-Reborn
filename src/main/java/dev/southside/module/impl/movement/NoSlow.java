@@ -26,14 +26,9 @@ public class NoSlow extends Module {
 
    @EventTarget
    public void onTickMovement(TickMovementEvent tickMovementEvent) {
-      boolean flag;
-      if (Module.minecraftClient.player.getItemUseTime() % 3 != 0
+      boolean flag = Module.minecraftClient.player.getItemUseTime() % 3 != 0
          && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof BowItem)
-         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof CrossbowItem)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof CrossbowItem);
 
       if (flag) {
          if (!this.wasUsingItem) {
@@ -65,15 +60,10 @@ public class NoSlow extends Module {
 
    @EventTarget
    public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag;
-      if (this.useBlink.getValue()
+      boolean flag = this.useBlink.getValue()
          && Module.minecraftClient.player.getItemUseTime() > 16
          && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof BowItem)
-         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof CrossbowItem)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof CrossbowItem);
 
       if (BlinkPacketQueue.lagging) {
          this.lagTicks++;

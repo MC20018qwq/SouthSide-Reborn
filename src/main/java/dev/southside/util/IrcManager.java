@@ -134,11 +134,9 @@ public class IrcManager implements MinecraftInstance {
                if (ClientSettings.booleanSetting.getValue()) {
                   MutableText mutableText = Text.empty().formatted(Formatting.GRAY).append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ");
                   MutableText mutableText2 = mutableText.append(textComponent.toText());
-                  MutableText mutableText3 = mutableText2;
-                  Text text = mutableText3;
-                  Text text2 = text;
-                  if (text2 != null && MinecraftClient.getInstance().inGameHud != null) {
-                     MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text2));
+                  Text text = mutableText2;
+                  if (text != null && MinecraftClient.getInstance().inGameHud != null) {
+                     MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text));
                   }
                }
             }

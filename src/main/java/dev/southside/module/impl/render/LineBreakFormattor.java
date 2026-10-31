@@ -37,12 +37,7 @@ public class LineBreakFormattor extends Module {
                   List<OrderedText> orderedTexts = lineBreakResult.lines();
                   boolean sneaking = entityRenderState.sneaking;
                   TextRenderer textRenderer = Module.minecraftClient.textRenderer;
-                  float f;
-                  if ("deadmau5".equals(text.getString())) {
-                     f = -10.0F;
-                  } else {
-                     f = 0.0F;
-                  }
+                  float f = "deadmau5".equals(text.getString()) ? -10.0F : 0.0F;
 
                   float f2 = 9.0F + 2.0F;
                   float f3 = f - (float)(orderedTexts.size() - 1) * f2 / 2.0F;
@@ -74,7 +69,7 @@ public class LineBreakFormattor extends Module {
       ArrayList arrayList = new ArrayList();
       LineBreakFormattor.StyledCharacter[] styledCharacters = new LineBreakFormattor.StyledCharacter[1];
       boolean[] flags = new boolean[1];
-      orderedText.accept((var5, var6x, var7x) -> this.acceptCharacter(styledCharacters, orderedTexts, arrayList, flags, var5, var6x, var7x));
+      orderedText.accept((var5, var6x, var7x) -> this.acceptCharacter(styledCharacters, orderedTexts, arrayList, flags, var6x, var7x));
       if (styledCharacters[0] != null) {
          arrayList.add(styledCharacters[0]);
       }
@@ -97,12 +92,7 @@ public class LineBreakFormattor extends Module {
 
    public void drawNameLine(TextRenderer textRenderer, Matrix4f matrix4f, VertexConsumerProvider vertexConsumerProvider, OrderedText orderedText, boolean flag, int n, int n2, float f) {
       float f2 = (float)(-textRenderer.getWidth(orderedText)) / 2.0F;
-      TextLayerType textLayerType;
-      if (flag) {
-         textLayerType = TextLayerType.SEE_THROUGH;
-      } else {
-         textLayerType = TextLayerType.NORMAL;
-      }
+      TextLayerType textLayerType = flag ? TextLayerType.SEE_THROUGH : TextLayerType.NORMAL;
 
       textRenderer.draw(orderedText, f2, f, 553648127, false, matrix4f, vertexConsumerProvider, textLayerType, n, n2);
       if (!flag) {
@@ -110,7 +100,7 @@ public class LineBreakFormattor extends Module {
       }
    }
 
-   public boolean acceptCharacter(LineBreakFormattor.StyledCharacter[] styledCharacters, List list, List list2, boolean[] flags, int n, Style style, int n2) {
+   public boolean acceptCharacter(LineBreakFormattor.StyledCharacter[] styledCharacters, List list, List list2, boolean[] flags, Style style, int n2) {
       if (styledCharacters[0] != null) {
          if (n2 == 110) {
             list.add(this.toOrderedText(list2));

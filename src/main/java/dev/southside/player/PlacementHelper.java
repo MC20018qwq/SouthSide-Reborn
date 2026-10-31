@@ -26,7 +26,7 @@ public class PlacementHelper implements MinecraftInstance {
    public static Integer[] INTEGER_ARRAY;
    public static Map<Object, Object[]> cipherCache;
 
-   public static int isBlocked(int n, long l) {
+   public static int decodeIntConstant(int n, long l) {
       int n2 = n ^ (int)(l & 32767L) ^ 27064;
       if (INTEGER_ARRAY[n2] == null) {
          byte[] bs = new byte[]{
@@ -77,26 +77,26 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public boolean isBlocked(Vec3d vec3d, BlockPos blockPos, BlockPos blockPos2) {
-      return !(!((double)this.isBlocked(vec3d, blockPos2) > client.player.getBlockInteractionRange()) && blockPos2.getY() < blockPos.getY());
+      return ((double)this.isBlocked(vec3d, blockPos2) > client.player.getBlockInteractionRange() || blockPos2.getY() >= blockPos.getY());
    }
 
    public boolean isPlaceable(BlockPos blockPos, long l) {
       long l2 = 19053790316570L ^ l;
       Block block = client.world.getBlockState(blockPos).getBlock();
-      Block[] blocks = new Block[isBlocked(26033, 3826773783546758452L ^ l2)];
+      Block[] blocks = new Block[decodeIntConstant(26033, 3826773783546758452L ^ l2)];
       blocks[0] = Blocks.ANVIL;
       blocks[1] = Blocks.AIR;
       blocks[2] = Blocks.WATER;
       blocks[3] = Blocks.FIRE;
       blocks[4] = Blocks.LAVA;
       blocks[5] = Blocks.SKELETON_SKULL;
-      blocks[isBlocked(3626, 2663677429482253997L ^ l2)] = Blocks.OAK_SIGN;
-      blocks[isBlocked(5739, 881321748874819309L ^ l2)] = Blocks.TRAPPED_CHEST;
-      blocks[isBlocked(29385, 6582197888148673099L ^ l2)] = Blocks.CHEST;
-      blocks[isBlocked(9342, 8734301568580207866L ^ l2)] = Blocks.ENCHANTING_TABLE;
-      blocks[isBlocked(1317, 6540785997424453028L ^ l2)] = Blocks.ENDER_CHEST;
-      blocks[isBlocked(2658, 3430151855024007906L ^ l2)] = Blocks.CRAFTING_TABLE;
-      blocks[isBlocked(32109, 6787979209554533870L ^ l2)] = Blocks.COBWEB;
+      blocks[decodeIntConstant(3626, 2663677429482253997L ^ l2)] = Blocks.OAK_SIGN;
+      blocks[decodeIntConstant(5739, 881321748874819309L ^ l2)] = Blocks.TRAPPED_CHEST;
+      blocks[decodeIntConstant(29385, 6582197888148673099L ^ l2)] = Blocks.CHEST;
+      blocks[decodeIntConstant(9342, 8734301568580207866L ^ l2)] = Blocks.ENCHANTING_TABLE;
+      blocks[decodeIntConstant(1317, 6540785997424453028L ^ l2)] = Blocks.ENDER_CHEST;
+      blocks[decodeIntConstant(2658, 3430151855024007906L ^ l2)] = Blocks.CRAFTING_TABLE;
+      blocks[decodeIntConstant(32109, 6787979209554533870L ^ l2)] = Blocks.COBWEB;
       return !Arrays.asList(blocks).contains(block);
    }
 
@@ -146,7 +146,7 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public Map<BlockPos, Object> isBlocked(Vec3d vec3d) {
-      ConfigurableHolder.get();
+      ConfigurableHolder.getConfigurableArray();
       HashMap valueMap = new HashMap();
       if (vec3d == null) {
          return valueMap;
@@ -174,7 +174,7 @@ public class PlacementHelper implements MinecraftInstance {
    public PlacementTarget findAdjacentPlacement(BlockPos blockPos, long l) {
       long l2 = 19053790316570L ^ l;
       long l3 = l2 ^ 87713771799449L;
-      ConfigurableHolder.get();
+      ConfigurableHolder.getConfigurableArray();
       if (this.isPlaceable(blockPos.add(-1, 0, 0), l3)) {
          return new PlacementTarget(blockPos.add(-1, 0, 0), Direction.EAST);
       } else if (this.isPlaceable(blockPos.add(1, 0, 0), l3)) {
@@ -220,7 +220,7 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public Direction isBlocked(BlockPos blockPos, Vec3d vec3d) {
-      ConfigurableHolder.get();
+      ConfigurableHolder.getConfigurableArray();
       ArrayList<PlacementTarget> placementTargets = new ArrayList<>();
       BlockPos blockPos2 = new BlockPos((int)Math.floor(vec3d.getX()), (int)Math.floor(vec3d.getY()), (int)Math.floor(vec3d.getZ()));
       if (this.isReplaceable(blockPos.east()) && !blockPos.east().equals(blockPos2)) {

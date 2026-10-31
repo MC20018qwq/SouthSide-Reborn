@@ -23,9 +23,8 @@ public class EntityMixin2 {
       try {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Glow> clazz = Glow.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         glow = (Glow)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         glow = (Glow)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       } catch (Exception exception) {
          return;
       }

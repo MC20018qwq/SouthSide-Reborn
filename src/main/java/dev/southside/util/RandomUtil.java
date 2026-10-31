@@ -13,12 +13,7 @@ public class RandomUtil {
    }
 
    public static long randomIntBetween(int n, int n2) {
-      int n3;
-      if (n2 - n <= 0) {
-         n3 = n;
-      } else {
-         n3 = n + random.nextInt(1, n2 - n);
-      }
+      int n3 = n2 - n <= 0 ? n : n + random.nextInt(1, n2 - n);
 
       return (long)n3;
    }
@@ -27,11 +22,10 @@ public class RandomUtil {
       String str = "123456789";
       char[] charArray = str.toCharArray();
       int n2 = n;
-      char[] cs = charArray;
       StringBuilder stringBuilder = new StringBuilder();
 
       for (int i = 0; i < n2; i++) {
-         stringBuilder.append(cs[random.nextInt(cs.length)]);
+         stringBuilder.append(charArray[random.nextInt(charArray.length)]);
       }
 
       return stringBuilder.toString();
@@ -75,11 +69,10 @@ public class RandomUtil {
       String str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
       char[] charArray = str.toCharArray();
       int n2 = n;
-      char[] cs = charArray;
       StringBuilder stringBuilder = new StringBuilder();
 
       for (int i = 0; i < n2; i++) {
-         stringBuilder.append(cs[random.nextInt(cs.length)]);
+         stringBuilder.append(charArray[random.nextInt(charArray.length)]);
       }
 
       return stringBuilder.toString();
@@ -89,11 +82,10 @@ public class RandomUtil {
       String str = "0123456789abcdefghijklmnopqrstuvwxyz";
       char[] charArray = str.toCharArray();
       int n2 = n;
-      char[] cs = charArray;
       StringBuilder stringBuilder = new StringBuilder();
 
       for (int i = 0; i < n2; i++) {
-         stringBuilder.append(cs[random.nextInt(cs.length)]);
+         stringBuilder.append(charArray[random.nextInt(charArray.length)]);
       }
 
       return stringBuilder.toString();
@@ -103,11 +95,10 @@ public class RandomUtil {
       String str = "0123456789abcdef";
       char[] charArray = str.toCharArray();
       int n2 = n;
-      char[] cs = charArray;
       StringBuilder stringBuilder = new StringBuilder();
 
       for (int i = 0; i < n2; i++) {
-         stringBuilder.append(cs[random.nextInt(cs.length)]);
+         stringBuilder.append(charArray[random.nextInt(charArray.length)]);
       }
 
       return stringBuilder.toString();
@@ -133,11 +124,10 @@ public class RandomUtil {
       String str = "1234567890ABCDEF";
       char[] charArray = str.toCharArray();
       int n2 = n;
-      char[] cs = charArray;
       StringBuilder stringBuilder = new StringBuilder();
 
       for (int i = 0; i < n2; i++) {
-         stringBuilder.append(cs[random.nextInt(cs.length)]);
+         stringBuilder.append(charArray[random.nextInt(charArray.length)]);
       }
 
       return stringBuilder.toString();
@@ -147,11 +137,10 @@ public class RandomUtil {
       String str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
       char[] charArray = str.toCharArray();
       int n2 = n;
-      char[] cs = charArray;
       StringBuilder stringBuilder = new StringBuilder();
 
       for (int i = 0; i < n2; i++) {
-         stringBuilder.append(cs[random.nextInt(cs.length)]);
+         stringBuilder.append(charArray[random.nextInt(charArray.length)]);
       }
 
       return stringBuilder.toString();

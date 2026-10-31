@@ -62,7 +62,7 @@ public class AutoTool extends Module {
    }
 
    public boolean hasShield(PlayerEntity playerEntity) {
-      return !(!(playerEntity.getMainHandStack().getItem() instanceof ShieldItem) && !(playerEntity.getOffHandStack().getItem() instanceof ShieldItem));
+      return (playerEntity.getMainHandStack().getItem() instanceof ShieldItem || playerEntity.getOffHandStack().getItem() instanceof ShieldItem);
    }
 
    public void resetState() {
@@ -93,12 +93,7 @@ public class AutoTool extends Module {
    }
 
    public Boolean isMaceOnFallDisabled() {
-      boolean flag;
-      if (this.autoWeapon.getValue() && this.maceOnFall.getValue()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = !(this.autoWeapon.getValue() && this.maceOnFall.getValue());
 
       return flag;
    }
@@ -139,17 +134,16 @@ public class AutoTool extends Module {
          ItemStack stack = player.getInventory().getStack(i);
          if (!stack.isEmpty()) {
             if (this.checkGoldenAxe.getValue()) {
-               ItemStack itemStack = stack;
                boolean flag;
-               if (itemStack.isEmpty()) {
+               if (stack.isEmpty()) {
                   flag = false;
                } else {
-                  String string = itemStack.getName().getString();
+                  String string = stack.getName().getString();
                   if (string.contains("一刀")) {
                      flag = true;
-                  } else if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀")) {
+                  } else if (stack.getComponents() != null && stack.getComponents().toString().contains("一刀")) {
                      flag = true;
-                  } else if (itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
+                  } else if (stack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) > 100) {
                      flag = true;
                   } else {
                      flag = false;
@@ -196,26 +190,14 @@ public class AutoTool extends Module {
                } else if (itemStack2.isEmpty()) {
                   f2 = 0.0F;
                } else {
-                  if (itemStack2.getItem() instanceof AxeItem && ItemUtil.afp$p(itemStack2)) {
+                  if (itemStack2.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack2)) {
                      Hand hand = Hand.MAIN_HAND;
                      RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
                      Float floatValue = f;
                      ItemStack itemStack3 = itemStack2;
-                     RegistryEntry registryEntry2 = registryEntry;
-                     Hand hand2 = hand;
-                     EquipmentSlot equipmentSlot;
-                     if (hand2.equals(Hand.MAIN_HAND)) {
-                        equipmentSlot = EquipmentSlot.MAINHAND;
-                     } else {
-                        equipmentSlot = EquipmentSlot.OFFHAND;
-                     }
+                     EquipmentSlot equipmentSlot = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                     double d;
-                     if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-                        d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-                     } else {
-                        d = 0.0;
-                     }
+                     double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
                      AttributeModifiersComponent orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                      Double doubleValue = orDefault.applyOperations(d, equipmentSlot);
@@ -239,26 +221,14 @@ public class AutoTool extends Module {
                } else if (itemStack2.isEmpty()) {
                   f3 = 0.0F;
                } else {
-                  if (itemStack2.getItem() instanceof AxeItem && ItemUtil.afp$p(itemStack2)) {
+                  if (itemStack2.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack2)) {
                      Hand hand3 = Hand.MAIN_HAND;
                      RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
                      Float floatValue3 = f;
                      ItemStack itemStack4 = itemStack2;
-                     RegistryEntry registryEntry4 = registryEntry3;
-                     Hand hand4 = hand3;
-                     EquipmentSlot equipmentSlot2;
-                     if (hand4.equals(Hand.MAIN_HAND)) {
-                        equipmentSlot2 = EquipmentSlot.MAINHAND;
-                     } else {
-                        equipmentSlot2 = EquipmentSlot.OFFHAND;
-                     }
+                     EquipmentSlot equipmentSlot2 = hand3.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                     double d2;
-                     if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry4)) {
-                        d2 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry4);
-                     } else {
-                        d2 = 0.0;
-                     }
+                     double d2 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry3) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry3) : 0.0;
 
                      AttributeModifiersComponent orDefault2 = itemStack4.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                      Double doubleValue2 = orDefault2.applyOperations(d2, equipmentSlot2);
@@ -274,12 +244,7 @@ public class AutoTool extends Module {
                }
 
                Float floatValue4 = f3;
-               ItemStack itemStack5;
-               if (floatValue2 > floatValue4) {
-                  itemStack5 = itemStack;
-               } else {
-                  itemStack5 = stack;
-               }
+               ItemStack itemStack5 = floatValue2 > floatValue4 ? itemStack : stack;
 
                itemStack = itemStack5;
             }
@@ -314,24 +279,11 @@ public class AutoTool extends Module {
                      Hand hand = Hand.MAIN_HAND;
                      RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
                      Float floatValue = f4;
-                     ItemStack itemStack = stack;
-                     RegistryEntry registryEntry2 = registryEntry;
-                     Hand hand2 = hand;
-                     EquipmentSlot equipmentSlot;
-                     if (hand2.equals(Hand.MAIN_HAND)) {
-                        equipmentSlot = EquipmentSlot.MAINHAND;
-                     } else {
-                        equipmentSlot = EquipmentSlot.OFFHAND;
-                     }
+                     EquipmentSlot equipmentSlot = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                     double d;
-                     if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-                        d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-                     } else {
-                        d = 0.0;
-                     }
+                     double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
-                     AttributeModifiersComponent orDefault = itemStack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+                     AttributeModifiersComponent orDefault = stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                      Double doubleValue = orDefault.applyOperations(d, equipmentSlot);
                      f4 = floatValue + (float)doubleValue.doubleValue();
                   }
@@ -350,62 +302,47 @@ public class AutoTool extends Module {
                   continue;
                }
 
-               ItemStack itemStack2 = stack;
                boolean flag;
-               if (itemStack2.isEmpty()) {
+               if (stack.isEmpty()) {
                   flag = false;
                } else {
-                  String string = itemStack2.getName().getString();
+                  String string = stack.getName().getString();
                   if (string.contains("一刀")) {
                      flag = true;
-                  } else if (itemStack2.getComponents() != null && itemStack2.getComponents().toString().contains("一刀")) {
+                  } else if (stack.getComponents() != null && stack.getComponents().toString().contains("一刀")) {
                      flag = true;
-                  } else if (itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+                  } else if (stack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) > 100) {
                      flag = true;
                   } else {
                      flag = false;
                   }
                }
 
-               if (flag || !ItemUtil.afp$p(stack)) {
+               if (flag || !ItemUtil.isSharpness8To49Axe(stack)) {
                   continue;
                }
 
-               ItemStack itemStack3 = stack;
                float f6 = 0.0F;
                float f7;
-               if (itemStack3 == null) {
+               if (stack == null) {
                   f7 = 0.0F;
-               } else if (itemStack3.isEmpty()) {
+               } else if (stack.isEmpty()) {
                   f7 = 0.0F;
                } else {
-                  if (itemStack3.getItem() instanceof AxeItem && ItemUtil.afp$p(itemStack3)) {
+                  if (stack.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(stack)) {
                      Hand hand3 = Hand.MAIN_HAND;
                      RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
                      Float floatValue2 = f6;
-                     ItemStack itemStack4 = itemStack3;
-                     RegistryEntry registryEntry4 = registryEntry3;
-                     Hand hand4 = hand3;
-                     EquipmentSlot equipmentSlot2;
-                     if (hand4.equals(Hand.MAIN_HAND)) {
-                        equipmentSlot2 = EquipmentSlot.MAINHAND;
-                     } else {
-                        equipmentSlot2 = EquipmentSlot.OFFHAND;
-                     }
+                     EquipmentSlot equipmentSlot2 = hand3.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                     double d2;
-                     if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry4)) {
-                        d2 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry4);
-                     } else {
-                        d2 = 0.0;
-                     }
+                     double d2 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry3) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry3) : 0.0;
 
-                     AttributeModifiersComponent orDefault2 = itemStack4.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+                     AttributeModifiersComponent orDefault2 = stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                      Double doubleValue2 = orDefault2.applyOperations(d2, equipmentSlot2);
                      f6 = floatValue2 + (float)doubleValue2.doubleValue();
                   }
 
-                  int level2 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack3);
+                  int level2 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
                   if (level2 > 0) {
                      f6 += 1.25F * (float)level2;
                   }
@@ -527,12 +464,7 @@ public class AutoTool extends Module {
    }
 
    public Boolean isAutoWeaponDisabled() {
-      boolean flag;
-      if (!this.autoWeapon.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.autoWeapon.getValue();
 
       return flag;
    }
@@ -553,11 +485,10 @@ public class AutoTool extends Module {
       if (itemStack.isEmpty()) {
          return false;
       } else {
-         ItemStack itemStack2 = itemStack;
          boolean flag;
-         if (itemStack2.isEmpty()) {
+         if (itemStack.isEmpty()) {
             flag = false;
-         } else if (itemStack2.getItem() == Items.END_CRYSTAL) {
+         } else if (itemStack.getItem() == Items.END_CRYSTAL) {
             flag = true;
          } else {
             flag = false;

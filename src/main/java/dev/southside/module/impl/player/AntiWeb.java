@@ -72,12 +72,7 @@ public class AntiWeb extends Module {
          ClientPlayerEntity player = this.minecraftClient.player;
          ClientWorld world = this.minecraftClient.world;
          BlockPos blockPos = player.getBlockPos();
-         boolean flag;
-         if (world.getBlockState(blockPos).getBlock() == Blocks.COBWEB) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = world.getBlockState(blockPos).getBlock() == Blocks.COBWEB;
 
          if (flag && this.blockPos == null) {
             this.startWaterPlacement(player, world, blockPos);
@@ -154,12 +149,7 @@ public class AntiWeb extends Module {
 
    public void tickWaterPlacement(World world) {
       this.waitTicks++;
-      boolean flag;
-      if (this.waitTicks >= this.recycleTick.getValue().intValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = this.waitTicks >= this.recycleTick.getValue().intValue();
 
       if (flag || !this.hasCobwebNearby(world, this.blockPos)) {
          this.placeWaterAndRestore();

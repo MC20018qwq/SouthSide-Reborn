@@ -42,12 +42,7 @@ public class MenuButton extends GuiWidget {
       this.iconSpacing = (float)n3;
       this.textOffsetX = (float)n4;
       this.height = n2;
-      int n6;
-      if (n5 <= 0) {
-         n6 = n2;
-      } else {
-         n6 = n2 / 2 - 4;
-      }
+      int n6 = n5 <= 0 ? n2 : n2 / 2 - 4;
 
       this.fontSize = (float)n6;
    }

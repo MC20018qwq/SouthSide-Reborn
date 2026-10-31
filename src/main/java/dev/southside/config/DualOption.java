@@ -30,12 +30,7 @@ public class DualOption extends Option {
       try {
          flag = (Boolean)this.readFieldValue();
          if (this.sliderAnimation == null) {
-            float f;
-            if (!flag) {
-               f = 228.0F;
-            } else {
-               f = 356.0F;
-            }
+            float f = !flag ? 228.0F : 356.0F;
 
             this.sliderAnimation = new InstantAnimation(f);
          }
@@ -46,19 +41,9 @@ public class DualOption extends Option {
          instance.setAlpha(l, 0.5F);
       }
 
-      boolean flag2;
-      if (renderContext.isMouseOverDirect((float)(n + 226), (float)n2, 19324751501460L, 128.0F, 32.0F) && this.isConditionMet()) {
-         flag2 = true;
-      } else {
-         flag2 = false;
-      }
+      boolean flag2 = renderContext.isMouseOverDirect((float)(n + 226), (float)n2, 128.0F, 32.0F) && this.isConditionMet();
 
-      boolean flag3;
-      if (renderContext.isMouseOverDirect((float)(n + 354), (float)n2, 19324751501460L, 128.0F, 32.0F) && this.isConditionMet()) {
-         flag3 = true;
-      } else {
-         flag3 = false;
-      }
+      boolean flag3 = renderContext.isMouseOverDirect((float)(n + 354), (float)n2, 128.0F, 32.0F) && this.isConditionMet();
 
       instance.drawTextLeftTop(l, this.leftLabel, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
       instance.drawRoundedRect(l, (float)(n + 226), (float)n2, 256.0F, 51467338689617L, 32.0F, -14013392, 12.0F);
@@ -95,12 +80,7 @@ public class DualOption extends Option {
       );
       instance.setAlpha(l, 1.0F);
       if ((flag2 && flag || flag3 && !flag) && renderContext.isClickReady()) {
-         boolean flag4;
-         if (!flag) {
-            flag4 = true;
-         } else {
-            flag4 = false;
-         }
+         boolean flag4 = !flag;
 
          flag = flag4;
 

@@ -144,10 +144,8 @@ public final class NotificationManager {
          DrawableTexture drawableTexture = new DrawableTexture(SvgIcons.brandLogoIcon);
          Callable callable = this::getWelcomeProgress;
          Runnable runnable = NotificationManager::openClickGui;
-         Callable callable2 = callable;
          float f = -1.0F;
-         DrawableTexture drawableTexture2 = drawableTexture;
-         this.show("Welcome to Southside!", str, drawableTexture2, f, callable2, runnable);
+         this.show("Welcome to Southside!", str, drawableTexture, f, callable, runnable);
       }
    }
 

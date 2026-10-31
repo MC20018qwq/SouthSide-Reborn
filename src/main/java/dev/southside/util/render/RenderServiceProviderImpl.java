@@ -37,12 +37,7 @@ public class RenderServiceProviderImpl implements RenderServiceProvider {
    }
 
    static {
-      boolean flag;
-      if (!RenderServiceProviderImpl.class.desiredAssertionStatus()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !RenderServiceProviderImpl.class.desiredAssertionStatus();
 
       FLAG2 = flag;
       logger = LogManager.getLogger("OneConfig LWJGL Manager");

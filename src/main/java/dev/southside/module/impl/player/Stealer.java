@@ -77,7 +77,7 @@ public class Stealer extends Module {
    public static Map integerCache;
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.lootActionTimer.reset();
       this.containerOpenFlag = false;
    }
@@ -97,12 +97,7 @@ public class Stealer extends Module {
             || this.stealOtherContainers.getValue()
                && (handledScreen.getScreenHandler() instanceof FurnaceScreenHandler || handledScreen.getScreenHandler() instanceof BrewingStandScreenHandler)) {
             ArrayList<Integer> integers = new ArrayList<>();
-            int n;
-            if (handledScreen.getScreenHandler() instanceof GenericContainerScreenHandler genericContainerScreenHandler) {
-               n = genericContainerScreenHandler.getRows() * 9;
-            } else {
-               n = handledScreen.getScreenHandler().slots.size();
-            }
+            int n = handledScreen.getScreenHandler() instanceof GenericContainerScreenHandler genericContainerScreenHandler ? genericContainerScreenHandler.getRows() * 9 : handledScreen.getScreenHandler().slots.size();
 
             int n2 = n;
 
@@ -115,8 +110,6 @@ public class Stealer extends Module {
                      if (item instanceof ArmorItem) {
                         ScreenHandler screenHandler = handledScreen.getScreenHandler();
                         boolean checkInv = this.checkInv.getValue();
-                        ScreenHandler screenHandler2 = screenHandler;
-                        ScreenHandler screenHandler3 = screenHandler2;
                         ItemStack itemStack = stack;
                         itemStack.getItem();
                         ItemStack itemStack2 = itemStack;
@@ -227,7 +220,7 @@ public class Stealer extends Module {
                         ItemStack itemStack8 = ItemStack.EMPTY;
 
                         for (int j = 5; j < 45; j++) {
-                           ItemStack stack2 = screenHandler3.getSlot(j).getStack();
+                           ItemStack stack2 = screenHandler.getSlot(j).getStack();
                            boolean empty2 = stack2.isEmpty();
                            if (!empty2) {
                               Item item4 = stack2.getItem();
@@ -353,12 +346,7 @@ public class Stealer extends Module {
                               }
                            }
 
-                           boolean flag2;
-                           if (d7 > Math.max(d22, d8)) {
-                              flag2 = true;
-                           } else {
-                              flag2 = false;
-                           }
+                           boolean flag2 = d7 > Math.max(d22, d8);
 
                            flag = flag2;
                         } else {
@@ -377,11 +365,10 @@ public class Stealer extends Module {
                         }
 
                         if (flag) {
-                           ItemStack itemStack13 = stack;
-                           Item item6 = itemStack13.getItem();
+                           Item item6 = stack.getItem();
                            boolean flag3;
                            if (item6 instanceof ArmorItem) {
-                              itemStack2 = itemStack13;
+                              itemStack2 = stack;
                               item2 = itemStack2.getItem();
                               double d30;
                               if (item2 instanceof ArmorItem) {
@@ -424,26 +411,24 @@ public class Stealer extends Module {
                                  d30 = 0.0;
                               }
 
-                              itemStack2 = itemStack13;
+                              itemStack2 = stack;
                               EquipmentSlot equipmentSlot7 = Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot();
-                              EquipmentSlot equipmentSlot8 = equipmentSlot7;
                               StealerB.getObfuscatedState();
                               double d36;
                               if (Module.minecraftClient.player == null) {
                                  d36 = -1.0;
                               } else {
                                  double d37 = -1.0;
-                                 ItemStack equippedStack = Module.minecraftClient.player.getEquippedStack(equipmentSlot8);
+                                 ItemStack equippedStack = Module.minecraftClient.player.getEquippedStack(equipmentSlot7);
                                  if (!equippedStack.isEmpty()) {
                                     boolean flag4 = equippedStack.getItem() instanceof ArmorItem;
                                     if (flag4) {
                                        Double doubleValue2 = d37;
-                                       ItemStack itemStack16 = equippedStack;
-                                       Item item7 = itemStack16.getItem();
+                                       Item item7 = equippedStack.getItem();
                                        double d38;
                                        if (item7 instanceof ArmorItem) {
                                           RegistryEntry registryEntry16 = EntityAttributes.ARMOR;
-                                          ItemStack itemStack17 = itemStack16;
+                                          ItemStack itemStack17 = equippedStack;
                                           RegistryEntry registryEntry17 = registryEntry16;
                                           ItemStack itemStack18 = itemStack17;
                                           EquipmentSlot equipmentSlot9 = Objects.requireNonNull(itemStack18.get(DataComponentTypes.EQUIPPABLE)).slot();
@@ -460,7 +445,7 @@ public class Stealer extends Module {
                                           );
                                           double d40 = orDefault6.applyOperations(d39, equipmentSlot9);
                                           RegistryEntry registryEntry18 = EntityAttributes.ARMOR_TOUGHNESS;
-                                          itemStack17 = itemStack16;
+                                          itemStack17 = equippedStack;
                                           registryEntry17 = registryEntry18;
                                           itemStack18 = itemStack17;
                                           equipmentSlot9 = Objects.requireNonNull(itemStack18.get(DataComponentTypes.EQUIPPABLE)).slot();
@@ -474,7 +459,7 @@ public class Stealer extends Module {
 
                                           orDefault6 = itemStack17.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                                           double d42 = orDefault6.applyOperations(d41, equipmentSlot9);
-                                          int level6 = EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack16);
+                                          int level6 = EnchantmentUtil.getLevel(Enchantments.PROTECTION, equippedStack);
                                           double d43 = (double)level6 * 0.04;
                                           d38 = d40 + d42 * 0.5 + d43 * 10.0;
                                        } else {
@@ -492,7 +477,7 @@ public class Stealer extends Module {
                                        Item item8 = stack4.getItem();
                                        if (item8 instanceof ArmorItem) {
                                           ItemStack itemStack19 = stack4;
-                                          if (Objects.requireNonNull(itemStack19.get(DataComponentTypes.EQUIPPABLE)).slot() == equipmentSlot8) {
+                                          if (Objects.requireNonNull(itemStack19.get(DataComponentTypes.EQUIPPABLE)).slot() == equipmentSlot7) {
                                              Double doubleValue4 = d37;
                                              itemStack19 = stack4;
                                              Item item9 = itemStack19.getItem();
@@ -582,28 +567,19 @@ public class Stealer extends Module {
 
                      boolean flag7 = InventoryUtil.isBestWeapon(handledScreen.getScreenHandler(), stack, this.checkInv.getValue());
                      if (flag7) {
-                        ItemStack itemStack22 = stack;
                         boolean flag8;
-                        if (!(itemStack22.getItem() instanceof SwordItem) && !(itemStack22.getItem() instanceof TridentItem)) {
+                        if (!(stack.getItem() instanceof SwordItem) && !(stack.getItem() instanceof TridentItem)) {
                            flag8 = false;
                         } else {
-                           ItemStack itemStack23 = itemStack22;
                            Hand hand = Hand.MAIN_HAND;
                            RegistryEntry registryEntry22 = EntityAttributes.ATTACK_DAMAGE;
-                           ItemStack itemStack24 = itemStack23;
-                           RegistryEntry registryEntry23 = registryEntry22;
-                           Hand hand2 = hand;
-                           EquipmentSlot equipmentSlot12;
-                           if (hand2.equals(Hand.MAIN_HAND)) {
-                              equipmentSlot12 = EquipmentSlot.MAINHAND;
-                           } else {
-                              equipmentSlot12 = EquipmentSlot.OFFHAND;
-                           }
+                           ItemStack itemStack24 = stack;
+                           EquipmentSlot equipmentSlot12 = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
                            double d50;
-                           if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry23)) {
+                           if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry22)) {
                               ClientPlayerEntity player16 = MinecraftInstance.client.player;
-                              d50 = player16.getAttributeBaseValue(registryEntry23);
+                              d50 = player16.getAttributeBaseValue(registryEntry22);
                            } else {
                               d50 = 0.0;
                            }
@@ -611,7 +587,7 @@ public class Stealer extends Module {
                            AttributeModifiersComponent orDefault8 = itemStack24.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                            double d51 = orDefault8.applyOperations(d50, equipmentSlot12);
                            double d52 = d51;
-                           int level8 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack23);
+                           int level8 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
                            if (level8 > 0) {
                               d52 = d51 + 1.0 + (double)(level8 - 1) * 0.5;
                            }
@@ -638,19 +614,12 @@ public class Stealer extends Module {
                                     RegistryEntry registryEntry24 = EntityAttributes.ATTACK_DAMAGE;
                                     Double doubleValue6 = d54;
                                     ItemStack itemStack25 = itemStack24;
-                                    RegistryEntry registryEntry25 = registryEntry24;
-                                    Hand hand4 = hand3;
-                                    EquipmentSlot equipmentSlot13;
-                                    if (hand4.equals(Hand.MAIN_HAND)) {
-                                       equipmentSlot13 = EquipmentSlot.MAINHAND;
-                                    } else {
-                                       equipmentSlot13 = EquipmentSlot.OFFHAND;
-                                    }
+                                    EquipmentSlot equipmentSlot13 = hand3.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
                                     double d55;
-                                    if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry25)) {
+                                    if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry24)) {
                                        ClientPlayerEntity player17 = MinecraftInstance.client.player;
-                                       d55 = player17.getAttributeBaseValue(registryEntry25);
+                                       d55 = player17.getAttributeBaseValue(registryEntry24);
                                     } else {
                                        d55 = 0.0;
                                     }
@@ -760,24 +729,22 @@ public class Stealer extends Module {
 
                            itemStack28 = itemStack27;
                            EquipmentSlot equipmentSlot15 = Objects.requireNonNull(itemStack28.get(DataComponentTypes.EQUIPPABLE)).slot();
-                           EquipmentSlot equipmentSlot16 = equipmentSlot15;
                            StealerB.getObfuscatedState();
                            double d66;
                            if (Module.minecraftClient.player == null) {
                               d66 = -1.0;
                            } else {
                               double d67 = -1.0;
-                              ItemStack equippedStack2 = Module.minecraftClient.player.getEquippedStack(equipmentSlot16);
+                              ItemStack equippedStack2 = Module.minecraftClient.player.getEquippedStack(equipmentSlot15);
                               if (!equippedStack2.isEmpty()) {
                                  boolean flag13 = equippedStack2.getItem() instanceof ArmorItem;
                                  if (flag13) {
                                     Double doubleValue8 = d67;
-                                    ItemStack itemStack31 = equippedStack2;
-                                    Item item12 = itemStack31.getItem();
+                                    Item item12 = equippedStack2.getItem();
                                     double d68;
                                     if (item12 instanceof ArmorItem) {
                                        RegistryEntry registryEntry29 = EntityAttributes.ARMOR;
-                                       ItemStack itemStack32 = itemStack31;
+                                       ItemStack itemStack32 = equippedStack2;
                                        RegistryEntry registryEntry30 = registryEntry29;
                                        ItemStack itemStack33 = itemStack32;
                                        EquipmentSlot equipmentSlot17 = Objects.requireNonNull(itemStack33.get(DataComponentTypes.EQUIPPABLE)).slot();
@@ -794,7 +761,7 @@ public class Stealer extends Module {
                                        );
                                        double d70 = orDefault11.applyOperations(d69, equipmentSlot17);
                                        RegistryEntry registryEntry31 = EntityAttributes.ARMOR_TOUGHNESS;
-                                       itemStack32 = itemStack31;
+                                       itemStack32 = equippedStack2;
                                        registryEntry30 = registryEntry31;
                                        itemStack33 = itemStack32;
                                        equipmentSlot17 = Objects.requireNonNull(itemStack33.get(DataComponentTypes.EQUIPPABLE)).slot();
@@ -808,7 +775,7 @@ public class Stealer extends Module {
 
                                        orDefault11 = itemStack32.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                                        double d72 = orDefault11.applyOperations(d71, equipmentSlot17);
-                                       int level11 = EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack31);
+                                       int level11 = EnchantmentUtil.getLevel(Enchantments.PROTECTION, equippedStack2);
                                        double d73 = (double)level11 * 0.04;
                                        d68 = d70 + d72 * 0.5 + d73 * 10.0;
                                     } else {
@@ -826,7 +793,7 @@ public class Stealer extends Module {
                                     Item item13 = stack6.getItem();
                                     if (item13 instanceof ArmorItem) {
                                        ItemStack itemStack34 = stack6;
-                                       if (Objects.requireNonNull(itemStack34.get(DataComponentTypes.EQUIPPABLE)).slot() == equipmentSlot16) {
+                                       if (Objects.requireNonNull(itemStack34.get(DataComponentTypes.EQUIPPABLE)).slot() == equipmentSlot15) {
                                           Double doubleValue10 = d67;
                                           itemStack34 = stack6;
                                           Item item14 = itemStack34.getItem();
@@ -911,23 +878,15 @@ public class Stealer extends Module {
                      if (!(itemStack37.getItem() instanceof SwordItem) && !(itemStack37.getItem() instanceof TridentItem)) {
                         flag17 = false;
                      } else {
-                        ItemStack itemStack38 = itemStack37;
                         Hand hand5 = Hand.MAIN_HAND;
                         RegistryEntry registryEntry35 = EntityAttributes.ATTACK_DAMAGE;
-                        ItemStack itemStack39 = itemStack38;
-                        RegistryEntry registryEntry36 = registryEntry35;
-                        Hand hand6 = hand5;
-                        EquipmentSlot equipmentSlot19;
-                        if (hand6.equals(Hand.MAIN_HAND)) {
-                           equipmentSlot19 = EquipmentSlot.MAINHAND;
-                        } else {
-                           equipmentSlot19 = EquipmentSlot.OFFHAND;
-                        }
+                        ItemStack itemStack39 = itemStack37;
+                        EquipmentSlot equipmentSlot19 = hand5.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
                         double d80;
-                        if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry36)) {
+                        if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry35)) {
                            ClientPlayerEntity player24 = MinecraftInstance.client.player;
-                           d80 = player24.getAttributeBaseValue(registryEntry36);
+                           d80 = player24.getAttributeBaseValue(registryEntry35);
                         } else {
                            d80 = 0.0;
                         }
@@ -935,7 +894,7 @@ public class Stealer extends Module {
                         AttributeModifiersComponent orDefault13 = itemStack39.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                         double d81 = orDefault13.applyOperations(d80, equipmentSlot19);
                         double d82 = d81;
-                        int level13 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack38);
+                        int level13 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack37);
                         if (level13 > 0) {
                            d82 = d81 + 1.0 + (double)(level13 - 1) * 0.5;
                         }
@@ -962,19 +921,12 @@ public class Stealer extends Module {
                                  RegistryEntry registryEntry37 = EntityAttributes.ATTACK_DAMAGE;
                                  Double doubleValue12 = d84;
                                  ItemStack itemStack40 = itemStack39;
-                                 RegistryEntry registryEntry38 = registryEntry37;
-                                 Hand hand8 = hand7;
-                                 EquipmentSlot equipmentSlot20;
-                                 if (hand8.equals(Hand.MAIN_HAND)) {
-                                    equipmentSlot20 = EquipmentSlot.MAINHAND;
-                                 } else {
-                                    equipmentSlot20 = EquipmentSlot.OFFHAND;
-                                 }
+                                 EquipmentSlot equipmentSlot20 = hand7.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
                                  double d85;
-                                 if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry38)) {
+                                 if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry37)) {
                                     ClientPlayerEntity player25 = MinecraftInstance.client.player;
-                                    d85 = player25.getAttributeBaseValue(registryEntry38);
+                                    d85 = player25.getAttributeBaseValue(registryEntry37);
                                  } else {
                                     d85 = 0.0;
                                  }
@@ -1072,11 +1024,10 @@ public class Stealer extends Module {
 
                            Float floatValue2 = (float)d97;
                            Stealer stealer3 = this;
-                           Float floatValue3 = floatValue2;
                            Stealer stealer4 = stealer3;
                            Long longValue = ThreadLocalRandom.current().nextLong(-35L, 35L);
                            stealer3 = stealer4;
-                           f = floatValue3 + (float)longValue.longValue();
+                           f = floatValue2 + (float)longValue.longValue();
                            stealer = stealer3;
                         }
 
@@ -1133,12 +1084,12 @@ public class Stealer extends Module {
          if (clientTickPostEvent.getPhase() != EventPhase.PRE) {
             if (this.autoDisable.getValue() && Module.minecraftClient.world != null) {
                if (!Module.minecraftClient.player.isAlive()) {
-                  this.setEnabledSilently(false);
+                  this.setEnabled(false);
                   return;
                }
 
                if (Module.minecraftClient.player.age <= 1) {
-                  this.setEnabledSilently(false);
+                  this.setEnabled(false);
                }
             }
 
@@ -1238,26 +1189,26 @@ public class Stealer extends Module {
 
    public boolean isWantedItem(ItemStack itemStack) {
       Item item = itemStack.getItem();
-      return !(item != Items.TOTEM_OF_UNDYING
-         && item != Items.SLIME_BALL
-         && item != Items.END_CRYSTAL
-         && item != Items.FIRE_CHARGE
-         && item != Items.TNT
-         && item != Items.ARROW
-         && item != Items.ENDER_PEARL
-         && item != Items.COMPASS
-         && item != Items.ELYTRA
-         && item != Items.FISHING_ROD
-         && item != Items.SNOWBALL
-         && item != Items.EGG
-         && !(item instanceof AxeItem)
-         && !(item instanceof PickaxeItem)
-         && !(item instanceof BowItem)
-         && !(item instanceof CrossbowItem)
-         && !(item instanceof PotionItem)
-         && !(item instanceof BlockItem)
-         && item != Items.WATER_BUCKET
-         && (this.onlyGoldApples.getValue() ? item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE : itemStack.get(DataComponentTypes.FOOD) == null));
+      return (item == Items.TOTEM_OF_UNDYING
+         || item == Items.SLIME_BALL
+         || item == Items.END_CRYSTAL
+         || item == Items.FIRE_CHARGE
+         || item == Items.TNT
+         || item == Items.ARROW
+         || item == Items.ENDER_PEARL
+         || item == Items.COMPASS
+         || item == Items.ELYTRA
+         || item == Items.FISHING_ROD
+         || item == Items.SNOWBALL
+         || item == Items.EGG
+         || item instanceof AxeItem
+         || item instanceof PickaxeItem
+         || item instanceof BowItem
+         || item instanceof CrossbowItem
+         || item instanceof PotionItem
+         || item instanceof BlockItem
+         || item == Items.WATER_BUCKET
+         || !(this.onlyGoldApples.getValue() ? item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE : itemStack.get(DataComponentTypes.FOOD) == null));
    }
 
    public boolean isProtectedSlot(int n) {

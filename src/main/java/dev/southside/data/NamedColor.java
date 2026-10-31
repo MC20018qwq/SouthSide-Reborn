@@ -66,7 +66,7 @@ public class NamedColor {
 
    private NamedColor(long l, int n) {
       l = 5539576912345L ^ l;
-      this.rgb = n & getCachedColor(11220, 606381584859372394L ^ l);
+      this.rgb = n & decodeIntConstant(11220, 606381584859372394L ^ l);
       this.name = null;
    }
 
@@ -76,7 +76,7 @@ public class NamedColor {
       return new NamedColor(l3, n);
    }
 
-   public static int getCachedColor(int n, long l) {
+   public static int decodeIntConstant(int n, long l) {
       int n2 = n ^ (int)(l & 32767L) ^ 12543;
       if (INTEGER_ARRAY[n2] == null) {
          byte[] bs = new byte[]{

@@ -43,9 +43,8 @@ public class NumberOption extends Option implements FocusableOption {
       NumberInputWidget numberInputWidget;
       boolean flag;
       if (this.isConditionMet()) {
-         NumberInputWidget numberInputWidget2 = slider;
          flag = false;
-         numberInputWidget = numberInputWidget2;
+         numberInputWidget = slider;
       } else {
          flag = true;
          numberInputWidget = slider;

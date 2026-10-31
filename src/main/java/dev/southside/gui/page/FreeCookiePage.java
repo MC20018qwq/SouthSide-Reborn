@@ -41,17 +41,14 @@ public class FreeCookiePage extends AbstractMenuPage {
       this.getButton.setDisabled2(false);
       this.toNelButton.setDisabled2(false);
       Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-      Notification.NotificationType notificationType2 = notificationType;
       if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
          double d = Notification.notification.keepTime.getValue().doubleValue();
-         Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType4 = notificationType3;
 
-            instance.show("FreeCookie", "获取成功", switch (notificationType4) {
+            instance.show("FreeCookie", "获取成功", switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;
@@ -68,19 +65,14 @@ public class FreeCookiePage extends AbstractMenuPage {
       String str2 = "";
       if (str != null && !str.isEmpty()) {
          Notification.NotificationType notificationType = Notification.NotificationType.ERROR;
-         String str3 = str2;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str4 = str3;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("FreeCookie", str4, switch (notificationType4) {
+               instance.show("FreeCookie", str2, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -146,17 +138,14 @@ public class FreeCookiePage extends AbstractMenuPage {
          notifications.setPendingTask(relayConnectionFuture, "正在获取..");
       } else {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("FreeCookie", "Account 模块不可用", switch (notificationType4) {
+               instance.show("FreeCookie", "Account 模块不可用", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -202,17 +191,14 @@ public class FreeCookiePage extends AbstractMenuPage {
    public void openAddAccountPage() {
       if (currentAccount != null) {
          Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("FreeCookie", "正在转到Add界面", switch (notificationType4) {
+               instance.show("FreeCookie", "正在转到Add界面", switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -228,19 +214,14 @@ public class FreeCookiePage extends AbstractMenuPage {
 
    public static void onFetchFailed(String str) {
       Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-      String str2 = str;
-      Notification.NotificationType notificationType2 = notificationType;
       if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
          double d = Notification.notification.keepTime.getValue().doubleValue();
-         String str3 = str2;
-         Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType4 = notificationType3;
 
-            instance.show("FreeCookie", str3, switch (notificationType4) {
+            instance.show("FreeCookie", str, switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;

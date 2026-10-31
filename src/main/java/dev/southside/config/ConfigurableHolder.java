@@ -29,7 +29,7 @@ public class ConfigurableHolder {
       configurableArray = configurables;
    }
 
-   public static Configurable[] get() {
+   public static Configurable[] getConfigurableArray() {
       return configurableArray;
    }
 
@@ -65,10 +65,6 @@ public class ConfigurableHolder {
             rotation.pitch = -90.0F;
          }
 
-         float f = 1.5F;
-         f = 0.03F;
-         f = 0.25F;
-         f = 0.99F;
          double d3 = this.startX - (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
          double d4 = this.startY + (double)MinecraftInstance.client.player.getEyeHeight(MinecraftInstance.client.player.getPose()) - 0.1F;
          double d5 = this.startZ - (double)(MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
@@ -160,20 +156,12 @@ public class ConfigurableHolder {
                   projectileSimulationResult.getSteps()
                );
                Object[] objs = new Object[0];
-               String str = steps;
-               String str2 = str;
-               Object[] objs2 = objs;
-               String str3 = str2;
-               Object[] objs3 = objs2;
-               if (str3 != null && MinecraftClient.getInstance().inGameHud != null) {
+               if (steps != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud2 = chatHud;
-                  String str4 = str3;
-                  Object[] objs4 = objs3;
-                  String str5 = str4;
+                  String str5 = steps;
 
-                  for (Object obj : objs4) {
+                  for (Object obj : objs) {
                      String str6;
                      String str7;
                      String str8;
@@ -191,7 +179,7 @@ public class ConfigurableHolder {
                      str5 = str6.replaceFirst(str7, str8);
                   }
 
-                  chatHud2.addMessage(mutableText.append(Text.literal(str5)));
+                  chatHud.addMessage(mutableText.append(Text.literal(str5)));
                }
             }
 
@@ -219,13 +207,11 @@ public class ConfigurableHolder {
                   String str11;
                   if (side != Direction.UP) {
                      byte b2 = 2;
-                     Object[] objs8 = objs5;
-                     Object[] objs9 = objs5;
                      String str12 = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
                      str11 = side.name();
                      b = b2;
-                     objs7 = objs8;
-                     objs6 = objs9;
+                     objs7 = objs5;
+                     objs6 = objs5;
                      str10 = str12;
                   } else {
                      str11 = "TOP";
@@ -243,20 +229,12 @@ public class ConfigurableHolder {
                   objs6[7] = d21;
                   String str13 = String.format(str10, objs6);
                   Object[] objs10 = new Object[0];
-                  String str14 = str13;
-                  String str15 = str14;
-                  Object[] objs11 = objs10;
-                  String str16 = str15;
-                  Object[] objs12 = objs11;
-                  if (str16 != null && MinecraftClient.getInstance().inGameHud != null) {
+                  if (str13 != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                     ChatHud chatHud4 = chatHud3;
-                     String str17 = str16;
-                     Object[] objs13 = objs12;
-                     String str18 = str17;
+                     String str18 = str13;
 
-                     for (Object obj2 : objs13) {
+                     for (Object obj2 : objs10) {
                         String str19;
                         String str20;
                         String str21;
@@ -274,7 +252,7 @@ public class ConfigurableHolder {
                         str18 = str19.replaceFirst(str20, str21);
                      }
 
-                     chatHud4.addMessage(mutableText2.append(Text.literal(str18)));
+                     chatHud3.addMessage(mutableText2.append(Text.literal(str18)));
                   }
                }
 
@@ -283,20 +261,12 @@ public class ConfigurableHolder {
                if (flag) {
                   String str23 = String.format("§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d", rotation.yaw, rotation.pitch, projectileSimulationResult.getSteps());
                   Object[] objs14 = new Object[0];
-                  String str24 = str23;
-                  String str25 = str24;
-                  Object[] objs15 = objs14;
-                  String str26 = str25;
-                  Object[] objs16 = objs15;
-                  if (str26 != null && MinecraftClient.getInstance().inGameHud != null) {
+                  if (str23 != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                     ChatHud chatHud6 = chatHud5;
-                     String str27 = str26;
-                     Object[] objs17 = objs16;
-                     String str28 = str27;
+                     String str28 = str23;
 
-                     for (Object obj3 : objs17) {
+                     for (Object obj3 : objs14) {
                         String str29;
                         String str30;
                         String str31;
@@ -314,7 +284,7 @@ public class ConfigurableHolder {
                         str28 = str29.replaceFirst(str30, str31);
                      }
 
-                     chatHud6.addMessage(mutableText3.append(Text.literal(str28)));
+                     chatHud5.addMessage(mutableText3.append(Text.literal(str28)));
                   }
                }
 

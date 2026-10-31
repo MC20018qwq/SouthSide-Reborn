@@ -75,12 +75,7 @@ public abstract class GuiPage {
          this.resetScroll();
       }
 
-      float f;
-      if (this.scrollAnimation != null) {
-         f = this.scrollAnimation.getCurrentValue();
-      } else {
-         f = this.scrollOffset;
-      }
+      float f = this.scrollAnimation != null ? this.scrollAnimation.getCurrentValue() : this.scrollOffset;
 
       this.animatedScroll = f;
       float f2 = 728.0F / (float)contentHeight * 728.0F;
@@ -116,13 +111,8 @@ public abstract class GuiPage {
          if (!(f2 > 727.0F)) {
             float f3 = this.animatedScroll / (float)contentHeight * 720.0F;
             boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown();
-            boolean flag2 = renderContext.isMouseOverDirect((float)(n + 1042), (float)((int)((float)n2 - f3)), 19324751501460L, 12.0F, (float)((int)f2));
-            boolean flag3;
-            if (System.currentTimeMillis() - this.lastScrollTime < 1000L) {
-               flag3 = true;
-            } else {
-               flag3 = false;
-            }
+            boolean flag2 = renderContext.isMouseOverDirect((float)(n + 1042), (float)((int)((float)n2 - f3)), 12.0F, (float)((int)f2));
+            boolean flag3 = System.currentTimeMillis() - this.lastScrollTime < 1000L;
 
             if (flag2 && flag && !this.mouseDown) {
                this.dragStartY = renderContext.getMouseY();

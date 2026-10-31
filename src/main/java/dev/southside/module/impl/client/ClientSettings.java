@@ -64,12 +64,7 @@ public class ClientSettings extends Module {
    };
 
    public static Boolean isIrcChatEnabled() {
-      boolean flag;
-      if (!booleanSetting.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !booleanSetting.getValue();
 
       return flag;
    }
@@ -77,14 +72,8 @@ public class ClientSettings extends Module {
    public static Boolean isCustomPrompt() {
       ModeSetting modeSetting = gptPromptMode;
       (new Object[1])[0] = "Custom";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "Custom";
-      boolean flag;
-      if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
 
       return flag;
    }
@@ -104,12 +93,7 @@ public class ClientSettings extends Module {
    }
 
    public static Boolean isIrcFastChatEnabled() {
-      boolean flag;
-      if (!booleanSetting.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !booleanSetting.getValue();
 
       return flag;
    }
@@ -133,15 +117,14 @@ public class ClientSettings extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      this.setEnabledSilently(false);
+   public void onEnable() {
+      this.setEnabled(false);
    }
 
    public static Boolean isSoundStyleNone() {
       ModeSetting modeSetting = gptPromptMode;
       (new Object[1])[0] = "None";
-      ModeSetting modeSetting2 = modeSetting;
       String str = "None";
-      return modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str);
+      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 }

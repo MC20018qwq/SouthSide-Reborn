@@ -113,13 +113,8 @@ public class DropdownWidget extends IconButton {
                if (n2 == this.selectedIndex) {
                   n2++;
                } else {
-                  boolean flag = renderContext.isMouseOverDirect(f, iconSize2, 19324751501460L, this.maxLabelWidth, 24.0F);
-                  boolean flag2;
-                  if (flag && renderContext.canClick(true)) {
-                     flag2 = true;
-                  } else {
-                     flag2 = false;
-                  }
+                  boolean flag = renderContext.isMouseOverDirect(f, iconSize2, this.maxLabelWidth, 24.0F);
+                  boolean flag2 = flag && renderContext.canClick(true);
 
                   instance.drawRoundedRect(
                      l, f, iconSize2, this.maxLabelWidth, 51467338689617L, this.optionFontSize * 2.0F, animatedPalette.getStateColor(flag, flag2), 8.0F
@@ -183,7 +178,7 @@ public class DropdownWidget extends IconButton {
    @Override
    public void updateMouseState(float f, long l, float f2, RenderContext renderContext) {
       super.updateMouseState(f, 35760205524711L, f2, renderContext);
-      if (renderContext.isClickReady() && !renderContext.isMouseOverDirect(f, f2, 19324751501460L, this.maxLabelWidth, (float)this.iconSize) && this.selected) {
+      if (renderContext.isClickReady() && !renderContext.isMouseOverDirect(f, f2, this.maxLabelWidth, (float)this.iconSize) && this.selected) {
          this.selected = false;
          renderContext.clearRegions();
       }

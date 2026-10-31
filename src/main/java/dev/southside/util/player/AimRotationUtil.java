@@ -39,11 +39,9 @@ public final class AimRotationUtil {
    }
 
    public static Vec3d clampToBox(Vec3d vec3d, Box box) {
-      Vec3d vec3d2 = vec3d;
-      Box box2 = box;
-      double d = MathHelper.clamp(vec3d2.x, box2.minX, box2.maxX);
-      double d2 = MathHelper.clamp(vec3d2.y, box2.minY, box2.maxY);
-      double d3 = MathHelper.clamp(vec3d2.z, box2.minZ, box2.maxZ);
+      double d = MathHelper.clamp(vec3d.x, box.minX, box.maxX);
+      double d2 = MathHelper.clamp(vec3d.y, box.minY, box.maxY);
+      double d3 = MathHelper.clamp(vec3d.z, box.minZ, box.maxZ);
       return new Vec3d(d, d2, d3);
    }
 
@@ -73,12 +71,9 @@ public final class AimRotationUtil {
          double d2 = 3.0;
          float f5 = f4;
          float f6 = f3;
-         Entity entity2 = entity;
-         Box boundingBox2 = entity2.getBoundingBox();
-         Box box = boundingBox2;
-         Box box2 = box;
+         Box boundingBox2 = entity.getBoundingBox();
          boolean flag2;
-         if (box2 == null) {
+         if (boundingBox2 == null) {
             flag2 = false;
          } else {
             Vec3d eyePos2 = BlockRaycastUtil.eyePos;
@@ -87,21 +82,19 @@ public final class AimRotationUtil {
             if (vec3d4.lengthSquared() < 1.0E-12) {
                flag2 = false;
             } else {
-               double d3 = BlockRaycastUtil.rayIntersectsBox(eyePos2, vec3d4, box2);
+               double d3 = BlockRaycastUtil.rayIntersectsBox(eyePos2, vec3d4, boundingBox2);
                if (Double.isFinite(d3) && !(d3 < 0.0) && !(d3 > d2)) {
                   ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
                   World world = clientWorld;
-                  Vec3d vec3d5 = eyePos2;
-                  Vec3d vec3d6 = vec3d4;
                   double d4 = d3;
                   Entity entity3 = player;
-                  int n = MathHelper.floor(vec3d5.x);
-                  int n2 = MathHelper.floor(vec3d5.y);
-                  int n3 = MathHelper.floor(vec3d5.z);
+                  int n = MathHelper.floor(eyePos2.x);
+                  int n2 = MathHelper.floor(eyePos2.y);
+                  int n3 = MathHelper.floor(eyePos2.z);
                   byte b;
-                  if (vec3d6.x > 0.0) {
+                  if (vec3d4.x > 0.0) {
                      b = 1;
-                  } else if (vec3d6.x < 0.0) {
+                  } else if (vec3d4.x < 0.0) {
                      b = -1;
                   } else {
                      b = 0;
@@ -109,9 +102,9 @@ public final class AimRotationUtil {
 
                   byte b2 = b;
                   byte b3;
-                  if (vec3d6.y > 0.0) {
+                  if (vec3d4.y > 0.0) {
                      b3 = 1;
-                  } else if (vec3d6.y < 0.0) {
+                  } else if (vec3d4.y < 0.0) {
                      b3 = -1;
                   } else {
                      b3 = 0;
@@ -119,93 +112,63 @@ public final class AimRotationUtil {
 
                   byte b4 = b3;
                   byte b5;
-                  if (vec3d6.z > 0.0) {
+                  if (vec3d4.z > 0.0) {
                      b5 = 1;
-                  } else if (vec3d6.z < 0.0) {
+                  } else if (vec3d4.z < 0.0) {
                      b5 = -1;
                   } else {
                      b5 = 0;
                   }
 
                   byte b6 = b5;
-                  double d5 = vec3d6.x;
-                  double d6 = vec3d5.x;
+                  double d5 = vec3d4.x;
+                  double d6 = eyePos2.x;
                   double d7;
                   if (b == 0) {
                      d7 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d8;
-                     if (b > 0) {
-                        d8 = (double)(n + 1);
-                     } else {
-                        d8 = (double)n;
-                     }
+                     double d8 = b > 0 ? (double)(n + 1) : (double)n;
 
                      d7 = (d8 - d6) / d5;
                   }
 
                   double d9 = d7;
-                  double d10 = vec3d6.y;
-                  double d11 = vec3d5.y;
+                  double d10 = vec3d4.y;
+                  double d11 = eyePos2.y;
                   double d12;
                   if (b3 == 0) {
                      d12 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d13;
-                     if (b3 > 0) {
-                        d13 = (double)(n2 + 1);
-                     } else {
-                        d13 = (double)n2;
-                     }
+                     double d13 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                      d12 = (d13 - d11) / d10;
                   }
 
                   double d14 = d12;
-                  double d15 = vec3d6.z;
-                  double d16 = vec3d5.z;
+                  double d15 = vec3d4.z;
+                  double d16 = eyePos2.z;
                   double d17;
                   if (b5 == 0) {
                      d17 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d18;
-                     if (b5 > 0) {
-                        d18 = (double)(n3 + 1);
-                     } else {
-                        d18 = (double)n3;
-                     }
+                     double d18 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                      d17 = (d18 - d16) / d15;
                   }
 
                   double d19 = d17;
-                  double d20;
-                  if (b != 0) {
-                     d20 = 1.0 / Math.abs(vec3d6.x);
-                  } else {
-                     d20 = Double.POSITIVE_INFINITY;
-                  }
+                  double d20 = b != 0 ? 1.0 / Math.abs(vec3d4.x) : Double.POSITIVE_INFINITY;
 
                   double d21 = d20;
-                  double d22;
-                  if (b3 != 0) {
-                     d22 = 1.0 / Math.abs(vec3d6.y);
-                  } else {
-                     d22 = Double.POSITIVE_INFINITY;
-                  }
+                  double d22 = b3 != 0 ? 1.0 / Math.abs(vec3d4.y) : Double.POSITIVE_INFINITY;
 
                   double d23 = d22;
-                  double d24;
-                  if (b5 != 0) {
-                     d24 = 1.0 / Math.abs(vec3d6.z);
-                  } else {
-                     d24 = Double.POSITIVE_INFINITY;
-                  }
+                  double d24 = b5 != 0 ? 1.0 / Math.abs(vec3d4.z) : Double.POSITIVE_INFINITY;
 
                   double d25 = d24;
                   double d26 = Math.min(d3, d2);
                   boolean flag3;
-                  if (BlockRaycastUtil.canSeeBlock(world, vec3d5, vec3d6, new BlockPos(n, n2, n3), d3, entity3)) {
+                  if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d3, entity3)) {
                      flag3 = true;
                   } else {
                      label182: {
@@ -217,7 +180,7 @@ public final class AimRotationUtil {
                                  }
 
                                  n += b2;
-                                 if (BlockRaycastUtil.canSeeBlock(world, vec3d5, vec3d6, new BlockPos(n, n2, n3), d4, entity3)) {
+                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
                                     flag3 = true;
                                     break label182;
                                  }
@@ -229,7 +192,7 @@ public final class AimRotationUtil {
                                  }
 
                                  n3 += b6;
-                                 if (BlockRaycastUtil.canSeeBlock(world, vec3d5, vec3d6, new BlockPos(n, n2, n3), d4, entity3)) {
+                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
                                     flag3 = true;
                                     break label182;
                                  }
@@ -242,7 +205,7 @@ public final class AimRotationUtil {
                               }
 
                               n2 += b4;
-                              if (BlockRaycastUtil.canSeeBlock(world, vec3d5, vec3d6, new BlockPos(n, n2, n3), d4, entity3)) {
+                              if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
                                  flag3 = true;
                                  break label182;
                               }
@@ -254,7 +217,7 @@ public final class AimRotationUtil {
                               }
 
                               n3 += b6;
-                              if (BlockRaycastUtil.canSeeBlock(world, vec3d5, vec3d6, new BlockPos(n, n2, n3), d4, entity3)) {
+                              if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
                                  flag3 = true;
                                  break label182;
                               }

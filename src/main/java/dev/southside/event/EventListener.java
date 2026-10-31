@@ -6,7 +6,7 @@ public interface EventListener {
    Class getEventClass();
 
    @Deprecated
-   boolean isCancelled();
+   boolean isStatic();
 
    void invoke(Object obj);
 }

@@ -49,12 +49,12 @@ public class TextComponent {
    }
 
    public TextComponent appendFormat(String str, Object... objs) {
-      String str2 = setStyle(str, objs);
+      String str2 = formatPlaceholders(str, objs);
       return str2.isEmpty() ? this : this.appendChild(literal(str2));
    }
 
    public static TextComponent empty() {
-      return getContent(TextContentSource.empty);
+      return ofContent(TextContentSource.empty);
    }
 
    public Text toText() {
@@ -73,7 +73,7 @@ public class TextComponent {
    }
 
    public static TextComponent literal(String str) {
-      return getContent(TextContentSource.of(str));
+      return ofContent(TextContentSource.of(str));
    }
 
    public TextStyleBuilder getStyle() {
@@ -116,7 +116,7 @@ public class TextComponent {
       return this;
    }
 
-   public static TextComponent getContent(TextContentSource textContentSource) {
+   public static TextComponent ofContent(TextContentSource textContentSource) {
       return new TextComponent(textContentSource, new ArrayList<>(), TextStyleBuilder.empty());
    }
 
@@ -129,7 +129,7 @@ public class TextComponent {
       return new TextComponent(this.getContent(), new ArrayList<>(this.getChildren()), this.getStyle());
    }
 
-   public static String setStyle(String str, Object... objs) {
+   public static String formatPlaceholders(String str, Object... objs) {
       String str2 = str;
 
       for (Object obj : objs) {
@@ -157,7 +157,7 @@ public class TextComponent {
       return intValueArray;
    }
 
-   public static void getContent(int[] ns) {
+   public static void setFormattingOrdinals(int[] ns) {
       intValueArray = ns;
    }
 
@@ -186,7 +186,7 @@ public class TextComponent {
    }
 
    public TextComponent shallowCopy() {
-      return getContent(this.getContent());
+      return ofContent(this.getContent());
    }
 
    public static TextComponent ofNullable(String str) {

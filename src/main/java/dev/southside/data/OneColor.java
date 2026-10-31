@@ -149,7 +149,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       this(color.getRGB());
    }
 
-   public static Configurable[] gt2() {
+   public static Configurable[] getConfigurableArray() {
       return configurableArray;
    }
 

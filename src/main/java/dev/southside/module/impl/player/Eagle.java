@@ -24,12 +24,7 @@ public class Eagle extends Module {
             this.shouldSneak = false;
          } else {
             float pitch = Module.minecraftClient.player.getPitch();
-            boolean flag;
-            if (pitch > 70.0F) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            boolean flag = pitch > 70.0F;
 
             boolean flag2 = Module.minecraftClient
                .world
@@ -39,21 +34,11 @@ public class Eagle extends Module {
                   )
                )
                .getBlock() instanceof AirBlock;
-            boolean flag3;
-            if (flag2 && flag) {
-               flag3 = true;
-            } else {
-               flag3 = false;
-            }
+            boolean flag3 = flag2 && flag;
 
             if (this.sneakMode.getCurrentValue().equals("Hold")) {
                boolean pressed = Module.minecraftClient.options.sneakKey.isPressed();
-               boolean flag4;
-               if (!pressed && flag3) {
-                  flag4 = true;
-               } else {
-                  flag4 = false;
-               }
+               boolean flag4 = !pressed && flag3;
 
                this.shouldSneak = flag4;
             } else {
@@ -72,9 +57,8 @@ public class Eagle extends Module {
       StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Scaffold> clazz = Scaffold.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      Scaffold scaffold = (Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (scaffold == null || !scaffold.eagle.getValue() || !scaffold.isEnabled()) {
          if (this.shouldSneak) {
             keyboardInputTickEvent.setSneak(true);

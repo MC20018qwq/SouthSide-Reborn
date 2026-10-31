@@ -126,7 +126,7 @@ public class ShaderRegistry {
             String[] strs2 = new String[shaderStages.length];
 
             for (int j = 0; j < strs.length; j++) {
-               strs2[j] = shaderStages[j].detachProgram();
+               strs2[j] = shaderStages[j].getSource();
             }
 
             createShader(strs, strs2, str);

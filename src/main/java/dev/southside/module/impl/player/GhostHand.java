@@ -106,26 +106,11 @@ public class GhostHand extends Module {
             int n2 = (int)Math.signum(vec3d3.x);
             int n3 = (int)Math.signum(vec3d3.y);
             int n4 = (int)Math.signum(vec3d3.z);
-            double d2;
-            if (n2 > 0) {
-               d2 = (double)(blockPos2.getX() + 1);
-            } else {
-               d2 = (double)blockPos2.getX();
-            }
+            double d2 = n2 > 0 ? (double)(blockPos2.getX() + 1) : (double)blockPos2.getX();
 
-            double d3;
-            if (n3 > 0) {
-               d3 = (double)(blockPos2.getY() + 1);
-            } else {
-               d3 = (double)blockPos2.getY();
-            }
+            double d3 = n3 > 0 ? (double)(blockPos2.getY() + 1) : (double)blockPos2.getY();
 
-            double d4;
-            if (n4 > 0) {
-               d4 = (double)(blockPos2.getZ() + 1);
-            } else {
-               d4 = (double)blockPos2.getZ();
-            }
+            double d4 = n4 > 0 ? (double)(blockPos2.getZ() + 1) : (double)blockPos2.getZ();
 
             double d5 = (d2 - eyePos.x) / vec3d3.x;
             double d6 = (d3 - eyePos.y) / vec3d3.y;
@@ -143,15 +128,9 @@ public class GhostHand extends Module {
 
                if (!BlockRaycastUtil.minecraftClient.player.getWorld().isAir(blockPos2)) {
                   BlockState blockState2 = BlockRaycastUtil.minecraftClient.player.getWorld().getBlockState(blockPos2);
-                  BlockState blockState3 = blockState2;
-                  boolean flag;
-                  if (!(blockState3.getBlock() instanceof ChestBlock)
-                     && !(blockState3.getBlock() instanceof EnderChestBlock)
-                     && !(blockState3.getBlock() instanceof ShulkerBoxBlock)) {
-                     flag = false;
-                  } else {
-                     flag = true;
-                  }
+                  boolean flag = (blockState2.getBlock() instanceof ChestBlock
+                     || blockState2.getBlock() instanceof EnderChestBlock
+                     || blockState2.getBlock() instanceof ShulkerBoxBlock);
 
                   if (flag) {
                      Box box = new Box(blockPos2);
@@ -194,12 +173,7 @@ public class GhostHand extends Module {
 
    @EventTarget
    public void onItemUse(ItemUseEvent itemUseEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (Module.minecraftClient.crosshairTarget != null && Module.minecraftClient.crosshairTarget.getType() == Type.BLOCK) {
@@ -222,6 +196,6 @@ public class GhostHand extends Module {
    }
 
    public boolean isContainer(BlockState blockState) {
-      return !(!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock));
+      return (blockState.getBlock() instanceof ChestBlock || blockState.getBlock() instanceof EnderChestBlock || blockState.getBlock() instanceof ShulkerBoxBlock);
    }
 }

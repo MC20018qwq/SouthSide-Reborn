@@ -72,11 +72,10 @@ public class PotionEffectsElement extends HudElement {
             statusEffectEntry.drawEntry(l, f2, f3, f);
             ModeSetting modeSetting = PotionEffects.modeSetting;
             (new Object[1])[0] = "Simple";
-            ModeSetting modeSetting2 = modeSetting;
             String str = "Simple";
             float f6;
             float f7;
-            if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
+            if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
                f7 = 37.5F;
                f6 = f4;
             } else {
@@ -131,9 +130,8 @@ public class PotionEffectsElement extends HudElement {
 
             ModeSetting modeSetting = PotionEffects.modeSetting;
             (new Object[1])[0] = "Simple";
-            ModeSetting modeSetting2 = modeSetting;
             String str2 = "Simple";
-            if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
+            if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str2)) {
                this.drawSimpleEntry(l, instance, f, f4, f3, str);
             } else {
                float f5 = 150.0F * f3 * (1.0F * (float)this.statusEffectInstance.getDuration() / (float)this.totalDuration);
@@ -234,12 +232,7 @@ public class PotionEffectsElement extends HudElement {
                   instance3.removeScissor(l, rect4);
                } else {
                   float f8 = 5.0F * f3;
-                  boolean flag;
-                  if (f4 + f6 <= f2 + 35.5F * f3 * (float)MinecraftInstance.client.player.getStatusEffects().size()) {
-                     flag = true;
-                  } else {
-                     flag = false;
-                  }
+                  boolean flag = f4 + f6 <= f2 + 35.5F * f3 * (float)MinecraftInstance.client.player.getStatusEffects().size();
 
                   ScissorStack instance4 = ScissorStack.instance;
                   Rect rect5 = instance4.pushScissor(l, f + f5, 123779087867067L, f4 + f3, 150.0F * f3 - f5, f6);

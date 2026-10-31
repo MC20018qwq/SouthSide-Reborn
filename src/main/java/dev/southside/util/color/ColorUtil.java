@@ -48,12 +48,7 @@ public class ColorUtil {
          f2 = f3;
          f = f3;
       } else {
-         float f4;
-         if ((double)fs[2] < 0.5) {
-            f4 = fs[2] * (1.0F + fs[1]);
-         } else {
-            f4 = fs[2] + fs[1] - fs[2] * fs[1];
-         }
+         float f4 = (double)fs[2] < 0.5 ? fs[2] * (1.0F + fs[1]) : fs[2] + fs[1] - fs[2] * fs[1];
 
          float f5 = 2.0F * fs[2] - f4;
          f = hueToRgb(f5, f4, fs[0] + 0.33333334F);

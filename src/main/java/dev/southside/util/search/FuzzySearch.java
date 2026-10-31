@@ -16,12 +16,7 @@ public class FuzzySearch {
          boolean flag = false;
 
          for (String str5 : StringUtils.split(str3)) {
-            boolean flag2;
-            if (!str5.contains(str4) && StringUtils.getLevenshteinDistance(str5, str4) > n) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
+            boolean flag2 = (str5.contains(str4) || StringUtils.getLevenshteinDistance(str5, str4) <= n);
 
             flag = flag2;
             if (flag2) {
@@ -29,7 +24,7 @@ public class FuzzySearch {
             }
          }
 
-         return !(!flag && !str3.contains(str4) && StringUtils.getLevenshteinDistance(str3, str4) > n);
+         return (flag || str3.contains(str4) || StringUtils.getLevenshteinDistance(str3, str4) <= n);
       }
    }
 

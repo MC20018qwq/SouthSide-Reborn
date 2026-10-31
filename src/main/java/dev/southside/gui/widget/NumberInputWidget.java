@@ -26,7 +26,7 @@ public class NumberInputWidget extends TextInputWidget {
    }
 
    public boolean isStepperPressed() {
-      return !(!this.plusButton.wasClicked() && !this.minusButton.wasClicked());
+      return (this.plusButton.wasClicked() || this.minusButton.wasClicked());
    }
 
    @Override
@@ -82,7 +82,6 @@ public class NumberInputWidget extends TextInputWidget {
       float f3 = f + (float)this.cursorIndex + 4.0F;
       AnimatedPalette plusButtonPalette = this.plusButtonPalette;
       boolean hovered = this.plusButton.isHovered();
-      long l3 = 56298773546844L;
       boolean pressed = this.plusButton.isPressed();
       boolean flag = hovered;
       instance.drawRoundedRectVarying(l, f3, f2, 12.0F, 14.0F, plusButtonPalette.getStateColor(flag, pressed), 6.0F, 6.0F, 0.0F, 0.0F);
@@ -100,7 +99,6 @@ public class NumberInputWidget extends TextInputWidget {
       float f4 = f2 + 14.0F;
       plusButtonPalette = this.minusButtonPalette;
       hovered = this.minusButton.isHovered();
-      l3 = 56298773546844L;
       boolean pressed2 = this.minusButton.isPressed();
       boolean flag2 = hovered;
       instance.drawRoundedRectVarying(l, f3, f4, 12.0F, 14.0F, plusButtonPalette.getStateColor(flag2, pressed2), 0.0F, 0.0F, 6.0F, 6.0F);

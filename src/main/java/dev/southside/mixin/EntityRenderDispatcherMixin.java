@@ -110,12 +110,7 @@ public abstract class EntityRenderDispatcherMixin {
       }
 
       if (entity instanceof PlayerEntity playerEntity) {
-         String str;
-         if (playerEntity.getGameProfile() != null) {
-            str = playerEntity.getGameProfile().getName();
-         } else {
-            str = playerEntity.getDisplayName().getString();
-         }
+         String str = playerEntity.getGameProfile() != null ? playerEntity.getGameProfile().getName() : playerEntity.getDisplayName().getString();
 
          livingEntityRenderState.displayName = Text.literal(str);
       } else {

@@ -80,18 +80,16 @@ public class AntiVoid extends Module {
       if (this.scaffoldActivated) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Scaffold> clazz = Scaffold.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         ((Scaffold)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).setEnabledSilently(false);
+         ((Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
          this.scaffoldActivated = false;
       }
 
       if (this.stuckActivated) {
          ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
          Class<Stuck> clazz3 = Stuck.class;
-         ModuleManager moduleManager4 = moduleManager3;
          Class clazz4 = clazz3;
-         ((Stuck)moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz4, var1)).findFirst().orElseThrow()).setEnabledSilently(false);
+         ((Stuck)moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz4, var1)).findFirst().orElseThrow()).setEnabled(false);
          this.stuckActivated = false;
       }
 
@@ -110,20 +108,18 @@ public class AntiVoid extends Module {
             if (this.scaffoldActivated) {
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<Scaffold> clazz = Scaffold.class;
-               ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
-               ((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
-                  .setEnabledSilently(false);
+               ((Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+                  .setEnabled(false);
                this.scaffoldActivated = false;
             }
 
             if (!this.inputBlocked && !this.pearlThrown && this.stuckActivated) {
                ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                Class<Stuck> clazz3 = Stuck.class;
-               ModuleManager moduleManager4 = moduleManager3;
                Class clazz4 = clazz3;
-               ((Stuck)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
-                  .setEnabledSilently(false);
+               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+                  .setEnabled(false);
                this.stuckActivated = false;
             }
          }
@@ -133,11 +129,10 @@ public class AntiVoid extends Module {
                Rotation rotation = this.currentCalculator.rotation;
                BlockPos landingBlockPos = this.currentCalculator.landingBlockPos;
                double score = this.currentCalculator.score;
-               BlockPos blockPos = landingBlockPos;
                StealerB.getObfuscatedState();
                boolean flag;
-               if (blockPos != null && Module.minecraftClient.world != null) {
-                  BlockPos blockPos2 = blockPos.down();
+               if (landingBlockPos != null && Module.minecraftClient.world != null) {
+                  BlockPos blockPos2 = landingBlockPos.down();
                   if (!Module.minecraftClient.world.getBlockState(blockPos2).isSolidBlock(Module.minecraftClient.world, blockPos2)) {
                      flag = true;
                   } else {
@@ -147,28 +142,17 @@ public class AntiVoid extends Module {
                   flag = false;
                }
 
-               boolean flag2;
-               if (rotation != null && score >= 0.15) {
-                  flag2 = true;
-               } else {
-                  flag2 = false;
-               }
+               boolean flag2 = rotation != null && score >= 0.15;
 
                if (this.debug.getValue() && rotation != null && score < 0.15) {
                   String str = String.format("§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", score);
                   Object[] objs = new Object[0];
-                  String str2 = str;
-                  String str3 = str2;
-                  Object[] objs2 = objs;
-                  if (str3 != null && MinecraftClient.getInstance().inGameHud != null) {
+                  if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                     ChatHud chatHud2 = chatHud;
-                     String str4 = str3;
-                     Object[] objs3 = objs2;
-                     String str5 = str4;
+                     String str5 = str;
 
-                     for (Object obj : objs3) {
+                     for (Object obj : objs) {
                         String str6;
                         String str7;
                         String str8;
@@ -186,7 +170,7 @@ public class AntiVoid extends Module {
                         str5 = str6.replaceFirst(str7, str8);
                      }
 
-                     chatHud2.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                     chatHud.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                   }
                }
 
@@ -197,42 +181,33 @@ public class AntiVoid extends Module {
 
                this.resetCalculator();
                if (flag2 && !this.throwAttempted) {
-                  Rotation rotation2 = rotation;
-                  if (rotation2 != null && Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
-                     MinecraftInstance.client.player.setYaw(rotation2.yaw);
-                     MinecraftInstance.client.player.setPitch(rotation2.pitch);
+                  if (rotation != null && Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
+                     MinecraftInstance.client.player.setYaw(rotation.yaw);
+                     MinecraftInstance.client.player.setPitch(rotation.pitch);
                      float f = Module.minecraftClient.options.getMouseSensitivity().getValue().floatValue();
                      float f2 = f * 0.6F + 0.2F;
                      float f3 = f2 * f2 * f2 * 1.2F;
-                     rotation2.yaw = rotation2.yaw - rotation2.yaw % f3;
-                     rotation2.pitch = rotation2.pitch - rotation2.pitch % f3;
+                     rotation.yaw = rotation.yaw - rotation.yaw % f3;
+                     rotation.pitch = rotation.pitch - rotation.pitch % f3;
                      Module.minecraftClient
                         .player
                         .networkHandler
                         .sendPacket(
                            new LookAndOnGround(
-                              rotation2.yaw, rotation2.pitch, Module.minecraftClient.player.isOnGround(), Module.minecraftClient.player.horizontalCollision
+                              rotation.yaw, rotation.pitch, Module.minecraftClient.player.isOnGround(), Module.minecraftClient.player.horizontalCollision
                            )
                         );
                      Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
                      Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
                      if (this.debug.getValue()) {
-                        String str10 = String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation2.yaw, rotation2.pitch);
+                        String str10 = String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation.yaw, rotation.pitch);
                         Object[] objs4 = new Object[0];
-                        String str11 = str10;
-                        String str12 = str11;
-                        Object[] objs5 = objs4;
-                        String str13 = str12;
-                        Object[] objs6 = objs5;
-                        if (str13 != null && MinecraftClient.getInstance().inGameHud != null) {
+                        if (str10 != null && MinecraftClient.getInstance().inGameHud != null) {
                            ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                           ChatHud chatHud4 = chatHud3;
-                           String str14 = str13;
-                           Object[] objs7 = objs6;
-                           String str15 = str14;
+                           String str15 = str10;
 
-                           for (Object obj2 : objs7) {
+                           for (Object obj2 : objs4) {
                               String str16;
                               String str17;
                               String str18;
@@ -250,7 +225,7 @@ public class AntiVoid extends Module {
                               str15 = str16.replaceFirst(str17, str18);
                            }
 
-                           chatHud4.addMessage(mutableText2.append(Text.literal(str15)));
+                           chatHud3.addMessage(mutableText2.append(Text.literal(str15)));
                         }
                      }
                   }
@@ -264,8 +239,6 @@ public class AntiVoid extends Module {
                      ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
                      Object[] objs10 = new Object[]{str20, 6303195427365L, objs9};
-                     MutableText mutableText4 = mutableText3;
-                     ChatHud chatHud6 = chatHud5;
                      String str21 = "AntiVoid: 未能找到可用的珍珠角度";
                      Object[] objs11 = (Object[])objs10[2];
                      String str22 = str21;
@@ -288,22 +261,17 @@ public class AntiVoid extends Module {
                         str22 = str23.replaceFirst(str24, str25);
                      }
 
-                     chatHud6.addMessage(mutableText4.append(Text.literal(str22).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                     chatHud5.addMessage(mutableText3.append(Text.literal(str22).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                   }
                }
             }
          } else if (!this.inputBlocked && !this.pearlThrown && !this.throwAttempted) {
-            boolean flag3;
-            if (Module.minecraftClient.player.getVelocity().y < 0.1
+            boolean flag3 = Module.minecraftClient.player.getVelocity().y < 0.1
                && new MovementPredictor(Module.minecraftClient.player).predictPlacementPos(60) == null
                && !VoidUtil.hasGroundBelow(
                   Module.minecraftClient.player.getY() + (double)Module.minecraftClient.player.getEyeHeight(Module.minecraftClient.player.getPose())
                )
-               && Module.minecraftClient.player.fallDistance > this.fallDistance.getValue().floatValue()) {
-               flag3 = true;
-            } else {
-               flag3 = false;
-            }
+               && Module.minecraftClient.player.fallDistance > this.fallDistance.getValue().floatValue();
 
             if (flag3) {
                if (!(Module.minecraftClient.player.getVelocity().y >= -1.0) && !Module.minecraftClient.player.isOnGround()) {
@@ -322,8 +290,6 @@ public class AntiVoid extends Module {
                               ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                               MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
                               Object[] objs14 = new Object[]{str27, 6303195427365L, objs13};
-                              MutableText mutableText6 = mutableText5;
-                              ChatHud chatHud8 = chatHud7;
                               String str28 = "AntiVoid: 热键栏中没有珍珠";
                               Object[] objs15 = (Object[])objs14[2];
                               String str29 = str28;
@@ -346,7 +312,7 @@ public class AntiVoid extends Module {
                                  str29 = str30.replaceFirst(str31, str32);
                               }
 
-                              chatHud8.addMessage(mutableText6.append(Text.literal(str29).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                              chatHud7.addMessage(mutableText5.append(Text.literal(str29).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                            }
                         }
                      }
@@ -376,12 +342,11 @@ public class AntiVoid extends Module {
                StealerB.getObfuscatedState();
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<Scaffold> clazz = Scaffold.class;
-               ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
-               Scaffold scaffold = (Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+               Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
                if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && scaffold.countBlockItemsInMainInventory() > 0) {
                   if (!scaffold.isEnabled()) {
-                     scaffold.setEnabledSilently(true);
+                     scaffold.setEnabled(true);
                      this.scaffoldActivated = true;
                   } else {
                      this.scaffoldActivated = false;
@@ -393,10 +358,9 @@ public class AntiVoid extends Module {
             if (!this.inputBlocked && !this.pearlThrown && this.stuckActivated) {
                ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                Class<Stuck> clazz3 = Stuck.class;
-               ModuleManager moduleManager4 = moduleManager3;
                Class clazz4 = clazz3;
-               ((Stuck)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
-                  .setEnabledSilently(false);
+               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+                  .setEnabled(false);
                this.stuckActivated = false;
             }
          }
@@ -420,9 +384,8 @@ public class AntiVoid extends Module {
       if (!this.inputBlocked && !this.pearlThrown && this.stuckActivated) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Stuck> clazz = Stuck.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         ((Stuck)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).setEnabledSilently(false);
+         ((Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
          this.stuckActivated = false;
       }
    }
@@ -450,11 +413,10 @@ public class AntiVoid extends Module {
       this.currentCalculator.start();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Stuck> clazz = Stuck.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      Stuck stuck = (Stuck)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      Stuck stuck = (Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
       if (!stuck.isEnabled()) {
-         stuck.setEnabledSilently(true);
+         stuck.setEnabled(true);
          this.stuckActivated = true;
       } else {
          this.stuckActivated = false;
@@ -573,10 +535,6 @@ public class AntiVoid extends Module {
                rotation3.pitch = -90.0F;
             }
 
-            float f3 = 1.5F;
-            f3 = 0.03F;
-            f3 = 0.25F;
-            f3 = 0.99F;
             double d = this.assessor.startX - (double)(MathHelper.cos(rotation2.yaw / 180.0F * (float) Math.PI) * 0.16F);
             double d2 = this.assessor.startY
                + (double)AntiVoid.getClientInstance().player.getEyeHeight(AntiVoid.getMinecraftClient().player.getPose())
@@ -730,21 +688,13 @@ public class AntiVoid extends Module {
 
                String string = stringBuilder.toString();
                Object[] objs = new Object[0];
-               String str = string;
-               String str2 = str;
-               Object[] objs2 = objs;
-               String str3 = str2;
-               Object[] objs3 = objs2;
                TimerSpeed.getMarker();
-               if (str3 != null && MinecraftClient.getInstance().inGameHud != null) {
+               if (string != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud2 = chatHud;
-                  String str4 = str3;
-                  Object[] objs4 = objs3;
-                  String str5 = str4;
+                  String str5 = string;
 
-                  for (Object obj : objs4) {
+                  for (Object obj : objs) {
                      String str6 = "\\{}";
                      String str7;
                      String str8;
@@ -762,7 +712,7 @@ public class AntiVoid extends Module {
                      str5 = str7.replaceFirst(str8, str9);
                   }
 
-                  chatHud2.addMessage(mutableText.append(Text.literal(str5)));
+                  chatHud.addMessage(mutableText.append(Text.literal(str5)));
                }
             }
 
@@ -840,21 +790,13 @@ public class AntiVoid extends Module {
 
                String str11 = String.format("§a[AntiVoid] §ePhase 1§f 局部细化 (%d evals, %dms) best: %s", n4, elapsedTimer.getElapsed(), str10);
                Object[] objs5 = new Object[0];
-               String str12 = str11;
-               String str13 = str12;
-               Object[] objs6 = objs5;
-               String str14 = str13;
-               Object[] objs7 = objs6;
                TimerSpeed.getMarker();
-               if (str14 != null && MinecraftClient.getInstance().inGameHud != null) {
+               if (str11 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud4 = chatHud3;
-                  String str15 = str14;
-                  Object[] objs8 = objs7;
-                  String str16 = str15;
+                  String str16 = str11;
 
-                  for (Object obj2 : objs8) {
+                  for (Object obj2 : objs5) {
                      String str17 = "\\{}";
                      String str18;
                      String str19;
@@ -872,7 +814,7 @@ public class AntiVoid extends Module {
                      str16 = str18.replaceFirst(str19, str20);
                   }
 
-                  chatHud4.addMessage(mutableText2.append(Text.literal(str16)));
+                  chatHud3.addMessage(mutableText2.append(Text.literal(str16)));
                }
             }
 
@@ -926,25 +868,17 @@ public class AntiVoid extends Module {
                            String str21 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
                            String str22 = String.format("§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s", n8, elapsedTimer.getElapsed(), str21);
                            Object[] objs9 = new Object[0];
-                           String str23 = str22;
-                           String str24 = str23;
-                           Object[] objs10 = objs9;
-                           String str25 = str24;
-                           Object[] objs11 = objs10;
                            TimerSpeed.getMarker();
-                           if (str25 == null) {
+                           if (str22 == null) {
                               flag = false;
                            } else if (MinecraftClient.getInstance().inGameHud == null) {
                               flag = false;
                            } else {
                               ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                               MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                              ChatHud chatHud6 = chatHud5;
-                              String str26 = str25;
-                              Object[] objs12 = objs11;
-                              String str27 = str26;
+                              String str27 = str22;
 
-                              for (Object obj3 : objs12) {
+                              for (Object obj3 : objs9) {
                                  String str28 = "\\{}";
                                  String str29;
                                  String str30;
@@ -962,7 +896,7 @@ public class AntiVoid extends Module {
                                  str27 = str29.replaceFirst(str30, str31);
                               }
 
-                              chatHud6.addMessage(mutableText3.append(Text.literal(str27)));
+                              chatHud5.addMessage(mutableText3.append(Text.literal(str27)));
                               flag = false;
                            }
                         } else {
@@ -998,11 +932,10 @@ public class AntiVoid extends Module {
                      }
 
                      BlockPos landingBlockPos = this.landingBlockPos;
-                     BlockPos blockPos = landingBlockPos;
                      StealerB.getObfuscatedState();
                      boolean flag2;
-                     if (blockPos != null && Module.minecraftClient.world != null) {
-                        BlockPos blockPos2 = blockPos.down();
+                     if (landingBlockPos != null && Module.minecraftClient.world != null) {
+                        BlockPos blockPos2 = landingBlockPos.down();
                         if (!Module.minecraftClient.world.getBlockState(blockPos2).isSolidBlock(Module.minecraftClient.world, blockPos2)) {
                            flag2 = true;
                         } else {
@@ -1023,21 +956,13 @@ public class AntiVoid extends Module {
                         flag2
                      );
                      Object[] objs13 = new Object[0];
-                     String str34 = str33;
-                     String str35 = str34;
-                     Object[] objs14 = objs13;
-                     String str36 = str35;
-                     Object[] objs15 = objs14;
                      TimerSpeed.getMarker();
-                     if (str36 != null && MinecraftClient.getInstance().inGameHud != null) {
+                     if (str33 != null && MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
-                        ChatHud chatHud8 = chatHud7;
-                        String str37 = str36;
-                        Object[] objs16 = objs15;
-                        String str38 = str37;
+                        String str38 = str33;
 
-                        for (Object obj4 : objs16) {
+                        for (Object obj4 : objs13) {
                            String str39;
                            String str40;
                            String str41;
@@ -1055,23 +980,17 @@ public class AntiVoid extends Module {
                            str38 = str39.replaceFirst(str40, str41);
                         }
 
-                        chatHud8.addMessage(mutableText4.append(Text.literal(str38)));
+                        chatHud7.addMessage(mutableText4.append(Text.literal(str38)));
                      }
                   } else {
                      String str43 = String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms", this.evaluationCount, elapsed);
                      Object[] objs17 = new Object[0];
-                     String str44 = str43;
-                     String str45 = str44;
-                     Object[] objs18 = objs17;
-                     if (str45 != null && MinecraftClient.getInstance().inGameHud != null) {
+                     if (str43 != null && MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud9 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
-                        ChatHud chatHud10 = chatHud9;
-                        String str46 = str45;
-                        Object[] objs19 = objs18;
-                        String str47 = str46;
+                        String str47 = str43;
 
-                        for (Object obj5 : objs19) {
+                        for (Object obj5 : objs17) {
                            String str48;
                            String str49;
                            String str50;
@@ -1089,7 +1008,7 @@ public class AntiVoid extends Module {
                            str47 = str48.replaceFirst(str49, str50);
                         }
 
-                        chatHud10.addMessage(mutableText5.append(Text.literal(str47).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                        chatHud9.addMessage(mutableText5.append(Text.literal(str47).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                      }
                   }
                }
@@ -1112,11 +1031,10 @@ public class AntiVoid extends Module {
                }
 
                BlockPos landingBlockPos2 = this.landingBlockPos;
-               BlockPos blockPos3 = landingBlockPos2;
                StealerB.getObfuscatedState();
                boolean flag3;
-               if (blockPos3 != null && Module.minecraftClient.world != null) {
-                  BlockPos blockPos4 = blockPos3.down();
+               if (landingBlockPos2 != null && Module.minecraftClient.world != null) {
+                  BlockPos blockPos4 = landingBlockPos2.down();
                   if (!Module.minecraftClient.world.getBlockState(blockPos4).isSolidBlock(Module.minecraftClient.world, blockPos4)) {
                      flag3 = true;
                   } else {
@@ -1137,21 +1055,13 @@ public class AntiVoid extends Module {
                   flag3
                );
                Object[] objs20 = new Object[0];
-               String str54 = str53;
-               String str55 = str54;
-               Object[] objs21 = objs20;
-               String str56 = str55;
-               Object[] objs22 = objs21;
                TimerSpeed.getMarker();
-               if (str56 != null && MinecraftClient.getInstance().inGameHud != null) {
+               if (str53 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud11 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud12 = chatHud11;
-                  String str57 = str56;
-                  Object[] objs23 = objs22;
-                  String str58 = str57;
+                  String str58 = str53;
 
-                  for (Object obj6 : objs23) {
+                  for (Object obj6 : objs20) {
                      String str59;
                      String str60;
                      String str61;
@@ -1169,23 +1079,17 @@ public class AntiVoid extends Module {
                      str58 = str59.replaceFirst(str60, str61);
                   }
 
-                  chatHud12.addMessage(mutableText6.append(Text.literal(str58)));
+                  chatHud11.addMessage(mutableText6.append(Text.literal(str58)));
                }
             } else {
                String str63 = String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms", this.evaluationCount, elapsed2);
                Object[] objs24 = new Object[0];
-               String str64 = str63;
-               String str65 = str64;
-               Object[] objs25 = objs24;
-               if (str65 != null && MinecraftClient.getInstance().inGameHud != null) {
+               if (str63 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud13 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText7 = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud14 = chatHud13;
-                  String str66 = str65;
-                  Object[] objs26 = objs25;
-                  String str67 = str66;
+                  String str67 = str63;
 
-                  for (Object obj7 : objs26) {
+                  for (Object obj7 : objs24) {
                      String str68;
                      String str69;
                      String str70;
@@ -1203,7 +1107,7 @@ public class AntiVoid extends Module {
                      str67 = str68.replaceFirst(str69, str70);
                   }
 
-                  chatHud14.addMessage(mutableText7.append(Text.literal(str67).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                  chatHud13.addMessage(mutableText7.append(Text.literal(str67).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                }
             }
          }

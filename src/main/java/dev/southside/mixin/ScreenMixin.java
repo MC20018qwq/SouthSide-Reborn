@@ -33,18 +33,12 @@ public class ScreenMixin {
             } catch (CommandSyntaxException commandSyntaxException) {
                String message = commandSyntaxException.getMessage();
                Object[] objs = new Object[0];
-               String str = message;
-               String str2 = str;
-               Object[] objs2 = objs;
-               if (str2 != null && MinecraftClient.getInstance().inGameHud != null) {
+               if (message != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                  ChatHud chatHud2 = chatHud;
-                  String str3 = str2;
-                  Object[] objs3 = objs2;
-                  String str4 = str3;
+                  String str4 = message;
 
-                  for (Object obj : objs3) {
+                  for (Object obj : objs) {
                      String str5;
                      String str6;
                      String str7;
@@ -62,7 +56,7 @@ public class ScreenMixin {
                      str4 = str5.replaceFirst(str6, str7);
                   }
 
-                  chatHud2.addMessage(mutableText.append(Text.literal(str4).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                  chatHud.addMessage(mutableText.append(Text.literal(str4).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                }
             }
 

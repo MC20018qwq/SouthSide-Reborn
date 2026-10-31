@@ -21,7 +21,7 @@ public class ConfigReloadScheduler {
 
    public static void saveConfigs() {
       for (ModuleDescriptor moduleDescriptor : trackedModules) {
-         if (moduleDescriptor.configurable.sf$p()) {
+         if (moduleDescriptor.configurable.supportsConfigPersistence()) {
             moduleDescriptor.configurable.saveSingleConfig();
          }
       }
@@ -30,17 +30,17 @@ public class ConfigReloadScheduler {
       KeybindManager.instance.refresh();
    }
 
-   public static void reloadConfigs(int n) {
+   public static void setAutoSaveIntervalSeconds(int n) {
       autoSaveIntervalSeconds = n;
    }
 
-   public static boolean reloadConfigs(ModuleDescriptor moduleDescriptor) {
+   public static boolean isFavoriteModule(ModuleDescriptor moduleDescriptor) {
       return ConfigProfile.favoriteModuleNames.contains(moduleDescriptor.name);
    }
 
    public static void reloadConfigs() {
       for (ModuleDescriptor moduleDescriptor : trackedModules) {
-         if (moduleDescriptor.configurable.sf$p()) {
+         if (moduleDescriptor.configurable.supportsConfigPersistence()) {
             moduleDescriptor.configurable.reloadSelf();
          }
       }
@@ -55,7 +55,7 @@ public class ConfigReloadScheduler {
 
    public static void reorderConfigs() {
       ArrayList<ModuleDescriptor> moduleDescriptors = new ArrayList<>(trackedModules);
-      trackedModules = moduleDescriptors.stream().filter(ConfigReloadScheduler::reloadConfigs).sorted().collect(Collectors.toList());
+      trackedModules = moduleDescriptors.stream().filter(ConfigReloadScheduler::isFavoriteModule).sorted().collect(Collectors.toList());
       moduleDescriptors.removeAll(trackedModules);
       trackedModules.addAll(moduleDescriptors.stream().sorted().collect(Collectors.toList()));
       ConfigProfile.getInstance().save();

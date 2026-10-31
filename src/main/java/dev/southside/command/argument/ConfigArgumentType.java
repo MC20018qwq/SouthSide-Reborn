@@ -19,7 +19,7 @@ import net.minecraft.text.Text;
 
 public class ConfigArgumentType implements ArgumentType<String> {
    public static final ConfigArgumentType instance = new ConfigArgumentType();
-   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(ConfigArgumentType::getConfigName);
+   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(ConfigArgumentType::createUnknownConfigMessage);
    public static final Collection<String> collection = Southside.INSTANCE
       .getConfigManager()
       .configs
@@ -37,11 +37,11 @@ public class ConfigArgumentType implements ArgumentType<String> {
       return collection;
    }
 
-   public static Message getConfigName(Object obj) {
+   public static Message createUnknownConfigMessage(Object obj) {
       return Text.literal("Config with name " + obj + " doesn't exist.");
    }
 
-   public static ConfigArgumentType getConfigName() {
+   public static ConfigArgumentType getInstance() {
       return instance;
    }
 

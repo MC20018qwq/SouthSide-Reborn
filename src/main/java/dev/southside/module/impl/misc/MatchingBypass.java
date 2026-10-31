@@ -29,7 +29,7 @@ public class MatchingBypass extends Module {
          BlockPos blockPos = Module.minecraftClient.player.getBlockPos();
          String str = Module.minecraftClient.world.getBlockState(blockPos.down()).getBlock().toString().toLowerCase();
          String str2 = Module.minecraftClient.world.getBlockState(blockPos.up()).getBlock().toString().toLowerCase();
-         return !(!str.contains("glass") && !str2.contains("glass"));
+         return (str.contains("glass") || str2.contains("glass"));
       } else {
          return false;
       }
@@ -72,8 +72,6 @@ public class MatchingBypass extends Module {
                ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-               MutableText mutableText2 = mutableText;
-               ChatHud chatHud2 = chatHud;
                String str2 = "bypass";
                Object[] objs4 = (Object[])objs3[2];
                String str3 = str2;
@@ -96,7 +94,7 @@ public class MatchingBypass extends Module {
                   str3 = str4.replaceFirst(str5, str6);
                }
 
-               chatHud2.addMessage(mutableText2.append(Text.literal(str3)));
+               chatHud.addMessage(mutableText.append(Text.literal(str3)));
             }
          }
 

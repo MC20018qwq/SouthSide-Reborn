@@ -65,12 +65,7 @@ public class ChatRenderer {
             int n9 = n - visible.addedTime();
             int n10 = Objects.hash(visible.addedTime(), visible.content());
             if (n9 < 200 || flag || !flag2) {
-               double d2;
-               if (flag) {
-                  d2 = 1.0;
-               } else {
-                  d2 = ChatHudAccessor.invokeGetMessageOpacityMultiplier(n9);
-               }
+               double d2 = flag ? 1.0 : ChatHudAccessor.invokeGetMessageOpacityMultiplier(n9);
 
                int n11 = (int)(255.0 * d2 * d);
                if (n11 > 3) {
@@ -114,12 +109,7 @@ public class ChatRenderer {
          int n5 = chatHud.getVisibleMessages().size();
          int scrolledLines = chatHud.getScrolledLines();
          boolean flag = chatHud.invokeIsChatFocused();
-         boolean flag2;
-         if (!flag && n4 <= 0) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
+         boolean flag2 = (flag || n4 > 0);
 
          if (chatOpen != flag2) {
             if (openStateAnimation == null) {

@@ -96,22 +96,20 @@ public class Detector extends Module {
       ArrayList arrayList = new ArrayList();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HackerDetector> clazz = HackerDetector.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      HackerDetector hackerDetector = (HackerDetector)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HackerDetector hackerDetector = (HackerDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (hackerDetector.isEnabled() && hackerDetector.isFlaggedHacker(playerEntity)) {
          arrayList.add(Formatting.DARK_RED + "[Hacker]" + Formatting.RESET);
       }
 
       GodItemDetector.DetectionSource detectionSource = GodItemDetector.DetectionSource.DETECTOR;
-      GodItemDetector.DetectionSource detectionSource2 = detectionSource;
       GodItemDetector godItemDetector = GodItemDetector.getInstance();
       boolean flag;
       if (godItemDetector != null && godItemDetector.isEnabled()) {
          GodItemDetector.GodItemTagMode godItemTagMode = GodItemDetector.GodItemTagMode.values()[godItemDetector.godItemTags.getValue()];
          if (godItemTagMode != GodItemDetector.GodItemTagMode.BOTH
-            && (godItemTagMode != GodItemDetector.GodItemTagMode.NAMETAG || detectionSource2 != GodItemDetector.DetectionSource.NAMETAG)
-            && (godItemTagMode != GodItemDetector.GodItemTagMode.DETECTOR || detectionSource2 != GodItemDetector.DetectionSource.DETECTOR)) {
+            && (godItemTagMode != GodItemDetector.GodItemTagMode.NAMETAG || detectionSource != GodItemDetector.DetectionSource.NAMETAG)
+            && (godItemTagMode != GodItemDetector.GodItemTagMode.DETECTOR || detectionSource != GodItemDetector.DetectionSource.DETECTOR)) {
             flag = false;
          } else {
             flag = true;
@@ -125,12 +123,7 @@ public class Detector extends Module {
       } else {
          Entity entity = playerEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag2;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAxeEntities.contains(entity)) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAxeEntities.contains(entity);
 
          if (flag2) {
             arrayList.add(Formatting.GOLD + "[GodAxe]" + Formatting.RESET);
@@ -138,12 +131,7 @@ public class Detector extends Module {
 
          Entity entity2 = playerEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag3;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.maceEntities.contains(entity2)) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.maceEntities.contains(entity2);
 
          if (flag3) {
             arrayList.add(Formatting.YELLOW + "[Mace]" + Formatting.RESET);
@@ -151,12 +139,7 @@ public class Detector extends Module {
 
          entity2 = playerEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag4;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.endCrystalEntities.contains(entity2)) {
-            flag4 = true;
-         } else {
-            flag4 = false;
-         }
+         boolean flag4 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.endCrystalEntities.contains(entity2);
 
          if (flag4) {
             arrayList.add(Formatting.DARK_PURPLE + "[Crystal]" + Formatting.RESET);
@@ -164,12 +147,7 @@ public class Detector extends Module {
 
          entity2 = playerEntity;
          godItemDetector = GodItemDetector.getInstance();
-         boolean flag5;
-         if (godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAppleEntities.contains(entity2)) {
-            flag5 = true;
-         } else {
-            flag5 = false;
-         }
+         boolean flag5 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAppleEntities.contains(entity2);
 
          if (flag5) {
             arrayList.add(Formatting.LIGHT_PURPLE + "[GApple]" + Formatting.RESET);
@@ -195,23 +173,13 @@ public class Detector extends Module {
             String str = effectAbbreviations.getOrDefault(statusEffectInstance.getEffectType(), null);
             if (str == null) {
                String string = statusEffectInstance.getEffectType().value().getName().getString();
-               String str2;
-               if (string.length() > 4) {
-                  str2 = string.substring(0, 3);
-               } else {
-                  str2 = string;
-               }
+               String str2 = string.length() > 4 ? string.substring(0, 3) : string;
 
                str = str2;
             }
 
             int n = statusEffectInstance.getAmplifier() + 1;
-            String str3;
-            if (n > 1) {
-               str3 = str + n;
-            } else {
-               str3 = str;
-            }
+            String str3 = n > 1 ? str + n : str;
 
             arrayList.add(str3);
          }
@@ -379,12 +347,7 @@ public class Detector extends Module {
    }
 
    public Boolean isScaleSettingEnabled() {
-      boolean flag;
-      if (this.customScale.getValue() && !this.distanceScale.getValue()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (!this.customScale.getValue() || this.distanceScale.getValue());
 
       return flag;
    }
@@ -405,8 +368,7 @@ public class Detector extends Module {
          String str = String.valueOf(Formatting.GRAY);
          String str2 = String.valueOf(Formatting.WHITE);
          String str3 = String.format("%.1fm", Module.minecraftClient.player.distanceTo(playerEntity));
-         String str4 = str2;
-         strings.add(str + "Dist " + str4 + str3);
+         strings.add(str + "Dist " + str2 + str3);
       }
 
       if (this.showProtection.getValue()) {

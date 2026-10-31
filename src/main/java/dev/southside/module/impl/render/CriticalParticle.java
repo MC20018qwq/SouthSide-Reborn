@@ -19,20 +19,10 @@ public class CriticalParticle extends Module {
             if (attackEntityEvent.entity != null) {
                int n = this.multiplier.getValue().intValue();
                int mode = this.mode.getValue();
-               boolean flag;
-               if (mode != 0 && mode != 2) {
-                  flag = false;
-               } else {
-                  flag = true;
-               }
+               boolean flag = (mode == 0 || mode == 2);
 
                boolean flag2 = flag;
-               boolean flag3;
-               if (mode != 1 && mode != 2) {
-                  flag3 = false;
-               } else {
-                  flag3 = true;
-               }
+               boolean flag3 = (mode == 1 || mode == 2);
 
                boolean flag4 = flag3;
 

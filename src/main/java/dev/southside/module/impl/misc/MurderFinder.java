@@ -54,16 +54,12 @@ public class MurderFinder extends Module {
             String str = string + " is Murder";
             double d = 4.0;
             Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-            String str2 = str;
-            String str3 = str2;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType3 = notificationType2;
 
-               instance.show("Murder Finder!", str3, switch (notificationType3) {
+               instance.show("Murder Finder!", str, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -78,9 +74,8 @@ public class MurderFinder extends Module {
    public static boolean isMurderer(Entity entity) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<MurderFinder> clazz = MurderFinder.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      return ((MurderFinder)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
+      return ((MurderFinder)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
          && murdererEntities.contains(entity);
    }
 
@@ -99,17 +94,16 @@ public class MurderFinder extends Module {
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
          for (Entity entity : Module.minecraftClient.world.getEntities()) {
-            Entity entity2 = entity;
             boolean flag;
-            if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+            if (entity != null && !(entity instanceof FakePlayerEntity)) {
                Targets targets = Targets.targets;
-               if (entity2 instanceof PlayerEntity) {
+               if (entity instanceof PlayerEntity) {
                   flag = targets.players.getValue();
-               } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+               } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                   flag = targets.mobs.getValue();
-               } else if (entity2 instanceof VillagerEntity) {
+               } else if (entity instanceof VillagerEntity) {
                   flag = targets.villagers.getValue();
-               } else if (entity2 instanceof AnimalEntity) {
+               } else if (entity instanceof AnimalEntity) {
                   flag = targets.animals.getValue();
                } else {
                   flag = false;
@@ -122,12 +116,7 @@ public class MurderFinder extends Module {
                UUID uuid = livingEntity.getUuid();
                ItemStack mainHandStack = livingEntity.getMainHandStack();
                ItemStack offHandStack = livingEntity.getOffHandStack();
-               String str;
-               if (mainHandStack.isEmpty()) {
-                  str = "";
-               } else {
-                  str = mainHandStack.getItem().toString() + mainHandStack.getComponents();
-               }
+               String str = mainHandStack.isEmpty() ? "" : mainHandStack.getItem().toString() + mainHandStack.getComponents();
 
                String str2;
                String str3;

@@ -186,10 +186,9 @@ public class InvManager extends Module {
    public void clickSlotGuarded(int n, int n2, int n3, SlotActionType slotActionType, PlayerEntity playerEntity) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Scaffold> clazz = Scaffold.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+      if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
          && !this.noMove.getValue()) {
          blockSprintWhileManaging = true;
       }
@@ -209,12 +208,7 @@ public class InvManager extends Module {
    }
 
    public Boolean isCrossbowPriorityHidden() {
-      boolean flag;
-      if (!this.switchBowOrCrossbow.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchBowOrCrossbow.getValue();
 
       return flag;
    }
@@ -223,9 +217,8 @@ public class InvManager extends Module {
       if (this.switchEggsSnowballs.getValue() && booleanSetting.getValue()) {
          ModeSetting offhandItems = this.offhandItems;
          (new Object[1])[0] = "Projectile";
-         ModeSetting modeSetting = offhandItems;
          String str = "Projectile";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -236,23 +229,13 @@ public class InvManager extends Module {
    }
 
    public Boolean isArrowSizeHidden() {
-      boolean flag;
-      if (!this.throwItems.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.throwItems.getValue();
 
       return flag;
    }
 
    public Boolean isWaterBucketSlotHidden() {
-      boolean flag;
-      if (!this.switchWaterBucket.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchWaterBucket.getValue();
 
       return flag;
    }
@@ -294,12 +277,7 @@ public class InvManager extends Module {
    }
 
    public Boolean isLavaBucketLimitHidden() {
-      boolean flag;
-      if (!this.throwItems.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.throwItems.getValue();
 
       return flag;
    }
@@ -308,9 +286,8 @@ public class InvManager extends Module {
       if (this.switchRod.getValue()) {
          ModeSetting offhandItems = this.offhandItems;
          (new Object[1])[0] = "Fishing Rod";
-         ModeSetting modeSetting = offhandItems;
          String str = "Fishing Rod";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -321,12 +298,7 @@ public class InvManager extends Module {
    }
 
    public Boolean isBowSlotHidden() {
-      boolean flag;
-      if (!this.switchBowOrCrossbow.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchBowOrCrossbow.getValue();
 
       return flag;
    }
@@ -370,18 +342,12 @@ public class InvManager extends Module {
    public Boolean isGoldenAppleOffhandSelected() {
       ModeSetting offhandItems = this.offhandItems;
       (new Object[1])[0] = "Golden Apple";
-      ModeSetting modeSetting = offhandItems;
       String str = "Golden Apple";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isEggsSnowballsToggleDisabled() {
-      boolean flag;
-      if (!booleanSetting.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !booleanSetting.getValue();
 
       return flag;
    }
@@ -439,7 +405,6 @@ public class InvManager extends Module {
       }
 
       if (flag) {
-         Item item2 = item;
          int n2 = 0;
 
          int n3;
@@ -450,7 +415,7 @@ public class InvManager extends Module {
             }
 
             ItemStack itemStack3 = ItemUtil.minecraftClient.player.getInventory().main.get(n2);
-            if (itemStack3.getItem() == item2) {
+            if (itemStack3.getItem() == item) {
                n3 = n2;
                break;
             }
@@ -516,12 +481,7 @@ public class InvManager extends Module {
    }
 
    public Boolean isWaterBucketLimitHidden() {
-      boolean flag;
-      if (!this.throwItems.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.throwItems.getValue();
 
       return flag;
    }
@@ -533,17 +493,15 @@ public class InvManager extends Module {
    public Boolean isRodOffhandSelected() {
       ModeSetting offhandItems = this.offhandItems;
       (new Object[1])[0] = "Fishing Rod";
-      ModeSetting modeSetting = offhandItems;
       String str = "Fishing Rod";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
    }
 
    public Boolean isBlockOffhandSelected() {
       ModeSetting offhandItems = this.offhandItems;
       (new Object[1])[0] = "Block";
-      ModeSetting modeSetting = offhandItems;
       String str = "Block";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
    }
 
    public boolean areHotbarSlotsUnique() {
@@ -608,23 +566,13 @@ public class InvManager extends Module {
    }
 
    public Boolean isFireballSlotHidden() {
-      boolean flag;
-      if (!this.switchFireball.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchFireball.getValue();
 
       return flag;
    }
 
    public Boolean isPickaxeSlotHidden() {
-      boolean flag;
-      if (!this.switchPickaxe.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchPickaxe.getValue();
 
       return flag;
    }
@@ -633,9 +581,8 @@ public class InvManager extends Module {
       if (this.switchBlock.getValue()) {
          ModeSetting offhandItems = this.offhandItems;
          (new Object[1])[0] = "Block";
-         ModeSetting modeSetting = offhandItems;
          String str = "Block";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -650,23 +597,13 @@ public class InvManager extends Module {
    }
 
    public Boolean isArrowSizeSettingHidden() {
-      boolean flag;
-      if (!this.switchBowOrCrossbow.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchBowOrCrossbow.getValue();
 
       return flag;
    }
 
    public Boolean isEnderPearlSlotHidden() {
-      boolean flag;
-      if (!this.switchEnderPearl.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchEnderPearl.getValue();
 
       return flag;
    }
@@ -674,14 +611,13 @@ public class InvManager extends Module {
    public void dropItem(ItemStack itemStack) {
       boolean flag;
       label69: {
-         ItemStack itemStack2 = itemStack;
-         if (!itemStack2.isEmpty()) {
-            if (itemStack2.getItem() instanceof PlayerHeadItem) {
+         if (!itemStack.isEmpty()) {
+            if (itemStack.getItem() instanceof PlayerHeadItem) {
                flag = false;
                break label69;
             }
 
-            String string = itemStack2.getName().getString();
+            String string = itemStack.getName().getString();
             if (string.contains("Click")) {
                flag = false;
                break label69;
@@ -722,9 +658,8 @@ public class InvManager extends Module {
       }
 
       if (flag) {
-         ItemStack itemStack3 = itemStack;
          int n;
-         if (itemStack3 == null) {
+         if (itemStack == null) {
             n = -1;
          } else {
             int n2 = 0;
@@ -735,7 +670,7 @@ public class InvManager extends Module {
                   break;
                }
 
-               if (ItemUtil.minecraftClient.player.getInventory().main.get(n2) == itemStack3) {
+               if (ItemUtil.minecraftClient.player.getInventory().main.get(n2) == itemStack) {
                   n = n2;
                   break;
                }
@@ -764,12 +699,12 @@ public class InvManager extends Module {
    public void onMotion(MotionEvent motionEvent) {
       if (motionEvent.getPhase() == EventPhase.PRE && this.autoDisable.getValue() && Module.minecraftClient.world != null) {
          if (Module.minecraftClient.player != null && !Module.minecraftClient.player.isAlive()) {
-            this.setEnabledSilently(false);
+            this.setEnabled(false);
             return;
          }
 
          if (Module.minecraftClient.player.age <= 1) {
-            this.setEnabledSilently(false);
+            this.setEnabled(false);
          }
       }
    }
@@ -778,7 +713,7 @@ public class InvManager extends Module {
    public void onUpdate(UpdateEvent updateEvent) {
       if (!(Module.minecraftClient.currentScreen instanceof ClickGuiScreen) && !this.areHotbarSlotsUnique()) {
          this.sendChatInfo(60676290860426L, "[Inv]配置错误请检查", new Object[0]);
-         this.cja$p2();
+         this.toggle();
       } else {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<AutoBucket> clazz = AutoBucket.class;
@@ -844,14 +779,9 @@ public class InvManager extends Module {
                }
             }
 
-            boolean flag4;
-            if (!Module.minecraftClient.player.isUsingItem()
-               && !this.wasUsingItemRecently
-               && (KillAura.entity == null || this.delay.getValue().doubleValue() == 0.0 || Module.minecraftClient.currentScreen != null)) {
-               flag4 = false;
-            } else {
-               flag4 = true;
-            }
+            boolean flag4 = (Module.minecraftClient.player.isUsingItem()
+               || this.wasUsingItemRecently
+               || KillAura.entity != null && this.delay.getValue().doubleValue() != 0.0 && Module.minecraftClient.currentScreen == null);
 
             if (!Stealer2.hasClickedRecently()) {
                moduleManager = Southside.INSTANCE.getModuleManager();
@@ -872,8 +802,7 @@ public class InvManager extends Module {
                         if (itemStack.getItem() instanceof ArmorItem) {
                            itemStack.getItem();
                            if (!itemStack.isEmpty()) {
-                              ItemStack itemStack2 = itemStack;
-                              EquipmentSlot equipmentSlot = Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot();
+                              EquipmentSlot equipmentSlot = Objects.requireNonNull(itemStack.get(DataComponentTypes.EQUIPPABLE)).slot();
                               EquipmentSlot equipmentSlot2 = equipmentSlot;
                               ArrayList<ItemStack> itemStacks3 = new ArrayList<>(40);
                               itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().main);
@@ -891,8 +820,7 @@ public class InvManager extends Module {
                                  f = 0.0F;
                               } else {
                                  if (itemStack.getItem() instanceof ArmorItem) {
-                                    ItemStack itemStack3 = itemStack;
-                                    EquippableComponent equippableComponent = itemStack3.get(DataComponentTypes.EQUIPPABLE);
+                                    EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
                                     RegistryKey registryKey;
                                     if (equippableComponent != null) {
                                        registryKey = equippableComponent.assetId().orElse(null);
@@ -948,8 +876,7 @@ public class InvManager extends Module {
                               f2 = 0.0F;
                            } else {
                               if (itemStack4.getItem() instanceof ArmorItem) {
-                                 ItemStack itemStack5 = itemStack4;
-                                 EquippableComponent equippableComponent2 = itemStack5.get(DataComponentTypes.EQUIPPABLE);
+                                 EquippableComponent equippableComponent2 = itemStack4.get(DataComponentTypes.EQUIPPABLE);
                                  RegistryKey registryKey2;
                                  if (equippableComponent2 != null) {
                                     registryKey2 = equippableComponent2.assetId().orElse(null);
@@ -984,23 +911,17 @@ public class InvManager extends Module {
                            ArrayList<ItemStack> itemStacks24 = new ArrayList<>(40);
                            itemStacks24.addAll(ItemUtil.minecraftClient.player.getInventory().main);
                            itemStacks24.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                           boolean flag5;
-                           if (itemStacks24.stream()
+                           boolean flag5 = itemStacks24.stream()
                                  .filter(var1x -> ItemUtil.isArmorForSlot(equipmentSlot4, var1x))
                                  .map(ItemUtil::getArmorScore)
                                  .max(Float::compareTo)
                                  .orElse(0.0F)
-                              == f2) {
-                              flag5 = true;
-                           } else {
-                              flag5 = false;
-                           }
+                              == f2;
 
                            itemStack6 = itemStack4;
                            EquipmentSlot equipmentSlot5 = Objects.requireNonNull(itemStack6.get(DataComponentTypes.EQUIPPABLE)).slot();
-                           EquipmentSlot equipmentSlot6 = equipmentSlot5;
                            float f3;
-                           if (equipmentSlot6 == EquipmentSlot.HEAD) {
+                           if (equipmentSlot5 == EquipmentSlot.HEAD) {
                               ItemStack itemStack7 = ItemUtil.minecraftClient.player.getInventory().armor.get(3);
                               int n2 = 0;
                               float f4;
@@ -1010,8 +931,7 @@ public class InvManager extends Module {
                                  f4 = 0.0F;
                               } else {
                                  if (itemStack7.getItem() instanceof ArmorItem) {
-                                    ItemStack itemStack8 = itemStack7;
-                                    EquippableComponent equippableComponent3 = itemStack8.get(DataComponentTypes.EQUIPPABLE);
+                                    EquippableComponent equippableComponent3 = itemStack7.get(DataComponentTypes.EQUIPPABLE);
                                     RegistryKey registryKey3;
                                     if (equippableComponent3 != null) {
                                        registryKey3 = equippableComponent3.assetId().orElse(null);
@@ -1041,7 +961,7 @@ public class InvManager extends Module {
                               }
 
                               f3 = f4;
-                           } else if (equipmentSlot6 == EquipmentSlot.CHEST) {
+                           } else if (equipmentSlot5 == EquipmentSlot.CHEST) {
                               ItemStack itemStack9 = ItemUtil.minecraftClient.player.getInventory().armor.get(2);
                               int n3 = 0;
                               float f5;
@@ -1051,8 +971,7 @@ public class InvManager extends Module {
                                  f5 = 0.0F;
                               } else {
                                  if (itemStack9.getItem() instanceof ArmorItem) {
-                                    ItemStack itemStack10 = itemStack9;
-                                    EquippableComponent equippableComponent4 = itemStack10.get(DataComponentTypes.EQUIPPABLE);
+                                    EquippableComponent equippableComponent4 = itemStack9.get(DataComponentTypes.EQUIPPABLE);
                                     RegistryKey registryKey4;
                                     if (equippableComponent4 != null) {
                                        registryKey4 = equippableComponent4.assetId().orElse(null);
@@ -1082,7 +1001,7 @@ public class InvManager extends Module {
                               }
 
                               f3 = f5;
-                           } else if (equipmentSlot6 == EquipmentSlot.LEGS) {
+                           } else if (equipmentSlot5 == EquipmentSlot.LEGS) {
                               ItemStack itemStack11 = ItemUtil.minecraftClient.player.getInventory().armor.get(1);
                               int n4 = 0;
                               float f6;
@@ -1092,8 +1011,7 @@ public class InvManager extends Module {
                                  f6 = 0.0F;
                               } else {
                                  if (itemStack11.getItem() instanceof ArmorItem) {
-                                    ItemStack itemStack12 = itemStack11;
-                                    EquippableComponent equippableComponent5 = itemStack12.get(DataComponentTypes.EQUIPPABLE);
+                                    EquippableComponent equippableComponent5 = itemStack11.get(DataComponentTypes.EQUIPPABLE);
                                     RegistryKey registryKey5;
                                     if (equippableComponent5 != null) {
                                        registryKey5 = equippableComponent5.assetId().orElse(null);
@@ -1123,7 +1041,7 @@ public class InvManager extends Module {
                               }
 
                               f3 = f6;
-                           } else if (equipmentSlot6 == EquipmentSlot.FEET) {
+                           } else if (equipmentSlot5 == EquipmentSlot.FEET) {
                               ItemStack itemStack13 = ItemUtil.minecraftClient.player.getInventory().armor.get(0);
                               int n5 = 0;
                               float f7;
@@ -1133,8 +1051,7 @@ public class InvManager extends Module {
                                  f7 = 0.0F;
                               } else {
                                  if (itemStack13.getItem() instanceof ArmorItem) {
-                                    ItemStack itemStack14 = itemStack13;
-                                    EquippableComponent equippableComponent6 = itemStack14.get(DataComponentTypes.EQUIPPABLE);
+                                    EquippableComponent equippableComponent6 = itemStack13.get(DataComponentTypes.EQUIPPABLE);
                                     RegistryKey registryKey6;
                                     if (equippableComponent6 != null) {
                                        registryKey6 = equippableComponent6.assetId().orElse(null);
@@ -1168,12 +1085,7 @@ public class InvManager extends Module {
                               f3 = 0.0F;
                            }
 
-                           boolean flag6;
-                           if (f3 < f2) {
-                              flag6 = true;
-                           } else {
-                              flag6 = false;
-                           }
+                           boolean flag6 = f3 < f2;
 
                            if (flag5 && flag6) {
                               if (i < 9) {
@@ -1210,12 +1122,10 @@ public class InvManager extends Module {
 
                   ModeSetting offhandItems = this.offhandItems;
                   (new Object[1])[0] = "Golden Apple";
-                  ModeSetting modeSetting = offhandItems;
                   String str = "Golden Apple";
-                  if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+                  if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                      ItemStack itemStack15 = Module.minecraftClient.player.getInventory().offHand.get(0);
                      Item item = Items.GOLDEN_APPLE;
-                     Item item2 = item;
                      int n6 = 0;
 
                      int n7;
@@ -1226,7 +1136,7 @@ public class InvManager extends Module {
                         }
 
                         ItemStack itemStack16 = ItemUtil.minecraftClient.player.getInventory().main.get(n6);
-                        if (itemStack16.getItem() == item2) {
+                        if (itemStack16.getItem() == item) {
                            n7 = n6;
                            break;
                         }
@@ -1262,9 +1172,8 @@ public class InvManager extends Module {
                   } else {
                      ModeSetting offhandItems2 = this.offhandItems;
                      (new Object[1])[0] = "Projectile";
-                     ModeSetting modeSetting2 = offhandItems2;
                      String str2 = "Projectile";
-                     if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
+                     if (offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                         ItemStack itemStack18 = Module.minecraftClient.player.getInventory().offHand.get(0);
                         ArrayList<ItemStack> itemStacks14 = new ArrayList<>(40);
                         itemStacks14.addAll(ItemUtil.minecraftClient.player.getInventory().main);
@@ -1274,9 +1183,8 @@ public class InvManager extends Module {
                            .max(Comparator.comparingInt(ItemStack::getCount))
                            .orElse(null);
                         if (itemStack19 != null) {
-                           ItemStack itemStack20 = itemStack19;
                            int n8;
-                           if (itemStack20 == null) {
+                           if (itemStack19 == null) {
                               n8 = -1;
                            } else {
                               int n9 = 0;
@@ -1287,7 +1195,7 @@ public class InvManager extends Module {
                                     break;
                                  }
 
-                                 if (ItemUtil.minecraftClient.player.getInventory().main.get(n9) == itemStack20) {
+                                 if (ItemUtil.minecraftClient.player.getInventory().main.get(n9) == itemStack19) {
                                     n8 = n9;
                                     break;
                                  }
@@ -1310,12 +1218,10 @@ public class InvManager extends Module {
                      } else {
                         ModeSetting offhandItems3 = this.offhandItems;
                         (new Object[1])[0] = "Fishing Rod";
-                        ModeSetting modeSetting3 = offhandItems3;
                         String str3 = "Fishing Rod";
-                        if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str3)) {
+                        if (offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                            ItemStack itemStack21 = Module.minecraftClient.player.getInventory().offHand.get(0);
                            Item item3 = Items.FISHING_ROD;
-                           Item item4 = item3;
                            int n10 = 0;
 
                            int n11;
@@ -1326,7 +1232,7 @@ public class InvManager extends Module {
                               }
 
                               ItemStack itemStack22 = ItemUtil.minecraftClient.player.getInventory().main.get(n10);
-                              if (itemStack22.getItem() == item4) {
+                              if (itemStack22.getItem() == item3) {
                                  n11 = n10;
                                  break;
                               }
@@ -1340,9 +1246,8 @@ public class InvManager extends Module {
                         } else {
                            ModeSetting offhandItems4 = this.offhandItems;
                            (new Object[1])[0] = "Block";
-                           ModeSetting modeSetting4 = offhandItems4;
                            String str4 = "Block";
-                           if (modeSetting4.options[modeSetting4.getValue()].equalsIgnoreCase(str4)) {
+                           if (offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4)) {
                               ItemStack itemStack23 = Module.minecraftClient.player.getInventory().offHand.get(0);
                               ArrayList<ItemStack> itemStacks19 = new ArrayList<>(40);
                               itemStacks19.addAll(ItemUtil.minecraftClient.player.getInventory().main);
@@ -1352,9 +1257,8 @@ public class InvManager extends Module {
                                  .max(Comparator.comparingInt(ItemStack::getCount))
                                  .orElse(null);
                               if (itemStack24 != null) {
-                                 ItemStack itemStack25 = itemStack24;
                                  int n12;
-                                 if (itemStack25 == null) {
+                                 if (itemStack24 == null) {
                                     n12 = -1;
                                  } else {
                                     int n13 = 0;
@@ -1365,7 +1269,7 @@ public class InvManager extends Module {
                                           break;
                                        }
 
-                                       if (ItemUtil.minecraftClient.player.getInventory().main.get(n13) == itemStack25) {
+                                       if (ItemUtil.minecraftClient.player.getInventory().main.get(n13) == itemStack24) {
                                           n12 = n13;
                                           break;
                                        }
@@ -1375,10 +1279,9 @@ public class InvManager extends Module {
                                  }
 
                                  boolean flag8 = false;
-                                 ItemStack itemStack26 = itemStack23;
                                  boolean flag9;
-                                 if (itemStack26 != null && !itemStack26.isEmpty()) {
-                                    if (itemStack26.getItem() instanceof BlockItem blockItem) {
+                                 if (itemStack23 != null && !itemStack23.isEmpty()) {
+                                    if (itemStack23.getItem() instanceof BlockItem blockItem) {
                                        BlockState defaultState = blockItem.getBlock().getDefaultState();
                                        ClientWorld clientWorld = MinecraftClient.getInstance().world;
                                        Object obj;
@@ -1388,12 +1291,7 @@ public class InvManager extends Module {
                                           obj = EmptyBlockView.INSTANCE;
                                        }
 
-                                       boolean flag10;
-                                       if (defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) && !Scaffold.excludedBlocks.contains(blockItem.getBlock())) {
-                                          flag10 = false;
-                                       } else {
-                                          flag10 = true;
-                                       }
+                                       boolean flag10 = (!defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem.getBlock()));
 
                                        flag9 = flag10;
                                     } else {
@@ -1423,9 +1321,8 @@ public class InvManager extends Module {
                   if (this.switchGoldenApple.getValue()) {
                      ModeSetting offhandItems5 = this.offhandItems;
                      (new Object[1])[0] = "Golden Apple";
-                     ModeSetting modeSetting5 = offhandItems5;
                      String str5 = "Golden Apple";
-                     if (!modeSetting5.options[modeSetting5.getValue()].equalsIgnoreCase(str5)) {
+                     if (!offhandItems5.options[offhandItems5.getValue()].equalsIgnoreCase(str5)) {
                         this.moveItemToSlot((int)(this.goldenAppleSlot.getValue().floatValue() - 1.0F), Items.GOLDEN_APPLE);
                      }
                   }
@@ -1443,10 +1340,9 @@ public class InvManager extends Module {
                      label1091:
                      if (itemStack28 != null) {
                         if (itemStack28.getCount() <= itemStack27.getCount()) {
-                           ItemStack itemStack29 = itemStack27;
                            boolean flag11;
-                           if (itemStack29 != null && !itemStack29.isEmpty()) {
-                              if (itemStack29.getItem() instanceof BlockItem blockItem2) {
+                           if (itemStack27 != null && !itemStack27.isEmpty()) {
+                              if (itemStack27.getItem() instanceof BlockItem blockItem2) {
                                  BlockState defaultState2 = blockItem2.getBlock().getDefaultState();
                                  ClientWorld clientWorld2 = MinecraftClient.getInstance().world;
                                  Object obj2;
@@ -1456,12 +1352,7 @@ public class InvManager extends Module {
                                     obj2 = EmptyBlockView.INSTANCE;
                                  }
 
-                                 boolean flag12;
-                                 if (defaultState2.isFullCube((BlockView)obj2, BlockPos.ORIGIN) && !Scaffold.excludedBlocks.contains(blockItem2.getBlock())) {
-                                    flag12 = false;
-                                 } else {
-                                    flag12 = true;
-                                 }
+                                 boolean flag12 = (!defaultState2.isFullCube((BlockView)obj2, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem2.getBlock()));
 
                                  flag11 = flag12;
                               } else {
@@ -1478,9 +1369,8 @@ public class InvManager extends Module {
 
                         ModeSetting offhandItems6 = this.offhandItems;
                         (new Object[1])[0] = "Block";
-                        ModeSetting modeSetting6 = offhandItems6;
                         String str6 = "Block";
-                        if (!modeSetting6.options[modeSetting6.getValue()].equalsIgnoreCase(str6)) {
+                        if (!offhandItems6.options[offhandItems6.getValue()].equalsIgnoreCase(str6)) {
                            this.swapItemIntoSlot(n14, itemStack28);
                         }
                      }
@@ -1527,26 +1417,14 @@ public class InvManager extends Module {
                      } else if (itemStack34.isEmpty()) {
                         f9 = 0.0F;
                      } else {
-                        if (itemStack34.getItem() instanceof AxeItem && ItemUtil.afp$p(itemStack34)) {
+                        if (itemStack34.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack34)) {
                            Hand hand = Hand.MAIN_HAND;
                            RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
                            Float floatValue3 = f8;
                            ItemStack itemStack35 = itemStack34;
-                           RegistryEntry registryEntry2 = registryEntry;
-                           Hand hand2 = hand;
-                           EquipmentSlot equipmentSlot7;
-                           if (hand2.equals(Hand.MAIN_HAND)) {
-                              equipmentSlot7 = EquipmentSlot.MAINHAND;
-                           } else {
-                              equipmentSlot7 = EquipmentSlot.OFFHAND;
-                           }
+                           EquipmentSlot equipmentSlot7 = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                           double d;
-                           if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-                              d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-                           } else {
-                              d = 0.0;
-                           }
+                           double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
                            AttributeModifiersComponent orDefault = itemStack35.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                            Double doubleValue = orDefault.applyOperations(d, equipmentSlot7);
@@ -1574,21 +1452,9 @@ public class InvManager extends Module {
                            RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
                            Float floatValue5 = f10;
                            ItemStack itemStack36 = itemStack32;
-                           RegistryEntry registryEntry4 = registryEntry3;
-                           Hand hand4 = hand3;
-                           EquipmentSlot equipmentSlot8;
-                           if (hand4.equals(Hand.MAIN_HAND)) {
-                              equipmentSlot8 = EquipmentSlot.MAINHAND;
-                           } else {
-                              equipmentSlot8 = EquipmentSlot.OFFHAND;
-                           }
+                           EquipmentSlot equipmentSlot8 = hand3.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                           double d2;
-                           if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry4)) {
-                              d2 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry4);
-                           } else {
-                              d2 = 0.0;
-                           }
+                           double d2 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry3) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry3) : 0.0;
 
                            AttributeModifiersComponent orDefault2 = itemStack36.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                            Double doubleValue2 = orDefault2.applyOperations(d2, equipmentSlot8);
@@ -1622,24 +1488,11 @@ public class InvManager extends Module {
                                  Hand hand5 = Hand.MAIN_HAND;
                                  RegistryEntry registryEntry5 = EntityAttributes.ATTACK_DAMAGE;
                                  Float floatValue7 = f10;
-                                 ItemStack itemStack37 = itemStack31;
-                                 RegistryEntry registryEntry6 = registryEntry5;
-                                 Hand hand6 = hand5;
-                                 EquipmentSlot equipmentSlot9;
-                                 if (hand6.equals(Hand.MAIN_HAND)) {
-                                    equipmentSlot9 = EquipmentSlot.MAINHAND;
-                                 } else {
-                                    equipmentSlot9 = EquipmentSlot.OFFHAND;
-                                 }
+                                 EquipmentSlot equipmentSlot9 = hand5.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                                 double d3;
-                                 if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry6)) {
-                                    d3 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry6);
-                                 } else {
-                                    d3 = 0.0;
-                                 }
+                                 double d3 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry5) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry5) : 0.0;
 
-                                 AttributeModifiersComponent orDefault3 = itemStack37.getOrDefault(
+                                 AttributeModifiersComponent orDefault3 = itemStack31.getOrDefault(
                                     DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
                                  );
                                  Double doubleValue3 = orDefault3.applyOperations(d3, equipmentSlot9);
@@ -1663,26 +1516,14 @@ public class InvManager extends Module {
                            } else if (itemStack34.isEmpty()) {
                               f12 = 0.0F;
                            } else {
-                              if (itemStack34.getItem() instanceof AxeItem && ItemUtil.afp$p(itemStack34)) {
+                              if (itemStack34.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack34)) {
                                  Hand hand7 = Hand.MAIN_HAND;
                                  RegistryEntry registryEntry7 = EntityAttributes.ATTACK_DAMAGE;
                                  Float floatValue8 = f8;
                                  ItemStack itemStack38 = itemStack34;
-                                 RegistryEntry registryEntry8 = registryEntry7;
-                                 Hand hand8 = hand7;
-                                 EquipmentSlot equipmentSlot10;
-                                 if (hand8.equals(Hand.MAIN_HAND)) {
-                                    equipmentSlot10 = EquipmentSlot.MAINHAND;
-                                 } else {
-                                    equipmentSlot10 = EquipmentSlot.OFFHAND;
-                                 }
+                                 EquipmentSlot equipmentSlot10 = hand7.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                                 double d4;
-                                 if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry8)) {
-                                    d4 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry8);
-                                 } else {
-                                    d4 = 0.0;
-                                 }
+                                 double d4 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry7) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry7) : 0.0;
 
                                  AttributeModifiersComponent orDefault4 = itemStack38.getOrDefault(
                                     DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
@@ -1714,21 +1555,9 @@ public class InvManager extends Module {
                                  RegistryEntry registryEntry9 = EntityAttributes.ATTACK_DAMAGE;
                                  Float floatValue9 = f10;
                                  ItemStack itemStack39 = itemStack32;
-                                 RegistryEntry registryEntry10 = registryEntry9;
-                                 Hand hand10 = hand9;
-                                 EquipmentSlot equipmentSlot11;
-                                 if (hand10.equals(Hand.MAIN_HAND)) {
-                                    equipmentSlot11 = EquipmentSlot.MAINHAND;
-                                 } else {
-                                    equipmentSlot11 = EquipmentSlot.OFFHAND;
-                                 }
+                                 EquipmentSlot equipmentSlot11 = hand9.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                                 double d5;
-                                 if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry10)) {
-                                    d5 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry10);
-                                 } else {
-                                    d5 = 0.0;
-                                 }
+                                 double d5 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry9) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry9) : 0.0;
 
                                  AttributeModifiersComponent orDefault5 = itemStack39.getOrDefault(
                                     DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
@@ -1754,26 +1583,14 @@ public class InvManager extends Module {
                            } else if (itemStack34.isEmpty()) {
                               f14 = 0.0F;
                            } else {
-                              if (itemStack34.getItem() instanceof AxeItem && ItemUtil.afp$p(itemStack34)) {
+                              if (itemStack34.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack34)) {
                                  Hand hand11 = Hand.MAIN_HAND;
                                  RegistryEntry registryEntry11 = EntityAttributes.ATTACK_DAMAGE;
                                  Float floatValue10 = f8;
                                  ItemStack itemStack40 = itemStack34;
-                                 RegistryEntry registryEntry12 = registryEntry11;
-                                 Hand hand12 = hand11;
-                                 EquipmentSlot equipmentSlot12;
-                                 if (hand12.equals(Hand.MAIN_HAND)) {
-                                    equipmentSlot12 = EquipmentSlot.MAINHAND;
-                                 } else {
-                                    equipmentSlot12 = EquipmentSlot.OFFHAND;
-                                 }
+                                 EquipmentSlot equipmentSlot12 = hand11.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                                 double d6;
-                                 if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry12)) {
-                                    d6 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry12);
-                                 } else {
-                                    d6 = 0.0;
-                                 }
+                                 double d6 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry11) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry11) : 0.0;
 
                                  AttributeModifiersComponent orDefault6 = itemStack40.getOrDefault(
                                     DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
@@ -1815,19 +1632,18 @@ public class InvManager extends Module {
                         } else if (itemStack41.isEmpty()) {
                            f17 = 0.0F;
                         } else {
-                           ItemStack itemStack43 = itemStack41;
                            boolean flag13;
-                           if (itemStack43.isEmpty()) {
+                           if (itemStack41.isEmpty()) {
                               flag13 = false;
-                           } else if (itemStack43.getItem() instanceof AxeItem
-                              && itemStack43.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack43) > 100) {
+                           } else if (itemStack41.getItem() instanceof AxeItem
+                              && itemStack41.getItem() == Items.GOLDEN_AXE
+                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack41) > 100) {
                               flag13 = true;
-                           } else if (itemStack43.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack43) > 1) {
+                           } else if (itemStack41.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack41) > 1) {
                               flag13 = true;
-                           } else if (itemStack43.getItem() == Items.TOTEM_OF_UNDYING) {
+                           } else if (itemStack41.getItem() == Items.TOTEM_OF_UNDYING) {
                               flag13 = true;
-                           } else if (itemStack43.getItem() == Items.END_CRYSTAL) {
+                           } else if (itemStack41.getItem() == Items.END_CRYSTAL) {
                               flag13 = true;
                            } else {
                               flag13 = false;
@@ -1835,7 +1651,7 @@ public class InvManager extends Module {
 
                            if (flag13) {
                               f17 = 0.0F;
-                           } else if (ItemUtil.afp$p(itemStack41)) {
+                           } else if (ItemUtil.isSharpness8To49Axe(itemStack41)) {
                               f17 = 0.0F;
                            } else {
                               label1293: {
@@ -1870,19 +1686,18 @@ public class InvManager extends Module {
                         } else if (itemStack42.isEmpty()) {
                            f18 = 0.0F;
                         } else {
-                           ItemStack itemStack44 = itemStack42;
                            boolean flag14;
-                           if (itemStack44.isEmpty()) {
+                           if (itemStack42.isEmpty()) {
                               flag14 = false;
-                           } else if (itemStack44.getItem() instanceof AxeItem
-                              && itemStack44.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack44) > 100) {
+                           } else if (itemStack42.getItem() instanceof AxeItem
+                              && itemStack42.getItem() == Items.GOLDEN_AXE
+                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack42) > 100) {
                               flag14 = true;
-                           } else if (itemStack44.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack44) > 1) {
+                           } else if (itemStack42.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack42) > 1) {
                               flag14 = true;
-                           } else if (itemStack44.getItem() == Items.TOTEM_OF_UNDYING) {
+                           } else if (itemStack42.getItem() == Items.TOTEM_OF_UNDYING) {
                               flag14 = true;
-                           } else if (itemStack44.getItem() == Items.END_CRYSTAL) {
+                           } else if (itemStack42.getItem() == Items.END_CRYSTAL) {
                               flag14 = true;
                            } else {
                               flag14 = false;
@@ -1890,7 +1705,7 @@ public class InvManager extends Module {
 
                            if (flag14) {
                               f18 = 0.0F;
-                           } else if (ItemUtil.afp$p(itemStack42)) {
+                           } else if (ItemUtil.isSharpness8To49Axe(itemStack42)) {
                               f18 = 0.0F;
                            } else {
                               label1297: {
@@ -1942,19 +1757,18 @@ public class InvManager extends Module {
                         } else if (itemStack45.isEmpty()) {
                            f20 = 0.0F;
                         } else {
-                           ItemStack itemStack47 = itemStack45;
                            boolean flag15;
-                           if (itemStack47.isEmpty()) {
+                           if (itemStack45.isEmpty()) {
                               flag15 = false;
-                           } else if (itemStack47.getItem() instanceof AxeItem
-                              && itemStack47.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack47) > 100) {
+                           } else if (itemStack45.getItem() instanceof AxeItem
+                              && itemStack45.getItem() == Items.GOLDEN_AXE
+                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack45) > 100) {
                               flag15 = true;
-                           } else if (itemStack47.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack47) > 1) {
+                           } else if (itemStack45.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack45) > 1) {
                               flag15 = true;
-                           } else if (itemStack47.getItem() == Items.TOTEM_OF_UNDYING) {
+                           } else if (itemStack45.getItem() == Items.TOTEM_OF_UNDYING) {
                               flag15 = true;
-                           } else if (itemStack47.getItem() == Items.END_CRYSTAL) {
+                           } else if (itemStack45.getItem() == Items.END_CRYSTAL) {
                               flag15 = true;
                            } else {
                               flag15 = false;
@@ -1962,7 +1776,7 @@ public class InvManager extends Module {
 
                            if (flag15) {
                               f20 = 0.0F;
-                           } else if (ItemUtil.afp$p(itemStack45)) {
+                           } else if (ItemUtil.isSharpness8To49Axe(itemStack45)) {
                               f20 = 0.0F;
                            } else {
                               label1301: {
@@ -1997,19 +1811,18 @@ public class InvManager extends Module {
                         } else if (itemStack46.isEmpty()) {
                            f21 = 0.0F;
                         } else {
-                           ItemStack itemStack48 = itemStack46;
                            boolean flag16;
-                           if (itemStack48.isEmpty()) {
+                           if (itemStack46.isEmpty()) {
                               flag16 = false;
-                           } else if (itemStack48.getItem() instanceof AxeItem
-                              && itemStack48.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack48) > 100) {
+                           } else if (itemStack46.getItem() instanceof AxeItem
+                              && itemStack46.getItem() == Items.GOLDEN_AXE
+                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack46) > 100) {
                               flag16 = true;
-                           } else if (itemStack48.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack48) > 1) {
+                           } else if (itemStack46.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack46) > 1) {
                               flag16 = true;
-                           } else if (itemStack48.getItem() == Items.TOTEM_OF_UNDYING) {
+                           } else if (itemStack46.getItem() == Items.TOTEM_OF_UNDYING) {
                               flag16 = true;
-                           } else if (itemStack48.getItem() == Items.END_CRYSTAL) {
+                           } else if (itemStack46.getItem() == Items.END_CRYSTAL) {
                               flag16 = true;
                            } else {
                               flag16 = false;
@@ -2017,7 +1830,7 @@ public class InvManager extends Module {
 
                            if (flag16) {
                               f21 = 0.0F;
-                           } else if (ItemUtil.afp$p(itemStack46)) {
+                           } else if (ItemUtil.isSharpness8To49Axe(itemStack46)) {
                               f21 = 0.0F;
                            } else {
                               label1305: {
@@ -2054,9 +1867,8 @@ public class InvManager extends Module {
                   if (this.switchRod.getValue()) {
                      ModeSetting offhandItems7 = this.offhandItems;
                      (new Object[1])[0] = "Fishing Rod";
-                     ModeSetting modeSetting7 = offhandItems7;
                      String str7 = "Fishing Rod";
-                     if (!modeSetting7.options[modeSetting7.getValue()].equalsIgnoreCase(str7)) {
+                     if (!offhandItems7.options[offhandItems7.getValue()].equalsIgnoreCase(str7)) {
                         int n18 = (int)(this.rodSlot.getValue().floatValue() - 1.0F);
                         ArrayList<ItemStack> itemStacks7 = new ArrayList<>(40);
                         itemStacks7.addAll(ItemUtil.minecraftClient.player.getInventory().main);
@@ -2074,12 +1886,11 @@ public class InvManager extends Module {
                      ItemStack itemStack51 = Module.minecraftClient.player.getInventory().main.get(n19);
                      ModeSetting bowPriority = this.bowPriority;
                      (new Object[1])[0] = "Crossbow";
-                     ModeSetting modeSetting8 = bowPriority;
                      String str8 = "Crossbow";
                      float f22;
                      ItemStack itemStack52;
                      float f23;
-                     if (modeSetting8.options[modeSetting8.getValue()].equalsIgnoreCase(str8)) {
+                     if (bowPriority.options[bowPriority.getValue()].equalsIgnoreCase(str8)) {
                         ArrayList<ItemStack> itemStacks15 = new ArrayList<>(40);
                         itemStacks15.addAll(ItemUtil.minecraftClient.player.getInventory().main);
                         itemStacks15.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
@@ -2092,9 +1903,8 @@ public class InvManager extends Module {
                      } else {
                         ModeSetting bowPriority2 = this.bowPriority;
                         (new Object[1])[0] = "Power Bow";
-                        ModeSetting modeSetting9 = bowPriority2;
                         String str9 = "Power Bow";
-                        if (modeSetting9.options[modeSetting9.getValue()].equalsIgnoreCase(str9)) {
+                        if (bowPriority2.options[bowPriority2.getValue()].equalsIgnoreCase(str9)) {
                            ArrayList<ItemStack> itemStacks21 = new ArrayList<>(40);
                            itemStacks21.addAll(ItemUtil.minecraftClient.player.getInventory().main);
                            itemStacks21.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
@@ -2340,9 +2150,8 @@ public class InvManager extends Module {
                      if (this.switchEggsSnowballs.getValue()) {
                         ModeSetting offhandItems8 = this.offhandItems;
                         (new Object[1])[0] = "Projectile";
-                        ModeSetting modeSetting10 = offhandItems8;
                         String str10 = "Projectile";
-                        if (!modeSetting10.options[modeSetting10.getValue()].equalsIgnoreCase(str10)) {
+                        if (!offhandItems8.options[offhandItems8.getValue()].equalsIgnoreCase(str10)) {
                            int n22 = (int)(this.eggsSnowballsSlot.getValue().floatValue() - 1.0F);
                            Item item11 = Items.EGG;
                            Item item12 = item11;
@@ -2392,9 +2201,8 @@ public class InvManager extends Module {
       if (this.switchGoldenApple.getValue()) {
          ModeSetting offhandItems = this.offhandItems;
          (new Object[1])[0] = "Golden Apple";
-         ModeSetting modeSetting = offhandItems;
          String str = "Golden Apple";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -2405,12 +2213,7 @@ public class InvManager extends Module {
    }
 
    public Boolean isAxeSlotHidden() {
-      boolean flag;
-      if (!this.switchAxe.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchAxe.getValue();
 
       return flag;
    }
@@ -2427,9 +2230,8 @@ public class InvManager extends Module {
       if (booleanSetting.getValue()) {
          ModeSetting offhandItems = this.offhandItems;
          (new Object[1])[0] = "Projectile";
-         ModeSetting modeSetting = offhandItems;
          String str = "Projectile";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
             return flag;
          }
@@ -2492,9 +2294,8 @@ public class InvManager extends Module {
       }
 
       if (flag && itemStack != itemStack2) {
-         ItemStack itemStack4 = itemStack;
          int n2;
-         if (itemStack4 == null) {
+         if (itemStack == null) {
             n2 = -1;
          } else {
             int n3 = 0;
@@ -2505,7 +2306,7 @@ public class InvManager extends Module {
                   break;
                }
 
-               if (ItemUtil.minecraftClient.player.getInventory().main.get(n3) == itemStack4) {
+               if (ItemUtil.minecraftClient.player.getInventory().main.get(n3) == itemStack) {
                   n2 = n3;
                   break;
                }
@@ -2561,8 +2362,7 @@ public class InvManager extends Module {
                f = 0.0F;
             } else {
                if (itemStack.getItem() instanceof ArmorItem) {
-                  ItemStack itemStack3 = itemStack;
-                  EquippableComponent equippableComponent = itemStack3.get(DataComponentTypes.EQUIPPABLE);
+                  EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
                   RegistryKey registryKey;
                   if (equippableComponent != null) {
                      registryKey = equippableComponent.assetId().orElse(null);
@@ -2593,9 +2393,8 @@ public class InvManager extends Module {
 
             itemStack2 = itemStack;
             EquipmentSlot equipmentSlot = Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot();
-            EquipmentSlot equipmentSlot2 = equipmentSlot;
             float f2;
-            if (equipmentSlot2 == EquipmentSlot.HEAD) {
+            if (equipmentSlot == EquipmentSlot.HEAD) {
                ItemStack itemStack4 = ItemUtil.minecraftClient.player.getInventory().armor.get(3);
                int n2 = 0;
                float f3;
@@ -2605,8 +2404,7 @@ public class InvManager extends Module {
                   f3 = 0.0F;
                } else {
                   if (itemStack4.getItem() instanceof ArmorItem) {
-                     ItemStack itemStack5 = itemStack4;
-                     EquippableComponent equippableComponent2 = itemStack5.get(DataComponentTypes.EQUIPPABLE);
+                     EquippableComponent equippableComponent2 = itemStack4.get(DataComponentTypes.EQUIPPABLE);
                      RegistryKey registryKey2;
                      if (equippableComponent2 != null) {
                         registryKey2 = equippableComponent2.assetId().orElse(null);
@@ -2636,7 +2434,7 @@ public class InvManager extends Module {
                }
 
                f2 = f3;
-            } else if (equipmentSlot2 == EquipmentSlot.CHEST) {
+            } else if (equipmentSlot == EquipmentSlot.CHEST) {
                ItemStack itemStack6 = ItemUtil.minecraftClient.player.getInventory().armor.get(2);
                int n3 = 0;
                float f4;
@@ -2646,8 +2444,7 @@ public class InvManager extends Module {
                   f4 = 0.0F;
                } else {
                   if (itemStack6.getItem() instanceof ArmorItem) {
-                     ItemStack itemStack7 = itemStack6;
-                     EquippableComponent equippableComponent3 = itemStack7.get(DataComponentTypes.EQUIPPABLE);
+                     EquippableComponent equippableComponent3 = itemStack6.get(DataComponentTypes.EQUIPPABLE);
                      RegistryKey registryKey3;
                      if (equippableComponent3 != null) {
                         registryKey3 = equippableComponent3.assetId().orElse(null);
@@ -2677,7 +2474,7 @@ public class InvManager extends Module {
                }
 
                f2 = f4;
-            } else if (equipmentSlot2 == EquipmentSlot.LEGS) {
+            } else if (equipmentSlot == EquipmentSlot.LEGS) {
                ItemStack itemStack8 = ItemUtil.minecraftClient.player.getInventory().armor.get(1);
                int n4 = 0;
                float f5;
@@ -2687,8 +2484,7 @@ public class InvManager extends Module {
                   f5 = 0.0F;
                } else {
                   if (itemStack8.getItem() instanceof ArmorItem) {
-                     ItemStack itemStack9 = itemStack8;
-                     EquippableComponent equippableComponent4 = itemStack9.get(DataComponentTypes.EQUIPPABLE);
+                     EquippableComponent equippableComponent4 = itemStack8.get(DataComponentTypes.EQUIPPABLE);
                      RegistryKey registryKey4;
                      if (equippableComponent4 != null) {
                         registryKey4 = equippableComponent4.assetId().orElse(null);
@@ -2718,7 +2514,7 @@ public class InvManager extends Module {
                }
 
                f2 = f5;
-            } else if (equipmentSlot2 == EquipmentSlot.FEET) {
+            } else if (equipmentSlot == EquipmentSlot.FEET) {
                ItemStack itemStack10 = ItemUtil.minecraftClient.player.getInventory().armor.get(0);
                int n5 = 0;
                float f6;
@@ -2728,8 +2524,7 @@ public class InvManager extends Module {
                   f6 = 0.0F;
                } else {
                   if (itemStack10.getItem() instanceof ArmorItem) {
-                     ItemStack itemStack11 = itemStack10;
-                     EquippableComponent equippableComponent5 = itemStack11.get(DataComponentTypes.EQUIPPABLE);
+                     EquippableComponent equippableComponent5 = itemStack10.get(DataComponentTypes.EQUIPPABLE);
                      RegistryKey registryKey5;
                      if (equippableComponent5 != null) {
                         registryKey5 = equippableComponent5.assetId().orElse(null);
@@ -2789,7 +2584,7 @@ public class InvManager extends Module {
             itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
             return itemStacks.stream().filter(ItemUtil::isUsablePickaxe).max(Comparator.comparingInt(ItemUtil::getToolScoreInt)).orElse(null) == itemStack;
-         } else if (itemStack.getItem() instanceof AxeItem && !ItemUtil.afp$p(itemStack)) {
+         } else if (itemStack.getItem() instanceof AxeItem && !ItemUtil.isSharpness8To49Axe(itemStack)) {
             ArrayList<ItemStack> itemStacks6 = new ArrayList<>(40);
             itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
@@ -3195,12 +2990,7 @@ public class InvManager extends Module {
    }
 
    public Boolean isMaxBlockSizeHidden() {
-      boolean flag;
-      if (!this.switchBlock.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.switchBlock.getValue();
 
       return flag;
    }

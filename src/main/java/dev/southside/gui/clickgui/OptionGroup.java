@@ -24,13 +24,11 @@ public class OptionGroup {
             return true;
          }
 
-         long l = 105222901458716L;
          String description = objectSettingEntry.description;
          if (FuzzySearch.if_(description, str)) {
             return true;
          }
 
-         l = 105222901458716L;
          String description2 = objectSettingEntry.description;
          if (FuzzySearch.if_(description2, str)) {
             return true;
@@ -42,22 +40,15 @@ public class OptionGroup {
 
    public int renderOptions(long l, int n, int n2, RenderContext renderContext) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      String str;
-      if (ClickGuiScreen.instance == null) {
-         str = "";
-      } else {
-         str = ClickGuiScreen.instance.getSearchText().toLowerCase().trim();
-      }
+      String str = ClickGuiScreen.instance == null ? "" : ClickGuiScreen.instance.getSearchText().toLowerCase().trim();
 
       String str2;
       boolean flag;
       label98: {
          str2 = str;
          if (!str2.equals("")) {
-            long l2 = 105222901458716L;
             String subcategoryName = this.subcategoryName;
             if (!FuzzySearch.if_(subcategoryName, str2)) {
-               l2 = 105222901458716L;
                String title = this.title;
                if (!FuzzySearch.if_(title, str2)) {
                   flag = false;
@@ -195,13 +186,11 @@ public class OptionGroup {
             return true;
          }
 
-         long l = 105222901458716L;
          String description = objectSettingEntry.description;
          if (FuzzySearch.if_(description, str)) {
             return true;
          }
 
-         l = 105222901458716L;
          String description2 = objectSettingEntry.description;
          if (FuzzySearch.if_(description2, str)) {
             return true;

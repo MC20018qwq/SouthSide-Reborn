@@ -137,13 +137,8 @@ public class ColorPickerPopup {
          }
 
          this.modeDropdown.draw(l, 4616839855180L, this.posX - 2.0F, this.posY + 8.0F, this.renderContext);
-         boolean flag;
-         if (ClientPlatform.getMouseInput().isLeftButtonDown()
-            && this.renderContext.isMouseOverDirect(this.posX, this.posY, 19324751501460L, popupWidth, 48.0F)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown()
+            && this.renderContext.isMouseOverDirect(this.posX, this.posY, popupWidth, 48.0F);
 
          if (flag && ClientPlatform.getMouseInput().isLeftButtonDown() && !this.mouseWasDown) {
             this.windowDragging = true;
@@ -298,12 +293,7 @@ public class ColorPickerPopup {
             this.colorPicker.channelFields.refreshFields();
          }
 
-         boolean flag;
-         if (ClientPlatform.getMouseInput().isLeftButtonDown() && renderContext.isMouseOverDirect(f, f3, 19324751501460L, 200.0F, 200.0F)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown() && renderContext.isMouseOverDirect(f, f3, 200.0F, 200.0F);
 
          if (flag && ClientPlatform.getMouseInput().isLeftButtonDown() && !this.colorPicker.mouseWasDown) {
             this.colorPicker.pickerDragging = true;
@@ -551,17 +541,11 @@ public class ColorPickerPopup {
 
          if (this.alphaField.isSelected()) {
             this.changed = true;
-            String str;
-            if (this.alphaField.getText().endsWith("%")) {
-               str = this.alphaField.getText().substring(0, this.alphaField.getText().length() - 1);
-            } else {
-               str = this.alphaField.getText();
-            }
+            String str = this.alphaField.getText().endsWith("%") ? this.alphaField.getText().substring(0, this.alphaField.getText().length() - 1) : this.alphaField.getText();
 
-            String str2 = str;
 
             try {
-               this.colorPicker.currentColor.setAlpha(Math.round(Math.max(0.0F, Math.min(Float.parseFloat(str2), 100.0F)) * 2.55F));
+               this.colorPicker.currentColor.setAlpha(Math.round(Math.max(0.0F, Math.min(Float.parseFloat(str), 100.0F)) * 2.55F));
                this.colorPicker.pickerBody.syncFromColor();
             } catch (Exception exception2) {
                this.alphaField.setFocused(true);
@@ -800,12 +784,7 @@ public class ColorPickerPopup {
             this.colorPicker.channelFields.refreshFields();
          }
 
-         boolean flag;
-         if (ClientPlatform.getMouseInput().isLeftButtonDown() && renderContext.isMouseOverDirect(f, f2, 19324751501460L, 200.0F, 200.0F)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown() && renderContext.isMouseOverDirect(f, f2, 200.0F, 200.0F);
 
          if (flag && ClientPlatform.getMouseInput().isLeftButtonDown() && !this.colorPicker.mouseWasDown) {
             this.colorPicker.pickerDragging = true;

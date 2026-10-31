@@ -32,9 +32,8 @@ public class ScoreboardElement extends HudElement {
       if (scoreBoardModule != null) {
          ModeSetting style = scoreBoardModule.style;
          (new Object[1])[0] = "Vanilla";
-         ModeSetting modeSetting = style;
          String str = "Vanilla";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (style.options[style.getValue()].equalsIgnoreCase(str)) {
             return true;
          }
       }
@@ -43,7 +42,7 @@ public class ScoreboardElement extends HudElement {
    }
 
    public boolean isNoScore() {
-      return !(this.noScore != null && !this.noScore.getValue());
+      return (this.noScore == null || this.noScore.getValue());
    }
 
    @Override
@@ -73,12 +72,7 @@ public class ScoreboardElement extends HudElement {
       float f4 = 5.0F;
       float f5 = 16.0F;
       float f6 = 9.0F;
-      float f7;
-      if (scoreboardLines.length > 0) {
-         f7 = (float)scoreboardLines.length * f6 + f4 * 2.0F;
-      } else {
-         f7 = f6 + f4 * 2.0F;
-      }
+      float f7 = scoreboardLines.length > 0 ? (float)scoreboardLines.length * f6 + f4 * 2.0F : f6 + f4 * 2.0F;
 
       float f8 = f5 + f7;
       float f9 = (float)scoreboardLayout.width() + f4 * 2.0F;
@@ -111,12 +105,7 @@ public class ScoreboardElement extends HudElement {
       TextRenderer textRenderer = inGameHudAccessor.invokeGetTextRenderer();
       int width = textRenderer.getWidth(text2);
       int width2 = textRenderer.getWidth(text);
-      boolean flag;
-      if (!this.isNoScore()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.isNoScore();
 
       boolean flag2 = flag;
       int n = width;
@@ -160,12 +149,7 @@ public class ScoreboardElement extends HudElement {
       if (scoreboardLayout == null) {
          return 0.0F;
       } else {
-         float f2;
-         if (this.isVanillaStyle()) {
-            f2 = (float)scoreboardLayout.width() + 8.0F;
-         } else {
-            f2 = (float)scoreboardLayout.width() + 10.0F;
-         }
+         float f2 = this.isVanillaStyle() ? (float)scoreboardLayout.width() + 8.0F : (float)scoreboardLayout.width() + 10.0F;
 
          return f2 * f;
       }
@@ -229,12 +213,7 @@ public class ScoreboardElement extends HudElement {
             float f4 = 5.0F;
             float f5 = 16.0F;
             float f6 = 9.0F;
-            float f7;
-            if (scoreboardLayout.lines().length > 0) {
-               f7 = (float)scoreboardLayout.lines().length * f6 + f4 * 2.0F;
-            } else {
-               f7 = f6 + f4 * 2.0F;
-            }
+            float f7 = scoreboardLayout.lines().length > 0 ? (float)scoreboardLayout.lines().length * f6 + f4 * 2.0F : f6 + f4 * 2.0F;
 
             f2 = f5 + f7;
          }
@@ -255,9 +234,8 @@ public class ScoreboardElement extends HudElement {
       if (scoreBoardModule != null) {
          ModeSetting style = scoreBoardModule.style;
          (new Object[1])[0] = "Simple";
-         ModeSetting modeSetting = style;
          String str = "Simple";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         if (style.options[style.getValue()].equalsIgnoreCase(str)) {
             return true;
          }
       }
@@ -314,9 +292,8 @@ public class ScoreboardElement extends HudElement {
          try {
             ModuleManager moduleManager = southside.getModuleManager();
             Class<ScoreBoard> clazz = ScoreBoard.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            return (ScoreBoard)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            return (ScoreBoard)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
          } catch (NoSuchElementException noSuchElementException) {
             return null;
          }
@@ -330,12 +307,7 @@ public class ScoreboardElement extends HudElement {
       float f4 = 5.0F;
       float f5 = 16.0F;
       float f6 = 9.0F;
-      float f7;
-      if (scoreboardLines.length > 0) {
-         f7 = (float)scoreboardLines.length * f6 + f4 * 2.0F;
-      } else {
-         f7 = f6 + f4 * 2.0F;
-      }
+      float f7 = scoreboardLines.length > 0 ? (float)scoreboardLines.length * f6 + f4 * 2.0F : f6 + f4 * 2.0F;
 
       float f8 = f5 + f7;
       float f9 = (float)scoreboardLayout.width() + f4 * 2.0F;

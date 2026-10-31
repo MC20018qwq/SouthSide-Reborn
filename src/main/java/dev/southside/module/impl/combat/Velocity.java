@@ -133,16 +133,12 @@ public class Velocity extends Module {
                if (KillAura.entity != null) {
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                   Class<KillAura> clazz = KillAura.class;
-                  ModuleManager moduleManager2 = moduleManager;
                   Class clazz2 = clazz;
-                  if (!((KillAura)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+                  if (!((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
                      .canAttackThroughRaycast(KillAura.entity)) {
                      Vec3d eyePos = BlockRaycastUtil.eyePos;
                      Vec3d vec3d = RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox());
-                     Vec3d vec3d2 = eyePos;
-                     Vec3d vec3d3 = vec3d2;
-                     Vec3d vec3d4 = vec3d;
-                     Vec3d vec3d5 = vec3d4.subtract(vec3d3);
+                     Vec3d vec3d5 = vec3d.subtract(eyePos);
                      double d = MathHelper.hypot(vec3d5.x, vec3d5.z);
                      float f = (float)(MathHelper.atan2(vec3d5.z, vec3d5.x) * (180.0 / Math.PI)) - 90.0F;
                      float f2 = (float)(-(MathHelper.atan2(vec3d5.y, d) * (180.0 / Math.PI)));
@@ -312,21 +308,13 @@ public class Velocity extends Module {
                   if (this.debug.getValue()) {
                      String str = "Sync, ticks used: " + 0 + " calculated attacks: " + pendingAttackTicks + ".";
                      Object[] objs = new Object[0];
-                     String str2 = str;
-                     String str3 = str2;
-                     Object[] objs2 = objs;
-                     String str4 = str3;
-                     Object[] objs3 = objs2;
                      TimerSpeed.getMarker();
-                     if (str4 != null && MinecraftClient.getInstance().inGameHud != null) {
+                     if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                        ChatHud chatHud2 = chatHud;
-                        String str5 = str4;
-                        Object[] objs4 = objs3;
-                        String str6 = str5;
+                        String str6 = str;
 
-                        for (Object obj3 : objs4) {
+                        for (Object obj3 : objs) {
                            String str7;
                            String str8;
                            String str9;
@@ -344,7 +332,7 @@ public class Velocity extends Module {
                            str6 = str7.replaceFirst(str8, str9);
                         }
 
-                        chatHud2.addMessage(mutableText.append(Text.literal(str6)));
+                        chatHud.addMessage(mutableText.append(Text.literal(str6)));
                      }
                   }
                }
@@ -374,8 +362,6 @@ public class Velocity extends Module {
                         ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
                         Object[] objs9 = new Object[]{str12, 6303195427365L, objs8};
-                        MutableText mutableText3 = mutableText2;
-                        ChatHud chatHud4 = chatHud3;
                         String str13 = "1.9+ Reduced!";
                         Object[] objs10 = (Object[])objs9[2];
                         String str14 = str13;
@@ -398,7 +384,7 @@ public class Velocity extends Module {
                            str14 = str15.replaceFirst(str16, str17);
                         }
 
-                        chatHud4.addMessage(mutableText3.append(Text.literal(str14)));
+                        chatHud3.addMessage(mutableText2.append(Text.literal(str14)));
                      }
                   }
 
@@ -419,8 +405,6 @@ public class Velocity extends Module {
                         ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
                         Object[] objs15 = new Object[]{str20, 6303195427365L, objs14};
-                        MutableText mutableText5 = mutableText4;
-                        ChatHud chatHud6 = chatHud5;
                         String str21 = "Hit complete.";
                         Object[] objs16 = (Object[])objs15[2];
                         String str22 = str21;
@@ -443,7 +427,7 @@ public class Velocity extends Module {
                            str22 = str23.replaceFirst(str24, str25);
                         }
 
-                        chatHud6.addMessage(mutableText5.append(Text.literal(str22)));
+                        chatHud5.addMessage(mutableText4.append(Text.literal(str22)));
                      }
                   }
 
@@ -507,16 +491,12 @@ public class Velocity extends Module {
                   if (KillAura.entity != null) {
                      ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                      Class<KillAura> clazz3 = KillAura.class;
-                     ModuleManager moduleManager4 = moduleManager3;
                      Class clazz4 = clazz3;
-                     if (!((KillAura)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+                     if (!((KillAura)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
                         .canAttackThroughRaycast(KillAura.entity)) {
                         Vec3d eyePos2 = BlockRaycastUtil.eyePos;
                         Vec3d vec3d6 = RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox());
-                        Vec3d vec3d7 = eyePos2;
-                        Vec3d vec3d8 = vec3d7;
-                        Vec3d vec3d9 = vec3d6;
-                        Vec3d vec3d10 = vec3d9.subtract(vec3d8);
+                        Vec3d vec3d10 = vec3d6.subtract(eyePos2);
                         double d4 = MathHelper.hypot(vec3d10.x, vec3d10.z);
                         float f3 = (float)(MathHelper.atan2(vec3d10.z, vec3d10.x) * (180.0 / Math.PI)) - 90.0F;
                         float f4 = (float)(-(MathHelper.atan2(vec3d10.y, d4) * (180.0 / Math.PI)));
@@ -557,8 +537,6 @@ public class Velocity extends Module {
                            ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
                            Object[] objs21 = new Object[]{str28, 6303195427365L, objs20};
-                           MutableText mutableText7 = mutableText6;
-                           ChatHud chatHud8 = chatHud7;
                            String str29 = "Reduce.";
                            Object[] objs22 = (Object[])objs21[2];
                            String str30 = str29;
@@ -581,7 +559,7 @@ public class Velocity extends Module {
                               str30 = str31.replaceFirst(str32, str33);
                            }
 
-                           chatHud8.addMessage(mutableText7.append(Text.literal(str30)));
+                           chatHud7.addMessage(mutableText6.append(Text.literal(str30)));
                         }
                      }
                   } else if (this.debugFails.getValue()) {
@@ -593,8 +571,6 @@ public class Velocity extends Module {
                         ChatHud chatHud9 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText8 = Text.empty().append(ChatUtil.chatPrefix);
                         Object[] objs25 = new Object[]{str35, 6303195427365L, objs24};
-                        MutableText mutableText9 = mutableText8;
-                        ChatHud chatHud10 = chatHud9;
                         String str36 = "not sprinting.";
                         Object[] objs26 = (Object[])objs25[2];
                         String str37 = str36;
@@ -617,7 +593,7 @@ public class Velocity extends Module {
                            str37 = str38.replaceFirst(str39, str40);
                         }
 
-                        chatHud10.addMessage(mutableText9.append(Text.literal(str37).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                        chatHud9.addMessage(mutableText8.append(Text.literal(str37).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                      }
                   }
 
@@ -626,19 +602,13 @@ public class Velocity extends Module {
                   String str42 = "raytrace failed. dist: "
                      + RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox()).distanceTo(BlockRaycastUtil.eyePos);
                   Object[] objs27 = new Object[0];
-                  String str43 = str42;
-                  String str44 = str43;
-                  Object[] objs28 = objs27;
                   TimerSpeed.getMarker();
-                  if (str44 != null && MinecraftClient.getInstance().inGameHud != null) {
+                  if (str42 != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud11 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText10 = Text.empty().append(ChatUtil.chatPrefix);
-                     ChatHud chatHud12 = chatHud11;
-                     String str45 = str44;
-                     Object[] objs29 = objs28;
-                     String str46 = str45;
+                     String str46 = str42;
 
-                     for (Object obj9 : objs29) {
+                     for (Object obj9 : objs27) {
                         String str47;
                         String str48;
                         String str49;
@@ -656,7 +626,7 @@ public class Velocity extends Module {
                         str46 = str47.replaceFirst(str48, str49);
                      }
 
-                     chatHud12.addMessage(mutableText10.append(Text.literal(str46).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                     chatHud11.addMessage(mutableText10.append(Text.literal(str46).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                   }
                }
 
@@ -679,12 +649,9 @@ public class Velocity extends Module {
          double d = 3.0;
          float pitch = rotation.pitch;
          float yaw = rotation.yaw;
-         Entity entity2 = entity;
-         Box boundingBox = entity2.getBoundingBox();
-         Box box = boundingBox;
-         Box box2 = box;
+         Box boundingBox = entity.getBoundingBox();
          boolean flag;
-         if (box2 == null) {
+         if (boundingBox == null) {
             flag = false;
          } else {
             Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -693,21 +660,19 @@ public class Velocity extends Module {
             if (vec3d.lengthSquared() < 1.0E-12) {
                flag = false;
             } else {
-               double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, box2);
+               double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
                if (Double.isFinite(d2) && !(d2 < 0.0) && !(d2 > d)) {
                   ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
                   World world = clientWorld;
-                  Vec3d vec3d2 = eyePos;
-                  Vec3d vec3d3 = vec3d;
                   double d3 = d2;
                   Entity entity3 = player;
-                  int n = MathHelper.floor(vec3d2.x);
-                  int n2 = MathHelper.floor(vec3d2.y);
-                  int n3 = MathHelper.floor(vec3d2.z);
+                  int n = MathHelper.floor(eyePos.x);
+                  int n2 = MathHelper.floor(eyePos.y);
+                  int n3 = MathHelper.floor(eyePos.z);
                   byte b;
-                  if (vec3d3.x > 0.0) {
+                  if (vec3d.x > 0.0) {
                      b = 1;
-                  } else if (vec3d3.x < 0.0) {
+                  } else if (vec3d.x < 0.0) {
                      b = -1;
                   } else {
                      b = 0;
@@ -715,9 +680,9 @@ public class Velocity extends Module {
 
                   byte b2 = b;
                   byte b3;
-                  if (vec3d3.y > 0.0) {
+                  if (vec3d.y > 0.0) {
                      b3 = 1;
-                  } else if (vec3d3.y < 0.0) {
+                  } else if (vec3d.y < 0.0) {
                      b3 = -1;
                   } else {
                      b3 = 0;
@@ -725,93 +690,63 @@ public class Velocity extends Module {
 
                   byte b4 = b3;
                   byte b5;
-                  if (vec3d3.z > 0.0) {
+                  if (vec3d.z > 0.0) {
                      b5 = 1;
-                  } else if (vec3d3.z < 0.0) {
+                  } else if (vec3d.z < 0.0) {
                      b5 = -1;
                   } else {
                      b5 = 0;
                   }
 
                   byte b6 = b5;
-                  double d4 = vec3d3.x;
-                  double d5 = vec3d2.x;
+                  double d4 = vec3d.x;
+                  double d5 = eyePos.x;
                   double d6;
                   if (b == 0) {
                      d6 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d7;
-                     if (b > 0) {
-                        d7 = (double)(n + 1);
-                     } else {
-                        d7 = (double)n;
-                     }
+                     double d7 = b > 0 ? (double)(n + 1) : (double)n;
 
                      d6 = (d7 - d5) / d4;
                   }
 
                   double d8 = d6;
-                  double d9 = vec3d3.y;
-                  double d10 = vec3d2.y;
+                  double d9 = vec3d.y;
+                  double d10 = eyePos.y;
                   double d11;
                   if (b3 == 0) {
                      d11 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d12;
-                     if (b3 > 0) {
-                        d12 = (double)(n2 + 1);
-                     } else {
-                        d12 = (double)n2;
-                     }
+                     double d12 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                      d11 = (d12 - d10) / d9;
                   }
 
                   double d13 = d11;
-                  double d14 = vec3d3.z;
-                  double d15 = vec3d2.z;
+                  double d14 = vec3d.z;
+                  double d15 = eyePos.z;
                   double d16;
                   if (b5 == 0) {
                      d16 = Double.POSITIVE_INFINITY;
                   } else {
-                     double d17;
-                     if (b5 > 0) {
-                        d17 = (double)(n3 + 1);
-                     } else {
-                        d17 = (double)n3;
-                     }
+                     double d17 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                      d16 = (d17 - d15) / d14;
                   }
 
                   double d18 = d16;
-                  double d19;
-                  if (b != 0) {
-                     d19 = 1.0 / Math.abs(vec3d3.x);
-                  } else {
-                     d19 = Double.POSITIVE_INFINITY;
-                  }
+                  double d19 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
 
                   double d20 = d19;
-                  double d21;
-                  if (b3 != 0) {
-                     d21 = 1.0 / Math.abs(vec3d3.y);
-                  } else {
-                     d21 = Double.POSITIVE_INFINITY;
-                  }
+                  double d21 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
 
                   double d22 = d21;
-                  double d23;
-                  if (b5 != 0) {
-                     d23 = 1.0 / Math.abs(vec3d3.z);
-                  } else {
-                     d23 = Double.POSITIVE_INFINITY;
-                  }
+                  double d23 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
 
                   double d24 = d23;
                   double d25 = Math.min(d2, d);
                   boolean flag2;
-                  if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d2, entity3)) {
+                  if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
                      flag2 = true;
                   } else {
                      label171: {
@@ -823,7 +758,7 @@ public class Velocity extends Module {
                                  }
 
                                  n += b2;
-                                 if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label171;
                                  }
@@ -835,7 +770,7 @@ public class Velocity extends Module {
                                  }
 
                                  n3 += b6;
-                                 if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label171;
                                  }
@@ -848,7 +783,7 @@ public class Velocity extends Module {
                               }
 
                               n2 += b4;
-                              if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label171;
                               }
@@ -860,7 +795,7 @@ public class Velocity extends Module {
                               }
 
                               n3 += b6;
-                              if (BlockRaycastUtil.canSeeBlock(world, vec3d2, vec3d3, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label171;
                               }
@@ -911,21 +846,18 @@ public class Velocity extends Module {
       if (velocityHeld && OutboundPacketQueue.holding) {
          ModeSetting modeSetting = Criticals.modeSetting;
          (new Object[1])[0] = "Packet";
-         ModeSetting modeSetting2 = modeSetting;
          String str = "Packet";
-         if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && pendingAttackTicks <= 0 && MovementUtil.groundTicks <= 1) {
+         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && pendingAttackTicks <= 0 && MovementUtil.groundTicks <= 1) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<Criticals> clazz = Criticals.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
-            if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+            if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
                && KillAura.entity != null) {
                ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                Class<KillAura> clazz4 = KillAura.class;
-               ModuleManager moduleManager4 = moduleManager3;
                Class clazz5 = clazz4;
-               if (((KillAura)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow())
+               if (((KillAura)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow())
                   .canAttackThroughRaycast(KillAura.entity)) {
                   keyboardInputTickEvent.setJump(false);
                }
@@ -1005,7 +937,7 @@ public class Velocity extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.saveSingleConfig();
    }
 
@@ -1071,8 +1003,6 @@ public class Velocity extends Module {
                         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                         Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-                        MutableText mutableText2 = mutableText;
-                        ChatHud chatHud2 = chatHud;
                         String str2 = "Reset, reason: aura no target.";
                         Object[] objs4 = (Object[])objs3[2];
                         String str3 = str2;
@@ -1095,7 +1025,7 @@ public class Velocity extends Module {
                            str3 = str4.replaceFirst(str5, str6);
                         }
 
-                        chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                        chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                      }
                   }
 
@@ -1122,28 +1052,26 @@ public class Velocity extends Module {
                            if (entity instanceof PlayerEntity) {
                               PlayerEntity playerEntity = (PlayerEntity)entity;
                               Box box = entity.dimensions.getBoxAt(playerEntity.getPos());
-                              Entity entity2 = entity;
                               boolean flag3 = true;
                               boolean flag4 = true;
                               boolean flag5;
-                              if (entity2 instanceof LivingEntity livingEntity) {
-                                 if (entity2 == MinecraftClient.getInstance().player) {
+                              if (entity instanceof LivingEntity livingEntity) {
+                                 if (entity == MinecraftClient.getInstance().player) {
                                     flag5 = false;
                                  } else {
                                     boolean flag6;
                                     label566: {
                                        if (flag3) {
-                                          Entity entity3 = entity2;
                                           boolean flag7;
-                                          if (entity3 != null && !(entity3 instanceof FakePlayerEntity)) {
+                                          if (entity != null && !(entity instanceof FakePlayerEntity)) {
                                              Targets targets = Targets.targets;
-                                             if (entity3 instanceof PlayerEntity) {
+                                             if (entity instanceof PlayerEntity) {
                                                 flag7 = targets.players.getValue();
-                                             } else if (entity3 instanceof MobEntity && !(entity3 instanceof VillagerEntity) && !(entity3 instanceof AnimalEntity)) {
+                                             } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                                                 flag7 = targets.mobs.getValue();
-                                             } else if (entity3 instanceof VillagerEntity) {
+                                             } else if (entity instanceof VillagerEntity) {
                                                 flag7 = targets.villagers.getValue();
-                                             } else if (entity3 instanceof AnimalEntity) {
+                                             } else if (entity instanceof AnimalEntity) {
                                                 flag7 = targets.animals.getValue();
                                              } else {
                                                 flag7 = false;
@@ -1163,7 +1091,7 @@ public class Velocity extends Module {
 
                                     if (!flag6) {
                                        flag5 = false;
-                                    } else if (!(entity2 instanceof PlayerEntity)) {
+                                    } else if (!(entity instanceof PlayerEntity)) {
                                        flag5 = true;
                                     } else {
                                        label696: {
@@ -1177,10 +1105,9 @@ public class Velocity extends Module {
                                              } else {
                                                 ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                                                 Class<Teams> clazz = Teams.class;
-                                                ModuleManager moduleManager2 = moduleManager;
                                                 Class clazz2 = clazz;
                                                 Class clazz3 = clazz2;
-                                                if (!moduleManager2.modules
+                                                if (!moduleManager.modules
                                                    .stream()
                                                    .filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x))
                                                    .findFirst()
@@ -1190,12 +1117,7 @@ public class Velocity extends Module {
                                                 } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                                    int teamColorValue = entity4.getTeamColorValue();
                                                    int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                                   boolean flag9;
-                                                   if (teamColorValue == teamColorValue2) {
-                                                      flag9 = true;
-                                                   } else {
-                                                      flag9 = false;
-                                                   }
+                                                   boolean flag9 = teamColorValue == teamColorValue2;
 
                                                    flag8 = flag9;
                                                 } else {
@@ -1212,7 +1134,7 @@ public class Velocity extends Module {
                                           }
 
                                           for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                                             if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
+                                             if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
                                                 flag5 = false;
                                                 break label696;
                                              }
@@ -1220,19 +1142,16 @@ public class Velocity extends Module {
 
                                           FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                                           String string = livingEntity.getName().getString();
-                                          FriendManager friendManager2 = friendManager;
-                                          String str8 = string;
-                                          if (friendManager2.friends.contains(str8)) {
+                                          if (friendManager.friends.contains(string)) {
                                              flag5 = false;
                                           } else {
                                              Entity entity5 = livingEntity;
                                              ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                                              Class<AntiBot> clazz4 = AntiBot.class;
-                                             ModuleManager moduleManager4 = moduleManager3;
                                              Class clazz5 = clazz4;
                                              Class clazz6 = clazz5;
                                              boolean flag10;
-                                             if (!moduleManager4.modules
+                                             if (!moduleManager3.modules
                                                 .stream()
                                                 .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
                                                 .findFirst()
@@ -1259,23 +1178,13 @@ public class Velocity extends Module {
                                                             }
                                                          }
 
-                                                         boolean flag12;
-                                                         if (playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty()) {
-                                                            flag12 = true;
-                                                         } else {
-                                                            flag12 = false;
-                                                         }
+                                                         boolean flag12 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
 
                                                          if (flag11 && flag12) {
                                                             float f = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                                                            boolean flag13;
-                                                            if (!(f <= 0.0F)
-                                                               && !(Math.abs(f - 90.0F) <= 0.0F)
-                                                               && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                                               flag13 = false;
-                                                            } else {
-                                                               flag13 = true;
-                                                            }
+                                                            boolean flag13 = (f <= 0.0F
+                                                               || Math.abs(f - 90.0F) <= 0.0F
+                                                               || Math.abs(f - 180.0F) <= 0.0F);
 
                                                             if (flag13) {
                                                                flag10 = true;
@@ -1297,12 +1206,7 @@ public class Velocity extends Module {
                                                 flag10 = true;
                                              }
 
-                                             boolean flag14;
-                                             if (!flag10) {
-                                                flag14 = true;
-                                             } else {
-                                                flag14 = false;
-                                             }
+                                             boolean flag14 = !flag10;
 
                                              flag5 = flag14;
                                           }
@@ -1318,7 +1222,6 @@ public class Velocity extends Module {
                                        .distanceTo(Module.minecraftClient.player.getEyePos())
                                     <= velocity.releaseDistance.getValue().doubleValue()) {
                                  Vec3d vec3d = RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, box);
-                                 Vec3d vec3d2 = vec3d;
                                  MinecraftClient minecraftClient = MinecraftClient.getInstance();
                                  ClientPlayerEntity player = minecraftClient.player;
                                  Rotation rotation;
@@ -1326,9 +1229,7 @@ public class Velocity extends Module {
                                     rotation = new Rotation(0.0F, 0.0F);
                                  } else {
                                     Vec3d vec3d3 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-                                    Vec3d vec3d4 = vec3d3;
-                                    Vec3d vec3d5 = vec3d2;
-                                    Vec3d vec3d6 = vec3d5.subtract(vec3d4);
+                                    Vec3d vec3d6 = vec3d.subtract(vec3d3);
                                     double d = MathHelper.hypot(vec3d6.x, vec3d6.z);
                                     float f2 = (float)(MathHelper.atan2(vec3d6.z, vec3d6.x) * (180.0 / Math.PI)) - 90.0F;
                                     float f3 = (float)(-(MathHelper.atan2(vec3d6.y, d) * (180.0 / Math.PI)));
@@ -1338,10 +1239,9 @@ public class Velocity extends Module {
                                  double d2 = 3.0;
                                  float pitch = rotation.pitch;
                                  float yaw = rotation.yaw;
-                                 Box box2 = box;
                                  BlockRaycastUtil.getAnchorMarker();
                                  boolean flag15;
-                                 if (box2 == null) {
+                                 if (box == null) {
                                     flag15 = false;
                                  } else {
                                     Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -1350,22 +1250,20 @@ public class Velocity extends Module {
                                     if (vec3d7.lengthSquared() < 1.0E-12) {
                                        flag15 = false;
                                     } else {
-                                       double d3 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d7, box2);
+                                       double d3 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d7, box);
                                        if (Double.isFinite(d3) && !(d3 < 0.0) && !(d3 > d2)) {
                                           ClientPlayerEntity player2 = BlockRaycastUtil.minecraftClient.player;
                                           World world = clientWorld;
-                                          Vec3d vec3d8 = eyePos;
-                                          Vec3d vec3d9 = vec3d7;
                                           double d4 = d3;
                                           Entity entity6 = player2;
                                           BlockRaycastUtil.getAnchorMarker();
-                                          int n = MathHelper.floor(vec3d8.x);
-                                          int n2 = MathHelper.floor(vec3d8.y);
-                                          int n3 = MathHelper.floor(vec3d8.z);
+                                          int n = MathHelper.floor(eyePos.x);
+                                          int n2 = MathHelper.floor(eyePos.y);
+                                          int n3 = MathHelper.floor(eyePos.z);
                                           byte b;
-                                          if (vec3d9.x > 0.0) {
+                                          if (vec3d7.x > 0.0) {
                                              b = 1;
-                                          } else if (vec3d9.x < 0.0) {
+                                          } else if (vec3d7.x < 0.0) {
                                              b = -1;
                                           } else {
                                              b = 0;
@@ -1373,9 +1271,9 @@ public class Velocity extends Module {
 
                                           byte b2 = b;
                                           byte b3;
-                                          if (vec3d9.y > 0.0) {
+                                          if (vec3d7.y > 0.0) {
                                              b3 = 1;
-                                          } else if (vec3d9.y < 0.0) {
+                                          } else if (vec3d7.y < 0.0) {
                                              b3 = -1;
                                           } else {
                                              b3 = 0;
@@ -1383,93 +1281,63 @@ public class Velocity extends Module {
 
                                           byte b4 = b3;
                                           byte b5;
-                                          if (vec3d9.z > 0.0) {
+                                          if (vec3d7.z > 0.0) {
                                              b5 = 1;
-                                          } else if (vec3d9.z < 0.0) {
+                                          } else if (vec3d7.z < 0.0) {
                                              b5 = -1;
                                           } else {
                                              b5 = 0;
                                           }
 
                                           byte b6 = b5;
-                                          double d5 = vec3d9.x;
-                                          double d6 = vec3d8.x;
+                                          double d5 = vec3d7.x;
+                                          double d6 = eyePos.x;
                                           double d7;
                                           if (b == 0) {
                                              d7 = Double.POSITIVE_INFINITY;
                                           } else {
-                                             double d8;
-                                             if (b > 0) {
-                                                d8 = (double)(n + 1);
-                                             } else {
-                                                d8 = (double)n;
-                                             }
+                                             double d8 = b > 0 ? (double)(n + 1) : (double)n;
 
                                              d7 = (d8 - d6) / d5;
                                           }
 
                                           double d9 = d7;
-                                          double d10 = vec3d9.y;
-                                          double d11 = vec3d8.y;
+                                          double d10 = vec3d7.y;
+                                          double d11 = eyePos.y;
                                           double d12;
                                           if (b3 == 0) {
                                              d12 = Double.POSITIVE_INFINITY;
                                           } else {
-                                             double d13;
-                                             if (b3 > 0) {
-                                                d13 = (double)(n2 + 1);
-                                             } else {
-                                                d13 = (double)n2;
-                                             }
+                                             double d13 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
 
                                              d12 = (d13 - d11) / d10;
                                           }
 
                                           double d14 = d12;
-                                          double d15 = vec3d9.z;
-                                          double d16 = vec3d8.z;
+                                          double d15 = vec3d7.z;
+                                          double d16 = eyePos.z;
                                           double d17;
                                           if (b5 == 0) {
                                              d17 = Double.POSITIVE_INFINITY;
                                           } else {
-                                             double d18;
-                                             if (b5 > 0) {
-                                                d18 = (double)(n3 + 1);
-                                             } else {
-                                                d18 = (double)n3;
-                                             }
+                                             double d18 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
 
                                              d17 = (d18 - d16) / d15;
                                           }
 
                                           double d19 = d17;
-                                          double d20;
-                                          if (b != 0) {
-                                             d20 = 1.0 / Math.abs(vec3d9.x);
-                                          } else {
-                                             d20 = Double.POSITIVE_INFINITY;
-                                          }
+                                          double d20 = b != 0 ? 1.0 / Math.abs(vec3d7.x) : Double.POSITIVE_INFINITY;
 
                                           double d21 = d20;
-                                          double d22;
-                                          if (b3 != 0) {
-                                             d22 = 1.0 / Math.abs(vec3d9.y);
-                                          } else {
-                                             d22 = Double.POSITIVE_INFINITY;
-                                          }
+                                          double d22 = b3 != 0 ? 1.0 / Math.abs(vec3d7.y) : Double.POSITIVE_INFINITY;
 
                                           double d23 = d22;
-                                          double d24;
-                                          if (b5 != 0) {
-                                             d24 = 1.0 / Math.abs(vec3d9.z);
-                                          } else {
-                                             d24 = Double.POSITIVE_INFINITY;
-                                          }
+                                          double d24 = b5 != 0 ? 1.0 / Math.abs(vec3d7.z) : Double.POSITIVE_INFINITY;
 
                                           double d25 = d24;
                                           double d26 = Math.min(d3, d2);
                                           boolean flag16;
-                                          if (BlockRaycastUtil.canSeeBlock(world, vec3d8, vec3d9, new BlockPos(n, n2, n3), d3, entity6)) {
+                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d3, entity6)) {
                                              flag16 = true;
                                           } else {
                                              label700: {
@@ -1482,7 +1350,7 @@ public class Velocity extends Module {
 
                                                          n += b2;
                                                          if (BlockRaycastUtil.canSeeBlock(
-                                                            world, vec3d8, vec3d9, new BlockPos(n, n2, n3), d4, entity6
+                                                            world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6
                                                          )) {
                                                             flag16 = true;
                                                             break label700;
@@ -1496,7 +1364,7 @@ public class Velocity extends Module {
 
                                                          n3 += b6;
                                                          if (BlockRaycastUtil.canSeeBlock(
-                                                            world, vec3d8, vec3d9, new BlockPos(n, n2, n3), d4, entity6
+                                                            world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6
                                                          )) {
                                                             flag16 = true;
                                                             break label700;
@@ -1510,7 +1378,7 @@ public class Velocity extends Module {
                                                       }
 
                                                       n2 += b4;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, vec3d8, vec3d9, new BlockPos(n, n2, n3), d4, entity6)
+                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6)
                                                          )
                                                        {
                                                          flag16 = true;
@@ -1524,7 +1392,7 @@ public class Velocity extends Module {
                                                       }
 
                                                       n3 += b6;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, vec3d8, vec3d9, new BlockPos(n, n2, n3), d4, entity6)
+                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6)
                                                          )
                                                        {
                                                          flag16 = true;
@@ -1715,21 +1583,13 @@ public class Velocity extends Module {
                      if (this.debug.getValue()) {
                         String str9 = "Sync, ticks used: " + 0 + " calculated attacks: " + pendingAttackTicks + ".";
                         Object[] objs5 = new Object[0];
-                        String str10 = str9;
-                        String str11 = str10;
-                        Object[] objs6 = objs5;
-                        String str12 = str11;
-                        Object[] objs7 = objs6;
                         TimerSpeed.getMarker();
-                        if (str12 != null && MinecraftClient.getInstance().inGameHud != null) {
+                        if (str9 != null && MinecraftClient.getInstance().inGameHud != null) {
                            ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                           ChatHud chatHud4 = chatHud3;
-                           String str13 = str12;
-                           Object[] objs8 = objs7;
-                           String str14 = str13;
+                           String str14 = str9;
 
-                           for (Object obj4 : objs8) {
+                           for (Object obj4 : objs5) {
                               String str15;
                               String str16;
                               String str17;
@@ -1747,7 +1607,7 @@ public class Velocity extends Module {
                               str14 = str15.replaceFirst(str16, str17);
                            }
 
-                           chatHud4.addMessage(mutableText3.append(Text.literal(str14)));
+                           chatHud3.addMessage(mutableText3.append(Text.literal(str14)));
                         }
                      }
                   }
@@ -1763,8 +1623,6 @@ public class Velocity extends Module {
                      ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
                      Object[] objs11 = new Object[]{str19, 6303195427365L, objs10};
-                     MutableText mutableText5 = mutableText4;
-                     ChatHud chatHud6 = chatHud5;
                      String str20 = "Reset, reason: not desyncing.";
                      Object[] objs12 = (Object[])objs11[2];
                      String str21 = str20;
@@ -1787,7 +1645,7 @@ public class Velocity extends Module {
                         str21 = str22.replaceFirst(str23, str24);
                      }
 
-                     chatHud6.addMessage(mutableText5.append(Text.literal(str21).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                     chatHud5.addMessage(mutableText4.append(Text.literal(str21).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                   }
                }
             }
@@ -1801,12 +1659,7 @@ public class Velocity extends Module {
 
    @EventTarget
    public void onPacket(PacketEvent packetEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (!packetEvent.getDirection().equals(PacketDirection.SEND)) {
@@ -1817,17 +1670,11 @@ public class Velocity extends Module {
                EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket2 = entityVelocityUpdateS2CPacket;
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<KillAura> clazz = KillAura.class;
-               ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
                Class clazz3 = clazz2;
-               boolean flag2;
-               if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+               boolean flag2 = moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
                   && !AutoGApple.appleUsed
-                  && new Vec3d(entityVelocityUpdateS2CPacket2.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket2.getVelocityZ()).length() >= this.targetMotion.asDouble()) {
-                  flag2 = true;
-               } else {
-                  flag2 = false;
-               }
+                  && new Vec3d(entityVelocityUpdateS2CPacket2.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket2.getVelocityZ()).length() >= this.targetMotion.asDouble();
 
                if (flag2 && !NoSlowTest.holding) {
                   velocityHeld = true;
@@ -1848,8 +1695,6 @@ public class Velocity extends Module {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
                      Object[] objs3 = new Object[]{str, 6303195427365L, objs2};
-                     MutableText mutableText2 = mutableText;
-                     ChatHud chatHud2 = chatHud;
                      String str2 = "Flag Detected";
                      Object[] objs4 = (Object[])objs3[2];
                      String str3 = str2;
@@ -1872,7 +1717,7 @@ public class Velocity extends Module {
                         str3 = str4.replaceFirst(str5, str6);
                      }
 
-                     chatHud2.addMessage(mutableText2.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+                     chatHud.addMessage(mutableText.append(Text.literal(str3).setStyle(Style.EMPTY.withColor(Formatting.RED))));
                   }
                }
 

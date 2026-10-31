@@ -53,12 +53,7 @@ public class ScaffoldPlacementCheck implements PlayerCheck {
          List<Boolean> booleans = hackerProfile.getEventFlags();
          if (eventTimestamps.size() >= 2) {
             long l = booleans.stream().filter(ScaffoldPlacementCheck::countSolidNeighbors).count();
-            boolean flag;
-            if (l >= (long)(booleans.size() / 2)) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            boolean flag = l >= (long)(booleans.size() / 2);
 
             boolean flag2 = flag;
             double d = 0.0;
@@ -100,12 +95,7 @@ public class ScaffoldPlacementCheck implements PlayerCheck {
          BlockPos blockPos3 = null;
 
          for (Direction direction : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-            BlockPos blockPos4;
-            if (direction == Direction.DOWN) {
-               blockPos4 = blockPos2;
-            } else {
-               blockPos4 = blockPos2.offset(direction);
-            }
+            BlockPos blockPos4 = direction == Direction.DOWN ? blockPos2 : blockPos2.offset(direction);
 
             BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos4);
             if (blockState.isSolidBlock(MinecraftInstance.client.world, blockPos4) && player.getY() > (double)blockPos4.getY() && this.isWithinReach(player, blockPos4)) {

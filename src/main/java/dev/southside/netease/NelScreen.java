@@ -69,7 +69,7 @@ public class NelScreen extends ComponentScreen {
       AbstractMenuPage.getFooterText();
       super.onInit(0, 0);
       if (this.currentPage == null) {
-         if (NelServerLauncher.bfv2().bfw3()) {
+         if (NelServerLauncher.getInstance().hasActiveHandshakeFailure()) {
             this.currentPage = new AccountListPage();
          } else {
             this.currentPage = new ServiceUnavailablePage(10029917383562L, new AccountListPage());
@@ -86,7 +86,7 @@ public class NelScreen extends ComponentScreen {
 
    public void restartNelServer() {
       WebsocketClient.INSTANCE.requestCrcData();
-      CompletableFuture completableFuture = NelServerLauncher.bfv2().bfw();
+      CompletableFuture completableFuture = NelServerLauncher.getInstance().restart();
       this.notifications.setPendingTask(completableFuture, "Restarting..");
    }
 
@@ -102,12 +102,7 @@ public class NelScreen extends ComponentScreen {
    }
 
    public static float getNotificationScale() {
-      float f;
-      if (ClientPreferences.instance.useCustomNotificationScale.getValue()) {
-         f = ClientPreferences.instance.customNotificationScale.getValue().floatValue();
-      } else {
-         f = Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
-      }
+      float f = ClientPreferences.instance.useCustomNotificationScale.getValue() ? ClientPreferences.instance.customNotificationScale.getValue().floatValue() : Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
 
       float f2 = f;
       if (f < 1.0F && !ClientPreferences.instance.useCustomNotificationScale.getValue()) {
@@ -160,12 +155,7 @@ public class NelScreen extends ComponentScreen {
    }
 
    public static float getGuiScale() {
-      float f;
-      if (ClientPreferences.instance.useCustomGUIScale.getValue()) {
-         f = ClientPreferences.instance.customGUIScale.getValue().floatValue();
-      } else {
-         f = Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
-      }
+      float f = ClientPreferences.instance.useCustomGUIScale.getValue() ? ClientPreferences.instance.customGUIScale.getValue().floatValue() : Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F);
 
       float f2 = f;
       if (f < 1.0F && !ClientPreferences.instance.useCustomGUIScale.getValue()) {
@@ -213,12 +203,7 @@ public class NelScreen extends ComponentScreen {
       this.rendering = true;
       NanoVGRenderer instance = NanoVGRenderer.instance;
       ScissorStack instance2 = ScissorStack.instance;
-      boolean flag;
-      if (renderContext2 == null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = renderContext2 == null;
 
       if (ClientPreferences.instance.openingAnimation.getValue()) {
          int n = (int)(ClientPreferences.instance.openingTime.getValue().floatValue() * 1000.0F);
@@ -242,12 +227,7 @@ public class NelScreen extends ComponentScreen {
                }
             }
          } else if (!flag && this.pendingOpenAnimation) {
-            boolean flag2;
-            if (this.openAnimation.isFinished() && this.openAnimation.getEndValue() != 0.0F) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
+            boolean flag2 = this.openAnimation.isFinished() && this.openAnimation.getEndValue() != 0.0F;
 
             switch (ClientPreferences.instance.openingType.getValue()) {
                case 0:
@@ -324,7 +304,6 @@ public class NelScreen extends ComponentScreen {
             this.scaleFactor = this.alpha = f22;
       }
 
-      long l5 = 100978207465174L;
       float alpha = this.alpha;
       instance.setAlpha(l, alpha);
       if (renderContext2 == null) {
@@ -365,23 +344,19 @@ public class NelScreen extends ComponentScreen {
             float f30 = this.pageTransition.advance(ScreenManager.getFrameDelta());
             if (!this.pageTransition.isReversed()) {
                int n6 = (int)((float)n4 + f30);
-               l5 = 79285982030502L;
                int n7 = n5 + 72;
                int n8 = n6;
                this.previousPage.renderPage$p(l, n8, n7, renderContext3);
                n6 = (int)((float)(n4 - 1904) + f30);
-               l5 = 79285982030502L;
                int n9 = n5 + 72;
                int n10 = n6;
                this.currentPage.renderPage$p(l, n10, n9, renderContext3);
             } else {
                int n11 = (int)((float)(n4 - 1904) + f30);
-               l5 = 79285982030502L;
                int n12 = n5 + 72;
                int n13 = n11;
                this.previousPage.renderPage$p(l, n13, n12, renderContext3);
                n11 = (int)((float)n4 + f30);
-               l5 = 79285982030502L;
                int n14 = n5 + 72;
                int n15 = n11;
                this.currentPage.renderPage$p(l, n15, n14, renderContext3);
@@ -392,7 +367,6 @@ public class NelScreen extends ComponentScreen {
             }
          } else {
             int n16 = n4 + 224;
-            l5 = 79285982030502L;
             int n17 = n5 + 72;
             int n18 = n16;
             this.currentPage.renderPage$p(l, n18, n17, renderContext3);
@@ -431,7 +405,7 @@ public class NelScreen extends ComponentScreen {
       l = 60074041789911L ^ l;
       long l3 = l ^ 74131945957720L;
       AbstractMenuPage.getFooterText();
-      if (((AbstractMenuPage)abstractMenuPage).requiresConnection() && !NelServerLauncher.bfv2().bfw3()) {
+      if (((AbstractMenuPage)abstractMenuPage).requiresConnection() && !NelServerLauncher.getInstance().hasActiveHandshakeFailure()) {
          abstractMenuPage = new ServiceUnavailablePage(l3, (AbstractMenuPage)abstractMenuPage);
       }
 
@@ -468,8 +442,7 @@ public class NelScreen extends ComponentScreen {
          MenuTabBar tabBar = this.tabBar;
          String title = ((AbstractMenuPage)abstractMenuPage).pageStack.get(0).getTitle();
          boolean flag2 = animation instanceof InstantAnimation;
-         String str = title;
-         tabBar.selectByNameInternal(str, flag2);
+         tabBar.selectByNameInternal(title, flag2);
          if (this.previousPage == null) {
             this.previousPage = this.currentPage;
          }

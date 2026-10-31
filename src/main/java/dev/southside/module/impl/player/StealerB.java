@@ -176,12 +176,12 @@ public class StealerB extends Module {
    public boolean isAutoDisableTriggered() {
       if (this.autoDisable.getValue() && Module.minecraftClient.world != null) {
          if (!Module.minecraftClient.player.isAlive()) {
-            this.setEnabledSilently(false);
+            this.setEnabled(false);
             return true;
          }
 
          if (Module.minecraftClient.player.age <= 1) {
-            this.setEnabledSilently(false);
+            this.setEnabled(false);
          }
       }
 
@@ -433,7 +433,7 @@ public class StealerB extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.of.reset();
    }
 
@@ -504,17 +504,16 @@ public class StealerB extends Module {
                slotClickActions += 2.5F;
             } else if (item instanceof MiningToolItem) {
                slotClickActions += 0.5F;
-               ItemStack itemStack2 = itemStack;
                boolean flag;
-               if (itemStack2.isEmpty()) {
+               if (itemStack.isEmpty()) {
                   flag = false;
                } else {
-                  String string = itemStack2.getName().getString();
+                  String string = itemStack.getName().getString();
                   if (string.contains("一刀")) {
                      flag = true;
-                  } else if (itemStack2.getComponents() != null && itemStack2.getComponents().toString().contains("一刀")) {
+                  } else if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀")) {
                      flag = true;
-                  } else if (itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+                  } else if (itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                      flag = true;
                   } else {
                      flag = false;
@@ -621,7 +620,7 @@ public class StealerB extends Module {
                flag = false;
             }
 
-            if (flag || ItemUtil.afp$p(itemStack)) {
+            if (flag || ItemUtil.isSharpness8To49Axe(itemStack)) {
                return true;
             } else if (itemStack.getItem() instanceof ArmorItem) {
                itemStack.getItem();
@@ -633,8 +632,7 @@ public class StealerB extends Module {
                   f = 0.0F;
                } else {
                   if (itemStack.getItem() instanceof ArmorItem) {
-                     ItemStack itemStack3 = itemStack;
-                     EquippableComponent equippableComponent = itemStack3.get(DataComponentTypes.EQUIPPABLE);
+                     EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
                      RegistryKey registryKey;
                      if (equippableComponent != null) {
                         registryKey = equippableComponent.assetId().orElse(null);
@@ -687,24 +685,11 @@ public class StealerB extends Module {
                      Hand hand = Hand.MAIN_HAND;
                      RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
                      Float floatValue = f3;
-                     ItemStack itemStack4 = itemStack;
-                     RegistryEntry registryEntry2 = registryEntry;
-                     Hand hand2 = hand;
-                     EquipmentSlot equipmentSlot3;
-                     if (hand2.equals(Hand.MAIN_HAND)) {
-                        equipmentSlot3 = EquipmentSlot.MAINHAND;
-                     } else {
-                        equipmentSlot3 = EquipmentSlot.OFFHAND;
-                     }
+                     EquipmentSlot equipmentSlot3 = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                     double d;
-                     if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-                        d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-                     } else {
-                        d = 0.0;
-                     }
+                     double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
-                     AttributeModifiersComponent orDefault = itemStack4.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+                     AttributeModifiersComponent orDefault = itemStack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                      Double doubleValue = orDefault.applyOperations(d, equipmentSlot3);
                      f3 = floatValue + (float)doubleValue.doubleValue();
                   }
@@ -730,19 +715,18 @@ public class StealerB extends Module {
                } else if (itemStack.isEmpty()) {
                   f7 = 0.0F;
                } else {
-                  ItemStack itemStack5 = itemStack;
                   boolean flag4;
-                  if (itemStack5.isEmpty()) {
+                  if (itemStack.isEmpty()) {
                      flag4 = false;
-                  } else if (itemStack5.getItem() instanceof AxeItem
-                     && itemStack5.getItem() == Items.GOLDEN_AXE
-                     && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack5) > 100) {
+                  } else if (itemStack.getItem() instanceof AxeItem
+                     && itemStack.getItem() == Items.GOLDEN_AXE
+                     && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                      flag4 = true;
-                  } else if (itemStack5.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack5) > 1) {
+                  } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
                      flag4 = true;
-                  } else if (itemStack5.getItem() == Items.TOTEM_OF_UNDYING) {
+                  } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
                      flag4 = true;
-                  } else if (itemStack5.getItem() == Items.END_CRYSTAL) {
+                  } else if (itemStack.getItem() == Items.END_CRYSTAL) {
                      flag4 = true;
                   } else {
                      flag4 = false;
@@ -750,7 +734,7 @@ public class StealerB extends Module {
 
                   if (flag4) {
                      f7 = 0.0F;
-                  } else if (ItemUtil.afp$p(itemStack)) {
+                  } else if (ItemUtil.isSharpness8To49Axe(itemStack)) {
                      f7 = 0.0F;
                   } else {
                      label636: {
@@ -790,19 +774,18 @@ public class StealerB extends Module {
                } else if (itemStack.isEmpty()) {
                   f10 = 0.0F;
                } else {
-                  ItemStack itemStack6 = itemStack;
                   boolean flag6;
-                  if (itemStack6.isEmpty()) {
+                  if (itemStack.isEmpty()) {
                      flag6 = false;
-                  } else if (itemStack6.getItem() instanceof AxeItem
-                     && itemStack6.getItem() == Items.GOLDEN_AXE
-                     && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack6) > 100) {
+                  } else if (itemStack.getItem() instanceof AxeItem
+                     && itemStack.getItem() == Items.GOLDEN_AXE
+                     && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                      flag6 = true;
-                  } else if (itemStack6.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack6) > 1) {
+                  } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
                      flag6 = true;
-                  } else if (itemStack6.getItem() == Items.TOTEM_OF_UNDYING) {
+                  } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
                      flag6 = true;
-                  } else if (itemStack6.getItem() == Items.END_CRYSTAL) {
+                  } else if (itemStack.getItem() == Items.END_CRYSTAL) {
                      flag6 = true;
                   } else {
                      flag6 = false;
@@ -810,7 +793,7 @@ public class StealerB extends Module {
 
                   if (flag6) {
                      f10 = 0.0F;
-                  } else if (ItemUtil.afp$p(itemStack)) {
+                  } else if (ItemUtil.isSharpness8To49Axe(itemStack)) {
                      f10 = 0.0F;
                   } else {
                      label639: {
@@ -850,19 +833,18 @@ public class StealerB extends Module {
                } else if (itemStack.isEmpty()) {
                   f13 = 0.0F;
                } else {
-                  ItemStack itemStack7 = itemStack;
                   boolean flag8;
-                  if (itemStack7.isEmpty()) {
+                  if (itemStack.isEmpty()) {
                      flag8 = false;
-                  } else if (itemStack7.getItem() instanceof AxeItem
-                     && itemStack7.getItem() == Items.GOLDEN_AXE
-                     && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack7) > 100) {
+                  } else if (itemStack.getItem() instanceof AxeItem
+                     && itemStack.getItem() == Items.GOLDEN_AXE
+                     && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                      flag8 = true;
-                  } else if (itemStack7.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack7) > 1) {
+                  } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
                      flag8 = true;
-                  } else if (itemStack7.getItem() == Items.TOTEM_OF_UNDYING) {
+                  } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
                      flag8 = true;
-                  } else if (itemStack7.getItem() == Items.END_CRYSTAL) {
+                  } else if (itemStack.getItem() == Items.END_CRYSTAL) {
                      flag8 = true;
                   } else {
                      flag8 = false;
@@ -870,7 +852,7 @@ public class StealerB extends Module {
 
                   if (flag8) {
                      f13 = 0.0F;
-                  } else if (ItemUtil.afp$p(itemStack)) {
+                  } else if (ItemUtil.isSharpness8To49Axe(itemStack)) {
                      f13 = 0.0F;
                   } else {
                      label642: {
@@ -1015,19 +997,18 @@ public class StealerB extends Module {
                }
 
                if (itemStack.getItem() instanceof BowItem) {
-                  ItemStack itemStack8 = itemStack;
                   float f21;
-                  if (itemStack8 == null) {
+                  if (itemStack == null) {
                      f21 = 0.0F;
-                  } else if (itemStack8.isEmpty()) {
+                  } else if (itemStack.isEmpty()) {
                      f21 = 0.0F;
-                  } else if (itemStack8.getItem() instanceof BowItem) {
+                  } else if (itemStack.getItem() instanceof BowItem) {
                      float f22 = 10.0F;
-                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack8) / 10.0F;
-                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack8);
-                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack8);
-                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack8);
-                     f21 = f22 + (float)itemStack8.getDamage() / (float)itemStack8.getMaxDamage();
+                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack) / 10.0F;
+                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack);
+                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack);
+                     f22 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack);
+                     f21 = f22 + (float)itemStack.getDamage() / (float)itemStack.getMaxDamage();
                   } else {
                      f21 = 0.0F;
                   }
@@ -1037,14 +1018,13 @@ public class StealerB extends Module {
                      if (f21 > 10.0F) {
                         boolean flag15;
                         label566: {
-                           ItemStack itemStack9 = itemStack8;
-                           if (!itemStack9.isEmpty()) {
-                              if (itemStack9.getItem() instanceof PlayerHeadItem) {
+                           if (!itemStack.isEmpty()) {
+                              if (itemStack.getItem() instanceof PlayerHeadItem) {
                                  flag15 = false;
                                  break label566;
                               }
 
-                              String string2 = itemStack9.getName().getString();
+                              String string2 = itemStack.getName().getString();
                               if (string2.contains("Click")) {
                                  flag15 = false;
                                  break label566;
@@ -1167,12 +1147,7 @@ public class StealerB extends Module {
                               obj = EmptyBlockView.INSTANCE;
                            }
 
-                           boolean flag19;
-                           if (defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) && !Scaffold.excludedBlocks.contains(blockItem.getBlock())) {
-                              flag19 = false;
-                           } else {
-                              flag19 = true;
-                           }
+                           boolean flag19 = (!defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem.getBlock()));
 
                            flag18 = flag19;
                         } else {
@@ -1293,7 +1268,7 @@ public class StealerB extends Module {
             flag = false;
          }
 
-         if (!flag && !ItemUtil.afp$p(itemStack)) {
+         if (!flag && !ItemUtil.isSharpness8To49Axe(itemStack)) {
             for (StealerB.Node node2 : this.snapshot.nodes.values()) {
                if (!node2.equals(node)) {
                   ItemStack itemStack3 = node2.itemStack;
@@ -1306,8 +1281,7 @@ public class StealerB extends Module {
                         f = 0.0F;
                      } else {
                         if (itemStack.getItem() instanceof ArmorItem) {
-                           ItemStack itemStack4 = itemStack;
-                           EquippableComponent equippableComponent = itemStack4.get(DataComponentTypes.EQUIPPABLE);
+                           EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
                            RegistryKey registryKey;
                            if (equippableComponent != null) {
                               registryKey = equippableComponent.assetId().orElse(null);
@@ -1338,9 +1312,8 @@ public class StealerB extends Module {
 
                      itemStack2 = itemStack;
                      EquipmentSlot equipmentSlot = Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot();
-                     EquipmentSlot equipmentSlot2 = equipmentSlot;
                      float f2;
-                     if (equipmentSlot2 == EquipmentSlot.HEAD) {
+                     if (equipmentSlot == EquipmentSlot.HEAD) {
                         ItemStack itemStack5 = ItemUtil.minecraftClient.player.getInventory().armor.get(3);
                         int n2 = 0;
                         float f3;
@@ -1350,8 +1323,7 @@ public class StealerB extends Module {
                            f3 = 0.0F;
                         } else {
                            if (itemStack5.getItem() instanceof ArmorItem) {
-                              ItemStack itemStack6 = itemStack5;
-                              EquippableComponent equippableComponent2 = itemStack6.get(DataComponentTypes.EQUIPPABLE);
+                              EquippableComponent equippableComponent2 = itemStack5.get(DataComponentTypes.EQUIPPABLE);
                               RegistryKey registryKey2;
                               if (equippableComponent2 != null) {
                                  registryKey2 = equippableComponent2.assetId().orElse(null);
@@ -1381,7 +1353,7 @@ public class StealerB extends Module {
                         }
 
                         f2 = f3;
-                     } else if (equipmentSlot2 == EquipmentSlot.CHEST) {
+                     } else if (equipmentSlot == EquipmentSlot.CHEST) {
                         ItemStack itemStack7 = ItemUtil.minecraftClient.player.getInventory().armor.get(2);
                         int n3 = 0;
                         float f4;
@@ -1391,8 +1363,7 @@ public class StealerB extends Module {
                            f4 = 0.0F;
                         } else {
                            if (itemStack7.getItem() instanceof ArmorItem) {
-                              ItemStack itemStack8 = itemStack7;
-                              EquippableComponent equippableComponent3 = itemStack8.get(DataComponentTypes.EQUIPPABLE);
+                              EquippableComponent equippableComponent3 = itemStack7.get(DataComponentTypes.EQUIPPABLE);
                               RegistryKey registryKey3;
                               if (equippableComponent3 != null) {
                                  registryKey3 = equippableComponent3.assetId().orElse(null);
@@ -1422,7 +1393,7 @@ public class StealerB extends Module {
                         }
 
                         f2 = f4;
-                     } else if (equipmentSlot2 == EquipmentSlot.LEGS) {
+                     } else if (equipmentSlot == EquipmentSlot.LEGS) {
                         ItemStack itemStack9 = ItemUtil.minecraftClient.player.getInventory().armor.get(1);
                         int n4 = 0;
                         float f5;
@@ -1432,8 +1403,7 @@ public class StealerB extends Module {
                            f5 = 0.0F;
                         } else {
                            if (itemStack9.getItem() instanceof ArmorItem) {
-                              ItemStack itemStack10 = itemStack9;
-                              EquippableComponent equippableComponent4 = itemStack10.get(DataComponentTypes.EQUIPPABLE);
+                              EquippableComponent equippableComponent4 = itemStack9.get(DataComponentTypes.EQUIPPABLE);
                               RegistryKey registryKey4;
                               if (equippableComponent4 != null) {
                                  registryKey4 = equippableComponent4.assetId().orElse(null);
@@ -1463,7 +1433,7 @@ public class StealerB extends Module {
                         }
 
                         f2 = f5;
-                     } else if (equipmentSlot2 == EquipmentSlot.FEET) {
+                     } else if (equipmentSlot == EquipmentSlot.FEET) {
                         ItemStack itemStack11 = ItemUtil.minecraftClient.player.getInventory().armor.get(0);
                         int n5 = 0;
                         float f6;
@@ -1473,8 +1443,7 @@ public class StealerB extends Module {
                            f6 = 0.0F;
                         } else {
                            if (itemStack11.getItem() instanceof ArmorItem) {
-                              ItemStack itemStack12 = itemStack11;
-                              EquippableComponent equippableComponent5 = itemStack12.get(DataComponentTypes.EQUIPPABLE);
+                              EquippableComponent equippableComponent5 = itemStack11.get(DataComponentTypes.EQUIPPABLE);
                               RegistryKey registryKey5;
                               if (equippableComponent5 != null) {
                                  registryKey5 = equippableComponent5.assetId().orElse(null);
@@ -1538,24 +1507,11 @@ public class StealerB extends Module {
                            Hand hand = Hand.MAIN_HAND;
                            RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
                            Float floatValue = itemStacks;
-                           ItemStack itemStack13 = itemStack3;
-                           RegistryEntry registryEntry2 = registryEntry;
-                           Hand hand2 = hand;
-                           EquipmentSlot equipmentSlot5;
-                           if (hand2.equals(Hand.MAIN_HAND)) {
-                              equipmentSlot5 = EquipmentSlot.MAINHAND;
-                           } else {
-                              equipmentSlot5 = EquipmentSlot.OFFHAND;
-                           }
+                           EquipmentSlot equipmentSlot5 = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                           double d;
-                           if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-                              d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-                           } else {
-                              d = 0.0;
-                           }
+                           double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
 
-                           AttributeModifiersComponent orDefault = itemStack13.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+                           AttributeModifiersComponent orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                            Double doubleValue = orDefault.applyOperations(d, equipmentSlot5);
                            itemStacks = floatValue + (float)doubleValue.doubleValue();
                         }
@@ -1580,24 +1536,11 @@ public class StealerB extends Module {
                            Hand hand3 = Hand.MAIN_HAND;
                            RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
                            Float floatValue3 = itemStacks;
-                           ItemStack itemStack14 = itemStack;
-                           RegistryEntry registryEntry4 = registryEntry3;
-                           Hand hand4 = hand3;
-                           EquipmentSlot equipmentSlot6;
-                           if (hand4.equals(Hand.MAIN_HAND)) {
-                              equipmentSlot6 = EquipmentSlot.MAINHAND;
-                           } else {
-                              equipmentSlot6 = EquipmentSlot.OFFHAND;
-                           }
+                           EquipmentSlot equipmentSlot6 = hand3.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-                           double d2;
-                           if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry4)) {
-                              d2 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry4);
-                           } else {
-                              d2 = 0.0;
-                           }
+                           double d2 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry3) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry3) : 0.0;
 
-                           AttributeModifiersComponent orDefault2 = itemStack14.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+                           AttributeModifiersComponent orDefault2 = itemStack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                            Double doubleValue2 = orDefault2.applyOperations(d2, equipmentSlot6);
                            itemStacks = floatValue3 + (float)doubleValue2.doubleValue();
                         }
@@ -1622,19 +1565,18 @@ public class StealerB extends Module {
                      } else if (itemStack3.isEmpty()) {
                         f11 = 0.0F;
                      } else {
-                        ItemStack itemStack15 = itemStack3;
                         boolean flag3;
-                        if (itemStack15.isEmpty()) {
+                        if (itemStack3.isEmpty()) {
                            flag3 = false;
-                        } else if (itemStack15.getItem() instanceof AxeItem
-                           && itemStack15.getItem() == Items.GOLDEN_AXE
-                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack15) > 100) {
+                        } else if (itemStack3.getItem() instanceof AxeItem
+                           && itemStack3.getItem() == Items.GOLDEN_AXE
+                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack3) > 100) {
                            flag3 = true;
-                        } else if (itemStack15.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack15) > 1) {
+                        } else if (itemStack3.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack3) > 1) {
                            flag3 = true;
-                        } else if (itemStack15.getItem() == Items.TOTEM_OF_UNDYING) {
+                        } else if (itemStack3.getItem() == Items.TOTEM_OF_UNDYING) {
                            flag3 = true;
-                        } else if (itemStack15.getItem() == Items.END_CRYSTAL) {
+                        } else if (itemStack3.getItem() == Items.END_CRYSTAL) {
                            flag3 = true;
                         } else {
                            flag3 = false;
@@ -1642,7 +1584,7 @@ public class StealerB extends Module {
 
                         if (flag3) {
                            f11 = 0.0F;
-                        } else if (ItemUtil.afp$p(itemStack3)) {
+                        } else if (ItemUtil.isSharpness8To49Axe(itemStack3)) {
                            f11 = 0.0F;
                         } else {
                            label702: {
@@ -1677,19 +1619,18 @@ public class StealerB extends Module {
                      } else if (itemStack.isEmpty()) {
                         f12 = 0.0F;
                      } else {
-                        ItemStack itemStack16 = itemStack;
                         boolean flag4;
-                        if (itemStack16.isEmpty()) {
+                        if (itemStack.isEmpty()) {
                            flag4 = false;
-                        } else if (itemStack16.getItem() instanceof AxeItem
-                           && itemStack16.getItem() == Items.GOLDEN_AXE
-                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack16) > 100) {
+                        } else if (itemStack.getItem() instanceof AxeItem
+                           && itemStack.getItem() == Items.GOLDEN_AXE
+                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                            flag4 = true;
-                        } else if (itemStack16.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack16) > 1) {
+                        } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
                            flag4 = true;
-                        } else if (itemStack16.getItem() == Items.TOTEM_OF_UNDYING) {
+                        } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
                            flag4 = true;
-                        } else if (itemStack16.getItem() == Items.END_CRYSTAL) {
+                        } else if (itemStack.getItem() == Items.END_CRYSTAL) {
                            flag4 = true;
                         } else {
                            flag4 = false;
@@ -1697,7 +1638,7 @@ public class StealerB extends Module {
 
                         if (flag4) {
                            f12 = 0.0F;
-                        } else if (ItemUtil.afp$p(itemStack)) {
+                        } else if (ItemUtil.isSharpness8To49Axe(itemStack)) {
                            f12 = 0.0F;
                         } else {
                            label704: {
@@ -1736,19 +1677,18 @@ public class StealerB extends Module {
                      } else if (itemStack3.isEmpty()) {
                         f14 = 0.0F;
                      } else {
-                        ItemStack itemStack17 = itemStack3;
                         boolean flag5;
-                        if (itemStack17.isEmpty()) {
+                        if (itemStack3.isEmpty()) {
                            flag5 = false;
-                        } else if (itemStack17.getItem() instanceof AxeItem
-                           && itemStack17.getItem() == Items.GOLDEN_AXE
-                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack17) > 100) {
+                        } else if (itemStack3.getItem() instanceof AxeItem
+                           && itemStack3.getItem() == Items.GOLDEN_AXE
+                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack3) > 100) {
                            flag5 = true;
-                        } else if (itemStack17.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack17) > 1) {
+                        } else if (itemStack3.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack3) > 1) {
                            flag5 = true;
-                        } else if (itemStack17.getItem() == Items.TOTEM_OF_UNDYING) {
+                        } else if (itemStack3.getItem() == Items.TOTEM_OF_UNDYING) {
                            flag5 = true;
-                        } else if (itemStack17.getItem() == Items.END_CRYSTAL) {
+                        } else if (itemStack3.getItem() == Items.END_CRYSTAL) {
                            flag5 = true;
                         } else {
                            flag5 = false;
@@ -1756,7 +1696,7 @@ public class StealerB extends Module {
 
                         if (flag5) {
                            f14 = 0.0F;
-                        } else if (ItemUtil.afp$p(itemStack3)) {
+                        } else if (ItemUtil.isSharpness8To49Axe(itemStack3)) {
                            f14 = 0.0F;
                         } else {
                            label707: {
@@ -1791,19 +1731,18 @@ public class StealerB extends Module {
                      } else if (itemStack.isEmpty()) {
                         f15 = 0.0F;
                      } else {
-                        ItemStack itemStack18 = itemStack;
                         boolean flag6;
-                        if (itemStack18.isEmpty()) {
+                        if (itemStack.isEmpty()) {
                            flag6 = false;
-                        } else if (itemStack18.getItem() instanceof AxeItem
-                           && itemStack18.getItem() == Items.GOLDEN_AXE
-                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack18) > 100) {
+                        } else if (itemStack.getItem() instanceof AxeItem
+                           && itemStack.getItem() == Items.GOLDEN_AXE
+                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                            flag6 = true;
-                        } else if (itemStack18.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack18) > 1) {
+                        } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
                            flag6 = true;
-                        } else if (itemStack18.getItem() == Items.TOTEM_OF_UNDYING) {
+                        } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
                            flag6 = true;
-                        } else if (itemStack18.getItem() == Items.END_CRYSTAL) {
+                        } else if (itemStack.getItem() == Items.END_CRYSTAL) {
                            flag6 = true;
                         } else {
                            flag6 = false;
@@ -1811,7 +1750,7 @@ public class StealerB extends Module {
 
                         if (flag6) {
                            f15 = 0.0F;
-                        } else if (ItemUtil.afp$p(itemStack)) {
+                        } else if (ItemUtil.isSharpness8To49Axe(itemStack)) {
                            f15 = 0.0F;
                         } else {
                            label709: {
@@ -1850,19 +1789,18 @@ public class StealerB extends Module {
                      } else if (itemStack3.isEmpty()) {
                         f17 = 0.0F;
                      } else {
-                        ItemStack itemStack19 = itemStack3;
                         boolean flag7;
-                        if (itemStack19.isEmpty()) {
+                        if (itemStack3.isEmpty()) {
                            flag7 = false;
-                        } else if (itemStack19.getItem() instanceof AxeItem
-                           && itemStack19.getItem() == Items.GOLDEN_AXE
-                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack19) > 100) {
+                        } else if (itemStack3.getItem() instanceof AxeItem
+                           && itemStack3.getItem() == Items.GOLDEN_AXE
+                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack3) > 100) {
                            flag7 = true;
-                        } else if (itemStack19.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack19) > 1) {
+                        } else if (itemStack3.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack3) > 1) {
                            flag7 = true;
-                        } else if (itemStack19.getItem() == Items.TOTEM_OF_UNDYING) {
+                        } else if (itemStack3.getItem() == Items.TOTEM_OF_UNDYING) {
                            flag7 = true;
-                        } else if (itemStack19.getItem() == Items.END_CRYSTAL) {
+                        } else if (itemStack3.getItem() == Items.END_CRYSTAL) {
                            flag7 = true;
                         } else {
                            flag7 = false;
@@ -1870,7 +1808,7 @@ public class StealerB extends Module {
 
                         if (flag7) {
                            f17 = 0.0F;
-                        } else if (ItemUtil.afp$p(itemStack3)) {
+                        } else if (ItemUtil.isSharpness8To49Axe(itemStack3)) {
                            f17 = 0.0F;
                         } else {
                            label711: {
@@ -1905,19 +1843,18 @@ public class StealerB extends Module {
                      } else if (itemStack.isEmpty()) {
                         f18 = 0.0F;
                      } else {
-                        ItemStack itemStack20 = itemStack;
                         boolean flag8;
-                        if (itemStack20.isEmpty()) {
+                        if (itemStack.isEmpty()) {
                            flag8 = false;
-                        } else if (itemStack20.getItem() instanceof AxeItem
-                           && itemStack20.getItem() == Items.GOLDEN_AXE
-                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack20) > 100) {
+                        } else if (itemStack.getItem() instanceof AxeItem
+                           && itemStack.getItem() == Items.GOLDEN_AXE
+                           && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
                            flag8 = true;
-                        } else if (itemStack20.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack20) > 1) {
+                        } else if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) > 1) {
                            flag8 = true;
-                        } else if (itemStack20.getItem() == Items.TOTEM_OF_UNDYING) {
+                        } else if (itemStack.getItem() == Items.TOTEM_OF_UNDYING) {
                            flag8 = true;
-                        } else if (itemStack20.getItem() == Items.END_CRYSTAL) {
+                        } else if (itemStack.getItem() == Items.END_CRYSTAL) {
                            flag8 = true;
                         } else {
                            flag8 = false;
@@ -1925,7 +1862,7 @@ public class StealerB extends Module {
 
                         if (flag8) {
                            f18 = 0.0F;
-                        } else if (ItemUtil.afp$p(itemStack)) {
+                        } else if (ItemUtil.isSharpness8To49Axe(itemStack)) {
                            f18 = 0.0F;
                         } else {
                            label713: {
@@ -2087,7 +2024,7 @@ public class StealerB extends Module {
       }
 
       public boolean isEmpty() {
-         return !(this.itemStack != null && !this.itemStack.isEmpty());
+         return (this.itemStack == null || this.itemStack.isEmpty());
       }
 
       @NotNull
@@ -2101,11 +2038,10 @@ public class StealerB extends Module {
          String str2;
          boolean flag;
          if (this.isFullOrNoMergeTarget()) {
-            String str3 = str;
             int n3 = slotId2;
             int n4 = slotIndex2;
             flag = false;
-            str2 = str3;
+            str2 = str;
             n2 = n3;
             n = n4;
          } else {

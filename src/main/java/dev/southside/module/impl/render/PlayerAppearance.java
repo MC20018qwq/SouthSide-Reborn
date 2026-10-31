@@ -153,7 +153,7 @@ public class PlayerAppearance extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       NoRender.getConfigurables();
       if (Southside.DIRECTORY.exists() && Southside.DIRECTORY.isDirectory()) {
          File[] files = Southside.DIRECTORY.listFiles();
@@ -177,7 +177,7 @@ public class PlayerAppearance extends Module {
          this.identifier = Identifier.of(Southside.NAME.toLowerCase(), "textures/cape/peiban.png");
       }
 
-      super.onEnable$k();
+      super.onEnable();
    }
 
    @Override

@@ -38,12 +38,7 @@ public class ModuleCard extends GuiWidget {
       this.module = moduleDescriptor;
       this.enabled = flag;
       this.selected = flag;
-      ColorPalette colorPalette;
-      if (!flag) {
-         colorPalette = ColorPalette.secondary;
-      } else {
-         colorPalette = ColorPalette.primary;
-      }
+      ColorPalette colorPalette = !flag ? ColorPalette.secondary : ColorPalette.primary;
 
       this.bottomPalette = new AnimatedPalette(colorPalette);
       this.disabled = flag2;
@@ -59,19 +54,9 @@ public class ModuleCard extends GuiWidget {
    }
 
    public void drawIcon(NanoVGRenderer nanoVGRenderer, long l, float f, float f2, String str) {
-      int n;
-      if (this.module.sortIndex == -1) {
-         n = 56;
-      } else {
-         n = this.module.sortIndex;
-      }
+      int n = this.module.sortIndex == -1 ? 56 : this.module.sortIndex;
 
-      int n2;
-      if (this.module.orderIndex == -1) {
-         n2 = n;
-      } else {
-         n2 = this.module.orderIndex;
-      }
+      int n2 = this.module.orderIndex == -1 ? n : this.module.orderIndex;
 
       if (this.module.description != null) {
          if (this.module.description.toLowerCase().endsWith(".svg")) {
@@ -109,13 +94,8 @@ public class ModuleCard extends GuiWidget {
       NanoVGRenderer instance2 = NanoVGRenderer.instance;
       String str = this.module.name.replaceAll("§.", "");
       Rect rect = instance.pushScissor(l, f, 123779087867067L, f2, (float)this.width, (float)this.height);
-      this.hovered = renderContext.isMouseOverDirect(f, f2, 19324751501460L, (float)this.width, 87.0F);
-      boolean flag;
-      if (renderContext.isMouseOverDirect(f, f2 + 87.0F, 19324751501460L, (float)(this.width - 32), 32.0F) && !this.disabled) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      this.hovered = renderContext.isMouseOverDirect(f, f2, (float)this.width, 87.0F);
+      boolean flag = renderContext.isMouseOverDirect(f, f2 + 87.0F, (float)(this.width - 32), 32.0F) && !this.disabled;
 
       if (this.disabled) {
          instance2.setAlpha(l, 0.5F);
@@ -291,12 +271,7 @@ public class ModuleCard extends GuiWidget {
          this.selected = true;
       }
 
-      boolean flag8;
-      if (!this.enabled) {
-         flag8 = true;
-      } else {
-         flag8 = false;
-      }
+      boolean flag8 = !this.enabled;
 
       if (flag8 & this.disabled) {
          this.selected = false;
@@ -317,7 +292,7 @@ public class ModuleCard extends GuiWidget {
             }
 
             animatedPalette5.setPalette(colorPalette);
-            this.module.configurable.setEnabledSilently(this.enabled);
+            this.module.configurable.setEnabled(this.enabled);
             this.module.configurable.save();
          } else {
             this.selected = this.enabled = true;
@@ -334,7 +309,6 @@ public class ModuleCard extends GuiWidget {
 
    @Override
    public void onClick(long l) {
-      long l2 = l ^ 55796936122023L;
       if (this.hovered) {
          if (this.module instanceof ModuleGeneratorRegistry.ActionModuleDescriptor) {
             Runnable runnable = ModuleGeneratorRegistry.factories.get(this.module);
@@ -344,7 +318,7 @@ public class ModuleCard extends GuiWidget {
             }
          }
 
-         ClickGuiScreen.instance.openPage(l2, new CategoryPage(this.module.settings));
+         ClickGuiScreen.instance.openPage(new CategoryPage(this.module.settings));
       }
    }
 

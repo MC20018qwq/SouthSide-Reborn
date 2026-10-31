@@ -85,9 +85,8 @@ public abstract class GenericContainerScreenMixin
    private void onRenderHead(DrawContext drawContext, int n, int n2, float f, CallbackInfo callbackInfo) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Stealer2> clazz = Stealer2.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      Stealer2 stealer2 = (Stealer2)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      Stealer2 stealer2 = (Stealer2)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       if (stealer2.isEnabled() && stealer2.silentlyStealing.getValue()) {
          callbackInfo.cancel();
          this.c(drawContext);

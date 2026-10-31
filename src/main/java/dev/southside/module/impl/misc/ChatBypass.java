@@ -76,9 +76,8 @@ public class ChatBypass extends Module {
    public static boolean isAddCommaEnabled() {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<ChatBypass> clazz = ChatBypass.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      return ((ChatBypass)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).addComma.getValue();
+      return ((ChatBypass)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).addComma.getValue();
    }
 
    static {
@@ -209,10 +208,9 @@ public class ChatBypass extends Module {
             int n2;
             byte b;
             if (bufferedImage.getRGB(j, i) != Color.WHITE.getRGB()) {
-               int[] ns4 = ns2;
                b = 1;
                n2 = j;
-               ns3 = ns4;
+               ns3 = ns2;
             } else {
                b = 0;
                n2 = j;

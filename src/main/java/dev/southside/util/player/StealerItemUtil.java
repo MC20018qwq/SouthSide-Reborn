@@ -40,14 +40,13 @@ public class StealerItemUtil {
          boolean flag;
          label48: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -104,14 +103,13 @@ public class StealerItemUtil {
          boolean flag;
          label48: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -168,14 +166,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -228,14 +225,13 @@ public class StealerItemUtil {
          boolean flag;
          label48: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -288,14 +284,13 @@ public class StealerItemUtil {
          boolean flag;
          label48: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label48;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label48;
@@ -348,14 +343,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -408,14 +402,13 @@ public class StealerItemUtil {
          boolean flag;
          label73: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label73;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label73;
@@ -457,19 +450,18 @@ public class StealerItemUtil {
 
          if (flag) {
             ItemStack stack2 = slot.getStack();
-            ItemStack itemStack2 = stack2;
             boolean flag2;
-            if (itemStack2.isEmpty()) {
+            if (stack2.isEmpty()) {
                flag2 = false;
             } else {
-               String string2 = itemStack2.getName().getString();
+               String string2 = stack2.getName().getString();
                if (string2.contains("一刀")) {
                   flag2 = true;
-               } else if (!itemStack2.getComponents().isEmpty() && itemStack2.getComponents().toString().contains("一刀")) {
+               } else if (!stack2.getComponents().isEmpty() && stack2.getComponents().toString().contains("一刀")) {
                   flag2 = true;
-               } else if (itemStack2.getItem() != Items.GOLDEN_AXE) {
+               } else if (stack2.getItem() != Items.GOLDEN_AXE) {
                   flag2 = false;
-               } else if (EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
+               } else if (EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack2) > 100) {
                   flag2 = true;
                } else {
                   flag2 = false;
@@ -498,14 +490,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -618,14 +609,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -756,14 +746,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1113,14 +1102,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1181,14 +1169,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1310,14 +1297,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1444,14 +1430,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1523,8 +1508,7 @@ public class StealerItemUtil {
       } else {
          Item item = itemStack.getItem();
          if (item instanceof ArmorItem) {
-            ItemStack itemStack2 = itemStack;
-            EquippableComponent equippableComponent = itemStack2.get(DataComponentTypes.EQUIPPABLE);
+            EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
             RegistryKey registryKey;
             if (equippableComponent != null) {
                registryKey = equippableComponent.assetId().orElse(null);
@@ -1574,14 +1558,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;
@@ -1634,14 +1617,13 @@ public class StealerItemUtil {
          boolean flag;
          label47: {
             ItemStack stack = slot.getStack();
-            ItemStack itemStack = stack;
-            if (!itemStack.isEmpty()) {
-               if (itemStack.getItem() instanceof PlayerHeadItem) {
+            if (!stack.isEmpty()) {
+               if (stack.getItem() instanceof PlayerHeadItem) {
                   flag = false;
                   break label47;
                }
 
-               String string = itemStack.getName().getString();
+               String string = stack.getName().getString();
                if (string.contains("Click")) {
                   flag = false;
                   break label47;

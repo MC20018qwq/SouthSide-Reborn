@@ -56,14 +56,14 @@ public abstract class HeldItemRendererMixin {
 
    private boolean L(AbstractClientPlayerEntity abstractClientPlayerEntity) {
       ItemStack offHandStack = abstractClientPlayerEntity.getOffHandStack();
-      return !(offHandStack.isEmpty()
-         || !(offHandStack.getItem() instanceof SnowballItem)
-            && !(offHandStack.getItem() instanceof EggItem)
-            && !(offHandStack.getItem() instanceof EnderPearlItem)
-            && !(offHandStack.getItem() instanceof ExperienceBottleItem)
-            && !(offHandStack.getItem() instanceof PotionItem)
-            && !(offHandStack.getItem() instanceof LingeringPotionItem)
-            && !(offHandStack.getItem() instanceof SplashPotionItem));
+      return (!offHandStack.isEmpty()
+         && (offHandStack.getItem() instanceof SnowballItem
+            || offHandStack.getItem() instanceof EggItem
+            || offHandStack.getItem() instanceof EnderPearlItem
+            || offHandStack.getItem() instanceof ExperienceBottleItem
+            || offHandStack.getItem() instanceof PotionItem
+            || offHandStack.getItem() instanceof LingeringPotionItem
+            || offHandStack.getItem() instanceof SplashPotionItem));
    }
 
    @Inject(
@@ -87,29 +87,13 @@ public abstract class HeldItemRendererMixin {
       if (!abstractClientPlayerEntity.isUsingSpyglass()) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<OldHitting> clazz = OldHitting.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         OldHitting oldHitting = (OldHitting)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
-         boolean flag;
-         if (hand == Hand.MAIN_HAND) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         OldHitting oldHitting = (OldHitting)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         boolean flag = hand == Hand.MAIN_HAND;
 
-         Arm arm;
-         if (flag) {
-            arm = abstractClientPlayerEntity.getMainArm();
-         } else {
-            arm = abstractClientPlayerEntity.getMainArm().getOpposite();
-         }
+         Arm arm = flag ? abstractClientPlayerEntity.getMainArm() : abstractClientPlayerEntity.getMainArm().getOpposite();
 
-         boolean flag2;
-         if (arm == Arm.RIGHT) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = arm == Arm.RIGHT;
 
          byte b;
          if (flag2) {
@@ -193,54 +177,29 @@ public abstract class HeldItemRendererMixin {
             this.renderItem(abstractClientPlayerEntity3, itemStack3, modelTransformationMode2, flag4, matrixStack, vertexConsumerProvider, n);
          } else {
             boolean flag5 = this.L(abstractClientPlayerEntity);
-            boolean flag6;
-            if (abstractClientPlayerEntity.getMainHandStack().getUseAction() != UseAction.EAT && abstractClientPlayerEntity.getMainHandStack().getUseAction() != UseAction.DRINK) {
-               flag6 = false;
-            } else {
-               flag6 = true;
-            }
+            boolean flag6 = (abstractClientPlayerEntity.getMainHandStack().getUseAction() == UseAction.EAT || abstractClientPlayerEntity.getMainHandStack().getUseAction() == UseAction.DRINK);
 
-            boolean flag7;
-            if (abstractClientPlayerEntity.getOffHandStack().getUseAction() != UseAction.EAT && abstractClientPlayerEntity.getOffHandStack().getUseAction() != UseAction.DRINK) {
-               flag7 = false;
-            } else {
-               flag7 = true;
-            }
+            boolean flag7 = (abstractClientPlayerEntity.getOffHandStack().getUseAction() == UseAction.EAT || abstractClientPlayerEntity.getOffHandStack().getUseAction() == UseAction.DRINK);
 
-            boolean flag8;
-            if (flag || !this.client.options.useKey.isPressed() || !flag5 && (!flag7 || abstractClientPlayerEntity.getActiveHand() != Hand.OFF_HAND)) {
-               flag8 = false;
-            } else {
-               flag8 = true;
-            }
+            boolean flag8 = (!flag && this.client.options.useKey.isPressed() && (flag5 || flag7 && abstractClientPlayerEntity.getActiveHand() == Hand.OFF_HAND));
 
             boolean flag9 = false;
             if (flag) {
-               boolean flag10;
-               if (!ItemPhysics.isItemPhysicsEnabled()
+               boolean flag10 = !(!ItemPhysics.isItemPhysicsEnabled()
                   && (
                      !this.client.options.useKey.isPressed()
                         || abstractClientPlayerEntity.currentScreenHandler != abstractClientPlayerEntity.playerScreenHandler
                         || flag5
                         || flag6 && abstractClientPlayerEntity.getActiveHand() == Hand.MAIN_HAND
                         || flag7 && abstractClientPlayerEntity.getActiveHand() == Hand.OFF_HAND
-                  )) {
-                  flag10 = false;
-               } else {
-                  flag10 = true;
-               }
+                  ));
 
                flag9 = flag10;
             }
 
             boolean flag11 = itemStack.getItem() instanceof SwordItem;
             if (oldHitting.axeItemTransform.getValue()) {
-               boolean flag12;
-               if (!(itemStack.getItem() instanceof SwordItem) && !(itemStack.getItem() instanceof AxeItem)) {
-                  flag12 = false;
-               } else {
-                  flag12 = true;
-               }
+               boolean flag12 = (itemStack.getItem() instanceof SwordItem || itemStack.getItem() instanceof AxeItem);
 
                flag11 = flag12;
             }

@@ -12,8 +12,8 @@ public class Targets extends Module {
    public BooleanSetting villagers = new BooleanSetting("Villagers", false);
 
    @Override
-   public void onEnable$k() {
-      this.setEnabledSilently(false);
+   public void onEnable() {
+      this.setEnabled(false);
    }
 
    public Targets() {

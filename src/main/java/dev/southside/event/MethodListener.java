@@ -66,7 +66,7 @@ public class MethodListener implements EventListener {
    }
 
    @Override
-   public boolean isCancelled() {
+   public boolean isStatic() {
       return this.isStatic;
    }
 

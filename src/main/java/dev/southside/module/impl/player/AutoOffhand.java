@@ -47,7 +47,7 @@ public class AutoOffhand extends Module {
             return false;
          } else {
             PotionContentsComponent orDefault = itemStack.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT);
-            return !(!orDefault.matches(Potions.HEALING) && !orDefault.matches(Potions.STRONG_HEALING));
+            return (orDefault.matches(Potions.HEALING) || orDefault.matches(Potions.STRONG_HEALING));
          }
       }
    }
@@ -59,9 +59,8 @@ public class AutoOffhand extends Module {
       itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
       ItemStack itemStack = itemStacks.stream().filter(ItemUtil::isUsableThrowable).max(Comparator.comparingInt(ItemStack::getCount)).orElse(null);
       if (itemStack != null) {
-         ItemStack itemStack2 = itemStack;
          int n;
-         if (itemStack2 == null) {
+         if (itemStack == null) {
             n = -1;
          } else {
             int n2 = 0;
@@ -72,7 +71,7 @@ public class AutoOffhand extends Module {
                   break;
                }
 
-               if (ItemUtil.minecraftClient.player.getInventory().main.get(n2) == itemStack2) {
+               if (ItemUtil.minecraftClient.player.getInventory().main.get(n2) == itemStack) {
                   n = n2;
                   break;
                }
@@ -99,9 +98,8 @@ public class AutoOffhand extends Module {
    public boolean isHealItem(ItemStack itemStack) {
       ModeSetting healItem = this.healItem;
       (new Object[1])[0] = "Healing Potion";
-      ModeSetting modeSetting = healItem;
       String str = "Healing Potion";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) ? this.isHealingPotion(itemStack) : this.isGoldenApple(itemStack);
+      return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.isHealingPotion(itemStack) : this.isGoldenApple(itemStack);
    }
 
    @Override
@@ -219,9 +217,8 @@ public class AutoOffhand extends Module {
    public int findHealItemSlot() {
       ModeSetting healItem = this.healItem;
       (new Object[1])[0] = "Healing Potion";
-      ModeSetting modeSetting = healItem;
       String str = "Healing Potion";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) ? this.findBestPotionSlot() : this.findGoldenAppleSlot();
+      return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.findBestPotionSlot() : this.findGoldenAppleSlot();
    }
 
    public int findBestPotionSlot() {
@@ -280,10 +277,9 @@ public class AutoOffhand extends Module {
          if (Module.minecraftClient.interactionManager != null && Module.minecraftClient.player.networkHandler != null) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<Scaffold> clazz = Scaffold.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
-            if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                this.sprintBlocked = true;
             }
 
@@ -311,7 +307,7 @@ public class AutoOffhand extends Module {
          return false;
       } else {
          Item item = itemStack.getItem();
-         return !(item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE);
+         return (item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE);
       }
    }
 }

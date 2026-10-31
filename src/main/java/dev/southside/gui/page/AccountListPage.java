@@ -39,7 +39,7 @@ public class AccountListPage extends AbstractMenuPage {
 
    @Override
    public void onOpen() {
-      NelServerLauncher.bfv2().bfv5().submit(this::refreshAccounts);
+      NelServerLauncher.getInstance().getExecutorService().submit(this::refreshAccounts);
    }
 
    static {
@@ -68,20 +68,14 @@ public class AccountListPage extends AbstractMenuPage {
       if (apiResult.getError() != null) {
          String error = apiResult.getError();
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-         String str = error;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             double d = Notification.notification.keepTime.getValue().doubleValue();
-            String str3 = str2;
-            Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
                EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
-               Notification.NotificationType notificationType4 = notificationType3;
 
-               instance.show("Fetch failed", str3, switch (notificationType4) {
+               instance.show("Fetch failed", error, switch (notificationType) {
                   case INFO -> Notification.iconInfo;
                   case WARN -> Notification.iconWarn;
                   case ERROR -> Notification.iconError;
@@ -145,7 +139,7 @@ public class AccountListPage extends AbstractMenuPage {
       this.refreshButton.setDisabled2(true);
       if (this.pendingRequest == null) {
          this.pendingRequest = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(this::fetchAccountsFromConnection);
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(this::fetchAccountsFromConnection);
       }
 
       NelScreen.instance.notifications.setPendingTask(this.pendingRequest, "Fetching..");
@@ -179,19 +173,14 @@ public class AccountListPage extends AbstractMenuPage {
          completableFuture.complete(null);
          if (str != null) {
             Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
-            String str2 = str;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               String str3 = str2;
-               Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance.show("Loading profile failed", str3, switch (notificationType4) {
+                  instance.show("Loading profile failed", str, switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -225,20 +214,14 @@ public class AccountListPage extends AbstractMenuPage {
          if (apiResult.getError() == null) {
             String str = "'" + this.account.entityId + "' deleted";
             Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-            String str2 = str;
-            String str3 = str2;
-            Notification.NotificationType notificationType2 = notificationType;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                double d = Notification.notification.keepTime.getValue().doubleValue();
-               String str4 = str3;
-               Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
                   EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
-                  Notification.NotificationType notificationType4 = notificationType3;
 
-                  instance.show("Delete", str4, switch (notificationType4) {
+                  instance.show("Delete", str, switch (notificationType) {
                      case INFO -> Notification.iconInfo;
                      case WARN -> Notification.iconWarn;
                      case ERROR -> Notification.iconError;
@@ -275,12 +258,7 @@ public class AccountListPage extends AbstractMenuPage {
          float textWidth = instance.getTextWidth(l, "AAAAAAAAAA", 24.0F, FontRegistry.interRegular);
          instance.drawTextLeftTop(l, this.account.channel, f + 15.0F + textWidth, f3, -855638017, 24.0F, FontRegistry.interRegular);
          instance.drawTextLeftTop(l, this.account.status, f + (float)this.getWidth() - 85.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
-         float f4;
-         if (this.hovered) {
-            f4 = 1.0F;
-         } else {
-            f4 = 0.0F;
-         }
+         float f4 = this.hovered ? 1.0F : 0.0F;
 
          float f5 = 0.3F;
          this.hoverProgress = this.hoverProgress + (f4 - this.hoverProgress) * f5;
@@ -303,13 +281,13 @@ public class AccountListPage extends AbstractMenuPage {
 
       public void loadAccount(RemoteAccount remoteAccount) {
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(var3 -> this.selectAccountOnConnection(relayConnectionFuture, remoteAccount, var3));
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.selectAccountOnConnection(relayConnectionFuture, remoteAccount, var3));
          NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Loading");
       }
 
       public void deleteAccount() {
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
-         NelServerLauncher.bfv2().bfv4().thenAccept(var2 -> this.deleteAccountOnConnection(relayConnectionFuture, var2));
+         NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var2 -> this.deleteAccountOnConnection(relayConnectionFuture, var2));
          NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Loading");
       }
    }

@@ -93,13 +93,11 @@ public class ChestWreck extends Module {
                   double d2 = pos.distanceTo(Vec3d.ofCenter(blockPos3));
                   if (!(d2 > (double)this.range.getValue().floatValue())) {
                      if (this.blockAllOpened.getValue()) {
-                        BlockPos blockPos4 = blockPos3;
-                        if (!chestTracker.chestPositions.contains(blockPos4)) {
+                        if (!chestTracker.chestPositions.contains(blockPos3)) {
                            continue;
                         }
                      } else {
-                        BlockPos blockPos5 = blockPos3;
-                        if (!chestTracker.openedChestHistory.contains(blockPos5)) {
+                        if (!chestTracker.openedChestHistory.contains(blockPos3)) {
                            continue;
                         }
                      }
@@ -144,9 +142,8 @@ public class ChestWreck extends Module {
             if (KillAura.entity != null) {
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<KillAura> clazz = KillAura.class;
-               ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
-               if (((KillAura)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   break label152;
                }
             }
@@ -203,12 +200,7 @@ public class ChestWreck extends Module {
                         ItemStack itemStack = offHandStack;
                         TimerSpeed.getMarker();
                         Item item = itemStack.getItem();
-                        boolean flag;
-                        if (item instanceof BlockItem) {
-                           flag = true;
-                        } else {
-                           flag = false;
-                        }
+                        boolean flag = item instanceof BlockItem;
 
                         if (flag && isPlaceableBlockItem(Module.minecraftClient.player.getOffHandStack().getItem())) {
                            this.placementSlot = new ChestWreck.BlockPlacementSlot(45, Hand.OFF_HAND);
@@ -219,12 +211,7 @@ public class ChestWreck extends Module {
                            itemStack = mainHandStack;
                            TimerSpeed.getMarker();
                            item = itemStack.getItem();
-                           boolean flag2;
-                           if (item instanceof BlockItem) {
-                              flag2 = true;
-                           } else {
-                              flag2 = false;
-                           }
+                           boolean flag2 = item instanceof BlockItem;
 
                            if (flag2 && isPlaceableBlockItem(Module.minecraftClient.player.getMainHandStack().getItem())) {
                               this.placementSlot = new ChestWreck.BlockPlacementSlot(Module.minecraftClient.player.getInventory().selectedSlot, Hand.MAIN_HAND);
@@ -237,12 +224,7 @@ public class ChestWreck extends Module {
                               itemStack = stack;
                               TimerSpeed.getMarker();
                               item = itemStack.getItem();
-                              boolean flag3;
-                              if (item instanceof BlockItem) {
-                                 flag3 = true;
-                              } else {
-                                 flag3 = false;
-                              }
+                              boolean flag3 = item instanceof BlockItem;
 
                               if (flag3 && isPlaceableBlockItem(stack.getItem())) {
                                  this.placementSlot = new ChestWreck.BlockPlacementSlot(i, Hand.MAIN_HAND);
@@ -281,9 +263,7 @@ public class ChestWreck extends Module {
                                  rotation = new Rotation(0.0F, 0.0F);
                               } else {
                                  Vec3d vec3d4 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-                                 Vec3d vec3d5 = vec3d4;
-                                 Vec3d vec3d6 = vec3d3;
-                                 Vec3d vec3d7 = vec3d6.subtract(vec3d5);
+                                 Vec3d vec3d7 = vec3d3.subtract(vec3d4);
                                  double d5 = MathHelper.hypot(vec3d7.x, vec3d7.z);
                                  float f = (float)(MathHelper.atan2(vec3d7.z, vec3d7.x) * (180.0 / Math.PI)) - 90.0F;
                                  float f2 = (float)(-(MathHelper.atan2(vec3d7.y, d5) * (180.0 / Math.PI)));
@@ -333,8 +313,7 @@ public class ChestWreck extends Module {
 
                               if (blockHitResult != null && blockHitResult.getBlockPos().equals(targetChest)) {
                                  Rotation rotation3 = rotation;
-                                 Rotation rotation4 = rotation3;
-                                 RotationUtil.rotationCandidates.add(new Pair<>(rotation4, 0));
+                                 RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
                                  moduleManager3 = Southside.INSTANCE.getModuleManager();
                                  Class<StrafeFix> clazz7 = StrafeFix.class;
                                  ModuleManager moduleManager5 = moduleManager3;
@@ -392,7 +371,7 @@ public class ChestWreck extends Module {
          return false;
       } else {
          BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         return !(!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock));
+         return (blockState.getBlock() instanceof ChestBlock || blockState.getBlock() instanceof EnderChestBlock || blockState.getBlock() instanceof ShulkerBoxBlock);
       }
    }
 
@@ -409,12 +388,7 @@ public class ChestWreck extends Module {
          int n3 = n2 - n + 1;
          int n4 = n3;
          Integer integer = n;
-         int n5;
-         if (n4 - 0 <= 0) {
-            n5 = 0;
-         } else {
-            n5 = 0 + RandomUtil.random.nextInt(1, n4 - 0);
-         }
+         int n5 = n4 - 0 <= 0 ? 0 : 0 + RandomUtil.random.nextInt(1, n4 - 0);
 
          Integer integer2 = n5;
          this.nextDelay = (long)(integer + integer2);
@@ -430,7 +404,7 @@ public class ChestWreck extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.placingPending = false;
       this.previousSneakState = false;
       this.placedChests.clear();
@@ -455,12 +429,7 @@ public class ChestWreck extends Module {
       public boolean hasBlockItem() {
          if (this.hand.equals(Hand.OFF_HAND)) {
             ItemStack offHandStack = ChestWreck.getClient().player.getOffHandStack();
-            boolean flag;
-            if (!offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem) {
-               flag = true;
-            } else {
-               flag = false;
-            }
+            boolean flag = !offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem;
 
             if (flag) {
                return this.isSolidBottomFace(Block.getBlockFromItem(offHandStack.getItem()));
@@ -468,12 +437,7 @@ public class ChestWreck extends Module {
          }
 
          ItemStack stack = ChestWreck.getMinecraft().player.getInventory().getStack(this.inventorySlot);
-         boolean flag2;
-         if (!stack.isEmpty() && stack.getItem() instanceof BlockItem) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = !stack.isEmpty() && stack.getItem() instanceof BlockItem;
 
          return flag2 ? this.isSolidBottomFace(Block.getBlockFromItem(stack.getItem())) : false;
       }

@@ -81,12 +81,7 @@ public class GobangScreen extends Screen {
             if (n3 >= 0 && n3 < 15 && n4 >= 0 && n4 < 15) {
                int n5 = boardOriginX + n3 * 30;
                int n6 = boardOriginY + n4 * 30;
-               Color color;
-               if (this.board.getCurrentStone() == GobangBoard.GobangStone.BLACK) {
-                  color = new Color(0, 0, 0, 128);
-               } else {
-                  color = new Color(255, 255, 255, 128);
-               }
+               Color color = this.board.getCurrentStone() == GobangBoard.GobangStone.BLACK ? new Color(0, 0, 0, 128) : new Color(255, 255, 255, 128);
 
                drawContext.fill(n5 - 13, n6 - 13, n5 + 13 + 1, n6 + 13 + 1, color.getRGB());
             }
@@ -169,12 +164,7 @@ public class GobangScreen extends Screen {
       for (int i = 0; i < 15; i++) {
          for (int j = 0; j < 15; j++) {
             if (board[i][j] != null) {
-               Color color;
-               if (board[i][j] == GobangBoard.GobangStone.BLACK) {
-                  color = Color.BLACK;
-               } else {
-                  color = Color.WHITE;
-               }
+               Color color = board[i][j] == GobangBoard.GobangStone.BLACK ? Color.BLACK : Color.WHITE;
 
                int n = boardOriginX + j * 30;
                int n2 = boardOriginY + i * 30;
@@ -218,12 +208,7 @@ public class GobangScreen extends Screen {
    @Override
    public boolean keyPressed(int n, int n2, int n3) {
       if (n == 77) {
-         boolean flag;
-         if (!vsAi) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = !vsAi;
 
          vsAi = flag;
          this.board.resetBoard();

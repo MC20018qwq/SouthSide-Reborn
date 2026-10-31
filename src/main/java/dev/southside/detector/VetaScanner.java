@@ -213,12 +213,7 @@ public class VetaScanner {
       }
 
       public static void completeIfVeta(CompletableFuture completableFuture, String str) {
-         boolean flag;
-         if (str != null && str.contains("Veta")) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = str != null && str.contains("Veta");
 
          completableFuture.complete(flag);
       }

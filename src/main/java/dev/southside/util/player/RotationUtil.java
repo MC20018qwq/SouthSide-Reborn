@@ -149,36 +149,32 @@ public class RotationUtil implements MinecraftInstance {
                      AimPoint aimPoint2 = new AimPoint(vec3d2, rotation);
                      if (aimPoint != null) {
                         Rotation rotation3 = aimPoint2.rotation();
-                        Rotation rotation4 = rotation3;
-                        rotation2 = rotation4;
+                        rotation2 = rotation3;
                         double d9;
                         if (previousRotation == null) {
                            d9 = 0.0;
                         } else {
                            Rotation rotation5 = previousRotation;
                            Rotation rotation6 = rotation2;
-                           Rotation rotation7 = rotation5;
                            float yaw2 = rotation6.yaw;
-                           float pitch2 = rotation7.getPitch();
+                           float pitch2 = rotation5.getPitch();
                            float f7 = yaw2;
-                           d9 = Math.hypot((double)(((f7 - pitch2) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation6.pitch - rotation7.getYaw()));
+                           d9 = Math.hypot((double)(((f7 - pitch2) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation6.pitch - rotation5.getYaw()));
                         }
 
                         Rotation rotation8 = aimPoint.rotation();
-                        Rotation rotation9 = rotation8;
                         Double doubleValue = d9;
-                        rotation2 = rotation9;
+                        rotation2 = rotation8;
                         double d10;
                         if (previousRotation == null) {
                            d10 = 0.0;
                         } else {
                            Rotation rotation10 = previousRotation;
                            Rotation rotation11 = rotation2;
-                           Rotation rotation12 = rotation10;
                            float yaw3 = rotation11.yaw;
-                           float pitch3 = rotation12.getPitch();
+                           float pitch3 = rotation10.getPitch();
                            float f8 = yaw3;
-                           d10 = Math.hypot((double)(((f8 - pitch3) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation11.pitch - rotation12.getYaw()));
+                           d10 = Math.hypot((double)(((f8 - pitch3) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation11.pitch - rotation10.getYaw()));
                         }
 
                         Double doubleValue2 = d10;
@@ -288,11 +284,8 @@ public class RotationUtil implements MinecraftInstance {
          vec3.getY() + 0.5 + (double)direction.getOffsetY() * 0.5,
          vec3.getZ() + 0.5 + (double)direction.getOffsetZ() * 0.5
       );
-      Vec3 vec33 = vec32;
-      Vec3 vec34 = vec33;
       Vec3d pos = client.player.getPos();
       Double doubleValue = 0.0;
-      Vec3d vec3d = pos;
       float f = 1.62F;
       if (client.player.isSleeping()) {
          f = 0.2F;
@@ -303,10 +296,8 @@ public class RotationUtil implements MinecraftInstance {
       }
 
       Float floatValue = f;
-      Vec3d vec3d2 = vec3d.add(doubleValue, (double)floatValue.floatValue(), 0.0);
-      Vec3d vec3d3 = vec3d2;
-      Vec3 vec35 = vec34;
-      Vec3 vec36 = vec35.subtract(new Vec3(vec3d3.x, vec3d3.y, vec3d3.z));
+      Vec3d vec3d2 = pos.add(doubleValue, (double)floatValue.floatValue(), 0.0);
+      Vec3 vec36 = vec32.subtract(new Vec3(vec3d2.x, vec3d2.y, vec3d2.z));
       return new Rotation(
          (float)(MathHelper.atan2(vec36.getZ(), vec36.getX()) * 180.0F / (float)Math.PI) - 90.0F,
          (float)(-(MathHelper.atan2(vec36.getY(), Math.hypot(vec36.getX(), vec36.getZ())) * 180.0F / (float)Math.PI))
@@ -866,7 +857,6 @@ public class RotationUtil implements MinecraftInstance {
             double d12 = vec3d7.subtract(vec3d2).dotProduct(vec3d3);
             double d13 = vec3d7.subtract(vec3d2).dotProduct(vec3d4);
             if (Math.abs(d12) <= d6 && Math.abs(d13) <= d8) {
-               Vec3d vec3d8 = vec3d2;
                Vec3d vec3d9 = vec3d3;
                Vec3d vec3d10 = vec3d4;
                double d14 = d12;
@@ -879,24 +869,18 @@ public class RotationUtil implements MinecraftInstance {
                   d15 = Math.copySign(d8 - d, d13);
                }
 
-               return vec3d8.add(vec3d9.multiply(d14)).add(vec3d10.multiply(d15));
+               return vec3d2.add(vec3d9.multiply(d14)).add(vec3d10.multiply(d15));
             }
          }
       }
 
-      Vec3d vec3d11 = vec3d;
-      Vec3d vec3d12 = vec3d5;
-      Vec3d vec3d13 = vec3d2;
       Vec3d vec3d14 = vec3d3;
       Vec3d vec3d15 = vec3d4;
-      Vec3d vec3d16 = vec3d11.add(vec3d12.multiply(100.0));
-      double d16 = vec3d16.subtract(vec3d13).dotProduct(vec3d14);
-      double d17 = vec3d16.subtract(vec3d13).dotProduct(vec3d15);
+      Vec3d vec3d16 = vec3d.add(vec3d5.multiply(100.0));
+      double d16 = vec3d16.subtract(vec3d2).dotProduct(vec3d14);
+      double d17 = vec3d16.subtract(vec3d2).dotProduct(vec3d15);
       d16 = Math.max(-d6, Math.min(d6, d16));
       d17 = Math.max(-d8, Math.min(d8, d17));
-      Vec3d vec3d17 = vec3d13;
-      Vec3d vec3d18 = vec3d14;
-      Vec3d vec3d19 = vec3d15;
       double d18 = d16;
       double d19 = d17;
       if (Math.abs(d16) >= d6 - 1.0E-4) {
@@ -907,7 +891,7 @@ public class RotationUtil implements MinecraftInstance {
          d19 = Math.copySign(d8 - d, d17);
       }
 
-      return vec3d17.add(vec3d18.multiply(d18)).add(vec3d19.multiply(d19));
+      return vec3d2.add(vec3d14.multiply(d18)).add(vec3d15.multiply(d19));
    }
 
    public static Rotation pickRotationByPriority(List<Pair> pairs2) {
@@ -948,18 +932,15 @@ public class RotationUtil implements MinecraftInstance {
             if (!(eyePos.distanceTo(vec3d) > d)) {
                boolean flag;
                label34: {
-                  Vec3d vec3d2 = eyePos;
-                  Vec3d vec3d3 = vec3d;
                   MinecraftClient minecraftClient2 = MinecraftClient.getInstance();
-                  BlockHitResult blockHitResult = minecraftClient2.world.raycast(new RaycastContext(vec3d2, vec3d3, ShapeType.COLLIDER, FluidHandling.NONE, minecraftClient2.player));
+                  BlockHitResult blockHitResult = minecraftClient2.world.raycast(new RaycastContext(eyePos, vec3d, ShapeType.COLLIDER, FluidHandling.NONE, minecraftClient2.player));
                   if (blockHitResult.getType() != Type.MISS) {
                      HitResult hitResult = blockHitResult;
-                     Vec3d vec3d4 = vec3d2;
                      Vec3d pos = hitResult.getPos();
-                     double x = vec3d4.x - pos.getX();
-                     double y = vec3d4.y - pos.getY();
-                     double z = vec3d4.z - pos.getZ();
-                     if (!(x * x + y * y + z * z >= vec3d2.squaredDistanceTo(vec3d3) - 0.01)) {
+                     double x = eyePos.x - pos.getX();
+                     double y = eyePos.y - pos.getY();
+                     double z = eyePos.z - pos.getZ();
+                     if (!(x * x + y * y + z * z >= eyePos.squaredDistanceTo(vec3d) - 0.01)) {
                         flag = false;
                         break label34;
                      }
@@ -972,19 +953,16 @@ public class RotationUtil implements MinecraftInstance {
                   double d3 = eyePos.distanceTo(vec3d);
                   if (d3 < d2) {
                      d2 = d3;
-                     Vec3d vec3d5 = eyePos;
-                     Vec3d vec3d6 = vec3d;
-                     double d4 = vec3d6.x - vec3d5.x;
+                     double d4 = vec3d.x - eyePos.x;
                      String marker = Rotation.getMarker();
-                     double d5 = vec3d6.y - vec3d5.y;
-                     double d6 = vec3d6.z - vec3d5.z;
-                     String str = marker;
+                     double d5 = vec3d.y - eyePos.y;
+                     double d6 = vec3d.z - eyePos.z;
                      double d7 = Math.sqrt(d4 * d4 + d6 * d6);
                      float f = (float)Math.toDegrees(Math.atan2(d6, d4)) - 90.0F;
                      float f2 = (float)(-Math.toDegrees(Math.atan2(d5, d7)));
-                     Rotation rotation2 = new Rotation(f, f2, vec3d6, vec3d5);
+                     Rotation rotation2 = new Rotation(f, f2, vec3d, eyePos);
                      Rotation rotation3;
-                     if (str != null) {
+                     if (marker != null) {
                         rotation3 = rotation2;
                      } else {
                         Configurable.setGlobalFlag(false);
@@ -1016,29 +994,22 @@ public class RotationUtil implements MinecraftInstance {
          double d7 = d5;
          double d8 = d4;
          Double doubleValue = d3;
-         Vec3d vec3d = eyePos2;
          RandomUtil.getString();
-         double d9;
-         if (d8 < d7) {
-            d9 = d7;
-         } else {
-            d9 = Math.min(d8, d6);
-         }
+         double d9 = d8 < d7 ? d7 : Math.min(d8, d6);
 
          Double doubleValue2 = d9;
-         Rotation rotation = getRotationToPoint(vec3d, new Vec3d(doubleValue, doubleValue2, eyePos.z), false);
-         Rotation rotation2 = rotation;
+         Rotation rotation = getRotationToPoint(eyePos2, new Vec3d(doubleValue, doubleValue2, eyePos.z), false);
          Entity cameraEntity = RaytraceUtil.client.cameraEntity;
          EntityHitResult entityHitResult;
          if (cameraEntity == null) {
             entityHitResult = null;
          } else {
             Vec3d eyePos3 = cameraEntity.getEyePos();
-            float f3 = MathHelper.cos(-rotation2.yaw * (float) (Math.PI / 180.0));
-            float f4 = MathHelper.sin(-rotation2.yaw * (float) (Math.PI / 180.0));
+            float f3 = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+            float f4 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
             Rotation.getMarker();
-            float f5 = MathHelper.cos(rotation2.pitch * (float) (Math.PI / 180.0));
-            float f6 = MathHelper.sin(rotation2.pitch * (float) (Math.PI / 180.0));
+            float f5 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
+            float f6 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
             Vec3d vec3d2 = new Vec3d((double)(f4 * f5), (double)(-f6), (double)(f3 * f5));
             Vec3d vec3d3 = eyePos3.add(vec3d2.x * d, vec3d2.y * d, vec3d2.z * d);
             Box box = cameraEntity.getBoundingBox().stretch(vec3d2.multiply(d)).expand(1.0, 1.0, 1.0);
@@ -1071,7 +1042,7 @@ public class RotationUtil implements MinecraftInstance {
    }
 
    public RotationUtil() {
-      Southside.INSTANCE.getEventBus().postArray(124473450299830L, this);
+      Southside.INSTANCE.getEventBus().subscribe(124473450299830L, this);
    }
 
    @EventTarget
@@ -1131,19 +1102,10 @@ public class RotationUtil implements MinecraftInstance {
    public static boolean getRotationList(Vec3d vec3d, HitResult hitResult, Entity entity) {
       if (hitResult.getType() == Type.ENTITY && ((EntityHitResult)hitResult).getEntity() == entity) {
          Vec3d pos = hitResult.getPos();
-         Entity entity2 = entity;
-         Box boundingBox = entity2.getBoundingBox();
-         Box box = boundingBox;
-         Box box2 = box;
-         Vec3d vec3d2 = vec3d;
-         boolean flag;
-         if (vec3d2.x > box2.minX && vec3d2.x < box2.maxX && vec3d2.y > box2.minY && vec3d2.y < box2.maxY && vec3d2.z > box2.minZ && vec3d2.z < box2.maxZ) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         Box boundingBox = entity.getBoundingBox();
+         boolean flag = vec3d.x > boundingBox.minX && vec3d.x < boundingBox.maxX && vec3d.y > boundingBox.minY && vec3d.y < boundingBox.maxY && vec3d.z > boundingBox.minZ && vec3d.z < boundingBox.maxZ;
 
-         return !(!flag && !(pos.distanceTo(vec3d) <= 3.0));
+         return (flag || pos.distanceTo(vec3d) <= 3.0);
       } else {
          return false;
       }
@@ -1152,12 +1114,11 @@ public class RotationUtil implements MinecraftInstance {
    public static HitResult getCrosshairHitResult(Vec2f vec2f) {
       double blockInteractionRange = client.player.getBlockInteractionRange();
       boolean flag = false;
-      Vec2f vec2f2 = vec2f;
       BlockHitResult blockHitResult = null;
       Entity cameraEntity = RaytraceUtil.client.getCameraEntity();
       if (cameraEntity != null && RaytraceUtil.client.world != null) {
-         float x = vec2f2.getX();
-         float y = vec2f2.getY();
+         float x = vec2f.getX();
+         float y = vec2f.getY();
          float f2 = x;
          Vec3d vec3d = new Vec3d(RaytraceUtil.client.player.getX(), RaytraceUtil.client.player.getEyeY(), RaytraceUtil.client.player.getZ());
          Vec3d rotationVector = RaytraceUtil.getRotationVector(y, f2);
@@ -1282,9 +1243,7 @@ public class RotationUtil implements MinecraftInstance {
                double d2 = Double.MAX_VALUE;
 
                for (Vec3d vec3dIterator2 : vec3ds2) {
-                  Vec3d vec3d2 = eyePos;
-                  Vec3d vec3d3 = vec3dIterator2;
-                  Vec3d vec3d4 = vec3d3.subtract(vec3d2);
+                  Vec3d vec3d4 = vec3dIterator2.subtract(eyePos);
                   double d3 = MathHelper.hypot(vec3d4.x, vec3d4.z);
                   float f5 = (float)(MathHelper.atan2(vec3d4.z, vec3d4.x) * (180.0 / Math.PI)) - 90.0F;
                   float f6 = (float)(-(MathHelper.atan2(vec3d4.y, d3) * (180.0 / Math.PI)));
@@ -1341,47 +1300,33 @@ public class RotationUtil implements MinecraftInstance {
                }
 
                Vec3d vec3d5 = computeClickPointOnBox(box2, direction, eyePos, f, (double)RandomUtil.randomOffset(0.05F, 0.1F));
-               Vec3d vec3d6 = eyePos;
-               Vec3d vec3d7 = vec3d5;
-               Vec3d vec3d8 = vec3d7.subtract(vec3d6);
+               Vec3d vec3d8 = vec3d5.subtract(eyePos);
                double d6 = MathHelper.hypot(vec3d8.x, vec3d8.z);
                float f9 = (float)(MathHelper.atan2(vec3d8.z, vec3d8.x) * (180.0 / Math.PI)) - 90.0F;
                float f10 = (float)(-(MathHelper.atan2(vec3d8.y, d6) * (180.0 / Math.PI)));
                rotation4 = new Rotation(f9, f10);
-               Vec3d vec3d9 = vec3d5;
-               BlockPos blockPos4 = blockPos;
-               Direction direction4 = direction;
-               Vec3d vec3d10 = eyePos;
-               Vec3d vec3d11 = vec3d10;
-               Vec3d vec3d12 = vec3d9;
-               Vec3d vec3d13 = vec3d12.subtract(vec3d11);
+               Vec3d vec3d13 = vec3d5.subtract(eyePos);
                double d7 = MathHelper.hypot(vec3d13.x, vec3d13.z);
                float f11 = (float)(MathHelper.atan2(vec3d13.z, vec3d13.x) * (180.0 / Math.PI)) - 90.0F;
                float f12 = (float)(-(MathHelper.atan2(vec3d13.y, d7) * (180.0 / Math.PI)));
                Rotation rotation6 = new Rotation(f11, f12);
-               Rotation rotation7 = rotation6;
-               BlockPos blockPos5 = blockPos4;
-               Direction direction5 = direction4;
                boolean flag4 = true;
                player = BlockRaycastUtil.minecraftClient.player;
-               yaw = rotation7.yaw;
-               pitch = rotation7.pitch;
+               yaw = rotation6.yaw;
+               pitch = rotation6.pitch;
                Predicate<BlockState> blockStates3 = BlockRaycastUtil::isReplaceableBlock;
                float f13 = pitch;
                float f14 = yaw;
                ClientPlayerEntity clientPlayerEntity4 = player;
                PlayerEntity playerEntity2 = clientPlayerEntity4;
-               BlockPos blockPos6 = blockPos5;
-               Direction direction6 = direction5;
-               Predicate<BlockState> blockStates4 = blockStates3;
                boolean flag5;
-               if (playerEntity2 != null && direction6 != null) {
-                  BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f14, f13, blockStates4);
+               if (playerEntity2 != null && direction != null) {
+                  BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f14, f13, blockStates3);
                   if (blockHitResult2 != null
-                     && blockPos6.getX() == blockHitResult2.getBlockPos().getX()
-                     && blockPos6.getY() == blockHitResult2.getBlockPos().getY()
-                     && blockPos6.getZ() == blockHitResult2.getBlockPos().getZ()
-                     && (direction6 == blockHitResult2.getSide() || !flag4)) {
+                     && blockPos.getX() == blockHitResult2.getBlockPos().getX()
+                     && blockPos.getY() == blockHitResult2.getBlockPos().getY()
+                     && blockPos.getZ() == blockHitResult2.getBlockPos().getZ()
+                     && (direction == blockHitResult2.getSide() || !flag4)) {
                      flag5 = true;
                   } else {
                      flag5 = false;
@@ -1396,9 +1341,7 @@ public class RotationUtil implements MinecraftInstance {
 
                if (!vec3ds.isEmpty()) {
                   for (Vec3d vec3d14 : vec3ds) {
-                     Vec3d vec3d15 = eyePos;
-                     Vec3d vec3d16 = vec3d14;
-                     Vec3d vec3d17 = vec3d16.subtract(vec3d15);
+                     Vec3d vec3d17 = vec3d14.subtract(eyePos);
                      d6 = MathHelper.hypot(vec3d17.x, vec3d17.z);
                      float f15 = (float)(MathHelper.atan2(vec3d17.z, vec3d17.x) * (180.0 / Math.PI)) - 90.0F;
                      f10 = (float)(-(MathHelper.atan2(vec3d17.y, d6) * (180.0 / Math.PI)));
@@ -1464,7 +1407,6 @@ public class RotationUtil implements MinecraftInstance {
       d2 += (double)vector.getY() * 0.5;
       d3 += (double)vector.getZ() * 0.5;
       Vec3d vec3d2 = new Vec3d(d, d2, d3);
-      Vec3d vec3d3 = vec3d2;
       MinecraftClient minecraftClient = MinecraftClient.getInstance();
       ClientPlayerEntity player = minecraftClient.player;
       Rotation rotation;
@@ -1472,9 +1414,7 @@ public class RotationUtil implements MinecraftInstance {
          rotation = new Rotation(0.0F, 0.0F);
       } else {
          Vec3d vec3d4 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-         Vec3d vec3d5 = vec3d4;
-         Vec3d vec3d6 = vec3d3;
-         Vec3d vec3d7 = vec3d6.subtract(vec3d5);
+         Vec3d vec3d7 = vec3d2.subtract(vec3d4);
          double d4 = MathHelper.hypot(vec3d7.x, vec3d7.z);
          float f = (float)(MathHelper.atan2(vec3d7.z, vec3d7.x) * (180.0 / Math.PI)) - 90.0F;
          float f2 = (float)(-(MathHelper.atan2(vec3d7.y, d4) * (180.0 / Math.PI)));
@@ -1504,9 +1444,8 @@ public class RotationUtil implements MinecraftInstance {
          rotation = new Rotation(0.0F, 0.0F);
       } else {
          Vec3d vec3d2 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-         Vec3d vec3d3 = vec3d2;
          Vec3d vec3d4 = vec3d;
-         Vec3d vec3d5 = vec3d4.subtract(vec3d3);
+         Vec3d vec3d5 = vec3d4.subtract(vec3d2);
          double d4 = MathHelper.hypot(vec3d5.x, vec3d5.z);
          float f = (float)(MathHelper.atan2(vec3d5.z, vec3d5.x) * (180.0 / Math.PI)) - 90.0F;
          float f2 = (float)(-(MathHelper.atan2(vec3d5.y, d4) * (180.0 / Math.PI)));
@@ -1524,9 +1463,8 @@ public class RotationUtil implements MinecraftInstance {
          rotation2 = new Rotation(0.0F, 0.0F);
       } else {
          Vec3d vec3d6 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-         Vec3d vec3d7 = vec3d6;
          Vec3d vec3d8 = vec3d;
-         Vec3d vec3d9 = vec3d8.subtract(vec3d7);
+         Vec3d vec3d9 = vec3d8.subtract(vec3d6);
          double d5 = MathHelper.hypot(vec3d9.x, vec3d9.z);
          float f3 = (float)(MathHelper.atan2(vec3d9.z, vec3d9.x) * (180.0 / Math.PI)) - 90.0F;
          float f4 = (float)(-(MathHelper.atan2(vec3d9.y, d5) * (180.0 / Math.PI)));
@@ -1585,12 +1523,7 @@ public class RotationUtil implements MinecraftInstance {
          double minX = boundingBox.minX;
          double d3 = vec3d.x;
          RandomUtil.getString();
-         double d4;
-         if (d3 < minX) {
-            d4 = minX;
-         } else {
-            d4 = Math.min(d3, maxX);
-         }
+         double d4 = d3 < minX ? minX : Math.min(d3, maxX);
 
          Double doubleValue = d4;
          double d5 = doubleValue;
@@ -1599,12 +1532,7 @@ public class RotationUtil implements MinecraftInstance {
          double d6 = vec3d.y;
          Double doubleValue2 = d5;
          RandomUtil.getString();
-         double d7;
-         if (d6 < minY) {
-            d7 = minY;
-         } else {
-            d7 = Math.min(d6, maxY);
-         }
+         double d7 = d6 < minY ? minY : Math.min(d6, maxY);
 
          Double doubleValue3 = d7;
          d5 = doubleValue2;
@@ -1615,12 +1543,7 @@ public class RotationUtil implements MinecraftInstance {
          Double doubleValue4 = d8;
          Double doubleValue5 = d5;
          RandomUtil.getString();
-         double d10;
-         if (d9 < minZ) {
-            d10 = minZ;
-         } else {
-            d10 = Math.min(d9, maxZ);
-         }
+         double d10 = d9 < minZ ? minZ : Math.min(d9, maxZ);
 
          Double doubleValue6 = d10;
          vec3d2 = new Vec3d(doubleValue5, doubleValue4, doubleValue6);
@@ -1680,12 +1603,7 @@ public class RotationUtil implements MinecraftInstance {
       ArrayList<Vec3d> vec3ds = new ArrayList<>();
       double d = (double)RandomUtil.randomOffset(0.1F, 0.15F);
       if (direction.getAxis() == Axis.Y) {
-         double d2;
-         if (direction == Direction.UP) {
-            d2 = box.maxY;
-         } else {
-            d2 = box.minY;
-         }
+         double d2 = direction == Direction.UP ? box.maxY : box.minY;
 
          double d3 = MathHelper.clamp(vec3d.x, box.minX + d, box.maxX - d);
          double d4 = MathHelper.clamp(vec3d.z, box.minZ + d, box.maxZ - d);
@@ -1724,12 +1642,7 @@ public class RotationUtil implements MinecraftInstance {
          double d13 = d7;
          double d14 = d9;
          if (direction.getAxis() == Axis.Z) {
-            double d15;
-            if (direction == Direction.SOUTH) {
-               d15 = box.maxZ;
-            } else {
-               d15 = box.minZ;
-            }
+            double d15 = direction == Direction.SOUTH ? box.maxZ : box.minZ;
 
             if (Math.abs(d12) > 1.0E-4) {
                double d16 = (d15 - vec3d.z) / d12;
@@ -1740,12 +1653,7 @@ public class RotationUtil implements MinecraftInstance {
                }
             }
          } else if (direction.getAxis() == Axis.X) {
-            double d18;
-            if (direction == Direction.EAST) {
-               d18 = box.maxX;
-            } else {
-               d18 = box.minX;
-            }
+            double d18 = direction == Direction.EAST ? box.maxX : box.minX;
 
             if (Math.abs(d11) > 1.0E-4) {
                double d19 = (d18 - vec3d.x) / d11;

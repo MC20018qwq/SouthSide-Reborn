@@ -86,17 +86,16 @@ public class AutoKnockBack extends Module {
                      boolean flag4;
                      label197: {
                         if (flag) {
-                           Entity entity3 = entity2;
                            boolean flag5;
-                           if (entity3 != null && !(entity3 instanceof FakePlayerEntity)) {
+                           if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
                               Targets targets = Targets.targets;
-                              if (entity3 instanceof PlayerEntity) {
+                              if (entity2 instanceof PlayerEntity) {
                                  flag5 = targets.players.getValue();
-                              } else if (entity3 instanceof MobEntity && !(entity3 instanceof VillagerEntity) && !(entity3 instanceof AnimalEntity)) {
+                              } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
                                  flag5 = targets.mobs.getValue();
-                              } else if (entity3 instanceof VillagerEntity) {
+                              } else if (entity2 instanceof VillagerEntity) {
                                  flag5 = targets.villagers.getValue();
-                              } else if (entity3 instanceof AnimalEntity) {
+                              } else if (entity2 instanceof AnimalEntity) {
                                  flag5 = targets.animals.getValue();
                               } else {
                                  flag5 = false;
@@ -130,10 +129,9 @@ public class AutoKnockBack extends Module {
                               } else {
                                  ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                                  Class<Teams> clazz = Teams.class;
-                                 ModuleManager moduleManager2 = moduleManager;
                                  Class clazz2 = clazz;
                                  Class clazz3 = clazz2;
-                                 if (!moduleManager2.modules
+                                 if (!moduleManager.modules
                                     .stream()
                                     .filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x))
                                     .findFirst()
@@ -143,12 +141,7 @@ public class AutoKnockBack extends Module {
                                  } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                     int teamColorValue = entity4.getTeamColorValue();
                                     int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                    boolean flag7;
-                                    if (teamColorValue == teamColorValue2) {
-                                       flag7 = true;
-                                    } else {
-                                       flag7 = false;
-                                    }
+                                    boolean flag7 = teamColorValue == teamColorValue2;
 
                                     flag6 = flag7;
                                  } else {
@@ -173,19 +166,16 @@ public class AutoKnockBack extends Module {
 
                            FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                            String string = livingEntity.getName().getString();
-                           FriendManager friendManager2 = friendManager;
-                           String str = string;
-                           if (friendManager2.friends.contains(str)) {
+                           if (friendManager.friends.contains(string)) {
                               flag3 = false;
                            } else {
                               Entity entity5 = livingEntity;
                               ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                               Class<AntiBot> clazz4 = AntiBot.class;
-                              ModuleManager moduleManager4 = moduleManager3;
                               Class clazz5 = clazz4;
                               Class clazz6 = clazz5;
                               boolean flag8;
-                              if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                                  flag8 = false;
                               } else if (entity5 instanceof PlayerEntity playerEntity3) {
                                  if (playerEntity3.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -207,21 +197,11 @@ public class AutoKnockBack extends Module {
                                              }
                                           }
 
-                                          boolean flag10;
-                                          if (playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty()) {
-                                             flag10 = true;
-                                          } else {
-                                             flag10 = false;
-                                          }
+                                          boolean flag10 = playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty();
 
                                           if (flag9 && flag10) {
                                              float f3 = Math.abs(MathHelper.wrapDegrees(playerEntity3.getYaw()));
-                                             boolean flag11;
-                                             if (!(f3 <= 0.0F) && !(Math.abs(f3 - 90.0F) <= 0.0F) && !(Math.abs(f3 - 180.0F) <= 0.0F)) {
-                                                flag11 = false;
-                                             } else {
-                                                flag11 = true;
-                                             }
+                                             boolean flag11 = (f3 <= 0.0F || Math.abs(f3 - 90.0F) <= 0.0F || Math.abs(f3 - 180.0F) <= 0.0F);
 
                                              if (flag11) {
                                                 flag8 = true;
@@ -243,12 +223,7 @@ public class AutoKnockBack extends Module {
                                  flag8 = true;
                               }
 
-                              boolean flag12;
-                              if (!flag8) {
-                                 flag12 = true;
-                              } else {
-                                 flag12 = false;
-                              }
+                              boolean flag12 = !flag8;
 
                               flag3 = flag12;
                            }
@@ -292,17 +267,16 @@ public class AutoKnockBack extends Module {
                            boolean flag4;
                            label200: {
                               if (flag) {
-                                 Entity entity3 = entity2;
                                  boolean flag5;
-                                 if (entity3 != null && !(entity3 instanceof FakePlayerEntity)) {
+                                 if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
                                     Targets targets = Targets.targets;
-                                    if (entity3 instanceof PlayerEntity) {
+                                    if (entity2 instanceof PlayerEntity) {
                                        flag5 = targets.players.getValue();
-                                    } else if (entity3 instanceof MobEntity && !(entity3 instanceof VillagerEntity) && !(entity3 instanceof AnimalEntity)) {
+                                    } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
                                        flag5 = targets.mobs.getValue();
-                                    } else if (entity3 instanceof VillagerEntity) {
+                                    } else if (entity2 instanceof VillagerEntity) {
                                        flag5 = targets.villagers.getValue();
-                                    } else if (entity3 instanceof AnimalEntity) {
+                                    } else if (entity2 instanceof AnimalEntity) {
                                        flag5 = targets.animals.getValue();
                                     } else {
                                        flag5 = false;
@@ -336,10 +310,9 @@ public class AutoKnockBack extends Module {
                                     } else {
                                        ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                                        Class<Teams> clazz = Teams.class;
-                                       ModuleManager moduleManager2 = moduleManager;
                                        Class clazz2 = clazz;
                                        Class clazz3 = clazz2;
-                                       if (!moduleManager2.modules
+                                       if (!moduleManager.modules
                                           .stream()
                                           .filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x))
                                           .findFirst()
@@ -349,12 +322,7 @@ public class AutoKnockBack extends Module {
                                        } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                           int teamColorValue = entity4.getTeamColorValue();
                                           int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                          boolean flag7;
-                                          if (teamColorValue == teamColorValue2) {
-                                             flag7 = true;
-                                          } else {
-                                             flag7 = false;
-                                          }
+                                          boolean flag7 = teamColorValue == teamColorValue2;
 
                                           flag6 = flag7;
                                        } else {
@@ -379,19 +347,16 @@ public class AutoKnockBack extends Module {
 
                                  FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                                  String string = livingEntity.getName().getString();
-                                 FriendManager friendManager2 = friendManager;
-                                 String str = string;
-                                 if (friendManager2.friends.contains(str)) {
+                                 if (friendManager.friends.contains(string)) {
                                     flag3 = false;
                                  } else {
                                     Entity entity5 = livingEntity;
                                     ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                                     Class<AntiBot> clazz4 = AntiBot.class;
-                                    ModuleManager moduleManager4 = moduleManager3;
                                     Class clazz5 = clazz4;
                                     Class clazz6 = clazz5;
                                     boolean flag8;
-                                    if (!moduleManager4.modules
+                                    if (!moduleManager3.modules
                                        .stream()
                                        .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
                                        .findFirst()
@@ -418,21 +383,11 @@ public class AutoKnockBack extends Module {
                                                    }
                                                 }
 
-                                                boolean flag10;
-                                                if (playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty()) {
-                                                   flag10 = true;
-                                                } else {
-                                                   flag10 = false;
-                                                }
+                                                boolean flag10 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
 
                                                 if (flag9 && flag10) {
                                                    float f = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                                                   boolean flag11;
-                                                   if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                                      flag11 = false;
-                                                   } else {
-                                                      flag11 = true;
-                                                   }
+                                                   boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                                    if (flag11) {
                                                       flag8 = true;
@@ -454,12 +409,7 @@ public class AutoKnockBack extends Module {
                                        flag8 = true;
                                     }
 
-                                    boolean flag12;
-                                    if (!flag8) {
-                                       flag12 = true;
-                                    } else {
-                                       flag12 = false;
-                                    }
+                                    boolean flag12 = !flag8;
 
                                     flag3 = flag12;
                                  }
@@ -475,7 +425,7 @@ public class AutoKnockBack extends Module {
                         double d2 = (double)this.maxRange.getValue().floatValue();
                         if (d <= d2 * d2) {
                            LivingEntity livingEntity2 = playerEntity;
-                           ConfigurableHolder.get();
+                           ConfigurableHolder.getConfigurableArray();
                            UUID uuid = livingEntity2.getUuid();
                            ArrayDeque arrayDeque = TrajectoryUtil.positionHistory.computeIfAbsent(uuid, TrajectoryUtil::createHistory);
                            arrayDeque.addLast(livingEntity2.getPos());
@@ -550,12 +500,7 @@ public class AutoKnockBack extends Module {
 
                            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n3);
                            ItemStack itemStack = stack;
-                           boolean flag;
-                           if (itemStack.getItem() != Items.SNOWBALL && itemStack.getItem() != Items.EGG) {
-                              flag = false;
-                           } else {
-                              flag = true;
-                           }
+                           boolean flag = (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG);
 
                            if (flag) {
                               if (!autoKnockBack.noSpecialItems.getValue()) {
@@ -587,8 +532,7 @@ public class AutoKnockBack extends Module {
                }
 
                Rotation rotation2 = rotation;
-               Rotation rotation3 = rotation2;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+               RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 0));
                moduleManager = Southside.INSTANCE.getModuleManager();
                Class<StrafeFix> clazz3 = StrafeFix.class;
                ModuleManager moduleManager3 = moduleManager;
@@ -604,12 +548,7 @@ public class AutoKnockBack extends Module {
    }
 
    public Boolean isPredictionDisabled() {
-      boolean flag;
-      if (!this.prediction.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.prediction.getValue();
 
       return flag;
    }
@@ -617,12 +556,7 @@ public class AutoKnockBack extends Module {
    public boolean isOffhandUsable() {
       ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
       ItemStack itemStack = offHandStack;
-      boolean flag;
-      if (itemStack.getItem() != Items.SNOWBALL && itemStack.getItem() != Items.EGG) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG);
 
       if (!flag) {
          return true;
@@ -645,12 +579,7 @@ public class AutoKnockBack extends Module {
    }
 
    public Boolean isWallCheckHidden() {
-      boolean flag;
-      if (!this.prediction.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.prediction.getValue();
 
       return flag;
    }
@@ -672,10 +601,9 @@ public class AutoKnockBack extends Module {
                Hand hand = Hand.OFF_HAND;
                ClientPlayerEntity player = Module.minecraftClient.player;
                PlayerEntity playerEntity = player;
-               Hand hand2 = hand;
                ActionResult actionResult;
                if (Module.minecraftClient.interactionManager != null) {
-                  actionResult = Module.minecraftClient.interactionManager.interactItem(playerEntity, hand2);
+                  actionResult = Module.minecraftClient.interactionManager.interactItem(playerEntity, hand);
                } else {
                   actionResult = ActionResult.FAIL;
                }
@@ -704,12 +632,7 @@ public class AutoKnockBack extends Module {
 
                      ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n2);
                      ItemStack itemStack = stack;
-                     boolean flag;
-                     if (itemStack.getItem() != Items.SNOWBALL && itemStack.getItem() != Items.EGG) {
-                        flag = false;
-                     } else {
-                        flag = true;
-                     }
+                     boolean flag = (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG);
 
                      if (flag) {
                         if (!autoKnockBack.noSpecialItems.getValue()) {
@@ -748,12 +671,7 @@ public class AutoKnockBack extends Module {
 
                            ItemStack stack2 = Module.minecraftClient.player.getInventory().getStack(n4);
                            ItemStack itemStack2 = stack2;
-                           boolean flag2;
-                           if (itemStack2.getItem() != Items.SNOWBALL && itemStack2.getItem() != Items.EGG) {
-                              flag2 = false;
-                           } else {
-                              flag2 = true;
-                           }
+                           boolean flag2 = (itemStack2.getItem() == Items.SNOWBALL || itemStack2.getItem() == Items.EGG);
 
                            if (flag2) {
                               if (!autoKnockBack.noSpecialItems.getValue()) {
@@ -785,10 +703,9 @@ public class AutoKnockBack extends Module {
                      Hand hand3 = Hand.MAIN_HAND;
                      ClientPlayerEntity player2 = Module.minecraftClient.player;
                      PlayerEntity playerEntity2 = player2;
-                     Hand hand4 = hand3;
                      ActionResult actionResult2;
                      if (Module.minecraftClient.interactionManager != null) {
-                        actionResult2 = Module.minecraftClient.interactionManager.interactItem(playerEntity2, hand4);
+                        actionResult2 = Module.minecraftClient.interactionManager.interactItem(playerEntity2, hand3);
                      } else {
                         actionResult2 = ActionResult.FAIL;
                      }

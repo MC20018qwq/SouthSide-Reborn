@@ -81,19 +81,9 @@ public class InventoryUtil {
       ItemStack itemStack3 = itemStack2;
       RegistryEntry registryEntry2 = registryEntry;
       Hand hand2 = hand;
-      EquipmentSlot equipmentSlot;
-      if (hand2.equals(Hand.MAIN_HAND)) {
-         equipmentSlot = EquipmentSlot.MAINHAND;
-      } else {
-         equipmentSlot = EquipmentSlot.OFFHAND;
-      }
+      EquipmentSlot equipmentSlot = hand2.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-      double d;
-      if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-         d = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-      } else {
-         d = 0.0;
-      }
+      double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2) : 0.0;
 
       AttributeModifiersComponent orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
       double d2 = orDefault.applyOperations(d, equipmentSlot);
@@ -114,19 +104,9 @@ public class InventoryUtil {
             itemStack3 = itemStack2;
             registryEntry2 = registryEntry3;
             hand2 = hand3;
-            EquipmentSlot equipmentSlot2;
-            if (hand2.equals(Hand.MAIN_HAND)) {
-               equipmentSlot2 = EquipmentSlot.MAINHAND;
-            } else {
-               equipmentSlot2 = EquipmentSlot.OFFHAND;
-            }
+            EquipmentSlot equipmentSlot2 = hand2.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-            double d4;
-            if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-               d4 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-            } else {
-               d4 = 0.0;
-            }
+            double d4 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2) : 0.0;
 
             orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
             d2 = orDefault.applyOperations(d4, equipmentSlot2);
@@ -154,19 +134,9 @@ public class InventoryUtil {
                itemStack3 = itemStack2;
                registryEntry2 = registryEntry4;
                hand2 = hand4;
-               EquipmentSlot equipmentSlot3;
-               if (hand2.equals(Hand.MAIN_HAND)) {
-                  equipmentSlot3 = EquipmentSlot.MAINHAND;
-               } else {
-                  equipmentSlot3 = EquipmentSlot.OFFHAND;
-               }
+               EquipmentSlot equipmentSlot3 = hand2.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 
-               double d6;
-               if (MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2)) {
-                  d6 = MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2);
-               } else {
-                  d6 = 0.0;
-               }
+               double d6 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2) : 0.0;
 
                orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
                d2 = orDefault.applyOperations(d6, equipmentSlot3);
@@ -183,7 +153,7 @@ public class InventoryUtil {
 
          return d2 > d5;
       } else {
-         return !(!itemStack4.equals(itemStack) && !(d2 > d3));
+         return (itemStack4.equals(itemStack) || d2 > d3);
       }
    }
 

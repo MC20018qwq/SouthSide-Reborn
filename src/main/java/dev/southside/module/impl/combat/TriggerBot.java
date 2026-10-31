@@ -34,12 +34,9 @@ public class TriggerBot extends Module {
          Vec3d eyePos = Module.minecraftClient.player.getEyePos();
          Vec3d eyePos2 = Module.minecraftClient.player.getEyePos();
          Box box = livingEntity.getBoundingBox().expand((double)livingEntity.getTargetingMargin());
-         Vec3d vec3d = eyePos2;
-         Vec3d vec3d2 = vec3d;
-         Box box2 = box;
-         double d = MathHelper.clamp(vec3d2.x, box2.minX, box2.maxX);
-         double d2 = MathHelper.clamp(vec3d2.y, box2.minY, box2.maxY);
-         double d3 = MathHelper.clamp(vec3d2.z, box2.minZ, box2.maxZ);
+         double d = MathHelper.clamp(eyePos2.x, box.minX, box.maxX);
+         double d2 = MathHelper.clamp(eyePos2.y, box.minY, box.maxY);
+         double d3 = MathHelper.clamp(eyePos2.z, box.minZ, box.maxZ);
          return eyePos.distanceTo(new Vec3d(d, d2, d3));
       }
    }
@@ -53,11 +50,9 @@ public class TriggerBot extends Module {
          } else {
             Vec3d cameraPosVec = RotationUtil.client.player.getCameraPosVec(1.0F);
             Box boundingBox = entity.getBoundingBox();
-            Vec3d vec3d = cameraPosVec;
-            Box box = boundingBox;
-            double[] ds = new double[]{vec3d.x, vec3d.y, vec3d.z};
-            double[] ds2 = new double[]{box.minX, box.minY, box.minZ};
-            double[] ds3 = new double[]{box.maxX, box.maxY, box.maxZ};
+            double[] ds = new double[]{cameraPosVec.x, cameraPosVec.y, cameraPosVec.z};
+            double[] ds2 = new double[]{boundingBox.minX, boundingBox.minY, boundingBox.minZ};
+            double[] ds3 = new double[]{boundingBox.maxX, boundingBox.maxY, boundingBox.maxZ};
 
             for (int i = 0; i < 3; i++) {
                if (ds[i] > ds3[i]) {
@@ -105,12 +100,7 @@ public class TriggerBot extends Module {
             double d2 = (double)this.maxCPS.getValue().intValue();
             double d3 = d;
             Double doubleValue = 1000.0;
-            double d4;
-            if (d3 != d2 && !(d2 - d3 <= 0.0)) {
-               d4 = d3 + (d2 - d3) * RandomUtil.random.nextDouble();
-            } else {
-               d4 = d3;
-            }
+            double d4 = d3 != d2 && !(d2 - d3 <= 0.0) ? d3 + (d2 - d3) * RandomUtil.random.nextDouble() : d3;
 
             Double doubleValue2 = d4;
             this.attackDelay = (long)(doubleValue / doubleValue2);

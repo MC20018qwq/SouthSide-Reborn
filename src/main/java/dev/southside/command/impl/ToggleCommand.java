@@ -19,7 +19,7 @@ public class ToggleCommand extends Command {
 
    @Override
    public void build(LiteralArgumentBuilder literalArgumentBuilder) {
-      literalArgumentBuilder.then(argument("module", ModuleArgumentType.getModule()).executes(this::toggleModule));
+      literalArgumentBuilder.then(argument("module", ModuleArgumentType.getInstance()).executes(this::toggleModule));
    }
 
    public static void setState(boolean flag2) {
@@ -42,15 +42,14 @@ public class ToggleCommand extends Command {
             module2 = argument;
          }
 
-         module2.setEnabledSilently(flag);
+         module2.setEnabled(flag);
          String displayName = argument.getDisplayName();
          String str;
          String str2;
          if (!argument.isEnabled()) {
-            String str3 = displayName;
             String[] strs = STRING_ARRAY;
             str2 = strs[6];
-            str = str3;
+            str = displayName;
          } else {
             str2 = "enabled";
             str = displayName;

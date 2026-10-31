@@ -91,10 +91,9 @@ public class BedBreaker extends Module {
          if (!blockState.isAir() && !(blockState.getHardness(Module.minecraftClient.world, blockBreakCandidate.blockPos) < 0.0F)) {
             float f = 0.0F;
             BlockPos blockPos = blockBreakCandidate.blockPos;
-            BlockPos blockPos2 = blockPos;
             Rotation rotation = RotationUtil.getRotationToPoint(
                RotationUtil.client.player.getEyePos(),
-               new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+               new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
                false
             );
             BlockRaycastUtil.getAnchorMarker();
@@ -113,28 +112,19 @@ public class BedBreaker extends Module {
                   float pitch2 = rotation.pitch;
                   BlockPos blockPos3 = blockBreakCandidate.blockPos;
                   Direction side = blockHitResult.getSide();
-                  Direction direction = side;
-                  BlockPos blockPos4 = blockPos3;
                   float f2 = pitch2;
                   float f3 = f;
-                  ClientPlayerEntity clientPlayerEntity = player;
-                  PlayerEntity playerEntity = clientPlayerEntity;
-                  BlockPos blockPos5 = blockPos4;
-                  Direction direction2 = direction;
+                  PlayerEntity playerEntity = player;
                   boolean flag4 = false;
                   Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-                  PlayerEntity playerEntity2 = playerEntity;
-                  BlockPos blockPos6 = blockPos5;
-                  Direction direction3 = direction2;
-                  Predicate<BlockState> blockStates = blockStates2;
                   boolean flag5;
-                  if (playerEntity2 != null && direction3 != null) {
-                     BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f3, f2, blockStates);
+                  if (playerEntity != null && side != null) {
+                     BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f3, f2, blockStates2);
                      if (blockHitResult2 != null
-                        && blockPos6.getX() == blockHitResult2.getBlockPos().getX()
-                        && blockPos6.getY() == blockHitResult2.getBlockPos().getY()
-                        && blockPos6.getZ() == blockHitResult2.getBlockPos().getZ()
-                        && (direction3 == blockHitResult2.getSide() || !flag4)) {
+                        && blockPos3.getX() == blockHitResult2.getBlockPos().getX()
+                        && blockPos3.getY() == blockHitResult2.getBlockPos().getY()
+                        && blockPos3.getZ() == blockHitResult2.getBlockPos().getZ()
+                        && (side == blockHitResult2.getSide() || !flag4)) {
                         flag5 = true;
                      } else {
                         flag5 = false;
@@ -228,10 +218,9 @@ public class BedBreaker extends Module {
    public boolean canSeeBlock(BlockPos blockPos) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          float f = 0.0F;
-         BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
             RotationUtil.client.player.getEyePos(),
-            new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+            new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
             false
          );
          BlockRaycastUtil.getAnchorMarker();
@@ -247,27 +236,19 @@ public class BedBreaker extends Module {
             f = rotation.yaw;
             float pitch2 = rotation.pitch;
             Direction side = blockHitResult.getSide();
-            Direction direction = side;
             float f2 = pitch2;
             float f3 = f;
-            ClientPlayerEntity clientPlayerEntity = player;
-            PlayerEntity playerEntity = clientPlayerEntity;
-            BlockPos blockPos3 = blockPos;
-            Direction direction2 = direction;
+            PlayerEntity playerEntity = player;
             boolean flag = false;
             Predicate<BlockState> blockStates = BlockRaycastUtil::isReplaceableBlock;
-            PlayerEntity playerEntity2 = playerEntity;
-            BlockPos blockPos4 = blockPos3;
-            Direction direction3 = direction2;
-            Predicate<BlockState> blockStates2 = blockStates;
             boolean flag2;
-            if (playerEntity2 != null && direction3 != null) {
-               BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f3, f2, blockStates2);
+            if (playerEntity != null && side != null) {
+               BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f3, f2, blockStates);
                if (blockHitResult2 != null
-                  && blockPos4.getX() == blockHitResult2.getBlockPos().getX()
-                  && blockPos4.getY() == blockHitResult2.getBlockPos().getY()
-                  && blockPos4.getZ() == blockHitResult2.getBlockPos().getZ()
-                  && (direction3 == blockHitResult2.getSide() || !flag)) {
+                  && blockPos.getX() == blockHitResult2.getBlockPos().getX()
+                  && blockPos.getY() == blockHitResult2.getBlockPos().getY()
+                  && blockPos.getZ() == blockHitResult2.getBlockPos().getZ()
+                  && (side == blockHitResult2.getSide() || !flag)) {
                   flag2 = true;
                } else {
                   flag2 = false;
@@ -486,10 +467,9 @@ public class BedBreaker extends Module {
                   if (!blockState.isAir()) {
                      float f = 0.0F;
                      BlockPos blockPos = this.currentTarget.blockPos;
-                     BlockPos blockPos2 = blockPos;
                      Rotation rotation = RotationUtil.getRotationToPoint(
                         RotationUtil.client.player.getEyePos(),
-                        new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
+                        new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5),
                         false
                      );
                      Rotation rotation2;
@@ -514,28 +494,19 @@ public class BedBreaker extends Module {
                            float pitch2 = rotation.pitch;
                            BlockPos blockPos3 = this.currentTarget.blockPos;
                            Direction side = blockHitResult.getSide();
-                           Direction direction = side;
-                           BlockPos blockPos4 = blockPos3;
                            float f2 = pitch2;
                            float f3 = f;
-                           ClientPlayerEntity clientPlayerEntity = player;
-                           PlayerEntity playerEntity = clientPlayerEntity;
-                           BlockPos blockPos5 = blockPos4;
-                           Direction direction2 = direction;
+                           PlayerEntity playerEntity = player;
                            boolean flag = false;
                            Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-                           PlayerEntity playerEntity2 = playerEntity;
-                           BlockPos blockPos6 = blockPos5;
-                           Direction direction3 = direction2;
-                           Predicate<BlockState> blockStates = blockStates2;
                            boolean flag2;
-                           if (playerEntity2 != null && direction3 != null) {
-                              BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f3, f2, blockStates);
+                           if (playerEntity != null && side != null) {
+                              BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f3, f2, blockStates2);
                               if (blockHitResult2 != null
-                                 && blockPos6.getX() == blockHitResult2.getBlockPos().getX()
-                                 && blockPos6.getY() == blockHitResult2.getBlockPos().getY()
-                                 && blockPos6.getZ() == blockHitResult2.getBlockPos().getZ()
-                                 && (direction3 == blockHitResult2.getSide() || !flag)) {
+                                 && blockPos3.getX() == blockHitResult2.getBlockPos().getX()
+                                 && blockPos3.getY() == blockHitResult2.getBlockPos().getY()
+                                 && blockPos3.getZ() == blockHitResult2.getBlockPos().getZ()
+                                 && (side == blockHitResult2.getSide() || !flag)) {
                                  flag2 = true;
                               } else {
                                  flag2 = false;
@@ -595,13 +566,12 @@ public class BedBreaker extends Module {
       if (this.currentTarget != null && Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
          Box box = new Box(this.currentTarget.blockPos);
          Color color = new Color(0, 255, 0, 255);
-         Box box2 = box;
-         double maxZ = box2.maxZ;
-         double maxY = box2.maxY;
-         double maxX = box2.maxX;
-         double minZ = box2.minZ;
-         double minY = box2.minY;
-         double minX = box2.minX;
+         double maxZ = box.maxZ;
+         double maxY = box.maxY;
+         double maxX = box.maxX;
+         double minZ = box.minZ;
+         double minY = box.minY;
+         double minX = box.minX;
          int n = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color).vertex();
          int n2 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color).vertex();
          int n3 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color).vertex();
@@ -639,12 +609,7 @@ public class BedBreaker extends Module {
          if (bedInfo == null) {
             return null;
          } else {
-            BlockPos blockPos2;
-            if (this.heypixelPath.getValue() == 1) {
-               blockPos2 = bedInfo.blockPos.offset(bedInfo.direction);
-            } else {
-               blockPos2 = bedInfo.blockPos.up();
-            }
+            BlockPos blockPos2 = this.heypixelPath.getValue() == 1 ? bedInfo.blockPos.offset(bedInfo.direction) : bedInfo.blockPos.up();
 
             return this.isBreakable(blockPos2) ? blockPos2.toImmutable() : null;
          }
@@ -656,9 +621,8 @@ public class BedBreaker extends Module {
    public boolean isHeypixelMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Heypixel";
-      ModeSetting modeSetting = mode;
       String str = "Heypixel";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    public void updateTarget() {
@@ -720,9 +684,8 @@ public class BedBreaker extends Module {
    public boolean isInstantMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Instant";
-      ModeSetting modeSetting = mode;
       String str = "Instant";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    public List<BlockPos> findNearbyBeds() {
@@ -881,8 +844,7 @@ public class BedBreaker extends Module {
             BedBreaker.BlockBreakCandidate currentTarget = this.currentTarget;
             boolean legitMode = this.isLegitMode();
             double d2 = 4.0;
-            BedBreaker.BlockBreakCandidate blockBreakCandidate = currentTarget;
-            Boolean booleanValue = this.submitCandidate(blockBreakCandidate, d2, true, legitMode);
+            Boolean booleanValue = this.submitCandidate(currentTarget, d2, true, legitMode);
             if (booleanValue == Boolean.FALSE) {
                this.cancelBreaking();
             }
@@ -893,9 +855,8 @@ public class BedBreaker extends Module {
    public boolean isLegitMode() {
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "Legit";
-      ModeSetting modeSetting = mode;
       String str = "Legit";
-      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
+      return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    public static class BedColorMap extends HashMap<Block, DyeColor> {

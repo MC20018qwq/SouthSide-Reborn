@@ -36,33 +36,18 @@ public class CheckboxOption extends Option {
       try {
          flag = (Boolean)this.readFieldValue();
          if (this.checkAnimation == null) {
-            float f;
-            if (!flag) {
-               f = 0.0F;
-            } else {
-               f = 1.0F;
-            }
+            float f = !flag ? 0.0F : 1.0F;
 
             this.checkAnimation = new InstantAnimation(f);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
 
-      boolean flag2 = renderContext.isMouseOverDirect((float)n, (float)(n2 + 4), 19324751501460L, 24.0F, 24.0F);
-      boolean flag3;
-      if (renderContext.isClickReady() && flag2) {
-         flag3 = true;
-      } else {
-         flag3 = false;
-      }
+      boolean flag2 = renderContext.isMouseOverDirect((float)n, (float)(n2 + 4), 24.0F, 24.0F);
+      boolean flag3 = renderContext.isClickReady() && flag2;
 
       if (flag3 && this.isConditionMet()) {
-         boolean flag4;
-         if (!flag) {
-            flag4 = true;
-         } else {
-            flag4 = false;
-         }
+         boolean flag4 = !flag;
 
          flag = flag4;
 

@@ -97,12 +97,7 @@ public class Line {
 
    public static Line fromPoints(Vec3d vec3d, Vec3d vec3d2, boolean flag) {
       Vec3d vec3d3 = vec3d2.subtract(vec3d);
-      Vec3d vec3d4;
-      if (flag) {
-         vec3d4 = vec3d3.normalize();
-      } else {
-         vec3d4 = vec3d3;
-      }
+      Vec3d vec3d4 = flag ? vec3d3.normalize() : vec3d3;
 
       return new Line(vec3d, vec3d4);
    }
@@ -118,26 +113,11 @@ public class Line {
    }
 
    public static Vec3d combineNonZero(Vec3d vec3d, Vec3d vec3d2) {
-      double d;
-      if (vec3d.x == 0.0) {
-         d = vec3d2.x;
-      } else {
-         d = vec3d.x;
-      }
+      double d = vec3d.x == 0.0 ? vec3d2.x : vec3d.x;
 
-      double d2;
-      if (vec3d.y == 0.0) {
-         d2 = vec3d2.y;
-      } else {
-         d2 = vec3d.y;
-      }
+      double d2 = vec3d.y == 0.0 ? vec3d2.y : vec3d.y;
 
-      double d3;
-      if (vec3d.z == 0.0) {
-         d3 = vec3d2.z;
-      } else {
-         d3 = vec3d.z;
-      }
+      double d3 = vec3d.z == 0.0 ? vec3d2.z : vec3d.z;
 
       return new Vec3d(d, d2, d3);
    }

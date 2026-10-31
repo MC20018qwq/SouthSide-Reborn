@@ -30,12 +30,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extend
       at = {@At("TAIL")}
    )
    private void onUpdateRenderStateTail(T t, S s, float f, CallbackInfo callbackInfo) {
-      boolean flag;
-      if (MinecraftInstance.client.player != null && t == MinecraftInstance.client.player) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = MinecraftInstance.client.player != null && t == MinecraftInstance.client.player;
 
       this.U = flag;
       if (this.U) {

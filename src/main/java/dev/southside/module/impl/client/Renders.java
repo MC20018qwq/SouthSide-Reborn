@@ -9,8 +9,8 @@ public class Renders extends Module {
    public final BooleanSetting MSAA = new BooleanSetting("MSAA", "抗锯齿。", true);
 
    @Override
-   public void onEnable$k() {
-      this.setEnabledSilently(false);
+   public void onEnable() {
+      this.setEnabled(false);
    }
 
    public Renders() {

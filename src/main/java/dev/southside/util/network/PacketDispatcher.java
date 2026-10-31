@@ -67,7 +67,7 @@ public class PacketDispatcher implements MinecraftInstance {
             case SERVERBOUND:
                if (client.getNetworkHandler() != null) {
                   client.getNetworkHandler().getConnection().send(packet, null);
-                  Object obj = Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+                  Object obj = Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
                }
          }
       } catch (OffThreadException offThreadException) {
@@ -103,7 +103,7 @@ public class PacketDispatcher implements MinecraftInstance {
    public static void sendImmediately(Packet<?> packet) {
       if (client.getNetworkHandler() != null) {
          client.getNetworkHandler().getConnection().send(packet, null);
-         Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(packet));
+         Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
       }
    }
 
@@ -168,12 +168,7 @@ public class PacketDispatcher implements MinecraftInstance {
          } catch (Throwable throwable) {
          }
 
-         NetworkSide networkSide2;
-         if (n2 >= n) {
-            networkSide2 = NetworkSide.CLIENTBOUND;
-         } else {
-            networkSide2 = NetworkSide.SERVERBOUND;
-         }
+         NetworkSide networkSide2 = n2 >= n ? NetworkSide.CLIENTBOUND : NetworkSide.SERVERBOUND;
 
          networkSideCache.put(clazz, networkSide2);
          return networkSide2;

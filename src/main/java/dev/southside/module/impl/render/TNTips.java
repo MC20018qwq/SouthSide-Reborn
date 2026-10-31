@@ -91,8 +91,8 @@ public class TNTips extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      super.onEnable$k();
+   public void onEnable() {
+      super.onEnable();
       this.warningTicks = 0;
       this.warnedTntIds.clear();
    }
@@ -103,12 +103,7 @@ public class TNTips extends Module {
       int scaledHeight = Module.minecraftClient.getWindow().getScaledHeight();
       String str = "TNT is coming!!!";
       float f = 4.0F;
-      float f2;
-      if (this.warningTicks > 10) {
-         f2 = 1.0F;
-      } else {
-         f2 = (float)this.warningTicks / 10.0F;
-      }
+      float f2 = this.warningTicks > 10 ? 1.0F : (float)this.warningTicks / 10.0F;
 
       int n = (int)(f2 * 255.0F);
       int n2 = n << 24 | 16733525;

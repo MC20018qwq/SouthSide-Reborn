@@ -167,16 +167,16 @@ public class Trajectories extends Module {
    }
 
    public boolean isTrackableItem(Item item) {
-      return !(!(item instanceof BowItem)
-         && !(item instanceof CrossbowItem)
-         && !(item instanceof FishingRodItem)
-         && !(item instanceof TridentItem)
-         && !(item instanceof SnowballItem)
-         && !(item instanceof EggItem)
-         && !(item instanceof EnderPearlItem)
-         && !(item instanceof ExperienceBottleItem)
-         && !(item instanceof ThrowablePotionItem)
-         && !Items.TNT.equals(item));
+      return (item instanceof BowItem
+         || item instanceof CrossbowItem
+         || item instanceof FishingRodItem
+         || item instanceof TridentItem
+         || item instanceof SnowballItem
+         || item instanceof EggItem
+         || item instanceof EnderPearlItem
+         || item instanceof ExperienceBottleItem
+         || item instanceof ThrowablePotionItem
+         || Items.TNT.equals(item));
    }
 
    public void resetPaths() {
@@ -228,12 +228,7 @@ public class Trajectories extends Module {
    }
 
    public Boolean isPearlTagHidden() {
-      boolean flag;
-      if (!this.pearlLandingTag.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.pearlLandingTag.getValue();
 
       return flag;
    }
@@ -300,12 +295,7 @@ public class Trajectories extends Module {
    }
 
    public Boolean isPearlTagVisibilityHidden() {
-      boolean flag;
-      if (!this.pearlLandingTag.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.pearlLandingTag.getValue();
 
       return flag;
    }
@@ -329,12 +319,7 @@ public class Trajectories extends Module {
    }
 
    public Boolean isFiredProjectilesHidden() {
-      boolean flag;
-      if (!this.firedProjectiles.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.firedProjectiles.getValue();
 
       return flag;
    }

@@ -151,18 +151,15 @@ public class LongJump extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       Object[] objs = new Object[0];
-      Object[] objs2 = objs;
       if (MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-         ChatHud chatHud2 = chatHud;
          String str = "Press Mouse4 Start && Mouse5 to release";
-         Object[] objs3 = objs2;
          String str2 = str;
 
-         for (Object obj : objs3) {
+         for (Object obj : objs) {
             String str3;
             String str4;
             String str5;
@@ -180,7 +177,7 @@ public class LongJump extends Module {
             str2 = str3.replaceFirst(str4, str5);
          }
 
-         chatHud2.addMessage(mutableText.append(Text.literal(str2)));
+         chatHud.addMessage(mutableText.append(Text.literal(str2)));
       }
 
       this.intercepting = false;
@@ -199,7 +196,7 @@ public class LongJump extends Module {
       this.prevMouse4 = false;
       this.prevMouse5 = false;
       this.firstJumpTick = true;
-      super.onEnable$k();
+      super.onEnable();
    }
 
    public int findFireChargeSlot() {
@@ -259,7 +256,7 @@ public class LongJump extends Module {
                         Module.minecraftClient.options.useKey.setPressed(true);
                         this.usingFirework = true;
                      } else {
-                        this.setEnabledSilently(false);
+                        this.setEnabled(false);
                      }
                   }
 
@@ -286,14 +283,11 @@ public class LongJump extends Module {
 
          if (rotation != null) {
             Rotation rotation2 = rotation;
-            Rotation rotation3 = rotation2;
-            Rotation rotation4 = rotation3;
-            RotationUtil.rotationCandidates.add(new Pair<>(rotation4, 0));
+            RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 0));
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<StrafeFix> clazz = StrafeFix.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+            RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
                .resolveMoveFixMode();
          }
       }
@@ -326,7 +320,7 @@ public class LongJump extends Module {
       NoSlowTest.getRotationContext();
       int fireChargeSlot = this.findFireChargeSlot();
       if (fireChargeSlot == -1) {
-         this.setEnabledSilently(false);
+         this.setEnabled(false);
       }
 
       return fireChargeSlot;
@@ -357,12 +351,7 @@ public class LongJump extends Module {
             this.checkIdle = false;
          }
 
-         boolean flag2;
-         if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 3) == 1) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
+         boolean flag2 = GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 3) == 1;
 
          if (flag2 && !this.prevMouse4) {
             this.prevMouse4 = true;
@@ -378,12 +367,7 @@ public class LongJump extends Module {
             this.prevMouse4 = false;
          }
 
-         boolean flag3;
-         if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 4) == 1) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
+         boolean flag3 = GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 4) == 1;
 
          if (flag3 && !this.prevMouse5) {
             this.prevMouse5 = true;
@@ -415,10 +399,10 @@ public class LongJump extends Module {
                this.releasedCount++;
                if (this.releasedCount >= this.queuedVelocityCount) {
                   this.intercepting = false;
-                  this.setEnabledSilently(false);
+                  this.setEnabled(false);
                }
             } else if (!this.intercepting) {
-               this.setEnabledSilently(false);
+               this.setEnabled(false);
             }
          } else if (!flag3) {
             this.prevMouse5 = false;

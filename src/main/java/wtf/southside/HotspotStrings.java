@@ -51,12 +51,7 @@ final class HotspotStrings {
    }
 
    private static void clinit$body() {
-      boolean flag;
-      if (ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
       LITTLE_ENDIAN = flag;
 

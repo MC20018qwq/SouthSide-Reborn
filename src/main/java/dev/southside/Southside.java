@@ -120,7 +120,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       NanoVgCleanup.shutdown();
       DeepSeekChatClient.resetHistory();
       EventManager.instance.postShutdownEvent();
-      NelServerLauncher.bfv2().bfw$p();
+      NelServerLauncher.getInstance().shutdown();
    }
 
    @Generated
@@ -275,11 +275,10 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Configurable[] configurables = getConfigurables();
       this.eventBus = new Southside.EventBusProxy(this);
       this.initialized = false;
-      Configurable[] configurables2 = configurables;
       this.scheduler = Executors.newSingleThreadScheduledExecutor();
       this.shutdownStarted = new AtomicBoolean(false);
       INSTANCE = this;
-      if (configurables2 == null && !DIRECTORY.exists()) {
+      if (configurables == null && !DIRECTORY.exists()) {
          boolean flag = DIRECTORY.mkdirs();
       }
    }
@@ -303,7 +302,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    @Generated
-   public void setSelfMessageFlag(boolean flag) {
+   public void setInitialized(boolean flag) {
       this.initialized = flag;
    }
 
@@ -318,7 +317,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    @Generated
-   public AtomicBoolean getInitializedFlag() {
+   public AtomicBoolean getShutdownStartedFlag() {
       return this.shutdownStarted;
    }
 
@@ -341,8 +340,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Object[] objs = new Object[]{21858004223166L, obj2};
       Object obj3 = iEventBus;
       iEventBus = (IEventBus)obj3;
-      Object[] objs2 = objs;
-      iEventBus.registerListenerObject(objs2[1]);
+      iEventBus.registerListenerObject(objs[1]);
    }
 
    private static void register$fb(Object obj, Object obj2, String str) throws Throwable {
@@ -350,18 +348,17 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Object[] objs = new Object[]{124473450299830L, obj2};
       Object obj3 = iEventBus;
       iEventBus = (IEventBus)obj3;
-      Object[] objs2 = objs;
-      iEventBus.postArray((Long)objs2[0], objs2[1]);
+      iEventBus.subscribe((Long)objs[0], objs[1]);
    }
 
    public static class EventBusProxy extends EventBus {
       @SneakyThrows
-      public static Lookup byt(Method method, Class clazz) throws InvocationTargetException, IllegalAccessException {
+      public static Lookup createPrivateLookup(Method method, Class clazz) throws InvocationTargetException, IllegalAccessException {
          return (Lookup)method.invoke(null, clazz, MethodHandles.lookup());
       }
 
       EventBusProxy(Southside southside) {
-         this.registerLambdaListener(new Object[]{"", (MethodListener.LambdaLookupProvider)Southside.EventBusProxy::byt});
+         this.registerLambdaLookup(new Object[]{"", (MethodListener.LambdaLookupProvider)Southside.EventBusProxy::createPrivateLookup});
       }
    }
 }

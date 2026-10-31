@@ -105,12 +105,7 @@ public class FontRenderer2 {
          return "";
       } else {
          StringBuilder stringBuilder = new StringBuilder();
-         int n;
-         if (flag) {
-            n = str.length() - 1;
-         } else {
-            n = 0;
-         }
+         int n = flag ? str.length() - 1 : 0;
 
          byte b;
          if (flag) {
@@ -146,12 +141,7 @@ public class FontRenderer2 {
 
          String string = stringBuilder.toString();
          if (flag2 && !str.equals(string)) {
-            String str4;
-            if (flag) {
-               str4 = "..." + string;
-            } else {
-               str4 = string + "...";
-            }
+            String str4 = flag ? "..." + string : string + "...";
 
             string = str4;
          }

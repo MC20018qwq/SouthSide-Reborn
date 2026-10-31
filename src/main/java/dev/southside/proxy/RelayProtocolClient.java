@@ -547,7 +547,7 @@ public class RelayProtocolClient {
    }
 
    public String selectAccount(String str, TimeUnit timeUnit, long l) {
-      NelServerLauncher.bfv3();
+      NelServerLauncher.getStateMarker();
       JsonObject jsonObject = new JsonObject();
       jsonObject.addProperty("type", "select_account");
       jsonObject.addProperty("entityId", str);
@@ -590,7 +590,7 @@ public class RelayProtocolClient {
 
    public ApiResult createRole(String str, String str2, TimeUnit timeUnit, long l) {
       JsonObject jsonObject = new JsonObject();
-      NelServerLauncher.bfv3();
+      NelServerLauncher.getStateMarker();
       jsonObject.addProperty("type", "create_role_named");
       jsonObject.addProperty("serverId", str);
       jsonObject.addProperty("name", str2);
@@ -728,7 +728,7 @@ public class RelayProtocolClient {
    public String handshake(String str, String str2, TimeUnit timeUnit, long l) {
       String str3 = "{\"type\":\"noop\",\"crcSalt\":\"" + str + "\",\"version\":\"" + str2 + "\"}";
       this.channel.sendLine("{\"ping\":\"ok\"}");
-      NelServerLauncher.bfv3();
+      NelServerLauncher.getStateMarker();
       String str4 = this.channel.receiveLine(timeUnit.toMillis(l));
       if ("{\"ping\":\"ok\"}".equals(str4)) {
          this.channel.sendLine(str3);

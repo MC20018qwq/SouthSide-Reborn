@@ -41,37 +41,16 @@ public abstract class PlayerListHudMixin {
       MinecraftClient minecraftClient = MinecraftClient.getInstance();
       if (southside != null && minecraftClient != null) {
          FriendManager friendManager = southside.getFriendManager();
-         UUID uuid;
-         if (playerListEntry.getProfile() != null) {
-            uuid = playerListEntry.getProfile().getId();
-         } else {
-            uuid = null;
-         }
+         UUID uuid = playerListEntry.getProfile() != null ? playerListEntry.getProfile().getId() : null;
 
-         String str;
-         if (playerListEntry.getProfile() != null) {
-            str = playerListEntry.getProfile().getName();
-         } else {
-            str = null;
-         }
+         String str = playerListEntry.getProfile() != null ? playerListEntry.getProfile().getName() : null;
 
-         PlayerEntity playerEntity;
-         if (minecraftClient.world != null && uuid != null) {
-            playerEntity = minecraftClient.world.getPlayerByUuid(uuid);
-         } else {
-            playerEntity = null;
-         }
+         PlayerEntity playerEntity = minecraftClient.world != null && uuid != null ? minecraftClient.world.getPlayerByUuid(uuid) : null;
 
-         PlayerListEntry playerListEntry2 = playerListEntry;
-         String str2 = playerListEntry2.getProfile().getId().toString();
+         String str2 = playerListEntry.getProfile().getId().toString();
          String str3 = str2;
          OnlineUser onlineUser = UserUUIDList.onlineUsers.stream().filter(var1x -> IrcManager.isUserUuid(str3, var1x)).findFirst().orElse(null);
-         boolean flag;
-         if (onlineUser != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = onlineUser != null;
 
          boolean flag2;
          label173: {
@@ -79,11 +58,10 @@ public abstract class PlayerListHudMixin {
                Entity entity = playerEntity;
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<AntiBot> clazz = AntiBot.class;
-               ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
                Class clazz3 = clazz2;
                boolean flag3;
-               if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                   flag3 = false;
                } else if (entity instanceof PlayerEntity playerEntity2) {
                   if (playerEntity2.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -105,21 +83,11 @@ public abstract class PlayerListHudMixin {
                               }
                            }
 
-                           boolean flag5;
-                           if (playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty()) {
-                              flag5 = true;
-                           } else {
-                              flag5 = false;
-                           }
+                           boolean flag5 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
 
                            if (flag4 && flag5) {
                               float f = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                              boolean flag6;
-                              if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                 flag6 = false;
-                              } else {
-                                 flag6 = true;
-                              }
+                              boolean flag6 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                               if (flag6) {
                                  flag3 = true;
@@ -153,8 +121,7 @@ public abstract class PlayerListHudMixin {
          boolean flag7;
          label129: {
             if (friendManager != null && str != null) {
-               String str4 = str;
-               if (friendManager.friends.contains(str4)) {
+               if (friendManager.friends.contains(str)) {
                   flag7 = true;
                   break label129;
                }
@@ -175,20 +142,14 @@ public abstract class PlayerListHudMixin {
                } else {
                   ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                   Class<Teams> clazz4 = Teams.class;
-                  ModuleManager moduleManager4 = moduleManager3;
                   Class clazz5 = clazz4;
                   Class clazz6 = clazz5;
-                  if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                  if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                      flag9 = false;
                   } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                      int teamColorValue = entity2.getTeamColorValue();
                      int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                     boolean flag10;
-                     if (teamColorValue == teamColorValue2) {
-                        flag10 = true;
-                     } else {
-                        flag10 = false;
-                     }
+                     boolean flag10 = teamColorValue == teamColorValue2;
 
                      flag9 = flag10;
                   } else {

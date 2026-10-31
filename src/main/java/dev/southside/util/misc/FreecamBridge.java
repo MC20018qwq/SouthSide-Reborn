@@ -23,12 +23,7 @@ public final class FreecamBridge {
    public static boolean externalOverride;
 
    public static void releaseVelocity() {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (minecraftClient.player.getVelocity() != null && cameraOffset != null) {
@@ -43,23 +38,13 @@ public final class FreecamBridge {
 
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (minecraftClient.player.getVelocity() != null) {
             if (holdTicks > 0) {
                holdTicks--;
-               boolean flag2;
-               if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-                  flag2 = false;
-               } else {
-                  flag2 = true;
-               }
+               boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
                if (!flag2 && minecraftClient.player.getVelocity() != null && !externalOverride && minecraftClient.player != null && !velocityHeld) {
                   velocityHeld = true;
@@ -78,12 +63,7 @@ public final class FreecamBridge {
 
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (minecraftClient.player.getVelocity() != null) {
@@ -102,12 +82,7 @@ public final class FreecamBridge {
 
    @EventTarget
    public void onEntityMove(EntityMoveEvent entityMoveEvent) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (minecraftClient.player.getVelocity() != null) {
@@ -119,12 +94,7 @@ public final class FreecamBridge {
    }
 
    public static void onPacketReceived(Packet packet) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (minecraftClient.player.getVelocity() != null) {
@@ -141,12 +111,7 @@ public final class FreecamBridge {
    }
 
    public static void setVelocityHoldTicks(int n) {
-      boolean flag;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          holdTicks = n;

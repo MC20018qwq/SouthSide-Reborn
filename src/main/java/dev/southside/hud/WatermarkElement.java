@@ -102,8 +102,7 @@ public class WatermarkElement extends HudElement {
       String[] strs = new String[]{"None", "FPS", "Player Role name", "Playtime", "Ping", "Hitokoto", "Auto Switch"};
       Integer integer = 1;
       String str = "Choose the watermark subtitle";
-      String[] strs2 = strs;
-      this.subtitleContent = new ModeSetting("Subtitle Content", strs2, str, 6, integer);
+      this.subtitleContent = new ModeSetting("Subtitle Content", strs, str, 6, integer);
       this.backgroundGlow = new BooleanSetting("Background Glow", false);
       this.targetPanelWidth = 0.0F;
       this.animatedPanelWidth = 0.0F;
@@ -126,9 +125,8 @@ public class WatermarkElement extends HudElement {
       if (this.watermarkModule == null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Watermark> clazz = Watermark.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         this.watermarkModule = (Watermark)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         this.watermarkModule = (Watermark)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
       }
 
       if (client.getNetworkHandler() != null) {
@@ -142,12 +140,7 @@ public class WatermarkElement extends HudElement {
          long l = System.currentTimeMillis();
          if (l - this.lastSubtitleSwitch > 3000L && !this.fading) {
             this.previousSubtitle = this.getSubtitleText(this.subtitleIndex);
-            int n;
-            if (this.subtitleIndex < 5) {
-               n = this.subtitleIndex + 1;
-            } else {
-               n = 1;
-            }
+            int n = this.subtitleIndex < 5 ? this.subtitleIndex + 1 : 1;
 
             this.subtitleIndex = n;
             String subtitleText = this.getSubtitleText(this.subtitleIndex);
@@ -222,12 +215,7 @@ public class WatermarkElement extends HudElement {
 
    public void refreshHitokotoIfNeeded() {
       long l = System.currentTimeMillis();
-      boolean flag;
-      if (l - this.lastHitokotoFetch < 20000L && !"曹家豪130185200910260034".equals(this.hitokotoText)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
+      boolean flag = (l - this.lastHitokotoFetch >= 20000L || "曹家豪130185200910260034".equals(this.hitokotoText));
 
       if (flag && this.hitokotoFetching.compareAndSet(false, true)) {
          AsyncExecutor.execute(this::fetchHitokoto);
@@ -423,12 +411,7 @@ public class WatermarkElement extends HudElement {
                         int n3 = n2;
                         int n4 = (int)((System.currentTimeMillis() / (long)n3 + 0L) % 360L);
                         n4 %= 360;
-                        float f23;
-                        if ((double)((float)((double)n4 / 360.0)) < 0.5) {
-                           f23 = -((float)((double)n4 / 360.0));
-                        } else {
-                           f23 = (float)((double)n4 / 360.0);
-                        }
+                        float f23 = (double)((float)((double)n4 / 360.0)) < 0.5 ? -((float)((double)n4 / 360.0)) : (float)((double)n4 / 360.0);
 
                         yield Color.getHSBColor(f23, 0.5F, 1.0F);
                      }

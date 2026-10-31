@@ -205,10 +205,10 @@ public class AutoPixelParty extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       this.atomicInteger.incrementAndGet();
       this.searchCooldownUntil = -1L;
-      super.onEnable$k();
+      super.onEnable();
    }
 
    public void startSearchCooldown() {
@@ -223,7 +223,7 @@ public class AutoPixelParty extends Module {
       }
    }
 
-   public void aki$p(Block block) {
+   public void startBlockSearch(Block block) {
       this.stopSearch();
       this.atomicBoolean.set(false);
       this.future = this.executorService.submit(() -> this.searchBlockInChunks(block));
@@ -245,7 +245,7 @@ public class AutoPixelParty extends Module {
                   Block block = item.getBlock();
                   if (!this.hasTarget || this.block != block) {
                      this.block = block;
-                     this.aki$p(block);
+                     this.startBlockSearch(block);
                   }
                }
             } else {

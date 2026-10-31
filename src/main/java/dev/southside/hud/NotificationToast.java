@@ -52,17 +52,15 @@ public class NotificationToast {
       SvgIcon svgIcon;
       boolean flag;
       if (this.lifeTimer.isFinished()) {
-         SvgIcon svgIcon2 = toastIcon;
          Consumer consumer3 = consumer;
          Supplier supplier3 = supplier;
          Object obj2 = null;
-         String str2 = title;
          flag = false;
-         svgIcon = svgIcon2;
+         svgIcon = toastIcon;
          consumer2 = consumer3;
          supplier2 = supplier3;
          obj = obj2;
-         str = str2;
+         str = title;
          n4 = n2;
          n3 = n;
          l2 = l;

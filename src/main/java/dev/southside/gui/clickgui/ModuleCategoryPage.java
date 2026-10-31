@@ -18,22 +18,16 @@ public class ModuleCategoryPage extends GuiPage {
 
    @Override
    public void renderPage(long l, int n, int n2, RenderContext renderContext) {
-      String str;
-      if (ClickGuiScreen.instance == null) {
-         str = "";
-      } else {
-         str = ClickGuiScreen.instance.getSearchText().toLowerCase().trim();
-      }
+      String str = ClickGuiScreen.instance == null ? "" : ClickGuiScreen.instance.getSearchText().toLowerCase().trim();
 
-      String str2 = str;
       int n3 = n + 16;
       int n4 = n2 + 16;
 
       for (ModuleCard moduleCard : new ArrayList<>(this.moduleCards)) {
          if (this.matchesCategory(moduleCard)) {
-            if (!str2.isEmpty()) {
+            if (!str.isEmpty()) {
                String str3 = moduleCard.getModule().name;
-               if (!FuzzySearch.if_(str3, str2)) {
+               if (!FuzzySearch.if_(str3, str)) {
                   continue;
                }
             }
@@ -121,13 +115,13 @@ public class ModuleCategoryPage extends GuiPage {
    }
 
    public boolean matchesCategory(ModuleCard moduleCard) {
-      return !((this.categoryIndex != 0 || moduleCard.getModule().category != Category.Client)
-         && (this.categoryIndex != 1 || moduleCard.getModule().category != Category.Combat)
-         && (this.categoryIndex != 2 || moduleCard.getModule().category != Category.Misc)
-         && (this.categoryIndex != 3 || moduleCard.getModule().category != Category.Movement)
-         && (this.categoryIndex != 4 || moduleCard.getModule().category != Category.Player)
-         && (this.categoryIndex != 5 || moduleCard.getModule().category != Category.Render)
-         && (this.categoryIndex != 6 || moduleCard.getModule().category != Category.World));
+      return (this.categoryIndex == 0 && moduleCard.getModule().category == Category.Client
+         || this.categoryIndex == 1 && moduleCard.getModule().category == Category.Combat
+         || this.categoryIndex == 2 && moduleCard.getModule().category == Category.Misc
+         || this.categoryIndex == 3 && moduleCard.getModule().category == Category.Movement
+         || this.categoryIndex == 4 && moduleCard.getModule().category == Category.Player
+         || this.categoryIndex == 5 && moduleCard.getModule().category == Category.Render
+         || this.categoryIndex == 6 && moduleCard.getModule().category == Category.World);
    }
 
    @Override

@@ -141,12 +141,7 @@ public class ESP2D extends Module {
                   Font wqyMicrohei = FontRegistry.wqyMicrohei;
                   float f = this.tagSize.getValue().floatValue();
                   double d26 = (d11 - d9) / 2.0;
-                  String str;
-                  if (entity instanceof ItemEntity itemEntity) {
-                     str = itemEntity.getStack().getName().getString();
-                  } else {
-                     str = entity.getDisplayName().getString();
-                  }
+                  String str = entity instanceof ItemEntity itemEntity ? itemEntity.getStack().getName().getString() : entity.getDisplayName().getString();
 
                   float f2 = (float)(d9 + d26) - nanoVGRenderer.getTextWidth(l, str, f, wqyMicrohei) / 2.0F;
                   float f3 = (float)(d10 - 12.0 + 2.0);
@@ -204,12 +199,7 @@ public class ESP2D extends Module {
    }
 
    public Boolean isTagSizeVisible() {
-      boolean flag;
-      if (!this.box.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.box.getValue();
 
       return flag;
    }
@@ -226,19 +216,14 @@ public class ESP2D extends Module {
    }
 
    public Boolean isTagSizeEnabled() {
-      boolean flag;
-      if (!this.tags.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = !this.tags.getValue();
 
       return flag;
    }
 
    public boolean shouldRenderEntity(Entity entity) {
       if (entity instanceof LivingEntity livingEntity) {
-         return !(!this.matchesEntityFilter(livingEntity) || !entity.isAlive() || entity.isInvisible() && !this.invisible.getValue());
+         return (this.matchesEntityFilter(livingEntity) && entity.isAlive() && (!entity.isInvisible() || this.invisible.getValue()));
       } else {
          return this.droppedItems.getValue() && entity instanceof ItemEntity;
       }
@@ -249,10 +234,10 @@ public class ESP2D extends Module {
    }
 
    public boolean matchesEntityFilter(LivingEntity livingEntity) {
-      return !((!this.players.getValue() || !(livingEntity instanceof PlayerEntity))
-         && (!this.mobs.getValue() || !(livingEntity instanceof MobEntity) && !(livingEntity instanceof SlimeEntity))
-         && (!this.passives.getValue() || !(livingEntity instanceof VillagerEntity) && !(livingEntity instanceof GolemEntity))
-         && (!this.animals.getValue() || !(livingEntity instanceof AnimalEntity)));
+      return (this.players.getValue() && livingEntity instanceof PlayerEntity
+         || this.mobs.getValue() && (livingEntity instanceof MobEntity || livingEntity instanceof SlimeEntity)
+         || this.passives.getValue() && (livingEntity instanceof VillagerEntity || livingEntity instanceof GolemEntity)
+         || this.animals.getValue() && livingEntity instanceof AnimalEntity);
    }
 
    @EventTarget

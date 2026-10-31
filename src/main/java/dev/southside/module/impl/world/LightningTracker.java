@@ -32,15 +32,12 @@ public class LightningTracker extends Module {
          this.sendChatCaution(104986827456796L, str, new Object[0]);
          double d = 10.0;
          Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-         String str2 = str;
-         Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
-            Notification.NotificationType notificationType3 = notificationType2;
 
-            instance.show("LightningTracker", str2, switch (notificationType3) {
+            instance.show("LightningTracker", str, switch (notificationType) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;
@@ -60,15 +57,12 @@ public class LightningTracker extends Module {
          this.sendChatCaution(104986827456796L, str3, new Object[0]);
          double d2 = 10.0;
          Notification.NotificationType notificationType4 = Notification.NotificationType.WARN;
-         String str4 = str3;
-         Notification.NotificationType notificationType5 = notificationType4;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
             EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance2 = NotificationManager.instance;
-            Notification.NotificationType notificationType6 = notificationType5;
 
-            instance2.show("LightningTracker", str4, switch (notificationType6) {
+            instance2.show("LightningTracker", str3, switch (notificationType4) {
                case INFO -> Notification.iconInfo;
                case WARN -> Notification.iconWarn;
                case ERROR -> Notification.iconError;

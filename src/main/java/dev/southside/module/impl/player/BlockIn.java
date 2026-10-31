@@ -73,12 +73,7 @@ public class BlockIn extends Module {
    }
 
    public void onPlacementTimeout() {
-      BlockPos blockPos;
-      if (this.placement != null) {
-         blockPos = this.placement.targetPos;
-      } else {
-         blockPos = null;
-      }
+      BlockPos blockPos = this.placement != null ? this.placement.targetPos : null;
 
       this.placement = null;
       this.placeAttempts = 0;
@@ -86,12 +81,7 @@ public class BlockIn extends Module {
       if (this.state == BlockIn.BlockInState.PLACE_COLUMNS && blockPos != null) {
          this.columnsToFill.remove(blockPos);
          if (this.columnsToFill.isEmpty()) {
-            BlockIn.BlockInState blockInState;
-            if (!this.finished) {
-               blockInState = BlockIn.BlockInState.JUMP;
-            } else {
-               blockInState = BlockIn.BlockInState.DONE;
-            }
+            BlockIn.BlockInState blockInState = !this.finished ? BlockIn.BlockInState.JUMP : BlockIn.BlockInState.DONE;
 
             this.setState(blockInState);
          }
@@ -125,7 +115,7 @@ public class BlockIn extends Module {
          this.jumpKeyHeld = false;
       }
 
-      this.setEnabledSilently(false);
+      this.setEnabled(false);
    }
 
    public BlockIn.BlockInPlacement findPlacement(BlockPos blockPos, BlockPos blockPos2, Direction direction) {
@@ -170,28 +160,23 @@ public class BlockIn extends Module {
          } else {
             Vec3d eyePos = Module.minecraftClient.player.getEyePos();
             Vec3d vec3d = new Vec3d(d, eyePos.y, d2);
-            Vec3d vec3d2 = eyePos;
-            Vec3d vec3d3 = vec3d;
-            double d4 = vec3d3.getX() - vec3d2.x;
-            double d5 = vec3d3.getY() - vec3d2.y;
-            double d6 = vec3d3.getZ() - vec3d2.z;
+            double d4 = vec3d.getX() - eyePos.x;
+            double d5 = vec3d.getY() - eyePos.y;
+            double d6 = vec3d.getZ() - eyePos.z;
             double d7 = Math.sqrt(d4 * d4 + d6 * d6);
             float f = (float)(Math.atan2(d6, d4) * 180.0 / Math.PI) - 90.0F;
             float f2 = (float)(-(Math.atan2(d5, d7) * 180.0 / Math.PI));
             Rotation rotation = new Rotation(f, f2);
             if (rotation != null) {
                MoveFixMode moveFixMode = MoveFixMode.Strict;
-               Rotation rotation2 = rotation;
-               MoveFixMode moveFixMode2 = moveFixMode;
-               Rotation rotation3 = rotation2;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
-               RotationUtil.ddr$3 = moveFixMode2;
+               RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
+               RotationUtil.ddr$3 = moveFixMode;
             }
          }
       }
    }
 
-   public void onEnable() {
+   public void initializePlacementState() {
       StealerB.getObfuscatedState();
       if (Module.minecraftClient.player != null) {
          this.blockPos = Module.minecraftClient.player.getBlockPos();
@@ -204,12 +189,7 @@ public class BlockIn extends Module {
          this.jumpKeyPressed = false;
          this.autoCentering = false;
          this.placeTimer.reset();
-         boolean flag;
-         if (Module.minecraftClient.world != null && !this.isReplaceable(this.blockPos2)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
+         boolean flag = Module.minecraftClient.world != null && !this.isReplaceable(this.blockPos2);
 
          this.finished = flag;
          if (this.autoCenter.getValue()) {
@@ -272,9 +252,9 @@ public class BlockIn extends Module {
    }
 
    @Override
-   public void onEnable$k() {
-      super.onEnable$k();
-      this.onEnable();
+   public void onEnable() {
+      super.onEnable();
+      this.initializePlacementState();
    }
 
    public void placeThirdColumn() {
@@ -282,14 +262,11 @@ public class BlockIn extends Module {
          this.resetState();
       } else if (this.placement != null) {
          Rotation rotation = this.placement.rotation;
-         Rotation rotation2 = rotation;
-         Rotation rotation3 = rotation2;
-         RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+         RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<StrafeFix> clazz = StrafeFix.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
+         RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
             .resolveMoveFixMode();
       } else if (this.placeTimer.hasPassed(this.delay.getValue().longValue())) {
          if (this.direction == null) {
@@ -366,22 +343,16 @@ public class BlockIn extends Module {
                   float yaw = currentRotation.yaw;
                   ClientPlayerEntity player = Module.minecraftClient.player;
                   PlayerEntity playerEntity = player;
-                  BlockPos blockPos = supportPos;
-                  Direction direction2 = direction;
                   boolean flag = true;
                   Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-                  PlayerEntity playerEntity2 = playerEntity;
-                  BlockPos blockPos2 = blockPos;
-                  Direction direction3 = direction2;
-                  Predicate<BlockState> blockStates = blockStates2;
                   boolean flag2;
-                  if (playerEntity2 != null && direction3 != null) {
-                     BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, blockStates);
+                  if (playerEntity != null && direction != null) {
+                     BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, blockStates2);
                      if (blockHitResult != null
-                        && blockPos2.getX() == blockHitResult.getBlockPos().getX()
-                        && blockPos2.getY() == blockHitResult.getBlockPos().getY()
-                        && blockPos2.getZ() == blockHitResult.getBlockPos().getZ()
-                        && (direction3 == blockHitResult.getSide() || !flag)) {
+                        && supportPos.getX() == blockHitResult.getBlockPos().getX()
+                        && supportPos.getY() == blockHitResult.getBlockPos().getY()
+                        && supportPos.getZ() == blockHitResult.getBlockPos().getZ()
+                        && (direction == blockHitResult.getSide() || !flag)) {
                         flag2 = true;
                      } else {
                         flag2 = false;
@@ -509,14 +480,11 @@ public class BlockIn extends Module {
          this.resetState();
       } else if (this.placement != null) {
          Rotation rotation = this.placement.rotation;
-         Rotation rotation2 = rotation;
-         Rotation rotation3 = rotation2;
-         RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+         RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<StrafeFix> clazz = StrafeFix.class;
-         ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
+         RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
             .resolveMoveFixMode();
       } else if (this.placeTimer.hasPassed(this.delay.getValue().longValue())) {
          while (!this.columnsToFill.isEmpty()) {
@@ -534,12 +502,7 @@ public class BlockIn extends Module {
             }
          }
 
-         BlockIn.BlockInState blockInState;
-         if (!this.finished) {
-            blockInState = BlockIn.BlockInState.JUMP;
-         } else {
-            blockInState = BlockIn.BlockInState.DONE;
-         }
+         BlockIn.BlockInState blockInState = !this.finished ? BlockIn.BlockInState.JUMP : BlockIn.BlockInState.DONE;
 
          this.setState(blockInState);
       }
@@ -557,14 +520,11 @@ public class BlockIn extends Module {
             this.resetState();
          } else if (this.placement != null) {
             Rotation rotation = this.placement.rotation;
-            Rotation rotation2 = rotation;
-            Rotation rotation3 = rotation2;
-            RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+            RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<StrafeFix> clazz = StrafeFix.class;
-            ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
+            RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
                .resolveMoveFixMode();
          } else if (this.placeTimer.hasPassed(this.delay.getValue().longValue())) {
             if (this.direction == null) {
@@ -591,12 +551,7 @@ public class BlockIn extends Module {
       if (this.state == BlockIn.BlockInState.PLACE_COLUMNS) {
          this.columnsToFill.remove(blockPos);
          if (this.columnsToFill.isEmpty()) {
-            BlockIn.BlockInState blockInState;
-            if (!this.finished) {
-               blockInState = BlockIn.BlockInState.JUMP;
-            } else {
-               blockInState = BlockIn.BlockInState.DONE;
-            }
+            BlockIn.BlockInState blockInState = !this.finished ? BlockIn.BlockInState.JUMP : BlockIn.BlockInState.DONE;
 
             this.setState(blockInState);
          }
@@ -614,7 +569,7 @@ public class BlockIn extends Module {
          return false;
       } else {
          BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         return !(!blockState.isAir() && blockState.getBlock() != Blocks.WATER && blockState.getBlock() != Blocks.LAVA);
+         return (blockState.isAir() || blockState.getBlock() == Blocks.WATER || blockState.getBlock() == Blocks.LAVA);
       }
    }
 
@@ -654,14 +609,11 @@ public class BlockIn extends Module {
       this.placement = blockInPlacement;
       this.placeAttempts = 0;
       Rotation rotation = blockInPlacement.rotation;
-      Rotation rotation2 = rotation;
-      Rotation rotation3 = rotation2;
-      RotationUtil.rotationCandidates.add(new Pair<>(rotation3, 0));
+      RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<StrafeFix> clazz = StrafeFix.class;
-      ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      RotationUtil.ddr$3 = ((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+      RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
          .resolveMoveFixMode();
    }
 

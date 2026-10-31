@@ -54,12 +54,7 @@ public class DrawableTexture {
       }
 
       this.resource = obj;
-      DrawableTexture.TextureType textureType;
-      if (!str.endsWith(".svg")) {
-         textureType = DrawableTexture.TextureType.IMAGE;
-      } else {
-         textureType = DrawableTexture.TextureType.SVG;
-      }
+      DrawableTexture.TextureType textureType = !str.endsWith(".svg") ? DrawableTexture.TextureType.IMAGE : DrawableTexture.TextureType.SVG;
 
       this.type = textureType;
    }

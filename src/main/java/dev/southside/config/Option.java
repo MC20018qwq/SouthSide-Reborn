@@ -141,7 +141,6 @@ public abstract class Option {
 
    public Option(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
       super();
-      getStateArray();
       this.hoverPalette = new AnimatedPalette(new ColorPalette(-436207617, -1, 107184271998019L, -436207617));
       this.textColor = -436207617;
       this.visibilityConditions = new HashMap<>();
@@ -180,7 +179,6 @@ public abstract class Option {
          boolean flag = renderContext.isMouseOverDirect(
             this.getContentOffsetX(n),
             (float)n2,
-            19324751501460L,
             NanoVGRenderer.instance.getTextWidth(l, this.displayName, 14.0F, FontRegistry.defaultFont),
             32.0F
          );
@@ -224,9 +222,8 @@ public abstract class Option {
                StringBuilder stringBuilder3;
                String str3;
                if (n3 != 1) {
-                  StringBuilder stringBuilder4 = stringBuilder2;
                   str3 = "s";
-                  stringBuilder3 = stringBuilder4;
+                  stringBuilder3 = stringBuilder2;
                } else {
                   str3 = "";
                   stringBuilder3 = stringBuilder2;
@@ -258,15 +255,13 @@ public abstract class Option {
                boolean flag3 = tooltipHoveredLong;
                Object obj2 = null;
                Consumer consumer3 = consumer;
-               Supplier supplier4 = supplier2;
-               String str6 = tooltipText;
                horizontalAlignment = TooltipRenderer.HorizontalAlignment.LEFT;
                flag2 = flag3;
                obj = obj2;
                consumer2 = consumer3;
-               supplier3 = supplier4;
+               supplier3 = supplier2;
                str5 = str;
-               str4 = str6;
+               str4 = tooltipText;
                n5 = n2;
                n4 = n;
                l2 = l;

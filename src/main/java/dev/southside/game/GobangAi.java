@@ -9,14 +9,8 @@ public class GobangAi {
 
    public static Point findBestMove(GobangBoard gobangBoard, GobangBoard.GobangStone gobangStone) {
       GobangBoard.GobangStone[][] board = gobangBoard.getBoard();
-      GobangBoard.GobangStone gobangStone2;
-      if (gobangStone == GobangBoard.GobangStone.BLACK) {
-         gobangStone2 = GobangBoard.GobangStone.WHITE;
-      } else {
-         gobangStone2 = GobangBoard.GobangStone.BLACK;
-      }
+      GobangBoard.GobangStone gobangStone2 = gobangStone == GobangBoard.GobangStone.BLACK ? GobangBoard.GobangStone.WHITE : GobangBoard.GobangStone.BLACK;
 
-      GobangBoard.GobangStone gobangStone3 = gobangStone2;
       int n = -1;
       ArrayList arrayList = new ArrayList();
       boolean flag = true;
@@ -27,7 +21,7 @@ public class GobangAi {
                flag = false;
             } else {
                int n2 = evaluateCell(board, j, i, gobangStone);
-               int n3 = evaluateCell(board, j, i, gobangStone3);
+               int n3 = evaluateCell(board, j, i, gobangStone2);
                int n4 = n2 + (int)((double)n3 * 1.2);
                if (n4 > n) {
                   n = n4;

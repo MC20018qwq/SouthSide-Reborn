@@ -97,7 +97,7 @@ public class TrajectorySimulator {
    }
 
    public void setupFromRotation(Entity entity, double d, double d2, double d3, double d4, double d5, boolean flag, boolean flag2, float f) {
-      ConfigurableHolder.get();
+      ConfigurableHolder.getConfigurableArray();
       this.position.set(this.toVector3d(entity.getLerpedPos(f))).add(0.0, (double)entity.getEyeHeight(entity.getPose()), 0.0);
       double d6 = (double)MathHelper.lerp(f, entity.prevYaw, entity.getYaw());
       double d7 = (double)MathHelper.lerp(f, entity.prevPitch, entity.getPitch());
@@ -137,10 +137,9 @@ public class TrajectorySimulator {
             } else {
                if (!flag2) {
                   double d15 = d13;
-                  Vector3d vector3d4 = velocity;
                   d12 = vec3d.y;
                   d11 = d15;
-                  vector3d2 = vector3d4;
+                  vector3d2 = velocity;
                   break label22;
                }
 
@@ -166,7 +165,7 @@ public class TrajectorySimulator {
       double d2 = (double)MathHelper.lerp(f, entity.prevPitch, entity.getPitch());
       double d3 = Math.cos(-d * (float) (Math.PI / 180.0) - (float) Math.PI);
       double d4 = Math.sin(-d * (float) (Math.PI / 180.0) - (float) Math.PI);
-      ConfigurableHolder.get();
+      ConfigurableHolder.getConfigurableArray();
       double d5 = -Math.cos(-d2 * (float) (Math.PI / 180.0));
       double d6 = Math.sin(-d2 * (float) (Math.PI / 180.0));
       this.position.set(this.toVector3d(entity.getLerpedPos(f))).sub(d4 * 0.3, 0.0, d3 * 0.3).add(0.0, (double)entity.getEyeHeight(entity.getPose()), 0.0);
@@ -179,7 +178,7 @@ public class TrajectorySimulator {
    }
 
    public HitResult raycast() {
-      ConfigurableHolder.get();
+      ConfigurableHolder.getConfigurableArray();
       Vec3d vec3d = this.toVec3d(stepStart);
       ClientWorld world = MinecraftInstance.client.world;
       Vec3d vec3d2 = this.toVec3d(currentPos);
@@ -190,13 +189,11 @@ public class TrajectorySimulator {
       FluidHandling fluidHandling;
       if (this.waterDrag != 0.0) {
          ShapeType shapeType2 = ShapeType.COLLIDER;
-         Vec3d vec3d5 = vec3d2;
-         ClientWorld clientWorld2 = world;
          fluidHandling = FluidHandling.NONE;
          shapeType = shapeType2;
-         vec3d4 = vec3d5;
+         vec3d4 = vec3d2;
          vec3d3 = vec3d;
-         clientWorld = clientWorld2;
+         clientWorld = world;
       } else {
          fluidHandling = FluidHandling.ANY;
          shapeType = ShapeType.COLLIDER;
@@ -298,9 +295,8 @@ public class TrajectorySimulator {
       Vector3d vector3d;
       double d;
       if (!this.isInWater()) {
-         Vector3d vector3d2 = velocity;
          d = this.drag;
-         vector3d = vector3d2;
+         vector3d = velocity;
       } else {
          d = this.waterDrag;
          vector3d = velocity;

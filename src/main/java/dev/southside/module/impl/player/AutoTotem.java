@@ -25,12 +25,7 @@ public class AutoTotem extends Module {
       if (Module.minecraftClient.player == null) {
          return false;
       } else {
-         float f;
-         if (Module.minecraftClient.player.hasStatusEffect(StatusEffects.ABSORPTION)) {
-            f = Module.minecraftClient.player.getAbsorptionAmount();
-         } else {
-            f = 0.0F;
-         }
+         float f = Module.minecraftClient.player.hasStatusEffect(StatusEffects.ABSORPTION) ? Module.minecraftClient.player.getAbsorptionAmount() : 0.0F;
 
          if ((double)(Module.minecraftClient.player.getHealth() + f) <= this.health.getValue().doubleValue()) {
             return true;
@@ -94,7 +89,7 @@ public class AutoTotem extends Module {
             PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN);
             if (PacketDispatcher.client.getNetworkHandler() != null) {
                PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-               Southside.INSTANCE.getEventBus().getFromArray(new PacketWrapper(playerActionC2SPacket));
+               Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
             }
          }
       }

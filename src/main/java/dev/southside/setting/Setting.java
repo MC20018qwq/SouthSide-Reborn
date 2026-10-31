@@ -25,7 +25,7 @@ public abstract class Setting<V> implements SettingDescriptor {
       return this.value;
    }
 
-   public Object azj$p() {
+   public Object getDefaultValue() {
       return this.defaultValue;
    }
 

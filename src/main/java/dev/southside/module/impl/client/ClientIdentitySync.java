@@ -13,14 +13,8 @@ public class ClientIdentitySync implements MinecraftInstance {
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       ModeSetting gptPromptMode = ClientSettings.gptPromptMode;
       (new Object[1])[0] = "Custom";
-      ModeSetting modeSetting = gptPromptMode;
       String str = "Custom";
-      String str2;
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         str2 = ClientSettings.textSetting.getValue();
-      } else {
-         str2 = "";
-      }
+      String str2 = gptPromptMode.options[gptPromptMode.getValue()].equalsIgnoreCase(str) ? ClientSettings.textSetting.getValue() : "";
 
       if (!ClientSettings.gptPromptMode.getCurrentValue().equals(ClientSettings.lastGptPromptMode) || !str2.equals(ClientSettings.lastGptPromptText)) {
          ClientSettings.lastGptPromptMode = ClientSettings.gptPromptMode.getCurrentValue();

@@ -44,28 +44,26 @@ public class TargetFilter {
       ArrayList<Entity> entities = new ArrayList<>();
 
       for (Entity entity : entities2) {
-         Entity entity2 = entity;
          boolean flag = true;
          boolean flag2 = true;
          boolean flag3;
-         if (entity2 instanceof LivingEntity livingEntity) {
-            if (entity2 == MinecraftClient.getInstance().player) {
+         if (entity instanceof LivingEntity livingEntity) {
+            if (entity == MinecraftClient.getInstance().player) {
                flag3 = false;
             } else {
                boolean flag4;
                label183: {
                   if (flag) {
-                     Entity entity3 = entity2;
                      boolean flag5;
-                     if (entity3 != null && !(entity3 instanceof FakePlayerEntity)) {
+                     if (entity != null && !(entity instanceof FakePlayerEntity)) {
                         Targets targets = Targets.targets;
-                        if (entity3 instanceof PlayerEntity) {
+                        if (entity instanceof PlayerEntity) {
                            flag5 = targets.players.getValue();
-                        } else if (entity3 instanceof MobEntity && !(entity3 instanceof VillagerEntity) && !(entity3 instanceof AnimalEntity)) {
+                        } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                            flag5 = targets.mobs.getValue();
-                        } else if (entity3 instanceof VillagerEntity) {
+                        } else if (entity instanceof VillagerEntity) {
                            flag5 = targets.villagers.getValue();
-                        } else if (entity3 instanceof AnimalEntity) {
+                        } else if (entity instanceof AnimalEntity) {
                            flag5 = targets.animals.getValue();
                         } else {
                            flag5 = false;
@@ -85,7 +83,7 @@ public class TargetFilter {
 
                if (!flag4) {
                   flag3 = false;
-               } else if (!(entity2 instanceof PlayerEntity)) {
+               } else if (!(entity instanceof PlayerEntity)) {
                   flag3 = true;
                } else {
                   label200: {
@@ -99,20 +97,14 @@ public class TargetFilter {
                         } else {
                            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                            Class<Teams> clazz = Teams.class;
-                           ModuleManager moduleManager2 = moduleManager;
                            Class clazz2 = clazz;
                            Class clazz3 = clazz2;
-                           if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag6 = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue = entity4.getTeamColorValue();
                               int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                              boolean flag7;
-                              if (teamColorValue == teamColorValue2) {
-                                 flag7 = true;
-                              } else {
-                                 flag7 = false;
-                              }
+                              boolean flag7 = teamColorValue == teamColorValue2;
 
                               flag6 = flag7;
                            } else {
@@ -129,7 +121,7 @@ public class TargetFilter {
                      }
 
                      for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                        if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
+                        if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
                            flag3 = false;
                            break label200;
                         }
@@ -137,19 +129,16 @@ public class TargetFilter {
 
                      FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                      String string = livingEntity.getName().getString();
-                     FriendManager friendManager2 = friendManager;
-                     String str = string;
-                     if (friendManager2.friends.contains(str)) {
+                     if (friendManager.friends.contains(string)) {
                         flag3 = false;
                      } else {
                         Entity entity5 = livingEntity;
                         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                         Class<AntiBot> clazz4 = AntiBot.class;
-                        ModuleManager moduleManager4 = moduleManager3;
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity5 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -171,21 +160,11 @@ public class TargetFilter {
                                        }
                                     }
 
-                                    boolean flag10;
-                                    if (playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty()) {
-                                       flag10 = true;
-                                    } else {
-                                       flag10 = false;
-                                    }
+                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
 
                                     if (flag9 && flag10) {
                                        float f2 = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11;
-                                       if (!(f2 <= 0.0F) && !(Math.abs(f2 - 90.0F) <= 0.0F) && !(Math.abs(f2 - 180.0F) <= 0.0F)) {
-                                          flag11 = false;
-                                       } else {
-                                          flag11 = true;
-                                       }
+                                       boolean flag11 = (f2 <= 0.0F || Math.abs(f2 - 90.0F) <= 0.0F || Math.abs(f2 - 180.0F) <= 0.0F);
 
                                        if (flag11) {
                                           flag8 = true;
@@ -207,12 +186,7 @@ public class TargetFilter {
                            flag8 = true;
                         }
 
-                        boolean flag12;
-                        if (!flag8) {
-                           flag12 = true;
-                        } else {
-                           flag12 = false;
-                        }
+                        boolean flag12 = !flag8;
 
                         flag3 = flag12;
                      }

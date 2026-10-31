@@ -234,19 +234,13 @@ public class DiscordPresence extends Module {
                if (!this.line1Texts.isEmpty()) {
                   int n = this.line1Texts.size();
                   int n2 = n;
-                  int n3;
-                  if (n2 - 0 <= 0) {
-                     n3 = 0;
-                  } else {
-                     n3 = 0 + RandomUtil.random.nextInt(1, n2 - 0);
-                  }
+                  int n3 = n2 - 0 <= 0 ? 0 : 0 + RandomUtil.random.nextInt(1, n2 - 0);
 
                   int n4 = n3;
                   ModeSetting line1SelectMode = this.line1SelectMode;
                   (new Object[1])[0] = "Sequential";
-                  ModeSetting modeSetting = line1SelectMode;
                   String str = "Sequential";
-                  if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+                  if (line1SelectMode.options[line1SelectMode.getValue()].equalsIgnoreCase(str)) {
                      if (this.line1SequentialIndex >= this.line1Texts.size()) {
                         this.line1SequentialIndex = 0;
                      }
@@ -273,19 +267,13 @@ public class DiscordPresence extends Module {
                if (!this.line2Texts.isEmpty()) {
                   int n5 = this.line2Texts.size();
                   int n6 = n5;
-                  int n7;
-                  if (n6 - 0 <= 0) {
-                     n7 = 0;
-                  } else {
-                     n7 = 0 + RandomUtil.random.nextInt(1, n6 - 0);
-                  }
+                  int n7 = n6 - 0 <= 0 ? 0 : 0 + RandomUtil.random.nextInt(1, n6 - 0);
 
                   int n8 = n7;
                   ModeSetting line2SelectMode = this.line2SelectMode;
                   (new Object[1])[0] = "Sequential";
-                  ModeSetting modeSetting2 = line2SelectMode;
                   String str3 = "Sequential";
-                  if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str3)) {
+                  if (line2SelectMode.options[line2SelectMode.getValue()].equalsIgnoreCase(str3)) {
                      if (this.line2SequentialIndex >= this.line2Texts.size()) {
                         this.line2SequentialIndex = 0;
                      }
@@ -366,12 +354,7 @@ public class DiscordPresence extends Module {
          }
 
          this.forceRefresh = false;
-         boolean flag5;
-         if (CustomPayloadManager.isInGame()) {
-            flag5 = false;
-         } else {
-            flag5 = true;
-         }
+         boolean flag5 = !(CustomPayloadManager.isInGame());
 
          this.notInGameNotified = flag5;
       }
@@ -410,7 +393,7 @@ public class DiscordPresence extends Module {
             arrayList2 = strings;
          }
 
-         str = (String)this.line2Text1.azj$p();
+         str = (String)this.line2Text1.getDefaultValue();
          arrayList = arrayList2;
       }
 
@@ -431,7 +414,7 @@ public class DiscordPresence extends Module {
             arrayList4 = strings;
          }
 
-         str2 = (String)this.line2Text2.azj$p();
+         str2 = (String)this.line2Text2.getDefaultValue();
          arrayList3 = arrayList4;
       }
 
@@ -452,7 +435,7 @@ public class DiscordPresence extends Module {
             arrayList6 = strings;
          }
 
-         str3 = (String)this.line2Text3.azj$p();
+         str3 = (String)this.line2Text3.getDefaultValue();
          arrayList5 = arrayList6;
       }
 
@@ -473,7 +456,7 @@ public class DiscordPresence extends Module {
             arrayList8 = strings;
          }
 
-         str4 = (String)this.line2Text4.azj$p();
+         str4 = (String)this.line2Text4.getDefaultValue();
          arrayList7 = arrayList8;
       }
 
@@ -493,7 +476,7 @@ public class DiscordPresence extends Module {
    }
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       DiscordIpcClient.connect(null);
       activity.setStartTimestamp(System.currentTimeMillis() / 1000L);
       activity.setDefaultAssets();
@@ -545,7 +528,7 @@ public class DiscordPresence extends Module {
             arrayList2 = strings;
          }
 
-         str = (String)this.line1Text1.azj$p();
+         str = (String)this.line1Text1.getDefaultValue();
          arrayList = arrayList2;
       }
 
@@ -566,7 +549,7 @@ public class DiscordPresence extends Module {
             arrayList4 = strings;
          }
 
-         str2 = (String)this.line1Text2.azj$p();
+         str2 = (String)this.line1Text2.getDefaultValue();
          arrayList3 = arrayList4;
       }
 

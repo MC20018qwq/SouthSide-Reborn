@@ -15,7 +15,7 @@ public class NoFall extends Module {
    public boolean resetSprintNextTick = false;
 
    @Override
-   public void onEnable$k() {
+   public void onEnable() {
       shouldModifyPacket = false;
       this.resetSprintNextTick = false;
    }

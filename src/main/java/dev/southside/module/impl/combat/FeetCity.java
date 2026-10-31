@@ -93,12 +93,7 @@ public class FeetCity extends Module {
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (clientTickPostEvent.getPhase() != EventPhase.POST) {
-         boolean flag;
-         if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-            flag = false;
-         } else {
-            flag = true;
-         }
+         boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
          if (!flag) {
             this.blockBreaker.tickBreaking();
@@ -111,9 +106,8 @@ public class FeetCity extends Module {
 
             ModeSetting mode = this.mode;
             (new Object[1])[0] = "ThroughWall";
-            ModeSetting modeSetting = mode;
             String str = "ThroughWall";
-            if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && !this.canSeeBlock(target.getBlockPos())) {
+            if (!mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.canSeeBlock(target.getBlockPos())) {
                this.blockBreaker.abortBreaking();
                this.restoreSlot();
                return;
@@ -151,8 +145,7 @@ public class FeetCity extends Module {
          if (blockHitResult.getType() == Type.MISS) {
             return true;
          } else if (blockHitResult.getType() == Type.BLOCK) {
-            BlockHitResult blockHitResult2 = blockHitResult;
-            return blockHitResult2.getBlockPos().equals(blockPos);
+            return blockHitResult.getBlockPos().equals(blockPos);
          } else {
             return false;
          }
@@ -207,17 +200,16 @@ public class FeetCity extends Module {
                      boolean flag4;
                      label220: {
                         if (flag) {
-                           Entity entity2 = entity;
                            boolean flag5;
-                           if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
+                           if (entity != null && !(entity instanceof FakePlayerEntity)) {
                               Targets targets = Targets.targets;
-                              if (entity2 instanceof PlayerEntity) {
+                              if (entity instanceof PlayerEntity) {
                                  flag5 = targets.players.getValue();
-                              } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
+                              } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
                                  flag5 = targets.mobs.getValue();
-                              } else if (entity2 instanceof VillagerEntity) {
+                              } else if (entity instanceof VillagerEntity) {
                                  flag5 = targets.villagers.getValue();
-                              } else if (entity2 instanceof AnimalEntity) {
+                              } else if (entity instanceof AnimalEntity) {
                                  flag5 = targets.animals.getValue();
                               } else {
                                  flag5 = false;
@@ -251,22 +243,16 @@ public class FeetCity extends Module {
                               } else {
                                  ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                                  Class<Teams> clazz = Teams.class;
-                                 ModuleManager moduleManager2 = moduleManager;
                                  Class clazz2 = clazz;
                                  Class clazz3 = clazz2;
-                                 if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()
+                                 if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()
                                     )
                                   {
                                     flag6 = false;
                                  } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                     int teamColorValue = entity3.getTeamColorValue();
                                     int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                    boolean flag7;
-                                    if (teamColorValue == teamColorValue2) {
-                                       flag7 = true;
-                                    } else {
-                                       flag7 = false;
-                                    }
+                                    boolean flag7 = teamColorValue == teamColorValue2;
 
                                     flag6 = flag7;
                                  } else {
@@ -291,19 +277,16 @@ public class FeetCity extends Module {
 
                            FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                            String string = livingEntity.getName().getString();
-                           FriendManager friendManager2 = friendManager;
-                           String str = string;
-                           if (friendManager2.friends.contains(str)) {
+                           if (friendManager.friends.contains(string)) {
                               flag3 = false;
                            } else {
                               Entity entity4 = livingEntity;
                               ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                               Class<AntiBot> clazz4 = AntiBot.class;
-                              ModuleManager moduleManager4 = moduleManager3;
                               Class clazz5 = clazz4;
                               Class clazz6 = clazz5;
                               boolean flag8;
-                              if (!moduleManager4.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                                  flag8 = false;
                               } else if (entity4 instanceof PlayerEntity playerEntity3) {
                                  if (playerEntity3.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -325,21 +308,11 @@ public class FeetCity extends Module {
                                              }
                                           }
 
-                                          boolean flag10;
-                                          if (playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty()) {
-                                             flag10 = true;
-                                          } else {
-                                             flag10 = false;
-                                          }
+                                          boolean flag10 = playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty();
 
                                           if (flag9 && flag10) {
                                              float f = Math.abs(MathHelper.wrapDegrees(playerEntity3.getYaw()));
-                                             boolean flag11;
-                                             if (!(f <= 0.0F) && !(Math.abs(f - 90.0F) <= 0.0F) && !(Math.abs(f - 180.0F) <= 0.0F)) {
-                                                flag11 = false;
-                                             } else {
-                                                flag11 = true;
-                                             }
+                                             boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
 
                                              if (flag11) {
                                                 flag8 = true;
@@ -361,12 +334,7 @@ public class FeetCity extends Module {
                                  flag8 = true;
                               }
 
-                              boolean flag12;
-                              if (!flag8) {
-                                 flag12 = true;
-                              } else {
-                                 flag12 = false;
-                              }
+                              boolean flag12 = !flag8;
 
                               flag3 = flag12;
                            }
@@ -434,17 +402,14 @@ public class FeetCity extends Module {
                   this.blockBreaker.abortBreaking();
                   this.restoreSlot();
                } else {
-                  BlockPos blockPos2 = blockPos;
-                  Direction direction = hitSide;
                   Rotation rotation = RotationUtil.getRotationToPoint(
                      RotationUtil.client.player.getEyePos(),
-                     new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5)
-                        .add(Vec3d.of(direction.getVector()).multiply(0.5)),
+                     new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5)
+                        .add(Vec3d.of(hitSide.getVector()).multiply(0.5)),
                      false
                   );
                   if (rotation != null) {
-                     Rotation rotation2 = rotation;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 1));
+                     RotationUtil.rotationCandidates.add(new Pair<>(rotation, 1));
                   }
 
                   if (!this.blockBreaker.isBreakingAt(blockPos)) {

@@ -37,7 +37,7 @@ public class SmoothFloat implements MinecraftInstance {
       return this.value;
    }
 
-   public void setValue(float f) {
+   public void setPreviousValue(float f) {
       this.previousValue = f;
    }
 

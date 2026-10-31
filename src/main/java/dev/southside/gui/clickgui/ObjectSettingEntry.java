@@ -26,19 +26,9 @@ public class ObjectSettingEntry extends Option {
          b = 96;
       }
 
-      boolean flag;
-      if (renderContext.isMouseOverDirect((float)(n - 16), (float)n2, 19324751501460L, 1024.0F, (float)b) && this.isConditionMet()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
+      boolean flag = renderContext.isMouseOverDirect((float)(n - 16), (float)n2, 1024.0F, (float)b) && this.isConditionMet();
 
-      boolean flag2;
-      if (flag && renderContext.isClickReady()) {
-         flag2 = true;
-      } else {
-         flag2 = false;
-      }
+      boolean flag2 = flag && renderContext.isClickReady();
 
       NanoVGRenderer instance = NanoVGRenderer.instance;
       if (!this.isConditionMet()) {
@@ -132,11 +122,10 @@ public class ObjectSettingEntry extends Option {
       if (!this.description.equals("")) {
          float f18 = f14;
          float f19 = f13;
-         SvgIcon svgIcon2 = settingsIcon;
          f17 = 36.0F;
          f16 = f18;
          f15 = f19;
-         svgIcon = svgIcon2;
+         svgIcon = settingsIcon;
          l4 = l;
          nanoVGRenderer3 = instance;
       } else {
@@ -150,7 +139,7 @@ public class ObjectSettingEntry extends Option {
 
       nanoVGRenderer3.drawSvgIcon(l4, svgIcon, f15, f16 + f17, 13.0F, 22.0F);
       if (flag2) {
-         ClickGuiScreen.instance.openPage(22158873383514L, this.targetPage);
+         ClickGuiScreen.instance.openPage(this.targetPage);
       }
 
       instance.setAlpha(l, 1.0F);
