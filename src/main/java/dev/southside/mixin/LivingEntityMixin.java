@@ -122,14 +122,7 @@ public abstract class LivingEntityMixin extends Entity {
       )}
    )
    private float modifyJump(float f) {
-      float f2;
-      if (this.T != null) {
-         f2 = this.T.getYaw();
-      } else {
-         f2 = f;
-      }
-
-      return f2;
+      return this.T != null ? this.T.getYaw() : f;
    }
 
    @ModifyExpressionValue(
@@ -161,14 +154,7 @@ public abstract class LivingEntityMixin extends Entity {
          if (!flag) {
             return f;
          } else {
-            float f2;
-            if (RotationUtil.getCurrentRotation() != null) {
-               f2 = RotationUtil.getCurrentRotation().pitch;
-            } else {
-               f2 = f;
-            }
-
-            return f2;
+            return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().pitch : f;
          }
       }
    }
@@ -235,14 +221,7 @@ public abstract class LivingEntityMixin extends Entity {
       if ((Object)this != MinecraftClient.getInstance().player) {
          return f;
       } else {
-         float f2;
-         if (RotationUtil.getCurrentRotation() != null) {
-            f2 = RotationUtil.getCurrentRotation().yaw;
-         } else {
-            f2 = f;
-         }
-
-         return f2;
+         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
       }
    }
 
@@ -261,14 +240,7 @@ public abstract class LivingEntityMixin extends Entity {
       if ((Object)this != MinecraftClient.getInstance().player) {
          return f;
       } else {
-         float f2;
-         if (RotationUtil.getCurrentRotation() != null) {
-            f2 = RotationUtil.getCurrentRotation().yaw;
-         } else {
-            f2 = f;
-         }
-
-         return f2;
+         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
       }
    }
 

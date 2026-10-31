@@ -339,14 +339,7 @@ public class FakeLag extends Module {
          Class clazz5 = clazz2;
          if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz5, var1)).findFirst().orElseThrow().isEnabled()) {
             if (this.otherClientPlayerEntity != null && this.entity != null) {
-               boolean flag;
-               if (this.entity.distanceTo(this.otherClientPlayerEntity) < this.entity.distanceTo(Module.minecraftClient.player)) {
-                  flag = true;
-               } else {
-                  flag = false;
-               }
-
-               return flag;
+               return this.entity.distanceTo(this.otherClientPlayerEntity) < this.entity.distanceTo(Module.minecraftClient.player);
             }
 
             moduleManager = Southside.INSTANCE.getModuleManager();
@@ -359,14 +352,7 @@ public class FakeLag extends Module {
             moduleManager2 = moduleManager;
             Class clazz9 = clazz8;
             Scaffold scaffold = (Scaffold)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz9, var1)).findFirst().orElseThrow();
-            boolean flag2;
-            if ((blink == null || !blink.isEnabled()) && (scaffold == null || !scaffold.isEnabled())) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
-
-            return flag2;
+            return !((blink == null || !blink.isEnabled()) && (scaffold == null || !scaffold.isEnabled()));
          }
       }
 
@@ -527,14 +513,7 @@ public class FakeLag extends Module {
    }
 
    public final boolean isHostileEntity(Entity entity) {
-      boolean flag;
-      if (!(entity instanceof HostileEntity) && !(entity instanceof SlimeEntity) && !(entity instanceof GhastEntity) && !(entity instanceof EnderDragonEntity)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!(entity instanceof HostileEntity) && !(entity instanceof SlimeEntity) && !(entity instanceof GhastEntity) && !(entity instanceof EnderDragonEntity));
    }
 
    public void dismissProgressBar() {
@@ -731,18 +710,11 @@ public class FakeLag extends Module {
    }
 
    public final boolean isPassiveOrAmbient(Entity entity) {
-      boolean flag;
-      if (!(entity instanceof AnimalEntity)
+      return !(!(entity instanceof AnimalEntity)
          && !(entity instanceof SquidEntity)
          && !(entity instanceof GolemEntity)
          && !(entity instanceof VillagerEntity)
-         && !(entity instanceof BatEntity)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && !(entity instanceof BatEntity));
    }
 
    public void beginHeldLag() {

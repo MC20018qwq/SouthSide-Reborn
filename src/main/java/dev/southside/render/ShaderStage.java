@@ -39,14 +39,7 @@ public class ShaderStage {
    }
 
    public boolean isFragment() {
-      boolean flag;
-      if (this.type == ShaderType.FRAGMENT) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.type == ShaderType.FRAGMENT;
    }
 
    public void attachProgram(int n) {
@@ -54,14 +47,7 @@ public class ShaderStage {
    }
 
    public boolean isVertex() {
-      boolean flag;
-      if (this.type == ShaderType.VERTEX) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.type == ShaderType.VERTEX;
    }
 
    @Generated

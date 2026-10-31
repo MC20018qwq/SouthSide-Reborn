@@ -11,14 +11,7 @@ public class MouseInputImpl implements MouseInput {
 
    @Override
    public boolean isLeftButtonDown() {
-      boolean flag;
-      if (GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), 0) == 1) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), 0) == 1;
    }
 
    @Override

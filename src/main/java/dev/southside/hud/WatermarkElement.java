@@ -194,14 +194,7 @@ public class WatermarkElement extends HudElement {
    public String getHitokotoText() {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       this.refreshHitokotoIfNeeded();
-      String str;
-      if (this.hitokotoText != null && !this.hitokotoText.isBlank()) {
-         str = this.hitokotoText;
-      } else {
-         str = "曹家豪130185200910260034";
-      }
-
-      return str;
+      return this.hitokotoText != null && !this.hitokotoText.isBlank() ? this.hitokotoText : "曹家豪130185200910260034";
    }
 
    @SneakyThrows
@@ -498,13 +491,6 @@ public class WatermarkElement extends HudElement {
    }
 
    public float easeInOutCubic(float f) {
-      float f2;
-      if (f < 0.5F) {
-         f2 = 4.0F * f * f * f;
-      } else {
-         f2 = 1.0F - (float)Math.pow((double)(-2.0F * f + 2.0F), 3.0) / 2.0F;
-      }
-
-      return f2;
+      return f < 0.5F ? 4.0F * f * f * f : 1.0F - (float)Math.pow((double)(-2.0F * f + 2.0F), 3.0) / 2.0F;
    }
 }

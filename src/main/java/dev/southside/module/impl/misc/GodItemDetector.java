@@ -302,14 +302,7 @@ public class GodItemDetector extends Module {
 
    public static boolean hasKnockbackBall(Entity entity) {
       GodItemDetector instance = getInstance();
-      boolean flag;
-      if (instance != null && instance.isEnabled() && knockbackBallEntities.contains(entity)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return instance != null && instance.isEnabled() && knockbackBallEntities.contains(entity);
    }
 
    public static void setDebugFlag(boolean flag) {

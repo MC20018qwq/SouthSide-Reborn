@@ -81,14 +81,7 @@ public class ConfigManager {
 
    public boolean loadConfigFiles(String str) {
       File file = new File(configDirectory, str + ".json");
-      boolean flag;
-      if (file.exists() && file.isFile()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return file.exists() && file.isFile();
    }
 
    public static void loadConfigFiles(JsonObject jsonObject, Module module) {

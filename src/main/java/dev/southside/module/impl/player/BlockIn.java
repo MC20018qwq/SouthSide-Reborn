@@ -251,14 +251,7 @@ public class BlockIn extends Module {
             return false;
          } else {
             Block block = blockState.getBlock();
-            boolean flag;
-            if (block != Blocks.WATER && block != Blocks.LAVA) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return block != Blocks.WATER && block != Blocks.LAVA;
          }
       }
    }
@@ -498,14 +491,7 @@ public class BlockIn extends Module {
          return false;
       } else {
          BlockPos blockPos = this.blockPos.offset(direction);
-         boolean flag;
-         if (!Module.minecraftClient.world.getBlockState(blockPos).isAir() && !Module.minecraftClient.world.getBlockState(blockPos.up()).isAir()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !Module.minecraftClient.world.getBlockState(blockPos).isAir() && !Module.minecraftClient.world.getBlockState(blockPos.up()).isAir();
       }
    }
 
@@ -514,14 +500,7 @@ public class BlockIn extends Module {
          return false;
       } else {
          BlockPos blockPos = this.blockPos.offset(direction);
-         boolean flag;
-         if (!Module.minecraftClient.world.getBlockState(blockPos).isAir()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !Module.minecraftClient.world.getBlockState(blockPos).isAir();
       }
    }
 
@@ -635,14 +614,7 @@ public class BlockIn extends Module {
          return false;
       } else {
          BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         boolean flag;
-         if (!blockState.isAir() && blockState.getBlock() != Blocks.WATER && blockState.getBlock() != Blocks.LAVA) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!blockState.isAir() && blockState.getBlock() != Blocks.WATER && blockState.getBlock() != Blocks.LAVA);
       }
    }
 

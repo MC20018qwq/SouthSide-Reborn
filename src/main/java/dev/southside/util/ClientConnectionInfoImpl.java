@@ -19,14 +19,7 @@ public class ClientConnectionInfoImpl implements ClientConnectionInfo {
 
    @Override
    public boolean hasPlayer() {
-      boolean flag;
-      if (MinecraftUtil.getClient().player != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return MinecraftUtil.getClient().player != null;
    }
 
    @Override

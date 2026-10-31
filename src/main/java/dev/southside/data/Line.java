@@ -29,14 +29,7 @@ public class Line {
    }
 
    public static boolean isNotNull(Vec3d vec3d) {
-      boolean flag;
-      if (vec3d != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return vec3d != null;
    }
 
    public Vec3d getPointAt(double d) {
@@ -82,14 +75,7 @@ public class Line {
    }
 
    public static boolean hasNonZeroDirection(double[] ds) {
-      boolean flag;
-      if (!MathHelper.approximatelyEquals(ds[1], 0.0)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !MathHelper.approximatelyEquals(ds[1], 0.0);
    }
 
    public double projectParameter(Vec3d vec3d) {
@@ -193,14 +179,7 @@ public class Line {
    public Vec3d projectOntoPlane(Vec3d vec3d) {
       Plane plane = new Plane(vec3d, this.vec3d2);
       Vec3d vec3d2 = plane.intersectWithLine(this);
-      Vec3d vec3d3;
-      if (vec3d2 != null) {
-         vec3d3 = vec3d2;
-      } else {
-         vec3d3 = vec3d;
-      }
-
-      return vec3d3;
+      return vec3d2 != null ? vec3d2 : vec3d;
    }
 
    public Double solveParameter(double d, double d2, double d3) {

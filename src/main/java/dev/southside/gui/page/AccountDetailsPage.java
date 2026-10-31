@@ -615,14 +615,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
       }
 
       public boolean hasAction() {
-         boolean flag;
-         if (this.runnable != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.runnable != null;
       }
 
       public String getText() {

@@ -87,14 +87,7 @@ public class TNTips extends Module {
    }
 
    public static boolean isEntityGone(Integer integer) {
-      boolean flag;
-      if (Module.minecraftClient.world.getEntityById(integer) == null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return Module.minecraftClient.world.getEntityById(integer) == null;
    }
 
    @Override

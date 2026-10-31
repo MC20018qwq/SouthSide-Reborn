@@ -211,26 +211,12 @@ public class Blink extends Module {
          return flag;
       } else if (entity instanceof TntEntity tntEntity) {
          Vec3d vec3d4 = this.positionHistory.get(0);
-         boolean flag2;
-         if (tntEntity.squaredDistanceTo(vec3d4.x, vec3d4.y, vec3d4.z) <= 30.0 && tntEntity.getFuse() <= 10) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
-
-         return flag2;
+         return tntEntity.squaredDistanceTo(vec3d4.x, vec3d4.y, vec3d4.z) <= 30.0 && tntEntity.getFuse() <= 10;
       } else if (!(entity instanceof PlayerEntity playerEntity)) {
          return false;
       } else {
          Vec3d vec3d5 = this.positionHistory.get(0);
-         boolean flag3;
-         if (playerEntity.squaredDistanceTo(vec3d5.x, vec3d5.y, vec3d5.z) <= 25.0 && playerEntity.getUuid() != Module.minecraftClient.player.getUuid()) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
-
-         return flag3;
+         return playerEntity.squaredDistanceTo(vec3d5.x, vec3d5.y, vec3d5.z) <= 25.0 && playerEntity.getUuid() != Module.minecraftClient.player.getUuid();
       }
    }
 

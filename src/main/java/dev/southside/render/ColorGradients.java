@@ -50,7 +50,7 @@ public class ColorGradients {
          float[] fs = new float[3];
          rgbToXyz(color.getRed(), color.getGreen(), color.getBlue(), fs);
          float[] fs2 = new float[3];
-         xyzToLch(fs[0], 125682146727071L, fs[1], fs[2], fs2);
+         xyzToLch(fs[0], fs[1], fs[2], fs2);
          return fs2;
       }
 
@@ -125,7 +125,7 @@ public class ColorGradients {
          fs[2] = 200.0F * (fs2[1] - fs2[2]);
       }
 
-      public static void xyzToLch(float f, long l, float f2, float f3, float[] fs) {
+      public static void xyzToLch(float f, float f2, float f3, float[] fs) {
          float f4 = (float)Math.sqrt((double)(f2 * f2 + f3 * f3));
          float f5 = (float)Math.toDegrees(Math.atan2((double)f3, (double)f2));
          if (f5 < 0.0F) {
@@ -212,14 +212,7 @@ public class ColorGradients {
       }
 
       public double srgbToLinear(double d) {
-         double d2;
-         if (d > 0.206896552) {
-            d2 = d * d * d;
-         } else {
-            d2 = 0.12841855 * (d - 0.137931034);
-         }
-
-         return d2;
+         return d > 0.206896552 ? d * d * d : 0.12841855 * (d - 0.137931034);
       }
 
       public void buildColorTable() {

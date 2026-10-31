@@ -38,14 +38,7 @@ public class Vec3 {
       if (!(obj instanceof Vec3 vec3)) {
          return false;
       } else {
-         boolean flag;
-         if (Math.floor(this.x) == Math.floor(vec3.x) && Math.floor(this.y) == Math.floor(vec3.y) && Math.floor(this.z) == Math.floor(vec3.z)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Math.floor(this.x) == Math.floor(vec3.x) && Math.floor(this.y) == Math.floor(vec3.y) && Math.floor(this.z) == Math.floor(vec3.z);
       }
    }
 

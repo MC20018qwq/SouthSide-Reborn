@@ -26,17 +26,10 @@ public class GobangBoard {
 
    public boolean checkWin(int n, int n2) {
       GobangBoard.GobangStone gobangStone = this.board[n2][n];
-      boolean flag;
-      if (!this.checkWinDirection(n, n2, 1, 0, gobangStone)
+      return !(!this.checkWinDirection(n, n2, 1, 0, gobangStone)
          && !this.checkWinDirection(n, n2, 0, 1, gobangStone)
          && !this.checkWinDirection(n, n2, 1, 1, gobangStone)
-         && !this.checkWinDirection(n, n2, 1, -1, gobangStone)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && !this.checkWinDirection(n, n2, 1, -1, gobangStone));
    }
 
    @Generated
@@ -53,14 +46,7 @@ public class GobangBoard {
       GobangBoard.GobangStone.getDebugString();
       int n5 = 1 + this.countInDirection(n, n2, n3, n4, gobangStone);
       n5 += this.countInDirection(n, n2, -n3, -n4, gobangStone);
-      boolean flag;
-      if (n5 >= 5) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n5 >= 5;
    }
 
    @Generated

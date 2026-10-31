@@ -124,14 +124,7 @@ public class IconButton extends GuiWidget {
    }
 
    public boolean hasAction() {
-      boolean flag;
-      if (this.targetPage == null && this.clickAction == null) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(this.targetPage == null && this.clickAction == null);
    }
 
    public IconButton(int n, int n2, String str, ColorPalette colorPalette) {

@@ -320,14 +320,7 @@ public class BlockPathFinder {
 
    public static boolean isSupported(World world, BlockPos blockPos) {
       BlockState blockState = world.getBlockState(blockPos.down());
-      boolean flag;
-      if (!blockState.isSolidBlock(world, blockPos.down()) && !blockState.getFluidState().isIn(FluidTags.WATER) && !isClimbable(world, blockPos.down())) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!blockState.isSolidBlock(world, blockPos.down()) && !blockState.getFluidState().isIn(FluidTags.WATER) && !isClimbable(world, blockPos.down()));
    }
 
    public static BlockPathFinder.PathResult searchPath(
@@ -484,14 +477,7 @@ public class BlockPathFinder {
 
    public static boolean isClimbable(World world, BlockPos blockPos) {
       BlockState blockState = world.getBlockState(blockPos);
-      boolean flag;
-      if (!blockState.isOf(Blocks.LADDER) && !blockState.isOf(Blocks.VINE) && !blockState.isOf(Blocks.SCAFFOLDING)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!blockState.isOf(Blocks.LADDER) && !blockState.isOf(Blocks.VINE) && !blockState.isOf(Blocks.SCAFFOLDING));
    }
 
    public static List reconstructPath(BlockPathFinder.AStarNode aStarNode) {

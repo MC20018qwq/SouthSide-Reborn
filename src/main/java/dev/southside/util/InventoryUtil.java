@@ -52,14 +52,7 @@ public class InventoryUtil {
    public static final Map<Object, Object[]> threadLocalCipherCache = new HashMap<>(13);
 
    public static boolean isGodSlimeBall(ItemStack itemStack) {
-      boolean flag;
-      if (itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) == 3) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) == 3;
    }
 
    public static double getBowScore(ItemStack itemStack) {
@@ -188,23 +181,9 @@ public class InventoryUtil {
             }
          }
 
-         boolean flag2;
-         if (d2 > d5) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
-
-         return flag2;
+         return d2 > d5;
       } else {
-         boolean flag3;
-         if (!itemStack4.equals(itemStack) && !(d2 > d3)) {
-            flag3 = false;
-         } else {
-            flag3 = true;
-         }
-
-         return flag3;
+         return !(!itemStack4.equals(itemStack) && !(d2 > d3));
       }
    }
 

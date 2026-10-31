@@ -27,17 +27,10 @@ public class ChunkIterator implements Iterator<Chunk> {
    public boolean hasLoadedNeighbors(Chunk chunk) {
       int n = chunk.getPos().x;
       int n2 = chunk.getPos().z;
-      boolean flag;
-      if (MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n + 1, n2)
+      return MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n + 1, n2)
          && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n - 1, n2)
          && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n, n2 + 1)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n, n2 - 1)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n, n2 - 1);
    }
 
    public Chunk advance() {
@@ -61,13 +54,6 @@ public class ChunkIterator implements Iterator<Chunk> {
 
    @Override
    public boolean hasNext() {
-      boolean flag;
-      if (this.currentChunk != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.currentChunk != null;
    }
 }

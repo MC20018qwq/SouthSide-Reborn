@@ -5,25 +5,11 @@ public final class WebsocketState {
    public byte[] value360 = new byte[0];
 
    public static String getField340(WebsocketState websocketState) {
-      String str;
-      if (websocketState == null) {
-         str = null;
-      } else {
-         str = fromNativeString(websocketState.value340);
-      }
-
-      return str;
+      return websocketState == null ? null : fromNativeString(websocketState.value340);
    }
 
    public static String getField360(WebsocketState websocketState) {
-      String str;
-      if (websocketState == null) {
-         str = null;
-      } else {
-         str = fromNativeString(websocketState.value360);
-      }
-
-      return str;
+      return websocketState == null ? null : fromNativeString(websocketState.value360);
    }
 
    static String fromNativeString(byte[] bs) {

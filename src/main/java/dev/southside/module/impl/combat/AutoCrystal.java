@@ -272,7 +272,7 @@ public class AutoCrystal extends Module {
                   }
 
                   if (flag2) {
-                     Rotation rotation2 = RotationUtil.getRotationToPoint(83660468427462L, Module.minecraftClient.player.getEyePos(), vec3d, false);
+                     Rotation rotation2 = RotationUtil.getRotationToPoint(Module.minecraftClient.player.getEyePos(), vec3d, false);
                      int keyIndex = this.getKeyIndex();
                      MoveFixMode moveFixMode = MoveFixMode.Silent;
                      int n4 = keyIndex;

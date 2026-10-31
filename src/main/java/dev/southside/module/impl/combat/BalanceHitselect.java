@@ -172,14 +172,7 @@ public class BalanceHitselect extends Module {
          double z = playerEntity.getZ() - Module.minecraftClient.player.getZ();
          double d2 = Math.toDegrees(Math.atan2(z, x)) - (double)Module.minecraftClient.player.getYaw() - 90.0;
          d2 = MathHelper.wrapDegrees(d2);
-         boolean flag;
-         if (Math.abs(d2) <= d / 2.0) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Math.abs(d2) <= d / 2.0;
       } else {
          return false;
       }

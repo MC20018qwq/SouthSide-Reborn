@@ -321,27 +321,13 @@ public class AimAssist extends Module {
          Rotation rotation4 = rotation2;
          float pitch = rotation4.pitch;
          float yaw = rotation3.yaw;
-         boolean flag;
-         if ((double)((float)Math.hypot((double)(((yaw - pitch) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation3.pitch - rotation4.pitch)))
-            <= (double)this.FOV.getValue().floatValue() / 2.0) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return (double)((float)Math.hypot((double)(((yaw - pitch) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation3.pitch - rotation4.pitch)))
+            <= (double)this.FOV.getValue().floatValue() / 2.0;
       }
    }
 
    public boolean isWithinRange(Entity entity) {
-      boolean flag;
-      if (Module.minecraftClient.player.distanceTo(entity) <= this.range.getValue().floatValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return Module.minecraftClient.player.distanceTo(entity) <= this.range.getValue().floatValue();
    }
 
    public Rotation applySmoothing(Rotation rotation) {
@@ -393,14 +379,7 @@ public class AimAssist extends Module {
    }
 
    public static boolean isNotLocalPlayer(Entity entity) {
-      boolean flag;
-      if (entity != Module.minecraftClient.player) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return entity != Module.minecraftClient.player;
    }
 
    public Vec3d getAimPoint(LivingEntity livingEntity) {

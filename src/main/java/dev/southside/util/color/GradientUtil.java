@@ -13,14 +13,7 @@ public class GradientUtil {
       }
 
       n3 = n4 * 2;
-      Color color3;
-      if (flag) {
-         color3 = mixHsb(color, color2, (float)n3 / 360.0F);
-      } else {
-         color3 = mixRgb(color, color2, (float)n3 / 360.0F);
-      }
-
-      return color3;
+      return flag ? mixHsb(color, color2, (float)n3 / 360.0F) : mixRgb(color, color2, (float)n3 / 360.0F);
    }
 
    public static Color mixHalf(Color color, Color color2) {

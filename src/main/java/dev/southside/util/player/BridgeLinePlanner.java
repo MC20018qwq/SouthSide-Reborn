@@ -101,13 +101,6 @@ public class BridgeLinePlanner {
       double d = line.vec3d2.dotProduct(vec3d);
       double d2 = Math.acos(MathHelper.clamp(d, -1.0, 1.0));
       double d3 = Math.toDegrees(d2);
-      boolean flag;
-      if (Math.abs(d3) > 50.0) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return Math.abs(d3) > 50.0;
    }
 }

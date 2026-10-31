@@ -112,7 +112,7 @@ public class ColorPickerPopup {
          this.favoriteButton.draw(l, 4616839855180L, this.posX + 12.0F, this.posY + 304.0F, this.renderContext);
          if (this.favoriteButton.wasClicked()) {
             this.favoriteColors.remove(5);
-            this.favoriteColors.add(0, new ColorPickerPopup.ColorSwatch(this.currentColor.gt()));
+            this.favoriteColors.add(0, new ColorPickerPopup.ColorSwatch(this.currentColor.copy()));
          }
 
          this.recentButton.draw(l, 4616839855180L, this.posX + 12.0F, this.posY + 348.0F, this.renderContext);
@@ -121,13 +121,13 @@ public class ColorPickerPopup {
             ColorPickerPopup.ColorSwatch colorSwatch = this.favoriteColors.get(i);
             colorSwatch.draw(l, 4616839855180L, this.posX + 52.0F + (float)(i * 40), this.posY + 304.0F, this.renderContext);
             if (colorSwatch.wasClicked()) {
-               this.setColor(colorSwatch.getColor().gt());
+               this.setColor(colorSwatch.getColor().copy());
             }
 
             ColorPickerPopup.ColorSwatch colorSwatch2 = this.recentColors.get(i);
             colorSwatch2.draw(l, 4616839855180L, this.posX + 52.0F + (float)(i * 40), this.posY + 348.0F, this.renderContext);
             if (colorSwatch2.wasClicked()) {
-               this.setColor(colorSwatch2.getColor().gt());
+               this.setColor(colorSwatch2.getColor().copy());
             }
          }
 
@@ -177,18 +177,17 @@ public class ColorPickerPopup {
    public void commitPalette() {
       long l = 0L;
       l = 124601441581217L ^ l;
-      long l2 = l ^ 67456123492978L;
       this.renderContext.clearRegions();
       int n = 0;
 
       for (ColorPickerPopup.ColorSwatch colorSwatch : this.favoriteColors) {
          if (!colorSwatch.isEmpty()) {
-            setFavoriteColor(l2, colorSwatch.getColor().gt(), n);
+            setFavoriteColor(colorSwatch.getColor().copy(), n);
             n++;
          }
       }
 
-      addRecentColor(this.currentColor.gt());
+      addRecentColor(this.currentColor.copy());
       ConfigProfile.getInstance().save();
    }
 
@@ -196,7 +195,7 @@ public class ColorPickerPopup {
       this.channelFields.keyPressed(n);
    }
 
-   public static void setFavoriteColor(long l, OneColor oneColor, int n) {
+   public static void setFavoriteColor(OneColor oneColor, int n) {
       int n2 = n;
       if (n < 0) {
          n2 = 0;
@@ -288,7 +287,6 @@ public class ColorPickerPopup {
                .currentColor
                .setHsba(
                   this.colorPicker.currentColor.getHue(),
-                  136000814605310L,
                   this.colorPicker.currentColor.getSaturation(),
                   this.colorPicker.currentColor.getBrightness(),
                   (int)this.alphaSlider.getValue()
@@ -336,7 +334,6 @@ public class ColorPickerPopup {
                .currentColor
                .setHsba(
                   this.colorPicker.currentColor.getHue(),
-                  136000814605310L,
                   Math.round(f4 * 100.0F),
                   Math.round(f5 * 100.0F),
                   (int)this.alphaSlider.getValue()
@@ -564,7 +561,7 @@ public class ColorPickerPopup {
             String str2 = str;
 
             try {
-               this.colorPicker.currentColor.gt(Math.round(Math.max(0.0F, Math.min(Float.parseFloat(str2), 100.0F)) * 2.55F));
+               this.colorPicker.currentColor.setAlpha(Math.round(Math.max(0.0F, Math.min(Float.parseFloat(str2), 100.0F)) * 2.55F));
                this.colorPicker.pickerBody.syncFromColor();
             } catch (Exception exception2) {
                this.alphaField.setFocused(true);
@@ -627,14 +624,7 @@ public class ColorPickerPopup {
       }
 
       public boolean isEmpty() {
-         boolean flag;
-         if (this.oneColor.getArgb() == 0) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.oneColor.getArgb() == 0;
       }
 
       public void setColor(OneColor oneColor) {
@@ -752,9 +742,9 @@ public class ColorPickerPopup {
          long l2 = l ^ 0L;
          super.onClick(l2);
          if (!ColorPickerPopup.this.recentColors.get(0).getColor().equals(ColorPickerPopup.this.currentColor)) {
-            ColorPickerPopup.addRecentColor(ColorPickerPopup.this.currentColor.gt());
+            ColorPickerPopup.addRecentColor(ColorPickerPopup.this.currentColor.copy());
             ColorPickerPopup.this.recentColors.remove(5);
-            ColorPickerPopup.this.recentColors.add(0, new ColorPickerPopup.ColorSwatch(ColorPickerPopup.this.currentColor.gt()));
+            ColorPickerPopup.this.recentColors.add(0, new ColorPickerPopup.ColorSwatch(ColorPickerPopup.this.currentColor.copy()));
          }
       }
    }
@@ -803,7 +793,6 @@ public class ColorPickerPopup {
                .currentColor
                .setHsba(
                   (int)this.hueSlider.getValue(),
-                  136000814605310L,
                   this.colorPicker.currentColor.getSaturation(),
                   this.colorPicker.currentColor.getBrightness(),
                   (int)this.alphaSlider.getValue()
@@ -846,7 +835,7 @@ public class ColorPickerPopup {
             this.colorPicker
                .currentColor
                .setHsba(
-                  (int)this.hueSlider.getValue(), 136000814605310L, Math.round(f3 * 100.0F), Math.round(f4 * 100.0F), (int)this.alphaSlider.getValue()
+                  (int)this.hueSlider.getValue(), Math.round(f3 * 100.0F), Math.round(f4 * 100.0F), (int)this.alphaSlider.getValue()
                );
          }
       }

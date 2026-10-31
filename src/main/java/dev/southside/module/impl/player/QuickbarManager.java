@@ -127,14 +127,7 @@ public class QuickbarManager extends Module {
 
    public int toHandlerSlotIndex(int n) {
       if (n >= 0 && n < Module.minecraftClient.player.getInventory().main.size()) {
-         int n2;
-         if (n < 9) {
-            n2 = n + 36;
-         } else {
-            n2 = n;
-         }
-
-         return n2;
+         return n < 9 ? n + 36 : n;
       } else {
          return -1;
       }
@@ -150,14 +143,7 @@ public class QuickbarManager extends Module {
    }
 
    public boolean isHotbarIndex(int n) {
-      boolean flag;
-      if (n >= 0 && n <= 8) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n >= 0 && n <= 8;
    }
 
    public boolean swapToGoldenApple() {
@@ -216,14 +202,7 @@ public class QuickbarManager extends Module {
    }
 
    public static boolean isFireCharge(ItemStack itemStack) {
-      boolean flag;
-      if (itemStack.getItem() == Items.FIRE_CHARGE) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return itemStack.getItem() == Items.FIRE_CHARGE;
    }
 
    public static boolean lt(ItemStack itemStack) {
@@ -253,14 +232,7 @@ public class QuickbarManager extends Module {
       if (itemStack.isEmpty()) {
          return false;
       } else {
-         boolean flag;
-         if (itemStack.getItem() != Items.GOLDEN_APPLE && itemStack.getItem() != Items.ENCHANTED_GOLDEN_APPLE) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(itemStack.getItem() != Items.GOLDEN_APPLE && itemStack.getItem() != Items.ENCHANTED_GOLDEN_APPLE);
       }
    }
 

@@ -80,15 +80,8 @@ public class MurderFinder extends Module {
       Class<MurderFinder> clazz = MurderFinder.class;
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      boolean flag;
-      if (((MurderFinder)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
-         && murdererEntities.contains(entity)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return ((MurderFinder)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
+         && murdererEntities.contains(entity);
    }
 
    @EventTarget

@@ -21,14 +21,7 @@ public final class FrustumUtil {
 
    public static boolean isEntityVisible(Entity entity) {
       Vec3d pos = MinecraftInstance.client.cameraEntity.getPos();
-      boolean flag;
-      if (!isBoxVisible(entity.getBoundingBox()) && !entity.shouldRender(pos.x, pos.y, pos.z)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!isBoxVisible(entity.getBoundingBox()) && !entity.shouldRender(pos.x, pos.y, pos.z));
    }
 
    public static boolean isBoxVisible(Box box) {

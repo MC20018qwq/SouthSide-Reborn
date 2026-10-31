@@ -65,14 +65,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
    }
 
    public static boolean createTask(long l, ProgressBarRenderer.ProgressTask progressTask) {
-      boolean flag;
-      if (progressTask.finishTime > 0L && l - progressTask.finishTime >= 1200L) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return progressTask.finishTime > 0L && l - progressTask.finishTime >= 1200L;
    }
 
    public synchronized void clearAll() {
@@ -193,14 +186,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
 
    public synchronized boolean hasActiveTasks() {
       this.pruneExpired();
-      boolean flag;
-      if (!this.linkedHashMap.isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !this.linkedHashMap.isEmpty();
    }
 
    public void createTask(DrawContext drawContext, float f, int n, int n2, int n3, float f2) {

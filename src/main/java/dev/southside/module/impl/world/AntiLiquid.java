@@ -117,14 +117,7 @@ public class AntiLiquid extends Module {
    }
 
    public static boolean decrementOrExpire(Entry entry) {
-      boolean flag;
-      if ((Integer)entry.setValue((Integer)entry.getValue() - 1) <= 0) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return (Integer)entry.setValue((Integer)entry.getValue() - 1) <= 0;
    }
 
    public void preparePlacementRotation() {
@@ -344,14 +337,7 @@ public class AntiLiquid extends Module {
       if (blockHitResult == null) {
          return true;
       } else {
-         boolean flag;
-         if (vec3d.squaredDistanceTo(blockHitResult.getPos()) >= d2) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return vec3d.squaredDistanceTo(blockHitResult.getPos()) >= d2;
       }
    }
 

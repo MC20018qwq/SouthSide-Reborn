@@ -31,14 +31,7 @@ public class ScaffoldPlacementCheck implements PlayerCheck {
       double d = pos.x - ((double)blockPos.getX() + 0.5);
       double d2 = pos.y - ((double)blockPos.getY() + 0.5);
       double d3 = pos.z - ((double)blockPos.getZ() + 0.5);
-      boolean flag;
-      if (Math.sqrt(d * d + d2 * d2 + d3 * d3) <= 4.0) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return Math.sqrt(d * d + d2 * d2 + d3 * d3) <= 4.0;
    }
 
    public int countSolidNeighbors(BlockPos blockPos) {
@@ -160,13 +153,6 @@ public class ScaffoldPlacementCheck implements PlayerCheck {
    }
 
    public static boolean countSolidNeighbors(Boolean booleanValue) {
-      boolean flag;
-      if (!booleanValue) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !booleanValue;
    }
 }

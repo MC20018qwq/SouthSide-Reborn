@@ -28,14 +28,7 @@ public final class StringCut {
    public static boolean truncate(int n) {
       RenderContext.getStringArray();
       String str = empty();
-      boolean flag;
-      if (str.length() >= n && n - 0 > 0) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return str.length() >= n && n - 0 > 0;
    }
 
    @NotNull
@@ -61,14 +54,7 @@ public final class StringCut {
 
    @NotNull
    public static String cutIf(String str, int n, boolean flag) {
-      String str2;
-      if (flag) {
-         str2 = cut(str, n);
-      } else {
-         str2 = empty();
-      }
-
-      return str2;
+      return flag ? cut(str, n) : empty();
    }
 
    @NotNull

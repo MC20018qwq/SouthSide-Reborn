@@ -15,14 +15,7 @@ public class SystemTrayHelper implements MinecraftInstance {
    }
 
    public static boolean isTraySupported() {
-      boolean flag;
-      if (SystemTray.getSystemTray() != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return SystemTray.getSystemTray() != null;
    }
 
    public static TrayIcon addIcon(Identifier identifier, String str) {

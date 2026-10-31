@@ -280,18 +280,11 @@ public class Scaffold extends Module {
    public boolean canReplaceAt(BlockPos blockPos) {
       BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
       Block block = blockState.getBlock();
-      boolean flag;
-      if (!(block instanceof PlantBlock)
+      return !(!(block instanceof PlantBlock)
          && !(block instanceof SnowBlock)
          && !(block instanceof AirBlock)
          && !(block instanceof ShortPlantBlock)
-         && !(block instanceof FluidBlock)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && !(block instanceof FluidBlock));
    }
 
    public PlacementTarget findNeighborSupport(BlockPos blockPos) {
@@ -352,14 +345,7 @@ public class Scaffold extends Module {
    }
 
    public static boolean isNotBelow(BlockPos blockPos, BlockPos blockPos2) {
-      boolean flag;
-      if (blockPos2.getY() >= blockPos.getY()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return blockPos2.getY() >= blockPos.getY();
    }
 
    public boolean isUsableBlockStack(ItemStack itemStack) {
@@ -1189,8 +1175,8 @@ public class Scaffold extends Module {
 
             Rotation rotation3;
             if (FreecamBridge.velocityHeld) {
-               rotation3 = RotationUtil.getRotationTowardBlock(
-                  this.currentTarget.getPos(), this.currentTarget.getFace(), RotationUtil.getServerRotation().yaw, RotationUtil.getServerRotation().pitch
+               rotation3 = this.getTargetRotationOrFallback(
+                  RotationUtil.getServerRotation().yaw, RotationUtil.getServerRotation().pitch, rotation2
                );
             } else {
                label604: {
@@ -1243,11 +1229,8 @@ public class Scaffold extends Module {
                                  rotation2.yaw = yaw2 + RotationUtil.clampAngleOffset(f15, f14);
                                  rotation2.pitch = 75.5F;
                               } else {
-                                 rotation2 = RotationUtil.getRotationTowardBlock(
-                                    this.currentTarget.getPos(),
-                                    this.currentTarget.getFace(),
-                                    Module.minecraftClient.player.getYaw(),
-                                    RotationUtil.getServerRotation().pitch
+                                 rotation2 = this.getTargetRotationOrFallback(
+                                    Module.minecraftClient.player.getYaw(), RotationUtil.getServerRotation().pitch, rotation2
                                  );
                               }
 
@@ -1641,11 +1624,19 @@ public class Scaffold extends Module {
 
    public void rotateAndInteractItem(float f, float f2) {
       getDecodeScratchArray();
-      float f3 = RotationUtil.getPreviousRotation().yaw;
+      Rotation previousRotation = RotationUtil.getPreviousRotation();
+      if (previousRotation == null
+         || RotationUtil.currentRotation == null
+         || Module.minecraftClient.player == null
+         || Module.minecraftClient.interactionManager == null) {
+         return;
+      }
+
+      float f3 = previousRotation.yaw;
       double d = (double)(f3 - f2);
       double d2 = ((d + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
       int n = (int)(Math.abs(d2) / (double)f);
-      float f4 = RotationUtil.getPreviousRotation().yaw;
+      float f4 = previousRotation.yaw;
 
       for (int i = 0; i < n; i++) {
          float f5 = (float)d2;
@@ -1668,6 +1659,16 @@ public class Scaffold extends Module {
       }
 
       RotationUtil.currentRotation.yaw = f2;
+   }
+
+   private Rotation getTargetRotationOrFallback(float yaw, float pitch, Rotation fallback) {
+      PlacementTarget target = this.currentTarget;
+      if (target == null) {
+         return fallback;
+      }
+
+      Rotation rotation = RotationUtil.getRotationTowardBlock(target.getPos(), target.getFace(), yaw, pitch);
+      return rotation != null ? rotation : fallback;
    }
 
    public Scaffold() {
@@ -1771,14 +1772,7 @@ public class Scaffold extends Module {
    }
 
    public boolean isUsableBlockItem(Item item) {
-      boolean flag;
-      if (item instanceof BlockItem && !excludedBlocks.contains(((BlockItem)item).getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(item)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return item instanceof BlockItem && !excludedBlocks.contains(((BlockItem)item).getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(item);
    }
 
    @EventTarget
@@ -2079,14 +2073,7 @@ public class Scaffold extends Module {
          flag = true;
       }
 
-      boolean flag2;
-      if (!flag) {
-         flag2 = true;
-      } else {
-         flag2 = false;
-      }
-
-      return flag2;
+      return !flag;
    }
 
    public static int[] getDecodeScratchArray() {
@@ -2255,24 +2242,10 @@ public class Scaffold extends Module {
             return false;
          } else if (this.hand.equals(Hand.OFF_HAND)) {
             ItemStack offHandStack = Scaffold.getClient().player.getOffHandStack();
-            boolean flag;
-            if (!offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem) {
-               flag = false;
-            } else {
-               flag = true;
-            }
-
-            return flag;
+            return !(!offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem);
          } else {
-            boolean flag2;
-            if (!Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).isEmpty()
-               && Scaffold.getMinecraft().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
-
-            return flag2;
+            return !(!Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).isEmpty()
+               && Scaffold.getMinecraft().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem);
          }
       }
 

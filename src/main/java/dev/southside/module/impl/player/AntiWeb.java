@@ -149,14 +149,7 @@ public class AntiWeb extends Module {
    }
 
    public boolean isPlaceableSpot(World world, BlockPos blockPos) {
-      boolean flag;
-      if (world.getBlockState(blockPos).isAir() && !world.getBlockState(blockPos.down()).isAir()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return world.getBlockState(blockPos).isAir() && !world.getBlockState(blockPos.down()).isAir();
    }
 
    public void tickWaterPlacement(World world) {

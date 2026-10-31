@@ -215,14 +215,7 @@ public class Glow extends Module {
          return null;
       } else {
          PlayerListEntry playerListEntry = Module.minecraftClient.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid());
-         Team team;
-         if (playerListEntry != null) {
-            team = playerListEntry.getScoreboardTeam();
-         } else {
-            team = null;
-         }
-
-         return team;
+         return playerListEntry != null ? playerListEntry.getScoreboardTeam() : null;
       }
    }
 
@@ -308,25 +301,11 @@ public class Glow extends Module {
    }
 
    public boolean isCustomMode() {
-      boolean flag;
-      if (this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.CUSTOM) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.CUSTOM;
    }
 
    public boolean isTeamsMode() {
-      boolean flag;
-      if (this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.TEAMS) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.TEAMS;
    }
 
    public boolean shouldGlow(Entity entity) {
@@ -337,28 +316,14 @@ public class Glow extends Module {
       } else if (entity instanceof PlayerEntity playerEntity) {
          return playerEntity.isAlive();
       } else if (this.itemsGlow.getValue() && entity instanceof ItemEntity itemEntity) {
-         boolean flag;
-         if (this.getItemEntityGlowColor(itemEntity) != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.getItemEntityGlowColor(itemEntity) != null;
       } else {
          return !this.isCustomMode() || !(entity instanceof AnimalEntity) && !(entity instanceof Monster) ? false : ((LivingEntity)entity).isAlive();
       }
    }
 
    public boolean isBedwarsMode() {
-      boolean flag;
-      if (this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.BEDWARS) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.BEDWARS;
    }
 
    public Boolean isEnemyColorInactive() {

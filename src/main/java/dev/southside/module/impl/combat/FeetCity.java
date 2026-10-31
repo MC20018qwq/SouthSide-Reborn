@@ -137,14 +137,7 @@ public class FeetCity extends Module {
       } else {
          double d = Module.minecraftClient.player.getPos().squaredDistanceTo(Vec3d.ofCenter(blockPos));
          double d2 = this.range.getValue().doubleValue();
-         boolean flag;
-         if (d <= d2 * d2) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return d <= d2 * d2;
       }
    }
 
@@ -190,14 +183,7 @@ public class FeetCity extends Module {
          if (blockState.isAir()) {
             return false;
          } else {
-            boolean flag;
-            if (blockState.getHardness(Module.minecraftClient.world, blockPos) >= 0.0F) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return blockState.getHardness(Module.minecraftClient.world, blockPos) >= 0.0F;
          }
       }
    }
@@ -451,7 +437,6 @@ public class FeetCity extends Module {
                   BlockPos blockPos2 = blockPos;
                   Direction direction = hitSide;
                   Rotation rotation = RotationUtil.getRotationToPoint(
-                     83660468427462L,
                      RotationUtil.client.player.getEyePos(),
                      new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5)
                         .add(Vec3d.of(direction.getVector()).multiply(0.5)),

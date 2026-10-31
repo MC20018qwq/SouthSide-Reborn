@@ -94,14 +94,7 @@ public class BowAimAssist extends Module {
          f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
       }
 
-      boolean flag;
-      if (f2 <= f) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return f2 <= f;
    }
 
    public Rotation calcArrowRotation(LivingEntity livingEntity) {
@@ -637,14 +630,7 @@ public class BowAimAssist extends Module {
    }
 
    public boolean isInRange(LivingEntity livingEntity) {
-      boolean flag;
-      if ((double)Module.minecraftClient.player.distanceTo(livingEntity) <= this.range.getValue().doubleValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return (double)Module.minecraftClient.player.distanceTo(livingEntity) <= this.range.getValue().doubleValue();
    }
 
    @EventTarget

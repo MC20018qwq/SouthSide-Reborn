@@ -59,14 +59,7 @@ public class TargetHudLegacyElement extends HudElement {
 
       public boolean isBlockingItem(ItemStack itemStack) {
          if (itemStack != null && !itemStack.isEmpty()) {
-            boolean flag;
-            if (!(itemStack.getItem() instanceof SwordItem) && !itemStack.isOf(Items.SHIELD)) {
-               flag = false;
-            } else {
-               flag = true;
-            }
-
-            return flag;
+            return !(!(itemStack.getItem() instanceof SwordItem) && !itemStack.isOf(Items.SHIELD));
          } else {
             return false;
          }

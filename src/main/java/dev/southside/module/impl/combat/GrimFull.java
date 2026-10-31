@@ -41,14 +41,7 @@ public class GrimFull extends Module {
    public boolean flushPackets = false;
 
    public boolean isSignificantKnockback(EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket) {
-      boolean flag;
-      if (!AutoGApple.appleUsed && new Vec3d(entityVelocityUpdateS2CPacket.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket.getVelocityZ()).length() >= 0.15) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !AutoGApple.appleUsed && new Vec3d(entityVelocityUpdateS2CPacket.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket.getVelocityZ()).length() >= 0.15;
    }
 
    public GrimFull() {

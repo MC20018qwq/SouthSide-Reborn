@@ -1238,8 +1238,7 @@ public class Stealer extends Module {
 
    public boolean isWantedItem(ItemStack itemStack) {
       Item item = itemStack.getItem();
-      boolean flag;
-      if (item != Items.TOTEM_OF_UNDYING
+      return !(item != Items.TOTEM_OF_UNDYING
          && item != Items.SLIME_BALL
          && item != Items.END_CRYSTAL
          && item != Items.FIRE_CHARGE
@@ -1258,13 +1257,7 @@ public class Stealer extends Module {
          && !(item instanceof PotionItem)
          && !(item instanceof BlockItem)
          && item != Items.WATER_BUCKET
-         && (this.onlyGoldApples.getValue() ? item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE : itemStack.get(DataComponentTypes.FOOD) == null)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && (this.onlyGoldApples.getValue() ? item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE : itemStack.get(DataComponentTypes.FOOD) == null));
    }
 
    public boolean isProtectedSlot(int n) {
@@ -1274,14 +1267,7 @@ public class Stealer extends Module {
          }
       }
 
-      boolean flag;
-      if (n == this.bestWeaponSlot) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n == this.bestWeaponSlot;
    }
 
    private static void clinit$body() {

@@ -92,14 +92,7 @@ public abstract class Option {
    }
 
    public boolean isTooltipHoveredLong() {
-      boolean flag;
-      if (this.hoverTime > 350.0F) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.hoverTime > 350.0F;
    }
 
    public boolean isHidden() {

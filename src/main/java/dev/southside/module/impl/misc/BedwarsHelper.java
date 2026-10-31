@@ -126,14 +126,7 @@ public class BedwarsHelper extends Module {
 
    public static boolean isPlayerAwayFrom(BlockPos blockPos, String str) {
       PlayerEntity playerEntity = Module.minecraftClient.world.getPlayers().stream().filter(var1x -> isPlayerNamed(str, var1x)).findFirst().orElse(null);
-      boolean flag;
-      if (playerEntity != null && playerEntity.getBlockPos().isWithinDistance(blockPos, 16.0)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(playerEntity != null && playerEntity.getBlockPos().isWithinDistance(blockPos, 16.0));
    }
 
    public static boolean isTrackingBed() {

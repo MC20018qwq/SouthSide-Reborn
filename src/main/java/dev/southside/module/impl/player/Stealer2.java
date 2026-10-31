@@ -121,14 +121,7 @@ public class Stealer2 extends Module {
          return false;
       } else {
          ItemStack itemStack2 = Module.minecraftClient.player.getInventory().main.get(n);
-         boolean flag;
-         if (this.getMeleeAttackDamage(itemStack) > this.getMeleeAttackDamage(itemStack2)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.getMeleeAttackDamage(itemStack) > this.getMeleeAttackDamage(itemStack2);
       }
    }
 
@@ -139,26 +132,12 @@ public class Stealer2 extends Module {
       } else if (itemStack2.getItem() != itemStack.getItem()) {
          return true;
       } else {
-         boolean flag;
-         if (itemStack.getCount() > itemStack2.getCount()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return itemStack.getCount() > itemStack2.getCount();
       }
    }
 
    public boolean isSwordOrSharpAxe(ItemStack itemStack) {
-      boolean flag;
-      if (!(itemStack.getItem() instanceof SwordItem) && !ItemUtil.afp$p(itemStack)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!(itemStack.getItem() instanceof SwordItem) && !ItemUtil.afp$p(itemStack));
    }
 
    public float getBowScore(InvManager invManager, ItemStack itemStack) {
@@ -502,28 +481,14 @@ public class Stealer2 extends Module {
             f3 = 0.0F;
          }
 
-         boolean flag3;
-         if (f2 > f3) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
-
-         return flag3;
+         return f2 > f3;
       } else {
          return false;
       }
    }
 
    public static boolean isOperationSourceSlot(Slot slot, Stealer2.SlotOperation slotOperation) {
-      boolean flag;
-      if (slotOperation.targetSlotId == slot.id) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slotOperation.targetSlotId == slot.id;
    }
 
    public int getSettingInt(NumberSetting numberSetting) {
@@ -801,14 +766,7 @@ public class Stealer2 extends Module {
       if (itemStack.getItem() instanceof BlockItem blockItem && !Scaffold.excludedBlocks.contains(blockItem.getBlock())) {
          ItemStack itemStack2 = Module.minecraftClient.player.getInventory().main.get(n);
          if (itemStack2.getItem() instanceof BlockItem blockItem2 && !Scaffold.excludedBlocks.contains(blockItem2.getBlock())) {
-            boolean flag;
-            if (itemStack.getCount() > itemStack2.getCount()) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return itemStack.getCount() > itemStack2.getCount();
          }
 
          return true;
@@ -818,14 +776,7 @@ public class Stealer2 extends Module {
    }
 
    public static boolean isOperationTargetSlot2(Slot slot, Stealer2.SlotOperation slotOperation) {
-      boolean flag;
-      if (slotOperation.targetSlotId == slot.id) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slotOperation.targetSlotId == slot.id;
    }
 
    public int toScreenHandlerSlot(int n) {
@@ -854,14 +805,7 @@ public class Stealer2 extends Module {
    }
 
    public static boolean isOperationSourceSlotId(Integer integer, Stealer2.SlotOperation slotOperation) {
-      boolean flag;
-      if (slotOperation.slotId == integer) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slotOperation.slotId == integer;
    }
 
    public static boolean isChestScreen(Screen screen) {
@@ -871,14 +815,7 @@ public class Stealer2 extends Module {
          String string = genericContainerScreen.getTitle().getString();
          String string2 = Text.translatable("container.chest").getString();
          String string3 = Text.translatable("container.chestDouble").getString();
-         boolean flag;
-         if (!string.equals(string2) && !string.equals(string3) && !string.equals("Chest")) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!string.equals(string2) && !string.equals(string3) && !string.equals("Chest"));
       }
    }
 
@@ -887,14 +824,7 @@ public class Stealer2 extends Module {
          return false;
       } else {
          ItemStack itemStack2 = Module.minecraftClient.player.getInventory().main.get(n);
-         boolean flag;
-         if (!(itemStack2.getItem() instanceof FishingRodItem)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !(itemStack2.getItem() instanceof FishingRodItem);
       }
    }
 
@@ -978,14 +908,7 @@ public class Stealer2 extends Module {
    }
 
    public boolean isChestLikeBlock(BlockState blockState) {
-      boolean flag;
-      if (!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock));
    }
 
    public void addSwapOperationForStack(List list, int n, ItemStack itemStack) {
@@ -1123,14 +1046,7 @@ public class Stealer2 extends Module {
       } else {
          ItemStack itemStack2 = Module.minecraftClient.player.getInventory().main.get(n);
          float bowScore2 = this.getBowScore(invManager, itemStack2);
-         boolean flag;
-         if (bowScore > bowScore2) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return bowScore > bowScore2;
       }
    }
 
@@ -1400,14 +1316,7 @@ public class Stealer2 extends Module {
    }
 
    public static boolean isOperationTargetSlot(Slot slot, Stealer2.SlotOperation slotOperation) {
-      boolean flag;
-      if (slotOperation.targetSlotId == slot.id) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slotOperation.targetSlotId == slot.id;
    }
 
    public void buildStealOperations(List list, GenericContainerScreenHandler genericContainerScreenHandler) {
@@ -1530,25 +1439,11 @@ public class Stealer2 extends Module {
    }
 
    public static boolean isOperationSourceSlotId2(Integer integer, Stealer2.SlotOperation slotOperation) {
-      boolean flag;
-      if (slotOperation.slotId == integer) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slotOperation.slotId == integer;
    }
 
    public static boolean hasClickedRecently() {
-      boolean flag;
-      if (!saveIntervalTimer.hasElapsed(150L)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !saveIntervalTimer.hasElapsed(150L);
    }
 
    public float getMeleeAttackDamage(ItemStack itemStack) {
@@ -1892,14 +1787,7 @@ public class Stealer2 extends Module {
                   .map(ItemUtil::getArmorScore)
                   .max(Float::compareTo)
                   .orElse(0.0F);
-               boolean flag2;
-               if (!(f < f7)) {
-                  flag2 = true;
-               } else {
-                  flag2 = false;
-               }
-
-               return flag2;
+               return !(f < f7);
             }
 
             if (itemStack.getItem() instanceof SwordItem && stack.getItem() instanceof SwordItem) {
@@ -2484,14 +2372,7 @@ public class Stealer2 extends Module {
       } else {
          ItemStack itemStack2 = Module.minecraftClient.player.getInventory().main.get(n);
          if (!itemStack2.isEmpty() && (itemStack2.getItem() == Items.EGG || itemStack2.getItem() == Items.SNOWBALL)) {
-            boolean flag;
-            if (itemStack.getCount() > itemStack2.getCount()) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return itemStack.getCount() > itemStack2.getCount();
          } else {
             return true;
          }
@@ -2571,14 +2452,7 @@ public class Stealer2 extends Module {
                .map(ItemUtil::getArmorScore)
                .max(Float::compareTo)
                .orElse(0.0F);
-            boolean flag2;
-            if (!(f <= f2)) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
-
-            return flag2;
+            return !(f <= f2);
          } else if (itemStack.getItem() instanceof SwordItem) {
             float f3 = 0.0F;
             float f4;
@@ -2625,14 +2499,7 @@ public class Stealer2 extends Module {
             itemStacks9.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks9.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
             float f5 = itemStacks9.stream().filter(ItemUtil::isSwordItem).map(ItemUtil::getSwordAttackDamage).max(Float::compareTo).orElse(0.0F);
-            boolean flag3;
-            if (!(f4 <= f5)) {
-               flag3 = true;
-            } else {
-               flag3 = false;
-            }
-
-            return flag3;
+            return !(f4 <= f5);
          } else if (itemStack.getItem() instanceof PickaxeItem) {
             float f6 = 0.0F;
             float f7;
@@ -2692,14 +2559,7 @@ public class Stealer2 extends Module {
             itemStacks15.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks15.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
             float f8 = itemStacks15.stream().filter(ItemUtil::isUsablePickaxeStone).map(ItemUtil::getToolMiningSpeed).max(Float::compareTo).orElse(0.0F);
-            boolean flag5;
-            if (!(f7 <= f8)) {
-               flag5 = true;
-            } else {
-               flag5 = false;
-            }
-
-            return flag5;
+            return !(f7 <= f8);
          } else if (itemStack.getItem() instanceof AxeItem) {
             float f9 = 0.0F;
             float f10;
@@ -2759,14 +2619,7 @@ public class Stealer2 extends Module {
             itemStacks4.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks4.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
             float f11 = itemStacks4.stream().filter(ItemUtil::isUsableAxe).map(ItemUtil::getToolMiningSpeed).max(Float::compareTo).orElse(0.0F);
-            boolean flag7;
-            if (!(f10 <= f11)) {
-               flag7 = true;
-            } else {
-               flag7 = false;
-            }
-
-            return flag7;
+            return !(f10 <= f11);
          } else if (itemStack.getItem() instanceof ShovelItem) {
             float f12 = 0.0F;
             float f13;
@@ -2826,28 +2679,14 @@ public class Stealer2 extends Module {
             itemStacks16.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks16.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
             float f14 = itemStacks16.stream().filter(ItemUtil::isUsableShovel).map(ItemUtil::getToolMiningSpeed).max(Float::compareTo).orElse(0.0F);
-            boolean flag9;
-            if (!(f13 <= f14)) {
-               flag9 = true;
-            } else {
-               flag9 = false;
-            }
-
-            return flag9;
+            return !(f13 <= f14);
          } else if (itemStack.getItem() instanceof CrossbowItem) {
             float crossbowScore = StealerItemUtil.getCrossbowScore(itemStack);
             ArrayList<ItemStack> itemStacks11 = new ArrayList<>(40);
             itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
             float f15 = itemStacks11.stream().filter(ItemUtil::isUsableCrossbow).map(ItemUtil::getCrossbowEnchantScore).max(Float::compareTo).orElse(0.0F);
-            boolean flag10;
-            if (!(crossbowScore <= f15)) {
-               flag10 = true;
-            } else {
-               flag10 = false;
-            }
-
-            return flag10;
+            return !(crossbowScore <= f15);
          } else {
             if (itemStack.getItem() instanceof BowItem) {
                itemStack2 = itemStack;
@@ -2949,14 +2788,7 @@ public class Stealer2 extends Module {
                   itemStacks12.addAll(ItemUtil.minecraftClient.player.getInventory().main);
                   itemStacks12.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
                   float f20 = itemStacks12.stream().filter(ItemUtil::isUsableBow).map(ItemUtil::getBowAimScore).max(Float::compareTo).orElse(0.0F);
-                  boolean flag13;
-                  if (!(f18 <= f20)) {
-                     flag13 = true;
-                  } else {
-                     flag13 = false;
-                  }
-
-                  return flag13;
+                  return !(f18 <= f20);
                }
             }
 
@@ -3063,14 +2895,7 @@ public class Stealer2 extends Module {
                   itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().main);
                   itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
                   float f25 = itemStacks8.stream().filter(ItemUtil::isUsableBowAmmo).map(ItemUtil::getBowCombatScore).max(Float::compareTo).orElse(0.0F);
-                  boolean flag16;
-                  if (!(f23 <= f25)) {
-                     flag16 = true;
-                  } else {
-                     flag16 = false;
-                  }
-
-                  return flag16;
+                  return !(f23 <= f25);
                }
             }
 
@@ -3080,14 +2905,7 @@ public class Stealer2 extends Module {
                ArrayList<ItemStack> itemStacks13 = new ArrayList<>(40);
                itemStacks13.addAll(ItemUtil.minecraftClient.player.getInventory().main);
                itemStacks13.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               boolean flag17;
-               if (!itemStacks13.stream().anyMatch(var1 -> ItemUtil.isItemStackOf(item2, var1))) {
-                  flag17 = true;
-               } else {
-                  flag17 = false;
-               }
-
-               return flag17;
+               return !itemStacks13.stream().anyMatch(var1 -> ItemUtil.isItemStackOf(item2, var1));
             } else {
                if (itemStack.getItem() == Items.WATER_BUCKET) {
                   Item item3 = Items.WATER_BUCKET;
@@ -3566,14 +3384,7 @@ public class Stealer2 extends Module {
             f3 = 0.0F;
          }
 
-         boolean flag3;
-         if (f2 > f3) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
-
-         return flag3;
+         return f2 > f3;
       }
    }
 
@@ -3600,14 +3411,7 @@ public class Stealer2 extends Module {
          return false;
       } else {
          OptionalInt optionalInt = this.findOffhandSwitchSlotForItem(invManager, itemStack);
-         boolean flag;
-         if (optionalInt.isPresent() && this.swapAndQuickMoveSlot(genericContainerScreenHandler.syncId, n, optionalInt.getAsInt())) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return optionalInt.isPresent() && this.swapAndQuickMoveSlot(genericContainerScreenHandler.syncId, n, optionalInt.getAsInt());
       }
    }
 

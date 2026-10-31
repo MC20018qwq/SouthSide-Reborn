@@ -23,14 +23,7 @@ public class OwnBedTracker {
    public static final Map<Object, Object[]> cipherCache = new HashMap<>(13);
 
    public boolean isTracking() {
-      boolean flag;
-      if (this.blockPos != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.blockPos != null;
    }
 
    public BlockPos getBedPos() {

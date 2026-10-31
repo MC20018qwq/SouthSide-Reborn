@@ -202,18 +202,11 @@ public class InventoryMove extends Module {
       if (Module.minecraftClient.player == null) {
          return false;
       } else {
-         boolean flag;
-         if (!Module.minecraftClient.player.isSneaking()
+         return !Module.minecraftClient.player.isSneaking()
             && !Module.minecraftClient.player.isUsingItem()
             && !Module.minecraftClient.player.horizontalCollision
             && Module.minecraftClient.player.input.movementForward > 0.0F
-            && GLFW.glfwGetKey(Module.minecraftClient.getWindow().getHandle(), Module.minecraftClient.options.forwardKey.getDefaultKey().getCode()) == 1) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+            && GLFW.glfwGetKey(Module.minecraftClient.getWindow().getHandle(), Module.minecraftClient.options.forwardKey.getDefaultKey().getCode()) == 1;
       }
    }
 

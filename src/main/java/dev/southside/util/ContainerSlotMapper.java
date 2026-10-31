@@ -59,14 +59,7 @@ public class ContainerSlotMapper implements MinecraftInstance {
 
    public static boolean isCraftingInputRange(int n, long l) {
       long l2 = 21541805479670L ^ l;
-      boolean flag;
-      if (n >= decryptIntConstant(10791, 7453416189158587409L ^ l2) && n <= decryptIntConstant(21096, 8372749655364568136L ^ l2)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n >= decryptIntConstant(10791, 7453416189158587409L ^ l2) && n <= decryptIntConstant(21096, 8372749655364568136L ^ l2);
    }
 
    public static int mapStonecutterSlot(long l, int n) {
@@ -241,14 +234,7 @@ public class ContainerSlotMapper implements MinecraftInstance {
 
    public static boolean isInLowerSlotRange(long l, int n) {
       long l2 = 21541805479670L ^ l;
-      boolean flag;
-      if (n >= 0 && n <= decryptIntConstant(7332, 4442523643230855381L ^ l2)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n >= 0 && n <= decryptIntConstant(7332, 4442523643230855381L ^ l2);
    }
 
    public static int mapLecternSlot(long l, int n) {
@@ -361,14 +347,7 @@ public class ContainerSlotMapper implements MinecraftInstance {
 
    public static boolean isInUpperSlotRange(int n, long l) {
       long l2 = 21541805479670L ^ l;
-      boolean flag;
-      if (n >= decryptIntConstant(24912, 1168837684008569957L ^ l2) && n <= decryptIntConstant(23332, 2328587710976882176L ^ l2)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n >= decryptIntConstant(24912, 1168837684008569957L ^ l2) && n <= decryptIntConstant(23332, 2328587710976882176L ^ l2);
    }
 
    public static int mapCartographySlot(int n, long l) {

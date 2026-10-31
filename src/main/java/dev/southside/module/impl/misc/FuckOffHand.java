@@ -27,14 +27,7 @@ public class FuckOffHand extends Module {
       if (itemStack == null) {
          return false;
       } else {
-         boolean flag;
-         if (!itemStack.getItem().equals(Items.SNOWBALL) && !itemStack.getItem().equals(Items.EGG)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!itemStack.getItem().equals(Items.SNOWBALL) && !itemStack.getItem().equals(Items.EGG));
       }
    }
 

@@ -344,25 +344,11 @@ public class ChatRenderer {
    }
 
    public static boolean isHashMissing(Set set, Integer integer) {
-      boolean flag;
-      if (!set.contains(integer)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !set.contains(integer);
    }
 
    public static boolean eq(Set set, Integer integer) {
-      boolean flag;
-      if (!set.contains(integer)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !set.contains(integer);
    }
 
    public static void drawChatPanel(
@@ -460,14 +446,7 @@ public class ChatRenderer {
    }
 
    public static boolean isHashMissing2(Set set, Integer integer) {
-      boolean flag;
-      if (!set.contains(integer)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !set.contains(integer);
    }
 
    public static void updateNewLineSlide(ChatHudAccessor chatHudAccessor, int n) {

@@ -78,14 +78,7 @@ public class QQAccountFetcher {
       long l2 = 96185963704282L ^ l;
       long l3 = l2 ^ 53464428719446L;
       List list = fetchAccountList(l3);
-      String str;
-      if (list.isEmpty()) {
-         str = null;
-      } else {
-         str = ((QQAccountFetcher.QqAccount)list.get(0)).uin();
-      }
-
-      return str;
+      return list.isEmpty() ? null : ((QQAccountFetcher.QqAccount)list.get(0)).uin();
    }
 
    public static int decryptInt(int n, long l) {

@@ -22,14 +22,7 @@ public class NameProtect extends Module {
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
       NameProtect nameProtect = (NameProtect)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
-      boolean flag;
-      if (nameProtect.isEnabled() && nameProtect.protectIRC.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return nameProtect.isEnabled() && nameProtect.protectIRC.getValue();
    }
 
    public NameProtect() {

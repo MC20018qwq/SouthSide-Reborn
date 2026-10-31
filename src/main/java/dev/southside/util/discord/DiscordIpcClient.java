@@ -71,14 +71,7 @@ public class DiscordIpcClient {
    }
 
    public static boolean isConnected() {
-      boolean flag;
-      if (pipe != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return pipe != null;
    }
 
    public static void disconnect() {

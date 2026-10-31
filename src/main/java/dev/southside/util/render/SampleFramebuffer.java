@@ -22,14 +22,7 @@ public class SampleFramebuffer extends Framebuffer {
    public boolean active;
 
    public static boolean hasActiveFramebuffers() {
-      boolean flag;
-      if (!activeList.isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !activeList.isEmpty();
    }
 
    @Override

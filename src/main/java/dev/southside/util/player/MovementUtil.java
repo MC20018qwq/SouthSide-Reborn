@@ -51,14 +51,7 @@ public class MovementUtil implements MinecraftInstance {
    }
 
    public static boolean isForwardPressed() {
-      boolean flag;
-      if (client.options.forwardKey.isPressed() && !client.options.backKey.isPressed()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return client.options.forwardKey.isPressed() && !client.options.backKey.isPressed();
    }
 
    public static float getMovementYawFromInput(float f, float f2) {
@@ -172,14 +165,7 @@ public class MovementUtil implements MinecraftInstance {
          }
 
          BlockPos blockPos = new BlockPos((int)movementPredictor.getX(), (int)(client.player.getY() - 0.1), (int)movementPredictor.getZ());
-         boolean flag;
-         if (client.world.getBlockState(blockPos).getBlock() instanceof AirBlock && movementPredictor.getVelocity().y < 0.0) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return client.world.getBlockState(blockPos).getBlock() instanceof AirBlock && movementPredictor.getVelocity().y < 0.0;
       }
    }
 
@@ -264,14 +250,7 @@ public class MovementUtil implements MinecraftInstance {
          double d3 = (double)MathHelper.angleBetween(rotation.yaw, client.player.getYaw());
          double d4 = (double)MathHelper.angleBetween(rotation.pitch, client.player.getPitch());
          double d5 = Math.hypot(d3, d4);
-         boolean flag;
-         if (d5 <= d) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return d5 <= d;
       }
    }
 
@@ -328,14 +307,7 @@ public class MovementUtil implements MinecraftInstance {
             }
          }
 
-         boolean flag;
-         if (!client.player.isOnGround()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !client.player.isOnGround();
       }
    }
 
@@ -397,15 +369,8 @@ public class MovementUtil implements MinecraftInstance {
 
    public static boolean isOnClimbable() {
       BlockState blockState = client.world.getBlockState(client.player.getBlockPos());
-      boolean flag;
-      if (!blockState.isIn(BlockTags.CLIMBABLE)
-         && (client.player.isOnGround() || !(client.player.getVelocity().y < 0.0) || !(blockState.getBlock() instanceof LadderBlock))) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!blockState.isIn(BlockTags.CLIMBABLE)
+         && (client.player.isOnGround() || !(client.player.getVelocity().y < 0.0) || !(blockState.getBlock() instanceof LadderBlock)));
    }
 
    @EventTarget
@@ -442,14 +407,7 @@ public class MovementUtil implements MinecraftInstance {
          flag2 = false;
       }
 
-      boolean flag3;
-      if (!flag && !flag2) {
-         flag3 = false;
-      } else {
-         flag3 = true;
-      }
-
-      return flag3;
+      return !(!flag && !flag2);
    }
 
    public static boolean isInLiquid() {

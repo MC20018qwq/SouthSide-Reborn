@@ -29,14 +29,7 @@ public class Teams extends Module {
             return null;
          } else {
             Team scoreboardTeam = playerListEntry.getScoreboardTeam();
-            String str;
-            if (scoreboardTeam != null) {
-               str = scoreboardTeam.getName();
-            } else {
-               str = null;
-            }
-
-            return str;
+            return scoreboardTeam != null ? scoreboardTeam.getName() : null;
          }
       }
    }

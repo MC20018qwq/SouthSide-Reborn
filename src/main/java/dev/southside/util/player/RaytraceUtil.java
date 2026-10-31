@@ -44,14 +44,7 @@ public class RaytraceUtil implements MinecraftInstance {
       } else if (!blockHitResult.getBlockPos().equals(blockPos)) {
          return false;
       } else {
-         boolean flag2;
-         if (flag && !blockHitResult.getSide().equals(direction)) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
-
-         return flag2;
+         return !(flag && !blockHitResult.getSide().equals(direction));
       }
    }
 
@@ -166,14 +159,7 @@ public class RaytraceUtil implements MinecraftInstance {
    }
 
    public static boolean isAttackableTarget(Entity entity, Entity entity2) {
-      boolean flag;
-      if (entity2 != entity && EntityPredicates.EXCEPT_SPECTATOR.test(entity2) && entity2.canHit()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return entity2 != entity && EntityPredicates.EXCEPT_SPECTATOR.test(entity2) && entity2.canHit();
    }
 
    public static HitResult raycastEntitiesFromPlayer(Rotation rotation, double d) {
@@ -283,14 +269,7 @@ public class RaytraceUtil implements MinecraftInstance {
    }
 
    public static boolean isSpecificEntityHittable(Entity entity, Entity entity2) {
-      boolean flag;
-      if (!entity2.isSpectator() && entity2.canHit() && entity2 == entity) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !entity2.isSpectator() && entity2.canHit() && entity2 == entity;
    }
 
    public static Vec3d getRotationVector(float f, float f2) {
@@ -313,14 +292,7 @@ public class RaytraceUtil implements MinecraftInstance {
    }
 
    public static boolean isHittable(Entity entity) {
-      boolean flag;
-      if (!entity.isSpectator() && entity.canHit()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !entity.isSpectator() && entity.canHit();
    }
 
    @FunctionalInterface

@@ -271,7 +271,6 @@ public class BedAura extends Module {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
-            83660468427462L,
             RotationUtil.client.player.getEyePos(),
             new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
             false
@@ -343,14 +342,7 @@ public class BedAura extends Module {
          return null;
       } else {
          Direction direction = blockState.get(BedBlock.FACING);
-         BlockPos blockPos2;
-         if (blockState.get(BedBlock.PART) == BedPart.HEAD) {
-            blockPos2 = blockPos.toImmutable();
-         } else {
-            blockPos2 = blockPos.offset(direction).toImmutable();
-         }
-
-         return blockPos2;
+         return blockState.get(BedBlock.PART) == BedPart.HEAD ? blockPos.toImmutable() : blockPos.offset(direction).toImmutable();
       }
    }
 
@@ -363,14 +355,7 @@ public class BedAura extends Module {
          Vec3d vec3d2 = vec3d.subtract(eyePos);
          double d = Math.toDegrees(Math.atan2(vec3d2.z, vec3d2.x)) - 90.0;
          double d2 = Math.abs(this.wrapDegrees(d - (double)Module.minecraftClient.player.getYaw()));
-         boolean flag;
-         if (d2 <= this.FOV.getValue().doubleValue() / 2.0) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return d2 <= this.FOV.getValue().doubleValue() / 2.0;
       }
    }
 
@@ -400,7 +385,6 @@ public class BedAura extends Module {
 
                BlockPos blockPos2 = blockPos;
                Rotation rotation = RotationUtil.getRotationToPoint(
-                  83660468427462L,
                   RotationUtil.client.player.getEyePos(),
                   new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
                   false
@@ -426,7 +410,6 @@ public class BedAura extends Module {
                   if (blockHitResult2 != null) {
                      BlockPos blockPos3 = blockPos;
                      Rotation rotation3 = RotationUtil.getRotationToPoint(
-                        83660468427462L,
                         RotationUtil.client.player.getEyePos(),
                         new Vec3d((double)blockPos3.getX() + 0.5, (double)blockPos3.getY() + 0.5, (double)blockPos3.getZ() + 0.5),
                         false
@@ -450,14 +433,7 @@ public class BedAura extends Module {
          BlockPos blockPos3 = this.getBedHeadPos(blockPos2, Module.minecraftClient.world.getBlockState(blockPos2));
          BlockPos bedHeadPos = this.getBedHeadPos(blockPos, blockState);
          if (blockPos3 != null && bedHeadPos != null) {
-            boolean flag;
-            if (!blockPos.equals(blockPos3) && !bedHeadPos.equals(blockPos2) && !bedHeadPos.equals(blockPos3)) {
-               flag = false;
-            } else {
-               flag = true;
-            }
-
-            return flag;
+            return !(!blockPos.equals(blockPos3) && !bedHeadPos.equals(blockPos2) && !bedHeadPos.equals(blockPos3));
          } else {
             return false;
          }
@@ -602,7 +578,6 @@ public class BedAura extends Module {
    public BlockHitResult raycastOrFaceHit(BlockPos blockPos) {
       BlockPos blockPos2 = blockPos;
       Rotation rotation = RotationUtil.getRotationToPoint(
-         83660468427462L,
          RotationUtil.client.player.getEyePos(),
          new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
          false
@@ -614,14 +589,7 @@ public class BedAura extends Module {
       float pitch = rotation.pitch;
       float yaw = rotation.yaw;
       BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
-      BlockHitResult blockHitResult2;
-      if (blockHitResult != null && blockHitResult.getBlockPos().equals(blockPos)) {
-         blockHitResult2 = blockHitResult;
-      } else {
-         blockHitResult2 = this.createFaceHitResult(blockPos);
-      }
-
-      return blockHitResult2;
+      return blockHitResult != null && blockHitResult.getBlockPos().equals(blockPos) ? blockHitResult : this.createFaceHitResult(blockPos);
    }
 
    @SneakyThrows
@@ -820,15 +788,8 @@ public class BedAura extends Module {
    }
 
    public boolean isInRange(BlockPos blockPos) {
-      boolean flag;
-      if (Module.minecraftClient.player != null
-         && Module.minecraftClient.player.getEyePos().distanceTo(Vec3d.ofCenter(blockPos)) <= this.range.getValue().doubleValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return Module.minecraftClient.player != null
+         && Module.minecraftClient.player.getEyePos().distanceTo(Vec3d.ofCenter(blockPos)) <= this.range.getValue().doubleValue();
    }
 
    public static void startBreakingBlock(BlockHitResult blockHitResult) {
@@ -887,7 +848,6 @@ public class BedAura extends Module {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
-            83660468427462L,
             RotationUtil.client.player.getEyePos(),
             new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
             false
@@ -899,14 +859,7 @@ public class BedAura extends Module {
          float pitch = rotation.pitch;
          float yaw = rotation.yaw;
          BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
-         boolean flag;
-         if (blockHitResult != null && blockHitResult.getBlockPos().equals(blockPos)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return blockHitResult != null && blockHitResult.getBlockPos().equals(blockPos);
       } else {
          return false;
       }

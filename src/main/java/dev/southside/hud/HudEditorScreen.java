@@ -156,14 +156,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
 
    public boolean isMouseOverElement(HudElement hudElement, float f, float f2) {
       HudPosition positionSetting = (HudPosition)hudElement.positionSetting.getValue();
-      boolean flag;
-      if (f >= positionSetting.getX() && f <= positionSetting.getRight() && f2 >= positionSetting.getY() && f2 <= positionSetting.getBottom()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return f >= positionSetting.getX() && f <= positionSetting.getRight() && f2 >= positionSetting.getY() && f2 <= positionSetting.getBottom();
    }
 
    @Override

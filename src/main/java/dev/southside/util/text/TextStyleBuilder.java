@@ -5,14 +5,7 @@ import dev.southside.data.ClickEvent;
 import dev.southside.data.HoverEventData;
 import dev.southside.data.NamedColor;
 import dev.southside.data.TextComponent;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.text.Style;
 import net.minecraft.util.Formatting;
 
@@ -32,25 +25,11 @@ public class TextStyleBuilder {
    }
 
    public boolean isBold() {
-      boolean flag;
-      if (this.bold == Boolean.TRUE) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.bold == Boolean.TRUE;
    }
 
    public boolean isEmpty() {
-      boolean flag;
-      if (this == emptyStyle) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this == emptyStyle;
    }
 
    public TextStyleBuilder withColorValue(long l, int n) {
@@ -60,14 +39,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isObfuscated() {
-      boolean flag;
-      if (this.obfuscated == Boolean.TRUE) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.obfuscated == Boolean.TRUE;
    }
 
    public TextStyleBuilder withBold(boolean flag) {
@@ -239,21 +211,14 @@ public class TextStyleBuilder {
       } else if (!(obj instanceof TextStyleBuilder textStyleBuilder)) {
          return false;
       } else {
-         boolean flag;
-         if (this.bold == textStyleBuilder.bold
+         return this.bold == textStyleBuilder.bold
             && Objects.equals(this.getColor(), textStyleBuilder.getColor())
             && this.italic == textStyleBuilder.italic
             && this.obfuscated == textStyleBuilder.obfuscated
             && this.strikethrough == textStyleBuilder.strikethrough
             && this.underlined == textStyleBuilder.underlined
             && Objects.equals(this.clickEvent, textStyleBuilder.clickEvent)
-            && Objects.equals(this.hoverEvent, textStyleBuilder.hoverEvent)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+            && Objects.equals(this.hoverEvent, textStyleBuilder.hoverEvent);
       }
    }
 
@@ -263,14 +228,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isUnderlined() {
-      boolean flag;
-      if (this.underlined == Boolean.TRUE) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.underlined == Boolean.TRUE;
    }
 
    public TextStyleBuilder withObfuscated(boolean flag) {
@@ -285,28 +243,21 @@ public class TextStyleBuilder {
    @Override
    public String toString() {
       StringBuilder stringBuilder = new StringBuilder("{");
-      TextStyleBuilder.JsonStyleWriter jsonStyleWriter = new TextStyleBuilder.JsonStyleWriter(this, this, stringBuilder);
-      jsonStyleWriter.writeProperty("color", this.color);
-      jsonStyleWriter.writeFlag("bold", this.bold);
-      jsonStyleWriter.writeFlag("italic", this.italic);
-      jsonStyleWriter.writeFlag("underlined", this.underlined);
-      jsonStyleWriter.writeFlag("strikethrough", this.strikethrough);
-      jsonStyleWriter.writeFlag("obfuscated", this.obfuscated);
-      jsonStyleWriter.writeProperty("clickEvent", this.clickEvent);
-      jsonStyleWriter.writeProperty("hoverEvent", this.hoverEvent);
+      TextStyleBuilder.StyleStringWriter styleStringWriter = new TextStyleBuilder.StyleStringWriter(stringBuilder);
+      styleStringWriter.writeProperty("color", this.color);
+      styleStringWriter.writeFlag("bold", this.bold);
+      styleStringWriter.writeFlag("italic", this.italic);
+      styleStringWriter.writeFlag("underlined", this.underlined);
+      styleStringWriter.writeFlag("strikethrough", this.strikethrough);
+      styleStringWriter.writeFlag("obfuscated", this.obfuscated);
+      styleStringWriter.writeProperty("clickEvent", this.clickEvent);
+      styleStringWriter.writeProperty("hoverEvent", this.hoverEvent);
       stringBuilder.append("}");
       return stringBuilder.toString();
    }
 
    public boolean isItalic() {
-      boolean flag;
-      if (this.italic == Boolean.TRUE) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.italic == Boolean.TRUE;
    }
 
    public ClickEvent getClickEvent() {
@@ -369,14 +320,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isStrikethrough() {
-      boolean flag;
-      if (this.strikethrough == Boolean.TRUE) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.strikethrough == Boolean.TRUE;
    }
 
    public static TextStyleBuilder fromJson(JsonObject jsonObject) {
@@ -479,24 +423,17 @@ public class TextStyleBuilder {
       return this;
    }
 
-   public static class JsonStyleWriter {
+   public static class StyleStringWriter {
       public boolean hasEntries;
       public final StringBuilder stringBuilder;
-      public static long[] LONG_VALUE_ARRAY;
-      public static Integer[] INTEGER_ARRAY;
-      public static Map<Object, Object[]> threadCiphers;
 
-      static {
-         clinit$body();
-      }
-
-      JsonStyleWriter(TextStyleBuilder textStyleBuilder, TextStyleBuilder textStyleBuilder2, StringBuilder stringBuilder) {
+      StyleStringWriter(StringBuilder stringBuilder) {
          this.stringBuilder = stringBuilder;
       }
 
       public void appendSeparator() {
          if (this.hasEntries) {
-            this.stringBuilder.append((char)607482767);
+            this.stringBuilder.append(',');
          }
 
          this.hasEntries = true;
@@ -506,7 +443,7 @@ public class TextStyleBuilder {
          if (booleanValue != null) {
             this.appendSeparator();
             if (!booleanValue) {
-               this.stringBuilder.append((char)decodeChar(26026, 6148005242073120718L));
+               this.stringBuilder.append('!');
             }
 
             this.stringBuilder.append(str);
@@ -517,65 +454,9 @@ public class TextStyleBuilder {
          if (obj != null) {
             this.appendSeparator();
             this.stringBuilder.append(str);
-            this.stringBuilder.append((char)decodeChar(15299, 5468485383999627684L));
+            this.stringBuilder.append('=');
             this.stringBuilder.append(obj);
          }
-      }
-
-      public static int decodeChar(int n, long l) {
-         int n2 = n ^ (int)(l & 32767L) ^ 11392;
-         if (INTEGER_ARRAY[n2] == null) {
-            byte[] bs = new byte[]{
-               (byte)((int)(l >>> 56)),
-               (byte)((int)(l >>> 48)),
-               (byte)((int)(l >>> 40)),
-               (byte)((int)(l >>> 32)),
-               (byte)((int)(l >>> 24)),
-               (byte)((int)(l >>> 16)),
-               (byte)((int)(l >>> 8)),
-               (byte)((int)l)
-            };
-            long l2 = LONG_VALUE_ARRAY[n2];
-            byte[] bs2 = new byte[]{
-               (byte)((int)(l2 >>> 56)),
-               (byte)((int)(l2 >>> 48)),
-               (byte)((int)(l2 >>> 40)),
-               (byte)((int)(l2 >>> 32)),
-               (byte)((int)(l2 >>> 24)),
-               (byte)((int)(l2 >>> 16)),
-               (byte)((int)(l2 >>> 8)),
-               (byte)((int)l2)
-            };
-            Long longValue = Thread.currentThread().threadId();
-            Object[] objs = threadCiphers.get(longValue);
-
-            byte[] bs3;
-            try {
-               if (objs == null) {
-                  objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-                  threadCiphers.put(longValue, objs);
-               }
-
-               DESKeySpec desKeySpec = new DESKeySpec(bs);
-               SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-               Cipher cipher = (Cipher)objs[0];
-               cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-               bs3 = cipher.doFinal(bs2);
-            } catch (Exception exception) {
-               throw new RuntimeException("dev/southside/Ab", exception);
-            }
-
-            int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-            INTEGER_ARRAY[n2] = n3;
-         }
-
-         return INTEGER_ARRAY[n2];
-      }
-
-      private static void clinit$body() {
-         threadCiphers = new HashMap<>(13);
-         LONG_VALUE_ARRAY = new long[]{2521467104769917998L, 3138371060999590578L, 6901419862367229031L};
-         INTEGER_ARRAY = new Integer[3];
       }
    }
 }

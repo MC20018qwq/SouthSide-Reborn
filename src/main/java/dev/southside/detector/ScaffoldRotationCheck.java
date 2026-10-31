@@ -13,14 +13,7 @@ public class ScaffoldRotationCheck implements PlayerCheck {
    public static boolean enabled = true;
 
    public boolean hasActiveSample(HackerProfile hackerProfile) {
-      boolean flag;
-      if (hackerProfile.getTargetBlockPos() != null && !hackerProfile.getEventTimestamps().isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return hackerProfile.getTargetBlockPos() != null && !hackerProfile.getEventTimestamps().isEmpty();
    }
 
    @Override

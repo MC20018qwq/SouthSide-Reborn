@@ -84,14 +84,7 @@ public abstract class HudElement implements MinecraftInstance {
    public abstract void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag);
 
    public boolean isLocked() {
-      boolean flag;
-      if (!this.locked.getValue() || this.configurable != null && !this.configurable.isEnabled()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!this.locked.getValue() || this.configurable != null && !this.configurable.isEnabled());
    }
 
    public float getScale() {
@@ -110,14 +103,7 @@ public abstract class HudElement implements MinecraftInstance {
       } else if (!this.showInChat.getValue() && ClientPlatform.getScreenManager().isChatScreenOpen()) {
          return false;
       } else {
-         boolean flag;
-         if (!this.showInF3Debug.getValue() && ClientPlatform.getScreenManager().isDebugHudReduced()) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!this.showInF3Debug.getValue() && ClientPlatform.getScreenManager().isDebugHudReduced());
       }
    }
 
@@ -169,14 +155,7 @@ public abstract class HudElement implements MinecraftInstance {
    }
 
    public boolean shouldDisplay() {
-      boolean flag;
-      if (this.configurable != null && !this.configurable.isEnabled()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(this.configurable != null && !this.configurable.isEnabled());
    }
 
    public static void setStaticString(String str) {

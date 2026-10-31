@@ -104,14 +104,7 @@ public class KeyPearl extends Module {
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
       KeyPearl keyPearl = (KeyPearl)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
-      boolean flag;
-      if (keyPearl == null || !keyPearl.isEnabled() || !keyPearl.isPearlKeyHeld && !keyPearl.pearlKeyPressed && !keyPearl.pearlKeyReleased) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(keyPearl == null || !keyPearl.isEnabled() || !keyPearl.isPearlKeyHeld && !keyPearl.pearlKeyPressed && !keyPearl.pearlKeyReleased);
    }
 
    @EventTarget(

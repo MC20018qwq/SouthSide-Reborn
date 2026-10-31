@@ -231,7 +231,7 @@ public class MovementPredictor {
       if (d < 1.0E-7) {
          return null;
       } else {
-         Rotation rotationToPoint = RotationUtil.getRotationToPoint(83660468427462L, vec3d, vec3d2, false);
+         Rotation rotationToPoint = RotationUtil.getRotationToPoint(vec3d, vec3d2, false);
          float f = 1.0F;
          Rotation rotation = rotationToPoint;
          Rotation rotation2 = rotation;

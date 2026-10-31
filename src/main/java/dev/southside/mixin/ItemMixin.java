@@ -21,14 +21,7 @@ public class ItemMixin {
    )
    private static float modifyRaycast2(float f, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
       if (playerEntity == MinecraftClient.getInstance().player) {
-         float f2;
-         if (RotationUtil.getCurrentRotation() != null) {
-            f2 = RotationUtil.getCurrentRotation().yaw;
-         } else {
-            f2 = f;
-         }
-
-         return f2;
+         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
       } else {
          return f;
       }
@@ -43,14 +36,7 @@ public class ItemMixin {
    )
    private static float modifyRaycast(float f, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
       if (playerEntity == MinecraftClient.getInstance().player) {
-         float f2;
-         if (RotationUtil.getCurrentRotation() != null) {
-            f2 = RotationUtil.getCurrentRotation().pitch;
-         } else {
-            f2 = f;
-         }
-
-         return f2;
+         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().pitch : f;
       } else {
          return f;
       }

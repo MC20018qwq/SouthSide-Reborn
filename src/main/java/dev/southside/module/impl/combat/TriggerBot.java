@@ -77,14 +77,7 @@ public class TriggerBot extends Module {
          if (f > 5.0F) {
             return false;
          } else {
-            boolean flag;
-            if (this.distanceToHitbox(livingEntity) <= 3.0) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return this.distanceToHitbox(livingEntity) <= 3.0;
          }
       } else {
          return false;

@@ -262,7 +262,7 @@ public class NameProtectManager implements MinecraftInstance {
 
       public TextReplacer(OrderedText orderedText) {
          ArrayList arrayList = new ArrayList();
-         orderedText.accept((var1x, var2, var3) -> collectChar(arrayList, var1x, var2, var3));
+         orderedText.accept((var1x, var2, var3) -> collectChar(arrayList, var2, var3));
          int n = 0;
 
          while (n < arrayList.size()) {
@@ -280,7 +280,7 @@ public class NameProtectManager implements MinecraftInstance {
          }
       }
 
-      public static boolean collectChar(List list, int n, Style style, int n2) {
+      public static boolean collectChar(List list, Style style, int n2) {
          list.add(new NameProtectManager.StyledGlyph(style, false, n2));
          return true;
       }

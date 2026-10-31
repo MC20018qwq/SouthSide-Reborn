@@ -117,17 +117,10 @@ public class ArrayListHud extends HudElement {
          flag = false;
       }
 
-      boolean flag2;
-      if (!module.isEnabled()
+      return !(!module.isEnabled()
          || !module.cjb$p()
          || module.getCategory() == Category.Render && this.noRenderModules.getValue()
-         || this.onlyBoundModules.getValue() && !flag) {
-         flag2 = false;
-      } else {
-         flag2 = true;
-      }
-
-      return flag2;
+         || this.onlyBoundModules.getValue() && !flag);
    }
 
    public void sortEntries(NanoVGRenderer nanoVGRenderer, float f, long l) {
@@ -361,14 +354,7 @@ public class ArrayListHud extends HudElement {
    }
 
    public static boolean useVanillaFont() {
-      boolean flag;
-      if (fontMode.getValue() == 3) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return fontMode.getValue() == 3;
    }
 
    public Color lerpColor(Color color, Color color2, double d) {

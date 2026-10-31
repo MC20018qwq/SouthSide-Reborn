@@ -63,13 +63,6 @@ public record Plane(Vec3d vec3d, Vec3d vec3d2) {
 
    public Vec3d intersectWithLine(Line line2) {
       Double doubleValue = this.intersectLine(line2);
-      Vec3d vec3d3;
-      if (doubleValue != null) {
-         vec3d3 = line2.getPointAlong(doubleValue);
-      } else {
-         vec3d3 = null;
-      }
-
-      return vec3d3;
+      return doubleValue != null ? line2.getPointAlong(doubleValue) : null;
    }
 }

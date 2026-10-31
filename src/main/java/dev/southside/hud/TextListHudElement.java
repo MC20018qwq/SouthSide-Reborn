@@ -104,14 +104,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
 
    @Override
    public float getContentHeight(float f, boolean flag) {
-      float f2;
-      if (this.entries == null) {
-         f2 = 0.0F;
-      } else {
-         f2 = (float)(this.entries.size() * 12 - 4) * f;
-      }
-
-      return f2;
+      return this.entries == null ? 0.0F : (float)(this.entries.size() * 12 - 4) * f;
    }
 
    public static int decryptInt2(int n, long l) {
@@ -189,14 +182,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
 
    @Override
    public boolean canRenderBgLayer() {
-      boolean flag;
-      if (super.canRenderBgLayer() && this.entries != null && this.entries.size() > 0) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return super.canRenderBgLayer() && this.entries != null && this.entries.size() > 0;
    }
 
    static {

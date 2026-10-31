@@ -70,7 +70,7 @@ public class BlinkPacketQueue {
    }
 
    public static void flushAllBuffered(boolean flag) {
-      replayQueuedPackets(76347571760316L, queuedPackets.size(), true, flag);
+      replayQueuedPackets(queuedPackets.size(), true, flag);
    }
 
    @EventTarget
@@ -91,7 +91,7 @@ public class BlinkPacketQueue {
    }
 
    public static void sendQueuedPackets(int n, boolean flag) {
-      replayQueuedPackets(112251316573713L, n, flag, false);
+      replayQueuedPackets(n, flag, false);
    }
 
    public static void cancelAlways(Class clazz) {
@@ -229,7 +229,7 @@ public class BlinkPacketQueue {
       }
    }
 
-   public static void replayQueuedPackets(long l, int n, boolean flag, boolean flag2) {
+   public static void replayQueuedPackets(int n, boolean flag, boolean flag2) {
       int n2 = 0;
 
       try {

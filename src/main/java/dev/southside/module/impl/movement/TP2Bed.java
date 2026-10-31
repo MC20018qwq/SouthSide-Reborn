@@ -69,14 +69,7 @@ public class TP2Bed extends Module {
    public BlockPos resolveBedHead(BlockPos blockPos, BlockState blockState) {
       Direction direction = blockState.get(BedBlock.FACING);
       BedPart bedPart = blockState.get(BedBlock.PART);
-      BlockPos blockPos2;
-      if (bedPart == BedPart.HEAD) {
-         blockPos2 = blockPos.toImmutable();
-      } else {
-         blockPos2 = blockPos.offset(direction).toImmutable();
-      }
-
-      return blockPos2;
+      return bedPart == BedPart.HEAD ? blockPos.toImmutable() : blockPos.offset(direction).toImmutable();
    }
 
    public BlockPos findNearestBed() {

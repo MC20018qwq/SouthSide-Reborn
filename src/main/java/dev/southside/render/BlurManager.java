@@ -161,14 +161,7 @@ public class BlurManager implements BlurRenderer {
 
    public boolean isBlurActive() {
       Identifier postProcessorId = MinecraftUtil.getClient().gameRenderer.getPostProcessorId();
-      boolean flag;
-      if (postProcessorId != null && postProcessorId.equals(identifier)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return postProcessorId != null && postProcessorId.equals(identifier);
    }
 
    @EventTarget
@@ -244,13 +237,6 @@ public class BlurManager implements BlurRenderer {
    }
 
    public boolean hasPostProcessor() {
-      boolean flag;
-      if (MinecraftUtil.getClient().gameRenderer.getPostProcessorId() != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return MinecraftUtil.getClient().gameRenderer.getPostProcessorId() != null;
    }
 }

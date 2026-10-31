@@ -106,7 +106,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    }
 
    public List getSettings() {
-      return SettingCollector.getSettings(81522871052511L, this.getClass(), this);
+      return SettingCollector.getSettings(this.getClass(), this);
    }
 
    @Override

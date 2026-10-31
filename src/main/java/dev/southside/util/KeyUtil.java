@@ -17,14 +17,7 @@ public final class KeyUtil {
          return false;
       } else if (n <= -96) {
          int n2 = n - -100;
-         boolean flag;
-         if (GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), n2) == 1) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), n2) == 1;
       } else {
          return InputUtil.isKeyPressed(MinecraftUtil.getWindowHandle(), n);
       }

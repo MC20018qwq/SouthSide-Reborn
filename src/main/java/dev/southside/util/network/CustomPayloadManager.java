@@ -67,14 +67,7 @@ public class CustomPayloadManager implements MinecraftInstance {
    }
 
    public static boolean isInGame() {
-      boolean flag;
-      if (client != null && client.player != null && client.world != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return client != null && client.player != null && client.world != null;
    }
 
    public static class RawPayload implements CustomPayload {

@@ -96,14 +96,7 @@ public class HttpRequestFactory {
 
       public Object parseJson(Function function, Type type) {
          String str = (String)function.apply(this.getBytes());
-         Object obj;
-         if (str == null) {
-            obj = null;
-         } else {
-            obj = HttpRequestFactory.gson.fromJson(str, type);
-         }
-
-         return obj;
+         return str == null ? null : HttpRequestFactory.gson.fromJson(str, type);
       }
 
       public InputStream getInputStream() {
@@ -165,14 +158,7 @@ public class HttpRequestFactory {
 
       public Object mapBodyThenParseJson(BiFunction biFunction, String str, Type type) {
          String str2 = (String)biFunction.apply(this.getBody(), str);
-         Object obj;
-         if (str2 == null) {
-            obj = null;
-         } else {
-            obj = HttpRequestFactory.gson.fromJson(str2, type);
-         }
-
-         return obj;
+         return str2 == null ? null : HttpRequestFactory.gson.fromJson(str2, type);
       }
 
       @SneakyThrows
@@ -211,14 +197,7 @@ public class HttpRequestFactory {
 
       public Object mapBytesThenParseJson(BiFunction biFunction, String str, Type type) {
          String str2 = (String)biFunction.apply(this.getBytes(), str);
-         Object obj;
-         if (str2 == null) {
-            obj = null;
-         } else {
-            obj = HttpRequestFactory.gson.fromJson(str2, type);
-         }
-
-         return obj;
+         return str2 == null ? null : HttpRequestFactory.gson.fromJson(str2, type);
       }
 
       public static Object ignoreEntity(HttpEntity httpEntity) {
@@ -236,14 +215,7 @@ public class HttpRequestFactory {
 
       public Object getJson(Type type) {
          String body = this.getBody();
-         Object obj;
-         if (body == null) {
-            obj = null;
-         } else {
-            obj = HttpRequestFactory.gson.fromJson(body, type);
-         }
-
-         return obj;
+         return body == null ? null : HttpRequestFactory.gson.fromJson(body, type);
       }
 
       public Object mapBody(Function function) {
@@ -262,14 +234,7 @@ public class HttpRequestFactory {
 
       public Object mapBodyThenParseJsonWithType(Function function, Type type) {
          String str = (String)function.apply(this.getBody());
-         Object obj;
-         if (str == null) {
-            obj = null;
-         } else {
-            obj = HttpRequestFactory.gson.fromJson(str, type);
-         }
-
-         return obj;
+         return str == null ? null : HttpRequestFactory.gson.fromJson(str, type);
       }
 
       public Stream getLines() {

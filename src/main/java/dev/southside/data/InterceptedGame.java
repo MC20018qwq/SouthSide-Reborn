@@ -16,14 +16,7 @@ public record InterceptedGame(String serverId, String role, String address, Stri
    public boolean equals(Object obj) {
       if (obj != null && this.getClass() == obj.getClass()) {
          InterceptedGame interceptedGame = (InterceptedGame)obj;
-         boolean flag;
-         if (Objects.equals(this.role, interceptedGame.role) && Objects.equals(this.serverId, interceptedGame.serverId)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Objects.equals(this.role, interceptedGame.role) && Objects.equals(this.serverId, interceptedGame.serverId);
       } else {
          return false;
       }

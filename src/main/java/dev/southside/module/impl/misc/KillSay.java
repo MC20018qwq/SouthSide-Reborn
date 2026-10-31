@@ -385,13 +385,6 @@ public class KillSay extends Module {
    }
 
    public static boolean isEntryExpired(long l, Entry entry) {
-      boolean flag;
-      if (l - (Long)entry.getValue() > 15000L) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return l - (Long)entry.getValue() > 15000L;
    }
 }

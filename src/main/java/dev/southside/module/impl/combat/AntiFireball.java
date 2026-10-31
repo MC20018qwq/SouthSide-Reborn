@@ -30,16 +30,9 @@ public class AntiFireball extends Module {
    }
 
    public boolean isNearbyThreatFireball(Entity entity) {
-      boolean flag;
-      if (!(entity instanceof FireballEntity)
+      return !(!(entity instanceof FireballEntity)
          || !(Module.minecraftClient.player.distanceTo(entity) < 6.0F)
-         || this.ignoreSelf.getValue() && ((FireballEntity)entity).getOwner() == Module.minecraftClient.player) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         || this.ignoreSelf.getValue() && ((FireballEntity)entity).getOwner() == Module.minecraftClient.player);
    }
 
    @EventTarget

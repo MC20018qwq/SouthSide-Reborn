@@ -26,14 +26,7 @@ public class NumberInputWidget extends TextInputWidget {
    }
 
    public boolean isStepperPressed() {
-      boolean flag;
-      if (!this.plusButton.wasClicked() && !this.minusButton.wasClicked()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!this.plusButton.wasClicked() && !this.minusButton.wasClicked());
    }
 
    @Override

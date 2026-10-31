@@ -349,18 +349,11 @@ public final class BlockRaycastUtil {
 
    public static boolean isReplaceableBlock(BlockState blockState) {
       Block block = blockState.getBlock();
-      boolean flag;
-      if (!(block instanceof PlantBlock)
+      return !(!(block instanceof PlantBlock)
          && !(block instanceof SnowBlock)
          && !(block instanceof AirBlock)
          && !(block instanceof ShortPlantBlock)
-         && !(block instanceof FluidBlock)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && !(block instanceof FluidBlock));
    }
 
    public static double getBoxHitDistance(float f, float f2, Entity entity) {

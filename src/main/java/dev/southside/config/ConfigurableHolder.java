@@ -45,14 +45,7 @@ public class ConfigurableHolder {
             BlockPos blockPos2 = blockPos.add(0, i, 0);
             BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos2);
             if (blockState.isSolidBlock(MinecraftInstance.client.world, blockPos2)) {
-               double d;
-               if (i == 0) {
-                  d = 0.4;
-               } else {
-                  d = 1.0;
-               }
-
-               return d;
+               return i == 0 ? 0.4 : 1.0;
             }
 
             if (blockState.isOpaque()) {
@@ -364,14 +357,7 @@ public class ConfigurableHolder {
             for (int j = 0; j >= -5; j--) {
                BlockPos blockPos4 = blockPos2.add(0, j, 0);
                if (MinecraftInstance.client.world.getBlockState(blockPos4).isSolidBlock(MinecraftInstance.client.world, blockPos4)) {
-                  double d;
-                  if (j == 0) {
-                     d = 0.3;
-                  } else {
-                     d = 0.7;
-                  }
-
-                  return d;
+                  return j == 0 ? 0.3 : 0.7;
                }
             }
 

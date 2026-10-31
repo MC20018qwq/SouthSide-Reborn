@@ -392,26 +392,12 @@ public class ChestWreck extends Module {
          return false;
       } else {
          BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         boolean flag;
-         if (!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock));
       }
    }
 
    public static boolean isPlaceableFullCube(Block block) {
-      boolean flag;
-      if (!BLACKLISTED_BLOCKS.contains(block) && ContainerSlotMapper.isFullCubeBlock(block)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !BLACKLISTED_BLOCKS.contains(block) && ContainerSlotMapper.isFullCubeBlock(block);
    }
 
    public void updateDelay() {
@@ -436,14 +422,7 @@ public class ChestWreck extends Module {
    }
 
    public static boolean isPlaceableBlockItem(Item item) {
-      boolean flag;
-      if (item instanceof BlockItem && !BLACKLISTED_BLOCKS.contains(((BlockItem)item).getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(item)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return item instanceof BlockItem && !BLACKLISTED_BLOCKS.contains(((BlockItem)item).getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(item);
    }
 
    public static MinecraftClient getMinecraft() {

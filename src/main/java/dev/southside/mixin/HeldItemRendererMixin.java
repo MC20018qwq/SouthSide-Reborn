@@ -56,21 +56,14 @@ public abstract class HeldItemRendererMixin {
 
    private boolean L(AbstractClientPlayerEntity abstractClientPlayerEntity) {
       ItemStack offHandStack = abstractClientPlayerEntity.getOffHandStack();
-      boolean flag;
-      if (offHandStack.isEmpty()
+      return !(offHandStack.isEmpty()
          || !(offHandStack.getItem() instanceof SnowballItem)
             && !(offHandStack.getItem() instanceof EggItem)
             && !(offHandStack.getItem() instanceof EnderPearlItem)
             && !(offHandStack.getItem() instanceof ExperienceBottleItem)
             && !(offHandStack.getItem() instanceof PotionItem)
             && !(offHandStack.getItem() instanceof LingeringPotionItem)
-            && !(offHandStack.getItem() instanceof SplashPotionItem)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+            && !(offHandStack.getItem() instanceof SplashPotionItem));
    }
 
    @Inject(

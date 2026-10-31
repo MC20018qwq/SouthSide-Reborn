@@ -281,14 +281,7 @@ public class InvManager extends Module {
    }
 
    public static boolean isClickDelayActive() {
-      boolean flag;
-      if (!clickDelay.hasElapsed(200L)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !clickDelay.hasElapsed(200L);
    }
 
    public static int getMaxEggsSnowballsSize() {
@@ -2784,77 +2777,35 @@ public class InvManager extends Module {
                   .map(ItemUtil::getArmorScore)
                   .max(Float::compareTo)
                   .orElse(0.0F);
-               boolean flag2;
-               if (!(f < f7)) {
-                  flag2 = true;
-               } else {
-                  flag2 = false;
-               }
-
-               return flag2;
+               return !(f < f7);
             }
          } else if (itemStack.getItem() instanceof SwordItem) {
             ArrayList<ItemStack> itemStacks2 = new ArrayList<>(40);
             itemStacks2.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks2.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            boolean flag3;
-            if (itemStacks2.stream().filter(ItemUtil::isSword).max(Comparator.comparingInt(ItemUtil::getSwordAttackScore)).orElse(null) == itemStack) {
-               flag3 = true;
-            } else {
-               flag3 = false;
-            }
-
-            return flag3;
+            return itemStacks2.stream().filter(ItemUtil::isSword).max(Comparator.comparingInt(ItemUtil::getSwordAttackScore)).orElse(null) == itemStack;
          } else if (itemStack.getItem() instanceof PickaxeItem) {
             ArrayList<ItemStack> itemStacks = new ArrayList<>(40);
             itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            boolean flag4;
-            if (itemStacks.stream().filter(ItemUtil::isUsablePickaxe).max(Comparator.comparingInt(ItemUtil::getToolScoreInt)).orElse(null) == itemStack) {
-               flag4 = true;
-            } else {
-               flag4 = false;
-            }
-
-            return flag4;
+            return itemStacks.stream().filter(ItemUtil::isUsablePickaxe).max(Comparator.comparingInt(ItemUtil::getToolScoreInt)).orElse(null) == itemStack;
          } else if (itemStack.getItem() instanceof AxeItem && !ItemUtil.afp$p(itemStack)) {
             ArrayList<ItemStack> itemStacks6 = new ArrayList<>(40);
             itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            boolean flag5;
-            if (itemStacks6.stream().filter(ItemUtil::isUsableAxeClean).max(Comparator.comparingInt(ItemUtil::getToolMiningScore)).orElse(null) == itemStack) {
-               flag5 = true;
-            } else {
-               flag5 = false;
-            }
-
-            return flag5;
+            return itemStacks6.stream().filter(ItemUtil::isUsableAxeClean).max(Comparator.comparingInt(ItemUtil::getToolMiningScore)).orElse(null) == itemStack;
          } else if (itemStack.getItem() instanceof ShovelItem) {
             ArrayList<ItemStack> itemStacks3 = new ArrayList<>(40);
             itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            boolean flag6;
-            if (itemStacks3.stream().filter(ItemUtil::isUsableShovelVariant).max(Comparator.comparingInt(ItemUtil::getToolDigScore)).orElse(null) == itemStack) {
-               flag6 = true;
-            } else {
-               flag6 = false;
-            }
-
-            return flag6;
+            return itemStacks3.stream().filter(ItemUtil::isUsableShovelVariant).max(Comparator.comparingInt(ItemUtil::getToolDigScore)).orElse(null) == itemStack;
          } else if (itemStack.getItem() instanceof HoeItem) {
             return false;
          } else if (itemStack.getItem() instanceof CrossbowItem) {
             ArrayList<ItemStack> itemStacks11 = new ArrayList<>(40);
             itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            boolean flag7;
-            if (itemStacks11.stream().filter(ItemUtil::isUsableCrossbowVariant).max(Comparator.comparingInt(ItemUtil::getCrossbowScore)).orElse(null) == itemStack) {
-               flag7 = true;
-            } else {
-               flag7 = false;
-            }
-
-            return flag7;
+            return itemStacks11.stream().filter(ItemUtil::isUsableCrossbowVariant).max(Comparator.comparingInt(ItemUtil::getCrossbowScore)).orElse(null) == itemStack;
          } else if (itemStack.getItem() instanceof BowItem) {
             itemStack2 = itemStack;
             float f8;
@@ -3122,14 +3073,7 @@ public class InvManager extends Module {
             ArrayList<ItemStack> itemStacks8 = new ArrayList<>(40);
             itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().main);
             itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            boolean flag14;
-            if (itemStacks8.stream().filter(var1 -> ItemUtil.isStackOfItem(item2, var1)).mapToInt(ItemStack::getCount).sum() <= 1) {
-               flag14 = true;
-            } else {
-               flag14 = false;
-            }
-
-            return flag14;
+            return itemStacks8.stream().filter(var1 -> ItemUtil.isStackOfItem(item2, var1)).mapToInt(ItemStack::getCount).sum() <= 1;
          } else {
             if (itemStack.getItem() == Items.WATER_BUCKET) {
                Item item3 = Items.WATER_BUCKET;

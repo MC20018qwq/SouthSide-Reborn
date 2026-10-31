@@ -29,14 +29,7 @@ public class MatchingBypass extends Module {
          BlockPos blockPos = Module.minecraftClient.player.getBlockPos();
          String str = Module.minecraftClient.world.getBlockState(blockPos.down()).getBlock().toString().toLowerCase();
          String str2 = Module.minecraftClient.world.getBlockState(blockPos.up()).getBlock().toString().toLowerCase();
-         boolean flag;
-         if (!str.contains("glass") && !str2.contains("glass")) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!str.contains("glass") && !str2.contains("glass"));
       } else {
          return false;
       }

@@ -87,14 +87,7 @@ public abstract class PlayerEntityMixin extends Entity {
          if (!flag) {
             return f;
          } else {
-            float f2;
-            if (RotationUtil.getCurrentRotation() != null) {
-               f2 = RotationUtil.getCurrentRotation().yaw;
-            } else {
-               f2 = f;
-            }
-
-            return f2;
+            return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
          }
       }
    }
@@ -159,14 +152,7 @@ public abstract class PlayerEntityMixin extends Entity {
       if ((Object)this != MinecraftClient.getInstance().player) {
          return true;
       } else {
-         boolean flag2;
-         if (KeepSprint.shouldKeepSprint() && !flag) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
-
-         return flag2;
+         return !(KeepSprint.shouldKeepSprint() && !flag);
       }
    }
 
@@ -179,13 +165,6 @@ public abstract class PlayerEntityMixin extends Entity {
       )}
    )
    private boolean wrapAttack(PlayerEntity playerEntity, Vec3d vec3d) {
-      boolean flag;
-      if ((Object)this == MinecraftClient.getInstance().player && KeepSprint.shouldKeepSprint()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !((Object)this == MinecraftClient.getInstance().player && KeepSprint.shouldKeepSprint());
    }
 }

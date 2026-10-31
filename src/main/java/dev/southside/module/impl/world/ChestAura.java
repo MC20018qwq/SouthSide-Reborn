@@ -192,28 +192,14 @@ public class ChestAura extends Module {
          return false;
       } else {
          BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         boolean flag;
-         if (!(blockState.getBlock() instanceof ChestBlock)
+         return !(!(blockState.getBlock() instanceof ChestBlock)
             && (!(blockState.getBlock() instanceof EnderChestBlock) || !this.enderChest.getValue())
-            && !(blockState.getBlock() instanceof ShulkerBoxBlock)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+            && !(blockState.getBlock() instanceof ShulkerBoxBlock));
       }
    }
 
    public boolean isNonContainerBlockState(BlockState blockState) {
-      boolean flag;
-      if (!this.nd$p(blockState)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !this.nd$p(blockState);
    }
 
    public boolean ne(BlockPos blockPos) {
@@ -246,32 +232,11 @@ public class ChestAura extends Module {
       Scaffold.getDecodeScratchArray();
       double d3 = Math.abs(vec3d3.z);
       if (d > d2 && d > d3) {
-         Direction direction;
-         if (vec3d3.x > 0.0) {
-            direction = Direction.EAST;
-         } else {
-            direction = Direction.WEST;
-         }
-
-         return direction;
+         return vec3d3.x > 0.0 ? Direction.EAST : Direction.WEST;
       } else if (d2 > d3) {
-         Direction direction2;
-         if (vec3d3.y > 0.0) {
-            direction2 = Direction.UP;
-         } else {
-            direction2 = Direction.DOWN;
-         }
-
-         return direction2;
+         return vec3d3.y > 0.0 ? Direction.UP : Direction.DOWN;
       } else {
-         Direction direction3;
-         if (vec3d3.z > 0.0) {
-            direction3 = Direction.SOUTH;
-         } else {
-            direction3 = Direction.NORTH;
-         }
-
-         return direction3;
+         return vec3d3.z > 0.0 ? Direction.SOUTH : Direction.NORTH;
       }
    }
 
@@ -280,14 +245,7 @@ public class ChestAura extends Module {
    }
 
    public boolean isNonContainerState(BlockState blockState) {
-      boolean flag;
-      if (!this.nd$p(blockState)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !this.nd$p(blockState);
    }
 
    @EventTarget
@@ -412,13 +370,6 @@ public class ChestAura extends Module {
    }
 
    public boolean nd$p(BlockState blockState) {
-      boolean flag;
-      if (!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!(blockState.getBlock() instanceof ChestBlock) && !(blockState.getBlock() instanceof EnderChestBlock) && !(blockState.getBlock() instanceof ShulkerBoxBlock));
    }
 }

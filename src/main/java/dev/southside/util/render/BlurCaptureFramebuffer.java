@@ -44,14 +44,7 @@ public class BlurCaptureFramebuffer extends Framebuffer {
    }
 
    public static boolean isCapturing() {
-      boolean flag;
-      if (!writeStack.isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !writeStack.isEmpty();
    }
 
    public static void capture(Framebuffer framebuffer, Runnable runnable) {

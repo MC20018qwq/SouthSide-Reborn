@@ -23,14 +23,7 @@ public class ItemUseUtil {
    }
 
    public static boolean isConsumableAction(UseAction useAction) {
-      boolean flag;
-      if (useAction != UseAction.EAT && useAction != UseAction.DRINK && useAction != UseAction.BOW && useAction != UseAction.CROSSBOW) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(useAction != UseAction.EAT && useAction != UseAction.DRINK && useAction != UseAction.BOW && useAction != UseAction.CROSSBOW);
    }
 
    public static boolean isChargedCrossbow(ItemStack itemStack) {
@@ -94,14 +87,7 @@ public class ItemUseUtil {
          ItemStack mainHandStack = MinecraftInstance.client.player.getMainHandStack();
          ItemStack offHandStack = MinecraftInstance.client.player.getOffHandStack();
          if (!mainHandStack.isEmpty() && !offHandStack.isEmpty()) {
-            boolean flag;
-            if (mainHandStack.getItem() != offHandStack.getItem() && (!isConsumableAction(mainHandStack.getUseAction()) || !isConsumableAction(offHandStack.getUseAction()))) {
-               flag = false;
-            } else {
-               flag = true;
-            }
-
-            return flag;
+            return !(mainHandStack.getItem() != offHandStack.getItem() && (!isConsumableAction(mainHandStack.getUseAction()) || !isConsumableAction(offHandStack.getUseAction())));
          } else {
             return false;
          }
@@ -109,13 +95,6 @@ public class ItemUseUtil {
    }
 
    public static boolean isRangedUseAction(UseAction useAction) {
-      boolean flag;
-      if (useAction != UseAction.BOW && useAction != UseAction.CROSSBOW && useAction != UseAction.SPEAR) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(useAction != UseAction.BOW && useAction != UseAction.CROSSBOW && useAction != UseAction.SPEAR);
    }
 }

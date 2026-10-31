@@ -166,14 +166,7 @@ public class ItemCounterHudElement extends HudElement {
          if (!itemStack.getItem().equals(Items.GOLDEN_AXE)) {
             return false;
          } else {
-            boolean flag;
-            if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀999!")) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀999!");
          }
       } else {
          return false;
@@ -258,14 +251,7 @@ public class ItemCounterHudElement extends HudElement {
          if (!(itemStack.getItem() instanceof BlockItem blockItem)) {
             return false;
          } else {
-            boolean flag;
-            if (!Scaffold.excludedBlocks.contains(blockItem.getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(itemStack.getItem())) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return !Scaffold.excludedBlocks.contains(blockItem.getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(itemStack.getItem());
          }
       } else {
          return false;
@@ -274,21 +260,14 @@ public class ItemCounterHudElement extends HudElement {
 
    public boolean isFullyConfigured() {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
-      boolean flag;
-      if (this.diamond != null
+      return this.diamond != null
          && this.emerald != null
          && this.ironIngot != null
          && this.goldIngot != null
          && this.mushroomStew != null
          && this.scaffoldBlocks != null
          && this.godItems != null
-         && this.hideZeroCount != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+         && this.hideZeroCount != null;
    }
 
    @Override

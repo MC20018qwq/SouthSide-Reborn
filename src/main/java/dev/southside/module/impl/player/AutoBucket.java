@@ -161,14 +161,7 @@ public class AutoBucket extends Module {
          flag2 = false;
       }
 
-      boolean flag3;
-      if (!flag2) {
-         flag3 = true;
-      } else {
-         flag3 = false;
-      }
-
-      return flag3;
+      return !flag2;
    }
 
    public AutoBucket() {
@@ -235,30 +228,16 @@ public class AutoBucket extends Module {
          return false;
       } else {
          Block block = blockState.getBlock();
-         boolean flag;
-         if (!(block instanceof PlantBlock)
+         return !(!(block instanceof PlantBlock)
             && !(block instanceof SnowBlock)
             && !(block instanceof AirBlock)
             && !(block instanceof ShortPlantBlock)
-            && !(block instanceof FluidBlock)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+            && !(block instanceof FluidBlock));
       }
    }
 
    public static boolean hasDifferentY(AutoBucket.BucketTarget bucketTarget, AutoBucket.BucketTarget bucketTarget2) {
-      boolean flag;
-      if (bucketTarget2.targetPos.getY() != bucketTarget.getTargetPos().getY()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return bucketTarget2.targetPos.getY() != bucketTarget.getTargetPos().getY();
    }
 
    public static Boolean isPlayerAboveTarget(AutoBucket.BucketTarget bucketTarget) {
@@ -277,18 +256,11 @@ public class AutoBucket extends Module {
          return false;
       } else {
          Block block = blockState.getBlock();
-         boolean flag;
-         if (!(block instanceof PlantBlock)
+         return !(!(block instanceof PlantBlock)
             && !(block instanceof SnowBlock)
             && !(block instanceof AirBlock)
             && !(block instanceof ShortPlantBlock)
-            && !(block instanceof FluidBlock)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+            && !(block instanceof FluidBlock));
       }
    }
 

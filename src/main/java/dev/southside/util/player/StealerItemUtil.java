@@ -96,14 +96,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory3(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isAxe(Slot slot) {
@@ -493,25 +486,11 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory16(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isInOtherInventory10(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isCrossbow(Slot slot) {
@@ -575,14 +554,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory4(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static float getBestShovelScore() {
@@ -597,14 +569,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isSword(Slot slot) {
-      boolean flag;
-      if (!slot.getStack().isEmpty() && slot.getStack().getItem() instanceof SwordItem) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !slot.getStack().isEmpty() && slot.getStack().getItem() instanceof SwordItem;
    }
 
    public static float getBestPickaxeScore() {
@@ -630,14 +595,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory9(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static float getBestCrossbowScore() {
@@ -652,14 +610,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory12(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isValidShovelSlot(Slot slot) {
@@ -782,14 +733,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory7(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isSharpnessTieredAxe(ItemStack itemStack) {
@@ -799,26 +743,12 @@ public class StealerItemUtil {
          return false;
       } else {
          int level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack);
-         boolean flag;
-         if (level >= 8 && level < 50) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return level >= 8 && level < 50;
       }
    }
 
    public static boolean isInOtherInventory2(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isBow(Slot slot) {
@@ -882,25 +812,11 @@ public class StealerItemUtil {
    }
 
    public static boolean isSwordSlot(Slot slot) {
-      boolean flag;
-      if (!slot.getStack().isEmpty() && slot.getStack().getItem() instanceof SwordItem) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !slot.getStack().isEmpty() && slot.getStack().getItem() instanceof SwordItem;
    }
 
    public static boolean isInOtherInventory6(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static float getBestBowScore() {
@@ -915,25 +831,11 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory5(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isInOtherInventory19(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static float getCrossbowScore(ItemStack itemStack) {
@@ -962,25 +864,11 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isInOtherInventory18(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static float getBestSwordScore() {
@@ -1002,14 +890,7 @@ public class StealerItemUtil {
       } else if (equipmentSlot == EquipmentSlot.LEGS) {
          return getArmorScore(minecraftClient.player.getInventory().armor.get(1));
       } else {
-         float f;
-         if (equipmentSlot == EquipmentSlot.FEET) {
-            f = getArmorScore(minecraftClient.player.getInventory().armor.get(0));
-         } else {
-            f = 0.0F;
-         }
-
-         return f;
+         return equipmentSlot == EquipmentSlot.FEET ? getArmorScore(minecraftClient.player.getInventory().armor.get(0)) : 0.0F;
       }
    }
 
@@ -1146,14 +1027,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory15(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static int getOneShotAxeSortKey(Slot slot) {
@@ -1188,14 +1062,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory11(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static int getBowSortKeyByStackScore(Slot slot) {
@@ -1238,14 +1105,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory17(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isValidBowSlot3(Slot slot) {
@@ -1309,25 +1169,11 @@ public class StealerItemUtil {
    }
 
    public static boolean slotHasItem(Item item, Slot slot) {
-      boolean flag;
-      if (!slot.getStack().isEmpty() && slot.getStack().getItem() == item) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !slot.getStack().isEmpty() && slot.getStack().getItem() == item;
    }
 
    public static boolean isInOtherInventory8(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static boolean isValidPickaxeSlot(Slot slot) {
@@ -1452,14 +1298,7 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory13(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 
    public static double getNegatedMiningToolScoreForPickaxe(Slot slot) {
@@ -1851,13 +1690,6 @@ public class StealerItemUtil {
    }
 
    public static boolean isInOtherInventory14(Slot slot) {
-      boolean flag;
-      if (slot.inventory != minecraftClient.player.getInventory()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return slot.inventory != minecraftClient.player.getInventory();
    }
 }

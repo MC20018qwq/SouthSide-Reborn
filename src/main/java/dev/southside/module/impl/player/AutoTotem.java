@@ -35,14 +35,7 @@ public class AutoTotem extends Module {
          if ((double)(Module.minecraftClient.player.getHealth() + f) <= this.health.getValue().doubleValue()) {
             return true;
          } else {
-            boolean flag;
-            if (Module.minecraftClient.player.fallDistance > 10.0F && !Module.minecraftClient.player.isGliding()) {
-               flag = true;
-            } else {
-               flag = false;
-            }
-
-            return flag;
+            return Module.minecraftClient.player.fallDistance > 10.0F && !Module.minecraftClient.player.isGliding();
          }
       }
    }
@@ -111,14 +104,7 @@ public class AutoTotem extends Module {
       if (Module.minecraftClient.player == null) {
          return false;
       } else {
-         boolean flag;
-         if (Module.minecraftClient.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Module.minecraftClient.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING;
       }
    }
 
@@ -143,14 +129,7 @@ public class AutoTotem extends Module {
       if (Module.minecraftClient.player == null) {
          return false;
       } else {
-         boolean flag;
-         if (Module.minecraftClient.player.getMainHandStack().getItem() == Items.TOTEM_OF_UNDYING) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Module.minecraftClient.player.getMainHandStack().getItem() == Items.TOTEM_OF_UNDYING;
       }
    }
 }

@@ -339,14 +339,7 @@ public class ModuleManager {
 
    public String getArrayListLabelGradient(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         String str;
-         if (module.cja$p().isEmpty()) {
-            str = module.getName();
-         } else {
-            str = String.format("%s %s%s", module.getName(), Formatting.GRAY, module.cja$p());
-         }
-
-         return str;
+         return module.cja$p().isEmpty() ? module.getName() : String.format("%s %s%s", module.getName(), Formatting.GRAY, module.cja$p());
       } else {
          return module.getName();
       }
@@ -363,14 +356,7 @@ public class ModuleManager {
    }
 
    public static boolean isInCategory(Category category, Module module) {
-      boolean flag;
-      if (module.getCategory() == category) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return module.getCategory() == category;
    }
 
    public static void loadFromJsonElement(JsonElement jsonElement, Module module) {
@@ -406,14 +392,7 @@ public class ModuleManager {
 
    public String getArrayListLabelPlain(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         String str;
-         if (module.cja$p().isEmpty()) {
-            str = module.getName();
-         } else {
-            str = String.format("%s %s", module.getName(), module.cja$p());
-         }
-
-         return str;
+         return module.cja$p().isEmpty() ? module.getName() : String.format("%s %s", module.getName(), module.cja$p());
       } else {
          return module.getName();
       }

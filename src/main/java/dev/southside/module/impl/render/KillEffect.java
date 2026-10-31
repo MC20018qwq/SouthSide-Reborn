@@ -242,14 +242,7 @@ public class KillEffect extends Module {
             }
          }
 
-         boolean flag5;
-         if (!this.all.getValue() && !this.attackedTimestamps.containsKey(entity.getId())) {
-            flag5 = false;
-         } else {
-            flag5 = true;
-         }
-
-         return flag5;
+         return !(!this.all.getValue() && !this.attackedTimestamps.containsKey(entity.getId()));
       } else {
          return false;
       }

@@ -77,14 +77,7 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public boolean isBlocked(Vec3d vec3d, BlockPos blockPos, BlockPos blockPos2) {
-      boolean flag;
-      if (!((double)this.isBlocked(vec3d, blockPos2) > client.player.getBlockInteractionRange()) && blockPos2.getY() < blockPos.getY()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!((double)this.isBlocked(vec3d, blockPos2) > client.player.getBlockInteractionRange()) && blockPos2.getY() < blockPos.getY());
    }
 
    public boolean isPlaceable(BlockPos blockPos, long l) {
@@ -104,14 +97,7 @@ public class PlacementHelper implements MinecraftInstance {
       blocks[isBlocked(1317, 6540785997424453028L ^ l2)] = Blocks.ENDER_CHEST;
       blocks[isBlocked(2658, 3430151855024007906L ^ l2)] = Blocks.CRAFTING_TABLE;
       blocks[isBlocked(32109, 6787979209554533870L ^ l2)] = Blocks.COBWEB;
-      boolean flag;
-      if (!Arrays.asList(blocks).contains(block)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !Arrays.asList(blocks).contains(block);
    }
 
    public PlacementTarget findPlacementTarget(BlockPos blockPos, Vec3d vec3d, long l) {
@@ -145,25 +131,11 @@ public class PlacementHelper implements MinecraftInstance {
    public PlacementTarget isBlocked(Vec3d vec3d, long l, float f) {
       long l2 = 19053790316570L ^ l;
       long l3 = l2 ^ 120822985187966L;
-      PlacementTarget placementTarget;
-      if (this.isReplaceable(new BlockPos((int)Math.floor(vec3d.getX()), (int)Math.floor(vec3d.getY()), (int)Math.floor(vec3d.getZ())))) {
-         placementTarget = this.findPlacementTarget(new BlockPos((int)Math.floor(vec3d.getX()), (int)f, (int)Math.floor(vec3d.getZ())), vec3d, l3);
-      } else {
-         placementTarget = null;
-      }
-
-      return placementTarget;
+      return this.isReplaceable(new BlockPos((int)Math.floor(vec3d.getX()), (int)Math.floor(vec3d.getY()), (int)Math.floor(vec3d.getZ()))) ? this.findPlacementTarget(new BlockPos((int)Math.floor(vec3d.getX()), (int)f, (int)Math.floor(vec3d.getZ())), vec3d, l3) : null;
    }
 
    public static boolean isBlocked(PlacementTarget placementTarget) {
-      boolean flag;
-      if (!client.world.getBlockState(placementTarget.getPos().offset(placementTarget.getFace())).isAir()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !client.world.getBlockState(placementTarget.getPos().offset(placementTarget.getFace())).isAir();
    }
 
    public float isBlocked(Vec3d vec3d, BlockPos blockPos) {
@@ -240,14 +212,7 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public boolean isReplaceable(BlockPos blockPos) {
-      boolean flag;
-      if (client.world != null && client.world.getBlockState(blockPos).isAir()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return client.world != null && client.world.getBlockState(blockPos).isAir();
    }
 
    public Block isBlocked(BlockPos blockPos) {

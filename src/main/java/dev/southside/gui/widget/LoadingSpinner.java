@@ -23,14 +23,7 @@ public class LoadingSpinner extends GuiWidget {
    }
 
    public float easeInOutQuad(float f) {
-      float f2;
-      if (f < 0.5F) {
-         f2 = 2.0F * f * f;
-      } else {
-         f2 = -1.0F + (4.0F - 2.0F * f) * f;
-      }
-
-      return f2;
+      return f < 0.5F ? 2.0F * f * f : -1.0F + (4.0F - 2.0F * f) * f;
    }
 
    @Override

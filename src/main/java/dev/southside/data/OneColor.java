@@ -21,12 +21,12 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
    public static Integer[] INTEGER_ARRAY;
    public static Map<Object, Object[]> cipherCache;
 
-   public void setHsba(int n, long l, int n2, int n3, int n4) {
+   public void setHsba(int n, int n2, int n3, int n4) {
       this.shortValueArray[0] = (short)n;
       this.shortValueArray[1] = (short)n2;
       this.shortValueArray[2] = (short)n3;
       this.shortValueArray[3] = (short)n4;
-      this.integer = gt((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
+      this.integer = hsbaToArgb((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
    }
 
    public short[] getHsbaChannels() {
@@ -41,7 +41,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       return this.shortValueArray[1];
    }
 
-   public static int gt(float f, float f2, float f3, int n) {
+   public static int hsbaToArgb(float f, float f2, float f3, int n) {
       int n2 = Color.HSBtoRGB(f / 360.0F, f2 / 100.0F, f3 / 100.0F);
       return n2 & 16777215 | n << 24;
    }
@@ -123,7 +123,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
 
       if (this.chromaPeriodMillis == -1) {
          if (this.integer == null) {
-            this.integer = gt((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
+            this.integer = hsbaToArgb((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
          }
 
          return this.integer;
@@ -158,7 +158,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       this.chromaPeriodMillis = -1;
       if (n5 == -1) {
          this.shortValueArray = new short[]{(short)n, (short)n2, (short)n3, (short)n4};
-         this.integer = gt((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
+         this.integer = hsbaToArgb((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
       } else {
          this.chromaPeriodMillis = n5;
          this.shortValueArray = new short[]{(short)n, (short)n2, (short)n3, (short)n4};
@@ -170,9 +170,9 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       this.integer = null;
       this.chromaPeriodMillis = -1;
       this.shortValueArray = new short[]{0, 0, 0, 0};
-      if (str.length() > gt(15988, 5110734771940927737L ^ l)) {
+      if (str.length() > decodeIntConstant(15988, 5110734771940927737L ^ l)) {
          this.shortValueArray[3] = (short)Integer.parseInt(
-            str.substring(gt(18369, 3958288464902148422L ^ l), gt(26030, 3220187022561866545L ^ l)), gt(1831, 1699621616276443554L ^ l)
+            str.substring(decodeIntConstant(18369, 3958288464902148422L ^ l), decodeIntConstant(26030, 3220187022561866545L ^ l)), decodeIntConstant(1831, 1699621616276443554L ^ l)
          );
       }
 
@@ -184,7 +184,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
    }
 
    public void copyFrom(OneColor oneColor) {
-      this.setHsba(oneColor.shortValueArray[0], 136000814605310L, oneColor.shortValueArray[1], oneColor.shortValueArray[2], oneColor.shortValueArray[3]);
+      this.setHsba(oneColor.shortValueArray[0], oneColor.shortValueArray[1], oneColor.shortValueArray[2], oneColor.shortValueArray[3]);
    }
 
    public String getHexString() {
@@ -192,7 +192,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
    }
 
    @NotNull
-   public OneColor gt() {
+   public OneColor copy() {
       return new OneColor((float)this.getHue(), (float)this.getSaturation(), (float)this.getBrightness(), (float)this.getAlpha());
    }
 
@@ -217,7 +217,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       this.integer = null;
       this.chromaPeriodMillis = -1;
       this.shortValueArray = new short[]{(short)((int)f), (short)((int)f2), (short)((int)f3), (short)((int)f4)};
-      this.integer = gt((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
+      this.integer = hsbaToArgb((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
    }
 
    public int compareTo(@NotNull OneColor oneColor) {
@@ -297,18 +297,11 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
 
    @NotNull
    public OneColor cloneColor() {
-      return this.gt();
+      return this.copy();
    }
 
    public int getChromaSpeedSeconds() {
-      int n;
-      if (this.chromaPeriodMillis == -1) {
-         n = -1;
-      } else {
-         n = this.chromaPeriodMillis / 1000;
-      }
-
-      return n;
+      return this.chromaPeriodMillis == -1 ? -1 : this.chromaPeriodMillis / 1000;
    }
 
    @Override
@@ -320,25 +313,18 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       } else if (!(obj instanceof OneColor oneColor)) {
          return false;
       } else {
-         boolean flag;
-         if (this.getHue() == oneColor.getHue()
+         return this.getHue() == oneColor.getHue()
             && this.getSaturation() == oneColor.getSaturation()
             && this.getBrightness() == oneColor.getBrightness()
             && this.getAlpha() == oneColor.getAlpha()
-            && this.getChromaSpeedSeconds() == oneColor.getChromaSpeedSeconds()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+            && this.getChromaSpeedSeconds() == oneColor.getChromaSpeedSeconds();
       }
    }
 
    @NotNull
    @Override
    public Object clone() throws CloneNotSupportedException {
-      return this.gt();
+      return this.copy();
    }
 
    public int getBlue() {
@@ -367,7 +353,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
             f2 = f;
          }
 
-         return gt(f2, f3, f4, this.shortValueArray[3]);
+         return hsbaToArgb(f2, f3, f4, this.shortValueArray[3]);
       } else {
          float chromaPeriodMillis = (float)(System.currentTimeMillis() % (long)this.chromaPeriodMillis) / (float)this.chromaPeriodMillis;
          float f7;
@@ -391,7 +377,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       }
    }
 
-   public static int gt(int n, long l) {
+   public static int decodeIntConstant(int n, long l) {
       int n2 = n ^ (int)(l & 32767L) ^ 30250;
       if (INTEGER_ARRAY[n2] == null) {
          byte[] bs = new byte[]{
@@ -441,9 +427,9 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       return INTEGER_ARRAY[n2];
    }
 
-   public void gt(int n) {
+   public void setAlpha(int n) {
       this.shortValueArray[3] = (short)n;
-      this.integer = gt((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
+      this.integer = hsbaToArgb((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
    }
 
    public Color toAwtColor() {

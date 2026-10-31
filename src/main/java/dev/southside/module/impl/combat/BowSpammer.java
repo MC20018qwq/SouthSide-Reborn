@@ -207,14 +207,7 @@ public class BowSpammer extends Module {
 
    public boolean isRangedWeapon(ItemStack itemStack) {
       if (itemStack != null && !itemStack.isEmpty()) {
-         boolean flag;
-         if (!(itemStack.getItem() instanceof BowItem) && !(itemStack.getItem() instanceof CrossbowItem)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!(itemStack.getItem() instanceof BowItem) && !(itemStack.getItem() instanceof CrossbowItem));
       } else {
          return false;
       }
@@ -222,14 +215,7 @@ public class BowSpammer extends Module {
 
    public static boolean isWithinRange(double d, double d2, LivingEntity livingEntity) {
       double d3 = (double)Module.minecraftClient.player.distanceTo(livingEntity);
-      boolean flag;
-      if (d3 >= d && d3 <= d2) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return d3 >= d && d3 <= d2;
    }
 
    @Override
@@ -707,14 +693,7 @@ public class BowSpammer extends Module {
          f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
       }
 
-      boolean flag;
-      if (f2 <= f) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return f2 <= f;
    }
 
    public static LivingEntity asLivingEntity(Entity entity) {

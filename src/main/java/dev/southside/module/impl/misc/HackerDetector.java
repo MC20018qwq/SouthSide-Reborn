@@ -82,14 +82,7 @@ public class HackerDetector extends Module {
    }
 
    public static boolean isNotInUuidSet(Set set, PlayerEntity playerEntity) {
-      boolean flag;
-      if (!set.contains(playerEntity.getUuid())) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !set.contains(playerEntity.getUuid());
    }
 
    public boolean isCheckEnabled(DetectionCheck detectionCheck) {
@@ -136,26 +129,12 @@ public class HackerDetector extends Module {
    }
 
    public static boolean isAlivePlayer(PlayerEntity playerEntity) {
-      boolean flag;
-      if (playerEntity.getHealth() != 0.0F) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return playerEntity.getHealth() != 0.0F;
    }
 
    public boolean isFlaggedHacker(Entity entity) {
       HackerProfile hackerProfile = this.concurrentHashMap.get(entity.getUuid());
-      boolean flag;
-      if (hackerProfile != null && hackerProfile.getViolationLevel() > (float)this.flagVL.getValue().intValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return hackerProfile != null && hackerProfile.getViolationLevel() > (float)this.flagVL.getValue().intValue();
    }
 
    public HackerDetector() {

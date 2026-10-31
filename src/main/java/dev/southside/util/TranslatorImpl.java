@@ -21,14 +21,7 @@ public class TranslatorImpl implements Translator {
          };
       } else {
          String keyDisplayName = KeyUtil.getKeyDisplayName(n, 28);
-         String str;
-         if (keyDisplayName == null) {
-            str = "Unknown";
-         } else {
-            str = keyDisplayName;
-         }
-
-         return str;
+         return keyDisplayName == null ? "Unknown" : keyDisplayName;
       }
    }
 }

@@ -21,14 +21,7 @@ public class AnimationChain extends Animation {
 
    @Override
    public boolean isFinished() {
-      boolean flag;
-      if (this.currentIndex >= this.animations.length) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.currentIndex >= this.animations.length;
    }
 
    public AnimationChain(long l, Animation... animations) {

@@ -602,14 +602,7 @@ public class AutoRod extends Module {
          f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity2)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
       }
 
-      boolean flag;
-      if (f2 <= f) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return f2 <= f;
    }
 
    @Override

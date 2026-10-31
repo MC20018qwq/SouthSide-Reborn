@@ -32,14 +32,7 @@ public class Vector3d {
       if (!(obj instanceof Vector3d vector3d)) {
          return false;
       } else {
-         boolean flag;
-         if (Math.floor(this.x) == Math.floor(vector3d.x) && Math.floor(this.y) == Math.floor(vector3d.y) && Math.floor(this.z) == Math.floor(vector3d.z)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Math.floor(this.x) == Math.floor(vector3d.x) && Math.floor(this.y) == Math.floor(vector3d.y) && Math.floor(this.z) == Math.floor(vector3d.z);
       }
    }
 

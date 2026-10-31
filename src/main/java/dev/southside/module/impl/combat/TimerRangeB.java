@@ -58,20 +58,13 @@ public class TimerRangeB extends Module {
    public static Map<Object, Object[]> cipherCache;
 
    public boolean shouldPauseTimer() {
-      boolean flag;
-      if (this.positiveTicksLeft < 1
+      return !(this.positiveTicksLeft < 1
          && !Module.minecraftClient.player.isSpectator()
          && !Module.minecraftClient.player.isDead()
          && !Module.minecraftClient.player.isInLava()
          && !Module.minecraftClient.player.isInFluid()
          && !Module.minecraftClient.player.isHoldingOntoLadder()
-         && !Module.minecraftClient.player.isRiding()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && !Module.minecraftClient.player.isRiding());
    }
 
    static {

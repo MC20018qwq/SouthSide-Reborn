@@ -238,23 +238,9 @@ public class ESP2D extends Module {
 
    public boolean shouldRenderEntity(Entity entity) {
       if (entity instanceof LivingEntity livingEntity) {
-         boolean flag;
-         if (!this.matchesEntityFilter(livingEntity) || !entity.isAlive() || entity.isInvisible() && !this.invisible.getValue()) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!this.matchesEntityFilter(livingEntity) || !entity.isAlive() || entity.isInvisible() && !this.invisible.getValue());
       } else {
-         boolean flag2;
-         if (this.droppedItems.getValue() && entity instanceof ItemEntity) {
-            flag2 = true;
-         } else {
-            flag2 = false;
-         }
-
-         return flag2;
+         return this.droppedItems.getValue() && entity instanceof ItemEntity;
       }
    }
 
@@ -263,17 +249,10 @@ public class ESP2D extends Module {
    }
 
    public boolean matchesEntityFilter(LivingEntity livingEntity) {
-      boolean flag;
-      if ((!this.players.getValue() || !(livingEntity instanceof PlayerEntity))
+      return !((!this.players.getValue() || !(livingEntity instanceof PlayerEntity))
          && (!this.mobs.getValue() || !(livingEntity instanceof MobEntity) && !(livingEntity instanceof SlimeEntity))
          && (!this.passives.getValue() || !(livingEntity instanceof VillagerEntity) && !(livingEntity instanceof GolemEntity))
-         && (!this.animals.getValue() || !(livingEntity instanceof AnimalEntity))) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && (!this.animals.getValue() || !(livingEntity instanceof AnimalEntity)));
    }
 
    @EventTarget

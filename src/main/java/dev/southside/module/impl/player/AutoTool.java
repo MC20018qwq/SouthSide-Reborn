@@ -62,14 +62,7 @@ public class AutoTool extends Module {
    }
 
    public boolean hasShield(PlayerEntity playerEntity) {
-      boolean flag;
-      if (!(playerEntity.getMainHandStack().getItem() instanceof ShieldItem) && !(playerEntity.getOffHandStack().getItem() instanceof ShieldItem)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!(playerEntity.getMainHandStack().getItem() instanceof ShieldItem) && !(playerEntity.getOffHandStack().getItem() instanceof ShieldItem));
    }
 
    public void resetState() {
@@ -134,14 +127,7 @@ public class AutoTool extends Module {
    }
 
    public boolean isShieldBlocking(PlayerEntity playerEntity) {
-      boolean flag;
-      if (playerEntity.isBlocking() && this.hasShield(playerEntity)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return playerEntity.isBlocking() && this.hasShield(playerEntity);
    }
 
    public int findBestToolForBlock(BlockPos blockPos) {
@@ -183,14 +169,7 @@ public class AutoTool extends Module {
          }
       }
 
-      int n2;
-      if (f > 1.0F) {
-         n2 = n;
-      } else {
-         n2 = -1;
-      }
-
-      return n2;
+      return f > 1.0F ? n : -1;
    }
 
    @Override

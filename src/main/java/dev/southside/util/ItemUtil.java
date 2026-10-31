@@ -222,14 +222,7 @@ public class ItemUtil {
    }
 
    public static boolean isItemStackOf(Item item, ItemStack itemStack) {
-      boolean flag;
-      if (!itemStack.isEmpty() && itemStack.getItem() == item) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !itemStack.isEmpty() && itemStack.getItem() == item;
    }
 
    public static boolean isUsableShovel(ItemStack itemStack) {
@@ -307,14 +300,7 @@ public class ItemUtil {
          return false;
       } else {
          String string = itemStack.getName().getString();
-         boolean flag;
-         if (!string.contains("长按点击") && !string.contains("点击使用") && !string.contains("离开游戏") && !string.contains("选择一个队伍") && !string.contains("再来一局")) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(!string.contains("长按点击") && !string.contains("点击使用") && !string.contains("离开游戏") && !string.contains("选择一个队伍") && !string.contains("再来一局"));
       }
    }
 
@@ -824,14 +810,7 @@ public class ItemUtil {
    }
 
    public static boolean isThrowableItem(ItemStack itemStack) {
-      boolean flag;
-      if (itemStack.isEmpty() || itemStack.getItem() != Items.EGG && itemStack.getItem() != Items.SNOWBALL) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(itemStack.isEmpty() || itemStack.getItem() != Items.EGG && itemStack.getItem() != Items.SNOWBALL);
    }
 
    public static boolean isPlaceableBlockItem(ItemStack itemStack) {
@@ -1101,14 +1080,7 @@ public class ItemUtil {
    }
 
    public static boolean isSwordItem(ItemStack itemStack) {
-      boolean flag;
-      if (!itemStack.isEmpty() && itemStack.getItem() instanceof SwordItem) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !itemStack.isEmpty() && itemStack.getItem() instanceof SwordItem;
    }
 
    public static int getBowEnchantScoreInt(ItemStack itemStack) {
@@ -1271,14 +1243,7 @@ public class ItemUtil {
    }
 
    public static boolean isStackOfItem(Item item, ItemStack itemStack) {
-      boolean flag;
-      if (!itemStack.isEmpty() && itemStack.getItem() == item) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !itemStack.isEmpty() && itemStack.getItem() == item;
    }
 
    public static boolean isUsableShovelVariant(ItemStack itemStack) {
@@ -1802,14 +1767,7 @@ public class ItemUtil {
    }
 
    public static boolean isSword(ItemStack itemStack) {
-      boolean flag;
-      if (!itemStack.isEmpty() && itemStack.getItem() instanceof SwordItem) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !itemStack.isEmpty() && itemStack.getItem() instanceof SwordItem;
    }
 
    public static boolean isUsableCrossbowVariant(ItemStack itemStack) {
@@ -1958,14 +1916,7 @@ public class ItemUtil {
          return false;
       } else {
          int level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack);
-         boolean flag;
-         if (level >= 8 && level < 50) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return level >= 8 && level < 50;
       }
    }
 

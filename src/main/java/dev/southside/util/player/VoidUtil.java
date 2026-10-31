@@ -70,15 +70,8 @@ public final class VoidUtil {
                   }
 
                   if (MinecraftInstance.client.world.getBlockState(blockPos2.down()).isAir()) {
-                     boolean flag;
-                     if (blockPos2.down().getY() >= MinecraftInstance.client.world.getBottomY()
-                        && !MinecraftInstance.client.world.getBlockState(blockPos2.down().down()).isAir()) {
-                        flag = true;
-                     } else {
-                        flag = false;
-                     }
-
-                     return flag;
+                     return blockPos2.down().getY() >= MinecraftInstance.client.world.getBottomY()
+                        && !MinecraftInstance.client.world.getBlockState(blockPos2.down().down()).isAir();
                   }
                }
 
@@ -116,18 +109,11 @@ public final class VoidUtil {
    }
 
    public static boolean isTerrainBlock(Block block) {
-      boolean flag;
-      if (!(block instanceof FluidBlock)
+      return !(block instanceof FluidBlock)
          && !(block instanceof AirBlock)
          && !(block instanceof ChestBlock)
          && !(block instanceof FurnaceBlock)
          && !(block instanceof LadderBlock)
-         && !(block instanceof TntBlock)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+         && !(block instanceof TntBlock);
    }
 }

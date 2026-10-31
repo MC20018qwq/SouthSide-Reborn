@@ -34,14 +34,7 @@ public class TimerChange extends Module {
       (new Object[1])[0] = "Pinned";
       ModeSetting modeSetting = mode;
       String str = "Pinned";
-      String str2;
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         str2 = "Pinned";
-      } else {
-         str2 = "Fast";
-      }
-
-      return str2;
+      return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) ? "Pinned" : "Fast";
    }
 
    @EventTarget

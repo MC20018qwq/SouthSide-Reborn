@@ -39,14 +39,7 @@ public class MathUtil {
    public static boolean approxEquals(double d, float f) {
       double d2 = (double)f;
       double d3 = d2;
-      boolean flag;
-      if (Math.abs(d - d3) < 1.0E-4) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return Math.abs(d - d3) < 1.0E-4;
    }
 
    public static double wrapAngleDouble(double d) {

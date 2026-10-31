@@ -65,14 +65,7 @@ public class ProfileManager {
    }
 
    public static boolean isDifferentName(String str, String str2) {
-      boolean flag;
-      if (!str2.equals(str)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !str2.equals(str);
    }
 
    public static boolean containsProfile(String str) {
@@ -82,7 +75,6 @@ public class ProfileManager {
    public static String getCurrentProfile() {
       long l = 0L;
       l = 131315392614432L ^ l;
-      long l2 = l ^ 4204540337737L;
       if (ConfigProfile.getInstance() == null) {
          ConfigProfile.getInstance();
       }
@@ -99,7 +91,7 @@ public class ProfileManager {
          }
 
          if (!getProfileDirectory((String)ConfigProfile.currentProfile.getValue()).exists()) {
-            createProfile(l2, (String)ConfigProfile.currentProfile.getValue());
+            createProfile((String)ConfigProfile.currentProfile.getValue());
          }
 
          return (String)ConfigProfile.currentProfile.getValue();
@@ -114,7 +106,7 @@ public class ProfileManager {
       return new File(profilesDirectory, str);
    }
 
-   public static void createProfile(long l, String str) {
+   public static void createProfile(String str) {
       File file = new File(profilesDirectory, str);
       if (!file.exists() && !file.mkdir()) {
          logger.fatal("Could not create profile folder");

@@ -503,14 +503,7 @@ public class Disabler extends Module {
       if (Module.minecraftClient.player == null) {
          return false;
       } else {
-         boolean flag;
-         if (!(Module.minecraftClient.currentScreen instanceof DownloadingTerrainScreen) && !(Module.minecraftClient.currentScreen instanceof DeathScreen)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !(Module.minecraftClient.currentScreen instanceof DownloadingTerrainScreen) && !(Module.minecraftClient.currentScreen instanceof DeathScreen);
       }
    }
 

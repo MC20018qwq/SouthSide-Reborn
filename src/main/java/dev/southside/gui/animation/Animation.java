@@ -41,14 +41,7 @@ public abstract class Animation {
    }
 
    public boolean isFinished() {
-      boolean flag;
-      if (this.elapsed >= this.duration) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.elapsed >= this.duration;
    }
 
    public float getStartValue() {

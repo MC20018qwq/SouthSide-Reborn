@@ -134,14 +134,7 @@ public class FakeLagTest extends Module {
                flag = false;
             }
 
-            boolean flag2;
-            if (!flag && activeItem.getItem() != Items.MILK_BUCKET && !(activeItem.getItem() instanceof PotionItem)) {
-               flag2 = false;
-            } else {
-               flag2 = true;
-            }
-
-            return flag2;
+            return !(!flag && activeItem.getItem() != Items.MILK_BUCKET && !(activeItem.getItem() instanceof PotionItem));
          }
       }
    }

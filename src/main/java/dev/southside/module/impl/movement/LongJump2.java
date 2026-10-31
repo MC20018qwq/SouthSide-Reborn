@@ -137,14 +137,7 @@ public class LongJump2 extends Module {
    }
 
    public boolean isGraceActive() {
-      boolean flag;
-      if (this.phase > 0 && this.phase < 4) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.phase > 0 && this.phase < 4;
    }
 
    @Generated

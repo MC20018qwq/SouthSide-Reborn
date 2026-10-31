@@ -10,14 +10,7 @@ public final class InterpolationUtil {
    }
 
    public static float clamp(float f, float f2, float f3) {
-      float f4;
-      if (f < f2) {
-         f4 = f2;
-      } else {
-         f4 = Math.min(f, f3);
-      }
-
-      return f4;
+      return f < f2 ? f2 : Math.min(f, f3);
    }
 
    public static double roundToStep(double d, double d2, double d3, double d4, double d5, double d6) {

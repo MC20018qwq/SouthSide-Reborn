@@ -29,14 +29,7 @@ public class KBController extends Module {
    public boolean attackPending;
 
    public boolean hasActiveRotation() {
-      boolean flag;
-      if (this.isEnabled() && this.entity != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.isEnabled() && this.entity != null;
    }
 
    @Override

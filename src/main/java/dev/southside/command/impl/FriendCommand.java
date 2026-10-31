@@ -261,14 +261,7 @@ public class FriendCommand extends Command {
 
    public static boolean isNotFriend(FriendManager friendManager, String str) {
       String str2 = str;
-      boolean flag;
-      if (!friendManager.friends.contains(str2)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !friendManager.friends.contains(str2);
    }
 
    public void printAddablePlayer(String str) {
@@ -300,25 +293,11 @@ public class FriendCommand extends Command {
    }
 
    public static boolean isNotSelf(String str) {
-      boolean flag;
-      if (client.player != null && str.equalsIgnoreCase(client.player.getName().getString())) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(client.player != null && str.equalsIgnoreCase(client.player.getName().getString()));
    }
 
    public static boolean isNotBlank(String str) {
-      boolean flag;
-      if (str != null && !str.isBlank()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return str != null && !str.isBlank();
    }
 
    public static String getProfileName2(GameProfile gameProfile) {
@@ -349,14 +328,7 @@ public class FriendCommand extends Command {
 
    public static boolean isNotFriend2(FriendManager friendManager, String str) {
       String str2 = str;
-      boolean flag;
-      if (!friendManager.friends.contains(str2)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !friendManager.friends.contains(str2);
    }
 
    public MutableText buildAddableLine(String str) {
@@ -396,14 +368,7 @@ public class FriendCommand extends Command {
    }
 
    public static boolean isNotSelfPlayer(String str) {
-      boolean flag;
-      if (client.player != null && str.equalsIgnoreCase(client.player.getName().getString())) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(client.player != null && str.equalsIgnoreCase(client.player.getName().getString()));
    }
 
    public int removeFriend(String str) {
@@ -487,13 +452,6 @@ public class FriendCommand extends Command {
    }
 
    public static boolean isNotBlankName(String str) {
-      boolean flag;
-      if (str != null && !str.isBlank()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return str != null && !str.isBlank();
    }
 }

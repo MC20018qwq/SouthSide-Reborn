@@ -121,14 +121,7 @@ public final class BlockBreaker implements MinecraftInstance {
    }
 
    public boolean isBreakingAt(BlockPos blockPos) {
-      boolean flag;
-      if (this.breaking && this.blockPos != null && this.blockPos.equals(blockPos)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.breaking && this.blockPos != null && this.blockPos.equals(blockPos);
    }
 
    public boolean isBreaking() {
@@ -136,14 +129,7 @@ public final class BlockBreaker implements MinecraftInstance {
    }
 
    public long getBreakDelay(ClientPlayerEntity clientPlayerEntity) {
-      long l;
-      if (clientPlayerEntity.getAbilities().creativeMode) {
-         l = 50L;
-      } else {
-         l = 250L;
-      }
-
-      return l;
+      return clientPlayerEntity.getAbilities().creativeMode ? 50L : 250L;
    }
 
    public static Packet createActionPacket(Action action, BlockPos blockPos, Direction direction, int n) {

@@ -43,14 +43,7 @@ public class ScoreboardElement extends HudElement {
    }
 
    public boolean isNoScore() {
-      boolean flag;
-      if (this.noScore != null && !this.noScore.getValue()) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(this.noScore != null && !this.noScore.getValue());
    }
 
    @Override
@@ -157,14 +150,7 @@ public class ScoreboardElement extends HudElement {
    }
 
    public static boolean isEntryVisible(ScoreboardEntry scoreboardEntry) {
-      boolean flag;
-      if (!scoreboardEntry.hidden()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !scoreboardEntry.hidden();
    }
 
    @Override
@@ -205,14 +191,7 @@ public class ScoreboardElement extends HudElement {
       }
 
       if (scoreboard != null) {
-         ScoreboardObjective scoreboardObjective2;
-         if (scoreboardObjective != null) {
-            scoreboardObjective2 = scoreboardObjective;
-         } else {
-            scoreboardObjective2 = scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
-         }
-
-         return scoreboardObjective2;
+         return scoreboardObjective != null ? scoreboardObjective : scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
       } else {
          return null;
       }

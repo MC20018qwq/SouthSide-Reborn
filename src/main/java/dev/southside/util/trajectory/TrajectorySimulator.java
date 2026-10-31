@@ -269,14 +269,7 @@ public class TrajectorySimulator {
    }
 
    public static boolean isHitTarget(Entity entity) {
-      boolean flag;
-      if (!entity.isSpectator() && entity.isAlive() && entity.canHit()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !entity.isSpectator() && entity.isAlive() && entity.canHit();
    }
 
    public boolean isInWater() {
@@ -285,14 +278,7 @@ public class TrajectorySimulator {
       if (fluidState.getFluid() != Fluids.WATER && fluidState.getFluid() != Fluids.FLOWING_WATER) {
          return false;
       } else {
-         boolean flag;
-         if (this.position.y - (double)((int)this.position.y) <= (double)fluidState.getHeight()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.position.y - (double)((int)this.position.y) <= (double)fluidState.getHeight();
       }
    }
 
@@ -332,14 +318,7 @@ public class TrajectorySimulator {
          } else {
             currentPos.set(this.position);
             HitResult hitResult = this.raycast();
-            HitResult hitResult2;
-            if (hitResult.getType() == Type.MISS) {
-               hitResult2 = null;
-            } else {
-               hitResult2 = hitResult;
-            }
-
-            return hitResult2;
+            return hitResult.getType() == Type.MISS ? null : hitResult;
          }
       }
    }

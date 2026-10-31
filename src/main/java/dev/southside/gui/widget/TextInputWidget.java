@@ -247,14 +247,7 @@ public class TextInputWidget extends GuiWidget {
    }
 
    public static boolean setCentered(int n) {
-      boolean flag;
-      if (n != 167 && n >= 32 && n != 127) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n != 167 && n >= 32 && n != 127;
    }
 
    public TextInputWidget(int n, int n2, String str, boolean flag, boolean flag2, SvgIcon svgIcon) {

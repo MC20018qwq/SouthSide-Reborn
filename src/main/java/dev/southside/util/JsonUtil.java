@@ -41,26 +41,12 @@ public class JsonUtil {
    public static class AnnotationExclusionStrategy implements ExclusionStrategy {
       @Override
       public boolean shouldSkipField(FieldAttributes fieldAttributes) {
-         boolean flag;
-         if (fieldAttributes.getAnnotation(JsonExclude.class) != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return fieldAttributes.getAnnotation(JsonExclude.class) != null;
       }
 
       @Override
       public boolean shouldSkipClass(Class<?> clazz) {
-         boolean flag;
-         if (clazz.getAnnotation(JsonExclude.class) != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return clazz.getAnnotation(JsonExclude.class) != null;
       }
    }
 }

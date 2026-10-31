@@ -39,14 +39,7 @@ public class NamedColor {
          return true;
       } else if (obj != null && this.getClass() == obj.getClass()) {
          NamedColor namedColor = (NamedColor)obj;
-         boolean flag;
-         if (this.rgb == namedColor.rgb) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.rgb == namedColor.rgb;
       } else {
          return false;
       }
@@ -134,14 +127,7 @@ public class NamedColor {
    }
 
    public String getDisplayName() {
-      String str;
-      if (this.name != null) {
-         str = this.name;
-      } else {
-         str = this.toHexString();
-      }
-
-      return str;
+      return this.name != null ? this.name : this.toHexString();
    }
 
    @Override

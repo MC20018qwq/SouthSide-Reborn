@@ -93,7 +93,6 @@ public class BedBreaker extends Module {
             BlockPos blockPos = blockBreakCandidate.blockPos;
             BlockPos blockPos2 = blockPos;
             Rotation rotation = RotationUtil.getRotationToPoint(
-               83660468427462L,
                RotationUtil.client.player.getEyePos(),
                new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
                false
@@ -231,7 +230,6 @@ public class BedBreaker extends Module {
          float f = 0.0F;
          BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
-            83660468427462L,
             RotationUtil.client.player.getEyePos(),
             new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
             false
@@ -454,14 +452,7 @@ public class BedBreaker extends Module {
       } else {
          Direction direction = blockState.get(BedBlock.FACING);
          BedPart bedPart = blockState.get(BedBlock.PART);
-         BlockPos blockPos2;
-         if (bedPart == BedPart.HEAD) {
-            blockPos2 = blockPos.toImmutable();
-         } else {
-            blockPos2 = blockPos.offset(direction).toImmutable();
-         }
-
-         return blockPos2;
+         return bedPart == BedPart.HEAD ? blockPos.toImmutable() : blockPos.offset(direction).toImmutable();
       }
    }
 
@@ -497,7 +488,6 @@ public class BedBreaker extends Module {
                      BlockPos blockPos = this.currentTarget.blockPos;
                      BlockPos blockPos2 = blockPos;
                      Rotation rotation = RotationUtil.getRotationToPoint(
-                        83660468427462L,
                         RotationUtil.client.player.getEyePos(),
                         new Vec3d((double)blockPos2.getX() + 0.5, (double)blockPos2.getY() + 0.5, (double)blockPos2.getZ() + 0.5),
                         false
@@ -656,14 +646,7 @@ public class BedBreaker extends Module {
                blockPos2 = bedInfo.blockPos.up();
             }
 
-            BlockPos blockPos3;
-            if (this.isBreakable(blockPos2)) {
-               blockPos3 = blockPos2.toImmutable();
-            } else {
-               blockPos3 = null;
-            }
-
-            return blockPos3;
+            return this.isBreakable(blockPos2) ? blockPos2.toImmutable() : null;
          }
       } else {
          return null;
@@ -813,7 +796,7 @@ public class BedBreaker extends Module {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          Vec3d eyePos = Module.minecraftClient.player.getEyePos();
          Vec3d vec3d = new Vec3d((double)blockPos.getX() + 0.5, (double)blockPos.getY() + 0.5, (double)blockPos.getZ() + 0.5);
-         Rotation rotationToPoint = RotationUtil.getRotationToPoint(83660468427462L, eyePos, vec3d, false);
+         Rotation rotationToPoint = RotationUtil.getRotationToPoint(eyePos, vec3d, false);
          if (BlockRaycastUtil.minecraftClient.player != null) {
             BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
          }
@@ -845,14 +828,7 @@ public class BedBreaker extends Module {
          return false;
       } else {
          BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         boolean flag;
-         if (!blockState.isAir() && blockState.getHardness(Module.minecraftClient.world, blockPos) >= 0.0F) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !blockState.isAir() && blockState.getHardness(Module.minecraftClient.world, blockPos) >= 0.0F;
       }
    }
 

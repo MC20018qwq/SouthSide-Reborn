@@ -29,14 +29,7 @@ public class FuzzySearch {
             }
          }
 
-         boolean flag3;
-         if (!flag && !str3.contains(str4) && StringUtils.getLevenshteinDistance(str3, str4) > n) {
-            flag3 = false;
-         } else {
-            flag3 = true;
-         }
-
-         return flag3;
+         return !(!flag && !str3.contains(str4) && StringUtils.getLevenshteinDistance(str3, str4) > n);
       }
    }
 

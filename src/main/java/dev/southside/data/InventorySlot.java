@@ -53,14 +53,7 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isMainHand() {
-      boolean flag;
-      if (this.getHand() == Hand.MAIN_HAND) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.getHand() == Hand.MAIN_HAND;
    }
 
    @Override
@@ -159,14 +152,7 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isOffHand() {
-      boolean flag;
-      if (this.getHand() == Hand.OFF_HAND) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.getHand() == Hand.OFF_HAND;
    }
 
    public int getCount() {

@@ -42,14 +42,7 @@ public class TextComponent {
          return true;
       } else if (obj != null && this.getClass() == obj.getClass()) {
          TextComponent textComponent = (TextComponent)obj;
-         boolean flag;
-         if (Objects.equals(this.content, textComponent.content) && Objects.equals(this.children, textComponent.children) && Objects.equals(this.style, textComponent.style)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return Objects.equals(this.content, textComponent.content) && Objects.equals(this.children, textComponent.children) && Objects.equals(this.style, textComponent.style);
       } else {
          return false;
       }
@@ -57,14 +50,7 @@ public class TextComponent {
 
    public TextComponent appendFormat(String str, Object... objs) {
       String str2 = setStyle(str, objs);
-      TextComponent textComponent;
-      if (str2.isEmpty()) {
-         textComponent = this;
-      } else {
-         textComponent = this.appendChild(literal(str2));
-      }
-
-      return textComponent;
+      return str2.isEmpty() ? this : this.appendChild(literal(str2));
    }
 
    public static TextComponent empty() {
@@ -204,13 +190,6 @@ public class TextComponent {
    }
 
    public static TextComponent ofNullable(String str) {
-      TextComponent textComponent;
-      if (str != null) {
-         textComponent = literal(str);
-      } else {
-         textComponent = empty();
-      }
-
-      return textComponent;
+      return str != null ? literal(str) : empty();
    }
 }

@@ -121,20 +121,13 @@ public class ModuleCategoryPage extends GuiPage {
    }
 
    public boolean matchesCategory(ModuleCard moduleCard) {
-      boolean flag;
-      if ((this.categoryIndex != 0 || moduleCard.getModule().category != Category.Client)
+      return !((this.categoryIndex != 0 || moduleCard.getModule().category != Category.Client)
          && (this.categoryIndex != 1 || moduleCard.getModule().category != Category.Combat)
          && (this.categoryIndex != 2 || moduleCard.getModule().category != Category.Misc)
          && (this.categoryIndex != 3 || moduleCard.getModule().category != Category.Movement)
          && (this.categoryIndex != 4 || moduleCard.getModule().category != Category.Player)
          && (this.categoryIndex != 5 || moduleCard.getModule().category != Category.Render)
-         && (this.categoryIndex != 6 || moduleCard.getModule().category != Category.World)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && (this.categoryIndex != 6 || moduleCard.getModule().category != Category.World));
    }
 
    @Override

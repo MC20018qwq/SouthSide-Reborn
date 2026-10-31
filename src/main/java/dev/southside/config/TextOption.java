@@ -72,26 +72,12 @@ public class TextOption extends Option implements FocusableOption {
 
    @Override
    public int getHeight() {
-      int n;
-      if (this.multiline) {
-         n = this.textField.getHeight();
-      } else {
-         n = 32;
-      }
-
-      return n;
+      return this.multiline ? this.textField.getHeight() : 32;
    }
 
    @Override
    public boolean isTooltipHoveredLong() {
-      boolean flag;
-      if (super.isTooltipHoveredLong() && !this.textField.isSelected()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return super.isTooltipHoveredLong() && !this.textField.isSelected();
    }
 
    @Override

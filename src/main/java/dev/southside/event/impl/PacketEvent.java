@@ -29,14 +29,7 @@ public class PacketEvent extends Event {
    }
 
    public boolean isSend() {
-      boolean flag;
-      if (this.fif$0 == PacketDirection.SEND) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.fif$0 == PacketDirection.SEND;
    }
 
    @Generated

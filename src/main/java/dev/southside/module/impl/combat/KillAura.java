@@ -340,7 +340,6 @@ public class KillAura extends Module {
                            switch (currentValue) {
                               case "Normal":
                                  rotation = RotationUtil.getRotationToPoint(
-                                    83660468427462L,
                                     Module.minecraftClient.player.getEyePos(),
                                     RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), entity.getBoundingBox()),
                                     this.noise.getValue()
@@ -1363,14 +1362,7 @@ public class KillAura extends Module {
             }
          }
 
-         boolean flag3;
-         if (flag && Module.minecraftClient.currentScreen == null) {
-            flag3 = true;
-         } else {
-            flag3 = false;
-         }
-
-         return flag3;
+         return flag && Module.minecraftClient.currentScreen == null;
       }
    }
 
@@ -1418,14 +1410,7 @@ public class KillAura extends Module {
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      boolean flag;
-      if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() && !NoSlowTest.holding) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() && !NoSlowTest.holding);
    }
 
    public Boolean shouldUseCustomMark2() {
@@ -1444,14 +1429,7 @@ public class KillAura extends Module {
    }
 
    public static boolean isBlockingAnimationActive() {
-      boolean flag;
-      if (killAura.isEnabled() && killAura.hasTarget && killAura.blockingAnimation.getValue()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return killAura.isEnabled() && killAura.hasTarget && killAura.blockingAnimation.getValue();
    }
 
    @EventTarget

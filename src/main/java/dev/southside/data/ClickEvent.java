@@ -22,14 +22,7 @@ public class ClickEvent {
          return true;
       } else if (obj != null && this.getClass() == obj.getClass()) {
          ClickEvent clickEvent = (ClickEvent)obj;
-         boolean flag;
-         if (this.clickAction == clickEvent.clickAction && this.value.equals(clickEvent.value)) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.clickAction == clickEvent.clickAction && this.value.equals(clickEvent.value);
       } else {
          return false;
       }

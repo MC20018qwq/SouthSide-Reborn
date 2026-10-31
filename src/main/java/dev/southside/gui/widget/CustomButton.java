@@ -26,14 +26,7 @@ public final class CustomButton extends PressableWidget {
    public static boolean disabled = false;
 
    public static boolean isMouseOver(int n, int n2, int n3, int n4, int n5, int n6) {
-      boolean flag;
-      if (n5 >= n && n5 <= n + n3 && n6 >= n2 && n6 <= n2 + n4) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n5 >= n && n5 <= n + n3 && n6 >= n2 && n6 <= n2 + n4;
    }
 
    public static CustomButton.ButtonBuilder create(Text text, CustomButton.ButtonPressListener buttonPressListener, CustomButton.TextAlignment textAlignment) {

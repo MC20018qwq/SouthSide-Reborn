@@ -47,14 +47,7 @@ public class AutoOffhand extends Module {
             return false;
          } else {
             PotionContentsComponent orDefault = itemStack.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT);
-            boolean flag;
-            if (!orDefault.matches(Potions.HEALING) && !orDefault.matches(Potions.STRONG_HEALING)) {
-               flag = false;
-            } else {
-               flag = true;
-            }
-
-            return flag;
+            return !(!orDefault.matches(Potions.HEALING) && !orDefault.matches(Potions.STRONG_HEALING));
          }
       }
    }
@@ -146,14 +139,7 @@ public class AutoOffhand extends Module {
    }
 
    public boolean isHotbarSlot(int n) {
-      boolean flag;
-      if (n >= 0 && n <= 8) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return n >= 0 && n <= 8;
    }
 
    @EventTarget
@@ -325,14 +311,7 @@ public class AutoOffhand extends Module {
          return false;
       } else {
          Item item = itemStack.getItem();
-         boolean flag;
-         if (item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         return flag;
+         return !(item != Items.GOLDEN_APPLE && item != Items.ENCHANTED_GOLDEN_APPLE);
       }
    }
 }

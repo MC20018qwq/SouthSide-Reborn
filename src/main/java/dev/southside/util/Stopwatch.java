@@ -25,28 +25,14 @@ public class Stopwatch {
    }
 
    public boolean hasElapsedMillis(long l) {
-      boolean flag;
-      if (System.currentTimeMillis() - this.startTime > l) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return System.currentTimeMillis() - this.startTime > l;
    }
 
    public boolean hasElapsed(double d) {
       if (d == 0.0) {
          return true;
       } else {
-         boolean flag;
-         if ((double)(this.nowMillis() - this.startTime) >= d) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return (double)(this.nowMillis() - this.startTime) >= d;
       }
    }
 

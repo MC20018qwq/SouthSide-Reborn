@@ -107,14 +107,7 @@ public class EventBus implements IEventBus {
       } else if (method.getParameterCount() != 1) {
          return false;
       } else {
-         boolean flag;
-         if (!method.getParameters()[0].getType().isPrimitive()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return !method.getParameters()[0].getType().isPrimitive();
       }
    }
 

@@ -18,14 +18,7 @@ public final class TimerUtil {
    public static Map<Object, Object[]> cipherCache;
 
    public boolean hasElapsed(long l) {
-      boolean flag;
-      if (System.currentTimeMillis() - this.lastTime > l) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return System.currentTimeMillis() - this.lastTime > l;
    }
 
    public long getRemaining(long l) {
@@ -35,14 +28,7 @@ public final class TimerUtil {
    public boolean hasElapsedNanos(double d, long l) {
       long l2 = 123851395617331L ^ l;
       long l3 = l2 ^ 2396188185441L;
-      boolean flag;
-      if ((double)(this.nanoMillis(l3) - this.nanoMark) >= d) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return (double)(this.nanoMillis(l3) - this.nanoMark) >= d;
    }
 
    public static long decryptLong(int n, long l) {
@@ -108,14 +94,7 @@ public final class TimerUtil {
    }
 
    public boolean hasPassed(long l) {
-      boolean flag;
-      if (System.currentTimeMillis() >= this.lastTime + l) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return System.currentTimeMillis() >= this.lastTime + l;
    }
 
    public long nanoMillis(long l) {

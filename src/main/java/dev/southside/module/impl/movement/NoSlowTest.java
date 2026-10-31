@@ -116,14 +116,7 @@ public class NoSlowTest extends Module {
    }
 
    public boolean isStewFood(ItemStack itemStack) {
-      boolean flag;
-      if (!itemStack.isOf(Items.MUSHROOM_STEW) && !itemStack.isOf(Items.RABBIT_STEW) && !itemStack.isOf(Items.BEETROOT_SOUP) && !itemStack.isOf(Items.SUSPICIOUS_STEW)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!itemStack.isOf(Items.MUSHROOM_STEW) && !itemStack.isOf(Items.RABBIT_STEW) && !itemStack.isOf(Items.BEETROOT_SOUP) && !itemStack.isOf(Items.SUSPICIOUS_STEW));
    }
 
    public void sendSwapItemIfNeeded() {

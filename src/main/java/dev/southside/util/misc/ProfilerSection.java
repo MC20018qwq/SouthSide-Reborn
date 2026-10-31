@@ -17,14 +17,7 @@ public final class ProfilerSection {
    }
 
    public static boolean startSection(@NotNull String str) {
-      boolean flag;
-      if (startTimes.put(str, System.nanoTime()) == null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return startTimes.put(str, System.nanoTime()) == null;
    }
 
    public static float endSection(@NotNull String str) {

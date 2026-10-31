@@ -9,15 +9,8 @@ public class AntiVoidCheck {
 
    public static boolean isScreenBlurred() {
       getStringArray();
-      boolean flag;
-      if (!NanoVGRenderer.instance.isFrameActive()
-         && (!(GuiScreenBase.getCurrentScreen() instanceof BlurScreen) || !((BlurScreen)GuiScreenBase.getCurrentScreen()).shouldBlur())) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!NanoVGRenderer.instance.isFrameActive()
+         && (!(GuiScreenBase.getCurrentScreen() instanceof BlurScreen) || !((BlurScreen)GuiScreenBase.getCurrentScreen()).shouldBlur()));
    }
 
    public static String[] getStringArray() {

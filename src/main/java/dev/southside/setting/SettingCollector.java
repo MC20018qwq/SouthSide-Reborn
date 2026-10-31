@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SettingCollector {
-   public static List getSettings(long l, Class clazz, Object obj) {
+   public static List getSettings(Class clazz, Object obj) {
       ArrayList arrayList = new ArrayList();
       Field[] declaredFields = clazz.getDeclaredFields();
 

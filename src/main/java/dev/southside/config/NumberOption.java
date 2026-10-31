@@ -128,14 +128,7 @@ public class NumberOption extends Option implements FocusableOption {
 
    @Override
    public boolean isTooltipHoveredLong() {
-      boolean flag;
-      if (super.isTooltipHoveredLong() && !this.slider.isSelected()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return super.isTooltipHoveredLong() && !this.slider.isSelected();
    }
 
    public NumberOption(Field field, Object obj, String str, String str2, String str3, String str4, float f, float f2, int n, int n2) {

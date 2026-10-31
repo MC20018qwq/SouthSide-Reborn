@@ -790,14 +790,7 @@ public class DropdownOption extends Option {
 
    @Override
    public boolean isTooltipHoveredLong() {
-      boolean flag;
-      if (super.isTooltipHoveredLong() && !this.open) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return super.isTooltipHoveredLong() && !this.open;
    }
 
    @Override

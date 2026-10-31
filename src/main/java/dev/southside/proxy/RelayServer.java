@@ -174,14 +174,7 @@ public class RelayServer {
 
       public boolean isSocketConnected() {
          NelServerLauncher.bfv3();
-         boolean flag;
-         if (this.socket != null && !this.socket.isClosed() && this.socket.isConnected()) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.socket != null && !this.socket.isClosed() && this.socket.isConnected();
       }
 
       public void close() {

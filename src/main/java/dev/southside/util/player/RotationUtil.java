@@ -82,14 +82,7 @@ public class RotationUtil implements MinecraftInstance {
    }
 
    public static boolean isValidEntityTarget(Entity entity) {
-      boolean flag;
-      if (!entity.isSpectator() && entity.isCollidable()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !entity.isSpectator() && entity.isCollidable();
    }
 
    public static List<Vec3d> cgo(Box box) {
@@ -221,14 +214,7 @@ public class RotationUtil implements MinecraftInstance {
    }
 
    public static boolean hasPriority(int n, Pair pair) {
-      boolean flag;
-      if ((Integer)pair.getSecond() == n) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return (Integer)pair.getSecond() == n;
    }
 
    public static Rotation getRotationToEntity(Entity entity) {
@@ -741,7 +727,7 @@ public class RotationUtil implements MinecraftInstance {
       jumpEvent.setYaw(currentRotation.getYaw());
    }
 
-   public static Rotation getRotationToPoint(long l, Vec3d vec3d, Vec3d vec3d2, boolean flag) {
+   public static Rotation getRotationToPoint(Vec3d vec3d, Vec3d vec3d2, boolean flag) {
       Vec3d vec3d3 = vec3d2.subtract(vec3d);
       float f = MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(vec3d3.z, vec3d3.x)) - 90.0F);
       float f2 = MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(vec3d3.y, Math.sqrt(vec3d3.x * vec3d3.x + vec3d3.z * vec3d3.z)))));
@@ -946,14 +932,7 @@ public class RotationUtil implements MinecraftInstance {
    }
 
    public static float getAngleDifferenceToEntity(Entity entity) {
-      float f;
-      if (Math.abs(getRotationToEntityCenter(entity)[0] - client.player.getYaw()) % 360.0F > 180.0F) {
-         f = 360.0F - Math.abs(getRotationToEntityCenter(entity)[0] - client.player.getYaw()) % 360.0F;
-      } else {
-         f = Math.abs(getRotationToEntityCenter(entity)[0] - client.player.getYaw()) % 360.0F;
-      }
-
-      return f;
+      return Math.abs(getRotationToEntityCenter(entity)[0] - client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(getRotationToEntityCenter(entity)[0] - client.player.getYaw()) % 360.0F : Math.abs(getRotationToEntityCenter(entity)[0] - client.player.getYaw()) % 360.0F;
    }
 
    public static Rotation findVisibleRotationToEntity(Entity entity, Entity entity2, double d) {
@@ -1047,7 +1026,7 @@ public class RotationUtil implements MinecraftInstance {
          }
 
          Double doubleValue2 = d9;
-         Rotation rotation = getRotationToPoint(83660468427462L, vec3d, new Vec3d(doubleValue, doubleValue2, eyePos.z), false);
+         Rotation rotation = getRotationToPoint(vec3d, new Vec3d(doubleValue, doubleValue2, eyePos.z), false);
          Rotation rotation2 = rotation;
          Entity cameraEntity = RaytraceUtil.client.cameraEntity;
          EntityHitResult entityHitResult;
@@ -1164,14 +1143,7 @@ public class RotationUtil implements MinecraftInstance {
             flag = false;
          }
 
-         boolean flag2;
-         if (!flag && !(pos.distanceTo(vec3d) <= 3.0)) {
-            flag2 = false;
-         } else {
-            flag2 = true;
-         }
-
-         return flag2;
+         return !(!flag && !(pos.distanceTo(vec3d) <= 3.0));
       } else {
          return false;
       }
@@ -1657,7 +1629,7 @@ public class RotationUtil implements MinecraftInstance {
       Rotation rotation = null;
       if (vec3d2 != null) {
          Vec3d eyePos = client.player.getEyePos();
-         rotation = getRotationToPoint(83660468427462L, eyePos, vec3d2, false);
+         rotation = getRotationToPoint(eyePos, vec3d2, false);
       }
 
       if (vec3d2 != null && vec3d2.subtract(vec3d).lengthSquared() <= d2 * d2) {

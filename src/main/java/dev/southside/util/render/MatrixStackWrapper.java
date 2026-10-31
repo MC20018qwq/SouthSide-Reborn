@@ -35,7 +35,7 @@ public final class MatrixStackWrapper {
       this.matrixStack = matrixStackEntries;
    }
 
-   public void scale(long l, float f, float f2, float f3) {
+   public void scale(float f, float f2, float f3) {
       if (f != 1.0F || f2 != 1.0F || f3 != 1.0F) {
          MatrixStackEntry last = this.matrixStack.getLast();
          last.getModelMatrix().scale(f, f2, f3);
@@ -74,7 +74,7 @@ public final class MatrixStackWrapper {
       this.matrixStack.removeLast();
    }
 
-   public void translate(float f, long l, float f2, float f3) {
+   public void translate(float f, float f2, float f3) {
       if (f != 0.0F || f2 != 0.0F || f3 != 0.0F) {
          this.matrixStack.getLast().getModelMatrix().translate(f, f2, f3);
       }
@@ -100,14 +100,7 @@ public final class MatrixStackWrapper {
    }
 
    public boolean isRoot() {
-      boolean flag;
-      if (this.matrixStack.size() == 1) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.matrixStack.size() == 1;
    }
 
    public MatrixStackWrapper copy() {
@@ -146,11 +139,11 @@ public final class MatrixStackWrapper {
    }
 
    public void scaleDouble(double d, double d2, double d3) {
-      this.scale(7751285804653L, (float)d, (float)d2, (float)d3);
+      this.scale((float)d, (float)d2, (float)d3);
    }
 
    public final void translateDouble(double d, double d2, double d3) {
-      this.translate((float)d, 71577892786124L, (float)d2, (float)d3);
+      this.translate((float)d, (float)d2, (float)d3);
    }
 
    public MatrixStackEntry peek() {

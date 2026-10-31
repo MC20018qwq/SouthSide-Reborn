@@ -151,14 +151,7 @@ public class Trajectories extends Module {
    }
 
    public static boolean isUnusedEntityId(List list, Integer integer) {
-      boolean flag;
-      if (!list.contains(integer)) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !list.contains(integer);
    }
 
    public void simulateProjectile(Entity entity, float f) {
@@ -174,8 +167,7 @@ public class Trajectories extends Module {
    }
 
    public boolean isTrackableItem(Item item) {
-      boolean flag;
-      if (!(item instanceof BowItem)
+      return !(!(item instanceof BowItem)
          && !(item instanceof CrossbowItem)
          && !(item instanceof FishingRodItem)
          && !(item instanceof TridentItem)
@@ -184,13 +176,7 @@ public class Trajectories extends Module {
          && !(item instanceof EnderPearlItem)
          && !(item instanceof ExperienceBottleItem)
          && !(item instanceof ThrowablePotionItem)
-         && !Items.TNT.equals(item)) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+         && !Items.TNT.equals(item));
    }
 
    public void resetPaths() {
@@ -664,14 +650,7 @@ public class Trajectories extends Module {
       }
 
       public boolean hasImpact() {
-         boolean flag;
-         if (this.impactPos != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return this.impactPos != null;
       }
 
       public void addPoint() {

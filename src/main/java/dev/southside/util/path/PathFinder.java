@@ -217,14 +217,7 @@ public class PathFinder {
             flag2 = false;
          }
 
-         boolean flag3;
-         if (!flag && !flag2) {
-            flag3 = false;
-         } else {
-            flag3 = true;
-         }
-
-         return flag3;
+         return !(!flag && !flag2);
       }
    }
 
@@ -444,14 +437,7 @@ public class PathFinder {
          double d4 = Math.abs(pos.y - (double)blockPos.getY());
          double d5 = 0.7;
          double d6 = 0.9;
-         boolean flag;
-         if (d3 <= d5 && d4 <= d6) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         return flag;
+         return d3 <= d5 && d4 <= d6;
       }
    }
 

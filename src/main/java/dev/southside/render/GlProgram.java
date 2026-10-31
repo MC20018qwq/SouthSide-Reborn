@@ -78,14 +78,7 @@ public class GlProgram {
    }
 
    public boolean hasUniformBlocks() {
-      boolean flag;
-      if (!this.uniformBlocks.isEmpty()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return !this.uniformBlocks.isEmpty();
    }
 
    public ShaderStorageBlock getUniform(int n, Integer integer) {

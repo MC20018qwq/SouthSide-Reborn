@@ -163,14 +163,7 @@ public class MenuButton extends GuiWidget {
    }
 
    public boolean hasAction() {
-      boolean flag;
-      if (this.action != null) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.action != null;
    }
 
    private static void clinit$body() {

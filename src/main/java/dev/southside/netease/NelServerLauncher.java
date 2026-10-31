@@ -210,14 +210,7 @@ public class NelServerLauncher {
    }
 
    public boolean bfv8() {
-      boolean flag;
-      if (!this.flag) {
-         flag = false;
-      } else {
-         flag = true;
-      }
-
-      return flag;
+      return !(!this.flag);
    }
 
    public void bfv11() {
@@ -333,14 +326,7 @@ public class NelServerLauncher {
 
    public boolean bfw3() {
       bfv3();
-      boolean flag;
-      if (this.bfv8() && this.aiv2 != null && this.aiv2.isSocketConnected() && this.aiv2.isHandshakeFailed()) {
-         flag = true;
-      } else {
-         flag = false;
-      }
-
-      return flag;
+      return this.bfv8() && this.aiv2 != null && this.aiv2.isSocketConnected() && this.aiv2.isHandshakeFailed();
    }
 
    public void bfv(long l) {
