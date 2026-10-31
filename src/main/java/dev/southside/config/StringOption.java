@@ -1,0 +1,51 @@
+package dev.southside.config;
+
+import dev.southside.gui.render.FontRegistry;
+import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.gui.render.RenderContext;
+import dev.southside.util.render.Rect;
+import dev.southside.util.render.ScissorStack;
+import java.lang.reflect.Field;
+
+public class StringOption extends Option {
+   @Override
+   public int getHeight() {
+      return 32;
+   }
+
+   @Override
+   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
+      ScissorStack instance = ScissorStack.instance;
+      float f = (float)n;
+      float f2 = (float)n2;
+      ScissorStack scissorStack;
+      long l2;
+      float f3;
+      float f4;
+      float f5;
+      if (this.layoutColumn != 1) {
+         float f6 = f2;
+         float f7 = f;
+         f5 = 992.0F;
+         f4 = f6;
+         f3 = f7;
+         l2 = l;
+         scissorStack = instance;
+      } else {
+         f5 = 480.0F;
+         f4 = f2;
+         f3 = f;
+         l2 = l;
+         scissorStack = instance;
+      }
+
+      float f8 = 32.0F;
+      Rect rect = scissorStack.pushScissor(l2, f3, 123779087867067L, f4, f5, f8);
+      NanoVGRenderer.instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 24.0F, FontRegistry.defaultFont);
+      instance.removeScissor(l, rect);
+   }
+
+   public StringOption(Field field, Object obj, String str, String str2, String str3, int n) {
+      super(field, obj, str, "", str2, str3, n);
+   }
+}

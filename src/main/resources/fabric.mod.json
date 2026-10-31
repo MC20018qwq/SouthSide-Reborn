@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "southside",
+  "version": "Release",
+  "name": "Southside",
+  "description": "Sexy kUcHaZ1",
+  "authors": [],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "accessWidener": "southside.accesswidener",
+  "entrypoints": {
+    "client": [
+      "dev.southside.Southside"
+    ]
+  },
+  "mixins": [
+    "southside.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "fabric": "*",
+    "minecraft": "1.21.4"
+  }
+}
