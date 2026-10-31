@@ -92,7 +92,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       nanoVGRenderer.drawRect(
          l,
          this.dragStartX,
-         47859392016180L,
          this.dragStartY,
          (float)n - this.dragStartX,
          (float)n2 - this.dragStartY,
@@ -101,7 +100,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
    }
 
    public static void drawElementOverlay(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, long l) {
-      nanoVGRenderer.drawRect(l, hudPosition.getX(), 47859392016180L, hudPosition.getY(), hudPosition.getWidth(), hudPosition.getHeight(), new Color(238, 36, 36, 60).getRGB());
+      nanoVGRenderer.drawRect(l, hudPosition.getX(), hudPosition.getY(), hudPosition.getWidth(), hudPosition.getHeight(), new Color(238, 36, 36, 60).getRGB());
    }
 
    @Override
@@ -113,7 +112,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
    }
 
    public static void drawSelectedOverlay(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, long l) {
-      nanoVGRenderer.drawRect(l, hudPosition.getX(), 47859392016180L, hudPosition.getY(), hudPosition.getWidth(), hudPosition.getHeight(), new Color(0, 128, 128, 60).getRGB());
+      nanoVGRenderer.drawRect(l, hudPosition.getX(), hudPosition.getY(), hudPosition.getWidth(), hudPosition.getHeight(), new Color(0, 128, 128, 60).getRGB());
    }
 
    public ArrayList<Float> collectHorizontalSnapLines() {
@@ -184,7 +183,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
          hudPosition.getY() * f - (float)n / 2.0F,
          hudPosition.getRight() * f + (float)n / 2.0F,
          hudPosition.getY() * f - (float)n / 2.0F,
-         78467745110131L,
          (float)n,
          new Color(255, 255, 255).getRGB()
       );
@@ -194,7 +192,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
          hudPosition.getBottom() * f + (float)n / 2.0F,
          hudPosition.getRight() * f + (float)n / 2.0F,
          hudPosition.getBottom() * f + (float)n / 2.0F,
-         78467745110131L,
          (float)n,
          new Color(255, 255, 255).getRGB()
       );
@@ -204,7 +201,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
          hudPosition.getY() * f - (float)n / 2.0F,
          hudPosition.getX() * f - (float)n / 2.0F,
          hudPosition.getBottom() * f + (float)n / 2.0F,
-         78467745110131L,
          (float)n,
          new Color(255, 255, 255).getRGB()
       );
@@ -214,7 +210,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
          hudPosition.getY() * f - (float)n / 2.0F,
          hudPosition.getRight() * f + (float)n / 2.0F,
          hudPosition.getBottom() * f + (float)n / 2.0F,
-         78467745110131L,
          (float)n,
          new Color(255, 255, 255).getRGB()
       );
@@ -328,22 +323,22 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
             hudElement.renderHudElement(drawContext, matrixStackWrapper, true);
             if (this.selectedElements.containsKey(hudElement)) {
                instance.renderFrame(var3x -> drawElementOutline(instance, positionSetting, scaleFactor, var3x));
-               instance.beginFrame(74081765030516L, true, var2x -> drawSelectedOverlay(instance, positionSetting, var2x));
+               instance.beginFrame(true, var2x -> drawSelectedOverlay(instance, positionSetting, var2x));
             }
 
             if (hudElement.isLocked()) {
-               instance.beginFrame(74081765030516L, true, var2x -> drawElementOverlay(instance, positionSetting, var2x));
+               instance.beginFrame(true, var2x -> drawElementOverlay(instance, positionSetting, var2x));
             }
 
             instance.renderFrame(var4x -> drawSelectionBorder(instance, positionSetting, scaleFactor, n3, var4x));
             if (this.selectedElements.containsKey(hudElement) && this.selectedElements.size() == 1) {
-               instance.beginFrame(74081765030516L, true, var2x -> drawResizeHandle(instance, positionSetting, var2x));
+               instance.beginFrame(true, var2x -> drawResizeHandle(instance, positionSetting, var2x));
             }
          }
       }
 
       if (this.selecting) {
-         instance.beginFrame(74081765030516L, true, var4x -> this.drawSelectionRect(instance, n, n2, var4x));
+         instance.beginFrame(true, var4x -> this.drawSelectionRect(instance, n, n2, var4x));
       }
    }
 
@@ -379,11 +374,11 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
 
          this.secretInput = "";
          AtomicBoolean atomicBoolean = new AtomicBoolean();
-         TextureCache textureCache = TextureCache.ge;
+         TextureCache textureCache = TextureCache.instance;
          String str2 = str;
          NanoVGRenderer.instance.renderFrame(var3 -> loadTextureAsync(atomicBoolean, textureCache, str2, var3));
          if (atomicBoolean.get()) {
-            NvgTexture image2 = textureCache.getImage(str);
+            NvgTexture image2 = textureCache.getBitmapTexture(str);
             int width = image2.getWidth();
             int height = image2.getHeight();
             float f = Math.min(300.0F / (float)width, 300.0F / (float)height);
@@ -439,7 +434,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
    }
 
    public static void drawResizeHandle(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, long l) {
-      nanoVGRenderer.drawRect(l, hudPosition.getRight() - 4.0F, 47859392016180L, hudPosition.getBottom() - 4.0F, 8.0F, 8.0F, new Color(0, 128, 128, 200).getRGB());
+      nanoVGRenderer.drawRect(l, hudPosition.getRight() - 4.0F, hudPosition.getBottom() - 4.0F, 8.0F, 8.0F, new Color(0, 128, 128, 200).getRGB());
    }
 
    public void selectInRect(float f, float f2, float f3, float f4) {
@@ -501,7 +496,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
          String str = null;
          float f4 = 0.0F;
          float f5 = 0.0F;
-         NanoVGRenderer.instance.beginFrame(74081765030516L, true, var6x -> drawScaledText(str, f, f2, f4, f3, f5, var6x));
+         NanoVGRenderer.instance.beginFrame(true, var6x -> drawScaledText(str, f, f2, f4, f3, f5, var6x));
       }
 
       TextHudElement(HudEditorScreen hudEditorScreen, String str, float f, float f2) {

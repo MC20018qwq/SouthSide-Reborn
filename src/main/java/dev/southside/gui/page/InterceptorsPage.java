@@ -59,7 +59,7 @@ public class InterceptorsPage extends AbstractMenuPage {
       int n4 = n2 + 10;
       instance.drawTextLeftTop(l, "Interceptors", (float)n3 + 30.0F, (float)n4 + 30.0F, -1, 28.0F, FontRegistry.interBold);
       n4 += 60;
-      instance.drawLine(l, (float)n3 + 40.0F, (float)n4, (float)n3 + 1056.0F - 50.0F, (float)n4, 78467745110131L, 1.0F, -14539994);
+      instance.drawLine(l, (float)n3 + 40.0F, (float)n4, (float)n3 + 1056.0F - 50.0F, (float)n4, 1.0F, -14539994);
       float f = (float)n3 + 40.0F;
       float f2 = (float)n4 + 15.0F;
       if (this.rows.isEmpty()) {
@@ -73,7 +73,7 @@ public class InterceptorsPage extends AbstractMenuPage {
          f2 += 5.0F;
 
          for (InterceptorsPage.InterceptorRow interceptorRow : this.rows) {
-            interceptorRow.draw(l, 4616839855180L, f, f2, renderContext);
+            interceptorRow.draw(l, f, f2, renderContext);
             f2 += (float)interceptorRow.getHeight() + 10.0F;
          }
       }
@@ -175,20 +175,20 @@ public class InterceptorsPage extends AbstractMenuPage {
       }
 
       @Override
-      public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+      public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          AccountListPage.getObfuscationKey();
-         this.updateMouseState(f, 35760205524711L, f2, renderContext);
+         this.updateMouseState(x, y, renderContext);
          if (this.joinButton.isHovered() || this.stopButton.isHovered()) {
             this.fillColor = this.palette.getStateColor(false, false);
          }
 
-         instance.drawRoundedRect(l, f, f2, (float)this.width, 51467338689617L, (float)this.height, this.fillColor, 17.0F);
-         float f3 = f2 + (float)this.getHeight() / 2.0F;
-         instance.drawTextLeftTop(l, "布吉岛", f + 15.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
-         float textWidth = instance.getTextWidth(l, "AAAAAAAAAA", 24.0F, FontRegistry.interRegular);
-         instance.drawTextLeftTop(l, this.game.getRole(), f + 15.0F + textWidth, f3, -855638017, 24.0F, FontRegistry.interRegular);
-         instance.drawTextLeftTop(l, this.game.getAddress(), f + (float)this.getWidth() - 195.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
+         instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, 17.0F);
+         float f3 = y + (float)this.getHeight() / 2.0F;
+         instance.drawTextLeftTop(nvgContext, "布吉岛", x + 15.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
+         float textWidth = instance.getTextWidth(nvgContext, "AAAAAAAAAA", 24.0F, FontRegistry.interRegular);
+         instance.drawTextLeftTop(nvgContext, this.game.getRole(), x + 15.0F + textWidth, f3, -855638017, 24.0F, FontRegistry.interRegular);
+         instance.drawTextLeftTop(nvgContext, this.game.getAddress(), x + (float)this.getWidth() - 195.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
          float f4 = this.hovered ? 1.0F : 0.0F;
 
          float f5 = 0.3F;
@@ -196,17 +196,16 @@ public class InterceptorsPage extends AbstractMenuPage {
          if (this.buttonRowAlpha > 0.01F) {
             float globalAlpha = instance.getGlobalAlpha();
             float buttonRowAlpha = this.buttonRowAlpha;
-            instance.setAlpha(l, buttonRowAlpha);
-            this.joinButton.draw(l, 4616839855180L, f + (float)this.getWidth() - 360.0F, f3 - (float)this.joinButton.getHeight() / 2.0F, renderContext);
+            instance.setAlpha(nvgContext, buttonRowAlpha);
+            this.joinButton.draw(nvgContext, x + (float)this.getWidth() - 360.0F, f3 - (float)this.joinButton.getHeight() / 2.0F, renderContext);
             this.stopButton
                .draw(
-                  l,
-                  4616839855180L,
-                  f + (float)this.getWidth() - 360.0F + (float)this.joinButton.getWidth() + 10.0F,
+                  nvgContext,
+                  x + (float)this.getWidth() - 360.0F + (float)this.joinButton.getWidth() + 10.0F,
                   f3 - (float)this.stopButton.getHeight() / 2.0F,
                   renderContext
                );
-            instance.setAlpha(l, globalAlpha);
+            instance.setAlpha(nvgContext, globalAlpha);
          }
       }
    }

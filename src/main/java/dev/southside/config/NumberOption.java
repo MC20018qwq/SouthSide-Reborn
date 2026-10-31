@@ -50,7 +50,7 @@ public class NumberOption extends Option implements FocusableOption {
          numberInputWidget = slider;
       }
 
-      numberInputWidget.setDisabled2(flag);
+      numberInputWidget.setWidgetDisabled(flag);
       if (!this.isConditionMet()) {
          instance.setAlpha(l, 0.5F);
       }
@@ -121,7 +121,7 @@ public class NumberOption extends Option implements FocusableOption {
          numberInputWidget3 = this.slider;
       }
 
-      numberInputWidget3.draw(l2, 4616839855180L, (float)(n4 + s), (float)n2, renderContext);
+      numberInputWidget3.draw(l2, (float)(n4 + s), (float)n2, renderContext);
       instance.setAlpha(l, 1.0F);
    }
 

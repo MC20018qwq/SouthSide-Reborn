@@ -119,8 +119,8 @@ public class SwitchOption extends Option {
       int stateColor = animatedPalette.getStateColor(flag3, flag4);
       float f12 = 12.0F;
       int n4 = stateColor;
-      nanoVGRenderer.drawRoundedRect(l4, f2, f3, f4, 51467338689617L, f5, n4, f12);
-      instance.drawRoundedRect(l, (float)n3, (float)(n2 + 7), 18.0F, 51467338689617L, 18.0F, -1, 9.0F);
+      nanoVGRenderer.drawRoundedRect(l4, f2, f3, f4, f5, n4, f12);
+      instance.drawRoundedRect(l, (float)n3, (float)(n2 + 7), 18.0F, 18.0F, -1, 9.0F);
       instance.drawTextLeftTop(l, this.displayName, (float)(n + 50), (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
       if (renderContext.isHoveredDirect((float)n, (float)n2, 42.0F, 32.0F) && this.isConditionMet()) {
          boolean flag6 = !flag;

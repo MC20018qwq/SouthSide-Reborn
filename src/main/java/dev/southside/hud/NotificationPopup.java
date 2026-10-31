@@ -139,7 +139,7 @@ public final class NotificationPopup {
       }
 
       int stateColor = animatedPalette5.getStateColor(flag7, flag8);
-      instance.drawRoundedRect(l, f4, f7, 314.0F, 51467338689617L, popupHeight, n, 8.0F);
+      instance.drawRoundedRect(l, f4, f7, 314.0F, popupHeight, n, 8.0F);
       if (this.popupIcon != null) {
          float f8 = f4 + 16.0F;
          DrawableTexture drawableTexture;
@@ -210,7 +210,7 @@ public final class NotificationPopup {
             float f23;
             label128: {
                float f24 = 8.0F;
-               nanoVGRenderer.drawRoundedRect(l3, f15, f16, f17, 51467338689617L, f18, n3, f24);
+               nanoVGRenderer.drawRoundedRect(l3, f15, f16, f17, f18, n3, f24);
                instance2.removeScissor(l, rect);
                float f25 = f7 + popupHeight - 5.0F;
                float f26 = 314.0F * f14;
@@ -286,13 +286,13 @@ public final class NotificationPopup {
             }
 
             f35 = 8.0F;
-            nanoVGRenderer2.drawRoundedRect(l6, f37, f38, f39, 51467338689617L, f40, n4, f35);
+            nanoVGRenderer2.drawRoundedRect(l6, f37, f38, f39, f40, n4, f35);
             instance2.removeScissor(l, rect2);
             if (314.0F * f14 >= 2.5F) {
                float f42;
                int n5 = (f42 = 311.5F * f14 - 2.5F) == 0.0F ? 0 : (f42 < 0.0F ? -1 : 1);
                if (n5 <= 0) {
-                  instance.drawRoundedRect(l, f4 + 2.5F, f7 + popupHeight - 5.0F, Math.max(0.0F, 314.0F * f14 - 5.0F), 51467338689617L, 5.0F, -15112193, 2.5F);
+                  instance.drawRoundedRect(l, f4 + 2.5F, f7 + popupHeight - 5.0F, Math.max(0.0F, 314.0F * f14 - 5.0F), 5.0F, -15112193, 2.5F);
                }
             }
          } catch (Exception exception) {

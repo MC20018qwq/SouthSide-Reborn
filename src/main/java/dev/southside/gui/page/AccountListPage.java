@@ -90,7 +90,7 @@ public class AccountListPage extends AbstractMenuPage {
          this.rowsDirty = true;
       }
 
-      this.refreshButton.setDisabled2(false);
+      this.refreshButton.setWidgetDisabled(false);
       this.pendingRequest = null;
    }
 
@@ -101,10 +101,10 @@ public class AccountListPage extends AbstractMenuPage {
       int n4 = n2 + 10;
       getObfuscationKey();
       instance.drawTextLeftTop(l, "Accounts", (float)n3 + 30.0F, (float)n4 + 30.0F, -1, 28.0F, FontRegistry.interBold);
-      this.refreshButton.draw(l, 4616839855180L, (float)n3 + 1056.0F - (float)(this.refreshButton.getWidth() * 2) - 40.0F - 10.0F, (float)n4, renderContext);
-      this.addButton.draw(l, 4616839855180L, (float)n3 + 1056.0F - (float)this.refreshButton.getWidth() - 40.0F, (float)n4, renderContext);
+      this.refreshButton.draw(l, (float)n3 + 1056.0F - (float)(this.refreshButton.getWidth() * 2) - 40.0F - 10.0F, (float)n4, renderContext);
+      this.addButton.draw(l, (float)n3 + 1056.0F - (float)this.refreshButton.getWidth() - 40.0F, (float)n4, renderContext);
       n4 += 60;
-      instance.drawLine(l, (float)n3 + 40.0F, (float)n4, (float)n3 + 1056.0F - 50.0F, (float)n4, 78467745110131L, 1.0F, -14539994);
+      instance.drawLine(l, (float)n3 + 40.0F, (float)n4, (float)n3 + 1056.0F - 50.0F, (float)n4, 1.0F, -14539994);
       float f = (float)n3 + 40.0F;
       float f2 = (float)n4 + 15.0F;
       if (this.rowsDirty) {
@@ -128,7 +128,7 @@ public class AccountListPage extends AbstractMenuPage {
          f2 += 5.0F;
 
          for (AccountListPage.AccountRow accountRow : this.rows) {
-            accountRow.draw(l, 4616839855180L, f, f2, renderContext);
+            accountRow.draw(l, f, f2, renderContext);
             f2 += (float)accountRow.getHeight() + 10.0F;
          }
       }
@@ -136,7 +136,7 @@ public class AccountListPage extends AbstractMenuPage {
 
    public CompletableFuture<Void> refreshAccounts() {
       getObfuscationKey();
-      this.refreshButton.setDisabled2(true);
+      this.refreshButton.setWidgetDisabled(true);
       if (this.pendingRequest == null) {
          this.pendingRequest = new CompletableFuture<>();
          NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(this::fetchAccountsFromConnection);
@@ -244,20 +244,20 @@ public class AccountListPage extends AbstractMenuPage {
       }
 
       @Override
-      public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+      public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
          AccountListPage.getObfuscationKey();
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         this.updateMouseState(f, 35760205524711L, f2, renderContext);
+         this.updateMouseState(x, y, renderContext);
          if (this.loadButton.isHovered() || this.deleteButton.isHovered()) {
             this.fillColor = this.palette.getStateColor(false, false);
          }
 
-         instance.drawRoundedRect(l, f, f2, (float)this.width, 51467338689617L, (float)this.height, this.fillColor, 17.0F);
-         float f3 = f2 + (float)this.getHeight() / 2.0F;
-         instance.drawTextLeftTop(l, this.account.entityId, f + 15.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
-         float textWidth = instance.getTextWidth(l, "AAAAAAAAAA", 24.0F, FontRegistry.interRegular);
-         instance.drawTextLeftTop(l, this.account.channel, f + 15.0F + textWidth, f3, -855638017, 24.0F, FontRegistry.interRegular);
-         instance.drawTextLeftTop(l, this.account.status, f + (float)this.getWidth() - 85.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
+         instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, 17.0F);
+         float f3 = y + (float)this.getHeight() / 2.0F;
+         instance.drawTextLeftTop(nvgContext, this.account.entityId, x + 15.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
+         float textWidth = instance.getTextWidth(nvgContext, "AAAAAAAAAA", 24.0F, FontRegistry.interRegular);
+         instance.drawTextLeftTop(nvgContext, this.account.channel, x + 15.0F + textWidth, f3, -855638017, 24.0F, FontRegistry.interRegular);
+         instance.drawTextLeftTop(nvgContext, this.account.status, x + (float)this.getWidth() - 85.0F, f3, -855638017, 24.0F, FontRegistry.interRegular);
          float f4 = this.hovered ? 1.0F : 0.0F;
 
          float f5 = 0.3F;
@@ -265,17 +265,16 @@ public class AccountListPage extends AbstractMenuPage {
          if (this.hoverProgress > 0.01F) {
             float globalAlpha = instance.getGlobalAlpha();
             float hoverProgress = this.hoverProgress;
-            instance.setAlpha(l, hoverProgress);
-            this.loadButton.draw(l, 4616839855180L, f + (float)this.getWidth() - 300.0F, f3 - (float)this.loadButton.getHeight() / 2.0F, renderContext);
+            instance.setAlpha(nvgContext, hoverProgress);
+            this.loadButton.draw(nvgContext, x + (float)this.getWidth() - 300.0F, f3 - (float)this.loadButton.getHeight() / 2.0F, renderContext);
             this.deleteButton
                .draw(
-                  l,
-                  4616839855180L,
-                  f + (float)this.getWidth() - 300.0F + (float)this.loadButton.getWidth() + 10.0F,
+                  nvgContext,
+                  x + (float)this.getWidth() - 300.0F + (float)this.loadButton.getWidth() + 10.0F,
                   f3 - (float)this.deleteButton.getHeight() / 2.0F,
                   renderContext
                );
-            instance.setAlpha(l, globalAlpha);
+            instance.setAlpha(nvgContext, globalAlpha);
          }
       }
 

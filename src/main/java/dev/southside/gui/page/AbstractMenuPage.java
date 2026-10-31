@@ -165,7 +165,7 @@ public abstract class AbstractMenuPage {
             int stateColor = animatedPalette.getStateColor(flag4, this.draggingThumb);
             float f17 = 4.0F;
             int n3 = stateColor;
-            nanoVGRenderer.drawRoundedRect(l2, f4, f5, f6, 51467338689617L, f7, n3, f17);
+            nanoVGRenderer.drawRoundedRect(l2, f4, f5, f6, f7, n3, f17);
          }
       }
    }

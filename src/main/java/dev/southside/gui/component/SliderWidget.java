@@ -20,21 +20,21 @@ public class SliderWidget extends GuiWidget {
    public boolean mouseWasDown = false;
    public static Map CRYPTO_CONSTANTS;
 
-   public SliderWidget(int n, float f, float f2, float f3, int n2) {
-      super(n2 == 2 ? n : 8, n2 == 2 ? 8 : n, false);
-      this.minValue = f;
-      this.maxValue = f2;
-      this.orientation = n2;
-      this.setProgress(f3);
+   public SliderWidget(int length, float minValue, float maxValue, float value, int orientation) {
+      super(orientation == 2 ? length : 8, orientation == 2 ? 8 : length, false);
+      this.minValue = minValue;
+      this.maxValue = maxValue;
+      this.orientation = orientation;
+      this.setProgress(value);
    }
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
       if (!this.disabled) {
-         this.updateMouseState(f, 35760205524711L, f2, renderContext);
+         this.updateMouseState(x, y, renderContext);
       } else {
-         instance.setAlpha(l, 0.5F);
+         instance.setAlpha(nvgContext, 0.5F);
       }
 
       if (this.dragging) {
@@ -42,25 +42,24 @@ public class SliderWidget extends GuiWidget {
       }
 
       if (this.orientation == 2) {
-         instance.drawRoundedRect(l, f, f2 + 2.0F, (float)this.orientation, 51467338689617L, (float)(this.height - 4), -11972772, 3.0F);
-         instance.drawRoundedRect(l, f, f2 + 2.0F, (float)this.orientation * this.progress, 51467338689617L, (float)(this.height - 4), -15112193, 3.0F);
-         instance.drawRoundedRect(l, this.handlePos - this.handleSize / 2.0F, f2 - 8.0F + 6.0F, 12.0F, 51467338689617L, 12.0F, -1, 12.0F);
+         instance.drawRoundedRect(nvgContext, x, y + 2.0F, (float)this.width, (float)(this.height - 4), -11972772, 3.0F);
+         instance.drawRoundedRect(nvgContext, x, y + 2.0F, (float)this.width * this.progress, (float)(this.height - 4), -15112193, 3.0F);
+         instance.drawRoundedRect(nvgContext, this.handlePos - this.handleSize / 2.0F, y - 8.0F + 6.0F, 12.0F, 12.0F, -1, 12.0F);
       } else {
-         instance.drawRoundedRect(l, f + 2.0F, f2, (float)(this.orientation - 4), 51467338689617L, (float)this.height, -11972772, 3.0F);
+         instance.drawRoundedRect(nvgContext, x + 2.0F, y, (float)(this.width - 4), (float)this.height, -11972772, 3.0F);
          instance.drawRoundedRect(
-            l,
-            f + 2.0F,
-            f2 + (float)this.height - (float)this.height * this.progress,
-            (float)(this.orientation - 4),
-            51467338689617L,
+            nvgContext,
+            x + 2.0F,
+            y + (float)this.height - (float)this.height * this.progress,
+            (float)(this.width - 4),
             (float)this.height * this.progress,
             -15112193,
             3.0F
          );
-         instance.drawRoundedRect(l, f - 8.0F + 6.0F, this.handlePos - this.handleSize / 2.0F, 12.0F, 51467338689617L, 12.0F, -1, 12.0F);
+         instance.drawRoundedRect(nvgContext, x - 8.0F + 6.0F, this.handlePos - this.handleSize / 2.0F, 12.0F, 12.0F, -1, 12.0F);
       }
 
-      instance.setAlpha(l, 1.0F);
+      instance.setAlpha(nvgContext, 1.0F);
       if (this.dragging) {
          renderContext.pushFullScreenRegion();
       }
@@ -91,21 +90,21 @@ public class SliderWidget extends GuiWidget {
    }
 
    @Override
-   public void updateMouseState(float f, long l, float f2, RenderContext renderContext) {
-      super.updateMouseState(f, 35760205524711L, f2, renderContext);
-      boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown();
-      boolean flag2 = this.orientation == 2 ? renderContext.isMouseOverDirect(f - 6.0F, f2 - 3.0F, (float)(this.orientation + 12), (float)(this.height + 6)) : renderContext.isMouseOverDirect(f - 3.0F, f2 - 6.0F, (float)(this.orientation + 6), (float)(this.height + 12));
+   public void updateMouseState(float x, float y, RenderContext renderContext) {
+      super.updateMouseState(x, y, renderContext);
+      boolean leftButtonDown = ClientPlatform.getMouseInput().isLeftButtonDown();
+      boolean mouseOverTrack = this.orientation == 2 ? renderContext.isMouseOverDirect(x - 6.0F, y - 3.0F, (float)(this.width + 12), (float)(this.height + 6)) : renderContext.isMouseOverDirect(x - 3.0F, y - 6.0F, (float)(this.width + 6), (float)(this.height + 12));
 
-      if (flag2 && flag && !this.mouseWasDown) {
+      if (mouseOverTrack && leftButtonDown && !this.mouseWasDown) {
          this.dragging = true;
       }
 
-      this.mouseWasDown = flag;
+      this.mouseWasDown = leftButtonDown;
       if (this.dragging) {
          if (this.orientation == 2) {
-            this.progress = (renderContext.getMouseX() - f) / (float)this.orientation;
+            this.progress = (renderContext.getMouseX() - x) / (float)this.width;
          } else {
-            this.progress = (renderContext.getMouseY() - f2) / (float)this.height;
+            this.progress = (renderContext.getMouseY() - y) / (float)this.height;
          }
       }
 
@@ -113,9 +112,9 @@ public class SliderWidget extends GuiWidget {
          this.dragging = false;
          renderContext.clearRegions();
          if (this.orientation == 2) {
-            this.progress = (renderContext.getMouseX() - f) / (float)this.orientation;
+            this.progress = (renderContext.getMouseX() - x) / (float)this.width;
          } else {
-            this.progress = (renderContext.getMouseY() - f2) / (float)this.height;
+            this.progress = (renderContext.getMouseY() - y) / (float)this.height;
          }
       }
 
@@ -128,9 +127,9 @@ public class SliderWidget extends GuiWidget {
       }
 
       if (this.orientation == 2) {
-         this.handlePos = f + ((float)this.orientation - this.handleSize) * this.progress;
+         this.handlePos = x + ((float)this.width - this.handleSize) * this.progress;
       } else {
-         this.handlePos = f2 + ((float)this.height - this.handleSize) * this.progress;
+         this.handlePos = y + ((float)this.height - this.handleSize) * this.progress;
       }
    }
 

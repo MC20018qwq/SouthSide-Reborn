@@ -45,10 +45,10 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class BowSpammer extends Module {
-   public final NumberSetting minRange = new NumberSetting("Min Range", 10, 1, 20288, 6821, 10986, 100, 0.1F);
-   public final NumberSetting maxRange = new NumberSetting("Max Range", 50, 1, 20288, 6821, 10986, 100, 0.1F);
+   public final NumberSetting minRange = new NumberSetting("Min Range", 10, 1, 100, 0.1F);
+   public final NumberSetting maxRange = new NumberSetting("Max Range", 50, 1, 100, 0.1F);
    public final BooleanSetting predictMovement = new BooleanSetting("Predict Movement", true);
-   public final NumberSetting fieldOfView = new NumberSetting("Fov", 360, 80422696680799L, 10, 360);
+   public final NumberSetting fieldOfView = new NumberSetting("Fov", 360, 10, 360);
    public final ModeSetting priority = new ModeSetting("Priority", "Distance", "Distance", "Health");
    public BowSpammer.BowSpamState state = BowSpammer.BowSpamState.IDLE;
    public BowSpammer.RangedWeaponType weaponType = BowSpammer.RangedWeaponType.NONE;
@@ -140,7 +140,6 @@ public class BowSpammer extends Module {
 
    public Comparator getTargetComparator() {
       ModeSetting priority = this.priority;
-      (new Object[1])[0] = "Health";
       String str = "Health";
       return priority.options[priority.getValue()].equalsIgnoreCase(str)
          ? Comparator.comparingDouble(LivingEntity::getHealth)

@@ -74,7 +74,7 @@ public final class CustomButton extends PressableWidget {
 
          int n9 = n8;
          int n10 = n7;
-         instance.beginFrame(74081765030516L, true, var8 -> this.drawButton(instance, n3, n10, f2, n9, instance2, n4, var8));
+         instance.beginFrame(true, var8 -> this.drawButton(instance, n3, n10, f2, n9, instance2, n4, var8));
       }
    }
 
@@ -98,7 +98,7 @@ public final class CustomButton extends PressableWidget {
 
    public void drawButton(NanoVGRenderer nanoVGRenderer, int n, int n2, float f, int n3, ScissorStack scissorStack, int n4, long l) {
       float f2 = nanoVGRenderer.getTextWidth(l, this.getMessage().getString(), (float)n, FontRegistry.interRegular);
-      nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, 51467338689617L, (float)this.height, n2, f);
+      nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
       switch (this.alignment) {
          case LEFT:
             nanoVGRenderer.drawTextLeftTop(
@@ -111,7 +111,7 @@ public final class CustomButton extends PressableWidget {
                FontRegistry.interRegular
             );
             scissorStack.pushScissor(l, (float)this.getX(), 123779087867067L, (float)this.getY(), (float)n4, (float)this.height);
-            nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, 51467338689617L, (float)this.height, n2, f);
+            nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
             scissorStack.reset(l);
             break;
          case CENTER:
@@ -136,7 +136,7 @@ public final class CustomButton extends PressableWidget {
                FontRegistry.interRegular
             );
             scissorStack.pushScissor(l, (float)(this.getX() + this.width - n4), 123779087867067L, (float)this.getY(), (float)n4, (float)this.height);
-            nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, 51467338689617L, (float)this.height, n2, f);
+            nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
             scissorStack.reset(l);
       }
    }

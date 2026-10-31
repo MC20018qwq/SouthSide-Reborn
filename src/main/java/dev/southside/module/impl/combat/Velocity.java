@@ -83,9 +83,9 @@ public class Velocity extends Module {
    public final BooleanSetting _19 = new BooleanSetting("1.9+", false);
    public final BooleanSetting testMode = new BooleanSetting("Test Mode", true);
    public final BooleanSetting delayTillGround = new BooleanSetting("Delay Till Ground", false);
-   public final NumberSetting targetMotion = new NumberSetting("Target Motion", 0.15, 0.05, 20288, 6821, 10986, 0.5, 0.05);
+   public final NumberSetting targetMotion = new NumberSetting("Target Motion", 0.15, 0.05, 0.5, 0.05);
    public final BooleanSetting multiTarget = new BooleanSetting("Multi Target", true);
-   public final NumberSetting releaseDistance = new NumberSetting("Release Distance", 1.6, 0.1, 20288, 6821, 10986, 3.0, 0.1);
+   public final NumberSetting releaseDistance = new NumberSetting("Release Distance", 1.6, 0.1, 3.0, 0.1);
    public static boolean velocityHeld;
    public boolean syncCompleted;
    public int fireballCooldownTicks;
@@ -640,7 +640,7 @@ public class Velocity extends Module {
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       if (this.delayHUD.getValue() && velocityHeld && OutboundPacketQueue.holding) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var1x -> renderDelayHud(instance, var1x));
+         instance.beginFrame(true, var1x -> renderDelayHud(instance, var1x));
       }
    }
 
@@ -845,7 +845,6 @@ public class Velocity extends Module {
 
       if (velocityHeld && OutboundPacketQueue.holding) {
          ModeSetting modeSetting = Criticals.modeSetting;
-         (new Object[1])[0] = "Packet";
          String str = "Packet";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && pendingAttackTicks <= 0 && MovementUtil.groundTicks <= 1) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();

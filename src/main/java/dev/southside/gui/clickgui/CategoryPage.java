@@ -178,11 +178,11 @@ public class CategoryPage extends GuiPage {
                boolean flag3 = FuzzySearch.if_(text, searchText);
                boolean selected = iconButton.isSelected();
                iconButton.setSelected(flag3);
-               iconButton.draw(l, 4616839855180L, (float)n3, (float)(n2 + 16 + b), renderContext);
+               iconButton.draw(l, (float)n3, (float)(n2 + 16 + b), renderContext);
                n3 += iconButton.getWidth() + 16;
                iconButton.setSelected(selected);
             } else {
-               iconButton.draw(l, 4616839855180L, (float)n3, (float)(n2 + 16 + b), renderContext);
+               iconButton.draw(l, (float)n3, (float)(n2 + 16 + b), renderContext);
                n3 += iconButton.getWidth() + 16;
             }
          }
@@ -249,7 +249,7 @@ public class CategoryPage extends GuiPage {
             for (String str2 : moduleSettings.groups.keySet()) {
                IconButton iconButton = new IconButton(0, 32, str2, ColorPalette.secondary);
                iconButton.setClickAction(() -> this.selectSubcategory(str2));
-               iconButton.setActive(true);
+               iconButton.setHighlightSelection(true);
                if (str2.equals(this.selectedSubcategory)) {
                   iconButton.setSelected(true);
                }

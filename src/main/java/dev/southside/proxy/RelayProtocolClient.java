@@ -125,8 +125,8 @@ public class RelayProtocolClient {
       return CompletableFuture.supplyAsync(() -> this.loginWithCookie(str, timeUnit, 5L), this.executorService);
    }
 
-   public CompletableFuture<ApiResult> joinGameAsync(String str, String str2, String str3, long l, TimeUnit timeUnit) {
-      return CompletableFuture.supplyAsync(() -> this.joinGame(str, str2, str3, timeUnit, l), this.executorService);
+   public CompletableFuture<ApiResult> joinGameAsync(String serverId, String roleId, String serverName, long timeout, TimeUnit timeUnit) {
+      return CompletableFuture.supplyAsync(() -> this.joinGame(serverId, roleId, serverName, timeUnit, timeout), this.executorService);
    }
 
    public CompletableFuture<ApiResult> shutdownGamesAsync(List list, long l, TimeUnit timeUnit) {
@@ -214,22 +214,22 @@ public class RelayProtocolClient {
       return CompletableFuture.supplyAsync(() -> this.handshake(str, str2, timeUnit, 5L), this.executorService);
    }
 
-   public ApiResult joinGame(String str, String str2, String str3, TimeUnit timeUnit, long l) {
-      JsonObject jsonObject = new JsonObject();
-      jsonObject.addProperty("type", "join_game");
-      jsonObject.addProperty("serverId", str);
-      jsonObject.addProperty("role", str2);
-      jsonObject.addProperty("serverName", str3);
-      this.channel.sendLine(jsonObject);
+   public ApiResult joinGame(String serverId, String roleId, String serverName, TimeUnit timeUnit, long timeout) {
+      JsonObject request = new JsonObject();
+      request.addProperty("type", "join_game");
+      request.addProperty("serverId", serverId);
+      request.addProperty("role", roleId);
+      request.addProperty("serverName", serverName);
+      this.channel.sendLine(request);
 
       for (int i = 0; i < 10; i++) {
-         String str4 = this.channel.receiveLine(timeUnit.toMillis(l));
-         if (str4 == null) {
+         String responseLine = this.channel.receiveLine(timeUnit.toMillis(timeout));
+         if (responseLine == null) {
             return new ApiResult("null response", null);
          }
 
          try {
-            JsonElement jsonElement = JsonParser.parseString(str4);
+            JsonElement jsonElement = JsonParser.parseString(responseLine);
             if (jsonElement.isJsonObject()) {
                JsonObject asJsonObject = jsonElement.getAsJsonObject();
                String str5;

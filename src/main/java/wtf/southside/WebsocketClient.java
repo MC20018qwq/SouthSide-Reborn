@@ -105,7 +105,7 @@ public class WebsocketClient {
 
             if (this.webSocket.isOutputClosed() || this.webSocket.isInputClosed() || System.currentTimeMillis() - this.lastActivityTime > 5000L) {
                this.webSocket.abort();
-               ChatUtil.sendReconnectNotice(68720743407206L, "Disconnected, reconnecting...", new Object[0]);
+               ChatUtil.sendReconnectNotice();
                this.beginConnect();
             }
          } catch (Exception exception) {

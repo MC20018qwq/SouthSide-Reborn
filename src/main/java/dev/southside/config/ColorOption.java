@@ -51,7 +51,7 @@ public class ColorOption extends Option {
             guiWidget = swatchWidget;
          }
 
-         guiWidget.setDisabled2(flag);
+         guiWidget.setWidgetDisabled(flag);
          int n3 = this.layoutColumn == 1 ? n : n + 512;
 
          OneColor oneColor;
@@ -62,8 +62,8 @@ public class ColorOption extends Option {
          }
 
          instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
-         this.swatchWidget.updateMouseState((float)(n3 + 416), 35760205524711L, (float)n2, renderContext);
-         instance.drawRoundedOutline(l, (float)(n3 + 415), (float)(n2 - 1), 64.0F, 82259409755868L, 32.0F, -11972772, 12.0F, 2.0F);
+         this.swatchWidget.updateMouseState((float)(n3 + 416), (float)n2, renderContext);
+         instance.drawRoundedOutline(l, (float)(n3 + 415), (float)(n2 - 1), 64.0F, 32.0F, -11972772, 12.0F, 2.0F);
          String path = ColorPickerTextures.alphaGrid.path;
          float f = (float)(n3 + 420);
          float f2 = (float)(n2 + 4);
@@ -74,7 +74,7 @@ public class ColorOption extends Option {
          float f6 = f2;
          float f7 = f;
          instance.drawImageRounded(l, path, f7, f6, f5, f4, f3, classValue);
-         instance.drawRoundedRect(l, (float)(n3 + 420), (float)(n2 + 4), 56.0F, 51467338689617L, 24.0F, oneColor.getArgb(), 8.0F);
+         instance.drawRoundedRect(l, (float)(n3 + 420), (float)(n2 + 4), 56.0F, 24.0F, oneColor.getArgb(), 8.0F);
          if (this.swatchWidget.wasClicked() && !this.pickerOpen) {
             OneColor oneColor2 = new OneColor(oneColor.getArgb());
             new NextFrameTask(() -> this.openColorPickerPopup(oneColor2, renderContext));

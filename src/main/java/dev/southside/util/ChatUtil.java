@@ -121,39 +121,18 @@ public interface ChatUtil {
       }
    }
 
-   static void sendReconnectNotice(Object... objs) {
-      String str = "Disconnected, reconnecting...";
-      Object[] objs2 = (Object[])objs[2];
-      Object[] objs3 = new Object[]{12982386259513L, str, objs2};
-      String str2 = "Disconnected, reconnecting...";
-      Object[] objs4 = (Object[])objs3[2];
+   static void sendReconnectNotice(Object... arguments) {
       if (MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText mutableText = Text.empty().append(chatPrefix);
-         Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-         String str3 = "Disconnected, reconnecting...";
-         Object[] objs6 = (Object[])objs5[2];
-         String str4 = str3;
+         MutableText text = Text.empty().append(chatPrefix);
+         String message = "Disconnected, reconnecting...";
 
-         for (Object obj : objs6) {
-            String str5;
-            String str6;
-            String str7;
-            if (obj != null) {
-               String str8 = "\\{}";
-               str7 = obj.toString();
-               str6 = str8;
-               str5 = str4;
-            } else {
-               str7 = "null";
-               str6 = "\\{}";
-               str5 = str4;
-            }
-
-            str4 = str5.replaceFirst(str6, str7);
+         for (Object argument : arguments) {
+            String replacement = argument != null ? argument.toString() : "null";
+            message = message.replaceFirst("\\{}", replacement);
          }
 
-         chatHud.addMessage(mutableText.append(Text.literal(str4)));
+         chatHud.addMessage(text.append(Text.literal(message)));
       }
    }
 }

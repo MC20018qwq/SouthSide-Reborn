@@ -29,9 +29,9 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class TimerRange extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 20288, 6821, 10986, 6.0, 0.02);
-   public final NumberSetting boost = new NumberSetting("Boost", 4.0, 1.0, 20288, 6821, 10986, 9.0, 0.1);
-   public final NumberSetting slowSpeed = new NumberSetting("SlowSpeed", 0.2, 0.1, 20288, 6821, 10986, 0.9, 0.02);
+   public final NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 6.0, 0.02);
+   public final NumberSetting boost = new NumberSetting("Boost", 4.0, 1.0, 9.0, 0.1);
+   public final NumberSetting slowSpeed = new NumberSetting("SlowSpeed", 0.2, 0.1, 0.9, 0.02);
    public final BooleanSetting onlyGround = new BooleanSetting("OnlyGround", true);
    public final BooleanSetting notOnEat = new BooleanSetting("NotOnEat", true);
    public final BooleanSetting onlyKillaura = new BooleanSetting("OnlyKillaura", true);

@@ -69,12 +69,12 @@ import wtf.southside.UserUUIDList;
 
 public class KillAura extends Module {
    public static KillAura killAura;
-   public NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 20288, 6821, 10986, 8.0, 0.01);
-   public NumberSetting discoverOffset = new NumberSetting("Discover Offset", 1.0, 1.0, 20288, 6821, 10986, 3.0, 0.01);
+   public NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 8.0, 0.01);
+   public NumberSetting discoverOffset = new NumberSetting("Discover Offset", 1.0, 1.0, 3.0, 0.01);
    public NumberSetting minCPS = new NumberSetting("Min CPS", 8, 0, 20, 1);
    public NumberSetting maxCPS = new NumberSetting("Max CPS", 10, 0, 20, 1);
    public ModeSetting targetMode = new ModeSetting("Target Mode", "Switch", "Switch", "Single", "Multi");
-   public NumberSetting switchDelay = new NumberSetting("Switch delay", 500.0, 0.0, 20288, 6821, 10986, 1000.0, 10.0);
+   public NumberSetting switchDelay = new NumberSetting("Switch delay", 500.0, 0.0, 1000.0, 10.0);
    public ModeSetting rotationMode = new ModeSetting("Rotation Mode", "Normal", "Normal", "Legit", "Better", "Smart", "None");
    public ModeSetting sortedBy = new ModeSetting("Sorted by", "Closest Distance", "Closest Distance", "Lowest Armor", "Lowest Health");
    public BooleanSetting fixRotation = new BooleanSetting("Fix Rotation", true);
@@ -130,7 +130,6 @@ public class KillAura extends Module {
             if (entity != null && entity.isAlive() && Module.minecraftClient.player.canSee(entity)) {
                if (this.rayCast.getValue() && !this.canAttackThroughRaycast(entity)) {
                   ModeSetting targetMode = this.targetMode;
-                  (new Object[1])[0] = "Multi";
                   String str = "Multi";
                   if (!targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
                      return;
@@ -197,7 +196,6 @@ public class KillAura extends Module {
                                  Double doubleValue = d4;
                                  this.currentCps = doubleValue;
                                  ModeSetting targetMode2 = this.targetMode;
-                                 (new Object[1])[0] = "Multi";
                                  String str2 = "Multi";
                                  if (targetMode2.options[targetMode2.getValue()].equalsIgnoreCase(str2) && !targetRotationMap.isEmpty()) {
                                     targetRotationMap.forEach(this::attackWithRotation);
@@ -222,7 +220,6 @@ public class KillAura extends Module {
                               }
 
                               ModeSetting modeSetting3 = Criticals.modeSetting;
-                              (new Object[1])[0] = "Packet";
                               String str3 = "Packet";
                               if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str3)
                                  && Velocity.pendingAttackTicks <= 0
@@ -285,7 +282,6 @@ public class KillAura extends Module {
                   if (entity != null && Module.minecraftClient.player != null) {
                      Rotation rotation = null;
                      ModeSetting targetMode = this.targetMode;
-                     (new Object[1])[0] = "Multi";
                      String str = "Multi";
                      if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
                         if (!targetRotationMap.isEmpty()) {
@@ -557,7 +553,6 @@ public class KillAura extends Module {
 
    public Boolean shouldUseHealthColor() {
       ModeSetting markMode = this.markMode;
-      (new Object[1])[0] = "Box";
       String str = "Box";
       boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
@@ -736,7 +731,6 @@ public class KillAura extends Module {
                   <= this.range.getValue().doubleValue() + this.discoverOffset.getValue().doubleValue()) {
                targetList.add(entity2);
                ModeSetting targetMode = this.targetMode;
-               (new Object[1])[0] = "Multi";
                String str2 = "Multi";
                if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str2)) {
                   Rotation rotation = AimRotationUtil.toRotation(
@@ -938,7 +932,6 @@ public class KillAura extends Module {
 
    public Boolean shouldUseCustomRotation() {
       ModeSetting rotationMode = this.rotationMode;
-      (new Object[1])[0] = "Normal";
       String str = "Normal";
       boolean flag = !rotationMode.options[rotationMode.getValue()].equalsIgnoreCase(str);
 
@@ -947,7 +940,6 @@ public class KillAura extends Module {
 
    public Boolean shouldUseCustomMark() {
       ModeSetting markMode = this.markMode;
-      (new Object[1])[0] = "Box";
       String str = "Box";
       boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
@@ -1203,7 +1195,6 @@ public class KillAura extends Module {
 
    public Boolean shouldUseCustomMark2() {
       ModeSetting markMode = this.markMode;
-      (new Object[1])[0] = "Box";
       String str = "Box";
       boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 

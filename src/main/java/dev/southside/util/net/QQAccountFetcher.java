@@ -43,11 +43,8 @@ public class QQAccountFetcher {
    public static Integer[] INTEGER_ARRAY;
    public static Map<Object, Object[]> cipherCache;
 
-   public static String findCookieValue(Object[] objs) {
-      CookieManager cookieManager = (CookieManager)objs[0];
+   public static String findLocalToken(CookieManager cookieManager, long controlKey) {
       String str = "pt_local_token";
-      long l = (Long)objs[2];
-      l = 96185963704282L ^ l;
       Iterator httpCookieIterator = cookieManager.getCookieStore().getCookies().iterator();
       boolean flag = false;
       boolean flag2 = flag;
@@ -56,7 +53,7 @@ public class QQAccountFetcher {
          HttpCookie httpCookie = (HttpCookie)httpCookieIterator.next();
          boolean flag3 = str.equals(httpCookie.getName());
          boolean flag4;
-         if (l < 0L) {
+         if (controlKey < 0L) {
             flag4 = flag3;
          } else {
             if (flag3) {
@@ -143,7 +140,7 @@ public class QQAccountFetcher {
       String str2;
       try {
          fetchLoginCookies(cookieManager, l5);
-         str = findCookieValue(new Object[]{cookieManager, "pt_local_token", l4});
+         str = findLocalToken(cookieManager, l4);
          str2 = buildCookieHeader(cookieManager);
          if (str == null) {
             return Collections.emptyList();

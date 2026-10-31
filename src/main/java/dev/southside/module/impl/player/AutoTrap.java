@@ -49,7 +49,7 @@ import wtf.southside.UserUUIDList;
 
 public class AutoTrap extends Module {
    public final List<Item> trapItems = List.of(Items.COBWEB, Items.LAVA_BUCKET);
-   public NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 20288, 6821, 10986, 4.0, 0.01);
+   public NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 4.0, 0.01);
    public NumberSetting lavaRetrieve = new NumberSetting("LavaRetrieve", 30, 2, 30, 1);
    public final Map<BlockPos, Integer> placedLavaTicks = new HashMap<>();
    public static List<Entity> candidates = new ArrayList<>();

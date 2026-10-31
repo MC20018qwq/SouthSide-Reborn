@@ -72,15 +72,15 @@ public class DropdownOption extends Option {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          boolean flag = this.layoutColumn == 1 ? renderContext.isMouseOver((float)(n + 224), (float)n2, 256.0F, 32.0F, true) : renderContext.isMouseOver((float)(n + 352), (float)n2, 640.0F, 32.0F, true);
 
-         this.searchField.setFocused(this.filteredOptions.isEmpty());
+         this.searchField.setValidationError(this.filteredOptions.isEmpty());
          if (flag && ClientPlatform.getMouseInput().isLeftButtonDown()) {
             instance.setAlpha(l, 0.8F);
          }
 
          if (this.layoutColumn == 1) {
-            this.searchField.draw(l, 4616839855180L, (float)(n + 224), (float)n2, renderContext);
+            this.searchField.draw(l, (float)(n + 224), (float)n2, renderContext);
          } else {
-            this.searchField.draw(l, 4616839855180L, (float)(n + 352), (float)n2, renderContext);
+            this.searchField.draw(l, (float)(n + 352), (float)n2, renderContext);
          }
 
          if (!this.filteredOptions.isEmpty()) {
@@ -91,7 +91,6 @@ public class DropdownOption extends Option {
                   (float)(n + 224),
                   (float)(n2 + 40),
                   256.0F,
-                  51467338689617L,
                   (float)(Math.min(this.filteredOptions.size(), 10) * 32 + 8),
                   -14539994,
                   12.0F
@@ -101,7 +100,6 @@ public class DropdownOption extends Option {
                   (float)(n + 223),
                   (float)(n2 + 39),
                   258.0F,
-                  82259409755868L,
                   (float)(Math.min(this.filteredOptions.size(), 10) * 32 + 10),
                   new Color(204, 204, 204, 77).getRGB(),
                   12.0F,
@@ -145,9 +143,9 @@ public class DropdownOption extends Option {
                   int n3 = -855638017;
                   boolean flag3 = renderContext.isMouseOver((float)(n + 224), animatedScrollOffset, 252.0F, 32.0F, true);
                   if (flag3 && ClientPlatform.getMouseInput().isLeftButtonDown()) {
-                     instance.drawRoundedRect(l, (float)(n + 228), animatedScrollOffset + 2.0F, 248.0F, 51467338689617L, 28.0F, -871217230, 8.0F);
+                     instance.drawRoundedRect(l, (float)(n + 228), animatedScrollOffset + 2.0F, 248.0F, 28.0F, -871217230, 8.0F);
                   } else if (flag3) {
-                     instance.drawRoundedRect(l, (float)(n + 228), animatedScrollOffset + 2.0F, 248.0F, 51467338689617L, 28.0F, -15579214, 8.0F);
+                     instance.drawRoundedRect(l, (float)(n + 228), animatedScrollOffset + 2.0F, 248.0F, 28.0F, -15579214, 8.0F);
                      n3 = -1;
                   }
 
@@ -282,7 +280,7 @@ public class DropdownOption extends Option {
                   int stateColor = animatedPalette.getStateColor(flag8, this.draggingScrollbar);
                   float f21 = 4.0F;
                   int n4 = stateColor;
-                  nanoVGRenderer.drawRoundedRect(l2, f6, f7, f8, 51467338689617L, f9, n4, f21);
+                  nanoVGRenderer.drawRoundedRect(l2, f6, f7, f8, f9, n4, f21);
                }
 
                if (flag2 && this.open) {
@@ -295,7 +293,6 @@ public class DropdownOption extends Option {
                   (float)(n + 352),
                   (float)(n2 + 40),
                   640.0F,
-                  51467338689617L,
                   (float)(Math.min(this.filteredOptions.size(), 10) * 32 + 8),
                   -14539994,
                   12.0F
@@ -305,7 +302,6 @@ public class DropdownOption extends Option {
                   (float)(n + 351),
                   (float)(n2 + 39),
                   642.0F,
-                  82259409755868L,
                   (float)(Math.min(this.filteredOptions.size(), 10) * 32 + 10),
                   new Color(204, 204, 204, 77).getRGB(),
                   12.0F,
@@ -349,9 +345,9 @@ public class DropdownOption extends Option {
                   int n5 = -855638017;
                   boolean flag10 = renderContext.isMouseOver((float)(n + 352), animatedScrollOffset2, 640.0F, 36.0F, true);
                   if (flag10 && ClientPlatform.getMouseInput().isLeftButtonDown()) {
-                     instance.drawRoundedRect(l, (float)(n + 356), animatedScrollOffset2 + 2.0F, 632.0F, 51467338689617L, 28.0F, -871217230, 8.0F);
+                     instance.drawRoundedRect(l, (float)(n + 356), animatedScrollOffset2 + 2.0F, 632.0F, 28.0F, -871217230, 8.0F);
                   } else if (flag10) {
-                     instance.drawRoundedRect(l, (float)(n + 356), animatedScrollOffset2 + 2.0F, 632.0F, 51467338689617L, 28.0F, -15579214, 8.0F);
+                     instance.drawRoundedRect(l, (float)(n + 356), animatedScrollOffset2 + 2.0F, 632.0F, 28.0F, -15579214, 8.0F);
                      n5 = -1;
                   }
 
@@ -486,7 +482,7 @@ public class DropdownOption extends Option {
                   int stateColor2 = animatedPalette3.getStateColor(flag15, this.draggingScrollbar);
                   float f42 = 4.0F;
                   int n6 = stateColor2;
-                  nanoVGRenderer3.drawRoundedRect(l4, f27, f28, f29, 51467338689617L, f30, n6, f42);
+                  nanoVGRenderer3.drawRoundedRect(l4, f27, f28, f29, f30, n6, f42);
                }
 
                if (flag9 && this.open) {
@@ -661,10 +657,10 @@ public class DropdownOption extends Option {
             int stateColor = animatedPalette2.getStateColor(flag6, flag7);
             float f11 = 12.0F;
             int n4 = stateColor;
-            nanoVGRenderer.drawRoundedRect(l2, f, f2, f3, 51467338689617L, f4, n4, f11);
+            nanoVGRenderer.drawRoundedRect(l2, f, f2, f3, f4, n4, f11);
             instance.drawTextLeftTop(l, this.options[n3], (float)(n + 236), (float)(n2 + 16), -855638017, 14.0F, FontRegistry.defaultFont);
             instance.drawRoundedRect(
-               l, (float)(n + 452), (float)(n2 + 4), 24.0F, 51467338689617L, 24.0F, this.expandButtonColor.getStateColor(flag, false), 8.0F
+               l, (float)(n + 452), (float)(n2 + 4), 24.0F, 24.0F, this.expandButtonColor.getStateColor(flag, false), 8.0F
             );
             instance.drawSvgIcon(l, SvgIcons.alj, (float)(n + 452), (float)(n2 + 4), 24.0F, 24.0F);
          } else {
@@ -736,10 +732,10 @@ public class DropdownOption extends Option {
             int stateColor2 = animatedPalette4.getStateColor(flag9, flag10);
             float f22 = 12.0F;
             int n5 = stateColor2;
-            nanoVGRenderer3.drawRoundedRect(l4, f12, f13, f14, 51467338689617L, f15, n5, f22);
+            nanoVGRenderer3.drawRoundedRect(l4, f12, f13, f14, f15, n5, f22);
             instance.drawTextLeftTop(l, this.options[n3], (float)(n + 364), (float)(n2 + 16), -855638017, 14.0F, FontRegistry.defaultFont);
             instance.drawRoundedRect(
-               l, (float)(n + 964), (float)(n2 + 4), 24.0F, 51467338689617L, 24.0F, this.expandButtonColor.getStateColor(flag, false), 8.0F
+               l, (float)(n + 964), (float)(n2 + 4), 24.0F, 24.0F, this.expandButtonColor.getStateColor(flag, false), 8.0F
             );
             instance.drawSvgIcon(l, SvgIcons.alj, (float)(n + 964), (float)(n2 + 4), 24.0F, 24.0F);
          }

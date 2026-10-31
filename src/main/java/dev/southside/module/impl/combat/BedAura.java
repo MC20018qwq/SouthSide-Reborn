@@ -45,8 +45,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 
 public class BedAura extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 4.5, 1.0, 20288, 6821, 10986, 8.0, 0.1);
-   public final NumberSetting miningDelay = new NumberSetting("Rate", 0.2, 0.05, 20288, 6821, 10986, 3.0, 0.05);
+   public final NumberSetting range = new NumberSetting("Range", 4.5, 1.0, 8.0, 0.1);
+   public final NumberSetting miningDelay = new NumberSetting("Rate", 0.2, 0.05, 3.0, 0.05);
    public final NumberSetting FOV = new NumberSetting("FOV", 360, 30, 360, 5);
    public final ModeSetting breakMode = new ModeSetting("Break Mode", "BreakNearBlock", "BreakNearBlock", "Full", "OnlyBed");
    public final BooleanSetting autoTool = new BooleanSetting("Auto Tool", true);
@@ -87,7 +87,6 @@ public class BedAura extends Module {
       }
 
       ModeSetting breakMode = this.breakMode;
-      (new Object[1])[0] = "Full";
       ModeSetting modeSetting = breakMode;
       String str = "Full";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && !this.path.isEmpty() && this.path.getFirst().equals(blockPos)) {
@@ -97,7 +96,6 @@ public class BedAura extends Module {
       this.dismissProgressBar();
       this.resetCurrentBreak();
       breakMode = this.breakMode;
-      (new Object[1])[0] = "Full";
       modeSetting = breakMode;
       str = "Full";
       if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) || this.path.isEmpty()) {

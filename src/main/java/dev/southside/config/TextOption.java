@@ -111,7 +111,7 @@ public class TextOption extends Option implements FocusableOption {
          textInputWidget = textField;
       }
 
-      textInputWidget.setDisabled2(flag);
+      textInputWidget.setWidgetDisabled(flag);
       instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
 
       try {
@@ -155,7 +155,7 @@ public class TextOption extends Option implements FocusableOption {
          textInputWidget4 = this.textField;
       }
 
-      textInputWidget4.draw(l2, 4616839855180L, (float)(n3 + s), (float)n2, renderContext);
+      textInputWidget4.draw(l2, (float)(n3 + s), (float)n2, renderContext);
       if (this.isPassword) {
          SvgIcon svgIcon = this.textField.isPassword() ? SvgIcons.hiddenIcon : SvgIcons.all;
 

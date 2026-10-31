@@ -46,13 +46,12 @@ public class SouthsideTitleScreen extends Screen {
       int n10,
       long l
    ) {
-      nanoVGRenderer.drawRect(l, 0.0F, 47859392016180L, 0.0F, (float)this.width, (float)this.height, new Color(20, 25, 30).getRGB());
+      nanoVGRenderer.drawRect(l, 0.0F, 0.0F, (float)this.width, (float)this.height, new Color(20, 25, 30).getRGB());
       nanoVGRenderer.drawRoundedRect(
          l,
          (float)(n - n2),
          (float)(n3 - n4),
          (float)n5,
-         51467338689617L,
          (float)n6,
          new Color(35, 40, 45, 235).getRGB(),
          (float)this.scalePx(12)
@@ -62,7 +61,6 @@ public class SouthsideTitleScreen extends Screen {
          SvgIcons.brandLogoIcon,
          f,
          f2,
-         14158315226253L,
          (float)n7,
          (float)n7,
          new Color(255, 255, 255, 190).getRGB(),
@@ -150,7 +148,7 @@ public class SouthsideTitleScreen extends Screen {
       int n17 = this.scalePx(74);
       NanoVGRenderer instance = NanoVGRenderer.instance;
       instance.beginFrame(
-         74081765030516L, true, var14 -> this.renderLogoPanel(instance, n3, n9, n4, n8, n13, n12, f2, f3, n14, n17, n15, n16, var14)
+         true, var14 -> this.renderLogoPanel(instance, n3, n9, n4, n8, n13, n12, f2, f3, n14, n17, n15, n16, var14)
       );
 
       for (Drawable drawable : this.drawables) {

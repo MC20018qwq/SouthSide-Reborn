@@ -115,12 +115,12 @@ public class Scaffold extends Module {
    public final BooleanSetting abuseRotation = new BooleanSetting("Abuse Rotation", true);
    public final ModeSetting blockSlotMode = new ModeSetting("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
    public final ModeSetting jumpMode = new ModeSetting("Jump Mode", "Normal", "Parkour", "Normal", "None");
-   public final NumberSetting clutchSafeDistance = new NumberSetting("Clutch Safe Distance", 4.5, 1.0, 20288, 6821, 10986, 5.0, 0.25);
+   public final NumberSetting clutchSafeDistance = new NumberSetting("Clutch Safe Distance", 4.5, 1.0, 5.0, 0.25);
    public final NumberSetting eagleTick = new NumberSetting("EagleTick", 1, 1, 5, 1);
    public final NumberSetting keepEagleTick = new NumberSetting("KeepEagleTick", 1, 1, 5, 1);
    public final BooleanSetting debug = new BooleanSetting("Debug", false);
    public final BooleanSetting keepFoV = new BooleanSetting("Keep FoV", true);
-   public final NumberSetting fov = new NumberSetting("Fov", 1.1, 1.0, 20288, 6821, 10986, 2.1, 0.05);
+   public final NumberSetting fov = new NumberSetting("Fov", 1.1, 1.0, 2.1, 0.05);
    public final BooleanSetting mark = new BooleanSetting("Mark", true);
    public final BooleanSetting duplicateRotPlace = new BooleanSetting("DuplicateRotPlace", true);
    public final BooleanSetting interactItemBeforePlace = new BooleanSetting("Interact Item Before Place", false);
@@ -221,7 +221,6 @@ public class Scaffold extends Module {
 
    public int findBlockSlotMostBlocks() {
       ModeSetting blockSlotMode = this.blockSlotMode;
-      (new Object[1])[0] = "Most Blocks";
       String str = "Most Blocks";
       if (blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
          return this.findBlockSlotMostBlocksInHotbar();
@@ -265,7 +264,6 @@ public class Scaffold extends Module {
 
    public Boolean isNotTellyMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Telly";
       String str = "Telly";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -519,7 +517,6 @@ public class Scaffold extends Module {
 
             if (flag) {
                ModeSetting mode = this.mode;
-               (new Object[1])[0] = "Telly";
                ModeSetting modeSetting = mode;
                String str = "Telly";
                if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -553,7 +550,6 @@ public class Scaffold extends Module {
 
                   if (this.eagle.getValue()) {
                      mode = this.mode;
-                     (new Object[1])[0] = "Telly";
                      modeSetting = mode;
                      str = "Telly";
                      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -610,7 +606,6 @@ public class Scaffold extends Module {
 
       if (this.blockSource == null) {
          ModeSetting blockSlotMode = this.blockSlotMode;
-         (new Object[1])[0] = "Most Blocks";
          String str = "Most Blocks";
          if (!blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
             ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
@@ -710,13 +705,11 @@ public class Scaffold extends Module {
 
             this.lastTarget = placementTarget3;
             ModeSetting mode = this.mode;
-            (new Object[1])[0] = "Normal";
             String str2 = "Normal";
             if (mode.options[mode.getValue()].equalsIgnoreCase(str2)) {
                this.shouldPlace = true;
             } else {
                ModeSetting mode2 = this.mode;
-               (new Object[1])[0] = "Snap";
                str2 = "Snap";
                if (mode2.options[mode2.getValue()].equalsIgnoreCase(str2)) {
                   this.shouldPlace = this.isBelowHeadBlockTransparent();
@@ -972,7 +965,6 @@ public class Scaffold extends Module {
                   double d6 = (double)(f12 - f11);
                   double d7 = ((d6 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
                   ModeSetting mode3 = this.mode;
-                  (new Object[1])[0] = "Telly";
                   String str11 = "Telly";
                   if (mode3.options[mode3.getValue()].equalsIgnoreCase(str11)) {
                      if (Module.minecraftClient.options.jumpKey.isPressed() && this.noUptelly.getValue()) {
@@ -1152,7 +1144,6 @@ public class Scaffold extends Module {
                }
 
                ModeSetting mode4 = this.mode;
-               (new Object[1])[0] = "Telly";
                str2 = "Telly";
                if (!mode4.options[mode4.getValue()].equalsIgnoreCase(str2)) {
                   if (this.eagleActive) {
@@ -1477,7 +1468,6 @@ public class Scaffold extends Module {
 
    public Boolean isNotNormalMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Normal";
       String str = "Normal";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -1486,7 +1476,6 @@ public class Scaffold extends Module {
 
    public Boolean isTellyOrSnapMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Telly";
       String str = "Telly";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -1500,7 +1489,6 @@ public class Scaffold extends Module {
    @EventTarget
    public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Telly";
       String str = "Telly";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str) && this.eagle.getValue()) {
          KeyboardInputTickEvent keyboardInputTickEvent2;
@@ -1653,7 +1641,6 @@ public class Scaffold extends Module {
          float f3 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F;
          float f4 = f3 + 15.0F + this.blockCountYOffset.getValue().floatValue();
          ModeSetting blockCountStyle = this.blockCountStyle;
-         (new Object[1])[0] = "Old";
          ModeSetting modeSetting = blockCountStyle;
          String str = "Old";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -1664,7 +1651,6 @@ public class Scaffold extends Module {
             this.blockCountOldValue = n;
          } else {
             blockCountStyle = this.blockCountStyle;
-            (new Object[1])[0] = "Retro";
             modeSetting = blockCountStyle;
             str = "Retro";
             if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -1685,7 +1671,6 @@ public class Scaffold extends Module {
                String str4 = String.valueOf(n);
                float f14 = 3.0F * f5;
                instance.beginFrame(
-                  74081765030516L,
                   true,
                   var19x -> this.drawBlockCountBar(
                         instance, str3, f12, str4, f11, fs, f14, f10, f9, f8, f2, n, f4, f6, f13, instance2, f, f7, var19x
@@ -1751,12 +1736,12 @@ public class Scaffold extends Module {
       float f20 = f8 + f9 / 2.0F + f10;
       float f21 = f8 + f9 / 2.0F + f10;
       Rect rect = scissorStack.pushScissor(l, f14 + f13 * f11, 123779087867067L, f8, f13 - f13 * f11, f9);
-      nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, 51467338689617L, f9, n2, f12);
+      nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, f9, n2, f12);
       nanoVGRenderer.drawTextLeftTop(l, str, f19, f20, new Color(220, 220, 220).getRGB(), f, FontRegistry.interRegular);
       nanoVGRenderer.drawTextLeftTop(l, str2, f19 + textWidth + f3, f21, blockCountColorOld, f2, FontRegistry.interSemiBold);
       scissorStack.removeScissor(l, rect);
       Rect rect2 = scissorStack.pushScissor(l, f14, 123779087867067L, f8, f13 * f11, f9);
-      nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, 51467338689617L, f9, n3, f12);
+      nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, f9, n3, f12);
       nanoVGRenderer.drawTextLeftTop(l, str, f19, f20, new Color(0, 0, 0, 204).getRGB(), f, FontRegistry.interRegular);
       nanoVGRenderer.drawTextLeftTop(l, str2, f19 + textWidth + f3, f21, blockCountColor, f2, FontRegistry.interSemiBold);
       scissorStack.removeScissor(l, rect2);
@@ -1851,7 +1836,6 @@ public class Scaffold extends Module {
 
    public Boolean isNotTellyModeSetting() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Telly";
       String str = "Telly";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 

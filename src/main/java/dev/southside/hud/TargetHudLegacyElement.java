@@ -139,8 +139,8 @@ public class TargetHudLegacyElement extends HudElement {
             this.updateBlockHistory();
             int n = new Color(0, 0, 0, 150).getRGB();
             float f10 = 3.0F * f;
-            instance.drawRoundedRect(l, f2, f4, f5, 51467338689617L, f6, n, f10);
-            instance.drawRoundedRect(l, f2, f9, f5, 51467338689617L, f8, n, f10);
+            instance.drawRoundedRect(l, f2, f4, f5, f6, n, f10);
+            instance.drawRoundedRect(l, f2, f9, f5, f8, n, f10);
             float f11 = 6.0F * f;
             float f12 = f2 + 5.0F * f;
             float f13 = f12 + 24.0F * f + f11;
@@ -166,13 +166,13 @@ public class TargetHudLegacyElement extends HudElement {
             int n2 = new Color(40, 40, 40, 200).getRGB();
             float f26 = f23 / 2.0F;
             int n3 = n2;
-            instance.drawRoundedRect(l, f13, f24, f25, 51467338689617L, f23, n3, f26);
+            instance.drawRoundedRect(l, f13, f24, f25, f23, n3, f26);
             if (healthAnimation > 0.02F) {
                float f27 = f25 * healthAnimation;
                n2 = Color.WHITE.getRGB();
                f26 = f23 / 2.0F;
                n3 = n2;
-               instance.drawRoundedRect(l, f13, f24, f27, 51467338689617L, f23, n3, f26);
+               instance.drawRoundedRect(l, f13, f24, f27, f23, n3, f26);
             }
 
             String str = String.format("Health: %.1f  Block Rate: %d%%", this.abstractClientPlayerEntity.getHealth(), this.getBlockRate());

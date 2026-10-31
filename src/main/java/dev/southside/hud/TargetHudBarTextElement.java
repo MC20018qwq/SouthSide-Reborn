@@ -76,7 +76,7 @@ public class TargetHudBarTextElement extends HudElement {
             float lineHeight = instance.getLineHeight(l, f5, FontRegistry.interSemiBold);
             float f7 = f6 * 2.0F + textWidth + 40.0F * f;
             float f8 = 40.0F * f;
-            instance.drawRoundedRect(l, f2, f4, f7, 51467338689617L, f8, new Color(0, 0, 0, 100).getRGB(), 8.0F * f);
+            instance.drawRoundedRect(l, f2, f4, f7, f8, new Color(0, 0, 0, 100).getRGB(), 8.0F * f);
             instance.drawRoundedGlowShadow(l, f2, f4, f7, f8, 10.0F, 0.01F, 8.0F * f, new Color(0, 0, 0, 80));
             float f9 = f2 + f6 + 40.0F * f;
             float f10 = f4 + f6 + lineHeight / 2.0F;
@@ -107,12 +107,12 @@ public class TargetHudBarTextElement extends HudElement {
                   float f12 = f2 + f6 + 40.0F * f;
                   float f13 = f4 + f8 - f6 - 6.0F * f;
                   float f14 = 6.0F * f;
-                  instance.drawRoundedRect(l, f12, f13, textWidth, 51467338689617L, f14, new Color(0, 0, 0, 80).getRGB(), 3.0F * f);
+                  instance.drawRoundedRect(l, f12, f13, textWidth, f14, new Color(0, 0, 0, 80).getRGB(), 3.0F * f);
                   float maxHealth = this.abstractClientPlayerEntity.getHealth() / this.abstractClientPlayerEntity.getMaxHealth();
                   this.healthAnimation.setTarget(maxHealth);
                   float healthAnimation = textWidth * this.healthAnimation.getValue();
                   int n4 = Color.HSBtoRGB(Math.max(0.0F, maxHealth) / 3.0F, 1.0F, 1.0F);
-                  instance.drawRoundedRect(l, f12, f13, healthAnimation, 51467338689617L, f14, n4, 3.0F * f);
+                  instance.drawRoundedRect(l, f12, f13, healthAnimation, f14, n4, 3.0F * f);
             }
          }
       }

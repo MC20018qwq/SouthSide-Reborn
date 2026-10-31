@@ -33,7 +33,7 @@ public class ModuleCategoryPage extends GuiPage {
             }
 
             if ((float)(n4 + 135) >= (float)n2 - this.animatedScroll && (float)n4 <= (float)(n2 + 728) - this.animatedScroll) {
-               moduleCard.draw(l, 4616839855180L, (float)n3, (float)n4, renderContext);
+               moduleCard.draw(l, (float)n3, (float)n4, renderContext);
             }
 
             n3 += 260;

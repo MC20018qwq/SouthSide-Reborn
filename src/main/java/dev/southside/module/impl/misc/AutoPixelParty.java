@@ -26,7 +26,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
 
 public class AutoPixelParty extends Module {
-   public NumberSetting searchChunkRadius = new NumberSetting("Search Chunk Radius", 6, 80422696680799L, 5, 10);
+   public NumberSetting searchChunkRadius = new NumberSetting("Search Chunk Radius", 6, 5, 10);
    public NumberSetting hotBarIndex = new NumberSetting("HotBar Index", 5, 1, 9, 1);
    public static final int INT_VALUE = 10;
    public static final long LONG_VALUE = 8L;

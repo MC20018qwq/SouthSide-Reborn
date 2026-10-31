@@ -154,12 +154,12 @@ public class CheckboxOption extends Option {
       int stateColor = animatedPalette.getStateColor(flag6, flag7);
       float f17 = 6.0F;
       int n3 = stateColor;
-      nanoVGRenderer.drawRoundedRect(l4, f7, f8, f9, 51467338689617L, f10, n3, f17);
-      instance.drawRoundedOutline(l, (float)n, (float)(n2 + 4), 23.5F, 82259409755868L, 23.5F, -11972772, 6.0F, 1.0F);
-      instance.drawRoundedRect(l, (float)n, (float)(n2 + 4), 24.0F, 51467338689617L, 24.0F, ColorUtil.packAlphaRgb(-15112193, (int)(f6 * 255.0F)), 6.0F);
+      nanoVGRenderer.drawRoundedRect(l4, f7, f8, f9, f10, n3, f17);
+      instance.drawRoundedOutline(l, (float)n, (float)(n2 + 4), 23.5F, 23.5F, -11972772, 6.0F, 1.0F);
+      instance.drawRoundedRect(l, (float)n, (float)(n2 + 4), 24.0F, 24.0F, ColorUtil.packAlphaRgb(-15112193, (int)(f6 * 255.0F)), 6.0F);
       instance.drawSvgIconTinted(l, SvgIcons.checkboxCheckIcon, (float)n, (float)(n2 + 4), 24.0F, 24.0F, new Color(1.0F, 1.0F, 1.0F, f6).getRGB());
       if (flag && flag2) {
-         instance.drawRoundedOutline(l, (float)(n - 1), (float)(n2 + 3), 24.0F, 82259409755868L, 24.0F, -15445300, 6.0F, 2.0F);
+         instance.drawRoundedOutline(l, (float)(n - 1), (float)(n2 + 3), 24.0F, 24.0F, -15445300, 6.0F, 2.0F);
       }
 
       instance.setAlpha(l, 1.0F);

@@ -23,7 +23,7 @@ public class RenderTestElement extends HudElement {
    @Override
    public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var6x -> this.renderTestBox(instance, f, f2, f3, flag, var6x));
+      instance.beginFrame(true, var6x -> this.renderTestBox(instance, f, f2, f3, flag, var6x));
    }
 
    public RenderTestElement(float f, float f2, float f3) {

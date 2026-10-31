@@ -56,7 +56,7 @@ import net.minecraft.world.RaycastContext.ShapeType;
 public class AntiVoid extends Module {
    public final NumberSetting fallDistance = new NumberSetting("Fall Distance", 3, 1, 10, 1);
    public final BooleanSetting debug = new BooleanSetting("Debug", false);
-   public final NumberSetting maxAttemptTimes = new NumberSetting("Max Attempt Times", 1, 80422696680799L, 2, 5);
+   public final NumberSetting maxAttemptTimes = new NumberSetting("Max Attempt Times", 1, 2, 5);
    public AntiVoid.AntiVoidCalculator currentCalculator;
    public int attemptCount;
    public boolean inputBlocked;
@@ -447,7 +447,7 @@ public class AntiVoid extends Module {
             );
          String str = "assessment: " + landingAssessor.evaluateRotationGrid(rotation);
          String str2 = "(" + Module.minecraftClient.player.getYaw() + ", " + Module.minecraftClient.player.getPitch() + ")";
-         instance.beginFrame(74081765030516L, true, var3 -> renderDebugText(instance, str, str2, var3));
+         instance.beginFrame(true, var3 -> renderDebugText(instance, str, str2, var3));
       }
    }
 

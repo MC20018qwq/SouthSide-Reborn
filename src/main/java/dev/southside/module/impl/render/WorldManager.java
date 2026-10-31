@@ -16,7 +16,7 @@ public class WorldManager extends Module {
    public final BooleanSetting time = new BooleanSetting("Time", false);
    public final ModeSetting timeMode = new ModeSetting("Time Mode", "Pinned", "Pinned", "Fast");
    public NumberSetting timeValue = new NumberSetting("Time Value", 1, 0, 24, 1);
-   public NumberSetting timeSpeed = new NumberSetting("Time Speed", 2.0, 0.5, 20288, 6821, 10986, 20.0, 0.5);
+   public NumberSetting timeSpeed = new NumberSetting("Time Speed", 2.0, 0.5, 20.0, 0.5);
    public final BooleanSetting weather = new BooleanSetting("Weather", false);
    public final ModeSetting weatherMode = new ModeSetting("Weather Mode", "Clear", "Clear", "Rain", "Thunder", "Snow");
    public long worldTime;
@@ -69,7 +69,6 @@ public class WorldManager extends Module {
    public Boolean isTimeValueVisible() {
       if (this.time.getValue()) {
          ModeSetting timeMode = this.timeMode;
-         (new Object[1])[0] = "Pinned";
          String str = "Pinned";
          if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -90,7 +89,6 @@ public class WorldManager extends Module {
    public Boolean isTimeSpeedVisible() {
       if (this.time.getValue()) {
          ModeSetting timeMode = this.timeMode;
-         (new Object[1])[0] = "Fast";
          String str = "Fast";
          if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -129,7 +127,6 @@ public class WorldManager extends Module {
       ArrayList arrayList = new ArrayList();
       if (this.time.getValue()) {
          ModeSetting timeMode = this.timeMode;
-         (new Object[1])[0] = "Pinned";
          String str = "Pinned";
          ArrayList arrayList2;
          String str2;
@@ -187,7 +184,6 @@ public class WorldManager extends Module {
       if (Module.minecraftClient.world != null) {
          if (this.time.getValue()) {
             ModeSetting timeMode = this.timeMode;
-            (new Object[1])[0] = "Pinned";
             String str = "Pinned";
             if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
                Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timeValue.getValue().longValue() * 1000L, false);
@@ -203,7 +199,6 @@ public class WorldManager extends Module {
 
          if (this.weather.getValue()) {
             ModeSetting weatherMode = this.weatherMode;
-            (new Object[1])[0] = "Clear";
             ModeSetting modeSetting2 = weatherMode;
             String str2 = "Clear";
             if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
@@ -214,7 +209,6 @@ public class WorldManager extends Module {
                Module.minecraftClient.world.setThunderGradient(0.0F);
             } else {
                weatherMode = this.weatherMode;
-               (new Object[1])[0] = "Rain";
                modeSetting2 = weatherMode;
                str2 = "Rain";
                if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
@@ -225,7 +219,6 @@ public class WorldManager extends Module {
                   Module.minecraftClient.world.setThunderGradient(0.0F);
                } else {
                   weatherMode = this.weatherMode;
-                  (new Object[1])[0] = "Thunder";
                   modeSetting2 = weatherMode;
                   str2 = "Thunder";
                   if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
@@ -236,7 +229,6 @@ public class WorldManager extends Module {
                      Module.minecraftClient.world.setThunderGradient(1.0F);
                   } else {
                      weatherMode = this.weatherMode;
-                     (new Object[1])[0] = "Snow";
                      modeSetting2 = weatherMode;
                      str2 = "Snow";
                      if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {

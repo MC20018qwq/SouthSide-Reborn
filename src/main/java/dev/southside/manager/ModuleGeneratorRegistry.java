@@ -54,7 +54,7 @@ public class ModuleGeneratorRegistry {
       }
 
       private ActionModuleDescriptor(String str, Category category, @Nullable String str2, @Nullable ConfigSource configSource) {
-         super(str, category, str2, configSource, 0L ^ 23473882420559L);
+         super(str, category, str2, configSource, 23473882420559L);
          this.configurable = new ModuleGeneratorRegistry.ActionConfig(this, this, true, false);
       }
 

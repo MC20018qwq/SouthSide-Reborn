@@ -222,7 +222,7 @@ public class LongJump extends Module {
    @EventTarget
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var2 -> this.renderKnockbackHud(instance, var2));
+      instance.beginFrame(true, var2 -> this.renderKnockbackHud(instance, var2));
    }
 
    @EventTarget

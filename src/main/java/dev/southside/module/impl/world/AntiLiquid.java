@@ -37,7 +37,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class AntiLiquid extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 4.0, 3.0, 20288, 6821, 10986, 5.0, 0.5);
+   public final NumberSetting range = new NumberSetting("Range", 4.0, 3.0, 5.0, 0.5);
    public final BooleanSetting water = new BooleanSetting("Water", true);
    public final BooleanSetting lavaSetting = new BooleanSetting("Lava", true);
    public static final int INT_VALUE = 15;

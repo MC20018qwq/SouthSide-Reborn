@@ -82,9 +82,9 @@ public class ColorPickerPopup {
          int n = NanoVGRenderer.instance
             .readBackPixel((int)MouseUtils.MouseUtil.getMouseX(), WindowUtil.getFramebufferHeight2() - (int)MouseUtils.MouseUtil.getMouseY())[0];
          NanoVGRenderer.instance
-            .drawRoundedRect(l, this.renderContext.getMouseX() - 16.0F, this.renderContext.getMouseY() - 33.0F, 32.0F, 51467338689617L, 32.0F, -1, 16.0F);
+            .drawRoundedRect(l, this.renderContext.getMouseX() - 16.0F, this.renderContext.getMouseY() - 33.0F, 32.0F, 32.0F, -1, 16.0F);
          NanoVGRenderer.instance
-            .drawRoundedRect(l, this.renderContext.getMouseX() - 15.0F, this.renderContext.getMouseY() - 32.0F, 30.0F, 51467338689617L, 30.0F, n, 15.0F);
+            .drawRoundedRect(l, this.renderContext.getMouseX() - 15.0F, this.renderContext.getMouseY() - 32.0F, 30.0F, 30.0F, n, 15.0F);
          if (this.renderContext.canClick(true)) {
             this.setColor(new OneColor(n));
             eyedropperButton.selected = false;
@@ -93,9 +93,9 @@ public class ColorPickerPopup {
       } else {
          Rect rect = ScissorStack.instance.pushScissor(l, this.posX - 3.0F, 123779087867067L, this.posY - 3.0F, popupWidth + 6.0F, popupHeight + 6.0F);
          NanoVGRenderer.instance
-            .drawRoundedOutline(l, this.posX - 3.0F, this.posY - 3.0F, popupWidth + 3.0F, 82259409755868L, popupHeight + 3.0F, -14539994, 20.0F, 3.0F);
-         NanoVGRenderer.instance.drawRoundedRect(l, this.posX, this.posY, popupWidth, 51467338689617L, popupHeight, -15395305, 20.0F);
-         closeButton.draw(l, 4616839855180L, this.posX + 248.0F + 8.0F, this.posY + 12.0F, this.renderContext);
+            .drawRoundedOutline(l, this.posX - 3.0F, this.posY - 3.0F, popupWidth + 3.0F, popupHeight + 3.0F, -14539994, 20.0F, 3.0F);
+         NanoVGRenderer.instance.drawRoundedRect(l, this.posX, this.posY, popupWidth, popupHeight, -15395305, 20.0F);
+         closeButton.draw(l, this.posX + 248.0F + 8.0F, this.posY + 12.0F, this.renderContext);
          this.pickerBody.renderPanel(l, this.posX + 16.0F, this.posY + 48.0F, this.renderContext);
          if (this.modeDropdown.getSelectedIndex() == 1) {
             this.posY += 20.0F;
@@ -108,35 +108,35 @@ public class ColorPickerPopup {
          float f3 = f2;
          float f4 = f;
          this.channelFields.render(l, f4, f3, renderContext);
-         eyedropperButton.draw(l, 4616839855180L, this.posX + 252.0F, this.posY + 260.0F, this.renderContext);
-         this.favoriteButton.draw(l, 4616839855180L, this.posX + 12.0F, this.posY + 304.0F, this.renderContext);
+         eyedropperButton.draw(l, this.posX + 252.0F, this.posY + 260.0F, this.renderContext);
+         this.favoriteButton.draw(l, this.posX + 12.0F, this.posY + 304.0F, this.renderContext);
          if (this.favoriteButton.wasClicked()) {
             this.favoriteColors.remove(5);
             this.favoriteColors.add(0, new ColorPickerPopup.ColorSwatch(this.currentColor.copy()));
          }
 
-         this.recentButton.draw(l, 4616839855180L, this.posX + 12.0F, this.posY + 348.0F, this.renderContext);
+         this.recentButton.draw(l, this.posX + 12.0F, this.posY + 348.0F, this.renderContext);
 
          for (int i = 0; i < 6; i++) {
             ColorPickerPopup.ColorSwatch colorSwatch = this.favoriteColors.get(i);
-            colorSwatch.draw(l, 4616839855180L, this.posX + 52.0F + (float)(i * 40), this.posY + 304.0F, this.renderContext);
+            colorSwatch.draw(l, this.posX + 52.0F + (float)(i * 40), this.posY + 304.0F, this.renderContext);
             if (colorSwatch.wasClicked()) {
                this.setColor(colorSwatch.getColor().copy());
             }
 
             ColorPickerPopup.ColorSwatch colorSwatch2 = this.recentColors.get(i);
-            colorSwatch2.draw(l, 4616839855180L, this.posX + 52.0F + (float)(i * 40), this.posY + 348.0F, this.renderContext);
+            colorSwatch2.draw(l, this.posX + 52.0F + (float)(i * 40), this.posY + 348.0F, this.renderContext);
             if (colorSwatch2.wasClicked()) {
                this.setColor(colorSwatch2.getColor().copy());
             }
          }
 
-         this.formatDropdown.draw(l, 4616839855180L, this.posX - 2.0F, this.posY + 260.0F, this.renderContext);
+         this.formatDropdown.draw(l, this.posX - 2.0F, this.posY + 260.0F, this.renderContext);
          if (this.modeDropdown.getSelectedIndex() == 1) {
             this.posY -= 20.0F;
          }
 
-         this.modeDropdown.draw(l, 4616839855180L, this.posX - 2.0F, this.posY + 8.0F, this.renderContext);
+         this.modeDropdown.draw(l, this.posX - 2.0F, this.posY + 8.0F, this.renderContext);
          boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown()
             && this.renderContext.isMouseOverDirect(this.posX, this.posY, popupWidth, 48.0F);
 
@@ -269,12 +269,12 @@ public class ColorPickerPopup {
 
       @Override
       public void renderPanel(long l, float f, float f2, RenderContext renderContext) {
-         this.chromaSpeedSlider.draw(l, 4616839855180L, f, f2, renderContext);
+         this.chromaSpeedSlider.draw(l, f, f2, renderContext);
          float f3 = f2 + 20.0F;
          NanoVGRenderer.instance.drawColorPickerCircle(l, f, f3, 200.0F, 200.0F, this.colorPicker.currentColor.getArgbForPicker(true));
          this.drawKnob(l, f + this.saturationPos, f3 + this.brightnessPos, this.colorPicker.currentColor.getArgb());
-         this.alphaSlider.draw(l, 4616839855180L, f + 216.0F, f3, renderContext);
-         this.alphaSlider.setBarThickness(this.colorPicker.currentColor.getRgbWithFullAlpha());
+         this.alphaSlider.draw(l, f + 216.0F, f3, renderContext);
+         this.alphaSlider.setAlphaGradientColor(this.colorPicker.currentColor.getRgbWithFullAlpha());
          if (this.alphaSlider.isDragging() || this.chromaSpeedSlider.isDragging()) {
             this.colorPicker
                .currentColor
@@ -334,7 +334,7 @@ public class ColorPickerPopup {
          this.saturationPos = (float)this.colorPicker.currentColor.getSaturation() / 100.0F * 200.0F;
          this.brightnessPos = (1.0F - (float)this.colorPicker.currentColor.getBrightness() / 100.0F) * 200.0F;
          this.alphaSlider.setValue((float)this.colorPicker.currentColor.getAlpha());
-         this.alphaSlider.setBarThickness(this.colorPicker.currentColor.getRgbWithFullAlpha());
+         this.alphaSlider.setAlphaGradientColor(this.colorPicker.currentColor.getRgbWithFullAlpha());
          this.chromaSpeedSlider.setValue((float)this.colorPicker.currentColor.getChromaSpeedSeconds());
       }
 
@@ -354,7 +354,7 @@ public class ColorPickerPopup {
 
          this.chromaSpeedSlider.setValue((float)colorPickerPopup.currentColor.getChromaSpeedSeconds());
          if (!colorPickerPopup.alphaEnabled) {
-            this.alphaSlider.setDisabled2(true);
+            this.alphaSlider.setWidgetDisabled(true);
          }
       }
 
@@ -402,7 +402,7 @@ public class ColorPickerPopup {
          }
 
          if (!colorPickerPopup.alphaEnabled) {
-            this.fields[3].setDisabled2(true);
+            this.fields[3].setWidgetDisabled(true);
          }
       }
 
@@ -419,8 +419,8 @@ public class ColorPickerPopup {
 
          for (int i = 0; i < 4; i++) {
             TextInputWidget textInputWidget = this.fields[i];
-            textInputWidget.setFocused(false);
-            textInputWidget.draw(l, 4616839855180L, f - 12.0F + (float)(42 * i), f2, renderContext);
+            textInputWidget.setValidationError(false);
+            textInputWidget.draw(l, f - 12.0F + (float)(42 * i), f2, renderContext);
             if (textInputWidget.isSelected()) {
                this.changed = true;
                this.colorPicker.currentColor.setChannelValue(i, this.zg(textInputWidget.getText(), this.colorPicker.currentColor.getHsbaChannels()[i]));
@@ -515,16 +515,16 @@ public class ColorPickerPopup {
          this.hexField.setText("#" + colorPickerPopup.currentColor.getHexString());
          this.alphaField.setText(Math.round((float)colorPickerPopup.currentColor.getAlpha() / 2.55F) + "%");
          if (!colorPickerPopup.alphaEnabled) {
-            this.alphaField.setDisabled2(true);
+            this.alphaField.setWidgetDisabled(true);
          }
       }
 
       @Override
       public void render(long l, float f, float f2, RenderContext renderContext) {
-         this.hexField.draw(l, 4616839855180L, f, f2, renderContext);
-         this.alphaField.draw(l, 4616839855180L, f + 88.0F, f2, renderContext);
-         this.hexField.setFocused(false);
-         this.alphaField.setFocused(false);
+         this.hexField.draw(l, f, f2, renderContext);
+         this.alphaField.draw(l, f + 88.0F, f2, renderContext);
+         this.hexField.setValidationError(false);
+         this.alphaField.setValidationError(false);
          this.changed = false;
          if (this.hexField.isSelected()) {
             this.changed = true;
@@ -533,7 +533,7 @@ public class ColorPickerPopup {
                this.colorPicker.currentColor.setFromHexString(this.hexField.getText());
                this.colorPicker.pickerBody.syncFromColor();
             } catch (Exception exception) {
-               this.hexField.setFocused(true);
+               this.hexField.setValidationError(true);
             }
          }
 
@@ -546,7 +546,7 @@ public class ColorPickerPopup {
                this.colorPicker.currentColor.setAlpha(Math.round(Math.max(0.0F, Math.min(Float.parseFloat(str), 100.0F)) * 2.55F));
                this.colorPicker.pickerBody.syncFromColor();
             } catch (Exception exception2) {
-               this.alphaField.setFocused(true);
+               this.alphaField.setValidationError(true);
             }
          }
       }
@@ -588,8 +588,8 @@ public class ColorPickerPopup {
       void renderPanel(long l, float f, float f2, RenderContext renderContext);
 
       default void drawKnob(long l, float f, float f2, int n) {
-         NanoVGRenderer.instance.drawRoundedRect(l, f - 7.0F, f2 - 7.0F, 14.0F, 51467338689617L, 14.0F, -1, 14.0F);
-         NanoVGRenderer.instance.drawRoundedRect(l, f - 5.0F, f2 - 5.0F, 10.0F, 51467338689617L, 10.0F, n, 10.0F);
+         NanoVGRenderer.instance.drawRoundedRect(l, f - 7.0F, f2 - 7.0F, 14.0F, 14.0F, -1, 14.0F);
+         NanoVGRenderer.instance.drawRoundedRect(l, f - 5.0F, f2 - 5.0F, 10.0F, 10.0F, n, 10.0F);
       }
    }
 
@@ -626,10 +626,10 @@ public class ColorPickerPopup {
       }
 
       @Override
-      public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
-         NanoVGRenderer.instance.drawRoundedRect(l, f, f2, 32.0F, 51467338689617L, 32.0F, -15921649, 8.0F);
-         NanoVGRenderer.instance.drawRoundedRect(l, f, f2, 32.0F, 51467338689617L, 32.0F, this.oneColor.getArgb(), 8.0F);
-         super.updateMouseState(f, 35760205524711L, f2, renderContext);
+      public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
+         NanoVGRenderer.instance.drawRoundedRect(nvgContext, x, y, 32.0F, 32.0F, -15921649, 8.0F);
+         NanoVGRenderer.instance.drawRoundedRect(nvgContext, x, y, 32.0F, 32.0F, this.oneColor.getArgb(), 8.0F);
+         super.updateMouseState(x, y, renderContext);
       }
 
       private static void clinit$body() {
@@ -638,64 +638,65 @@ public class ColorPickerPopup {
    }
 
    public static final class ColorValueSlider extends SliderWidget {
-      public int barWidth;
-      public int barHeight;
-      public final boolean noFillColor;
+      public int gradientStartColor;
+      public int gradientEndColor;
+      public final boolean useHueGradient;
 
-      public ColorValueSlider(int n, float f, float f2, float f3, int n2) {
-         super(n, f, f2, f3, 16);
-         super.handleSize = (float)this.barWidth;
-         if (n2 == 0) {
-            this.barWidth = 0;
-            this.barHeight = 0;
-            this.noFillColor = true;
+      public ColorValueSlider(int length, float minValue, float maxValue, float value, int gradientEndColor) {
+         super(length, minValue, maxValue, value, 1);
+         this.width = 16;
+         super.handleSize = (float)this.width;
+         if (gradientEndColor == 0) {
+            this.gradientStartColor = 0;
+            this.gradientEndColor = 0;
+            this.useHueGradient = true;
          } else {
-            this.barWidth = 0;
-            this.barHeight = n2;
-            this.noFillColor = false;
+            this.gradientStartColor = 0;
+            this.gradientEndColor = gradientEndColor;
+            this.useHueGradient = false;
          }
       }
 
-      public ColorValueSlider(int n, float f, float f2, float f3) {
-         this(n, f, f2, f3, 0);
+      public ColorValueSlider(int length, float minValue, float maxValue, float value) {
+         this(length, minValue, maxValue, value, 0);
       }
 
       @Override
-      public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+      public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
          if (!this.disabled) {
-            super.updateMouseState(f, 35760205524711L, f2, renderContext);
+            super.updateMouseState(x, y, renderContext);
          } else {
-            NanoVGRenderer.instance.setAlpha(l, 0.5F);
+            NanoVGRenderer.instance.setAlpha(nvgContext, 0.5F);
          }
 
-         if (this.noFillColor) {
+         if (this.useHueGradient) {
             NanoVGRenderer.instance
-               .drawImageRoundedTexture(l, ColorPickerTextures.hueGradient, f, f2, (float)this.barWidth, (float)this.barHeight, 8.0F);
+               .drawImageRoundedTexture(nvgContext, ColorPickerTextures.hueGradient, x, y, (float)this.width, (float)this.height, 8.0F);
          } else {
             NanoVGRenderer.instance
                .drawImageRoundedTexture(
-                  l, ColorPickerTextures.verticalAlphaGrid, f + 1.0F, f2 + 1.0F, (float)(this.barWidth - 2), (float)(this.barHeight - 2), 8.0F
+                  nvgContext, ColorPickerTextures.verticalAlphaGrid, x + 1.0F, y + 1.0F, (float)(this.width - 2), (float)(this.height - 2), 8.0F
                );
-            float barWidth = (float)this.barWidth;
-            float barHeight = (float)this.barHeight;
+            float trackWidth = (float)this.width;
+            float trackHeight = (float)this.height;
             NanoVGRenderer.GradientDirection gradientDirection = NanoVGRenderer.GradientDirection.DOWN;
-            float f3 = 8.0F;
-            int barHeight2 = this.barHeight;
-            int barWidth2 = this.barWidth;
-            float f4 = barHeight;
-            float f5 = barWidth;
-            NanoVGRenderer.instance.fillRoundedRectGradient(l, f, f2, f5, f4, barWidth2, barHeight2, f3, gradientDirection);
+            float cornerRadius = 8.0F;
+            int endColor = this.gradientEndColor;
+            int startColor = this.gradientStartColor;
+            float gradientHeight = trackHeight;
+            float gradientWidth = trackWidth;
+            NanoVGRenderer.instance.fillRoundedRectGradient(nvgContext, x, y, gradientWidth, gradientHeight, startColor, endColor, cornerRadius, gradientDirection);
          }
 
          NanoVGRenderer.instance
-            .drawRoundedOutline(l, f, this.handlePos, (float)(this.barWidth - 1), 82259409755868L, (float)(this.barWidth - 1), -1, 8.0F, 1.0F);
-         NanoVGRenderer.instance.setAlpha(l, 1.0F);
+            .drawRoundedOutline(nvgContext, x, this.handlePos, (float)(this.width - 1), (float)(this.width - 1), -1, 8.0F, 1.0F);
+         NanoVGRenderer.instance.setAlpha(nvgContext, 1.0F);
       }
 
-      public void setBarThickness(int n) {
-         if (!this.noFillColor) {
-            this.barHeight = 0;
-            this.barWidth = n;
+      public void setAlphaGradientColor(int n) {
+         if (!this.useHueGradient) {
+            this.gradientEndColor = 0;
+            this.gradientStartColor = n;
          }
       }
    }
@@ -721,7 +722,7 @@ public class ColorPickerPopup {
 
       @Override
       public void onClick(long l) {
-         long l2 = l ^ 0L;
+         long l2 = l;
          super.onClick(l2);
          if (!ColorPickerPopup.this.recentColors.get(0).getColor().equals(ColorPickerPopup.this.currentColor)) {
             ColorPickerPopup.addRecentColor(ColorPickerPopup.this.currentColor.copy());
@@ -750,7 +751,7 @@ public class ColorPickerPopup {
          this.hueSlider = new ColorPickerPopup.ColorValueSlider(200, 0.0F, 360.0F, (float)(360 - colorPickerPopup.currentColor.getHue()));
          colorPickerPopup.currentColor.setChromaSpeed(-1);
          if (!colorPickerPopup.alphaEnabled) {
-            this.alphaSlider.setDisabled2(true);
+            this.alphaSlider.setWidgetDisabled(true);
          }
       }
 
@@ -760,16 +761,16 @@ public class ColorPickerPopup {
          this.brightnessPos = (1.0F - (float)this.colorPicker.currentColor.getBrightness() / 100.0F) * 200.0F;
          this.alphaSlider.setValue((float)this.colorPicker.currentColor.getAlpha());
          this.hueSlider.setValue((float)this.colorPicker.currentColor.getHue());
-         this.alphaSlider.setBarThickness(this.colorPicker.currentColor.getRgbWithFullAlpha());
+         this.alphaSlider.setAlphaGradientColor(this.colorPicker.currentColor.getRgbWithFullAlpha());
       }
 
       @Override
       public void renderPanel(long l, float f, float f2, RenderContext renderContext) {
          NanoVGRenderer.instance.drawColorPickerCircle(l, f, f2, 200.0F, 200.0F, this.colorPicker.currentColor.getArgbForPicker(true));
          this.drawKnob(l, f + this.saturationPos, f2 + this.brightnessPos, this.colorPicker.currentColor.getArgb());
-         this.hueSlider.draw(l, 4616839855180L, f + 216.0F, f2, renderContext);
-         this.alphaSlider.draw(l, 4616839855180L, f + 248.0F, f2, renderContext);
-         this.alphaSlider.setBarThickness(this.colorPicker.currentColor.getRgbWithFullAlpha());
+         this.hueSlider.draw(l, f + 216.0F, f2, renderContext);
+         this.alphaSlider.draw(l, f + 248.0F, f2, renderContext);
+         this.alphaSlider.setAlphaGradientColor(this.colorPicker.currentColor.getRgbWithFullAlpha());
          if (this.hueSlider.isDragging() || this.alphaSlider.isDragging()) {
             this.colorPicker
                .currentColor

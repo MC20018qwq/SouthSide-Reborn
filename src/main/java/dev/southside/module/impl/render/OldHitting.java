@@ -393,13 +393,13 @@ public class OldHitting extends Module {
          "Ninja",
          "Down"
       );
-      this.speed = new NumberSetting("Speed", 1.0, -10, 20288, 6821, 10986, 10, 0.1);
-      this.blockedX = new NumberSetting("BlockedX", 0, -0.5, 20288, 6821, 10986, 0.5, 0.01);
-      this.blockedY = new NumberSetting("BlockedY", 0, -0.5, 20288, 6821, 10986, 0.5, 0.01);
-      this.blockedZ = new NumberSetting("BlockedZ", 0, -0.5, 20288, 6821, 10986, 0.5, 0.01);
-      this.mouseXOffset = new NumberSetting("X", 0, -0.5, 20288, 6821, 10986, 0.5, 0.01);
-      this.mouseYOffset = new NumberSetting("Y", 0, -0.5, 20288, 6821, 10986, 0.5, 0.01);
-      this.mouseZOffset = new NumberSetting("Z", 0, -0.5, 20288, 6821, 10986, 0.5, 0.01);
+      this.speed = new NumberSetting("Speed", 1.0, -10, 10, 0.1);
+      this.blockedX = new NumberSetting("BlockedX", 0, -0.5, 0.5, 0.01);
+      this.blockedY = new NumberSetting("BlockedY", 0, -0.5, 0.5, 0.01);
+      this.blockedZ = new NumberSetting("BlockedZ", 0, -0.5, 0.5, 0.01);
+      this.mouseXOffset = new NumberSetting("X", 0, -0.5, 0.5, 0.01);
+      this.mouseYOffset = new NumberSetting("Y", 0, -0.5, 0.5, 0.01);
+      this.mouseZOffset = new NumberSetting("Z", 0, -0.5, 0.5, 0.01);
       this.axeItemTransform = new BooleanSetting("Axe", false);
    }
 

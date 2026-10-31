@@ -13,12 +13,12 @@ import org.apache.commons.lang3.RandomUtils;
 
 public class AutoClicker extends Module {
    public BooleanSetting leftClick = new BooleanSetting("Left Click", true);
-   public NumberSetting minLeftCPS = new NumberSetting("Min Left CPS", 8.0, 0.0, 20288, 6821, 10986, 20.0, 1.0);
-   public NumberSetting maxLeftCPS = new NumberSetting("Max Left CPS", 10.0, 0.0, 20288, 6821, 10986, 20.0, 1.0);
+   public NumberSetting minLeftCPS = new NumberSetting("Min Left CPS", 8.0, 0.0, 20.0, 1.0);
+   public NumberSetting maxLeftCPS = new NumberSetting("Max Left CPS", 10.0, 0.0, 20.0, 1.0);
    public BooleanSetting stopWhileBreak = new BooleanSetting("Stop While Break", true);
    public BooleanSetting rightClick = new BooleanSetting("Right Click", true);
-   public NumberSetting minRightCPS = new NumberSetting("Min Right CPS", 8.0, 0.0, 20288, 6821, 10986, 20.0, 1.0);
-   public NumberSetting maxRightCPS = new NumberSetting("Max Right CPS", 10.0, 0.0, 20288, 6821, 10986, 20.0, 1.0);
+   public NumberSetting minRightCPS = new NumberSetting("Min Right CPS", 8.0, 0.0, 20.0, 1.0);
+   public NumberSetting maxRightCPS = new NumberSetting("Max Right CPS", 10.0, 0.0, 20.0, 1.0);
    public BooleanSetting onlyBlocks = new BooleanSetting("Only Blocks", true);
    public final Stopwatch leftClickTimer = new Stopwatch();
    public final Stopwatch rightClickTimer = new Stopwatch();

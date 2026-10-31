@@ -105,7 +105,6 @@ public class FeetCity extends Module {
             }
 
             ModeSetting mode = this.mode;
-            (new Object[1])[0] = "ThroughWall";
             String str = "ThroughWall";
             if (!mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.canSeeBlock(target.getBlockPos())) {
                this.blockBreaker.abortBreaking();
@@ -156,14 +155,11 @@ public class FeetCity extends Module {
 
    public FeetCity() {
       super(Category.Combat, "FeetCity", "挖掘敌人脚下的方块");
-      int n = (int)((((long)0 << 32 | 0L << 32 >>> 32) ^ 125091546032564L ^ 4938555170514L) >>> 32);
-      int n2 = (int)((((long)0 << 32 | 0L << 32 >>> 32) ^ 125091546032564L ^ 4938555170514L) << 32 >>> 48);
-      int n3 = (int)((((long)0 << 32 | 0L << 32 >>> 32) ^ 125091546032564L ^ 4938555170514L) << 48 >>> 48);
-      this.range = new NumberSetting("Range", 4.0, 2.5, n, n2, n3, 6.0, 0.1);
+      this.range = new NumberSetting("Range", 4.0, 2.5, 6.0, 0.1);
       this.mode = new ModeSetting("Mode", "Legit", "Legit", "ThroughWall");
       this.autoTool = new BooleanSetting("Auto Tool", true);
       this.swing = new BooleanSetting("Swing", true);
-      this.extraDelayMs = new NumberSetting("Extra Delay (ms)", 0.0, 0.0, n, n2, n3, 500.0, 5.0);
+      this.extraDelayMs = new NumberSetting("Extra Delay (ms)", 0.0, 0.0, 500.0, 5.0);
       this.previousSlot = -1;
       this.blockBreaker = new BlockBreaker();
    }

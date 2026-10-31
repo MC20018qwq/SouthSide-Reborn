@@ -49,7 +49,7 @@ public class MenuTabBar {
          float f = (float)(n + 16);
          float f2 = (float)n2 + this.slideAnim.getCurrentValue() - (this.highlightAnim.getCurrentValue() - 36.0F) / 2.0F;
          float f3 = 0.0F;
-         instance.drawRoundedRect(l, f, f2, 192.0F, 51467338689617L, this.highlightAnim.advance(f3), -15445300, 12.0F);
+         instance.drawRoundedRect(l, f, f2, 192.0F, this.highlightAnim.advance(f3), -15445300, 12.0F);
          if (this.slideAnim.isFinished() && this.highlightAnim.isFinished()) {
             this.slideAnim = null;
             this.highlightAnim = null;
@@ -62,13 +62,13 @@ public class MenuTabBar {
          l, "NETEASE", (float)(n + 16), (float)this.advanceCursorY(this.cursorY + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
       );
       this.cursorY -= 26;
-      this.tabs.get(0).draw(l, 4616839855180L, (float)(n + 16), (float)this.advanceCursorY(this.cursorY), renderContext);
-      this.tabs.get(1).draw(l, 4616839855180L, (float)(n + 16), (float)this.advanceCursorY(this.cursorY), renderContext);
+      this.tabs.get(0).draw(l, (float)(n + 16), (float)this.advanceCursorY(this.cursorY), renderContext);
+      this.tabs.get(1).draw(l, (float)(n + 16), (float)this.advanceCursorY(this.cursorY), renderContext);
       instance.drawTextLeftTop(
          l, "COOKIES", (float)(n + 16), (float)this.advanceCursorY(this.cursorY + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
       );
       this.cursorY -= 26;
-      this.tabs.get(2).draw(l, 4616839855180L, (float)(n + 16), (float)this.advanceCursorY(this.cursorY), renderContext);
+      this.tabs.get(2).draw(l, (float)(n + 16), (float)this.advanceCursorY(this.cursorY), renderContext);
       this.cursorY = 0;
    }
 

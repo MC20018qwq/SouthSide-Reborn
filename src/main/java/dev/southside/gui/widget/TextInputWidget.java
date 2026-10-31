@@ -34,15 +34,15 @@ public class TextInputWidget extends GuiWidget {
    public int cursorIndex;
    public float contentX;
    public float widgetY;
-   public float id;
+   public float selectionStartX;
    public float selectionWidth;
-   public int widgetHeight;
+   public int selectionStartLine;
    public int selectionEndLine;
    public long nvgContext;
    public int selectionAnchor = 0;
    public boolean suppressDragSelect = false;
    public boolean numericOnly = false;
-   public boolean focused = false;
+   public boolean validationError = false;
    public boolean centered = false;
    public SvgIcon leftIcon;
    public ArrayList<String> wrappedLines = null;
@@ -102,9 +102,9 @@ public class TextInputWidget extends GuiWidget {
    }
 
    public void onMouseReleased(int n) {
-      if (this.password && n == 0) {
+      if (this.hovered && n == 0) {
          if (this.pendingDoubleClick && !this.suppressDragSelect) {
-            this.id = 0.0F;
+            this.selectionStartX = 0.0F;
             this.selectionWidth = 0.0F;
             this.selectionAnchor = this.cursorIndex;
          }
@@ -118,17 +118,17 @@ public class TextInputWidget extends GuiWidget {
       return configurableArray;
    }
 
-   public void setFocused(boolean flag) {
-      this.focused = flag;
+   public void setValidationError(boolean error) {
+      this.validationError = error;
    }
 
    public void setNumericOnly(boolean flag) {
       this.numericOnly = flag;
    }
 
-   public TextInputWidget(int n, int n2, boolean flag, float f) {
-      this(n, n2, "", false, false, null, f);
-      this.setCentered(flag);
+   public TextInputWidget(int width, int height, boolean centered, float cornerRadius) {
+      this(width, height, "", false, false, null, cornerRadius);
+      this.setCentered(centered);
    }
 
    public static void setConfigurables(Configurable[] configurables) {
@@ -160,8 +160,8 @@ public class TextInputWidget extends GuiWidget {
       return this.password;
    }
 
-   public TextInputWidget(int n, int n2, String str, boolean flag, boolean flag2) {
-      this(n, n2, str, flag, flag2, null, 12.0F);
+   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password) {
+      this(width, height, placeholder, multiline, password, null, 12.0F);
    }
 
    public int getLineCount() {
@@ -170,7 +170,7 @@ public class TextInputWidget extends GuiWidget {
 
    public void charTyped(int n) {
       try {
-         if (this.focused) {
+         if (this.selected) {
             boolean numericOnly = this.numericOnly;
             if (numericOnly) {
                boolean flag = Character.isDigit((char)n);
@@ -207,11 +207,11 @@ public class TextInputWidget extends GuiWidget {
                this.cursorIndex++;
             }
 
-            if (this.id != 0.0F) {
+            if (this.selectionStartX != 0.0F) {
                float f;
                int n2 = (f = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f < 0.0F ? -1 : 1);
                if (n2 != 0) {
-                  this.id = 0.0F;
+                  this.selectionStartX = 0.0F;
                   this.selectionWidth = 0.0F;
                }
             }
@@ -223,11 +223,11 @@ public class TextInputWidget extends GuiWidget {
 
    @Override
    public void onClick(long l) {
-      this.focused = true;
+      this.selected = true;
    }
 
    public void onClick(int n) {
-      if (this.password && n == 0) {
+      if (this.hovered && n == 0) {
          long l = System.currentTimeMillis();
          if (l - this.lastClickMillis < 300L) {
             this.selectWordAtCursor(this.renderContext);
@@ -245,8 +245,8 @@ public class TextInputWidget extends GuiWidget {
       return n != 167 && n >= 32 && n != 127;
    }
 
-   public TextInputWidget(int n, int n2, String str, boolean flag, boolean flag2, SvgIcon svgIcon) {
-      this(n, n2, str, flag, flag2, null, 12.0F);
+   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password, SvgIcon svgIcon) {
+      this(width, height, placeholder, multiline, password, null, 12.0F);
    }
 
    public float measureTextWidth(long l, long l2, String str) {
@@ -274,12 +274,12 @@ public class TextInputWidget extends GuiWidget {
       return this.text.substring(0, n) + n2 + this.text.substring(n);
    }
 
-   public void setPadding(float f) {
-      this.padding = f;
+   public void setPadding(float padding) {
+      this.padding = padding;
    }
 
-   public void setPassword(boolean flag) {
-      this.password = flag;
+   public void setPassword(boolean password) {
+      this.password = password;
    }
 
    static {
@@ -290,10 +290,10 @@ public class TextInputWidget extends GuiWidget {
       int n2 = n;
 
       try {
-         if (this.focused) {
+         if (this.selected) {
             boolean flag = Screen.isCopy(n2);
             if (flag) {
-               if (this.selection != null && this.id != 0.0F) {
+               if (this.selection != null && this.selectionStartX != 0.0F) {
                   float f;
                   int n3 = (f = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f < 0.0F ? -1 : 1);
                   if (n3 != 0) {
@@ -340,7 +340,7 @@ public class TextInputWidget extends GuiWidget {
                   this.cursorIndex = this.text.length();
                   float f2;
                   if (this.centered) {
-                     float f3 = this.contentX + (float)this.cursorIndex / 2.0F;
+                     float f3 = this.contentX + (float)this.width / 2.0F;
                      String text = this.text;
                      long nvgContext = this.nvgContext;
                      f2 = f3 - this.measureTextWidth(nvgContext, 41833626265291L, text) / 2.0F;
@@ -348,7 +348,7 @@ public class TextInputWidget extends GuiWidget {
                      f2 = this.contentX + 12.0F;
                   }
 
-                  this.id = f2;
+                  this.selectionStartX = f2;
                   this.selection = this.text;
                   System.out.println("ccc");
                   if (!this.multiline) {
@@ -360,7 +360,7 @@ public class TextInputWidget extends GuiWidget {
                   boolean multiline = this.multiline;
                   if (multiline) {
                      this.selectionWidth = this.measureTextWidth(this.nvgContext, 41833626265291L, this.wrappedLines.get(this.wrappedLines.size() - 1));
-                     this.widgetHeight = 0;
+                     this.selectionStartLine = 0;
                      this.selectionEndLine = this.wrappedLines.size() - 1;
                   }
 
@@ -368,7 +368,7 @@ public class TextInputWidget extends GuiWidget {
                }
 
                if (Screen.isCut(n2)) {
-                  if (this.selection == null || this.id == 0.0F) {
+                  if (this.selection == null || this.selectionStartX == 0.0F) {
                      return;
                   }
 
@@ -401,12 +401,12 @@ public class TextInputWidget extends GuiWidget {
                boolean empty = this.text.isEmpty();
                if (!empty) {
                   float f5;
-                  int n5 = (f5 = this.id - 0.0F) == 0.0F ? 0 : (f5 < 0.0F ? -1 : 1);
+                  int n5 = (f5 = this.selectionStartX - 0.0F) == 0.0F ? 0 : (f5 < 0.0F ? -1 : 1);
                   if (n5 != 0) {
                      float f6;
                      int n6 = (f6 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f6 < 0.0F ? -1 : 1);
                      if (n6 != 0) {
-                        this.id = 0.0F;
+                        this.selectionStartX = 0.0F;
                         this.selectionWidth = 0.0F;
                         int selectionAnchor = this.selectionAnchor;
                         int cursorIndex2 = this.cursorIndex;
@@ -455,11 +455,11 @@ public class TextInputWidget extends GuiWidget {
                   this.cursorIndex = this.text.length();
                }
 
-               if (this.id != 0.0F) {
+               if (this.selectionStartX != 0.0F) {
                   float f7;
                   int n7 = (f7 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f7 < 0.0F ? -1 : 1);
                   if (n7 != 0) {
-                     this.id = 0.0F;
+                     this.selectionStartX = 0.0F;
                      this.selectionWidth = 0.0F;
                   }
                }
@@ -474,11 +474,11 @@ public class TextInputWidget extends GuiWidget {
                   this.cursorIndex = 0;
                }
 
-               if (this.id != 0.0F) {
+               if (this.selectionStartX != 0.0F) {
                   float f8;
                   int n8 = (f8 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f8 < 0.0F ? -1 : 1);
                   if (n8 != 0) {
-                     this.id = 0.0F;
+                     this.selectionStartX = 0.0F;
                      this.selectionWidth = 0.0F;
                   }
                }
@@ -496,14 +496,14 @@ public class TextInputWidget extends GuiWidget {
                      if (n2 != s5) {
                         if (n2 == 257) {
                            this.onSubmit();
-                           this.focused = false;
+                           this.selected = false;
                            float f9;
-                           int n9 = (f9 = this.id - 0.0F) == 0.0F ? 0 : (f9 < 0.0F ? -1 : 1);
+                           int n9 = (f9 = this.selectionStartX - 0.0F) == 0.0F ? 0 : (f9 < 0.0F ? -1 : 1);
                            if (n9 != 0) {
                               float f10;
                               int n10 = (f10 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f10 < 0.0F ? -1 : 1);
                               if (n10 != 0) {
-                                 this.id = 0.0F;
+                                 this.selectionStartX = 0.0F;
                                  this.selectionWidth = 0.0F;
                               }
                            }
@@ -511,7 +511,7 @@ public class TextInputWidget extends GuiWidget {
 
                         if (n2 == 269) {
                            this.onSubmit();
-                           this.focused = false;
+                           this.selected = false;
                         }
 
                         if (n2 != 341) {
@@ -557,12 +557,12 @@ public class TextInputWidget extends GuiWidget {
 
                   this.cursorIndex = this.text.length();
                   float f11;
-                  int n11 = (f11 = this.id - 0.0F) == 0.0F ? 0 : (f11 < 0.0F ? -1 : 1);
+                  int n11 = (f11 = this.selectionStartX - 0.0F) == 0.0F ? 0 : (f11 < 0.0F ? -1 : 1);
                   if (n11 != 0) {
                      float f12;
                      int n12 = (f12 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f12 < 0.0F ? -1 : 1);
                      if (n12 != 0) {
-                        this.id = 0.0F;
+                        this.selectionStartX = 0.0F;
                         this.selectionWidth = 0.0F;
                      }
                   }
@@ -573,12 +573,12 @@ public class TextInputWidget extends GuiWidget {
 
             this.cursorIndex = 0;
             float f13;
-            int n13 = (f13 = this.id - 0.0F) == 0.0F ? 0 : (f13 < 0.0F ? -1 : 1);
+            int n13 = (f13 = this.selectionStartX - 0.0F) == 0.0F ? 0 : (f13 < 0.0F ? -1 : 1);
             if (n13 != 0) {
                float f14;
                int n14 = (f14 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f14 < 0.0F ? -1 : 1);
                if (n14 != 0) {
-                  this.id = 0.0F;
+                  this.selectionStartX = 0.0F;
                   this.selectionWidth = 0.0F;
                }
             }
@@ -601,13 +601,13 @@ public class TextInputWidget extends GuiWidget {
       System.out.println("aa");
       if (this.multiline) {
          int n = Math.max(0, Math.min(this.wrappedLines.size() - 1, (int)Math.floor((double)((renderContext.getMouseY() - this.widgetY - 10.0F) / 24.0F))));
-         this.widgetHeight = n;
+         this.selectionStartLine = n;
          this.selectionEndLine = n;
          float f = this.contentX + 12.0F;
          long nvgContext = this.nvgContext;
          String str = this.wrappedLines.get(n).substring(0, this.getCharOffsetInLine(8908185215812L, this.selectionAnchor));
          long l2 = nvgContext;
-         this.id = f + this.measureTextWidth(l2, 41833626265291L, str);
+         this.selectionStartX = f + this.measureTextWidth(l2, 41833626265291L, str);
          long nvgContext2 = this.nvgContext;
          String str3 = this.wrappedLines
             .get(n)
@@ -620,7 +620,7 @@ public class TextInputWidget extends GuiWidget {
          long nvgContext3 = this.nvgContext;
          String str5 = this.text.substring(0, this.selectionAnchor);
          long l5 = nvgContext3;
-         this.id = f2 + this.measureTextWidth(l5, 41833626265291L, str5);
+         this.selectionStartX = f2 + this.measureTextWidth(l5, 41833626265291L, str5);
          long nvgContext4 = this.nvgContext;
          String str7 = this.text.substring(this.selectionAnchor, this.cursorIndex);
          nvgContext3 = 41833626265291L;
@@ -629,9 +629,9 @@ public class TextInputWidget extends GuiWidget {
       }
    }
 
-   public TextInputWidget(int n, int n2, boolean flag, String str) {
-      this(n, n2, str, false, false, null, 12.0F);
-      this.centered = flag;
+   public TextInputWidget(int width, int height, boolean centered, String placeholder) {
+      this(width, height, placeholder, false, false, null, 12.0F);
+      this.centered = centered;
    }
 
    public int getCharOffsetInLine(long l, int n) {
@@ -649,69 +649,68 @@ public class TextInputWidget extends GuiWidget {
       return 0;
    }
 
-   public boolean isFocused() {
-      return this.focused;
+   public boolean hasValidationError() {
+      return this.validationError;
    }
 
-   public void setText(String str) {
-      this.text = str;
+   public void setText(String text) {
+      this.text = text;
    }
 
-   public TextInputWidget(int n, int n2, String str, boolean flag, boolean flag2, SvgIcon svgIcon, float f) {
-      super(n, n2, false);
+   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password, SvgIcon leftIcon, float cornerRadius) {
+      super(width, height, false);
       if (!focusTrackerRegistered) {
          focusTrackerRegistered = true;
          EventManager.instance.register(new TextInputWidget.TextInputFocusTracker());
       }
 
-      this.multiline = flag;
-      this.placeholder = str;
-      this.password = flag2;
+      this.multiline = multiline;
+      this.placeholder = placeholder;
+      this.password = password;
       this.text = "";
-      this.leftIcon = svgIcon;
-      this.cornerRadius = f;
+      this.leftIcon = leftIcon;
+      this.cornerRadius = cornerRadius;
    }
 
-   public void setCentered(boolean flag) {
-      this.centered = flag;
+   public void setCentered(boolean centered) {
+      this.centered = centered;
    }
 
-   public void setFontSize(float f) {
-      this.fontSize = f;
+   public void setFontSize(float fontSize) {
+      this.fontSize = fontSize;
    }
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
-      float f3 = f;
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
+      float f3 = x;
       ScissorStack instance = ScissorStack.instance;
       NanoVGRenderer instance2 = NanoVGRenderer.instance;
-      this.contentX = f;
-      this.widgetY = f2;
+      this.contentX = x;
+      this.widgetY = y;
       getConfigurables();
-      this.nvgContext = l;
+      this.nvgContext = nvgContext;
 
       try {
          this.renderContext = renderContext;
          instance2.drawRoundedRect(
-            l,
+            nvgContext,
             f3 + this.padding,
-            f2 + this.padding,
-            (float)this.cursorIndex - this.padding * 2.0F,
-            51467338689617L,
-            (float)this.widgetHeight - this.padding * 2.0F,
+            y + this.padding,
+            (float)this.width - this.padding * 2.0F,
+            (float)this.height - this.padding * 2.0F,
             -15395047,
             this.cornerRadius
          );
-         int n = this.focused ? -4974568 : ThemeColors.INT_VALUE8;
+         int n = this.validationError ? -4974568 : ThemeColors.INT_VALUE8;
 
-         if (!this.focused) {
+         if (!this.validationError) {
             instance2.drawRoundedOutline(
-               l, f3, f2, (float)this.cursorIndex - 0.5F, 82259409755868L, (float)this.widgetHeight - 0.5F, n, this.cornerRadius, this.padding
+               nvgContext, f3, y, (float)this.width - 0.5F, (float)this.height - 0.5F, n, this.cornerRadius, this.padding
             );
          } else {
-            float f4 = (float)this.cursorIndex - 0.5F;
-            float f5 = (float)this.widgetHeight - 0.5F;
-            boolean focused = this.focused;
+            float f4 = (float)this.width - 0.5F;
+            float f5 = (float)this.height - 0.5F;
+            boolean focused = this.selected;
             float f6 = f5;
             float f7 = f4;
             NanoVGRenderer nanoVGRenderer;
@@ -725,39 +724,39 @@ public class TextInputWidget extends GuiWidget {
                n2 = ThemeColors.INT_VALUE21;
                f11 = f6;
                f10 = f7;
-               f9 = f2;
+               f9 = y;
                f8 = f3;
-               l3 = l;
+               l3 = nvgContext;
                nanoVGRenderer = instance2;
             } else {
                n2 = -2547680;
                f11 = f6;
                f10 = f7;
-               f9 = f2;
+               f9 = y;
                f8 = f3;
-               l3 = l;
+               l3 = nvgContext;
                nanoVGRenderer = instance2;
             }
 
             float padding = this.padding;
             float cornerRadius = this.cornerRadius;
-            nanoVGRenderer.drawRoundedOutline(l3, f8, f9, f10, 82259409755868L, f11, n2, cornerRadius, padding);
+            nanoVGRenderer.drawRoundedOutline(l3, f8, f9, f10, f11, n2, cornerRadius, padding);
          }
 
-         Rect rect = instance.pushScissor(l, f3, 123779087867067L, f2, (float)this.cursorIndex, (float)this.widgetHeight);
-         super.updateMouseState(f3, 35760205524711L, f2, renderContext);
+         Rect rect = instance.pushScissor(nvgContext, f3, 123779087867067L, y, (float)this.width, (float)this.height);
+         super.updateMouseState(f3, y, renderContext);
          if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
-            boolean password = this.password;
+            boolean password = this.hovered;
             if (!password) {
                this.onSubmit();
-               this.focused = false;
+               this.selected = false;
             }
          }
 
-         int n3 = this.focused ? -1 : ThemeColors.INT_VALUE25;
+         int n3 = this.selected ? -1 : ThemeColors.INT_VALUE25;
 
          int n4 = n3;
-         if (!this.focused) {
+         if (!this.selected) {
             this.cursorIndex = this.text.length();
          }
 
@@ -782,7 +781,7 @@ public class TextInputWidget extends GuiWidget {
          }
 
          if (this.leftIcon != null) {
-            instance2.drawSvgIconTinted(l, this.leftIcon, f3 + 10.0F, f2 + (float)this.widgetHeight / 2.0F - 10.0F, 20.0F, 20.0F, n3);
+            instance2.drawSvgIconTinted(nvgContext, this.leftIcon, f3 + 10.0F, y + (float)this.height / 2.0F - 10.0F, 20.0F, 20.0F, n3);
             f3 += 36.0F;
             this.contentX = f3;
          }
@@ -790,9 +789,9 @@ public class TextInputWidget extends GuiWidget {
          StringBuilder stringBuilder = new StringBuilder();
          float f12;
          if (this.multiline) {
-            this.wrappedLines = TextWrapper.wrapText(l, this.text, (float)(this.cursorIndex - 24), this.fontSize, FontRegistry.interRegular);
+            this.wrappedLines = TextWrapper.wrapText(nvgContext, this.text, (float)(this.width - 24), this.fontSize, FontRegistry.interRegular);
             this.lineCount = this.wrappedLines.size();
-            boolean focused2 = this.focused;
+            boolean focused2 = this.selected;
             if (!focused2) {
                this.cursorIndex = this.wrappedLines.get(this.wrappedLines.size() - 1).length();
             }
@@ -803,7 +802,7 @@ public class TextInputWidget extends GuiWidget {
             float f15 = lineIndexForCaret;
             int n7 = (int)InterpolationUtil.clamp(f15, f14, f13);
             f12 = instance2.getTextWidth(
-               l,
+               nvgContext,
                this.wrappedLines.get(n7).substring(0, this.getCharOffsetInLine(8908185215812L, this.cursorIndex)),
                this.fontSize,
                FontRegistry.interRegular
@@ -811,7 +810,7 @@ public class TextInputWidget extends GuiWidget {
          } else {
             boolean password2 = this.password;
             if (!password2) {
-               f12 = instance2.getTextWidth(l, this.text.substring(0, this.cursorIndex), this.fontSize, FontRegistry.interRegular);
+               f12 = instance2.getTextWidth(nvgContext, this.text.substring(0, this.cursorIndex), this.fontSize, FontRegistry.interRegular);
             } else {
                byte b = 0;
 
@@ -819,40 +818,40 @@ public class TextInputWidget extends GuiWidget {
                   stringBuilder.append("*");
                }
 
-               f12 = instance2.getTextWidth(l, stringBuilder.substring(0, this.cursorIndex), this.fontSize, FontRegistry.interRegular);
+               f12 = instance2.getTextWidth(nvgContext, stringBuilder.substring(0, this.cursorIndex), this.fontSize, FontRegistry.interRegular);
             }
          }
 
          String text = this.text;
-         float f16 = this.measureTextWidth(l, 41833626265291L, text) / 2.0F;
-         if (this.id != 0.0F) {
+         float f16 = this.measureTextWidth(nvgContext, 41833626265291L, text) / 2.0F;
+         if (this.selectionStartX != 0.0F) {
             float f17;
             int n8 = (f17 = this.selectionWidth - 0.0F) == 0.0F ? 0 : (f17 < 0.0F ? -1 : 1);
             if (n8 != 0) {
-               boolean focused3 = this.focused;
+               boolean focused3 = this.selected;
                if (focused3) {
                   boolean multiline = this.multiline;
                   if (!multiline) {
-                     instance2.drawRect(l, this.id, 47859392016180L, f2 + (float)this.widgetHeight / 2.0F - 10.0F, this.selectionWidth, 20.0F, -11972772);
+                     instance2.drawRect(nvgContext, this.selectionStartX, y + (float)this.height / 2.0F - 10.0F, this.selectionWidth, 20.0F, -11972772);
                   } else {
-                     int widgetHeight = this.widgetHeight;
-                     if (widgetHeight == this.selectionEndLine) {
-                        instance2.drawRect(l, this.id, 47859392016180L, f2 + 10.0F + (float)(24 * this.widgetHeight), this.selectionWidth, 20.0F, -11972772);
+                     int selectionStartLine = this.selectionStartLine;
+                     if (selectionStartLine == this.selectionEndLine) {
+                        instance2.drawRect(nvgContext, this.selectionStartX, y + 10.0F + (float)(24 * this.selectionStartLine), this.selectionWidth, 20.0F, -11972772);
                      } else {
                         instance2.drawRect(
-                           l, this.id, 47859392016180L, f2 + 10.0F + (float)(24 * this.widgetHeight), (float)(this.cursorIndex - 24), 20.0F, -11972772
+                           nvgContext, this.selectionStartX, y + 10.0F + (float)(24 * this.selectionStartLine), (float)(this.width - 24), 20.0F, -11972772
                         );
                         byte b2 = 1;
-                        int widgetHeight2 = this.widgetHeight;
+                        int firstSelectedLine = this.selectionStartLine;
 
-                        for (int j = widgetHeight2 + b2; j < this.selectionEndLine; j++) {
+                        for (int j = firstSelectedLine + b2; j < this.selectionEndLine; j++) {
                            instance2.drawRect(
-                              l, f3 + 12.0F, 47859392016180L, f2 + 10.0F + (float)(24 * j), (float)(this.cursorIndex - 24), 20.0F, -11972772
+                              nvgContext, f3 + 12.0F, y + 10.0F + (float)(24 * j), (float)(this.width - 24), 20.0F, -11972772
                            );
                         }
 
                         instance2.drawRect(
-                           l, f3 + 12.0F, 47859392016180L, f2 + 10.0F + (float)(24 * this.selectionEndLine), this.selectionWidth, 20.0F, -11972772
+                           nvgContext, f3 + 12.0F, y + 10.0F + (float)(24 * this.selectionEndLine), this.selectionWidth, 20.0F, -11972772
                         );
                      }
                   }
@@ -860,14 +859,14 @@ public class TextInputWidget extends GuiWidget {
             }
          }
 
-         if (this.password) {
+         if (this.hovered) {
             boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown();
             if (flag) {
                boolean suppressDragSelect = this.suppressDragSelect;
                if (!suppressDragSelect) {
                   boolean multiline2 = this.multiline;
                   if (multiline2) {
-                     int n9 = Math.max(0, Math.min(this.wrappedLines.size() - 1, (int)Math.floor((double)((renderContext.getMouseY() - f2 - 10.0F) / 24.0F))));
+                     int n9 = Math.max(0, Math.min(this.wrappedLines.size() - 1, (int)Math.floor((double)((renderContext.getMouseY() - y - 10.0F) / 24.0F))));
                      this.cursorIndex = this.getCaretIndexAtX(108172630094367L, renderContext.getMouseX(), this.wrappedLines.get(n9));
 
                      for (int k = 0; k < n9; k++) {
@@ -881,30 +880,30 @@ public class TextInputWidget extends GuiWidget {
                      if (!this.centered) {
                         float f18 = f3 + 12.0F;
                         String str = this.text.substring(0, this.selectionAnchor);
-                        this.id = f18 + this.measureTextWidth(l, 41833626265291L, str);
+                        this.selectionStartX = f18 + this.measureTextWidth(nvgContext, 41833626265291L, str);
                      } else {
-                        float f19 = f3 + (float)this.cursorIndex / 2.0F - f16;
+                        float f19 = f3 + (float)this.width / 2.0F - f16;
                         String str3 = this.text.substring(0, this.selectionAnchor);
-                        this.id = f19 + this.measureTextWidth(l, 41833626265291L, str3);
+                        this.selectionStartX = f19 + this.measureTextWidth(nvgContext, 41833626265291L, str3);
                      }
 
                      String str5 = this.text.substring(this.selectionAnchor, this.cursorIndex);
-                     this.selectionWidth = this.measureTextWidth(l, 41833626265291L, str5);
+                     this.selectionWidth = this.measureTextWidth(nvgContext, 41833626265291L, str5);
                      this.selection = this.text.substring(this.selectionAnchor, this.cursorIndex);
                   } else {
                      boolean centered = this.centered;
                      if (!centered) {
                         float f20 = f3 + 12.0F;
                         String str7 = this.text.substring(0, this.selectionAnchor);
-                        this.id = f20 + this.measureTextWidth(l, 41833626265291L, str7);
+                        this.selectionStartX = f20 + this.measureTextWidth(nvgContext, 41833626265291L, str7);
                      } else {
-                        float f21 = f3 + (float)this.cursorIndex / 2.0F - f16;
+                        float f21 = f3 + (float)this.width / 2.0F - f16;
                         String str9 = this.text.substring(0, this.selectionAnchor);
-                        this.id = f21 + this.measureTextWidth(l, 41833626265291L, str9);
+                        this.selectionStartX = f21 + this.measureTextWidth(nvgContext, 41833626265291L, str9);
                      }
 
                      String str11 = this.text.substring(this.cursorIndex, this.selectionAnchor);
-                     this.selectionWidth = -this.measureTextWidth(l, 41833626265291L, str11);
+                     this.selectionWidth = -this.measureTextWidth(nvgContext, 41833626265291L, str11);
                      this.selection = this.text.substring(this.cursorIndex, this.selectionAnchor);
                   }
                }
@@ -912,36 +911,34 @@ public class TextInputWidget extends GuiWidget {
          }
 
          float globalAlpha = instance2.getGlobalAlpha();
-         if (this.centered) {
-            instance2.setAlpha(l, 0.5F);
+         if (this.disabled) {
+            instance2.setAlpha(nvgContext, 0.5F);
          }
 
-         if (this.focused) {
+         if (this.selected) {
             boolean multiline3 = this.multiline;
             if (multiline3) {
-               float f22 = f2 + 20.0F + (float)(this.getLineIndexForCaret(this.cursorIndex) * 24);
-               instance2.drawLine(l, f3 + f12 + 12.0F, f22 - 10.0F, f3 + f12 + 12.0F, f22 + 10.0F, 78467745110131L, 1.0F, -1);
+               float f22 = y + 20.0F + (float)(this.getLineIndexForCaret(this.cursorIndex) * 24);
+               instance2.drawLine(nvgContext, f3 + f12 + 12.0F, f22 - 10.0F, f3 + f12 + 12.0F, f22 + 10.0F, 1.0F, -1);
             } else {
                boolean centered2 = this.centered;
                if (!centered2) {
                   instance2.drawLine(
-                     l,
+                     nvgContext,
                      f3 + f12 + 12.0F,
-                     f2 + (float)this.widgetHeight / 2.0F - 10.0F,
+                     y + (float)this.height / 2.0F - 10.0F,
                      f3 + f12 + 12.0F,
-                     f2 + (float)this.widgetHeight / 2.0F + 10.0F,
-                     78467745110131L,
+                     y + (float)this.height / 2.0F + 10.0F,
                      1.0F,
                      -1
                   );
                } else {
                   instance2.drawLine(
-                     l,
-                     f3 + (float)this.cursorIndex / 2.0F - f16 + f12,
-                     f2 + (float)this.widgetHeight / 2.0F - 10.0F,
-                     f3 + (float)this.cursorIndex / 2.0F - f16 + f12,
-                     f2 + (float)this.widgetHeight / 2.0F + 10.0F,
-                     78467745110131L,
+                     nvgContext,
+                     f3 + (float)this.width / 2.0F - f16 + f12,
+                     y + (float)this.height / 2.0F - 10.0F,
+                     f3 + (float)this.width / 2.0F - f16 + f12,
+                     y + (float)this.height / 2.0F + 10.0F,
                      1.0F,
                      -1
                   );
@@ -952,19 +949,19 @@ public class TextInputWidget extends GuiWidget {
          if (this.text.equals("")) {
             boolean multiline4 = this.multiline;
             if (multiline4) {
-               instance2.drawTextLeftTop(l, this.placeholder, f3 + 12.0F, f2 + 16.0F, n3, this.fontSize, FontRegistry.interRegular);
+               instance2.drawTextLeftTop(nvgContext, this.placeholder, f3 + 12.0F, y + 16.0F, n3, this.fontSize, FontRegistry.interRegular);
             } else {
                boolean centered3 = this.centered;
                if (!centered3) {
                   instance2.drawTextLeftTop(
-                     l, this.placeholder, f3 + 12.0F, f2 + (float)this.widgetHeight / 2.0F, n3, this.fontSize, FontRegistry.interRegular
+                     nvgContext, this.placeholder, f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, FontRegistry.interRegular
                   );
                } else {
                   instance2.drawTextLeftTop(
-                     l,
+                     nvgContext,
                      this.placeholder,
-                     f3 + (float)this.cursorIndex / 2.0F - f16,
-                     f2 + (float)this.widgetHeight / 2.0F,
+                     f3 + (float)this.width / 2.0F - f16,
+                     y + (float)this.height / 2.0F,
                      n3,
                      this.fontSize,
                      FontRegistry.interRegular
@@ -976,22 +973,22 @@ public class TextInputWidget extends GuiWidget {
          if (!this.password) {
             boolean multiline5 = this.multiline;
             if (multiline5) {
-               float f23 = f2 + 20.0F;
+               float f23 = y + 20.0F;
 
                for (String str13 : this.wrappedLines) {
-                  instance2.drawTextLeftTop(l, str13, f3 + 12.0F, f23, n4, this.fontSize, FontRegistry.interRegular);
+                  instance2.drawTextLeftTop(nvgContext, str13, f3 + 12.0F, f23, n4, this.fontSize, FontRegistry.interRegular);
                   f23 += 24.0F;
                }
             } else {
                boolean centered4 = this.centered;
                if (!centered4) {
-                  instance2.drawTextLeftTop(l, this.text, f3 + 12.0F, f2 + (float)this.widgetHeight / 2.0F, n3, this.fontSize, FontRegistry.interRegular);
+                  instance2.drawTextLeftTop(nvgContext, this.text, f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, FontRegistry.interRegular);
                } else {
                   instance2.drawTextLeftTop(
-                     l,
+                     nvgContext,
                      this.text,
-                     f3 + (float)this.cursorIndex / 2.0F - f16,
-                     f2 + (float)this.widgetHeight / 2.0F,
+                     f3 + (float)this.width / 2.0F - f16,
+                     y + (float)this.height / 2.0F,
                      n3,
                      this.fontSize,
                      FontRegistry.interRegular
@@ -1000,17 +997,17 @@ public class TextInputWidget extends GuiWidget {
             }
          } else {
             instance2.drawTextLeftTop(
-               l, stringBuilder.toString(), f3 + 12.0F, f2 + (float)this.widgetHeight / 2.0F, n3, this.fontSize, FontRegistry.interRegular
+               nvgContext, stringBuilder.toString(), f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, FontRegistry.interRegular
             );
          }
 
-         instance2.setAlpha(l, globalAlpha);
-         instance.removeScissor(l, rect);
+         instance2.setAlpha(nvgContext, globalAlpha);
+         instance.removeScissor(nvgContext, rect);
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
-      if (this.focused) {
+      if (this.selected) {
          anyInputFocused = true;
       }
    }

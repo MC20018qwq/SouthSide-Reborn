@@ -35,7 +35,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 public class BlockIn extends Module {
-   public NumberSetting delay = new NumberSetting("Delay", 50.0, 0.0, 20288, 6821, 10986, 500.0, 10.0);
+   public NumberSetting delay = new NumberSetting("Delay", 50.0, 0.0, 500.0, 10.0);
    public BooleanSetting autoCenter = new BooleanSetting("AutoCenter", false);
    public static final double DOUBLE_VALUE = 0.15;
    public static final List<Direction> horizontalDirections = List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);

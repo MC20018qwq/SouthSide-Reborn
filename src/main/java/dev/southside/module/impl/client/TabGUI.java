@@ -70,14 +70,8 @@ public class TabGUI extends Module {
       f2 = uiScale * 5.0F;
       f3 = uiScale * (50.0F + this.state.selectorY);
       f4 = uiScale * 75.0F;
-      Object[] objs = new Object[]{null, null, null, null, null, null, uiScale * 15.0F};
-      objs[5] = f4;
-      objs[4] = f3;
-      objs[3] = f2;
-      objs[2] = "slector.png";
-      objs[1] = 35214641361117L;
-      objs[0] = l;
-      this.drawSelectorSprite(objs);
+      float categorySelectorHeight = uiScale * 15.0F;
+      this.drawSelectorSprite(l, f2, f3, f4, categorySelectorHeight);
       int n = 0;
 
       for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 : this.state.categories) {
@@ -117,14 +111,8 @@ public class TabGUI extends Module {
             float f21 = uiScale * 85.0F;
             f2 = uiScale * (50.0F + easedValue);
             f3 = uiScale * 85.0F;
-            Object[] objs2 = new Object[]{null, null, null, null, null, null, uiScale * 15.0F};
-            objs2[5] = f3;
-            objs2[4] = f2;
-            objs2[3] = f21;
-            objs2[2] = "slector.png";
-            objs2[1] = 35214641361117L;
-            objs2[0] = l;
-            this.drawSelectorSprite(objs2);
+            float moduleSelectorHeight = uiScale * 15.0F;
+            this.drawSelectorSprite(l, f21, f2, f3, moduleSelectorHeight);
          }
 
          for (Module module : (List<Module>)list) {
@@ -205,23 +193,18 @@ public class TabGUI extends Module {
       atomicBoolean.set(textureCache.loadImage(l, str, TabGUI.class));
    }
 
-   public void drawSelectorSprite(Object[] objs) {
-      long l = (Long)objs[0];
-      String str = "slector.png";
-      float f = (Float)objs[3];
-      float f2 = (Float)objs[4];
-      float f3 = (Float)objs[5];
-      float f4 = (Float)objs[6];
+   public void drawSelectorSprite(long context, float x, float y, float width, float height) {
+      String textureName = "slector.png";
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      TextureCache textureCache = TextureCache.ge;
-      AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-      String str2 = "/assets/southside/textures/gui/hud/tabgui/" + str;
-      instance.renderFrame(var3x -> loadTexture(atomicBoolean, textureCache, str2, var3x));
-      if (atomicBoolean.get()) {
-         NvgTexture image = textureCache.getImage(str2);
-         float width = (float)image.getWidth();
-         float height = (float)image.getHeight();
-         this.drawImagePattern(l, image, f, f2, 0.0F, 0.0F, f3, f4, width, height);
+      TextureCache textureCache = TextureCache.instance;
+      AtomicBoolean textureLoaded = new AtomicBoolean(false);
+      String texturePath = "/assets/southside/textures/gui/hud/tabgui/" + textureName;
+      instance.renderFrame(var3x -> loadTexture(textureLoaded, textureCache, texturePath, var3x));
+      if (textureLoaded.get()) {
+         NvgTexture image = textureCache.getBitmapTexture(texturePath);
+         float textureWidth = (float)image.getWidth();
+         float textureHeight = (float)image.getHeight();
+         this.drawImagePattern(context, image, x, y, 0.0F, 0.0F, width, height, textureWidth, textureHeight);
       }
    }
 
@@ -291,12 +274,12 @@ public class TabGUI extends Module {
 
    public void drawTabGuiTexture(long l, String str, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      TextureCache textureCache = TextureCache.ge;
+      TextureCache textureCache = TextureCache.instance;
       AtomicBoolean atomicBoolean = new AtomicBoolean(false);
       String str2 = "/assets/southside/textures/gui/hud/tabgui/" + str;
       instance.renderFrame(var3x -> loadTexture(atomicBoolean, textureCache, str2, var3x));
       if (atomicBoolean.get()) {
-         NvgTexture image = textureCache.getImage(str2);
+         NvgTexture image = textureCache.getBitmapTexture(str2);
          this.drawImagePattern(l, image, f, f2, f3, f4, f5, f6, f7, f8);
       }
    }

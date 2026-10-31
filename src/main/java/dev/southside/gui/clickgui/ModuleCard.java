@@ -88,17 +88,17 @@ public class ModuleCard extends GuiWidget {
    }
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
-      super.updateMouseState(f, 35760205524711L, f2, renderContext);
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
+      super.updateMouseState(x, y, renderContext);
       ScissorStack instance = ScissorStack.instance;
       NanoVGRenderer instance2 = NanoVGRenderer.instance;
       String str = this.module.name.replaceAll("§.", "");
-      Rect rect = instance.pushScissor(l, f, 123779087867067L, f2, (float)this.width, (float)this.height);
-      this.hovered = renderContext.isMouseOverDirect(f, f2, (float)this.width, 87.0F);
-      boolean flag = renderContext.isMouseOverDirect(f, f2 + 87.0F, (float)(this.width - 32), 32.0F) && !this.disabled;
+      Rect rect = instance.pushScissor(nvgContext, x, 123779087867067L, y, (float)this.width, (float)this.height);
+      this.hovered = renderContext.isMouseOverDirect(x, y, (float)this.width, 87.0F);
+      boolean flag = renderContext.isMouseOverDirect(x, y + 87.0F, (float)(this.width - 32), 32.0F) && !this.disabled;
 
       if (this.disabled) {
-         instance2.setAlpha(l, 0.5F);
+         instance2.setAlpha(nvgContext, 0.5F);
       }
 
       NanoVGRenderer nanoVGRenderer;
@@ -127,9 +127,9 @@ public class ModuleCard extends GuiWidget {
             animatedPalette2 = this.topPalette;
             f10 = 87.0F;
             f9 = width;
-            f8 = f2;
-            f7 = f;
-            l4 = l;
+            f8 = y;
+            f7 = x;
+            l4 = nvgContext;
             nanoVGRenderer2 = instance2;
          } else {
             if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
@@ -138,9 +138,9 @@ public class ModuleCard extends GuiWidget {
                animatedPalette = topPalette;
                f6 = 87.0F;
                f5 = width;
-               f4 = f2;
-               f3 = f;
-               l3 = l;
+               f4 = y;
+               f3 = x;
+               l3 = nvgContext;
                nanoVGRenderer = instance2;
                break label92;
             }
@@ -149,9 +149,9 @@ public class ModuleCard extends GuiWidget {
             animatedPalette2 = topPalette;
             f10 = 87.0F;
             f9 = width;
-            f8 = f2;
-            f7 = f;
-            l4 = l;
+            f8 = y;
+            f7 = x;
+            l4 = nvgContext;
             nanoVGRenderer2 = instance2;
          }
 
@@ -177,7 +177,7 @@ public class ModuleCard extends GuiWidget {
       boolean flag6;
       label86: {
          nanoVGRenderer.drawRoundedRectVarying(l3, f3, f4, f5, f6, animatedPalette.getStateColor(flag2, flag3), 12.0F, 12.0F, 0.0F, 0.0F);
-         float f15 = f2 + 87.0F;
+         float f15 = y + 87.0F;
          float width2 = (float)this.width;
          AnimatedPalette bottomPalette = this.bottomPalette;
          NanoVGRenderer nanoVGRenderer4;
@@ -194,8 +194,8 @@ public class ModuleCard extends GuiWidget {
             f19 = 32.0F;
             f18 = width2;
             f17 = f15;
-            f16 = f;
-            l6 = l;
+            f16 = x;
+            l6 = nvgContext;
             nanoVGRenderer4 = instance2;
          } else {
             if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
@@ -205,8 +205,8 @@ public class ModuleCard extends GuiWidget {
                f14 = 32.0F;
                f13 = width2;
                f12 = f15;
-               f11 = f;
-               l5 = l;
+               f11 = x;
+               l5 = nvgContext;
                nanoVGRenderer3 = instance2;
                break label86;
             }
@@ -216,8 +216,8 @@ public class ModuleCard extends GuiWidget {
             f19 = 32.0F;
             f18 = width2;
             f17 = f15;
-            f16 = f;
-            l6 = l;
+            f16 = x;
+            l6 = nvgContext;
             nanoVGRenderer4 = instance2;
          }
 
@@ -233,9 +233,9 @@ public class ModuleCard extends GuiWidget {
       }
 
       nanoVGRenderer3.drawRoundedRectVarying(l5, f11, f12, f13, f14, animatedPalette3.getStateColor(flag5, flag6), 0.0F, 0.0F, 12.0F, 12.0F);
-      instance2.drawLine(l, f, f2 + 86.0F, f + (float)this.width, f2 + 86.0F, 78467745110131L, 2.0F, -11972772);
-      this.drawIcon(instance2, l, f, f2, str);
-      this.favoriteButton.draw(l, 4616839855180L, f + 212.0F, f2 + 87.0F, renderContext);
+      instance2.drawLine(nvgContext, x, y + 86.0F, x + (float)this.width, y + 86.0F, 2.0F, -11972772);
+      this.drawIcon(instance2, nvgContext, x, y, str);
+      this.favoriteButton.draw(nvgContext, x + 212.0F, y + 87.0F, renderContext);
       this.favorite = this.favoriteButton.isSelected();
       if (this.favoriteButton.wasClicked()) {
          if (this.favorite) {
@@ -248,26 +248,26 @@ public class ModuleCard extends GuiWidget {
          this.parentCategoryPage.refreshModules();
       }
 
-      Rect rect2 = instance.pushScissor(l, f, 123779087867067L, f2 + 87.0F, (float)(this.width - 32), 32.0F);
+      Rect rect2 = instance.pushScissor(nvgContext, x, 123779087867067L, y + 87.0F, (float)(this.width - 32), 32.0F);
       instance2.drawTextLeftTop(
-         l, str, f + 12.0F, f2 + 103.0F, ColorUtil.packAlphaRgb(-1, (int)(this.bottomPalette.getAlpha() * 255.0F)), 14.0F, FontRegistry.defaultFont
+         nvgContext, str, x + 12.0F, y + 103.0F, ColorUtil.packAlphaRgb(-1, (int)(this.bottomPalette.getAlpha() * 255.0F)), 14.0F, FontRegistry.defaultFont
       );
-      instance.removeScissor(l, rect2);
+      instance.removeScissor(nvgContext, rect2);
       if (this.favorite) {
          this.favoriteButton.setLeftIcon(SvgIcons.favoriteIcon);
       } else {
          this.favoriteButton.setLeftIcon(SvgIcons.favoritedIcon);
       }
 
-      if (this.hovered && this.hovered && !this.enabled) {
+      if (this.clicked && this.hovered && !this.enabled) {
          this.selected = false;
       }
 
-      if (this.hovered && this.favoriteButton.hovered) {
+      if (this.clicked && this.favoriteButton.hovered) {
          this.selected = false;
       }
 
-      if (this.hovered && !flag && this.enabled) {
+      if (this.clicked && !flag && this.enabled) {
          this.selected = true;
       }
 
@@ -299,8 +299,8 @@ public class ModuleCard extends GuiWidget {
          }
       }
 
-      instance2.setAlpha(l, 1.0F);
-      instance.removeScissor(l, rect);
+      instance2.setAlpha(nvgContext, 1.0F);
+      instance.removeScissor(nvgContext, rect);
    }
 
    public ModuleDescriptor getModule() {

@@ -31,7 +31,6 @@ public class ClientSettings extends Module {
 
    public static Boolean isCustomPrompt() {
       ModeSetting modeSetting = gptPromptMode;
-      (new Object[1])[0] = "Custom";
       String str = "Custom";
       boolean flag = !modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
 
@@ -64,7 +63,7 @@ public class ClientSettings extends Module {
 
    static {
       modeSetting = new ModeSetting("Sound Style", "Default", "None", "Default", "Piano", "Sigma");
-      numberSetting = new NumberSetting("Volume", 1, 0.1, 20288, 6821, 10986, 1, 0.01);
+      numberSetting = new NumberSetting("Volume", 1, 0.1, 1, 0.01);
       gptPromptMode = new ModeSetting("GPT Prompt", "Polar Fox", "Polar Fox", "Sister", "Custom");
       textSetting = new TextSetting("Custom Prompt", "改完重新切换该模式", false, false, "prompt", 100, "You are a(n) 16-years-old polar fox girl owned by Master.");
       progressBarStyle = new ModeSetting("ProgressBar Style", "Simple", "Simple", "Classic");
@@ -82,7 +81,6 @@ public class ClientSettings extends Module {
 
    public static Boolean isSoundStyleNone() {
       ModeSetting modeSetting = gptPromptMode;
-      (new Object[1])[0] = "None";
       String str = "None";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }

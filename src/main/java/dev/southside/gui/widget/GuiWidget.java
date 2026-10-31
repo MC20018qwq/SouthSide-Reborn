@@ -13,7 +13,7 @@ public class GuiWidget {
    public ColorPalette colorPalette;
    public int hoverOffsetX;
    public int hoverOffsetY;
-   public boolean interactive;
+   public boolean hoverEffectsEnabled;
    public boolean hovered = false;
    public boolean pressed = false;
    public boolean clicked = false;
@@ -29,12 +29,12 @@ public class GuiWidget {
       return this.height;
    }
 
-   public GuiWidget(int n, int n2, @NotNull ColorPalette colorPalette, boolean flag) {
-      this(n, n2, colorPalette, flag, 12.0F);
+   public GuiWidget(int width, int height, @NotNull ColorPalette colorPalette, boolean hoverEffectsEnabled) {
+      this(width, height, colorPalette, hoverEffectsEnabled, 12.0F);
    }
 
-   public void setHeight(int n) {
-      this.height = n;
+   public void setHeight(int height) {
+      this.height = height;
    }
 
    public boolean isSelected() {
@@ -45,8 +45,8 @@ public class GuiWidget {
       return this.pressed;
    }
 
-   public void setWidth(int n) {
-      this.width = n;
+   public void setWidth(int width) {
+      this.width = width;
    }
 
    public boolean isHovered() {
@@ -65,17 +65,17 @@ public class GuiWidget {
       return this.clicked;
    }
 
-   public void setClickThrough(boolean flag) {
-      this.clickThrough = flag;
+   public void setClickThrough(boolean clickThrough) {
+      this.clickThrough = clickThrough;
    }
 
-   public GuiWidget(int n, int n2, boolean flag) {
-      this(n, n2, ColorPalette.colorPalette, flag, 12.0F);
+   public GuiWidget(int width, int height, boolean hoverEffectsEnabled) {
+      this(width, height, ColorPalette.colorPalette, hoverEffectsEnabled, 12.0F);
    }
 
-   public void setHoverOffset(int n, int n2) {
-      this.hoverOffsetX = n;
-      this.hoverOffsetY = n2;
+   public void setHoverOffset(int offsetX, int offsetY) {
+      this.hoverOffsetX = offsetX;
+      this.hoverOffsetY = offsetY;
    }
 
    public void setPalette(ColorPalette colorPalette) {
@@ -94,54 +94,54 @@ public class GuiWidget {
       return this.width;
    }
 
-   public void setDisabled2(boolean flag) {
-      this.disabled = flag;
+   public void setWidgetDisabled(boolean disabled) {
+      this.disabled = disabled;
    }
 
    public boolean isDisabled() {
       return this.disabled;
    }
 
-   public GuiWidget(int n, int n2, @NotNull ColorPalette colorPalette, boolean flag, float f) {
-      this.height = n2;
-      this.width = n;
+   public GuiWidget(int width, int height, @NotNull ColorPalette colorPalette, boolean hoverEffectsEnabled, float cornerRadius) {
+      this.height = height;
+      this.width = width;
       this.colorPalette = colorPalette;
-      this.interactive = flag;
-      this.cornerRadius = f;
+      this.hoverEffectsEnabled = hoverEffectsEnabled;
+      this.cornerRadius = cornerRadius;
       this.palette = new AnimatedPalette(colorPalette);
    }
 
-   public void setSelected(boolean flag) {
-      this.selected = flag;
+   public void setSelected(boolean selected) {
+      this.selected = selected;
    }
 
-   public void updateMouseState(float f, long l, float f2, RenderContext renderContext) {
+   public void updateMouseState(float x, float y, RenderContext renderContext) {
       if (this.disabled) {
          this.hovered = false;
          this.pressed = false;
          this.clicked = false;
       } else {
          this.hovered = renderContext.isMouseOverDirect(
-            f - (float)this.hoverOffsetX,
-            f2 - (float)this.hoverOffsetY,
+            x - (float)this.hoverOffsetX,
+            y - (float)this.hoverOffsetY,
             (float)(this.width + this.hoverOffsetX),
             (float)(this.height + this.hoverOffsetY)
          );
-         boolean flag = this.hovered && ClientPlatform.getMouseInput().isLeftButtonDown();
+         boolean pressedNow = this.hovered && ClientPlatform.getMouseInput().isLeftButtonDown();
 
-         this.pressed = flag;
-         boolean flag2 = renderContext.canClick(this.clickThrough) && this.hovered;
+         this.pressed = pressedNow;
+         boolean clickedNow = renderContext.canClick(this.clickThrough) && this.hovered;
 
-         this.clicked = flag2;
+         this.clicked = clickedNow;
          if (this.clicked) {
-            boolean flag3 = !(this.selected);
+            boolean selectedNow = !(this.selected);
 
-            this.selected = flag3;
+            this.selected = selectedNow;
             this.onClick(42436412329213L);
          }
       }
 
-      if (this.interactive) {
+      if (this.hoverEffectsEnabled) {
          boolean pressed = this.pressed;
          boolean hovered = this.hovered;
          this.fillColor = this.palette.getStateColor(hovered, pressed);
@@ -150,8 +150,8 @@ public class GuiWidget {
       }
    }
 
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
-      this.updateMouseState(f, 35760205524711L, f2, renderContext);
-      NanoVGRenderer.instance.drawRoundedRect(l, f, f2, (float)this.width, 51467338689617L, (float)this.height, this.fillColor, this.cornerRadius);
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
+      this.updateMouseState(x, y, renderContext);
+      NanoVGRenderer.instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
    }
 }

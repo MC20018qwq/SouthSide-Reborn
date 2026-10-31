@@ -61,8 +61,8 @@ public class Trajectories extends Module {
    public final BooleanSetting firedProjectiles = new BooleanSetting("Fired Projectiles", false);
    public final BooleanSetting firedProjectilesOnlyPearl = new BooleanSetting("Fired Projectiles Only Pearl", false);
    public final BooleanSetting pearlLandingTag = new BooleanSetting("Pearl Landing Tag", true);
-   public final NumberSetting pearlTagScale = new NumberSetting("Pearl Tag Scale", 0.8, 0.2, 20288, 6821, 10986, 2.0, 0.1);
-   public final NumberSetting pearlTagBgAlpha = new NumberSetting("Pearl Tag Bg Alpha", 0.25, 0.05, 20288, 6821, 10986, 1.0, 0.05);
+   public final NumberSetting pearlTagScale = new NumberSetting("Pearl Tag Scale", 0.8, 0.2, 2.0, 0.1);
+   public final NumberSetting pearlTagBgAlpha = new NumberSetting("Pearl Tag Bg Alpha", 0.25, 0.05, 1.0, 0.05);
    public final BooleanSetting accurate = new BooleanSetting("Accurate", false);
    public final BooleanSetting tntTrajectories = new BooleanSetting("Tnt", true);
    public final NumberSetting simulationSteps = new NumberSetting("Simulation Steps", 500, 50, 5000, 1);

@@ -17,14 +17,14 @@ public class MenuTab extends GuiWidget {
    public final float textOffsetX;
    public float hoverX;
    public float hoverY;
-   public static final int INT_VALUE = 0;
-   public static final int INT_VALUE2 = 2;
-   public static final int INT_VALUE3 = 3;
-   public static final int INT_VALUE4 = 32;
-   public static final int INT_VALUE5 = 36;
-   public static final int INT_VALUE6 = 40;
-   public static final int INT_VALUE7 = 48;
-   public boolean selected = false;
+   public static final int ALIGNMENT_LEFT = 0;
+   public static final int ALIGNMENT_CENTER = 2;
+   public static final int ALIGNMENT_JUSTIFIED = 3;
+   public static final int SIZE_32 = 32;
+   public static final int SIZE_36 = 36;
+   public static final int SIZE_40 = 40;
+   public static final int SIZE_48 = 48;
+   public boolean highlightSelection = false;
    public AbstractMenuPage page;
    public Runnable onClick;
 
@@ -39,9 +39,9 @@ public class MenuTab extends GuiWidget {
             this.onClick.run();
          }
 
-         if (this.selected && this.selected) {
+         if (this.highlightSelection && super.selected) {
             this.setPalette(ColorPalette.primary);
-         } else if (this.selected) {
+         } else if (this.highlightSelection) {
             this.setPalette(ColorPalette.secondary);
          }
       }
@@ -53,57 +53,57 @@ public class MenuTab extends GuiWidget {
 
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      this.hoverX = f;
-      this.hoverY = f2;
-      this.updateMouseState(f, 35760205524711L, f2, renderContext);
+      this.hoverX = x;
+      this.hoverY = y;
+      this.updateMouseState(x, y, renderContext);
       float globalAlpha = instance.getGlobalAlpha();
       if (this.disabled) {
-         instance.setAlpha(l, 0.5F);
+         instance.setAlpha(nvgContext, 0.5F);
       }
 
-      float f3 = 0.0F;
-      int n;
+      float textWidth = 0.0F;
+      int textColor;
       if (this.colorPalette != ColorPalette.outline && this.colorPalette != ColorPalette.dangerTertiary) {
-         instance.drawRoundedRect(l, f, f2, (float)this.layoutMode, 51467338689617L, (float)this.height, this.fillColor, this.cornerRadius);
-         n = ColorUtil.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
+         instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
+         textColor = ColorUtil.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
       } else {
-         n = this.fillColor;
+         textColor = this.fillColor;
       }
 
-      float f4 = f + (float)this.layoutMode / 2.0F;
-      float f5 = f2 + (float)this.height / 2.0F + this.fontSize / 8.0F;
+      float centerX = x + (float)this.width / 2.0F;
+      float textY = y + (float)this.height / 2.0F + this.fontSize / 8.0F;
       if (this.text != null) {
-         f3 += instance.getTextWidth(l, this.text, this.fontSize, FontRegistry.defaultFont);
+         textWidth += instance.getTextWidth(nvgContext, this.text, this.fontSize, FontRegistry.defaultFont);
       }
 
-      if (this.layoutMode == 2) {
+      if (this.layoutMode == ALIGNMENT_CENTER) {
          if (this.text != null) {
-            instance.drawTextLeftTop(l, this.text, f4 - f3 / 2.0F, f5, n, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, centerX - textWidth / 2.0F, textY, textColor, this.fontSize, FontRegistry.defaultFont);
          }
-      } else if (this.layoutMode == 3) {
+      } else if (this.layoutMode == ALIGNMENT_JUSTIFIED) {
          if (this.text != null) {
-            instance.drawTextLeftTop(l, this.text, f4 - f3 / 2.0F, f5, n, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, centerX - textWidth / 2.0F, textY, textColor, this.fontSize, FontRegistry.defaultFont);
          }
-      } else if (this.layoutMode == 0) {
-         f3 = this.textOffsetX;
+      } else if (this.layoutMode == ALIGNMENT_LEFT) {
+         textWidth = this.textOffsetX;
          if (this.text != null) {
-            instance.drawTextLeftTop(l, this.text, f + f3, f5, n, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, x + textWidth, textY, textColor, this.fontSize, FontRegistry.defaultFont);
          }
       }
 
       if (this.disabled) {
-         instance.setAlpha(l, globalAlpha);
+         instance.setAlpha(nvgContext, globalAlpha);
       }
    }
 
    @Override
-   public void setSelected(boolean flag) {
-      this.selected = flag;
-      if (flag && this.selected) {
+   public void setSelected(boolean selected) {
+      super.selected = selected;
+      if (selected && this.highlightSelection) {
          this.setPalette(ColorPalette.primary);
-      } else if (this.selected) {
+      } else if (this.highlightSelection) {
          this.setPalette(ColorPalette.secondary);
       }
    }
@@ -116,39 +116,39 @@ public class MenuTab extends GuiWidget {
       return this.text;
    }
 
-   public MenuTab(int n, int n2, String str, ColorPalette colorPalette) {
-      this(n, n2, 8, 16, str, colorPalette);
+   public MenuTab(int width, int height, String text, ColorPalette colorPalette) {
+      this(width, height, 8, 16, text, colorPalette);
    }
 
-   public void setSelectedFlag(boolean flag) {
-      this.selected = flag;
+   public void setHighlightSelection(boolean enabled) {
+      this.highlightSelection = enabled;
    }
 
-   public void setText(String str) {
-      this.text = str;
+   public void setText(String text) {
+      this.text = text;
    }
 
-   public MenuTab(int n, int n2, int n3, int n4, String str, ColorPalette colorPalette) {
-      super(n, 32, colorPalette, true);
-      if (str != null) {
-         this.text = str;
+   public MenuTab(int width, int height, int iconSpacing, int textOffsetX, String text, ColorPalette colorPalette) {
+      super(width, SIZE_32, colorPalette, true);
+      if (text != null) {
+         this.text = text;
       }
 
       this.colorPalette = colorPalette;
-      this.layoutMode = 0;
+      this.layoutMode = ALIGNMENT_LEFT;
       this.cornerRadius = 10.0F;
-      this.iconSpacing = (float)n3;
-      this.textOffsetX = (float)n4;
-      this.height = n2;
-      this.fontSize = (float)(n2 / 2 - 4);
+      this.iconSpacing = (float)iconSpacing;
+      this.textOffsetX = (float)textOffsetX;
+      this.height = height;
+      this.fontSize = (float)(height / 2 - 4);
    }
 
-   public void setOnClick(Runnable runnable) {
-      this.onClick = runnable;
+   public void setOnClick(Runnable action) {
+      this.onClick = action;
    }
 
-   public void setPage(AbstractMenuPage abstractMenuPage) {
-      this.page = abstractMenuPage;
+   public void setPage(AbstractMenuPage page) {
+      this.page = page;
    }
 
 }

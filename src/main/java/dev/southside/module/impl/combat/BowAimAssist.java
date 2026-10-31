@@ -49,8 +49,8 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class BowAimAssist extends Module {
-   public final NumberSetting fov = new NumberSetting("Fov", 180, 80422696680799L, 10, 360);
-   public final NumberSetting range = new NumberSetting("Range", 100, 80422696680799L, 1, 200);
+   public final NumberSetting fov = new NumberSetting("Fov", 180, 10, 360);
+   public final NumberSetting range = new NumberSetting("Range", 100, 1, 200);
    public final ModeSetting priority = new ModeSetting("Priority", "Range", "Angle", "Range");
    public final BooleanSetting autoRelease = new BooleanSetting("AutoRelease", true);
    public final BooleanSetting rotationShot = new BooleanSetting("RotationShot", true);
@@ -269,14 +269,12 @@ public class BowAimAssist extends Module {
          .filter(Module.minecraftClient.player::canSee)
          .filter(this::isInFov);
       ModeSetting priority = this.priority;
-      (new Object[1])[0] = "Range";
       ModeSetting modeSetting = priority;
       String str = "Range";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
          stream = stream.sorted(Comparator.comparingDouble(BowAimAssist::sortKeyDistance));
       } else {
          priority = this.priority;
-         (new Object[1])[0] = "Angle";
          modeSetting = priority;
          str = "Angle";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {

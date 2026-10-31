@@ -36,10 +36,10 @@ public class FreeCookiePage extends AbstractMenuPage {
       currentAccount = accountCredentials;
       this.accountField.setText(accountCredentials.account());
       this.passwordField.setText(accountCredentials.password());
-      this.accountCopyButton.setDisabled2(false);
-      this.passwordCopyButton.setDisabled2(false);
-      this.getButton.setDisabled2(false);
-      this.toNelButton.setDisabled2(false);
+      this.accountCopyButton.setWidgetDisabled(false);
+      this.passwordCopyButton.setWidgetDisabled(false);
+      this.getButton.setWidgetDisabled(false);
+      this.toNelButton.setWidgetDisabled(false);
       Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
       if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
          double d = Notification.notification.keepTime.getValue().doubleValue();
@@ -129,10 +129,10 @@ public class FreeCookiePage extends AbstractMenuPage {
       CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
       Account accountModule = this.getAccountModule();
       if (accountModule != null) {
-         this.accountCopyButton.setDisabled2(true);
-         this.passwordCopyButton.setDisabled2(true);
-         this.getButton.setDisabled2(true);
-         this.toNelButton.setDisabled2(true);
+         this.accountCopyButton.setWidgetDisabled(true);
+         this.passwordCopyButton.setWidgetDisabled(true);
+         this.getButton.setWidgetDisabled(true);
+         this.toNelButton.setWidgetDisabled(true);
          accountModule.startFetchThread(var2 -> this.onCredentialsFetched(relayConnectionFuture, var2), FreeCookiePage::onFetchFailed);
          LoadingSpinner notifications = NelScreen.instance.notifications;
          notifications.setPendingTask(relayConnectionFuture, "正在获取..");
@@ -159,8 +159,8 @@ public class FreeCookiePage extends AbstractMenuPage {
 
    public FreeCookiePage() {
       super("FreeCookie");
-      this.accountField.setDisabled2(true);
-      this.passwordField.setDisabled2(true);
+      this.accountField.setWidgetDisabled(true);
+      this.passwordField.setWidgetDisabled(true);
       this.getButton.setAction(this::startCookieFetch);
       this.accountCopyButton.setAction(this::copyAccount);
       this.passwordCopyButton.setAction(this::copyPassword);
@@ -245,16 +245,16 @@ public class FreeCookiePage extends AbstractMenuPage {
       AccountListPage.getObfuscationKey();
       float f3 = f - (float)this.accountField.getWidth() / 2.0F;
       float f4 = f2 + 60.0F;
-      this.accountField.draw(l, 4616839855180L, f3, f4, renderContext);
-      this.passwordField.draw(l, 4616839855180L, f3, f4 + (float)this.accountField.getHeight() + 20.0F, renderContext);
+      this.accountField.draw(l, f3, f4, renderContext);
+      this.passwordField.draw(l, f3, f4 + (float)this.accountField.getHeight() + 20.0F, renderContext);
       float f5 = f4 + (float)this.accountField.getHeight() + (float)this.passwordField.getHeight() + 40.0F;
       float f6 = f + (float)this.accountField.getWidth() / 2.0F;
-      this.getButton.setDisabled2(true);
-      this.toNelButton.draw(l, 4616839855180L, f6 - (float)this.getButton.getWidth(), f5, renderContext);
-      this.getButton.draw(l, 4616839855180L, f6 - (float)this.getButton.getWidth() - (float)this.toNelButton.getWidth() - 10.0F, f5, renderContext);
-      this.accountCopyButton.draw(l, 4616839855180L, f3 + (float)this.accountField.getWidth() + 10.0F, f4 + 7.0F, renderContext);
+      this.getButton.setWidgetDisabled(true);
+      this.toNelButton.draw(l, f6 - (float)this.getButton.getWidth(), f5, renderContext);
+      this.getButton.draw(l, f6 - (float)this.getButton.getWidth() - (float)this.toNelButton.getWidth() - 10.0F, f5, renderContext);
+      this.accountCopyButton.draw(l, f3 + (float)this.accountField.getWidth() + 10.0F, f4 + 7.0F, renderContext);
       this.passwordCopyButton
-         .draw(l, 4616839855180L, f3 + (float)this.passwordField.getWidth() + 10.0F, f4 + (float)this.accountField.getHeight() + 27.0F, renderContext);
+         .draw(l, f3 + (float)this.passwordField.getWidth() + 10.0F, f4 + (float)this.accountField.getHeight() + 27.0F, renderContext);
    }
 
    public void copyPassword() {

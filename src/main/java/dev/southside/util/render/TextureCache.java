@@ -3,38 +3,38 @@ package dev.southside.util.render;
 import dev.southside.gui.render.SvgIcon;
 
 public interface TextureCache {
-   TextureCache ge = RenderServiceProvider.instance.getTextureCache();
+   TextureCache instance = RenderServiceProvider.instance.getTextureCache();
    int INT_VALUE = 7;
 
-   boolean loadPngTexture(long l, PngTexture pngTexture);
+   boolean loadPngTexture(long nvgContext, PngTexture pngTexture);
 
-   boolean loadPngTextureForClass(long l, PngTexture pngTexture, Class clazz);
+   boolean loadPngTextureForClass(long nvgContext, PngTexture pngTexture, Class resourceClass);
 
-   NvgTexture gf(String str);
+   NvgTexture getSvgTexture(String cacheKey);
 
-   boolean loadImage(long l, String str, Class clazz);
+   boolean loadImage(long nvgContext, String resourcePath, Class resourceClass);
 
-   boolean ge(long l, String str, int n, Class clazz);
+   boolean loadBitmapImage(long nvgContext, String resourcePath, int flags, Class resourceClass);
 
-   boolean loadSvgIcon(long l, SvgIcon svgIcon, float f, float f2);
+   boolean loadSvgIcon(long nvgContext, SvgIcon svgIcon, float width, float height);
 
-   void deleteAllImages(long l);
+   void deleteAllSvgImages(long nvgContext);
 
-   int ge(String str);
+   int getBitmapTextureId(String resourcePath);
 
-   void deleteSvgByPath(long l, String str, float f, float f2);
+   void deleteSvgByPath(long nvgContext, String resourcePath, float width, float height);
 
-   boolean rasterizeSvg(long l, String str, float f, float f2, int n);
+   boolean rasterizeSvg(long nvgContext, String resourcePath, float width, float height, int flags);
 
-   void deleteSvgByPath(long l, String str);
+   void deleteBitmapImage(long nvgContext, String resourcePath);
 
-   int getSvgTextureId(String str, float f, float f2);
+   int getSvgTextureId(String resourcePath, float width, float height);
 
-   NvgTexture getImage(String str);
+   NvgTexture getBitmapTexture(String resourcePath);
 
-   boolean loadSvg(long l, String str, float f, float f2, Class clazz);
+   boolean loadSvg(long nvgContext, String resourcePath, float width, float height, Class resourceClass);
 
-   boolean loadSvgIconForClass(long l, SvgIcon svgIcon, float f, float f2, Class clazz);
+   boolean loadSvgIconForClass(long nvgContext, SvgIcon svgIcon, float width, float height, Class resourceClass);
 
-   void deleteAllBitmapImages(long l);
+   void deleteAllBitmapImages(long nvgContext);
 }

@@ -53,7 +53,7 @@ import net.minecraft.world.World;
 
 public class AutoBucket extends Module {
    public final BooleanSetting antiPause = new BooleanSetting("AntiPause", true);
-   public final NumberSetting minDistance = new NumberSetting("MinDistance", 3, 80422696680799L, 3, 10);
+   public final NumberSetting minDistance = new NumberSetting("MinDistance", 3, 3, 10);
    public final BooleanSetting autoMLG = new BooleanSetting("AutoMLG", false);
    public final BooleanSetting antiFire = new BooleanSetting("AntiFire", false);
    public final BooleanSetting macePriority = new BooleanSetting("Mace Priority", true);

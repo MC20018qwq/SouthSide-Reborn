@@ -177,9 +177,6 @@ public class LongJump2 extends Module {
 
    public LongJump2() {
       super(Category.Movement, "LongJump2");
-      int n = (int)((0L ^ 2112983772057L) >>> 32);
-      int n2 = (int)((0L ^ 2112983772057L) << 32 >>> 48);
-      int n3 = (int)((0L ^ 2112983772057L) << 48 >>> 48);
-      this.timer = new NumberSetting("Timer", 2.0F, 1.0F, n, n2, n3, 3.0F, 0.05);
+      this.timer = new NumberSetting("Timer", 2.0F, 1.0F, 3.0F, 0.05);
    }
 }

@@ -91,41 +91,41 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawImageRounded(long l, String str, float f, float f2, float f3, float f4, float f5, Class clazz) {
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadImage(l, str, clazz)) {
+   public void drawImageRounded(long context, String resourcePath, float x, float y, float width, float height, float radius, Class clazz) {
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadImage(context, resourcePath, clazz)) {
          NVGPaint nvgPaint = NVGPaint.calloc();
-         int n = textureCache.ge(str);
-         NanoVG.nvgBeginPath(l);
-         NanoVG.nvgImagePattern(l, f, f2, f3, f4, 0.0F, n, 1.0F, nvgPaint);
-         NanoVG.nvgRoundedRect(l, f, f2, f3, f4, f5);
-         NanoVG.nvgFillPaint(l, nvgPaint);
-         NanoVG.nvgFill(l);
+         int n = textureCache.getBitmapTextureId(resourcePath);
+         NanoVG.nvgBeginPath(context);
+         NanoVG.nvgImagePattern(context, x, y, width, height, 0.0F, n, 1.0F, nvgPaint);
+         NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
+         NanoVG.nvgFillPaint(context, nvgPaint);
+         NanoVG.nvgFill(context);
          nvgPaint.free();
       }
    }
 
    @Override
-   public float getTextWidth(long l, String str, float f, Font font) {
-      String str2 = str;
+   public float getTextWidth(long context, String text, float fontSize, Font font) {
+      String plainText = text;
 
-      for (int i = 0; i < str2.length(); i++) {
-         String str3 = String.valueOf(str2.charAt(i));
-         if (str3.equals("§") && i + 1 < str2.length()) {
-            str2 = str2.replace(str3 + str2.charAt(i + 1), "");
+      for (int i = 0; i < plainText.length(); i++) {
+         String characterText = String.valueOf(plainText.charAt(i));
+         if (characterText.equals("§") && i + 1 < plainText.length()) {
+            plainText = plainText.replace(characterText + plainText.charAt(i + 1), "");
          }
       }
 
-      float[] fs = new float[4];
-      NanoVG.nvgFontSize(l, f);
-      NanoVG.nvgFontFace(l, font.getName());
-      return NanoVG.nvgTextBounds(l, 0.0F, 0.0F, str2, fs);
+      float[] bounds = new float[4];
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      return NanoVG.nvgTextBounds(context, 0.0F, 0.0F, plainText, bounds);
    }
 
    @Deprecated
    @Override
-   public void drawImage2(long l, String str, float f, float f2, float f3, float f4) {
-      this.drawImageTinted(l, str, f, f2, f3, f4, -1, IOUtil.class);
+   public void drawImage2(long context, String resourcePath, float x, float y, float width, float height) {
+      this.drawImageTinted(context, resourcePath, x, y, width, height, -1, IOUtil.class);
    }
 
    @Override
@@ -288,53 +288,53 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void fillRoundedRectVarying(long l, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, int n) {
-      NVGColor nvgColor = NanoVGRenderer.instance.getNVGColor(l, n);
-      float f9 = 0.625F;
-      float f10 = 1.25F;
-      NanoVG.nvgBeginPath(l);
-      float f11 = Math.min(f3, f4) / (2.0F * f10);
-      float f12 = Math.min(f5, f11);
-      float f13 = Math.min(f6, f11);
-      float f14 = Math.min(f7, f11);
-      float f15 = Math.min(f8, f11);
-      if (f12 > 0.0F) {
-         float f16 = f12 * f10;
-         NanoVG.nvgMoveTo(l, f, f2 + f16);
-         NanoVG.nvgBezierTo(l, f, f2 + f16 * (1.0F - f9), f + f16 * (1.0F - f9), f2, f + f16, f2);
+   public void fillRoundedRectVarying(long context, float x, float y, float width, float height, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int argb) {
+      NVGColor nvgColor = NanoVGRenderer.instance.getNVGColor(context, argb);
+      float curveControlFactor = 0.625F;
+      float radiusScale = 1.25F;
+      NanoVG.nvgBeginPath(context);
+      float maxRadius = Math.min(width, height) / (2.0F * radiusScale);
+      float clampedTopLeftRadius = Math.min(topLeftRadius, maxRadius);
+      float clampedTopRightRadius = Math.min(topRightRadius, maxRadius);
+      float clampedBottomRightRadius = Math.min(bottomRightRadius, maxRadius);
+      float clampedBottomLeftRadius = Math.min(bottomLeftRadius, maxRadius);
+      if (clampedTopLeftRadius > 0.0F) {
+         float scaledTopLeftRadius = clampedTopLeftRadius * radiusScale;
+         NanoVG.nvgMoveTo(context, x, y + scaledTopLeftRadius);
+         NanoVG.nvgBezierTo(context, x, y + scaledTopLeftRadius * (1.0F - curveControlFactor), x + scaledTopLeftRadius * (1.0F - curveControlFactor), y, x + scaledTopLeftRadius, y);
       } else {
-         NanoVG.nvgMoveTo(l, f, f2);
+         NanoVG.nvgMoveTo(context, x, y);
       }
 
-      if (f13 > 0.0F) {
-         float f17 = f13 * f10;
-         NanoVG.nvgLineTo(l, f + f3 - f17, f2);
-         NanoVG.nvgBezierTo(l, f + f3 - f17 * (1.0F - f9), f2, f + f3, f2 + f17 * (1.0F - f9), f + f3, f2 + f17);
+      if (clampedTopRightRadius > 0.0F) {
+         float scaledTopRightRadius = clampedTopRightRadius * radiusScale;
+         NanoVG.nvgLineTo(context, x + width - scaledTopRightRadius, y);
+         NanoVG.nvgBezierTo(context, x + width - scaledTopRightRadius * (1.0F - curveControlFactor), y, x + width, y + scaledTopRightRadius * (1.0F - curveControlFactor), x + width, y + scaledTopRightRadius);
       } else {
-         NanoVG.nvgLineTo(l, f + f3, f2);
+         NanoVG.nvgLineTo(context, x + width, y);
       }
 
-      if (f14 > 0.0F) {
-         float f18 = f14 * f10;
-         NanoVG.nvgLineTo(l, f + f3, f2 + f4 - f18);
+      if (clampedBottomRightRadius > 0.0F) {
+         float scaledBottomRightRadius = clampedBottomRightRadius * radiusScale;
+         NanoVG.nvgLineTo(context, x + width, y + height - scaledBottomRightRadius);
          NanoVG.nvgBezierTo(
-            l, f + f3, f2 + f4 - f18 * (1.0F - f9), f + f3 - f18 * (1.0F - f9), f2 + f4, f + f3 - f18, f2 + f4
+            context, x + width, y + height - scaledBottomRightRadius * (1.0F - curveControlFactor), x + width - scaledBottomRightRadius * (1.0F - curveControlFactor), y + height, x + width - scaledBottomRightRadius, y + height
          );
       } else {
-         NanoVG.nvgLineTo(l, f + f3, f2 + f4);
+         NanoVG.nvgLineTo(context, x + width, y + height);
       }
 
-      if (f15 > 0.0F) {
-         float f19 = f15 * f10;
-         NanoVG.nvgLineTo(l, f + f19, f2 + f4);
-         NanoVG.nvgBezierTo(l, f + f19 * (1.0F - f9), f2 + f4, f, f2 + f4 - f19 * (1.0F - f9), f, f2 + f4 - f19);
+      if (clampedBottomLeftRadius > 0.0F) {
+         float scaledBottomLeftRadius = clampedBottomLeftRadius * radiusScale;
+         NanoVG.nvgLineTo(context, x + scaledBottomLeftRadius, y + height);
+         NanoVG.nvgBezierTo(context, x + scaledBottomLeftRadius * (1.0F - curveControlFactor), y + height, x, y + height - scaledBottomLeftRadius * (1.0F - curveControlFactor), x, y + height - scaledBottomLeftRadius);
       } else {
-         NanoVG.nvgLineTo(l, f, f2 + f4);
+         NanoVG.nvgLineTo(context, x, y + height);
       }
 
-      NanoVG.nvgClosePath(l);
-      NanoVG.nvgFillColor(l, nvgColor);
-      NanoVG.nvgFill(l);
+      NanoVG.nvgClosePath(context);
+      NanoVG.nvgFillColor(context, nvgColor);
+      NanoVG.nvgFill(context);
    }
 
    @Override
@@ -344,10 +344,10 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawImageTinted(long l, PngTexture pngTexture, float f, float f2, float f3, float f4, int n) {
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadPngTexture(l, pngTexture)) {
-         this.drawImageTinted(l, pngTexture.path, f, f2, f3, f4, n, pngTexture.getClass());
+   public void drawImageTinted(long context, PngTexture pngTexture, float x, float y, float width, float height, int argb) {
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadPngTexture(context, pngTexture)) {
+         this.drawImageTinted(context, pngTexture.path, x, y, width, height, argb, pngTexture.getClass());
       }
    }
 
@@ -358,41 +358,41 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawArcStroke(long l, float f, float f2, float f3, float f4, float f5, float f6) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgArc(l, f, f2, f3, f4, f5, 2);
-      NanoVG.nvgStrokeWidth(l, f6 + 0.5F);
-      NVGColor nvgColor = this.getNVGColor(l, -1);
-      NanoVG.nvgStrokeColor(l, nvgColor);
-      NanoVG.nvgStroke(l);
+   public void drawArcStroke(long context, float centerX, float centerY, float radius, float startAngleRadians, float endAngleRadians, float baseStrokeWidth) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgArc(context, centerX, centerY, radius, startAngleRadians, endAngleRadians, 2);
+      NanoVG.nvgStrokeWidth(context, baseStrokeWidth + 0.5F);
+      NVGColor nvgColor = this.getNVGColor(context, -1);
+      NanoVG.nvgStrokeColor(context, nvgColor);
+      NanoVG.nvgStroke(context);
       nvgColor.free();
    }
 
    @Override
-   public void drawTextCenterTop(long l, String str, float f, float f2, int n, float f3, Font font) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgFontSize(l, f3);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextAlign(l, 18);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgText(l, f, f2, str);
+   public void drawTextCenterTop(long context, String text, float x, float y, int argb, float fontSize, Font font) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextAlign(context, 18);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgText(context, x, y, text);
       nvgColor.free();
    }
 
    @Override
-   public void drawSvgTinted(long l, String str, float f, float f2, float f3, float f4, int n, float f5) {
-      this.drawSvgTinted(l, str, f, f2, f3, f4, n, f5, IOUtil.class);
+   public void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale) {
+      this.drawSvgTinted(context, resourcePath, x, y, width, height, argb, scale, IOUtil.class);
    }
 
    @Deprecated
    @Override
-   public void drawSvgScaled(long l, String str, float f, float f2, float f3, float f4, float f5) {
-      this.drawSvgScaled(l, str, f, f2, f3, f4, f5, IOUtil.class);
+   public void drawSvgScaled(long context, String resourcePath, float x, float y, float width, float height, float scale) {
+      this.drawSvgScaled(context, resourcePath, x, y, width, height, scale, IOUtil.class);
    }
 
    @Override
-   public void rotate(long l, double d) {
-      NanoVG.nvgRotate(l, (float)Math.toRadians(d));
+   public void rotate(long context, double angleDegrees) {
+      NanoVG.nvgRotate(context, (float)Math.toRadians(angleDegrees));
    }
 
    public static int decodeIntConstant(int n, long l) {
@@ -457,111 +457,111 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawImage(long l, String str, float f, float f2, float f3, float f4, Class clazz) {
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadImage(l, str, clazz)) {
+   public void drawImage(long context, String resourcePath, float x, float y, float width, float height, Class clazz) {
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadImage(context, resourcePath, clazz)) {
          NVGPaint nvgPaint = NVGPaint.calloc();
-         int n = textureCache.ge(str);
-         NanoVG.nvgBeginPath(l);
-         NanoVG.nvgImagePattern(l, f, f2, f3, f4, 0.0F, n, 1.0F, nvgPaint);
-         NanoVG.nvgRect(l, f, f2, f3, f4);
-         NanoVG.nvgFillPaint(l, nvgPaint);
-         NanoVG.nvgFill(l);
+         int n = textureCache.getBitmapTextureId(resourcePath);
+         NanoVG.nvgBeginPath(context);
+         NanoVG.nvgImagePattern(context, x, y, width, height, 0.0F, n, 1.0F, nvgPaint);
+         NanoVG.nvgRect(context, x, y, width, height);
+         NanoVG.nvgFillPaint(context, nvgPaint);
+         NanoVG.nvgFill(context);
          nvgPaint.free();
       }
    }
 
    @Override
-   public void drawLine(long l, float f, float f2, float f3, float f4, long l2, float f5, int n) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgMoveTo(l, f, f2);
-      NanoVG.nvgLineTo(l, f3, f4);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgStrokeColor(l, nvgColor);
-      NanoVG.nvgStrokeWidth(l, f5);
-      NanoVG.nvgStroke(l);
+   public void drawLine(long context, float startX, float startY, float endX, float endY, float strokeWidth, int argb) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgMoveTo(context, startX, startY);
+      NanoVG.nvgLineTo(context, endX, endY);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgStrokeColor(context, nvgColor);
+      NanoVG.nvgStrokeWidth(context, strokeWidth);
+      NanoVG.nvgStroke(context);
       nvgColor.free();
    }
 
    @Deprecated
    @Override
-   public void drawImageRoundedTexture(long l, PngTexture pngTexture, float f, float f2, float f3, float f4, float f5) {
-      if (TextureCache.ge.loadPngTexture(l, pngTexture)) {
-         this.drawImageRounded(l, pngTexture.path, f, f2, f3, f4, f5, pngTexture.getClass());
+   public void drawImageRoundedTexture(long context, PngTexture pngTexture, float x, float y, float width, float height, float radius) {
+      if (TextureCache.instance.loadPngTexture(context, pngTexture)) {
+         this.drawImageRounded(context, pngTexture.path, x, y, width, height, radius, pngTexture.getClass());
       }
    }
 
    @Override
-   public void drawGlowShadow(long l, float f, float f2, float f3, float f4, float f5, float f6, float f7) {
-      this.drawRoundedGlowShadow(l, f, f2, f3, f4, f5, f6, f7, new Color(0, 0, 0, 127));
+   public void drawGlowShadow(long context, float x, float y, float width, float height, float f5, float f6, float radius) {
+      this.drawRoundedGlowShadow(context, x, y, width, height, f5, f6, radius, new Color(0, 0, 0, 127));
    }
 
    @Override
-   public void strokeEllipse(long l, float f, float f2, float f3, float f4, int n, float f5) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgEllipse(l, f, f2, f3, f4);
-      NanoVG.nvgStrokeWidth(l, f5 + 0.5F);
-      NanoVG.nvgPathWinding(l, 2);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgStrokeColor(l, nvgColor);
-      NanoVG.nvgStroke(l);
+   public void strokeEllipse(long context, float centerX, float centerY, float radiusX, float radiusY, int argb, float baseStrokeWidth) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgEllipse(context, centerX, centerY, radiusX, radiusY);
+      NanoVG.nvgStrokeWidth(context, baseStrokeWidth + 0.5F);
+      NanoVG.nvgPathWinding(context, 2);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgStrokeColor(context, nvgColor);
+      NanoVG.nvgStroke(context);
       nvgColor.free();
    }
 
    @Override
-   public void drawSvgIcon(long l, SvgIcon svgIcon, float f, float f2, float f3, float f4) {
-      this.drawSvg(l, svgIcon.path, f, f2, f3, f4, svgIcon.getClass());
+   public void drawSvgIcon(long context, SvgIcon svgIcon, float x, float y, float width, float height) {
+      this.drawSvg(context, svgIcon.path, x, y, width, height, svgIcon.getClass());
    }
 
    @Override
-   public float[] getWrappedTextBoxBounds(long l, String str, float f, float f2, float f3, Font font) {
+   public float[] getWrappedTextBoxBounds(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font) {
       float[] fs = new float[4];
-      NanoVG.nvgFontSize(l, f2);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextLineHeight(l, f3);
-      NanoVG.nvgTextBoxBounds(l, 0.0F, 0.0F, f, str, fs);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextLineHeight(context, lineHeightMultiplier);
+      NanoVG.nvgTextBoxBounds(context, 0.0F, 0.0F, wrapWidth, text, fs);
       return fs;
    }
 
    @Override
-   public void drawSvgScaled(long l, String str, float f, float f2, float f3, float f4, float f5, Class clazz) {
-      float f6 = f3 * f5;
-      float f7 = f4 * f5;
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadSvg(l, str, f6, f7, clazz)) {
+   public void drawSvgScaled(long context, String resourcePath, float x, float y, float width, float height, float scale, Class clazz) {
+      float rasterWidth = width * scale;
+      float rasterHeight = height * scale;
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadSvg(context, resourcePath, rasterWidth, rasterHeight, clazz)) {
          NVGPaint nvgPaint = NVGPaint.calloc();
-         int svgTextureId = textureCache.getSvgTextureId(str, f6, f7);
-         NanoVG.nvgBeginPath(l);
-         NanoVG.nvgImagePattern(l, f, f2, f3, f4, 0.0F, svgTextureId, 1.0F, nvgPaint);
-         NanoVG.nvgRect(l, f, f2, f3, f4);
-         NanoVG.nvgFillPaint(l, nvgPaint);
-         NanoVG.nvgFill(l);
+         int svgTextureId = textureCache.getSvgTextureId(resourcePath, rasterWidth, rasterHeight);
+         NanoVG.nvgBeginPath(context);
+         NanoVG.nvgImagePattern(context, x, y, width, height, 0.0F, svgTextureId, 1.0F, nvgPaint);
+         NanoVG.nvgRect(context, x, y, width, height);
+         NanoVG.nvgFillPaint(context, nvgPaint);
+         NanoVG.nvgFill(context);
          nvgPaint.free();
       }
    }
 
    @Override
-   public float getLineHeight(long l, float f, Font font) {
-      NanoVG.nvgFontSize(l, f);
+   public float getLineHeight(long context, float fontSize, Font font) {
+      NanoVG.nvgFontSize(context, fontSize);
       float[] fs = new float[1];
       float[] fs2 = new float[1];
       float[] fs3 = new float[1];
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextMetrics(l, fs, fs2, fs3);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextMetrics(context, fs, fs2, fs3);
       return fs3[0];
    }
 
    @Override
-   public void drawColorCodedText(long l, String str, float f, float f2, int n, float f3, Font font) {
-      float f4 = 0.0F;
-      int n2 = n;
+   public void drawColorCodedText(long context, String text, float x, float y, int initialArgb, float fontSize, Font font) {
+      float advanceX = 0.0F;
+      int currentArgb = initialArgb;
 
-      for (int i = 0; i < str.length(); i++) {
-         String str2 = String.valueOf(str.charAt(i));
-         if (str2.equals("§") && i + 1 < str.length()) {
-            int n3 = "0123456789abcdefklmnor".indexOf(str.charAt(i + 1));
-            if (n3 != -1) {
-               switch (n3) {
+      for (int i = 0; i < text.length(); i++) {
+         String characterText = String.valueOf(text.charAt(i));
+         if (characterText.equals("§") && i + 1 < text.length()) {
+            int formatIndex = "0123456789abcdefklmnor".indexOf(text.charAt(i + 1));
+            if (formatIndex != -1) {
+               switch (formatIndex) {
                   case 0:
                   case 1:
                   case 2:
@@ -578,7 +578,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
                   case 13:
                   case 14:
                   case 15:
-                     n2 = dev.southside.util.color.ColorUtil.withAlphaInt(FormattingColorTable.formattingColors[n3], 255);
+                     currentArgb = dev.southside.util.color.ColorUtil.withAlphaInt(FormattingColorTable.formattingColors[formatIndex], 255);
                   case 16:
                   case 17:
                   case 18:
@@ -587,7 +587,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
                   default:
                      break;
                   case 21:
-                     n2 = n;
+                     currentArgb = initialArgb;
                }
 
                i++;
@@ -595,10 +595,10 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
             }
          }
 
-         float f5 = f + f4;
-         float f6 = f5;
-         this.drawTextLeft(l, str2, f6, f2, n2, f3, font);
-         f4 += this.getTextWidth(l, str2, f3, font);
+         float characterX = x + advanceX;
+         float drawX = characterX;
+         this.drawTextLeft(context, characterText, drawX, y, currentArgb, fontSize, font);
+         advanceX += this.getTextWidth(context, characterText, fontSize, font);
       }
    }
 
@@ -611,11 +611,11 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void strokeRoundedRectCornersD(long l, double d, double d2, double d3, double d4, double d5, int n) {
-      this.strokeLineD(l, d, d2, d + d3, d2 + d5, n);
-      this.strokeLineD(l, d, d2, d + d5, d2 + d4, n);
-      this.strokeLineD(l, d, d2 + d4 - d5, d + d3, d2 + d4, n);
-      this.strokeLineD(l, d + d3 - d5, d2, d + d3, d2 + d4, n);
+   public void strokeRoundedRectCornersD(long context, double x, double y, double width, double height, double borderThickness, int argb) {
+      this.strokeLineD(context, x, y, x + width, y + borderThickness, argb);
+      this.strokeLineD(context, x, y, x + borderThickness, y + height, argb);
+      this.strokeLineD(context, x, y + height - borderThickness, x + width, y + height, argb);
+      this.strokeLineD(context, x + width - borderThickness, y, x + width, y + height, argb);
    }
 
    public static void setIntValue(int n) {
@@ -728,8 +728,8 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void translate(long l, float f, float f2) {
-      NanoVG.nvgTranslate(l, f, f2);
+   public void translate(long context, float offsetX, float offsetY) {
+      NanoVG.nvgTranslate(context, offsetX, offsetY);
    }
 
    public NanoVGRendererImpl() {
@@ -737,16 +737,16 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawTextCenteredTop(long l, String str, float f, float f2, int n, float f3, Font font) {
-      float f4 = 0.0F;
-      int n2 = n;
+   public void drawTextCenteredTop(long context, String text, float x, float y, int initialArgb, float fontSize, Font font) {
+      float advanceX = 0.0F;
+      int currentArgb = initialArgb;
 
-      for (int i = 0; i < str.length(); i++) {
-         String str2 = String.valueOf(str.charAt(i));
-         if (str2.equals("§") && i + 1 < str.length()) {
-            int n3 = "0123456789abcdefklmnor".indexOf(str.charAt(i + 1));
-            if (n3 != -1) {
-               switch (n3) {
+      for (int i = 0; i < text.length(); i++) {
+         String characterText = String.valueOf(text.charAt(i));
+         if (characterText.equals("§") && i + 1 < text.length()) {
+            int formatIndex = "0123456789abcdefklmnor".indexOf(text.charAt(i + 1));
+            if (formatIndex != -1) {
+               switch (formatIndex) {
                   case 0:
                   case 1:
                   case 2:
@@ -763,7 +763,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
                   case 13:
                   case 14:
                   case 15:
-                     n2 = dev.southside.util.color.ColorUtil.withAlphaInt(FormattingColorTable.formattingColors[n3], 255);
+                     currentArgb = dev.southside.util.color.ColorUtil.withAlphaInt(FormattingColorTable.formattingColors[formatIndex], 255);
                   case 16:
                   case 17:
                   case 18:
@@ -772,7 +772,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
                   default:
                      break;
                   case 21:
-                     n2 = n;
+                     currentArgb = initialArgb;
                }
 
                i++;
@@ -780,40 +780,34 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
             }
          }
 
-         this.drawTextLeftTop(l, str2, f + f4, f2, n2, f3, font);
-         f4 += this.getTextWidth(l, str2, f3, font);
+         this.drawTextLeftTop(context, characterText, x + advanceX, y, currentArgb, fontSize, font);
+         advanceX += this.getTextWidth(context, characterText, fontSize, font);
       }
    }
 
    @Override
-   public void setNVGColor(float f, float f2, float f3, float f4, NVGColor nvgColor) {
-      nvgColor.r(f);
-      nvgColor.g(f2);
-      nvgColor.b(f3);
-      nvgColor.a(f4);
+   public void setNVGColor(float red, float green, float blue, float alpha, NVGColor nvgColor) {
+      nvgColor.r(red);
+      nvgColor.g(green);
+      nvgColor.b(blue);
+      nvgColor.a(alpha);
    }
 
    @Override
-   public void saveState(long l) {
-      NanoVG.nvgSave(l);
+   public void saveState(long context) {
+      NanoVG.nvgSave(context);
    }
 
    @Override
-   public void renderEasterEggWatermark(Object[] objs) {
-      long l = (Long)objs[0];
+   public void renderEasterEggWatermark(long context, float x, float y, float fontSize, Font font, RenderContext renderContext) {
       String str = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-      float f = (Float)objs[3];
-      float f2 = (Float)objs[4];
-      float f3 = (Float)objs[5];
-      Font font = (Font)objs[6];
-      RenderContext renderContext = (RenderContext)objs[7];
-      this.drawTextLeftTop(l, str, f, f2, -15112193, f3, font);
-      float textWidth = this.getTextWidth(l, str, f3, font);
-      this.drawRect(l, f, 47859392016180L, f2 + f3 / 2.0F, textWidth, 1.0F, -15112193);
-      float f4 = (float)((int)(f - 2.0F));
-      float f5 = (float)((int)(f2 - 1.0F));
+      this.drawTextLeftTop(context, str, x, y, -15112193, fontSize, font);
+      float textWidth = this.getTextWidth(context, str, fontSize, font);
+      this.drawRect(context, x, y + fontSize / 2.0F, textWidth, 1.0F, -15112193);
+      float f4 = (float)((int)(x - 2.0F));
+      float f5 = (float)((int)(y - 1.0F));
       float f6 = (float)((int)(textWidth + 4.0F));
-      float f7 = (float)((int)(f3 / 2.0F + 3.0F));
+      float f7 = (float)((int)(fontSize / 2.0F + 3.0F));
       float f8 = f6;
       float f9 = f5;
       float f10 = f4;
@@ -823,57 +817,57 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public float getTextBoxHeight(long l, String str, float f, float f2, float f3, Font font) {
+   public float getTextBoxHeight(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font) {
       float[] fs = new float[4];
-      NanoVG.nvgFontSize(l, f2);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextLineHeight(l, f3);
-      NanoVG.nvgTextBoxBounds(l, 0.0F, 0.0F, f, str, fs);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextLineHeight(context, lineHeightMultiplier);
+      NanoVG.nvgTextBoxBounds(context, 0.0F, 0.0F, wrapWidth, text, fs);
       return fs[3] - fs[1];
    }
 
    @Override
-   public void drawSvgIconTinted(long l, SvgIcon svgIcon, float f, float f2, float f3, float f4, int n) {
+   public void drawSvgIconTinted(long context, SvgIcon svgIcon, float x, float y, float width, float height, int argb) {
       if (ClickGuiScreen.isOpen()) {
-         this.drawSvgIconTinted(l, svgIcon, f, f2, 70588598071547L, f3, f4, n, ClickGuiScreen.getGuiScale());
+         this.drawSvgIconTinted(context, svgIcon, x, y, width, height, argb, ClickGuiScreen.getGuiScale());
       } else {
-         this.drawSvgIconTinted(l, svgIcon, f, f2, 70588598071547L, f3, f4, n, 1.0F);
+         this.drawSvgIconTinted(context, svgIcon, x, y, width, height, argb, 1.0F);
       }
    }
 
    @Override
-   public void drawImageTinted(long l, String str, float f, float f2, float f3, float f4, int n, Class clazz) {
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadImage(l, str, clazz)) {
+   public void drawImageTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, Class clazz) {
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadImage(context, resourcePath, clazz)) {
          NVGPaint nvgPaint = NVGPaint.calloc();
-         int n2 = textureCache.ge(str);
-         NanoVG.nvgBeginPath(l);
-         NanoVG.nvgImagePattern(l, f, f2, f3, f4, 0.0F, n2, 1.0F, nvgPaint);
-         this.fillRectWithPaint(l, f, f2, f3, f4, n, nvgPaint);
+         int n2 = textureCache.getBitmapTextureId(resourcePath);
+         NanoVG.nvgBeginPath(context);
+         NanoVG.nvgImagePattern(context, x, y, width, height, 0.0F, n2, 1.0F, nvgPaint);
+         this.fillRectWithPaint(context, x, y, width, height, argb, nvgPaint);
          nvgPaint.free();
       }
    }
 
    @Override
-   public void fillEllipse(long l, float f, float f2, float f3, float f4, int n) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgEllipse(l, f, f2, f3, f4);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgFill(l);
+   public void fillEllipse(long context, float centerX, float centerY, float radiusX, float radiusY, int argb) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgEllipse(context, centerX, centerY, radiusX, radiusY);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgFill(context);
       nvgColor.free();
    }
 
    @Override
-   public void drawSvgTinted(long l, String str, float f, float f2, float f3, float f4, int n, Class clazz) {
+   public void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, Class clazz) {
       if (ClickGuiScreen.isOpen()) {
-         this.drawSvgTinted(l, str, f, f2, f3, f4, n, ClickGuiScreen.getGuiScale(), clazz);
+         this.drawSvgTinted(context, resourcePath, x, y, width, height, argb, ClickGuiScreen.getGuiScale(), clazz);
       } else {
-         this.drawSvgTinted(l, str, f, f2, f3, f4, n, 1.0F, clazz);
+         this.drawSvgTinted(context, resourcePath, x, y, width, height, argb, 1.0F, clazz);
       }
    }
 
    @Override
-   public void drawNoticeBadge(long l, NoticeType noticeType, float f, float f2, float f3) {
+   public void drawNoticeBadge(long context, NoticeType noticeType, float f, float f2, float f3) {
       SvgIcon svgIcon = null;
       int n = 0;
       int n2 = 0;
@@ -901,70 +895,70 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
 
       float f4 = f + f3 / 2.0F;
       float f5 = f2 + f3 / 2.0F;
-      this.fillCircle(l, f4, f5, f3 / 2.0F, n);
-      this.fillCircle(l, f4, f5, f3 / 2.0F - f3 / 12.0F, n2);
+      this.fillCircle(context, f4, f5, f3 / 2.0F, n);
+      this.fillCircle(context, f4, f5, f3 / 2.0F - f3 / 12.0F, n2);
       float f6 = f3 / 1.75F;
-      this.drawSvgIcon(l, svgIcon, f4 - f6 / 2.0F, f5 - f6 / 2.0F, f6, f6);
+      this.drawSvgIcon(context, svgIcon, f4 - f6 / 2.0F, f5 - f6 / 2.0F, f6, f6);
    }
 
    @Override
-   public void fillRectD(long l, double d, double d2, double d3, double d4, int n) {
-      this.drawRect(l, (float)d, 47859392016180L, (float)d2, (float)d3, (float)d4, n);
+   public void fillRectD(long context, double x, double y, double width, double height, int argb) {
+      this.drawRect(context, (float)x, (float)y, (float)width, (float)height, argb);
    }
 
    @Override
-   public void drawRoundedRect(long l, float f, float f2, float f3, long l2, float f4, int n, float f5) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRoundedRect(l, f, f2, f3, f4, f5);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgFill(l);
+   public void drawRoundedRect(long context, float x, float y, float width, float height, int argb, float radius) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgFill(context);
       nvgColor.free();
    }
 
    @Override
-   public NVGColor getNVGColor(long l, int n) {
+   public NVGColor getNVGColor(long context, int argb) {
       NVGColor nvgColor = NVGColor.calloc();
-      NanoVG.nvgRGBA((byte)(n >> 16 & 0xFF), (byte)(n >> 8 & 0xFF), (byte)(n & 0xFF), (byte)(n >> 24 & 0xFF), nvgColor);
-      NanoVG.nvgFillColor(l, nvgColor);
+      NanoVG.nvgRGBA((byte)(argb >> 16 & 0xFF), (byte)(argb >> 8 & 0xFF), (byte)(argb & 0xFF), (byte)(argb >> 24 & 0xFF), nvgColor);
+      NanoVG.nvgFillColor(context, nvgColor);
       return nvgColor;
    }
 
    @Override
-   public void drawSvgTinted(long l, String str, float f, float f2, float f3, float f4, int n, float f5, Class clazz) {
-      float f6 = f3 * f5;
-      float f7 = f4 * f5;
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadSvg(l, str, f6, f7, clazz)) {
+   public void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale, Class clazz) {
+      float rasterWidth = width * scale;
+      float rasterHeight = height * scale;
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadSvg(context, resourcePath, rasterWidth, rasterHeight, clazz)) {
          NVGPaint nvgPaint = NVGPaint.calloc();
-         int svgTextureId = textureCache.getSvgTextureId(str, f6, f7);
-         NanoVG.nvgBeginPath(l);
-         NanoVG.nvgImagePattern(l, f, f2, f3, f4, 0.0F, svgTextureId, 1.0F, nvgPaint);
-         this.fillRectWithPaint(l, f, f2, f3, f4, n, nvgPaint);
+         int svgTextureId = textureCache.getSvgTextureId(resourcePath, rasterWidth, rasterHeight);
+         NanoVG.nvgBeginPath(context);
+         NanoVG.nvgImagePattern(context, x, y, width, height, 0.0F, svgTextureId, 1.0F, nvgPaint);
+         this.fillRectWithPaint(context, x, y, width, height, argb, nvgPaint);
          nvgPaint.free();
       }
    }
 
    @Override
-   public void drawSvg(long l, String str, float f, float f2, float f3, float f4, Class clazz) {
+   public void drawSvg(long context, String resourcePath, float x, float y, float width, float height, Class clazz) {
       if (ClickGuiScreen.isOpen()) {
-         this.drawSvgScaled(l, str, f, f2, f3, f4, ClickGuiScreen.getGuiScale(), clazz);
+         this.drawSvgScaled(context, resourcePath, x, y, width, height, ClickGuiScreen.getGuiScale(), clazz);
       } else {
-         this.drawSvgScaled(l, str, f, f2, f3, f4, 1.0F, clazz);
+         this.drawSvgScaled(context, resourcePath, x, y, width, height, 1.0F, clazz);
       }
    }
 
    @Override
-   public void drawImage(long l, PngTexture pngTexture, float f, float f2, float f3, float f4) {
-      TextureCache textureCache = TextureCache.ge;
-      if (textureCache.loadPngTexture(l, pngTexture)) {
-         this.drawImage(l, pngTexture.path, f, f2, f3, f4, pngTexture.getClass());
+   public void drawImage(long context, PngTexture pngTexture, float x, float y, float width, float height) {
+      TextureCache textureCache = TextureCache.instance;
+      if (textureCache.loadPngTexture(context, pngTexture)) {
+         this.drawImage(context, pngTexture.path, x, y, width, height, pngTexture.getClass());
       }
    }
 
    @Deprecated
    @Override
-   public void drawImage(long l, String str, float f, float f2, float f3, float f4) {
-      this.drawImage(l, str, f, f2, f3, f4, IOUtil.class);
+   public void drawImage(long context, String resourcePath, float x, float y, float width, float height) {
+      this.drawImage(context, resourcePath, x, y, width, height, IOUtil.class);
    }
 
    public static long decodeLong(int n, long l) {
@@ -1025,68 +1019,68 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawRect(long l, float f, long l2, float f2, float f3, float f4, int n) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRect(l, f, f2, f3, f4);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgFill(l);
+   public void drawRect(long context, float x, float y, float width, float height, int argb) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRect(context, x, y, width, height);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgFill(context);
       nvgColor.free();
    }
 
    @Override
-   public void drawSvgTinted(long l, String str, float f, float f2, float f3, float f4, int n) {
-      this.drawSvgTinted(l, str, f, f2, f3, f4, n, IOUtil.class);
+   public void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb) {
+      this.drawSvgTinted(context, resourcePath, x, y, width, height, argb, IOUtil.class);
    }
 
    @Override
-   public void resetTransform(long l) {
-      NanoVG.nvgResetTransform(l);
+   public void resetTransform(long context) {
+      NanoVG.nvgResetTransform(context);
    }
 
    @Override
-   public void restoreState(long l) {
-      NanoVG.nvgRestore(l);
+   public void restoreState(long context) {
+      NanoVG.nvgRestore(context);
    }
 
    @Override
-   public float[] getTextBoxBounds(long l, String str, float f, float f2, Font font) {
+   public float[] getTextBoxBounds(long context, String text, float wrapWidth, float fontSize, Font font) {
       float[] fs = new float[4];
-      NanoVG.nvgFontSize(l, f2);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextBoxBounds(l, 0.0F, 0.0F, f, str, fs);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextBoxBounds(context, 0.0F, 0.0F, wrapWidth, text, fs);
       return fs;
    }
 
    @Override
-   public void drawTextLeftTop(long l, String str, float f, float f2, int n, float f3, Font font) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgFontSize(l, f3);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextAlign(l, 17);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgText(l, f, f2, str);
+   public void drawTextLeftTop(long context, String text, float x, float y, int argb, float fontSize, Font font) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextAlign(context, 17);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgText(context, x, y, text);
       nvgColor.free();
    }
 
    @Override
-   public void drawTextBox(long l, String str, float f, float f2, float f3, int n, long l2, float f4, Font font) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgFontSize(l, f4);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextAlign(l, decodeIntConstant(21207, 663293405846834217L ^ l2));
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgTextBox(l, f, f2, f3, str);
+   public void drawTextBox(long context, String text, float x, float y, float wrapWidth, int argb, long l2, float fontSize, Font font) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextAlign(context, decodeIntConstant(21207, 663293405846834217L ^ l2));
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgTextBox(context, x, y, wrapWidth, text);
       nvgColor.free();
    }
 
    @Override
-   public void drawSvgIconScaled(long l, SvgIcon svgIcon, float f, float f2, float f3, float f4, float f5) {
-      this.drawSvgScaled(l, svgIcon.path, f, f2, f3, f4, f5, svgIcon.getClass());
+   public void drawSvgIconScaled(long context, SvgIcon svgIcon, float x, float y, float width, float height, float scale) {
+      this.drawSvgScaled(context, svgIcon.path, x, y, width, height, scale, svgIcon.getClass());
    }
 
    @SneakyThrows
    @Override
-   public void drawRoundedGlowShadow(long l, float f, float f2, float f3, float f4, float f5, float f6, float f7, Color color) {
+   public void drawRoundedGlowShadow(long context, float x, float y, float width, float height, float f5, float f6, float radius, Color color) {
       try (
          NVGPaint nvgPaint = NVGPaint.calloc();
          NVGColor nvgColor = NVGColor.calloc();
@@ -1096,13 +1090,13 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
             (float)color.getRed() / 255.0F, (float)color.getGreen() / 255.0F, (float)color.getBlue() / 255.0F, (float)color.getAlpha() / 255.0F, nvgColor
          );
          this.setNVGColor((float)color.getRed() / 255.0F, (float)color.getGreen() / 255.0F, (float)color.getBlue() / 255.0F, 0.0F, nvgColor2);
-         NanoVG.nvgBoxGradient(l, f - f6, f2 - f6, f3 + 2.0F * f6, f4 + 2.0F * f6, f7 + f6, f5, nvgColor, nvgColor2, nvgPaint);
-         NanoVG.nvgBeginPath(l);
-         NanoVG.nvgRoundedRect(l, f - f6 - f5, f2 - f6 - f5, f3 + 2.0F * f6 + 2.0F * f5, f4 + 2.0F * f6 + 2.0F * f5, f7 + f6);
-         NanoVG.nvgRoundedRect(l, f, f2, f3, f4, f7);
-         NanoVG.nvgPathWinding(l, 2);
-         NanoVG.nvgFillPaint(l, nvgPaint);
-         NanoVG.nvgFill(l);
+         NanoVG.nvgBoxGradient(context, x - f6, y - f6, width + 2.0F * f6, height + 2.0F * f6, radius + f6, f5, nvgColor, nvgColor2, nvgPaint);
+         NanoVG.nvgBeginPath(context);
+         NanoVG.nvgRoundedRect(context, x - f6 - f5, y - f6 - f5, width + 2.0F * f6 + 2.0F * f5, height + 2.0F * f6 + 2.0F * f5, radius + f6);
+         NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
+         NanoVG.nvgPathWinding(context, 2);
+         NanoVG.nvgFillPaint(context, nvgPaint);
+         NanoVG.nvgFill(context);
       }
    }
 
@@ -1112,123 +1106,123 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
 
    @Deprecated
    @Override
-   public void drawImageRounded(long l, String str, float f, float f2, float f3, float f4, float f5) {
-      this.drawImageRounded(l, str, f, f2, f3, f4, f5, IOUtil.class);
+   public void drawImageRounded(long context, String resourcePath, float x, float y, float width, float height, float radius) {
+      this.drawImageRounded(context, resourcePath, x, y, width, height, radius, IOUtil.class);
    }
 
    @Override
    public void fillRoundedRectGradient(
-      long l, float f, float f2, float f3, float f4, int n, int n2, float f5, NanoVGRenderer.GradientDirection gradientDirection
+      long context, float x, float y, float width, float height, int startArgb, int endArgb, float radius, NanoVGRenderer.GradientDirection gradientDirection
    ) {
       NVGPaint nvgPaint = NVGPaint.create();
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRoundedRect(l, f, f2, f3, f4, f5);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NVGColor nvgColor2 = this.getNVGColor(l, n2);
-      float[] gradientLine = NanoVGRenderer.GradientDirection.getGradientLine(f, f2, f3, f4, gradientDirection);
-      NanoVG.nvgFillPaint(l, NanoVG.nvgLinearGradient(l, gradientLine[0], gradientLine[1], gradientLine[2], gradientLine[3], nvgColor, nvgColor2, nvgPaint));
-      NanoVG.nvgFill(l);
-      nvgColor.free();
-      nvgColor2.free();
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
+      NVGColor startColor = this.getNVGColor(context, startArgb);
+      NVGColor endColor = this.getNVGColor(context, endArgb);
+      float[] gradientLine = NanoVGRenderer.GradientDirection.getGradientLine(x, y, width, height, gradientDirection);
+      NanoVG.nvgFillPaint(context, NanoVG.nvgLinearGradient(context, gradientLine[0], gradientLine[1], gradientLine[2], gradientLine[3], startColor, endColor, nvgPaint));
+      NanoVG.nvgFill(context);
+      startColor.free();
+      endColor.free();
    }
 
    @Override
-   public void setAlpha(long l, float f) {
-      float f2 = f;
-      if (ClickGuiScreen.instance != null && ClickGuiScreen.instance.isRendering() && f > ClickGuiScreen.instance.currentAlpha) {
-         f2 = ClickGuiScreen.instance.currentAlpha;
+   public void setAlpha(long context, float requestedAlpha) {
+      float effectiveAlpha = requestedAlpha;
+      if (ClickGuiScreen.instance != null && ClickGuiScreen.instance.isRendering() && requestedAlpha > ClickGuiScreen.instance.currentAlpha) {
+         effectiveAlpha = ClickGuiScreen.instance.currentAlpha;
       }
 
-      this.globalAlpha = f2;
-      NanoVG.nvgGlobalAlpha(l, f2);
+      this.globalAlpha = effectiveAlpha;
+      NanoVG.nvgGlobalAlpha(context, effectiveAlpha);
    }
 
    @Override
-   public void drawSvgIconTinted(long l, SvgIcon svgIcon, float f, float f2, long l2, float f3, float f4, int n, float f5) {
-      this.drawSvgTinted(l, svgIcon.path, f, f2, f3, f4, n, f5, svgIcon.getClass());
+   public void drawSvgIconTinted(long context, SvgIcon svgIcon, float x, float y, float width, float height, int argb, float scale) {
+      this.drawSvgTinted(context, svgIcon.path, x, y, width, height, argb, scale, svgIcon.getClass());
    }
 
    @Deprecated
    @Override
-   public void drawSvg(long l, String str, float f, float f2, float f3, float f4) {
-      this.drawSvg(l, str, f, f2, f3, f4, IOUtil.class);
+   public void drawSvg(long context, String resourcePath, float x, float y, float width, float height) {
+      this.drawSvg(context, resourcePath, x, y, width, height, IOUtil.class);
    }
 
    @Override
-   public void scale(long l, float f, float f2) {
-      NanoVG.nvgScale(l, f, f2);
+   public void scale(long context, float scaleX, float scaleY) {
+      NanoVG.nvgScale(context, scaleX, scaleY);
    }
 
    @Override
-   public void strokeLineD(long l, double d, double d2, double d3, double d4, int n) {
-      this.fillRectD(l, (double)((float)d), (double)((float)d2), (double)((float)d3) - d, (double)((float)d4) - d2, n);
+   public void strokeLineD(long context, double x1, double y1, double x2, double y2, int argb) {
+      this.fillRectD(context, (double)((float)x1), (double)((float)y1), (double)((float)x2) - x1, (double)((float)y2) - y1, argb);
    }
 
    @Override
-   public void fillRoundedRect(long l, float f, float f2, float f3, float f4, int n, float f5) {
-      this.fillRoundedRectVarying(l, f, f2, f3, f4, f5, f5, f5, f5, n);
+   public void fillRoundedRect(long context, float x, float y, float width, float height, int argb, float radius) {
+      this.fillRoundedRectVarying(context, x, y, width, height, radius, radius, radius, radius, argb);
    }
 
    @Override
-   public void drawRectOutline(long l, float f, float f2, float f3, float f4, float f5, int n) {
-      this.strokeLineD(l, (double)f, (double)f2, (double)(f + f3), (double)(f2 + f5), n);
-      this.strokeLineD(l, (double)f, (double)f2, (double)(f + f5), (double)(f2 + f4), n);
-      this.strokeLineD(l, (double)f, (double)(f2 + f4 - f5), (double)(f + f3), (double)(f2 + f4), n);
-      this.strokeLineD(l, (double)(f + f3 - f5), (double)f2, (double)(f + f3), (double)(f2 + f4), n);
+   public void drawRectOutline(long context, float x, float y, float width, float height, float borderThickness, int argb) {
+      this.strokeLineD(context, (double)x, (double)y, (double)(x + width), (double)(y + borderThickness), argb);
+      this.strokeLineD(context, (double)x, (double)y, (double)(x + borderThickness), (double)(y + height), argb);
+      this.strokeLineD(context, (double)x, (double)(y + height - borderThickness), (double)(x + width), (double)(y + height), argb);
+      this.strokeLineD(context, (double)(x + width - borderThickness), (double)y, (double)(x + width), (double)(y + height), argb);
    }
 
    @Override
-   public float getWrappedTextBoxWidth(long l, String str, float f, float f2, Font font) {
+   public float getWrappedTextBoxWidth(long context, String text, float wrapWidth, float fontSize, Font font) {
       float[] fs = new float[4];
-      NanoVG.nvgFontSize(l, f2);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextBoxBounds(l, 0.0F, 0.0F, f, str, fs);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextBoxBounds(context, 0.0F, 0.0F, wrapWidth, text, fs);
       return fs[2] - fs[0];
    }
 
    @Override
-   public void fillCircle(long l, float f, float f2, float f3, int n) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgCircle(l, f, f2, f3);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgFill(l);
+   public void fillCircle(long context, float centerX, float centerY, float radius, int argb) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgCircle(context, centerX, centerY, radius);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgFill(context);
       nvgColor.free();
    }
 
    @Override
-   public float getTextBoxWidth(long l, String str, float f, float f2, float f3, Font font) {
+   public float getTextBoxWidth(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font) {
       float[] fs = new float[4];
-      NanoVG.nvgFontSize(l, f2);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextLineHeight(l, f3);
-      NanoVG.nvgTextBoxBounds(l, 0.0F, 0.0F, f, str, fs);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextLineHeight(context, lineHeightMultiplier);
+      NanoVG.nvgTextBoxBounds(context, 0.0F, 0.0F, wrapWidth, text, fs);
       return fs[2] - fs[0];
    }
 
    @Override
-   public void fillRectGradient(long l, float f, float f2, float f3, float f4, int n, int n2, NanoVGRenderer.GradientDirection gradientDirection) {
+   public void fillRectGradient(long context, float x, float y, float width, float height, int startArgb, int endArgb, NanoVGRenderer.GradientDirection gradientDirection) {
       NVGPaint nvgPaint = NVGPaint.create();
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRect(l, f, f2, f3, f4);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NVGColor nvgColor2 = this.getNVGColor(l, n2);
-      float[] gradientLine = NanoVGRenderer.GradientDirection.getGradientLine(f, f2, f3, f4, gradientDirection);
-      NanoVG.nvgFillPaint(l, NanoVG.nvgLinearGradient(l, gradientLine[0], gradientLine[1], gradientLine[2], gradientLine[3], nvgColor, nvgColor2, nvgPaint));
-      NanoVG.nvgFillPaint(l, nvgPaint);
-      NanoVG.nvgFill(l);
-      nvgColor.free();
-      nvgColor2.free();
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRect(context, x, y, width, height);
+      NVGColor startColor = this.getNVGColor(context, startArgb);
+      NVGColor endColor = this.getNVGColor(context, endArgb);
+      float[] gradientLine = NanoVGRenderer.GradientDirection.getGradientLine(x, y, width, height, gradientDirection);
+      NanoVG.nvgFillPaint(context, NanoVG.nvgLinearGradient(context, gradientLine[0], gradientLine[1], gradientLine[2], gradientLine[3], startColor, endColor, nvgPaint));
+      NanoVG.nvgFillPaint(context, nvgPaint);
+      NanoVG.nvgFill(context);
+      startColor.free();
+      endColor.free();
    }
 
    @Override
-   public void drawRoundedOutline(long l, float f, float f2, float f3, long l2, float f4, int n, float f5, float f6) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRoundedRect(l, f + f6, f2 + f6, f3 - f6, f4 - f6, f5);
-      NanoVG.nvgStrokeWidth(l, f6 + 0.5F);
-      NanoVG.nvgPathWinding(l, 2);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgStrokeColor(l, nvgColor);
-      NanoVG.nvgStroke(l);
+   public void drawRoundedOutline(long context, float x, float y, float width, float height, int argb, float radius, float strokeInset) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRoundedRect(context, x + strokeInset, y + strokeInset, width - strokeInset, height - strokeInset, radius);
+      NanoVG.nvgStrokeWidth(context, strokeInset + 0.5F);
+      NanoVG.nvgPathWinding(context, 2);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgStrokeColor(context, nvgColor);
+      NanoVG.nvgStroke(context);
       nvgColor.free();
    }
 
@@ -1238,69 +1232,65 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawTextLeft(long l, String str, float f, float f2, int n, float f3, Font font) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgFontSize(l, f3);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextAlign(l, 9);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgText(l, f, f2, str);
+   public void drawTextLeft(long context, String text, float x, float y, int argb, float fontSize, Font font) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextAlign(context, 9);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgText(context, x, y, text);
       nvgColor.free();
    }
 
    @Override
-   public void drawColorPickerCircle(long l, float f, float f2, float f3, float f4, int n) {
-      this.drawRoundedRect(l, f, f2, f3, 51467338689617L, f4, n, 8.0F);
+   public void drawColorPickerCircle(long context, float x, float y, float width, float height, int argb) {
+      this.drawRoundedRect(context, x, y, width, height, argb, 8.0F);
       NVGPaint nvgPaint = NVGPaint.create();
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRoundedRect(l, f, f2, f3, f4, 8.0F);
-      NVGColor nvgColor = this.getNVGColor(l, -1);
-      NVGColor nvgColor2 = this.getNVGColor(l, 0);
-      NanoVG.nvgFillPaint(l, NanoVG.nvgLinearGradient(l, f, f2, f + f3, f2, nvgColor, nvgColor2, nvgPaint));
-      NanoVG.nvgFill(l);
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, 8.0F);
+      NVGColor nvgColor = this.getNVGColor(context, -1);
+      NVGColor nvgColor2 = this.getNVGColor(context, 0);
+      NanoVG.nvgFillPaint(context, NanoVG.nvgLinearGradient(context, x, y, x + width, y, nvgColor, nvgColor2, nvgPaint));
+      NanoVG.nvgFill(context);
       nvgColor.free();
       nvgColor2.free();
       NVGPaint nvgPaint2 = NVGPaint.create();
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRoundedRect(l, f, f2, f3, f4, 8.0F);
-      NVGColor nvgColor3 = this.getNVGColor(l, 0);
-      NVGColor nvgColor4 = this.getNVGColor(l, -16777216);
-      NanoVG.nvgFillPaint(l, NanoVG.nvgLinearGradient(l, f, f2, f, f2 + f4, nvgColor3, nvgColor4, nvgPaint2));
-      NanoVG.nvgFill(l);
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, 8.0F);
+      NVGColor nvgColor3 = this.getNVGColor(context, 0);
+      NVGColor nvgColor4 = this.getNVGColor(context, -16777216);
+      NanoVG.nvgFillPaint(context, NanoVG.nvgLinearGradient(context, x, y, x, y + height, nvgColor3, nvgColor4, nvgPaint2));
+      NanoVG.nvgFill(context);
       nvgColor3.free();
       nvgColor4.free();
    }
 
    @Override
-   public void drawText(long l, String str, float f, float f2, float f3, int n, float f4, float f5, Font font) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgFontSize(l, f4);
-      NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextLineHeight(l, f5);
-      NanoVG.nvgTextAlign(l, 17);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgTextBox(l, f, f2, f3, str);
+   public void drawText(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, float lineHeightMultiplier, Font font) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgFontSize(context, fontSize);
+      NanoVG.nvgFontFace(context, font.getName());
+      NanoVG.nvgTextLineHeight(context, lineHeightMultiplier);
+      NanoVG.nvgTextAlign(context, 17);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgTextBox(context, x, y, wrapWidth, text);
       nvgColor.free();
    }
 
-   @Override
-   public void beginFrame(long l, boolean flag, LongConsumer longConsumer) {
-      this.beginFrame(flag, longConsumer);
-   }
 
-   public void fillRectWithPaint(long l, float f, float f2, float f3, float f4, int n, NVGPaint nvgPaint) {
-      NanoVG.nvgRGBA((byte)(n >> 16 & 0xFF), (byte)(n >> 8 & 0xFF), (byte)(n & 0xFF), (byte)(n >> 24 & 0xFF), nvgPaint.innerColor());
-      NanoVG.nvgRect(l, f, f2, f3, f4);
-      NanoVG.nvgFillPaint(l, nvgPaint);
-      NanoVG.nvgFill(l);
+   public void fillRectWithPaint(long context, float x, float y, float width, float height, int argb, NVGPaint nvgPaint) {
+      NanoVG.nvgRGBA((byte)(argb >> 16 & 0xFF), (byte)(argb >> 8 & 0xFF), (byte)(argb & 0xFF), (byte)(argb >> 24 & 0xFF), nvgPaint.innerColor());
+      NanoVG.nvgRect(context, x, y, width, height);
+      NanoVG.nvgFillPaint(context, nvgPaint);
+      NanoVG.nvgFill(context);
    }
 
    @Override
-   public void drawRoundedRectVarying(long l, float f, float f2, float f3, float f4, int n, float f5, float f6, float f7, float f8) {
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRoundedRectVarying(l, f, f2, f3, f4, f5, f6, f7, f8);
-      NVGColor nvgColor = this.getNVGColor(l, n);
-      NanoVG.nvgFill(l);
+   public void drawRoundedRectVarying(long context, float x, float y, float width, float height, int argb, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius) {
+      NanoVG.nvgBeginPath(context);
+      NanoVG.nvgRoundedRectVarying(context, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius);
+      NVGColor nvgColor = this.getNVGColor(context, argb);
+      NanoVG.nvgFill(context);
       nvgColor.free();
    }
 

@@ -91,7 +91,7 @@ public class TargetHudImageElement extends HudElement {
                this.highlightAnimation.setTarget(1.0F);
                this.highlightAnimation.setValue(1.0F);
                Rect rect = instance2.pushScissor(l, f2 + healthAnimation, 123779087867067L, f4, f5 - healthAnimation, 62.5F * f);
-               instance.drawRoundedRect(l, f2, f4, f5, 51467338689617L, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
+               instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
                   this.abstractClientPlayerEntity.getDisplayName().getString(),
@@ -104,7 +104,7 @@ public class TargetHudImageElement extends HudElement {
                instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, FontRegistry.interRegular);
                instance2.removeScissor(l, rect);
                Rect rect2 = instance2.pushScissor(l, f2, 123779087867067L, f4, healthAnimation, 62.5F * f);
-               instance.drawRoundedRect(l, f2, f4, f5, 51467338689617L, 62.5F * f, new Color(255, 255, 255, 200).getRGB(), f6);
+               instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(255, 255, 255, 200).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
                   this.abstractClientPlayerEntity.getDisplayName().getString(),
@@ -119,7 +119,7 @@ public class TargetHudImageElement extends HudElement {
             } else {
                this.highlightAnimation.setTarget(0.0F);
                Rect rect3 = instance2.pushScissor(l, f2 + healthAnimation, 123779087867067L, f4, f5 - healthAnimation, 62.5F * f);
-               instance.drawRoundedRect(l, f2, f4, f5, 51467338689617L, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
+               instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
                   this.abstractClientPlayerEntity.getDisplayName().getString(),
@@ -137,7 +137,6 @@ public class TargetHudImageElement extends HudElement {
                   f2,
                   f4,
                   f5,
-                  51467338689617L,
                   62.5F * f,
                   new Color(255, 255, 255, (int)ColorUtil.lerpFloat(140.0F, 200.0F, (double)this.highlightAnimation.getValue())).getRGB(),
                   f6
@@ -204,7 +203,7 @@ public class TargetHudImageElement extends HudElement {
          float f6 = f3 + this.offsetAnimation.getValue() + (61.25F * f - f4) / 2.0F;
          float f7 = 3.0F * f;
          ScissorStack instance = ScissorStack.instance;
-         NanoVGRenderer.instance.beginFrame(74081765030516L, true, var9 -> this.drawHeadClipped(instance, f2, f, f3, f5, f6, f4, f7, var9));
+         NanoVGRenderer.instance.beginFrame(true, var9 -> this.drawHeadClipped(instance, f2, f, f3, f5, f6, f4, f7, var9));
       }
    }
 }

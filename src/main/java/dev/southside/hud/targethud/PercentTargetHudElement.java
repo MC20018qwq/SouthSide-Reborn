@@ -54,13 +54,12 @@ public class PercentTargetHudElement extends HudElement {
             float f7 = 18.0F * f;
             NanoVGRenderer instance = NanoVGRenderer.instance;
             int n = Math.round(51.0F);
-            instance.drawRoundedRect(l, f2, offsetAnimation, f4, 51467338689617L, f5, new Color(0, 0, 0, n).getRGB(), f6);
+            instance.drawRoundedRect(l, f2, offsetAnimation, f4, f5, new Color(0, 0, 0, n).getRGB(), f6);
             instance.drawRoundedRect(
                l,
                f2 + 1.0F * f,
                offsetAnimation + 1.0F * f,
                f4 - 2.0F * f,
-               51467338689617L,
                f5 - 2.0F * f,
                new Color(8, 9, 14, (int)((float)n * 0.9F)).getRGB(),
                f6 - 1.0F * f
@@ -83,9 +82,9 @@ public class PercentTargetHudElement extends HudElement {
             float f14 = 8.0F * f;
             float f15 = f2 + f7;
             float f16 = offsetAnimation + f5 - f7 - f14;
-            instance.drawRoundedRect(l, f15, f16, f13, 51467338689617L, f14, new Color(18, 20, 28, 180).getRGB(), f14 / 2.0F);
-            instance.drawRoundedRect(l, f15, f16, f13 * healthAnimation, 51467338689617L, f14, new Color(112, 148, 255).getRGB(), f14 / 2.0F);
-            instance.drawRoundedRect(l, f15, f16, f13, 51467338689617L, f14 / 2.0F, new Color(255, 255, 255, 25).getRGB(), f14 / 2.0F);
+            instance.drawRoundedRect(l, f15, f16, f13, f14, new Color(18, 20, 28, 180).getRGB(), f14 / 2.0F);
+            instance.drawRoundedRect(l, f15, f16, f13 * healthAnimation, f14, new Color(112, 148, 255).getRGB(), f14 / 2.0F);
+            instance.drawRoundedRect(l, f15, f16, f13, f14 / 2.0F, new Color(255, 255, 255, 25).getRGB(), f14 / 2.0F);
          }
       }
    }

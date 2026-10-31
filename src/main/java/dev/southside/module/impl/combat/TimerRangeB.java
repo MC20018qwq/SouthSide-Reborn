@@ -73,16 +73,13 @@ public class TimerRangeB extends Module {
 
    public TimerRangeB(long l) {
       super(Category.Combat, "TimerRangeB", "Adaptive timer based on enemy distance");
-      int n = (int)((50384968163322L ^ l ^ 62495743526812L) >>> 32);
-      int n2 = (int)((50384968163322L ^ l ^ 62495743526812L) << 32 >>> 48);
-      int n3 = (int)((50384968163322L ^ l ^ 62495743526812L) << 48 >>> 48);
       l = 50384968163322L ^ l;
-      this.range = new NumberSetting("Range", 3.5, 1.0, n, n2, n3, 6.0, 0.02);
-      this.positiveTimer = new NumberSetting("PositiveTimer", 1.5, 0.1, n, n2, n3, 20.0, 0.05);
+      this.range = new NumberSetting("Range", 3.5, 1.0, 6.0, 0.02);
+      this.positiveTimer = new NumberSetting("PositiveTimer", 1.5, 0.1, 20.0, 0.05);
       this.positiveTicks = new NumberSetting(
          "PositiveTicks", decryptInt(19550, 5954663364024464779L ^ l), 1, decryptInt(22148, 3815122936876101459L ^ l), 1
       );
-      this.negativeTimer = new NumberSetting("NegativeTimer", 0.4, 0.05, n, n2, n3, 5.0, 0.05);
+      this.negativeTimer = new NumberSetting("NegativeTimer", 0.4, 0.05, 5.0, 0.05);
       this.negativeTicks = new NumberSetting(
          "NegativeTicks", decryptInt(5252, 3348682341594410320L ^ l), 1, decryptInt(21622, 1771885074098023840L ^ l), 1
       );

@@ -79,7 +79,7 @@ public class TargetHudThemeCardElement extends HudElement {
             float f10 = f2 + 44.0F * f;
             float f11 = f5 - 6.0F * f - 44.0F * f;
             NanoVGRenderer instance = NanoVGRenderer.instance;
-            instance.drawRect(l, f2, 47859392016180L, f4, f5, f6, TargetHudThemeCardElement.backgroundColor.getRGB());
+            instance.drawRect(l, f2, f4, f5, f6, TargetHudThemeCardElement.backgroundColor.getRGB());
             float f12 = 3.0F * f;
             float f13 = f9 - f12 - 1.0F * f;
             float f14 = 10.0F * f;
@@ -96,10 +96,10 @@ public class TargetHudThemeCardElement extends HudElement {
             float f16 = 8.0F * f;
             float f17 = f8 + f7 * 0.5F;
             instance.drawTextLeftTop(l, str2, f10, f17, TargetHudThemeCardElement.textColor.getRGB(), f16, FontRegistry.interRegular);
-            instance.drawRect(l, f10, 47859392016180L, f13, f11, f12, TargetHudThemeCardElement.trackColor.getRGB());
+            instance.drawRect(l, f10, f13, f11, f12, TargetHudThemeCardElement.trackColor.getRGB());
             float healthAnimation = f11 * this.healthAnimation.getValue();
             if (healthAnimation > 0.5F) {
-               instance.drawRect(l, f10, 47859392016180L, f13, healthAnimation, f12, TargetHudThemeCardElement.fillColor.getRGB());
+               instance.drawRect(l, f10, f13, healthAnimation, f12, TargetHudThemeCardElement.fillColor.getRGB());
             }
          }
       }

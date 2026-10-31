@@ -30,7 +30,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public class AutoCrystal extends Module {
-   public NumberSetting range = new NumberSetting("Range", 3.0, 1.0, 20288, 6821, 10986, 8.0, 0.01);
+   public NumberSetting range = new NumberSetting("Range", 3.0, 1.0, 8.0, 0.01);
 
    @Override
    public int getKey() {

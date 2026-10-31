@@ -52,8 +52,8 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class AutoKnockBack extends Module {
-   public NumberSetting minRange = new NumberSetting("Min Range", 3, 2, 20288, 6821, 10986, 10, 0.1F);
-   public NumberSetting maxRange = new NumberSetting("Max Range", 8, 2, 20288, 6821, 10986, 16, 0.1F);
+   public NumberSetting minRange = new NumberSetting("Min Range", 3, 2, 10, 0.1F);
+   public NumberSetting maxRange = new NumberSetting("Max Range", 8, 2, 16, 0.1F);
    public NumberSetting delay = new NumberSetting("Delay", 500, 0, 1000, 50);
    public BooleanSetting autoSwitchOnlyMainHand = new BooleanSetting("AutoSwitch(OnlyMainHand)", true);
    public BooleanSetting noSpecialItems = new BooleanSetting("No Special Items", true);

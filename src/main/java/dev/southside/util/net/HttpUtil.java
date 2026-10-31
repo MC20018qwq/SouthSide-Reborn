@@ -27,18 +27,14 @@ public final class HttpUtil {
    }
 
    @SneakyThrows
-   public static boolean downloadFile(Object[] objs) {
-      String str = (String)objs[0];
-      File file = (File)objs[1];
-      String str2 = "OneConfig/1.0.0";
-      int n = (Integer)objs[3];
-      boolean flag = (Boolean)objs[4];
-      str = str.replace(" ", "%20");
+   public static boolean downloadFile(String url, File destination, int timeoutMillis, boolean useCaches) {
+      String userAgent = "OneConfig/1.0.0";
+      url = url.replace(" ", "%20");
 
       try {
          try (
-            FileOutputStream fileOutputStream = new FileOutputStream(file);
-            BufferedInputStream bufferedInputStream = new BufferedInputStream(openConnection(str, str2, n, flag));
+            FileOutputStream fileOutputStream = new FileOutputStream(destination);
+            BufferedInputStream bufferedInputStream = new BufferedInputStream(openConnection(url, userAgent, timeoutMillis, useCaches));
          ) {
             IOUtils.copy(bufferedInputStream, fileOutputStream);
          }
@@ -51,31 +47,28 @@ public final class HttpUtil {
    }
 
    @SneakyThrows
-   public static InputStream openConnection(String str, String str2, int n, boolean flag) throws IOException {
-      HttpURLConnection httpURLConnection = (HttpURLConnection)new URL(str).openConnection();
-      httpURLConnection.setRequestMethod("GET");
-      httpURLConnection.setUseCaches(flag);
-      httpURLConnection.addRequestProperty("User-Agent", str2);
-      httpURLConnection.setReadTimeout(n);
-      httpURLConnection.setConnectTimeout(n);
-      httpURLConnection.setDoOutput(true);
-      return httpURLConnection.getInputStream();
+   public static InputStream openConnection(String url, String userAgent, int timeoutMillis, boolean useCaches) throws IOException {
+      HttpURLConnection connection = (HttpURLConnection)new URL(url).openConnection();
+      connection.setRequestMethod("GET");
+      connection.setUseCaches(useCaches);
+      connection.addRequestProperty("User-Agent", userAgent);
+      connection.setReadTimeout(timeoutMillis);
+      connection.setConnectTimeout(timeoutMillis);
+      connection.setDoOutput(true);
+      return connection.getInputStream();
    }
 
    @SneakyThrows
-   public static String readString(Object[] objs) {
-      String str = (String)objs[0];
-      String str2 = "OneConfig/1.0.0";
-      int n = (Integer)objs[2];
-      boolean flag = (Boolean)objs[3];
+   public static String readString(String url, int timeoutMillis, boolean useCaches) {
+      String userAgent = "OneConfig/1.0.0";
 
       try {
-         String str3;
-         try (InputStreamReader inputStreamReader = new InputStreamReader(openConnection(str, str2, n, flag), StandardCharsets.UTF_8)) {
-            str3 = IOUtils.toString(inputStreamReader);
+         String responseBody;
+         try (InputStreamReader inputStreamReader = new InputStreamReader(openConnection(url, userAgent, timeoutMillis, useCaches), StandardCharsets.UTF_8)) {
+            responseBody = IOUtils.toString(inputStreamReader);
          }
 
-         return str3;
+         return responseBody;
       } catch (Exception exception) {
          exception.printStackTrace();
          return null;

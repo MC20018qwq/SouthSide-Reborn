@@ -32,7 +32,6 @@ public class Criticals extends Module {
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
       ModeSetting modeSetting2 = modeSetting;
-      (new Object[1])[0] = "Stuck";
       ModeSetting modeSetting3 = modeSetting2;
       String str = "Stuck";
       if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && attackEntityEvent.fmv$1 == EventPhase.PRE) {
@@ -43,7 +42,6 @@ public class Criticals extends Module {
       }
 
       modeSetting2 = modeSetting;
-      (new Object[1])[0] = "Switch";
       modeSetting3 = modeSetting2;
       str = "Switch";
       if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str)) {
@@ -98,7 +96,6 @@ public class Criticals extends Module {
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
       ModeSetting modeSetting2 = modeSetting;
-      (new Object[1])[0] = "Stuck";
       String str = "Stuck";
       if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
          if (KillAura.entity != null) {

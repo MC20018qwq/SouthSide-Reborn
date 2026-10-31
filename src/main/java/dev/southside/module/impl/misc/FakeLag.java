@@ -51,13 +51,13 @@ import net.minecraft.util.math.Vec3d;
 import wtf.southside.UserUUIDList;
 
 public class FakeLag extends Module {
-   public NumberSetting startRange = new NumberSetting("StartRange", 6.0, 1.0, 20288, 6821, 10986, 8.0, 0.01);
-   public NumberSetting releaseRange = new NumberSetting("ReleaseRange", 6.0, 1.0, 20288, 6821, 10986, 8.0, 0.01);
+   public NumberSetting startRange = new NumberSetting("StartRange", 6.0, 1.0, 8.0, 0.01);
+   public NumberSetting releaseRange = new NumberSetting("ReleaseRange", 6.0, 1.0, 8.0, 0.01);
    public NumberSetting delay = new NumberSetting("Delay", 300, 50, 1000, 10);
    public final BooleanSetting renderPos = new BooleanSetting("RenderPos", true);
    public final ColorSetting boxColor = new ColorSetting("Box Color", new OneColor(64, 176, 255, 80));
    public final BooleanSetting antiBow = new BooleanSetting("AntiBow", false);
-   public final NumberSetting antiBowRange = new NumberSetting("AntiBow Range", 30.0, 5.0, 20288, 6821, 10986, 50.0, 1.0);
+   public final NumberSetting antiBowRange = new NumberSetting("AntiBow Range", 30.0, 5.0, 50.0, 1.0);
    public final BooleanSetting hitLog = new BooleanSetting("HitLog", false);
    public final BooleanSetting progressBar = new BooleanSetting("ProgressBar", true);
    public final TimerUtil inputTimer = new TimerUtil();

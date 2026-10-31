@@ -10,13 +10,10 @@ public class NumberSetting extends Setting<Number> {
    public final boolean decimalValue;
    public final float stepSize;
 
-   public NumberSetting(String str, Number number, Number number2, int n, int n2, int n3, Number number3, Number number4) {
-      this(str, number2.floatValue(), number3.floatValue(), "", false, number4.floatValue(), number);
+   public NumberSetting(String name, Number value, Number min, Number max, Number step) {
+      this(name, min.floatValue(), max.floatValue(), "", false, step.floatValue(), value);
    }
 
-   public NumberSetting(String str, Number number, long l, Number number2, Number number3) {
-      this(str, number2.floatValue(), number3.floatValue(), "", false, 0.1F, number);
-   }
 
    public String getSuffix() {
       return this.suffix;
@@ -51,25 +48,25 @@ public class NumberSetting extends Setting<Number> {
       return this.decimalPlaces;
    }
 
-   public NumberSetting(String str, float f, float f2, String str2, @NotNull boolean flag, Number number) {
-      this(str, f, f2, str2, flag, 0.1F, number);
+   public NumberSetting(String name, float min, float max, String suffix, @NotNull boolean decimalValue, Number value) {
+      this(name, min, max, suffix, decimalValue, 0.1F, value);
    }
 
-   public NumberSetting(@NotNull String str, float f, float f2, String str2, boolean flag, float f3, Number number) {
-      super(str, number);
-      this.min = f;
-      this.max = f2;
+   public NumberSetting(@NotNull String name, float min, float max, String suffix, boolean decimalValue, float step, Number value) {
+      super(name, value);
+      this.min = min;
+      this.max = max;
       this.decimalPlaces = 0;
-      this.suffix = str2;
-      this.decimalValue = flag;
-      this.stepSize = f3;
+      this.suffix = suffix;
+      this.decimalValue = decimalValue;
+      this.stepSize = step;
    }
 
-   public NumberSetting(String str, int n, int n2, int n3, int n4) {
-      this(str, n, n2, 20288, 6821, 10986, n3, (double)n4);
+   public NumberSetting(String name, int value, int min, int max, int step) {
+      this(name, value, min, max, (double)step);
    }
 
-   public NumberSetting(String str, Number number, Number number2, Number number3) {
-      this(str, number2.floatValue(), number3.floatValue(), "", false, 0.1F, number);
+   public NumberSetting(String name, Number value, Number min, Number max) {
+      this(name, min.floatValue(), max.floatValue(), "", false, 0.1F, value);
    }
 }

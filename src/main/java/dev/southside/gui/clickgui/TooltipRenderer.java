@@ -77,20 +77,19 @@ public class TooltipRenderer {
          if (str2 != null) {
             n3 = (int)(91.0F + (f3 - 32.0F));
             instance.drawRoundedRect(
-               l, (float)n - 1.0F, (float)n2 - 42.0F - 47.0F - (f3 - 32.0F), f4 + 70.0F, 51467338689617L, (float)n3, -14539994, 8.0F
+               l, (float)n - 1.0F, (float)n2 - 42.0F - 47.0F - (f3 - 32.0F), f4 + 70.0F, (float)n3, -14539994, 8.0F
             );
             instance.drawRoundedRect(
                l,
                (float)n - 1.0F,
                (float)n2 - 42.0F - 47.0F - (f3 - 32.0F),
                f4 + 70.0F,
-               51467338689617L,
                (float)n3,
                ColorUtil.packArgb(204, 204, 204, 25),
                8.0F
             );
             instance.drawRoundedRect(
-               l, (float)n, (float)n2 - 42.0F - 46.0F - (f3 - 32.0F), f4 + 68.0F, 51467338689617L, (float)n3 - 2.0F, -14539994, 8.0F
+               l, (float)n, (float)n2 - 42.0F - 46.0F - (f3 - 32.0F), f4 + 68.0F, (float)n3 - 2.0F, -14539994, 8.0F
             );
             instance.drawSvgIconTinted(
                l, SvgIcons.alv, (float)(n + 16), (float)n2 - 30.0F - (fs[3] - fs[1] - 16.0F), 20.0F, 20.0F, ColorUtil.fromRgb(223, 51, 39)
@@ -113,7 +112,6 @@ public class TooltipRenderer {
                (float)n2 - 42.0F - 47.0F - (f3 - 32.0F) + (91.0F + (f3 - 32.0F)) / 2.0F,
                (float)n + f4 + 68.0F - 16.0F,
                (float)n2 - 42.0F - 47.0F - (f3 - 32.0F) + (91.0F + (f3 - 32.0F)) / 2.0F,
-               78467745110131L,
                1.0F,
                ColorUtil.packArgb(204, 204, 204, 25)
             );
@@ -124,20 +122,19 @@ public class TooltipRenderer {
          } else {
             n3 = (int)(46.0F + (f3 - 16.0F));
             instance.drawRoundedRect(
-               l, (float)n - 1.0F, (float)n2 - 42.0F - 1.0F - (f3 - 16.0F), f4 + 70.0F, 51467338689617L, (float)n3, -14539994, 8.0F
+               l, (float)n - 1.0F, (float)n2 - 42.0F - 1.0F - (f3 - 16.0F), f4 + 70.0F, (float)n3, -14539994, 8.0F
             );
             instance.drawRoundedRect(
                l,
                (float)n - 1.0F,
                (float)n2 - 42.0F - 1.0F - (f3 - 16.0F),
                f4 + 70.0F,
-               51467338689617L,
                (float)n3,
                ColorUtil.packArgb(204, 204, 204, 25),
                8.0F
             );
             instance.drawRoundedRect(
-               l, (float)n, (float)n2 - 42.0F - (f3 - 16.0F), f4 + 68.0F, 51467338689617L, (float)n3 - 2.0F, -14539994, 8.0F
+               l, (float)n, (float)n2 - 42.0F - (f3 - 16.0F), f4 + 68.0F, (float)n3 - 2.0F, -14539994, 8.0F
             );
             NanoVGRenderer nanoVGRenderer2;
             long l4;

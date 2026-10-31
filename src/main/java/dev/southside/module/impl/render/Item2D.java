@@ -16,7 +16,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 public class Item2D extends Module {
-   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.3F, 20288, 6821, 10986, 3.0F, 0.1F);
+   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.3F, 3.0F, 0.1F);
    public final BooleanSetting bobbing = new BooleanSetting("Bobbing", true);
 
    @EventTarget

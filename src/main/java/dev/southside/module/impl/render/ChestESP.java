@@ -20,7 +20,7 @@ import net.minecraft.util.math.Box;
 
 public class ChestESP extends Module {
    public final ModeSetting mode = new ModeSetting("Mode", "Both", "Sides", "Lines", "Both");
-   public final NumberSetting range = new NumberSetting("Range", 64.0, 30.0, 20288, 6821, 10986, 256.0, 1.0);
+   public final NumberSetting range = new NumberSetting("Range", 64.0, 30.0, 256.0, 1.0);
    public final ColorSetting unOpenedColorSides = new ColorSetting("UnOpened Color Sides", new OneColor(43, 248, 54, 45));
    public final ColorSetting openedColorSides = new ColorSetting("Opened Color Sides", new OneColor(248, 48, 34, 45));
    public final ColorSetting unOpenedColorLine = new ColorSetting("UnOpened Color Line", new OneColor(43, 248, 54, 90));
@@ -30,7 +30,6 @@ public class ChestESP extends Module {
 
    public Boolean isSidesModeOpenedLine() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Sides";
       String str = "Sides";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -53,12 +52,10 @@ public class ChestESP extends Module {
                   label57: {
                      box = new Box(blockEntity.getPos());
                      ModeSetting mode = this.mode;
-                     (new Object[1])[0] = "Lines";
                      ModeSetting modeSetting = mode;
                      String str = "Lines";
                      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
                         mode = this.mode;
-                        (new Object[1])[0] = "Both";
                         modeSetting = mode;
                         str = "Both";
                         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -73,12 +70,10 @@ public class ChestESP extends Module {
                   boolean flag2;
                   label52: {
                      ModeSetting mode2 = this.mode;
-                     (new Object[1])[0] = "Sides";
                      ModeSetting modeSetting2 = mode2;
                      String str2 = "Sides";
                      if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
                         mode2 = this.mode;
-                        (new Object[1])[0] = "Both";
                         modeSetting2 = mode2;
                         str2 = "Both";
                         if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
@@ -272,7 +267,6 @@ public class ChestESP extends Module {
 
    public Boolean isSidesModeUnopenedLine() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Sides";
       String str = "Sides";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }

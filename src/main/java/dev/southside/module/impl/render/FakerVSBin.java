@@ -12,8 +12,8 @@ import java.awt.Color;
 
 public class FakerVSBin extends Module {
    public TextSetting scrollText = new TextSetting("Scroll Text", "请输入滚动文本", false, false, "在屏幕上方滚动显示的文本内容", 2, "本影片由東方紅對戰平臺傾情贊助  本影片資源僅供學習交流使用,切勿用於其他用途");
-   public NumberSetting fontSize = new NumberSetting("Font Size", 14.0F, 8.0F, 20288, 6821, 10986, 30.0F, 1.0F);
-   public NumberSetting scrollSpeed = new NumberSetting("Scroll Speed", 2.0F, 0.5F, 20288, 6821, 10986, 10.0F, 0.5F);
+   public NumberSetting fontSize = new NumberSetting("Font Size", 14.0F, 8.0F, 30.0F, 1.0F);
+   public NumberSetting scrollSpeed = new NumberSetting("Scroll Speed", 2.0F, 0.5F, 10.0F, 0.5F);
    public float scrollOffset = 0.0F;
 
    public void drawScrollingText(NanoVGRenderer nanoVGRenderer, String str, float f, int n, float f2, float f3, long l) {
@@ -40,7 +40,7 @@ public class FakerVSBin extends Module {
             int scaledHeight = Module.minecraftClient.getWindow().getScaledHeight();
             float f3 = (float)scaledHeight / 5.0F;
             NanoVGRenderer instance = NanoVGRenderer.instance;
-            instance.beginFrame(74081765030516L, true, var7x -> this.drawScrollingText(instance, scrollText, f, scaledWidth, f3, f2, var7x));
+            instance.beginFrame(true, var7x -> this.drawScrollingText(instance, scrollText, f, scaledWidth, f3, f2, var7x));
          }
       }
    }

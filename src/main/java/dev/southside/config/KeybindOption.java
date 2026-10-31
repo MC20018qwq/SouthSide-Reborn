@@ -40,7 +40,7 @@ public class KeybindOption extends Option implements FocusableOption {
          iconButton = keybindBox;
       }
 
-      iconButton.setDisabled2(flag);
+      iconButton.setWidgetDisabled(flag);
       if (this.keybindBox.isSelected()) {
          renderContext.pushFullScreenRegion();
          if (displayName.equals("")) {
@@ -100,7 +100,7 @@ public class KeybindOption extends Option implements FocusableOption {
          iconButton3 = this.keybindBox;
       }
 
-      iconButton3.draw(l2, 4616839855180L, (float)(n4 + s), (float)n2, renderContext);
+      iconButton3.draw(l2, (float)(n4 + s), (float)n2, renderContext);
       instance.setAlpha(l, 1.0F);
    }
 
@@ -125,7 +125,7 @@ public class KeybindOption extends Option implements FocusableOption {
    public KeybindOption(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
       super(field, obj, str, str2, str3, str4, n);
       this.keybindBox = new IconButton(256, 32, "", SvgIcons.keybindIcon, null, 3, ColorPalette.secondary);
-      this.keybindBox.setActive(true);
+      this.keybindBox.setHighlightSelection(true);
    }
 
    public Keybind getKeybind() {

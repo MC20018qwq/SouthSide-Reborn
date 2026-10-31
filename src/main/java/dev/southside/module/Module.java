@@ -194,7 +194,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
 
    @Override
    public void setEnabled(boolean flag) {
-      long l = 0L ^ 11169211665612L;
+      long l = 11169211665612L;
       if (flag != (Boolean)this.enabledToggle.getValue()) {
          float f = ClientSettings.numberSetting.getValue().floatValue();
          if (flag) {

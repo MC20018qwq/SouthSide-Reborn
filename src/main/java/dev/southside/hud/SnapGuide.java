@@ -21,9 +21,9 @@ public class SnapGuide {
    public void drawGuide(long l, float f, boolean flag) {
       float f2 = this.position * WindowUtil.getScaleFactor() - f / 2.0F;
       if (flag) {
-         NanoVGRenderer.instance.drawLine(l, f2, 0.0F, f2, (float)WindowUtil.getFramebufferHeight(), 78467745110131L, f, -7722014);
+         NanoVGRenderer.instance.drawLine(l, f2, 0.0F, f2, (float)WindowUtil.getFramebufferHeight(), f, -7722014);
       } else {
-         NanoVGRenderer.instance.drawLine(l, 0.0F, f2, (float)WindowUtil.getFramebufferWidth(), f2, 78467745110131L, f, -7722014);
+         NanoVGRenderer.instance.drawLine(l, 0.0F, f2, (float)WindowUtil.getFramebufferWidth(), f2, f, -7722014);
       }
    }
 

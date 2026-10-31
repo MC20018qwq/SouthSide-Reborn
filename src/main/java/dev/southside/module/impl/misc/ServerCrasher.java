@@ -26,7 +26,6 @@ public class ServerCrasher extends Module {
       if (!flag) {
          this.highYaw = Module.minecraftClient.player.getYaw();
          ModeSetting mode = this.mode;
-         (new Object[1])[0] = "FarPosition";
          ModeSetting modeSetting = mode;
          String str = "FarPosition";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -40,7 +39,6 @@ public class ServerCrasher extends Module {
          }
 
          mode = this.mode;
-         (new Object[1])[0] = "InfYaw";
          modeSetting = mode;
          str = "InfYaw";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -58,7 +56,6 @@ public class ServerCrasher extends Module {
          }
 
          mode = this.mode;
-         (new Object[1])[0] = "HighYaw";
          modeSetting = mode;
          str = "HighYaw";
          if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -80,7 +77,6 @@ public class ServerCrasher extends Module {
    public void onMotion(MotionEvent motionEvent) {
       if (motionEvent.getPhase() == EventPhase.PRE) {
          ModeSetting mode = this.mode;
-         (new Object[1])[0] = "HighYaw";
          String str = "HighYaw";
          if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
             this.highYaw = this.highYaw + this.yawIncrement.getValue().floatValue();

@@ -10,7 +10,7 @@ import dev.southside.util.render.SvgIcons;
 
 public class Notification extends Module {
    public static Notification notification;
-   public final NumberSetting keepTime = new NumberSetting("Keep Time", 1, 0, 20288, 6821, 10986, 5, 0.1);
+   public final NumberSetting keepTime = new NumberSetting("Keep Time", 1, 0, 5, 0.1);
    public static final DrawableTexture iconEnabled = new DrawableTexture(SvgIcons.enabledIcon);
    public static final DrawableTexture iconDisabled = new DrawableTexture(SvgIcons.disabledIcon);
    public static final DrawableTexture iconInfo = new DrawableTexture(SvgIcons.errorIcon);

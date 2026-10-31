@@ -129,7 +129,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       instance.drawTextCenterTop(l, "Service Unavailable", f - 100.0F, f2 - 130.0F, -1, 25.0F, FontRegistry.interBold);
       this.retryButton
          .draw(
-            l, 4616839855180L, f - (float)this.retryButton.getWidth() / 2.0F - 100.0F, f2 - (float)this.retryButton.getHeight() / 2.0F - 80.0F, renderContext
+            l, f - (float)this.retryButton.getWidth() / 2.0F - 100.0F, f2 - (float)this.retryButton.getHeight() / 2.0F - 80.0F, renderContext
          );
    }
 

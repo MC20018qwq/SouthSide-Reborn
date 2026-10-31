@@ -202,14 +202,10 @@ public class RelayServer {
          unspecifiedGameFlag = 0;
       }
 
-      public CompletableFuture<ApiResult> loginAndJoin(Object[] objs) {
-         String str = (String)objs[0];
-         String str2 = (String)objs[1];
-         String str3 = "布吉岛";
-         long l = (Long)objs[3];
-         TimeUnit timeUnit = (TimeUnit)objs[4];
+      public CompletableFuture<ApiResult> loginAndJoin(String serverId, String roleId, long timeout, TimeUnit timeUnit) {
+         String serverName = "布吉岛";
          CompletableFuture<ApiResult> apiResultFuture = new CompletableFuture<>();
-         NelServerLauncher.getInstance().getExecutorService().submit(() -> this.joinGameAndRecord(str, str2, apiResultFuture, str3, l, timeUnit));
+         NelServerLauncher.getInstance().getExecutorService().submit(() -> this.joinGameAndRecord(serverId, roleId, apiResultFuture, serverName, timeout, timeUnit));
          return apiResultFuture;
       }
 
@@ -292,13 +288,13 @@ public class RelayServer {
          return this.protocol.handshakeAsync(str, str2, timeUnit).thenApply(this::normalizeHandshakeResult);
       }
 
-      public void joinGameAndRecord(String str, String str2, CompletableFuture completableFuture, String str3, long l, TimeUnit timeUnit) {
-         InterceptedGame interceptedGame = new InterceptedGame(str, str2, null, null);
-         if (this.games.contains(interceptedGame)) {
-            InterceptedGame interceptedGame2 = this.games.get(this.games.indexOf(interceptedGame));
-            completableFuture.complete(new ApiResult<>(null, new ServerEndpoint(interceptedGame2.getAddress(), interceptedGame2.getGuid())));
+      public void joinGameAndRecord(String serverId, String roleId, CompletableFuture resultFuture, String serverName, long timeout, TimeUnit timeUnit) {
+         InterceptedGame requestedGame = new InterceptedGame(serverId, roleId, null, null);
+         if (this.games.contains(requestedGame)) {
+            InterceptedGame existingGame = this.games.get(this.games.indexOf(requestedGame));
+            resultFuture.complete(new ApiResult<>(null, new ServerEndpoint(existingGame.getAddress(), existingGame.getGuid())));
          } else {
-            this.protocol.joinGameAsync(str, str2, str3, l, timeUnit).thenAccept(var4x -> this.completeJoinDeduped(completableFuture, str, str2, var4x));
+            this.protocol.joinGameAsync(serverId, roleId, serverName, timeout, timeUnit).thenAccept(var4x -> this.completeJoinDeduped(resultFuture, serverId, roleId, var4x));
          }
       }
 

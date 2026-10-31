@@ -101,7 +101,7 @@ public class OptionGroup {
                n4 += option.getHeight() + 16;
             }
 
-            instance.drawRoundedRect(l, (float)(n - 16), (float)n3, 1024.0F, 51467338689617L, (float)n4, -15921649, 20.0F);
+            instance.drawRoundedRect(l, (float)(n - 16), (float)n3, 1024.0F, (float)n4, -15921649, 20.0F);
             n3 += 16;
          }
 

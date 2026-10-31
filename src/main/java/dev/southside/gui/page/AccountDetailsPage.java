@@ -64,7 +64,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
 
    public void onRolesFetched(CompletableFuture completableFuture, ApiResult apiResult) {
       completableFuture.complete(null);
-      this.refreshButton.setDisabled2(false);
+      this.refreshButton.setWidgetDisabled(false);
       if (apiResult.getError() == null) {
          this.roles.clear();
          this.roles.addAll((Collection<? extends ServerRole>)apiResult.getValue());
@@ -126,7 +126,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
 
    public void createRole(String str) {
       if (!this.nameField.getText().isEmpty()) {
-         this.addButton.setDisabled2(true);
+         this.addButton.setWidgetDisabled(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
          NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.createRoleOnConnection(str, relayConnectionFuture, var3));
          this.completableFuture = relayConnectionFuture;
@@ -155,7 +155,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
 
    public void refreshRoles(String str) {
       if (this.completableFuture == null || this.completableFuture.isDone()) {
-         this.refreshButton.setDisabled2(true);
+         this.refreshButton.setWidgetDisabled(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
          NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.refreshRolesFromConnection(str, relayConnectionFuture, var3));
          this.completableFuture = relayConnectionFuture;
@@ -251,7 +251,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
 
    public void onRolesRefreshed(CompletableFuture completableFuture, ApiResult apiResult) {
       completableFuture.complete(null);
-      this.addButton.setDisabled2(false);
+      this.addButton.setWidgetDisabled(false);
       if (apiResult.getError() == null) {
          this.roles.clear();
          this.roles.addAll((Collection<? extends ServerRole>)apiResult.getValue());
@@ -327,8 +327,8 @@ public class AccountDetailsPage extends AbstractMenuPage {
    public void onRolesFetchedOrCreated(CompletableFuture completableFuture, ApiResult apiResult) {
       AccountListPage.getObfuscationKey();
       completableFuture.complete(null);
-      this.addButton.setDisabled2(false);
-      this.refreshButton.setDisabled2(false);
+      this.addButton.setWidgetDisabled(false);
+      this.refreshButton.setWidgetDisabled(false);
       if (apiResult.getError() == null) {
          this.roles.clear();
          this.roles.addAll((Collection<? extends ServerRole>)apiResult.getValue());
@@ -373,15 +373,15 @@ public class AccountDetailsPage extends AbstractMenuPage {
       }
    }
 
-   public void loginAndJoinRole(String str, ServerRole serverRole, CompletableFuture completableFuture, RelayServer.RelayConnection relayConnection) {
+   public void loginAndJoinRole(String serverId, ServerRole serverRole, CompletableFuture resultFuture, RelayServer.RelayConnection relayConnection) {
       TimeUnit timeUnit = TimeUnit.SECONDS;
-      relayConnection.loginAndJoin(new Object[]{str, serverRole.id, "布吉岛", 100L, timeUnit}).thenAccept(var2x -> this.onJoinResult(completableFuture, var2x));
+      relayConnection.loginAndJoin(serverId, serverRole.id, 100L, timeUnit).thenAccept(var2x -> this.onJoinResult(resultFuture, var2x));
    }
 
    public void onJoinResult(CompletableFuture completableFuture, ApiResult apiResult) {
       AccountListPage.getObfuscationKey();
-      this.joinButton.setDisabled2(false);
-      this.cancelButton.setDisabled2(false);
+      this.joinButton.setWidgetDisabled(false);
+      this.cancelButton.setWidgetDisabled(false);
       if (apiResult.getValue() != null) {
          String address = ((ServerEndpoint)apiResult.getValue()).getAddress();
          MinecraftInstance.client.execute(() -> joinServer(address));
@@ -413,8 +413,8 @@ public class AccountDetailsPage extends AbstractMenuPage {
       if (this.roleTabBar != null) {
          int selectedIndex = this.roleTabBar.selectedIndex;
          ServerRole serverRole = this.roleTabBar.tabs.get(selectedIndex).role;
-         this.cancelButton.setDisabled2(true);
-         this.joinButton.setDisabled2(true);
+         this.cancelButton.setWidgetDisabled(true);
+         this.joinButton.setWidgetDisabled(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
          NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var4 -> this.loginAndJoinRole(str, serverRole, relayConnectionFuture, var4));
          LoadingSpinner notifications = NelScreen.instance.notifications;
@@ -447,7 +447,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
       int n4 = n2 + 10;
       instance.drawTextLeftTop(l, "Account - " + this.account.entityId, (float)n3 + 30.0F, (float)n4 + 30.0F, -1, 28.0F, FontRegistry.interBold);
       n4 += 60;
-      instance.drawLine(l, (float)n3 + 40.0F, (float)n4, (float)n3 + 1056.0F - 50.0F, (float)n4, 78467745110131L, 1.0F, -14539994);
+      instance.drawLine(l, (float)n3 + 40.0F, (float)n4, (float)n3 + 1056.0F - 50.0F, (float)n4, 1.0F, -14539994);
       float f = (float)n3 + 80.0F;
       float f2 = (float)n4 + 45.0F;
       instance.drawTextLeftTop(l, "SERVER ID: ", f, f2, Integer.MAX_VALUE, 20.0F, FontRegistry.interSemiBold);
@@ -458,13 +458,12 @@ public class AccountDetailsPage extends AbstractMenuPage {
       instance.drawTextLeftTop(l, this.account.channel.toUpperCase(Locale.ROOT), f + textWidth + 15.0F, f2, -855638017, 20.0F, FontRegistry.interSemiBold);
       f2 += 60.0F;
       instance.drawTextLeftTop(l, "CHARACTERS: ", f, f2, Integer.MAX_VALUE, 20.0F, FontRegistry.interSemiBold);
-      this.refreshButton.draw(l, 4616839855180L, f + textWidth + 15.0F, f2 + 140.0F, renderContext);
-      this.joinButton.draw(l, 4616839855180L, f + textWidth + 15.0F + (float)this.refreshButton.getWidth() + 10.0F, f2 + 140.0F, renderContext);
-      this.nameField.draw(l, 4616839855180L, f + textWidth + 15.0F, f2 + 140.0F + (float)this.joinButton.getHeight() + 20.0F, renderContext);
+      this.refreshButton.draw(l, f + textWidth + 15.0F, f2 + 140.0F, renderContext);
+      this.joinButton.draw(l, f + textWidth + 15.0F + (float)this.refreshButton.getWidth() + 10.0F, f2 + 140.0F, renderContext);
+      this.nameField.draw(l, f + textWidth + 15.0F, f2 + 140.0F + (float)this.joinButton.getHeight() + 20.0F, renderContext);
       this.addButton
          .draw(
             l,
-            4616839855180L,
             f + textWidth + 15.0F + (float)this.nameField.getWidth() + 10.0F,
             f2 + 140.0F + (float)this.joinButton.getHeight() + 20.0F,
             renderContext
@@ -472,13 +471,12 @@ public class AccountDetailsPage extends AbstractMenuPage {
       this.cancelButton
          .draw(
             l,
-            4616839855180L,
             f + textWidth + 15.0F,
             f2 + 140.0F + (float)this.joinButton.getHeight() + 20.0F + (float)this.nameField.getHeight() + 20.0F,
             renderContext
          );
       if (this.completableFuture != null && this.completableFuture.isDone() && this.roleTabBar != null) {
-         this.roleTabBar.draw(l, 4616839855180L, f + textWidth + 15.0F, f2 - 10.0F, renderContext);
+         this.roleTabBar.draw(l, f + textWidth + 15.0F, f2 - 10.0F, renderContext);
       } else {
          instance.drawTextLeftTop(l, "Unfetched", f + textWidth + 15.0F, f2, -855638017, 20.0F, FontRegistry.interSemiBold);
       }
@@ -487,8 +485,8 @@ public class AccountDetailsPage extends AbstractMenuPage {
    @Override
    public void onOpen() {
       super.onOpen();
-      this.addButton.setDisabled2(true);
-      this.refreshButton.setDisabled2(true);
+      this.addButton.setWidgetDisabled(true);
+      this.refreshButton.setWidgetDisabled(true);
       CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
       NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var2 -> this.fetchRolesWithConnection(relayConnectionFuture, var2));
       this.completableFuture = relayConnectionFuture;
@@ -511,16 +509,16 @@ public class AccountDetailsPage extends AbstractMenuPage {
       public final float textOffsetX;
       public float lastDrawX;
       public float lastDrawY;
-      public static final int INT_VALUE = 0;
-      public static final int INT_VALUE2 = 2;
-      public static final int INT_VALUE3 = 3;
-      public boolean interactive = false;
+      public static final int ALIGNMENT_LEFT = 0;
+      public static final int ALIGNMENT_CENTER = 2;
+      public static final int ALIGNMENT_JUSTIFIED = 3;
+      public boolean highlightSelection = false;
       public Runnable runnable;
 
       public RoleTab(int n, @NotNull int n2, @NotNull ColorPalette colorPalette, ServerRole serverRole) {
          super(n, n2, colorPalette, true);
          this.role = serverRole;
-         this.textAlign = 2;
+         this.textAlign = ALIGNMENT_CENTER;
          this.floatValue3 = 0.0F;
          this.textOffsetX = 0.0F;
          this.cornerRadius = 3.0F;
@@ -530,9 +528,9 @@ public class AccountDetailsPage extends AbstractMenuPage {
       @Override
       public void setSelected(boolean flag) {
          this.selected = flag;
-         if (flag && this.interactive) {
+         if (flag && this.highlightSelection) {
             this.setPalette(ColorPalette.primary);
-         } else if (this.interactive) {
+         } else if (this.highlightSelection) {
             this.setPalette(ColorPalette.secondary);
          }
       }
@@ -544,9 +542,9 @@ public class AccountDetailsPage extends AbstractMenuPage {
                this.runnable.run();
             }
 
-            if (this.interactive && this.selected) {
+            if (this.highlightSelection && this.selected) {
                this.setPalette(ColorPalette.primary);
-            } else if (this.interactive) {
+            } else if (this.highlightSelection) {
                this.setPalette(ColorPalette.secondary);
             }
          }
@@ -574,53 +572,53 @@ public class AccountDetailsPage extends AbstractMenuPage {
          this.text = str;
       }
 
-      public void setInteractive(boolean flag) {
-         this.interactive = flag;
+      public void setHighlightSelection(boolean enabled) {
+         this.highlightSelection = enabled;
       }
 
       @Override
-      public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+      public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         this.lastDrawX = f;
-         this.lastDrawY = f2;
-         this.updateMouseState(f, 35760205524711L, f2, renderContext);
+         this.lastDrawX = x;
+         this.lastDrawY = y;
+         this.updateMouseState(x, y, renderContext);
          float globalAlpha = instance.getGlobalAlpha();
          if (this.disabled) {
-            instance.setAlpha(l, 0.5F);
+            instance.setAlpha(nvgContext, 0.5F);
          }
 
          float f3 = 0.0F;
          int n;
          if (this.colorPalette != ColorPalette.outline && this.colorPalette != ColorPalette.dangerTertiary) {
-            instance.drawRoundedRect(l, f, f2, (float)this.textAlign, 51467338689617L, (float)this.height, this.fillColor, this.cornerRadius);
+            instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
             n = ColorUtil.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
          } else {
             n = this.fillColor;
          }
 
-         float f4 = f + (float)this.textAlign / 2.0F;
-         float f5 = f2 + (float)this.height / 2.0F + this.fontSize / 8.0F;
+         float f4 = x + (float)this.width / 2.0F;
+         float f5 = y + (float)this.height / 2.0F + this.fontSize / 8.0F;
          if (this.role != null) {
-            f3 += instance.getTextWidth(l, this.role.name, this.fontSize, FontRegistry.defaultFont);
+            f3 += instance.getTextWidth(nvgContext, this.role.name, this.fontSize, FontRegistry.defaultFont);
          }
 
-         if (this.textAlign == 2) {
+         if (this.textAlign == ALIGNMENT_CENTER) {
             if (this.role != null) {
-               instance.drawTextLeftTop(l, this.role.name, f4 - f3 / 2.0F, f5, n, this.fontSize, FontRegistry.defaultFont);
+               instance.drawTextLeftTop(nvgContext, this.role.name, f4 - f3 / 2.0F, f5, n, this.fontSize, FontRegistry.defaultFont);
             }
-         } else if (this.textAlign == 3) {
+         } else if (this.textAlign == ALIGNMENT_JUSTIFIED) {
             if (this.role != null) {
-               instance.drawTextLeftTop(l, this.role.name, f4 - f3 / 2.0F, f5, n, this.fontSize, FontRegistry.defaultFont);
+               instance.drawTextLeftTop(nvgContext, this.role.name, f4 - f3 / 2.0F, f5, n, this.fontSize, FontRegistry.defaultFont);
             }
-         } else if (this.textAlign == 0) {
+         } else if (this.textAlign == ALIGNMENT_LEFT) {
             f3 = this.textOffsetX;
             if (this.role != null) {
-               instance.drawTextLeftTop(l, this.role.name, f + f3, f5, n, this.fontSize, FontRegistry.defaultFont);
+               instance.drawTextLeftTop(nvgContext, this.role.name, x + f3, f5, n, this.fontSize, FontRegistry.defaultFont);
             }
          }
 
          if (this.disabled) {
-            instance.setAlpha(l, globalAlpha);
+            instance.setAlpha(nvgContext, globalAlpha);
          }
       }
 
@@ -643,12 +641,12 @@ public class AccountDetailsPage extends AbstractMenuPage {
       }
 
       @Override
-      public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+      public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          AccountListPage.getObfuscationKey();
-         this.updateMouseState(f, 35760205524711L, f2, renderContext);
-         instance.drawRoundedRect(l, f, f2, (float)this.selectedIndex, 51467338689617L, (float)this.lastMouseY, this.fillColor, 3.0F);
-         this.lastMouseY = (int)f2;
+         this.updateMouseState(x, y, renderContext);
+         instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, 3.0F);
+         this.lastMouseY = (int)y;
 
          for (AccountDetailsPage.RoleTab roleTabIterator2 : this.tabs) {
             if (roleTabIterator2.wasClicked()) {
@@ -658,10 +656,10 @@ public class AccountDetailsPage extends AbstractMenuPage {
          }
 
          if (this.indicatorAnim != null) {
-            float f3 = f2 + this.indicatorAnim.getCurrentValue() - (this.indicatorSizeAnim.getCurrentValue() - 36.0F) / 2.0F;
+            float f3 = y + this.indicatorAnim.getCurrentValue() - (this.indicatorSizeAnim.getCurrentValue() - 36.0F) / 2.0F;
             float width = (float)this.getWidth();
             float f4 = 0.0F;
-            instance.drawRoundedRect(l, f, f3, width, 51467338689617L, this.indicatorSizeAnim.advance(f4), -15445300, 3.0F);
+            instance.drawRoundedRect(nvgContext, x, f3, width, this.indicatorSizeAnim.advance(f4), -15445300, 3.0F);
             if (this.indicatorAnim.isFinished() && this.indicatorSizeAnim.isFinished()) {
                this.indicatorAnim = null;
                this.indicatorSizeAnim = null;
@@ -669,10 +667,10 @@ public class AccountDetailsPage extends AbstractMenuPage {
             }
          }
 
-         float f5 = f2;
+         float f5 = y;
 
          for (AccountDetailsPage.RoleTab roleTab : this.tabs) {
-            roleTab.draw(l, 4616839855180L, f, f5, renderContext);
+            roleTab.draw(nvgContext, x, f5, renderContext);
             f5 += (float)roleTab.getHeight();
          }
 

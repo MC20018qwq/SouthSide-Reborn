@@ -155,16 +155,15 @@ public abstract class InGameHudMixin {
          int n3 = new Color(34, 35, 38, 140).getRGB();
          NanoVGRenderer.instance
             .beginFrame(
-               74081765030516L,
                true,
                var4 -> NanoVGRenderer.instance
-                     .drawRoundedRect(var4, (float)(n - 198 / 2 - 1), (float)(n2 - 1), (float)(198 + 2), 51467338689617L, (float)(22 + 2), n3, f2)
+                     .drawRoundedRect(var4, (float)(n - 198 / 2 - 1), (float)(n2 - 1), (float)(198 + 2), (float)(22 + 2), n3, f2)
             );
          int n4 = cameraPlayer.getInventory().selectedSlot;
          int n5 = n - 198 / 2 + n4 * 22;
          this.H.getValueAnimated((double)n5);
          int n6 = new Color(255, 255, 255, 255).getRGB();
-         NanoVGRenderer.instance.beginFrame(74081765030516L, true, var6 -> {
+         NanoVGRenderer.instance.beginFrame(true, var6 -> {
             NanoVGRenderer instance = NanoVGRenderer.instance;
             NanoVGRenderer nanoVGRenderer;
             long l;
@@ -179,7 +178,7 @@ public abstract class InGameHudMixin {
                nanoVGRenderer = instance;
             }
 
-            nanoVGRenderer.drawRoundedOutline(l, f3, (float)n2, (float)22, 82259409755868L, (float)22, n6, f2 - 2.0F, 0.6F);
+            nanoVGRenderer.drawRoundedOutline(l, f3, (float)n2, (float)22, (float)22, n6, f2 - 2.0F, 0.6F);
          });
 
          for (int i = 0; i < 9; i++) {
@@ -425,10 +424,10 @@ public abstract class InGameHudMixin {
          if (hotbar) {
             int n4 = n3;
             int experienceLevel = this.client.player.experienceLevel;
-            NanoVGRenderer.instance.beginFrame(74081765030516L, true, var4 -> {
-               NanoVGRenderer.instance.drawRoundedRect(var4, (float)n, (float)n4, 182.0F, 51467338689617L, 4.0F, -13421773, 1.0F);
+            NanoVGRenderer.instance.beginFrame(true, var4 -> {
+               NanoVGRenderer.instance.drawRoundedRect(var4, (float)n, (float)n4, 182.0F, 4.0F, -13421773, 1.0F);
                if (n2 > 0) {
-                  NanoVGRenderer.instance.drawRoundedRect(var4, (float)n, (float)n4, (float)n2, 51467338689617L, 3.0F, -11154347, 1.0F);
+                  NanoVGRenderer.instance.drawRoundedRect(var4, (float)n, (float)n4, (float)n2, 3.0F, -11154347, 1.0F);
                }
 
                if (experienceLevel > 0) {

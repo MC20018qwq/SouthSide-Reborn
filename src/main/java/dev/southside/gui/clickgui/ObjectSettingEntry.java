@@ -104,7 +104,7 @@ public class ObjectSettingEntry extends Option {
       int stateColor = animatedPalette.getStateColor(flag3, flag4);
       float f12 = 20.0F;
       int n3 = stateColor;
-      nanoVGRenderer.drawRoundedRect(l2, f, f2, f3, 51467338689617L, f4, n3, f12);
+      nanoVGRenderer.drawRoundedRect(l2, f, f2, f3, f4, n3, f12);
       instance.drawTextLeftTop(l, this.description, (float)(n + 10), (float)(n2 + 32), -436207617, 24.0F, FontRegistry.defaultFont);
       if (!this.description.equals("")) {
          instance.drawTextLeftTop(l, this.description, (float)(n + 10), (float)(n2 + 70), -436207617, 14.0F, FontRegistry.defaultFont);

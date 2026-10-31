@@ -58,7 +58,6 @@ public class GrimFly extends Module {
 
             if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
                ModeSetting mode = this.mode;
-               (new Object[1])[0] = "2随意";
                String str = "2随意";
                if (mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.reachedPeak) {
                   PlayerPosition playerPosition = playerPositionLookS2CPacket.change();
@@ -151,7 +150,6 @@ public class GrimFly extends Module {
    public void onMotion(MotionEvent motionEvent) {
       if (Module.minecraftClient.player != null && motionEvent.getPhase() != EventPhase.POST) {
          ModeSetting mode = this.mode;
-         (new Object[1])[0] = "2随意";
          String str = "2随意";
          boolean flag = mode.options[mode.getValue()].equalsIgnoreCase(str);
          if (flag && !this.wasSelectMaxVelocity) {

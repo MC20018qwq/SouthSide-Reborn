@@ -620,7 +620,6 @@ public class BedBreaker extends Module {
 
    public boolean isHeypixelMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Heypixel";
       String str = "Heypixel";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -683,7 +682,6 @@ public class BedBreaker extends Module {
 
    public boolean isInstantMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Instant";
       String str = "Instant";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -854,7 +852,6 @@ public class BedBreaker extends Module {
 
    public boolean isLegitMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Legit";
       String str = "Legit";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }

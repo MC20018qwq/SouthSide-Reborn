@@ -25,24 +25,18 @@ public class ArrayListRenderer implements MinecraftInstance {
    public static Font font = FontRegistry.interRegular;
    public final List<ArrayListRenderer.ArrayListEntry> entries = new ArrayList<>();
 
-   public static void drawShadowTexture(Object[] objs) {
-      long l = (Long)objs[0];
-      String str = "shadow.png";
-      float f = (Float)objs[2];
-      float f2 = (Float)objs[4];
-      float f3 = (Float)objs[5];
-      float f4 = (Float)objs[6];
-      float f5 = (Float)objs[7];
+   public static void drawShadowTexture(long context, float x, float y, float width, float height, float opacity) {
+      String textureName = "shadow.png";
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      TextureCache textureCache = TextureCache.ge;
-      AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-      String str2 = "/assets/southside/textures/gui/hud/arraylist/" + str;
-      instance.renderFrame(var3 -> loadTexture(atomicBoolean, textureCache, str2, var3));
-      if (atomicBoolean.get()) {
-         NvgTexture image = textureCache.getImage(str2);
-         float width = (float)image.getWidth();
-         float height = (float)image.getHeight();
-         drawImagePattern(l, image, f, f2, 0.0F, 0.0F, f3, f4, width, height, f5);
+      TextureCache textureCache = TextureCache.instance;
+      AtomicBoolean textureLoaded = new AtomicBoolean(false);
+      String texturePath = "/assets/southside/textures/gui/hud/arraylist/" + textureName;
+      instance.renderFrame(var3 -> loadTexture(textureLoaded, textureCache, texturePath, var3));
+      if (textureLoaded.get()) {
+         NvgTexture image = textureCache.getBitmapTexture(texturePath);
+         float textureWidth = (float)image.getWidth();
+         float textureHeight = (float)image.getHeight();
+         drawImagePattern(context, image, x, y, 0.0F, 0.0F, width, height, textureWidth, textureHeight, opacity);
       }
    }
 
@@ -110,7 +104,7 @@ public class ArrayListRenderer implements MinecraftInstance {
       ArrayListRenderer.ArrayListEntry.getFontNames();
       NanoVGRenderer instance = NanoVGRenderer.instance;
       float[] fs = new float[1];
-      instance.beginFrame(74081765030516L, true, var3 -> measureLineHeight(fs, instance, font2, var3));
+      instance.beginFrame(true, var3 -> measureLineHeight(fs, instance, font2, var3));
       int n = 0;
       float f = (float)((double)((float)client.getWindow().getScaledWidth() - this.getEntryHeight()) * client.getWindow().getScaleFactor() - 10.0);
       float f2 = 20.0F;
@@ -144,7 +138,7 @@ public class ArrayListRenderer implements MinecraftInstance {
    public float getVisibleListHeight() {
       NanoVGRenderer instance = NanoVGRenderer.instance;
       float[] fs = new float[1];
-      instance.beginFrame(111626628952666L, true, var2 -> measureTextHeight(fs, instance, var2));
+      instance.beginFrame(true, var2 -> measureTextHeight(fs, instance, var2));
       return ((float)this.entries.stream().filter(ArrayListRenderer::isEntryVisible).count() * (fs[0] + 5.0F) + 10.0F)
          / (float)client.getWindow().getScaleFactor();
    }
@@ -182,15 +176,8 @@ public class ArrayListRenderer implements MinecraftInstance {
             float f4 = slideAnim - 24.0F;
             float f5 = this.textWidth + 64.0F;
             float f6 = lineHeight + 48.0F;
-            Object[] objs = new Object[]{null, null, null, null, null, null, null, 0.57F};
-            objs[6] = f6;
-            objs[5] = f5;
-            objs[4] = f4;
-            objs[3] = 113699712382694L;
-            objs[2] = f3;
-            objs[1] = "shadow.png";
-            objs[0] = l;
-            ArrayListRenderer.drawShadowTexture(objs);
+            float shadowOpacity = 0.57F;
+            ArrayListRenderer.drawShadowTexture(l, f3, f4, f5, f6, shadowOpacity);
          }
 
          nanoVGRenderer.translate(l, f, f2);
@@ -265,7 +252,7 @@ public class ArrayListRenderer implements MinecraftInstance {
 
       public void scheduleRender() {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var2 -> this.drawEntry(instance, var2));
+         instance.beginFrame(true, var2 -> this.drawEntry(instance, var2));
       }
    }
 }

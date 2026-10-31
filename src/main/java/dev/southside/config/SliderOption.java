@@ -158,7 +158,7 @@ public class SliderOption extends Option implements FocusableOption {
          numberInputWidget = slider;
       }
 
-      numberInputWidget.setDisabled2(flag2);
+      numberInputWidget.setWidgetDisabled(flag2);
       if (!this.isConditionMet()) {
          instance.setAlpha(l, 0.5F);
       }
@@ -299,26 +299,26 @@ public class SliderOption extends Option implements FocusableOption {
       }
 
       instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
-      instance.drawRoundedRect(l, (float)(n + 352), (float)(n2 + 13), 512.0F, 51467338689617L, 4.0F, -11972772, f16);
-      instance.drawRoundedRect(l, (float)(n + 352), (float)(n2 + 13 - 1), (float)(n3 - n - 352), 51467338689617L, 6.0F, -15112193, 4.0F);
+      instance.drawRoundedRect(l, (float)(n + 352), (float)(n2 + 13), 512.0F, 4.0F, -11972772, f16);
+      instance.drawRoundedRect(l, (float)(n + 352), (float)(n2 + 13 - 1), (float)(n3 - n - 352), 6.0F, -15112193, 4.0F);
       if (this.sliderSteps > 0 && currentValue > 0.05F) {
          float f17 = currentValue * 16.0F;
 
          for (float f18 = (float)(n + 354); f18 <= (float)(n + 864); f18 += 512.0F / ((this.max - this.min) / (float)this.sliderSteps)) {
             int n5 = (float)n3 > f18 - 2.0F ? -15112193 : ThemeColors.INT_VALUE15;
 
-            instance.drawRoundedRect(l, f18 - 2.0F, (float)(n2 + 16 - 1) - f17 / 2.0F, 4.0F, 51467338689617L, f17, n5, 2.0F);
+            instance.drawRoundedRect(l, f18 - 2.0F, (float)(n2 + 16 - 1) - f17 / 2.0F, 4.0F, f17, n5, 2.0F);
          }
       }
 
-      instance.drawRoundedRect(l, (float)(n3 - 12), (float)(n2 + 4), 24.0F, 51467338689617L, 24.0F, -1, 12.0F);
+      instance.drawRoundedRect(l, (float)(n3 - 12), (float)(n2 + 4), 24.0F, 24.0F, -1, 12.0F);
       if (currentValue2 > 0.02F) {
          instance.drawRoundedRect(
-            l, (float)n3 - 8.0F * currentValue2, (float)(n2 + 16) - 8.0F * currentValue2, 16.0F * currentValue2, 51467338689617L, 16.0F * currentValue2, -15112193, 12.0F
+            l, (float)n3 - 8.0F * currentValue2, (float)(n2 + 16) - 8.0F * currentValue2, 16.0F * currentValue2, 16.0F * currentValue2, -15112193, 12.0F
          );
       }
 
-      this.slider.draw(l, 4616839855180L, (float)(n + 892), (float)n2, renderContext);
+      this.slider.draw(l, (float)(n + 892), (float)n2, renderContext);
       instance.setAlpha(l, 1.0F);
    }
 }

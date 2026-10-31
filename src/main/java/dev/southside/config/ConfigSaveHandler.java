@@ -39,10 +39,8 @@ public class ConfigSaveHandler {
          boolean flag = obj instanceof Long;
       }
 
-      long l = LONG_VALUE;
       boolean flag2 = ModuleManager.needsSmartReset();
       if (!initialized) {
-         long l2 = l ^ 117539022590551L;
          ConfigProfile configProfile = ConfigProfile.getInstance();
          if (flag2 && configProfile == null) {
             ConfigProfile.getInstance();
@@ -58,14 +56,9 @@ public class ConfigSaveHandler {
          for (Entry entry : valueMap.entrySet()) {
             List trackedModules = ConfigReloadScheduler.trackedModules;
             trackedModules.add((ModuleDescriptor)entry.getKey());
-            if (l2 >= 0L && !flag2) {
+            if (!flag2) {
                finish();
                return;
-            }
-
-            if (l2 < 0L) {
-               while (!flag2) {
-               }
             }
          }
 

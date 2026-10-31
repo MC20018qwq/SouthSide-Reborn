@@ -31,7 +31,7 @@ public class DrawableTexture {
 
    public void drawScaled(long l, float f, float f2, float f3, float f4, int n, float f5) {
       if (this.type == DrawableTexture.TextureType.SVG) {
-         NanoVGRenderer.instance.drawSvgIconTinted(l, this.asSvg(), f, f2, 14158315226253L, f3, f4, n, f5);
+         NanoVGRenderer.instance.drawSvgIconTinted(l, this.asSvg(), f, f2, f3, f4, n, f5);
       } else if (this.type == DrawableTexture.TextureType.IMAGE) {
          NanoVGRenderer.instance.drawImageTinted(l, this.asImage(), f, f2, f3, f4, n);
       }

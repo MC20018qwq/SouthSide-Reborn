@@ -32,7 +32,7 @@ import net.minecraft.screen.slot.SlotActionType;
 
 public class AutoOffhand extends Module {
    public static final List<Item> projectileItems = Arrays.asList(Items.SNOWBALL, Items.EGG);
-   public final NumberSetting minHealth = new NumberSetting("Min Health", 8.0F, 1.0F, 20288, 6821, 10986, 24.0F, 0.5F);
+   public final NumberSetting minHealth = new NumberSetting("Min Health", 8.0F, 1.0F, 24.0F, 0.5F);
    public final ModeSetting healItem = new ModeSetting("Heal Item", "Golden Apple", "Golden Apple", "Healing Potion");
    public final BooleanSetting bedwars = new BooleanSetting("Bedwars", false);
    public int swapCooldown;
@@ -97,7 +97,6 @@ public class AutoOffhand extends Module {
 
    public boolean isHealItem(ItemStack itemStack) {
       ModeSetting healItem = this.healItem;
-      (new Object[1])[0] = "Healing Potion";
       String str = "Healing Potion";
       return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.isHealingPotion(itemStack) : this.isGoldenApple(itemStack);
    }
@@ -216,7 +215,6 @@ public class AutoOffhand extends Module {
 
    public int findHealItemSlot() {
       ModeSetting healItem = this.healItem;
-      (new Object[1])[0] = "Healing Potion";
       String str = "Healing Potion";
       return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.findBestPotionSlot() : this.findGoldenAppleSlot();
    }

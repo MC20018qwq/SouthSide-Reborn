@@ -47,7 +47,7 @@ public abstract class BackgroundHudElement extends HudElement {
 
    public void drawBackground(float f, float f2, float f3, float f4, float f5) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var7 -> this.drawBackground(instance, f, f2, f3, f4, f5, var7));
+      instance.beginFrame(true, var7 -> this.drawBackground(instance, f, f2, f3, f4, f5, var7));
    }
 
    public static int decryptInt(int n, long l) {
@@ -115,7 +115,7 @@ public abstract class BackgroundHudElement extends HudElement {
    public void drawBackground(NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, long l) {
       if (this.roundedCorners.getValue()) {
          nanoVGRenderer.drawRoundedRect(
-            l, f, f2, f3, 51467338689617L, f4, this.backgroundColor.getValue().getArgb(), this.cornerRadius.getValue().floatValue() * f5
+            l, f, f2, f3, f4, this.backgroundColor.getValue().getArgb(), this.cornerRadius.getValue().floatValue() * f5
          );
          if (this.outlineBorder.getValue()) {
             nanoVGRenderer.drawRoundedOutline(
@@ -123,7 +123,6 @@ public abstract class BackgroundHudElement extends HudElement {
                f - this.borderThickness.getValue().floatValue() * f5,
                f2 - this.borderThickness.getValue().floatValue() * f5,
                f3 + this.borderThickness.getValue().floatValue() * f5,
-               82259409755868L,
                f4 + this.borderThickness.getValue().floatValue() * f5,
                this.borderColor.getValue().getArgb(),
                this.cornerRadius.getValue().floatValue() * f5,
@@ -132,7 +131,7 @@ public abstract class BackgroundHudElement extends HudElement {
          }
       } else {
          int argb = this.backgroundColor.getValue().getArgb();
-         nanoVGRenderer.drawRect(l, f, 47859392016180L, f2, f3, f4, argb);
+         nanoVGRenderer.drawRect(l, f, f2, f3, f4, argb);
          if (this.outlineBorder.getValue()) {
             float f6 = f - this.borderThickness.getValue().floatValue() * f5;
             float f7 = f2 - this.borderThickness.getValue().floatValue() * f5;
@@ -143,7 +142,7 @@ public abstract class BackgroundHudElement extends HudElement {
             float f11 = 0.0F;
             int n = argb2;
             float f12 = f9;
-            nanoVGRenderer.drawRoundedOutline(l, f6, f7, f8, 82259409755868L, f12, n, f11, f10);
+            nanoVGRenderer.drawRoundedOutline(l, f6, f7, f8, f12, n, f11, f10);
          }
       }
    }

@@ -55,9 +55,9 @@ import wtf.southside.UserUUIDList;
 
 public class AutoRod extends Module {
    public final NumberSetting delay = new NumberSetting("Delay", 500, 100, 1000, 10);
-   public final NumberSetting minRange = new NumberSetting("MinRange", 3.5, 3, 20288, 6821, 10986, 20, 0.1);
-   public final NumberSetting maxRange = new NumberSetting("MaxRange", 12, 3, 20288, 6821, 10986, 20, 0.1);
-   public final NumberSetting fov = new NumberSetting("Fov", 180.0F, 0.0F, 20288, 6821, 10986, 180.0F, 1.0F);
+   public final NumberSetting minRange = new NumberSetting("MinRange", 3.5, 3, 20, 0.1);
+   public final NumberSetting maxRange = new NumberSetting("MaxRange", 12, 3, 20, 0.1);
+   public final NumberSetting fov = new NumberSetting("Fov", 180.0F, 0.0F, 180.0F, 1.0F);
    public final NumberSetting predictTicks = new NumberSetting("Predict Ticks", 2, 0, 5, 1);
    public final NumberSetting keepTime = new NumberSetting("KeepTime", 500, 100, 2000, 10);
    public static final double DOUBLE_VALUE = 1.5;

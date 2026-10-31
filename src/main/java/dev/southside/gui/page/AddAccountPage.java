@@ -105,18 +105,18 @@ public class AddAccountPage extends AbstractMenuPage {
       instance.drawTextCenterTop(l, "Add Account", f, f2, -1, 32.0F, FontRegistry.interBold);
       float f3 = f - (float)this.accountField.getWidth() / 2.0F;
       float f4 = f2 + 60.0F;
-      this.accountField.draw(l, 4616839855180L, f3, f4, renderContext);
-      this.passwordField.draw(l, 4616839855180L, f3, f4 + (float)this.accountField.getHeight() + 20.0F, renderContext);
+      this.accountField.draw(l, f3, f4, renderContext);
+      this.passwordField.draw(l, f3, f4 + (float)this.accountField.getHeight() + 20.0F, renderContext);
       float f5 = f4 + (float)this.accountField.getHeight() + (float)this.passwordField.getHeight() + 40.0F;
       if (this.captchaRequired && this.captchaId != null) {
          this.captchaField
-            .draw(l, 4616839855180L, f3, f4 + (float)this.accountField.getHeight() + 20.0F + (float)this.passwordField.getHeight() + 20.0F, renderContext);
+            .draw(l, f3, f4 + (float)this.accountField.getHeight() + 20.0F + (float)this.passwordField.getHeight() + 20.0F, renderContext);
          f5 += (float)this.captchaField.getHeight() + 20.0F;
       }
 
       float f6 = f + (float)this.accountField.getWidth() / 2.0F;
-      this.cancelButton.draw(l, 4616839855180L, f6 - (float)this.cancelButton.getWidth(), f5, renderContext);
-      this.addButton.draw(l, 4616839855180L, f6 - (float)this.cancelButton.getWidth() - (float)this.addButton.getWidth() - 10.0F, f5, renderContext);
+      this.cancelButton.draw(l, f6 - (float)this.cancelButton.getWidth(), f5, renderContext);
+      this.addButton.draw(l, f6 - (float)this.cancelButton.getWidth() - (float)this.addButton.getWidth() - 10.0F, f5, renderContext);
       if (this.captchaRequired && this.captchaId != null && this.captchaImage != null && this.captchaImage.isDone()) {
          byte[] bs = this.captchaImage.resultNow();
 
@@ -158,7 +158,7 @@ public class AddAccountPage extends AbstractMenuPage {
 
    public void submitAccount(AbstractMenuPage abstractMenuPage) {
       if (!this.accountField.getText().isEmpty()) {
-         this.addButton.setDisabled2(true);
+         this.addButton.setWidgetDisabled(true);
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
          if (this.passwordField.getText().isEmpty()) {
             NelServerLauncher.getInstance().awaitRelayConnectionAsync().thenAccept(var3 -> this.loginByCookieOnConnection(relayConnectionFuture, abstractMenuPage, var3));
@@ -227,7 +227,7 @@ public class AddAccountPage extends AbstractMenuPage {
 
    public void on4399LoginResult(CompletableFuture completableFuture, AbstractMenuPage abstractMenuPage, String str) {
       completableFuture.complete(null);
-      this.addButton.setDisabled2(false);
+      this.addButton.setWidgetDisabled(false);
       if (str != null) {
          if (str.startsWith("@")) {
             Notification.NotificationType notificationType = Notification.NotificationType.INFO;
@@ -308,7 +308,7 @@ public class AddAccountPage extends AbstractMenuPage {
    public void onCookieLoginResult(CompletableFuture completableFuture, AbstractMenuPage abstractMenuPage, String str) {
       AccountListPage.getObfuscationKey();
       completableFuture.complete(null);
-      this.addButton.setDisabled2(false);
+      this.addButton.setWidgetDisabled(false);
       if (str != null) {
          Notification.NotificationType notificationType = Notification.NotificationType.DISABLED;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {

@@ -15,7 +15,7 @@ public class TextWidthComparator implements Comparator<ArrayListRenderer.ArrayLi
    public int compare(ArrayListRenderer.ArrayListEntry arrayListEntry, ArrayListRenderer.ArrayListEntry arrayListEntry2) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
       float[] fs = new float[2];
-      instance.beginFrame(74081765030516L, true, var5 -> this.measureWidths(fs, instance, arrayListEntry, arrayListEntry2, var5));
+      instance.beginFrame(true, var5 -> this.measureWidths(fs, instance, arrayListEntry, arrayListEntry2, var5));
       if (fs[0] <= fs[1]) {
          byte b;
          if (fs[0] != fs[1]) {

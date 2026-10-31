@@ -31,7 +31,6 @@ public class ScoreboardElement extends HudElement {
       ScoreBoard scoreBoardModule = this.getScoreBoardModule();
       if (scoreBoardModule != null) {
          ModeSetting style = scoreBoardModule.style;
-         (new Object[1])[0] = "Vanilla";
          String str = "Vanilla";
          if (style.options[style.getValue()].equalsIgnoreCase(str)) {
             return true;
@@ -63,8 +62,8 @@ public class ScoreboardElement extends HudElement {
    public static void drawSimplePanelBackground(
       NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, int n2, long l
    ) {
-      nanoVGRenderer.drawRect(l, f, 47859392016180L, f2, f3 * f4, f5 * f4, n);
-      nanoVGRenderer.drawRect(l, f, 47859392016180L, f2, f3 * f4, f6 * f4, n2);
+      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f5 * f4, n);
+      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f6 * f4, n2);
    }
 
    public void renderSimpleStyle(DrawContext drawContext, ScoreboardElement.ScoreboardLayout scoreboardLayout, float f, float f2, float f3) {
@@ -77,7 +76,7 @@ public class ScoreboardElement extends HudElement {
       float f8 = f5 + f7;
       float f9 = (float)scoreboardLayout.width() + f4 * 2.0F;
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var7 -> drawVanillaPanelBackground(instance, f, f2, f9, f3, f8, -1275068416, f5, var7));
+      instance.beginFrame(true, var7 -> drawVanillaPanelBackground(instance, f, f2, f9, f3, f8, -1275068416, f5, var7));
       MatrixStack matrices = drawContext.getMatrices();
       matrices.push();
       matrices.translate(f, f2, 0.0F);
@@ -184,7 +183,7 @@ public class ScoreboardElement extends HudElement {
    public static void drawModernPanelBackground(
       NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, float f7, int n2, long l
    ) {
-      nanoVGRenderer.drawRoundedRect(l, f, f2, f3 * f4, 51467338689617L, f5 * f4, n, f6 * f4);
+      nanoVGRenderer.drawRoundedRect(l, f, f2, f3 * f4, f5 * f4, n, f6 * f4);
       float f8 = f3 * f4;
       float f9 = f7 * f4;
       float f10 = f6 * f4;
@@ -233,7 +232,6 @@ public class ScoreboardElement extends HudElement {
       ScoreBoard scoreBoardModule = this.getScoreBoardModule();
       if (scoreBoardModule != null) {
          ModeSetting style = scoreBoardModule.style;
-         (new Object[1])[0] = "Simple";
          String str = "Simple";
          if (style.options[style.getValue()].equalsIgnoreCase(str)) {
             return true;
@@ -246,8 +244,8 @@ public class ScoreboardElement extends HudElement {
    public static void drawVanillaPanelBackground(
       NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, long l
    ) {
-      nanoVGRenderer.drawRect(l, f, 47859392016180L, f2, f3 * f4, f5 * f4, n);
-      nanoVGRenderer.drawRect(l, f, 47859392016180L, f2, f3 * f4, f6 * f4, 553648127);
+      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f5 * f4, n);
+      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f6 * f4, 553648127);
    }
 
    public static ScoreboardElement.ScoreboardLine[] newLineArray(int n) {
@@ -260,7 +258,7 @@ public class ScoreboardElement extends HudElement {
       float f5 = (float)scoreboardLayout.width() + 8.0F;
       float f6 = Math.max((float)(scoreboardLines.length + 1) * f4, f4 + 4.0F);
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var7 -> drawSimplePanelBackground(instance, f, f2, f5, f3, f6, 1342177280, f4, 1613770800, var7));
+      instance.beginFrame(true, var7 -> drawSimplePanelBackground(instance, f, f2, f5, f3, f6, 1342177280, f4, 1613770800, var7));
       MatrixStack matrices = drawContext.getMatrices();
       matrices.push();
       matrices.translate(f, f2, 0.0F);
@@ -315,7 +313,7 @@ public class ScoreboardElement extends HudElement {
       int textBackgroundColor = client.options.getTextBackgroundColor(0.3F);
       int textBackgroundColor2 = client.options.getTextBackgroundColor(0.4F);
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var10 -> drawModernPanelBackground(instance, f, f2, f9, f3, f8, textBackgroundColor, f10, f5, textBackgroundColor2, var10));
+      instance.beginFrame(true, var10 -> drawModernPanelBackground(instance, f, f2, f9, f3, f8, textBackgroundColor, f10, f5, textBackgroundColor2, var10));
       MatrixStack matrices = drawContext.getMatrices();
       matrices.push();
       matrices.translate(f, f2, 0.0F);

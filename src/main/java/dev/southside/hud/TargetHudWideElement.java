@@ -54,13 +54,12 @@ public class TargetHudWideElement extends HudElement {
             float f7 = 8.0F * f;
             float f8 = 1.0F * f;
             NanoVGRenderer instance = NanoVGRenderer.instance;
-            instance.drawRoundedRect(l, f2, f4, f5, 51467338689617L, f6, new Color(255, 255, 255, 50).getRGB(), f7);
+            instance.drawRoundedRect(l, f2, f4, f5, f6, new Color(255, 255, 255, 50).getRGB(), f7);
             instance.drawRoundedRect(
                l,
                f2 + f8,
                f4 + f8,
                f5 - f8 * 2.0F,
-               51467338689617L,
                f6 - f8 * 2.0F,
                new Color(20, 20, 20, 100).getRGB(),
                f7 - f8
@@ -78,12 +77,12 @@ public class TargetHudWideElement extends HudElement {
             float f10 = f4 + 25.0F * f;
             float f11 = f5 - 54.0F * f;
             float f12 = 6.0F * f;
-            instance.drawRoundedRect(l, f9, f10, f11, 51467338689617L, f12, new Color(0, 0, 0, 80).getRGB(), 3.0F * f);
+            instance.drawRoundedRect(l, f9, f10, f11, f12, new Color(0, 0, 0, 80).getRGB(), 3.0F * f);
             float maxHealth = this.abstractClientPlayerEntity.getHealth() / this.abstractClientPlayerEntity.getMaxHealth();
             this.healthAnimation.setTarget(maxHealth);
             float healthAnimation = f11 * this.healthAnimation.getValue();
             int n = Color.HSBtoRGB(Math.max(0.0F, maxHealth) / 3.0F, 1.0F, 1.0F);
-            instance.drawRoundedRect(l, f9, f10, healthAnimation, 51467338689617L, f12, n, 3.0F * f);
+            instance.drawRoundedRect(l, f9, f10, healthAnimation, f12, n, 3.0F * f);
          }
       }
 

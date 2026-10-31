@@ -62,7 +62,7 @@ public class TargetHudCompactElement extends HudElement {
             float lineHeight = instance.getLineHeight(l, f5, FontRegistry.interSemiBold);
             float f7 = f6 * 2.0F + textWidth;
             float f8 = lineHeight + f6 * 2.0F;
-            instance.drawRoundedRect(l, f2, f4, f7, 51467338689617L, f8, new Color(0, 0, 0, 100).getRGB(), 8.0F * f);
+            instance.drawRoundedRect(l, f2, f4, f7, f8, new Color(0, 0, 0, 100).getRGB(), 8.0F * f);
             instance.drawRoundedGlowShadow(l, f2, f4, f7, f8, 10.0F, 0.01F, 8.0F * f, new Color(0, 0, 0, 80));
             float f9 = f2 + f6;
             float f10 = f4 + f6 + lineHeight / 2.0F;

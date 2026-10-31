@@ -21,7 +21,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
 
 public class KBController extends Module {
-   public final NumberSetting horizontalAngle = new NumberSetting("Horizontal Angle", 0.0, -180.0, 20288, 6821, 10986, 180.0, 1.0);
+   public final NumberSetting horizontalAngle = new NumberSetting("Horizontal Angle", 0.0, -180.0, 180.0, 1.0);
    public final BooleanSetting onlyKBEnchant = new BooleanSetting("Only KB Enchant", false);
    public Entity entity;
    public Rotation targetRotation;

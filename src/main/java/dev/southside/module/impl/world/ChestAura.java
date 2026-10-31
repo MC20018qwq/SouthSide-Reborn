@@ -42,7 +42,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 public class ChestAura extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 4.0, 1.0, 20288, 6821, 10986, 8.0, 0.1);
+   public final NumberSetting range = new NumberSetting("Range", 4.0, 1.0, 8.0, 0.1);
    public final NumberSetting minDelay = new NumberSetting("Min Delay", 50, 0, 1000, 10);
    public final NumberSetting maxDelay = new NumberSetting("Max Delay", 150, 0, 1000, 10);
    public final BooleanSetting openStolenChest = new BooleanSetting("OpenStolenChest", false);

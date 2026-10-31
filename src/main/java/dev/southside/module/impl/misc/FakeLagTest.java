@@ -389,10 +389,7 @@ public class FakeLagTest extends Module {
 
    public FakeLagTest(char c, int n, short s) {
       super(Category.Misc, "FakeLagTest", "Blink-style fake lag");
-      int n2 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 40887162814385L) << 32 >>> 48);
-      int n3 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 40887162814385L) << 48 >>> 48);
       long l2 = ((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L;
-      int n5 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 40887162814385L) >>> 32);
       this.maxPackets = new NumberSetting(
          "Max Packets", decodeNumber(14789, 8680094343079551855L ^ l2), 1, decodeNumber(22470, 3150610934918614383L ^ l2), 1
       );
@@ -401,8 +398,8 @@ public class FakeLagTest extends Module {
       this.antiAim = new BooleanSetting("Anti Aim", true);
       this.skipConsumables = new BooleanSetting("Skip Consumables", true);
       this.teams = new BooleanSetting("Teams", false);
-      this.dangerRange = new NumberSetting("Danger Range", 4.0, 1.0, n5, n2, n3, 8.0, 0.1);
-      this.attackSyncDistance = new NumberSetting("Attack Sync Distance", 3.0, 1.0, n5, n2, n3, 6.0, 0.1);
+      this.dangerRange = new NumberSetting("Danger Range", 4.0, 1.0, 8.0, 0.1);
+      this.attackSyncDistance = new NumberSetting("Attack Sync Distance", 3.0, 1.0, 6.0, 0.1);
       this.boxColor = new ColorSetting(
          "Box Color",
          new OneColor(

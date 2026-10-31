@@ -142,7 +142,6 @@ public class Stealer2 extends Module {
          return StealerItemUtil.getCrossbowScore(itemStack);
       } else if (itemStack.getItem() instanceof BowItem) {
          ModeSetting bowPriority = invManager.bowPriority;
-         (new Object[1])[0] = "Power Bow";
          ModeSetting modeSetting = bowPriority;
          String str = "Power Bow";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -165,7 +164,6 @@ public class Stealer2 extends Module {
             return f;
          } else {
             bowPriority = invManager.bowPriority;
-            (new Object[1])[0] = "Punch Bow";
             modeSetting = bowPriority;
             str = "Punch Bow";
             if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -237,7 +235,6 @@ public class Stealer2 extends Module {
       } else {
          if (invManager.switchGoldenApple.getValue()) {
             ModeSetting offhandItems = invManager.offhandItems;
-            (new Object[1])[0] = "Golden Apple";
             String str = "Golden Apple";
             if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str) && itemStack.getItem() == Items.GOLDEN_APPLE) {
                int settingInt = this.getSettingInt(invManager.goldenAppleSlot);
@@ -249,7 +246,6 @@ public class Stealer2 extends Module {
 
          if (invManager.switchBlock.getValue()) {
             ModeSetting offhandItems2 = invManager.offhandItems;
-            (new Object[1])[0] = "Block";
             String str2 = "Block";
             if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)
                && itemStack.getItem() instanceof BlockItem blockItem
@@ -284,7 +280,6 @@ public class Stealer2 extends Module {
 
          if (invManager.switchRod.getValue()) {
             ModeSetting offhandItems3 = invManager.offhandItems;
-            (new Object[1])[0] = "Fishing Rod";
             String str3 = "Fishing Rod";
             if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3) && itemStack.getItem() instanceof FishingRodItem) {
                int settingInt6 = this.getSettingInt(invManager.rodSlot);
@@ -324,7 +319,6 @@ public class Stealer2 extends Module {
 
          if (InvManager.booleanSetting.getValue() && invManager.switchEggsSnowballs.getValue()) {
             ModeSetting offhandItems4 = invManager.offhandItems;
-            (new Object[1])[0] = "Projectile";
             String str4 = "Projectile";
             if (!offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4) && (itemStack.getItem() == Items.EGG || itemStack.getItem() == Items.SNOWBALL)) {
                int settingInt11 = this.getSettingInt(invManager.eggsSnowballsSlot);
@@ -505,7 +499,6 @@ public class Stealer2 extends Module {
 
             if (invManager.switchGoldenApple.getValue()) {
                ModeSetting offhandItems = invManager.offhandItems;
-               (new Object[1])[0] = "Golden Apple";
                String str = "Golden Apple";
                if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                   this.addSwapOperationForItem(list, (int)(invManager.goldenAppleSlot.getValue().floatValue() - 1.0F), Items.GOLDEN_APPLE);
@@ -547,7 +540,6 @@ public class Stealer2 extends Module {
                   }
 
                   ModeSetting offhandItems2 = invManager.offhandItems;
-                  (new Object[1])[0] = "Block";
                   String str2 = "Block";
                   if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                      this.addSwapOperationForStack(list, n, bestBlockStack);
@@ -599,7 +591,6 @@ public class Stealer2 extends Module {
 
             if (invManager.switchRod.getValue()) {
                ModeSetting offhandItems3 = invManager.offhandItems;
-               (new Object[1])[0] = "Fishing Rod";
                String str3 = "Fishing Rod";
                if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                   int n5 = (int)(invManager.rodSlot.getValue().floatValue() - 1.0F);
@@ -625,7 +616,6 @@ public class Stealer2 extends Module {
 
             if (InvManager.booleanSetting.getValue() && invManager.switchEggsSnowballs.getValue()) {
                ModeSetting offhandItems4 = invManager.offhandItems;
-               (new Object[1])[0] = "Projectile";
                String str4 = "Projectile";
                if (!offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4)) {
                   int n6 = (int)(invManager.eggsSnowballsSlot.getValue().floatValue() - 1.0F);
@@ -2906,7 +2896,6 @@ public class Stealer2 extends Module {
             InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
             ModeSetting offhandItems = invManager.offhandItems;
             ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-            (new Object[1])[0] = "Golden Apple";
             String str = "Golden Apple";
             if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                int n = this.findContainerSlotByItem(Items.GOLDEN_APPLE);
@@ -2942,7 +2931,6 @@ public class Stealer2 extends Module {
                   list.add(new Stealer2.SlotOperation(n, -1, 2, null));
                }
             } else {
-               (new Object[1])[0] = "Projectile";
                str = "Projectile";
                if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                   ItemStack itemStack2 = StealerItemUtil.getAllSlots()
@@ -3004,7 +2992,6 @@ public class Stealer2 extends Module {
                      }
                   }
                } else {
-                  (new Object[1])[0] = "Fishing Rod";
                   str = "Fishing Rod";
                   if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                      int n7 = this.findContainerSlotByItem(Items.FISHING_ROD);
@@ -3036,7 +3023,6 @@ public class Stealer2 extends Module {
                         list.add(new Stealer2.SlotOperation(n7, -1, 2, null));
                      }
                   } else {
-                     (new Object[1])[0] = "Block";
                      str = "Block";
                      if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                         ItemStack bestBlockStack = StealerItemUtil.findBestBlockStack();

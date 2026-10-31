@@ -207,7 +207,6 @@ public class ProgressBarRenderer implements MinecraftInstance {
       float globalAlphaAnimation = this.globalAlphaAnimation.getValue();
       if (!(globalAlphaAnimation <= 0.01F) || flag) {
          ModeSetting progressBarStyle = ClientSettings.progressBarStyle;
-         (new Object[1])[0] = "Classic";
          String str = "Classic";
          if (progressBarStyle.options[progressBarStyle.getValue()].equalsIgnoreCase(str)) {
             this.createTask(gameRendererRenderEvent.getDrawContext(), progressRenderEntries, globalAlphaAnimation);

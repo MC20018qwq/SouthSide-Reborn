@@ -64,7 +64,7 @@ public class ChestWreck extends Module {
       Blocks.TNT,
       Blocks.REDSTONE_TORCH
    );
-   public final NumberSetting range = new NumberSetting("Range", 4.0, 1.0, 20288, 6821, 10986, 8.0, 0.1);
+   public final NumberSetting range = new NumberSetting("Range", 4.0, 1.0, 8.0, 0.1);
    public final NumberSetting minDelay = new NumberSetting("Min Delay", 50, 0, 1000, 10);
    public final NumberSetting maxDelay = new NumberSetting("Max Delay", 150, 0, 1000, 10);
    public final BooleanSetting blockAllOpened = new BooleanSetting("Block All Opened", false);

@@ -10,7 +10,7 @@ import dev.southside.module.Module;
 import dev.southside.setting.NumberSetting;
 
 public class NoFall extends Module {
-   public final NumberSetting fallDistance = new NumberSetting("Fall Distance", 3.0F, 1.0F, 20288, 6821, 10986, 15.0F, 1.0F);
+   public final NumberSetting fallDistance = new NumberSetting("Fall Distance", 3.0F, 1.0F, 15.0F, 1.0F);
    public static boolean shouldModifyPacket = false;
    public boolean resetSprintNextTick = false;
 

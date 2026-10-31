@@ -182,13 +182,10 @@ public class BalanceHitselect extends Module {
 
    public BalanceHitselect() {
       super(Category.Combat, "Balance Hitselect", "Balance hit select with blink");
-      int n = (int)((0L ^ 56950933645354L) >>> 32);
-      int n2 = (int)((0L ^ 56950933645354L) << 32 >>> 48);
-      int n3 = (int)((0L ^ 56950933645354L) << 48 >>> 48);
       this.hitselectStartTime = 0L;
       this.holdingPackets = false;
-      this.startReach = new NumberSetting("Start Reach", 4.0, 0.5, n, n2, n3, 10.0, 0.01);
-      this.attackReach = new NumberSetting("Attack Reach", 3.0, 1.0, n, n2, n3, 6.0, 0.01);
+      this.startReach = new NumberSetting("Start Reach", 4.0, 0.5, 10.0, 0.01);
+      this.attackReach = new NumberSetting("Attack Reach", 3.0, 1.0, 6.0, 0.01);
       this.FOVCheck = new BooleanSetting("FOV Check", true);
       this.distanceCheck = new BooleanSetting("Distance Check", true);
       this.debug = new BooleanSetting("Debug", true);

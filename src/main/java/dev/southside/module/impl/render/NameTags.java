@@ -81,7 +81,7 @@ public class NameTags extends Module {
             nanoVGRenderer.drawRoundedGlowShadow(l, f5, f6, f4 - f5, f7 - f6, 10.0F, 0.0F, f8, new Color(34, 35, 38, 191));
          }
 
-         nanoVGRenderer.drawRoundedRect(l, f5, f6, f4 - f5, 51467338689617L, f7 - f6, new Color(34, 35, 38, 191).getRGB(), f8);
+         nanoVGRenderer.drawRoundedRect(l, f5, f6, f4 - f5, f7 - f6, new Color(34, 35, 38, 191).getRGB(), f8);
          Rect rect = scissorStack.pushScissor(l, f5, 123779087867067L, f7 - 4.0F, (f4 - f5) * f9, 4.0F);
          nanoVGRenderer.drawRoundedRectVarying(l, f5, f6, f4 - f5, f7 - f6, Color.WHITE.getRGB(), 0.0F, 0.0F, f8, f8);
          scissorStack.removeScissor(l, rect);
@@ -118,7 +118,7 @@ public class NameTags extends Module {
             nanoVGRenderer.drawRoundedGlowShadow(l, f17, f18, f15, f16, 10.0F, 0.0F, f20, new Color(0, 0, 0, 76));
          }
 
-         nanoVGRenderer.drawRoundedRect(l, f17, f18, f15, 51467338689617L, f16, new Color(0, 0, 0, 76).getRGB(), f20);
+         nanoVGRenderer.drawRoundedRect(l, f17, f18, f15, f16, new Color(0, 0, 0, 76).getRGB(), f20);
          float f21 = f18 + f14 + lineHeight2 / 2.0F;
          float f22 = f17 + f14;
          int n2 = new Color(255, 255, 255).getRGB();
@@ -159,7 +159,7 @@ public class NameTags extends Module {
          Rect rect2 = scissorStack.pushScissor(
             l, f25 + (f24 - f25) * f29, 123779087867067L, f26, f24 - f25 - (f24 - f25) * f29, f27 - f26
          );
-         nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, 51467338689617L, f27 - f26, new Color(34, 35, 38, 191).getRGB(), f28);
+         nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, f27 - f26, new Color(34, 35, 38, 191).getRGB(), f28);
          nanoVGRenderer.drawTextCenteredTop(l, str, f25 + 9.0F, f26 + f31, n6, 18.0F, FontRegistry.interSemiBold);
          nanoVGRenderer.drawTextCenteredTop(
             l,
@@ -172,7 +172,7 @@ public class NameTags extends Module {
          );
          scissorStack.removeScissor(l, rect2);
          Rect rect3 = scissorStack.pushScissor(l, f25, 123779087867067L, f26, (f24 - f25) * f29, f27 - f26);
-         nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, 51467338689617L, f27 - f26, new Color(255, 255, 255, 127).getRGB(), f28);
+         nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, f27 - f26, new Color(255, 255, 255, 127).getRGB(), f28);
          nanoVGRenderer.drawTextCenteredTop(l, str, f25 + 9.0F, f26 + f31, n7, 18.0F, FontRegistry.interSemiBold);
          nanoVGRenderer.drawTextCenteredTop(
             l,
@@ -199,7 +199,7 @@ public class NameTags extends Module {
          float f36 = lineHeight4 + f34 * 2.0F;
          float f37 = -f35 / 2.0F;
          float f38 = -f36 / 2.0F;
-         nanoVGRenderer.drawRect(l, f37, 47859392016180L, f38, f35, f36, new Color(0, 0, 0, 180).getRGB());
+         nanoVGRenderer.drawRect(l, f37, f38, f35, f36, new Color(0, 0, 0, 180).getRGB());
          float f39 = f38 + f34 + lineHeight4 / 2.0F;
          float f40 = f37 + f34;
          int rgb = Color.WHITE.getRGB();
@@ -218,8 +218,8 @@ public class NameTags extends Module {
          nanoVGRenderer.drawTextCenteredTop(l, str5, f40, f39, n10, f32, interSemiBold6);
          float f41 = MathHelper.clamp(livingEntity.getHealth() / livingEntity.getMaxHealth(), 0.0F, 1.0F);
          float f42 = 2.0F;
-         nanoVGRenderer.drawRect(l, f37, 47859392016180L, f38 + f36, f35, f42, new Color(255, 255, 255, 30).getRGB());
-         nanoVGRenderer.drawRect(l, f37, 47859392016180L, f38 + f36, f35 * f41, f42, new Color(255, 255, 255, 220).getRGB());
+         nanoVGRenderer.drawRect(l, f37, f38 + f36, f35, f42, new Color(255, 255, 255, 30).getRGB());
+         nanoVGRenderer.drawRect(l, f37, f38 + f36, f35 * f41, f42, new Color(255, 255, 255, 220).getRGB());
       }
 
       nanoVGRenderer.translate(l, -vec2f.x, -vec2f.y);
@@ -245,7 +245,7 @@ public class NameTags extends Module {
       this.customScale = new BooleanSetting("Custom Scale", false);
       this.backgroundGlow = new BooleanSetting("Background Glow", false);
       this.displayIRC = new BooleanSetting("Display IRC", true);
-      this.scale = new NumberSetting("Scale", 1.0F, 0.1F, 20288, 6821, 10986, 10.0F, 0.1F);
+      this.scale = new NumberSetting("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
       nameTags = this;
    }
 
@@ -550,7 +550,7 @@ public class NameTags extends Module {
             NanoVGRenderer instance = NanoVGRenderer.instance;
             ScissorStack instance2 = ScissorStack.instance;
             String str20 = string;
-            instance.beginFrame(74081765030516L, true, var7 -> this.drawNameTag(livingEntity, f, boxScreenCenter, instance, instance2, str20, var7));
+            instance.beginFrame(true, var7 -> this.drawNameTag(livingEntity, f, boxScreenCenter, instance, instance2, str20, var7));
          }
       }
    }

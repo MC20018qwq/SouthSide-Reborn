@@ -50,7 +50,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Generated;
-import lombok.SneakyThrows;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexFormats;
@@ -87,31 +86,18 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return configurables;
    }
 
-   // $VF: Handled exception range with multiple entry points by splitting it
-   // $VF: Inserted dummy exception handlers to handle obfuscated exceptions
    public void shutdown() {
-      label29: {
-         IOException ioException;
-          {
-              Configurable[] configurables = getConfigurables();
-              if (configurables == null) {
-                  if (!this.shutdownStarted.compareAndSet(false, true)) {
-                      return;
-                  }
+      if (getConfigurables() == null) {
+         if (!this.shutdownStarted.compareAndSet(false, true)) {
+            return;
+         }
+         EventManager.instance.postInitEvent();
+      }
 
-                  EventManager.instance.postInitEvent();
-              }
-
-              try {
-                  this.moduleManager.saveToFile();
-                  break label29;
-              } catch (IOException ioException2) {
-                  ioException = ioException2;
-              }
-          }
-
-         IOException ioException3 = ioException;
-         ioException3.printStackTrace();
+      try {
+         this.moduleManager.saveToFile();
+      } catch (IOException exception) {
+         exception.printStackTrace();
       }
 
       NanoVgCleanup.shutdown();
@@ -132,9 +118,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    @Override
    public void onInitializeClient() {
-      Logger logger = LOGGER;
-      String str = "3<=8";
-      Objects.requireNonNull(logger).info(str);
+      log("Loading Southside");
    }
 
    @Generated
@@ -157,109 +141,87 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.moduleManager;
    }
 
-   @SneakyThrows
+   // Invoked from MinecraftClientMixin after Minecraft has created its rendering context.
    public void init() {
-      Logger logger = LOGGER;
-      Objects.requireNonNull(logger).info("Start Initializing");
-      Configurable[] configurables = getConfigurables();
-      registerEventListener(bus(this), this);
-      String[] strs = new String[]{"dev/southside/util/OwnBedTracker", "cht"};
-      Object obj = bus(this);
-      subscribeEventListener(obj, OwnBedTracker.instance);
-      strs = new String[]{"dev/southside/util/misc/FreecamBridge", "ct"};
-      obj = bus(this);
-      subscribeEventListener(obj, FreecamBridge.INSTANCE);
-      strs = new String[]{"dev/southside/util/network/BlinkPacketQueue", "bwr"};
-      obj = bus(this);
-      subscribeEventListener(obj, BlinkPacketQueue.instance);
-      strs = new String[]{"dev/southside/util/path/PathFinder", "cid"};
-      obj = bus(this);
-      subscribeEventListener(obj, PathFinder.INSTANCE);
-      Object obj2 = bus(this);
-      subscribeEventListener(obj2, AttackCounter.instance);
-      obj2 = bus(this);
-      subscribeEventListener(obj2, ClientIdentitySync.INSTANCE);
-      obj2 = bus(this);
-      subscribeEventListener(obj2, IrcManager.instance);
-      ChestTracker chestTracker = new ChestTracker();
-      this.chestTracker = chestTracker;
-      obj2 = bus(this);
-      subscribeEventListener(obj2, this.chestTracker);
-      StickerManager stickerManager = new StickerManager();
-      this.stickerManager = stickerManager;
-      ProgressBarRenderer progressBarRenderer = new ProgressBarRenderer();
-      this.progressBarRenderer = progressBarRenderer;
-      obj2 = bus(this);
-      subscribeEventListener(obj2, this.progressBarRenderer);
-      Identifier identifier = Identifier.of("southside", "g/pos_color.vert");
-      ShaderStage shaderStage = ShaderRegistry.createShader(identifier, "v_pos_color", ShaderType.VERTEX);
-      Identifier identifier2 = Identifier.of("southside", "g/pos_color.frag");
-      ShaderStage shaderStage2 = ShaderRegistry.createShader(identifier2, "f_pos_color", ShaderType.FRAGMENT);
-      ShaderStage[] shaderStages = new ShaderStage[]{shaderStage, shaderStage2};
-      String str = "dev/southside/render/ShaderStage";
-      Object obj3 = null;
-      obj = ShaderRegistry.createShader(shaderStages);
-      strs = new String[]{"asz", "TRIANGLES"};
-      MeshBuilder meshBuilder = new MeshBuilder((GlProgram)obj, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
-      MeshBuffers.quadBatch = meshBuilder;
-      strs = new String[]{"acw", "DEBUG_LINES"};
-      meshBuilder = new MeshBuilder((GlProgram)obj, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
-      MeshBuffers.lineBatch = meshBuilder;
-      long l = NanoVGGL3.nvgCreate(3);
-      NanoVgCleanup.nvgContextHandle = l;
-      l = NanoVgCleanup.nvgContextHandle;
-      NanoVG.nvgShapeAntiAlias(l, true);
-      GL.createCapabilities();
-      NanoVg fontManager = NanoVg.fontManager;
-      l = NanoVgCleanup.nvgContextHandle;
-      NanoVg nanoVg = Objects.requireNonNull(fontManager);
-      Long longValue = l;
-      nanoVg.init(longValue);
-      FontRenderer2 fontRenderer2 = new FontRenderer2("harmony", "harmony");
-      FontManager.defaultFont = fontRenderer2;
-      List fonts = FontManager.fonts;
-      fontRenderer2 = FontManager.defaultFont;
-      Objects.requireNonNull(fonts).add(fontRenderer2);
-      log("aab");
-      ImmediateVertexBuffer immediateVertexBuffer = new ImmediateVertexBuffer(16384);
-      RenderBuffers.guiQuadBuffer = immediateVertexBuffer;
-      log("dick");
-      ImmediateVertexBuffer immediateVertexBuffer2 = new ImmediateVertexBuffer(2097152);
-      RenderBuffers.textBuffer = immediateVertexBuffer2;
-      ModuleManager moduleManager = new ModuleManager();
-      this.moduleManager = moduleManager;
-      ModuleManager moduleManager2 = Objects.requireNonNull(this.moduleManager);
-      Long longValue2 = 25836187916517L;
-      moduleManager2.init(longValue2);
-      ConfigManager configManager = new ConfigManager();
-      this.configManager = configManager;
-      Objects.requireNonNull(this.configManager).refreshConfigList();
-      CommandManager commandManager = new CommandManager();
-      this.commandManager = commandManager;
-      CommandManager commandManager2 = Objects.requireNonNull(this.commandManager);
-      Long longValue3 = 39971904249615L;
-      commandManager2.findCommand(longValue3);
-      FriendManager friendManager = new FriendManager();
-      this.friendManager = friendManager;
-      DeepSeekChatClient.initialize(new Object[]{12084954029496L});
-      new RotationUtil();
-      MovementUtil movementUtil = new MovementUtil();
-      MovementUtil movementUtil2 = Objects.requireNonNull(movementUtil);
-      obj3 = new Object[]{19204226880458L};
-      movementUtil2.resetToDefaults();
-      NameProtectManager.initialize();
-      ConfigSaveHandler configSaveHandler = Objects.requireNonNull(ConfigSaveHandler.instance);
-      Long longValue4 = 117539022590551L;
-      configSaveHandler.onClientInit(longValue4);
+      log("Start Initializing");
+      Configurable[] initialConfigurables = getConfigurables();
+
+      registerEventListeners();
+      initializeRenderResources();
+      initializeManagers();
+      initializeClientUtilities();
+
       log("Finish Initializing");
       UserUUIDList.startUuidSync();
       Runtime runtime = Runtime.getRuntime();
-      Runnable runnable = this::shutdown;
-      Thread thread = new Thread(runnable);
-      Objects.requireNonNull(runtime).addShutdownHook(thread);
-      if (configurables != null) {
+      Thread shutdownHook = new Thread(this::shutdown);
+      Objects.requireNonNull(runtime).addShutdownHook(shutdownHook);
+      if (initialConfigurables != null) {
          Configurable.setGlobalFlag(false);
       }
+   }
+
+   private void registerEventListeners() {
+      Objects.requireNonNull(this.eventBus).registerListenerObject(this);
+      subscribeEventListener(this.eventBus, OwnBedTracker.instance);
+      subscribeEventListener(this.eventBus, FreecamBridge.INSTANCE);
+      subscribeEventListener(this.eventBus, BlinkPacketQueue.instance);
+      subscribeEventListener(this.eventBus, PathFinder.INSTANCE);
+      subscribeEventListener(this.eventBus, AttackCounter.instance);
+      subscribeEventListener(this.eventBus, ClientIdentitySync.INSTANCE);
+      subscribeEventListener(this.eventBus, IrcManager.instance);
+
+      this.chestTracker = new ChestTracker();
+      subscribeEventListener(this.eventBus, this.chestTracker);
+      this.stickerManager = new StickerManager();
+      this.progressBarRenderer = new ProgressBarRenderer();
+      subscribeEventListener(this.eventBus, this.progressBarRenderer);
+   }
+
+   private void initializeRenderResources() {
+      ShaderStage vertexShader = ShaderRegistry.createShader(
+         Identifier.of("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX
+      );
+      ShaderStage fragmentShader = ShaderRegistry.createShader(
+         Identifier.of("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT
+      );
+      GlProgram positionColorProgram = ShaderRegistry.createShader(vertexShader, fragmentShader);
+      MeshBuffers.quadBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
+      MeshBuffers.lineBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
+
+      NanoVgCleanup.nvgContextHandle = NanoVGGL3.nvgCreate(3);
+      NanoVG.nvgShapeAntiAlias(NanoVgCleanup.nvgContextHandle, true);
+      GL.createCapabilities();
+      NanoVg fontManager = NanoVg.fontManager;
+      long context = NanoVgCleanup.nvgContextHandle;
+      Objects.requireNonNull(fontManager).init(context);
+
+      FontManager.defaultFont = new FontRenderer2("harmony", "harmony");
+      List<FontRenderer2> fonts = FontManager.fonts;
+      FontRenderer2 defaultFont = FontManager.defaultFont;
+      Objects.requireNonNull(fonts).add(defaultFont);
+      log("Initializing GUI vertex buffer");
+      RenderBuffers.guiQuadBuffer = new ImmediateVertexBuffer(16384);
+      log("Initializing text vertex buffer");
+      RenderBuffers.textBuffer = new ImmediateVertexBuffer(2097152);
+   }
+
+   private void initializeManagers() {
+      this.moduleManager = new ModuleManager();
+      Objects.requireNonNull(this.moduleManager).init(25836187916517L);
+      this.configManager = new ConfigManager();
+      Objects.requireNonNull(this.configManager).refreshConfigList();
+      this.commandManager = new CommandManager();
+      Objects.requireNonNull(this.commandManager).findCommand(39971904249615L);
+      this.friendManager = new FriendManager();
+   }
+
+   private void initializeClientUtilities() {
+      DeepSeekChatClient.initialize(new Object[]{12084954029496L});
+      new RotationUtil();
+      Objects.requireNonNull(new MovementUtil()).resetToDefaults();
+      NameProtectManager.initialize();
+      Objects.requireNonNull(ConfigSaveHandler.instance).onClientInit(117539022590551L);
    }
 
    @Generated
@@ -276,12 +238,11 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       this.shutdownStarted = new AtomicBoolean(false);
       INSTANCE = this;
       if (configurables == null && !DIRECTORY.exists()) {
-         boolean flag = DIRECTORY.mkdirs();
+         DIRECTORY.mkdirs();
       }
    }
 
    static {
-      Object[][] objs = new Object[51][9];
       if (getConfigurables() != null) {
          setConfigurables(new Configurable[3]);
       }
@@ -323,21 +284,12 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.eventBus;
    }
 
-   private static Object bus(Object obj) throws Throwable {
-      return ((Southside)obj).eventBus;
+   private static void log(String message) {
+      Objects.requireNonNull(LOGGER).info(message);
    }
 
-   private static void log(String str) throws Throwable {
-      Logger logger = LOGGER;
-      Objects.requireNonNull(logger).info(str);
-   }
-
-   private static void registerEventListener(Object bus, Object listener) throws Throwable {
-      Objects.requireNonNull((IEventBus)bus).registerListenerObject(listener);
-   }
-
-   private static void subscribeEventListener(Object bus, Object listener) throws Throwable {
-      Objects.requireNonNull((IEventBus)bus).subscribe(listener);
+   private static void subscribeEventListener(IEventBus bus, Object listener) {
+      Objects.requireNonNull(bus).subscribe(listener);
    }
 
    public static class EventBusProxy extends EventBus {

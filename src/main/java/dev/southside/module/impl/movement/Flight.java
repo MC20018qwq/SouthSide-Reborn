@@ -35,9 +35,9 @@ import net.minecraft.util.math.Vec3d;
 
 public class Flight extends Module {
    public final ModeSetting mode = new ModeSetting("Mode", "Vanilla", "Vanilla", "Cubecraft", "CubeZoom");
-   public NumberSetting horizontal = new NumberSetting("Horizontal", 1.0F, 80422696680799L, 0.0F, 10.0F);
-   public NumberSetting vertical = new NumberSetting("Vertical", 0.78F, 80422696680799L, 0.0F, 5.0F);
-   public final NumberSetting speed = new NumberSetting("Speed", 0.33, 0.1, 20288, 6821, 10986, 0.34, 0.01);
+   public NumberSetting horizontal = new NumberSetting("Horizontal", 1.0F, 0.0F, 10.0F);
+   public NumberSetting vertical = new NumberSetting("Vertical", 0.78F, 0.0F, 5.0F);
+   public final NumberSetting speed = new NumberSetting("Speed", 0.33, 0.1, 0.34, 0.01);
    public final NumberSetting releaseDelay = new NumberSetting("Release Delay", 300, 100, 2000, 50);
    public final BooleanSetting viewBobbing = new BooleanSetting("View Bobbing", true);
    public final TimerUtil releaseTimer = new TimerUtil();
@@ -70,7 +70,6 @@ public class Flight extends Module {
       this.setInfoText(this.mode.getCurrentValue());
       if (Module.minecraftClient.player != null) {
          ModeSetting mode = this.mode;
-         (new Object[1])[0] = "Vanilla";
          ModeSetting modeSetting = mode;
          String str = "Vanilla";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -103,7 +102,6 @@ public class Flight extends Module {
             }
          } else {
             mode = this.mode;
-            (new Object[1])[0] = "CubeZoom";
             modeSetting = mode;
             str = "CubeZoom";
             if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
@@ -184,7 +182,6 @@ public class Flight extends Module {
 
    public Boolean isCubeZoomMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "CubeZoom";
       String str = "CubeZoom";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -193,7 +190,6 @@ public class Flight extends Module {
 
    public Boolean isCubecraftMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Cubecraft";
       String str = "Cubecraft";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -202,7 +198,6 @@ public class Flight extends Module {
    public void onEnable() {
       this.blinkStarted = false;
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "CubeZoom";
       String str = "CubeZoom";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
@@ -220,7 +215,6 @@ public class Flight extends Module {
 
    public Boolean isCubeZoomMode2() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "CubeZoom";
       String str = "CubeZoom";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -239,7 +233,6 @@ public class Flight extends Module {
 
    public Boolean isCubecraftMode2() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Cubecraft";
       String str = "Cubecraft";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -380,7 +373,6 @@ public class Flight extends Module {
    @EventTarget
    public void onPlayerMove(PlayerMoveEvent playerMoveEvent) {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Cubecraft";
       String str = "Cubecraft";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          Vec3d vec3d = new Vec3d(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ());
@@ -429,7 +421,6 @@ public class Flight extends Module {
 
    public Boolean isCubecraftMode3() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Cubecraft";
       String str = "Cubecraft";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 

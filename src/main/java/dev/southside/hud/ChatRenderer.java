@@ -292,7 +292,7 @@ public class ChatRenderer {
    }
 
    public static void drawChatBackground(NanoVGRenderer nanoVGRenderer, int n, float f, float f2, int n2, long l) {
-      nanoVGRenderer.drawRoundedRect(l, -4.0F, (float)n - f, f2 + 10.0F, 51467338689617L, f + 2.0F, n2 << 24, 3.0F);
+      nanoVGRenderer.drawRoundedRect(l, -4.0F, (float)n - f, f2 + 10.0F, f + 2.0F, n2 << 24, 3.0F);
    }
 
    public static void pruneStaleAnimations(ChatHudAccessor chatHudAccessor, int n) {
@@ -375,7 +375,7 @@ public class ChatRenderer {
       float f4 = backgroundAnimations.getBackgroundAlpha() * f2;
       if ((n9 > 0 || backgroundHeight > 0.1F) && f4 > 0.0F) {
          int n11 = (int)(255.0 * value * (double)f4);
-         instance.beginFrame(74081765030516L, true, var5x -> drawChatBackground(instance, n5, backgroundHeight, backgroundWidth, n11, var5x));
+         instance.beginFrame(true, var5x -> drawChatBackground(instance, n5, backgroundHeight, backgroundWidth, n11, var5x));
       }
 
       float f5 = -4.0F;

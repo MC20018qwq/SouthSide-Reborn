@@ -21,7 +21,6 @@ public class Spider extends Module {
       NoSlowTest.getRotationContext();
       this.setInfoText(this.mode.getCurrentValue());
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Test";
       String str = "Test";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player.horizontalCollision) {

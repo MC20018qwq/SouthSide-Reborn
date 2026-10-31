@@ -38,7 +38,7 @@ public class HUD extends Module {
       if (this.info.getValue()) {
          String userName = this.userName.getValue();
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var2 -> drawBottomRightText(instance, userName, var2));
+         instance.beginFrame(true, var2 -> drawBottomRightText(instance, userName, var2));
       }
    }
 

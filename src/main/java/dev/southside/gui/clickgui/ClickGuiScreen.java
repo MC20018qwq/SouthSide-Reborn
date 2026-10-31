@@ -119,14 +119,12 @@ public class ClickGuiScreen extends ComponentScreen {
                switch (ClientPreferences.instance.openingType.getValue()) {
                   case 0:
                      float f = this.currentScale - 0.9F;
-                     long l2 = 1486185357L;
                      float f2 = 0.1F;
                      float f3 = 0.0F;
                      float f4 = f;
                      this.openingAnimation = new EaseOutExpoAnimation(n, InterpolationUtil.clamp(f4, f3, f2), 0.0F, false);
                      break;
                   case 1:
-                     long l3 = 1486185357L;
                      float f5 = 1.0F;
                      float f6 = 0.0F;
                      float currentScale = this.currentScale;
@@ -224,24 +222,24 @@ public class ClickGuiScreen extends ComponentScreen {
       renderContext2.setScale((double)currentScale2, (double)currentScale2);
       instance.drawGlowShadow(l, (float)n4, (float)n5, 1280.0F, 800.0F, 64.0F, 0.0F, 20.0F);
       Rect rect = instance2.pushScissor(l, (float)n4, 123779087867067L, (float)n5, 224.0F, 800.0F);
-      instance.drawRoundedRect(l, (float)n4, (float)n5, 244.0F, 51467338689617L, 800.0F, -233499113, 20.0F);
+      instance.drawRoundedRect(l, (float)n4, (float)n5, 244.0F, 800.0F, -233499113, 20.0F);
       instance2.removeScissor(l, rect);
       Rect rect2 = instance2.pushScissor(l, (float)(n4 + 224), 123779087867067L, (float)n5, 1056.0F, 800.0F);
-      instance.drawRoundedRect(l, (float)(n4 + 224 - 20), (float)n5, 1076.0F, 51467338689617L, 800.0F, -15395305, 20.0F);
+      instance.drawRoundedRect(l, (float)(n4 + 224 - 20), (float)n5, 1076.0F, 800.0F, -15395305, 20.0F);
       instance2.removeScissor(l, rect2);
-      instance.drawLine(l, (float)(n4 + 224), (float)(n5 + 72), (float)(n4 + 1280), (float)(n5 + 72), 78467745110131L, 1.0F, -14539994);
-      instance.drawLine(l, (float)(n4 + 224), (float)n5, (float)(n4 + 222), (float)(n5 + 800), 78467745110131L, 1.0F, -14539994);
+      instance.drawLine(l, (float)(n4 + 224), (float)(n5 + 72), (float)(n4 + 1280), (float)(n5 + 72), 1.0F, -14539994);
+      instance.drawLine(l, (float)(n4 + 224), (float)n5, (float)(n4 + 222), (float)(n5 + 800), 1.0F, -14539994);
       instance.drawSvgIcon(l, SvgIcons.brandLogoIcon, (float)n4 + 27.0F, (float)n5 + 18.0F, 40.0F, 40.0F);
       instance.drawTextLeftTop(l, "SOUTHSIDE", (float)n4 + 67.0F, (float)n5 + 40.0F, -1, 15.0F, FontRegistry.interBold);
-      this.searchField.draw(l, 4616839855180L, (float)(n4 + 1020), (float)(n5 + 16), renderContext2);
+      this.searchField.draw(l, (float)(n4 + 1020), (float)(n5 + 16), renderContext2);
       this.sidebar.renderSidebar(l, n4, n5, renderContext2);
-      this.backButton.updateMouseState((float)(n4 + 240), 35760205524711L, (float)(n5 + 16), renderContext2);
-      this.forwardButton.updateMouseState((float)(n4 + 280), 35760205524711L, (float)(n5 + 16), renderContext2);
+      this.backButton.updateMouseState((float)(n4 + 240), (float)(n5 + 16), renderContext2);
+      this.forwardButton.updateMouseState((float)(n4 + 280), (float)(n5 + 16), renderContext2);
       if (this.backHistory.isEmpty()) {
-         this.backButton.setDisabled2(true);
+         this.backButton.setWidgetDisabled(true);
          instance.setAlpha(l, 0.5F);
       } else {
-         this.backButton.setDisabled2(false);
+         this.backButton.setWidgetDisabled(false);
          if (!this.backButton.isHovered() || ClientPlatform.getMouseInput().isLeftButtonDown()) {
             instance.setAlpha(l, 0.8F);
          }
@@ -250,10 +248,10 @@ public class ClickGuiScreen extends ComponentScreen {
       instance.drawSvgIconTinted(l, SvgIcons.backArrowIcon, (float)(n4 + 250), (float)(n5 + 26), 20.0F, 20.0F, this.backButton.fillColor);
       instance.setAlpha(l, 1.0F);
       if (this.forwardHistory.isEmpty()) {
-         this.forwardButton.setDisabled2(true);
+         this.forwardButton.setWidgetDisabled(true);
          instance.setAlpha(l, 0.5F);
       } else {
-         this.forwardButton.setDisabled2(false);
+         this.forwardButton.setWidgetDisabled(false);
          if (!this.forwardButton.isHovered() || ClientPlatform.getMouseInput().isLeftButtonDown()) {
             instance.setAlpha(l, 0.8F);
          }

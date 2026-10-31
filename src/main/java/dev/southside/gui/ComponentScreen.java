@@ -31,7 +31,7 @@ public abstract class ComponentScreen extends GuiScreenBase implements Toggleabl
          this.renderContext.setScale((double)WindowUtil.getScaleFactor(), (double)WindowUtil.getScaleFactor());
       }
 
-      NanoVGRenderer.instance.beginFrame(74081765030516L, this.enableScaling, var2x -> this.renderComponents(f, var2x));
+      NanoVGRenderer.instance.beginFrame(this.enableScaling, var2x -> this.renderComponents(f, var2x));
    }
 
    @Override

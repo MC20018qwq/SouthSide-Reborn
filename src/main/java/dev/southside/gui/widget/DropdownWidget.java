@@ -45,24 +45,24 @@ public class DropdownWidget extends IconButton {
    }
 
    @Override
-   public void setSelected(boolean flag) {
-      super.setSelected(flag);
-      if (!flag) {
+   public void setSelected(boolean selected) {
+      super.setSelected(selected);
+      if (!selected) {
          this.renderContext.pushFullScreenRegion();
       }
    }
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
       this.renderContext = renderContext;
       if (this.maxLabelWidth == -1.0F) {
          for (String str : this.options.keySet()) {
-            this.maxLabelWidth = Math.max(this.maxLabelWidth, instance.getTextWidth(l, str, this.optionFontSize, FontRegistry.interRegular));
+            this.maxLabelWidth = Math.max(this.maxLabelWidth, instance.getTextWidth(nvgContext, str, this.optionFontSize, FontRegistry.interRegular));
          }
 
-         this.maxLabelWidth = Math.max(this.maxLabelWidth, (float)this.selectedIndex);
-         this.selectedIndex = (int)this.maxLabelWidth;
+         this.maxLabelWidth = Math.max(this.maxLabelWidth, (float)this.width);
+         this.width = (int)this.maxLabelWidth;
       }
 
       if (this.selected) {
@@ -72,7 +72,7 @@ public class DropdownWidget extends IconButton {
       if (this.options.size() != 1 && this.openAnimation != null) {
          float currentValue = this.openAnimation.getCurrentValue();
          this.swingAngle = currentValue / ((float)(this.options.size() - 1) * this.optionFontSize * 2.0F) * 180.0F;
-         float iconSize = f2 + (float)this.iconSize;
+         float iconSize = y + (float)this.height;
          float maxLabelWidth = this.maxLabelWidth;
          NanoVGRenderer nanoVGRenderer;
          long l3;
@@ -88,23 +88,23 @@ public class DropdownWidget extends IconButton {
             f6 = currentValue;
             f5 = maxLabelWidth2;
             f4 = f7;
-            f3 = f;
-            l3 = l;
+            f3 = x;
+            l3 = nvgContext;
             nanoVGRenderer = instance;
          } else {
             n = ColorPalette.secondary.getNormalColor();
             f6 = currentValue;
             f5 = maxLabelWidth;
             f4 = iconSize;
-            f3 = f;
-            l3 = l;
+            f3 = x;
+            l3 = nvgContext;
             nanoVGRenderer = instance;
          }
 
          float f8 = 8.0F;
-         nanoVGRenderer.drawRoundedRect(l3, f3, f4, f5, 51467338689617L, f6, n, f8);
+         nanoVGRenderer.drawRoundedRect(l3, f3, f4, f5, f6, n, f8);
          if (this.openAnimation.isFinished() && !this.openAnimation.isReversed() && this.selected) {
-            float iconSize2 = f2 + (float)this.iconSize;
+            float iconSize2 = y + (float)this.height;
             int n2 = 0;
 
             for (Entry entry : this.options.entrySet()) {
@@ -113,14 +113,14 @@ public class DropdownWidget extends IconButton {
                if (n2 == this.selectedIndex) {
                   n2++;
                } else {
-                  boolean flag = renderContext.isMouseOverDirect(f, iconSize2, this.maxLabelWidth, 24.0F);
+                  boolean flag = renderContext.isMouseOverDirect(x, iconSize2, this.maxLabelWidth, 24.0F);
                   boolean flag2 = flag && renderContext.canClick(true);
 
                   instance.drawRoundedRect(
-                     l, f, iconSize2, this.maxLabelWidth, 51467338689617L, this.optionFontSize * 2.0F, animatedPalette.getStateColor(flag, flag2), 8.0F
+                     nvgContext, x, iconSize2, this.maxLabelWidth, this.optionFontSize * 2.0F, animatedPalette.getStateColor(flag, flag2), 8.0F
                   );
                   instance.drawTextLeftTop(
-                     l, key, f + this.textInsetX, iconSize2 + this.optionFontSize, -436207617, this.optionFontSize, FontRegistry.interRegular
+                     nvgContext, key, x + this.textInsetX, iconSize2 + this.optionFontSize, -436207617, this.optionFontSize, FontRegistry.interRegular
                   );
                   if (flag2) {
                      this.selectedIndex = n2;
@@ -136,37 +136,37 @@ public class DropdownWidget extends IconButton {
          }
       }
 
-      super.draw(l, 4616839855180L, f, f2, renderContext);
+      super.draw(nvgContext, x, y, renderContext);
       if (this.selected) {
          renderContext.pushFullScreenRegion();
       }
    }
 
-   public DropdownWidget(int n, int n2, int n3, String[] strs, ColorPalette colorPalette) {
-      super(n, n2, (n2 - 8) / 2, 8, n3, strs[0], null, SvgIcons.upArrowIcon, 0, colorPalette);
-      this.textInsetX = (float)n3;
+   public DropdownWidget(int width, int height, int textInsetX, String[] labels, ColorPalette colorPalette) {
+      super(width, height, (height - 8) / 2, 8, textInsetX, labels[0], null, SvgIcons.upArrowIcon, 0, colorPalette);
+      this.textInsetX = (float)textInsetX;
       this.selectedIndex = 0;
-      this.options = new LinkedHashMap<>(strs.length);
+      this.options = new LinkedHashMap<>(labels.length);
 
-      for (String str : strs) {
-         LinkedHashMap linkedHashMap;
-         String str2;
-         ColorPalette colorPalette2;
+      for (String optionLabel : labels) {
+         LinkedHashMap paletteMap;
+         String paletteKey;
+         ColorPalette optionPalette;
          if (colorPalette != ColorPalette.outline) {
-            LinkedHashMap options = this.options;
-            colorPalette2 = colorPalette;
-            str2 = str;
-            linkedHashMap = options;
+            LinkedHashMap optionPalettes = this.options;
+            optionPalette = colorPalette;
+            paletteKey = optionLabel;
+            paletteMap = optionPalettes;
          } else {
-            colorPalette2 = ColorPalette.secondary;
-            str2 = str;
-            linkedHashMap = this.options;
+            optionPalette = ColorPalette.secondary;
+            paletteKey = optionLabel;
+            paletteMap = this.options;
          }
 
-         linkedHashMap.put(str2, new AnimatedPalette(colorPalette2));
+         paletteMap.put(paletteKey, new AnimatedPalette(optionPalette));
       }
 
-      this.optionFontSize = (float)(n2 / 2 - 4);
+      this.optionFontSize = (float)(height / 2 - 4);
    }
 
    public void selectSecondOption() {
@@ -176,9 +176,9 @@ public class DropdownWidget extends IconButton {
    }
 
    @Override
-   public void updateMouseState(float f, long l, float f2, RenderContext renderContext) {
-      super.updateMouseState(f, 35760205524711L, f2, renderContext);
-      if (renderContext.isClickReady() && !renderContext.isMouseOverDirect(f, f2, this.maxLabelWidth, (float)this.iconSize) && this.selected) {
+   public void updateMouseState(float x, float y, RenderContext renderContext) {
+      super.updateMouseState(x, y, renderContext);
+      if (renderContext.isClickReady() && !renderContext.isMouseOverDirect(x, y, this.maxLabelWidth, (float)this.height) && this.selected) {
          this.selected = false;
          renderContext.clearRegions();
       }

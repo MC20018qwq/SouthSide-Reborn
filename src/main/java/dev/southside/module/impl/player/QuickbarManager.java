@@ -237,16 +237,13 @@ public class QuickbarManager extends Module {
 
    public QuickbarManager() {
       super(Category.Player, "QuickbarManager", "无需打开背包的快捷栏管理");
-      int n = (int)((0L ^ 65751587947150L) >>> 32);
-      int n2 = (int)((0L ^ 65751587947150L) << 32 >>> 48);
-      int n3 = (int)((0L ^ 65751587947150L) << 48 >>> 48);
-      this.swordSlot = new NumberSetting("Sword Slot", 1.0F, 1.0F, n, n2, n3, 9.0F, 1.0F);
-      this.pickaxeSlot = new NumberSetting("Pickaxe Slot", 2.0F, 1.0F, n, n2, n3, 9.0F, 1.0F);
-      this.axeSlot = new NumberSetting("Axe Slot", 3.0F, 1.0F, n, n2, n3, 9.0F, 1.0F);
-      this.shearsSlot = new NumberSetting("Shears Slot", 4.0F, 1.0F, n, n2, n3, 9.0F, 1.0F);
-      this.goldenAppleSlot = new NumberSetting("Golden Apple Slot", 5.0F, 1.0F, n, n2, n3, 9.0F, 1.0F);
-      this.fireballSlot = new NumberSetting("Fireball Slot", 6.0F, 1.0F, n, n2, n3, 9.0F, 1.0F);
-      this.swapDelayMs = new NumberSetting("Swap Delay (ms)", 120.0F, 0.0F, n, n2, n3, 500.0F, 10.0F);
+      this.swordSlot = new NumberSetting("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
+      this.pickaxeSlot = new NumberSetting("Pickaxe Slot", 2.0F, 1.0F, 9.0F, 1.0F);
+      this.axeSlot = new NumberSetting("Axe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
+      this.shearsSlot = new NumberSetting("Shears Slot", 4.0F, 1.0F, 9.0F, 1.0F);
+      this.goldenAppleSlot = new NumberSetting("Golden Apple Slot", 5.0F, 1.0F, 9.0F, 1.0F);
+      this.fireballSlot = new NumberSetting("Fireball Slot", 6.0F, 1.0F, 9.0F, 1.0F);
+      this.swapDelayMs = new NumberSetting("Swap Delay (ms)", 120.0F, 0.0F, 500.0F, 10.0F);
       this.swapCooldown = new TimerUtil();
    }
 

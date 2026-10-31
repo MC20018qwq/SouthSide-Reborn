@@ -116,7 +116,6 @@ public class AutoPot extends Module {
 
          if (invManager.switchGoldenApple.getValue()) {
             ModeSetting offhandItems = invManager.offhandItems;
-            (new Object[1])[0] = "Golden Apple";
             String str = "Golden Apple";
             if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                hashSet.add(invManager.goldenAppleSlot.getValue().intValue() - 1);
@@ -125,7 +124,6 @@ public class AutoPot extends Module {
 
          if (invManager.switchEggsSnowballs.getValue() && InvManager.booleanSetting.getValue()) {
             ModeSetting offhandItems2 = invManager.offhandItems;
-            (new Object[1])[0] = "Projectile";
             String str2 = "Projectile";
             if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                hashSet.add(invManager.eggsSnowballsSlot.getValue().intValue() - 1);
@@ -134,7 +132,6 @@ public class AutoPot extends Module {
 
          if (invManager.switchRod.getValue()) {
             ModeSetting offhandItems3 = invManager.offhandItems;
-            (new Object[1])[0] = "Fishing Rod";
             String str3 = "Fishing Rod";
             if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                hashSet.add(invManager.rodSlot.getValue().intValue() - 1);

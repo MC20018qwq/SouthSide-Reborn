@@ -22,24 +22,24 @@ public class IconButton extends GuiWidget {
    public final int iconSize;
    public float drawX;
    public float drawY;
-   public static final int INT_VALUE = 0;
-   public static final int INT_VALUE2 = 2;
-   public static final int INT_VALUE3 = 3;
-   public static final int INT_VALUE4 = 32;
-   public static final int INT_VALUE5 = 36;
-   public static final int INT_VALUE6 = 40;
-   public static final int INT_VALUE7 = 48;
-   public boolean active = false;
+   public static final int ALIGNMENT_LEFT = 0;
+   public static final int ALIGNMENT_CENTER = 2;
+   public static final int ALIGNMENT_JUSTIFIED = 3;
+   public static final int SIZE_32 = 32;
+   public static final int SIZE_36 = 36;
+   public static final int SIZE_40 = 40;
+   public static final int SIZE_48 = 48;
+   public boolean highlightSelection = false;
    public GuiPage targetPage;
    public Runnable clickAction;
    public static int staticValue;
 
    @Override
-   public void setSelected(boolean flag) {
-      this.selected = flag;
-      if (flag && this.active) {
+   public void setSelected(boolean selected) {
+      this.selected = selected;
+      if (selected && this.highlightSelection) {
          this.setPalette(ColorPalette.primary);
-      } else if (this.active) {
+      } else if (this.highlightSelection) {
          this.setPalette(ColorPalette.secondary);
       }
    }
@@ -52,39 +52,40 @@ public class IconButton extends GuiWidget {
       clinit$body();
    }
 
-   public void setText(String str) {
-      this.text = str;
+   public void setText(String text) {
+      this.text = text;
    }
 
    public void setTargetPage(GuiPage guiPage) {
       this.targetPage = guiPage;
    }
 
-   public IconButton(int n, int n2, int n3, int n4, int n5, String str, SvgIcon svgIcon, SvgIcon svgIcon2, int n6, @NotNull ColorPalette colorPalette) {
-      super(n, 32, colorPalette, true);
-      if (str != null) {
-         this.text = str;
+   public IconButton(int width, int height, int iconSize, int iconSpacing, int paddingX, String text, SvgIcon leftIcon, SvgIcon rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
+      super(width, SIZE_32, colorPalette, true);
+      if (text != null) {
+         this.text = text;
       }
 
-      if (svgIcon != null) {
-         this.leftIcon = svgIcon;
+      if (leftIcon != null) {
+         this.leftIcon = leftIcon;
       }
 
-      if (svgIcon2 != null) {
-         this.rightIcon = svgIcon2;
+      if (rightIcon != null) {
+         this.rightIcon = rightIcon;
       }
 
       this.colorPalette = colorPalette;
-      this.layoutMode = n6;
-      float f = n2 != 48 ? 10.0F : 14.0F;
+      this.layoutMode = layoutMode;
+      float resolvedCornerRadius = height != SIZE_48 ? 10.0F : 14.0F;
 
-      this.cornerRadius = f;
-      this.iconSpacing = (float)n4;
-      this.paddingX = (float)n5;
-      this.iconSize = n3;
-      float f2 = n2 != 48 ? (float)(n2 / 2 - 4) : 20.0F;
+      this.cornerRadius = resolvedCornerRadius;
+      this.iconSpacing = (float)iconSpacing;
+      this.paddingX = (float)paddingX;
+      this.height = height;
+      this.iconSize = iconSize;
+      float resolvedFontSize = height != SIZE_48 ? (float)(height / 2 - 4) : 20.0F;
 
-      this.fontSize = f2;
+      this.fontSize = resolvedFontSize;
    }
 
    public static int getStaticField() {
@@ -95,17 +96,17 @@ public class IconButton extends GuiWidget {
       staticValue = 59;
    }
 
-   public IconButton(int n, int n2, String str, SvgIcon svgIcon, SvgIcon svgIcon2, int n3, @NotNull ColorPalette colorPalette) {
+   public IconButton(int width, int height, String text, SvgIcon leftIcon, SvgIcon rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
       this(
-         n,
-         n2,
-         n2 / 2,
-         n2 == 48 ? 12 : 8,
-         n2 != 36 && n2 != 40 ? (n2 == 48 ? 20 : 12) : 16,
-         str,
-         svgIcon,
-         svgIcon2,
-         n3,
+         width,
+         height,
+         height / 2,
+         height == SIZE_48 ? 12 : 8,
+         height != SIZE_36 && height != SIZE_40 ? (height == SIZE_48 ? 20 : 12) : 16,
+         text,
+         leftIcon,
+         rightIcon,
+         layoutMode,
          colorPalette
       );
    }
@@ -114,8 +115,8 @@ public class IconButton extends GuiWidget {
       return (this.targetPage != null || this.clickAction != null);
    }
 
-   public IconButton(int n, int n2, String str, ColorPalette colorPalette) {
-      this(n, n2, str, null, null, 2, colorPalette);
+   public IconButton(int width, int height, String text, ColorPalette colorPalette) {
+      this(width, height, text, null, null, ALIGNMENT_CENTER, colorPalette);
    }
 
    public static int getToggledValue() {
@@ -136,9 +137,9 @@ public class IconButton extends GuiWidget {
             this.clickAction.run();
          }
 
-         if (this.active && this.selected) {
+         if (this.highlightSelection && this.selected) {
             this.setPalette(ColorPalette.primary);
-         } else if (this.active) {
+         } else if (this.highlightSelection) {
             this.setPalette(ColorPalette.secondary);
          }
       }
@@ -149,144 +150,144 @@ public class IconButton extends GuiWidget {
    }
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      this.drawX = f;
-      this.drawY = f2;
-      this.updateMouseState(f, 35760205524711L, f2, renderContext);
+      this.drawX = x;
+      this.drawY = y;
+      this.updateMouseState(x, y, renderContext);
       if (this.disabled) {
-         instance.setAlpha(l, 0.5F);
+         instance.setAlpha(nvgContext, 0.5F);
       }
 
-      float f3 = 0.0F;
-      int n;
+      float contentWidth = 0.0F;
+      int contentColor;
       if (this.colorPalette != ColorPalette.outline && this.colorPalette != ColorPalette.dangerTertiary) {
-         instance.drawRoundedRect(l, f, f2, (float)this.layoutMode, 51467338689617L, (float)this.iconSize, this.fillColor, this.cornerRadius);
-         n = ColorUtil.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
+         instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
+         contentColor = ColorUtil.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
       } else {
-         n = this.fillColor;
+         contentColor = this.fillColor;
       }
 
-      float f4 = f + (float)this.layoutMode / 2.0F;
-      float f5 = f2 + (float)this.iconSize / 2.0F - (float)this.iconSize / 2.0F;
-      float f6 = f2 + (float)this.iconSize / 2.0F + this.fontSize / 8.0F;
+      float centerX = x + (float)this.width / 2.0F;
+      float iconY = y + (float)this.height / 2.0F - (float)this.iconSize / 2.0F;
+      float textY = y + (float)this.height / 2.0F + this.fontSize / 8.0F;
       if (this.text != null) {
-         f3 += instance.getTextWidth(l, this.text, this.fontSize, FontRegistry.defaultFont);
+         contentWidth += instance.getTextWidth(nvgContext, this.text, this.fontSize, FontRegistry.defaultFont);
       }
 
-      if (this.layoutMode == 2) {
+      if (this.layoutMode == ALIGNMENT_CENTER) {
          if (this.leftIcon != null && this.rightIcon == null && this.text == null) {
-            this.drawIcon(l, this.leftIcon, f4 - (float)this.iconSize / 2.0F, f5, (float)this.iconSize, (float)this.iconSize, n);
+            this.drawIcon(nvgContext, this.leftIcon, centerX - (float)this.iconSize / 2.0F, iconY, (float)this.iconSize, (float)this.iconSize, contentColor);
          } else {
             if (this.leftIcon != null) {
-               f3 += (float)this.iconSize + this.iconSpacing;
+               contentWidth += (float)this.iconSize + this.iconSpacing;
             }
 
             if (this.rightIcon != null) {
-               f3 += (float)this.iconSize + this.iconSpacing;
+               contentWidth += (float)this.iconSize + this.iconSpacing;
             }
 
             if (this.text != null) {
-               float f7 = f4 - f3 / 2.0F;
-               NanoVGRenderer nanoVGRenderer;
-               long l3;
-               String str;
-               float f8;
-               float f9;
+               float contentLeft = centerX - contentWidth / 2.0F;
+               NanoVGRenderer textRenderer;
+               long textContext;
+               String label;
+               float textBaseX;
+               float leadingIconWidth;
                if (this.leftIcon != null) {
-                  float f10 = f7;
+                  float baseX = contentLeft;
                   String text = this.text;
-                  f9 = (float)this.iconSize + this.iconSpacing;
-                  f8 = f10;
-                  str = text;
-                  l3 = l;
-                  nanoVGRenderer = instance;
+                  leadingIconWidth = (float)this.iconSize + this.iconSpacing;
+                  textBaseX = baseX;
+                  label = text;
+                  textContext = nvgContext;
+                  textRenderer = instance;
                } else {
-                  f9 = 0.0F;
-                  f8 = f7;
-                  str = this.text;
-                  l3 = l;
-                  nanoVGRenderer = instance;
+                  leadingIconWidth = 0.0F;
+                  textBaseX = contentLeft;
+                  label = this.text;
+                  textContext = nvgContext;
+                  textRenderer = instance;
                }
 
-               nanoVGRenderer.drawTextLeftTop(l3, str, f8 + f9, f6, n, this.fontSize, FontRegistry.defaultFont);
+               textRenderer.drawTextLeftTop(textContext, label, textBaseX + leadingIconWidth, textY, contentColor, this.fontSize, FontRegistry.defaultFont);
             }
 
             if (this.leftIcon != null) {
-               this.drawIcon(l, this.leftIcon, f4 - f3 / 2.0F, f5, (float)this.iconSize, (float)this.iconSize, n);
+               this.drawIcon(nvgContext, this.leftIcon, centerX - contentWidth / 2.0F, iconY, (float)this.iconSize, (float)this.iconSize, contentColor);
             }
 
             if (this.rightIcon != null) {
-               this.drawIcon(l, this.rightIcon, f4 + f3 / 2.0F - (float)this.iconSize, f5, (float)this.iconSize, (float)this.iconSize, n);
+               this.drawIcon(nvgContext, this.rightIcon, centerX + contentWidth / 2.0F - (float)this.iconSize, iconY, (float)this.iconSize, (float)this.iconSize, contentColor);
             }
          }
-      } else if (this.layoutMode == 3) {
+      } else if (this.layoutMode == ALIGNMENT_JUSTIFIED) {
          if (this.text != null) {
-            instance.drawTextLeftTop(l, this.text, f4 - f3 / 2.0F, f6, n, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, centerX - contentWidth / 2.0F, textY, contentColor, this.fontSize, FontRegistry.defaultFont);
          }
 
          if (this.leftIcon != null) {
-            this.drawIcon(l, this.leftIcon, f + this.paddingX, f5, (float)this.iconSize, (float)this.iconSize, n);
+            this.drawIcon(nvgContext, this.leftIcon, x + this.paddingX, iconY, (float)this.iconSize, (float)this.iconSize, contentColor);
          }
 
          if (this.rightIcon != null) {
             this.drawIcon(
-               l,
+               nvgContext,
                this.rightIcon,
-               f + (float)this.layoutMode - this.paddingX - (float)this.iconSize,
-               f5,
+               x + (float)this.width - this.paddingX - (float)this.iconSize,
+               iconY,
                (float)this.iconSize,
                (float)this.iconSize,
-               n
+               contentColor
             );
          }
-      } else if (this.layoutMode == 0) {
-         f3 = this.paddingX;
+      } else if (this.layoutMode == ALIGNMENT_LEFT) {
+         contentWidth = this.paddingX;
          if (this.leftIcon != null) {
-            this.drawIcon(l, this.leftIcon, f + f3, f5, (float)this.iconSize, (float)this.iconSize, n);
-            f3 += (float)this.iconSize + this.iconSpacing;
+            this.drawIcon(nvgContext, this.leftIcon, x + contentWidth, iconY, (float)this.iconSize, (float)this.iconSize, contentColor);
+            contentWidth += (float)this.iconSize + this.iconSpacing;
          }
 
          if (this.text != null) {
-            instance.drawTextLeftTop(l, this.text, f + f3, f6, n, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, x + contentWidth, textY, contentColor, this.fontSize, FontRegistry.defaultFont);
          }
 
          if (this.rightIcon != null) {
             this.drawIcon(
-               l,
+               nvgContext,
                this.rightIcon,
-               f + (float)this.layoutMode - this.paddingX - (float)this.iconSize,
-               f5,
+               x + (float)this.width - this.paddingX - (float)this.iconSize,
+               iconY,
                (float)this.iconSize,
                (float)this.iconSize,
-               n
+               contentColor
             );
          }
       }
 
       if (this.disabled) {
-         instance.setAlpha(l, 1.0F);
+         instance.setAlpha(nvgContext, 1.0F);
       }
    }
 
-   public void setActive(boolean flag) {
-      this.active = flag;
+   public void setHighlightSelection(boolean enabled) {
+      this.highlightSelection = enabled;
    }
 
-   public IconButton(int n, int n2, SvgIcon svgIcon, ColorPalette colorPalette) {
-      this(n, n2, null, svgIcon, null, 2, colorPalette);
+   public IconButton(int width, int height, SvgIcon leftIcon, ColorPalette colorPalette) {
+      this(width, height, null, leftIcon, null, ALIGNMENT_CENTER, colorPalette);
    }
 
-   public void setRightIcon(SvgIcon svgIcon) {
-      this.rightIcon = svgIcon;
+   public void setRightIcon(SvgIcon rightIcon) {
+      this.rightIcon = rightIcon;
    }
 
    public GuiPage getTargetPage() {
       return this.targetPage;
    }
 
-   public void setLeftIcon(SvgIcon svgIcon) {
-      this.leftIcon = svgIcon;
+   public void setLeftIcon(SvgIcon leftIcon) {
+      this.leftIcon = leftIcon;
    }
 
    private static void clinit$body() {

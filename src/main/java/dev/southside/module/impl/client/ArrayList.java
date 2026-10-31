@@ -47,7 +47,6 @@ public class ArrayList extends Module {
       this.hudSetting.getValue();
       if (ArrayListHud.background.getValue()) {
          ModeSetting modeSetting = ArrayListHud.modeSetting;
-         (new Object[1])[0] = "SigmaJello";
          String str = "SigmaJello";
          if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -67,21 +66,18 @@ public class ArrayList extends Module {
 
    public static Boolean isSigmaJelloMode() {
       ModeSetting modeSetting = ArrayListHud.modeSetting;
-      (new Object[1])[0] = "SigmaJello";
       String str = "SigmaJello";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isSigmaJelloModeB() {
       ModeSetting modeSetting = ArrayListHud.modeSetting;
-      (new Object[1])[0] = "SigmaJello";
       String str = "SigmaJello";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isSigmaJelloModeC() {
       ModeSetting modeSetting = ArrayListHud.modeSetting;
-      (new Object[1])[0] = "SigmaJello";
       String str = "SigmaJello";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }

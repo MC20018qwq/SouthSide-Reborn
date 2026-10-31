@@ -12,7 +12,6 @@ public class ClientIdentitySync implements MinecraftInstance {
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       ModeSetting gptPromptMode = ClientSettings.gptPromptMode;
-      (new Object[1])[0] = "Custom";
       String str = "Custom";
       String str2 = gptPromptMode.options[gptPromptMode.getValue()].equalsIgnoreCase(str) ? ClientSettings.textSetting.getValue() : "";
 

@@ -91,7 +91,7 @@ public class BackTrack extends Module {
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       if (this.backtracking && OutboundPacketQueue.holding && KillAura.entity != null && Module.minecraftClient.player != null) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var1x -> renderTrackingHud(instance, var1x));
+         instance.beginFrame(true, var1x -> renderTrackingHud(instance, var1x));
       }
    }
 

@@ -21,109 +21,109 @@ public final class TextureCacheImpl implements TextureCache {
    public final Map<String, NvgTexture> svgCache = new HashMap<>();
 
    @Override
-   public boolean loadSvgIconForClass(long l, SvgIcon svgIcon, float f, float f2, Class clazz) {
-      return this.rasterizeSvg(l, svgIcon.path, f, f2, svgIcon.flags);
+   public boolean loadSvgIconForClass(long nvgContext, SvgIcon svgIcon, float width, float height, Class resourceClass) {
+      return this.rasterizeSvg(nvgContext, svgIcon.path, width, height, svgIcon.flags);
    }
 
    @Override
-   public void deleteAllBitmapImages(long l) {
-      HashMap<String, Object> valueMap = new HashMap<>(this.bitmapCache);
+   public void deleteAllBitmapImages(long nvgContext) {
+      HashMap<String, Object> cachedImages = new HashMap<>(this.bitmapCache);
 
-      for (String str : valueMap.keySet()) {
-         NanoVG.nvgDeleteImage(l, this.bitmapCache.get(str).getImageHandle());
-         this.bitmapCache.remove(str);
+      for (String cacheKey : cachedImages.keySet()) {
+         NanoVG.nvgDeleteImage(nvgContext, this.bitmapCache.get(cacheKey).getImageHandle());
+         this.bitmapCache.remove(cacheKey);
       }
    }
 
    @Override
-   public void deleteSvgByPath(long l, String str) {
-      NanoVG.nvgDeleteImage(l, this.bitmapCache.get(str).getImageHandle());
-      this.bitmapCache.remove(str);
+   public void deleteBitmapImage(long nvgContext, String resourcePath) {
+      NanoVG.nvgDeleteImage(nvgContext, this.bitmapCache.get(resourcePath).getImageHandle());
+      this.bitmapCache.remove(resourcePath);
    }
 
    @Override
-   public void deleteSvgByPath(long l, String str, float f, float f2) {
-      String str2 = str + "-" + f + "-" + f2;
-      NanoVG.nvgDeleteImage(l, this.bitmapCache.get(str2).getImageHandle());
-      this.svgCache.remove(str2);
+   public void deleteSvgByPath(long nvgContext, String resourcePath, float width, float height) {
+      String cacheKey = resourcePath + "-" + width + "-" + height;
+      NanoVG.nvgDeleteImage(nvgContext, this.bitmapCache.get(cacheKey).getImageHandle());
+      this.svgCache.remove(cacheKey);
    }
 
    @Override
-   public int getSvgTextureId(String str, float f, float f2) {
-      String str2 = str + "-" + f + "-" + f2;
-      return this.svgCache.get(str2).getImageHandle();
+   public int getSvgTextureId(String resourcePath, float width, float height) {
+      String cacheKey = resourcePath + "-" + width + "-" + height;
+      return this.svgCache.get(cacheKey).getImageHandle();
    }
 
    @Override
-   public NvgTexture gf(String str) {
-      return this.svgCache.get(str);
+   public NvgTexture getSvgTexture(String cacheKey) {
+      return this.svgCache.get(cacheKey);
    }
 
    @Override
-   public boolean loadSvg(long l, String str, float f, float f2, Class clazz) {
-      return this.rasterizeSvg(l, str, f, f2, 7);
+   public boolean loadSvg(long nvgContext, String resourcePath, float width, float height, Class resourceClass) {
+      return this.rasterizeSvg(nvgContext, resourcePath, width, height, 7);
    }
 
    @Override
-   public NvgTexture getImage(String str) {
-      return this.bitmapCache.get(str);
+   public NvgTexture getBitmapTexture(String resourcePath) {
+      return this.bitmapCache.get(resourcePath);
    }
 
    @Override
-   public boolean loadSvgIcon(long l, SvgIcon svgIcon, float f, float f2) {
+   public boolean loadSvgIcon(long nvgContext, SvgIcon svgIcon, float width, float height) {
       String path = svgIcon.path;
       int flags = svgIcon.flags;
       svgIcon.getClass();
-      return this.rasterizeSvg(l, path, f, f2, flags);
+      return this.rasterizeSvg(nvgContext, path, width, height, flags);
    }
 
    @Override
-   public void deleteAllImages(long l) {
-      HashMap<String, Object> valueMap = new HashMap<>(this.svgCache);
+   public void deleteAllSvgImages(long nvgContext) {
+      HashMap<String, Object> cachedImages = new HashMap<>(this.svgCache);
 
-      for (String str : valueMap.keySet()) {
-         NanoVG.nvgDeleteImage(l, this.svgCache.get(str).getImageHandle());
-         this.svgCache.remove(str);
+      for (String cacheKey : cachedImages.keySet()) {
+         NanoVG.nvgDeleteImage(nvgContext, this.svgCache.get(cacheKey).getImageHandle());
+         this.svgCache.remove(cacheKey);
       }
    }
 
    @Override
-   public boolean loadPngTextureForClass(long l, PngTexture pngTexture, Class clazz) {
+   public boolean loadPngTextureForClass(long nvgContext, PngTexture pngTexture, Class resourceClass) {
       int flags = pngTexture.flags;
       String path = pngTexture.path;
-      return this.ge(l, path, flags, clazz);
+      return this.loadBitmapImage(nvgContext, path, flags, resourceClass);
    }
 
    @Override
-   public boolean loadImage(long l, String str, Class clazz) {
-      return this.ge(l, str, 7, clazz);
+   public boolean loadImage(long nvgContext, String resourcePath, Class resourceClass) {
+      return this.loadBitmapImage(nvgContext, resourcePath, 7, resourceClass);
    }
 
    @SneakyThrows
    @Override
-   public boolean rasterizeSvg(long l, String str, float f, float f2, int n) {
-      String str2 = str + "-" + f + "-" + f2;
-      if (!this.svgCache.containsKey(str2)) {
+   public boolean rasterizeSvg(long nvgContext, String resourcePath, float width, float height, int flags) {
+      String cacheKey = resourcePath + "-" + width + "-" + height;
+      if (!this.svgCache.containsKey(cacheKey)) {
          try {
-            InputStream resourceAsStream = this.getClass().getResourceAsStream(str);
-            if (resourceAsStream == null) {
+            InputStream resourceStream = this.getClass().getResourceAsStream(resourcePath);
+            if (resourceStream == null) {
                return false;
             } else {
-               StringBuilder stringBuilder = new StringBuilder();
-               BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(resourceAsStream));
+               StringBuilder svgSource = new StringBuilder();
+               BufferedReader reader = new BufferedReader(new InputStreamReader(resourceStream));
 
                try {
                   while (true) {
-                     String line = bufferedReader.readLine();
+                     String line = reader.readLine();
                      if (line == null) {
                         break;
                      }
 
-                     stringBuilder.append(line);
+                     svgSource.append(line);
                   }
                } catch (Throwable throwable) {
                   try {
-                     bufferedReader.close();
+                     reader.close();
                   } catch (Throwable throwable2) {
                      throwable.addSuppressed(throwable2);
                   }
@@ -131,24 +131,24 @@ public final class TextureCacheImpl implements TextureCache {
                   throw throwable;
                }
 
-               bufferedReader.close();
-               String string = stringBuilder.toString();
-               NSVGImage nsvgImage = NanoSVG.nsvgParse(string, "px", 96.0F);
-               if (nsvgImage == null) {
+               reader.close();
+               String svgText = svgSource.toString();
+               NSVGImage svgImage = NanoSVG.nsvgParse(svgText, "px", 96.0F);
+               if (svgImage == null) {
                   return false;
                } else {
-                  long l2 = NanoSVG.nsvgCreateRasterizer();
-                  int n2 = (int)nsvgImage.width();
-                  int n3 = (int)nsvgImage.height();
-                  float f3 = Math.max(f / (float)n2, f2 / (float)n3);
-                  n2 = (int)((float)n2 * f3);
-                  n3 = (int)((float)n3 * f3);
-                  ByteBuffer byteBuffer = MemoryUtil.memAlloc(n2 * n3 * 4);
-                  NanoSVG.nsvgRasterize(l2, nsvgImage, 0.0F, 0.0F, f3, byteBuffer, n2, n3, n2 * 4);
-                  NanoSVG.nsvgDeleteRasterizer(l2);
-                  NanoSVG.nsvgDelete(nsvgImage);
+                  long rasterizer = NanoSVG.nsvgCreateRasterizer();
+                  int rasterWidth = (int)svgImage.width();
+                  int rasterHeight = (int)svgImage.height();
+                  float rasterScale = Math.max(width / (float)rasterWidth, height / (float)rasterHeight);
+                  rasterWidth = (int)((float)rasterWidth * rasterScale);
+                  rasterHeight = (int)((float)rasterHeight * rasterScale);
+                  ByteBuffer rgbaPixels = MemoryUtil.memAlloc(rasterWidth * rasterHeight * 4);
+                  NanoSVG.nsvgRasterize(rasterizer, svgImage, 0.0F, 0.0F, rasterScale, rgbaPixels, rasterWidth, rasterHeight, rasterWidth * 4);
+                  NanoSVG.nsvgDeleteRasterizer(rasterizer);
+                  NanoSVG.nsvgDelete(svgImage);
                   this.svgCache
-                     .put(str2, new NvgTexture(NanoVG.nvgCreateImageRGBA(l, n2, n3, n, byteBuffer), n2, n3));
+                     .put(cacheKey, new NvgTexture(NanoVG.nvgCreateImageRGBA(nvgContext, rasterWidth, rasterHeight, flags, rgbaPixels), rasterWidth, rasterHeight));
                   return true;
                }
             }
@@ -163,37 +163,37 @@ public final class TextureCacheImpl implements TextureCache {
    }
 
    @Override
-   public int ge(String str) {
-      return this.bitmapCache.get(str).getImageHandle();
+   public int getBitmapTextureId(String resourcePath) {
+      return this.bitmapCache.get(resourcePath).getImageHandle();
    }
 
    @Override
-   public boolean loadPngTexture(long l, PngTexture pngTexture) {
+   public boolean loadPngTexture(long nvgContext, PngTexture pngTexture) {
       String path = pngTexture.path;
       int flags = pngTexture.flags;
-      Class classValue = pngTexture.getClass();
-      int n = flags;
-      return this.ge(l, path, n, classValue);
+      Class resourceClass = pngTexture.getClass();
+      int imageFlags = flags;
+      return this.loadBitmapImage(nvgContext, path, imageFlags, resourceClass);
    }
 
    @Override
-   public boolean ge(long l, String str, int n, Class clazz) {
-      if (!this.bitmapCache.containsKey(str)) {
-         int[] ns = new int[]{0};
-         int[] ns2 = new int[]{0};
-         int[] ns3 = new int[]{0};
-         ByteBuffer byteBuffer = IOUtil.readByteBuffer(str, clazz);
-         if (byteBuffer == null) {
+   public boolean loadBitmapImage(long nvgContext, String resourcePath, int flags, Class resourceClass) {
+      if (!this.bitmapCache.containsKey(resourcePath)) {
+         int[] imageWidth = new int[]{0};
+         int[] imageHeight = new int[]{0};
+         int[] sourceChannels = new int[]{0};
+         ByteBuffer encodedImage = IOUtil.readByteBuffer(resourcePath, resourceClass);
+         if (encodedImage == null) {
             return false;
          } else {
-            ByteBuffer byteBuffer2 = STBImage.stbi_load_from_memory(byteBuffer, ns, ns2, ns3, 4);
-            if (byteBuffer2 == null) {
+            ByteBuffer rgbaPixels = STBImage.stbi_load_from_memory(encodedImage, imageWidth, imageHeight, sourceChannels, 4);
+            if (rgbaPixels == null) {
                return false;
             } else {
                this.bitmapCache
                   .put(
-                     str,
-                     new NvgTexture(NanoVG.nvgCreateImageRGBA(l, ns[0], ns2[0], n, byteBuffer2), ns[0], ns2[0])
+                     resourcePath,
+                     new NvgTexture(NanoVG.nvgCreateImageRGBA(nvgContext, imageWidth[0], imageHeight[0], flags, rgbaPixels), imageWidth[0], imageHeight[0])
                   );
                return true;
             }

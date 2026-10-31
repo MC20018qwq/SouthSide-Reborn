@@ -34,7 +34,7 @@ public class PotionEffectsElement extends HudElement {
       if (!(this.listHeight.getValue() < 1.0F) || flag || !statusEffects.isEmpty()) {
          ScissorStack instance = ScissorStack.instance;
          NanoVGRenderer instance2 = NanoVGRenderer.instance;
-         instance2.beginFrame(74081765030516L, true, var7 -> this.renderEffects(f3, instance, f, f2, flag, statusEffects, var7));
+         instance2.beginFrame(true, var7 -> this.renderEffects(f3, instance, f, f2, flag, statusEffects, var7));
          if (!flag) {
             drawContext.enableScissor((int)f, (int)f2, (int)(f + 150.0F * f3), (int)(f2 + this.listHeight.getValue()));
 
@@ -71,7 +71,6 @@ public class PotionEffectsElement extends HudElement {
             statusEffectEntry.slideOffset.setTarget(f4);
             statusEffectEntry.drawEntry(l, f2, f3, f);
             ModeSetting modeSetting = PotionEffects.modeSetting;
-            (new Object[1])[0] = "Simple";
             String str = "Simple";
             float f6;
             float f7;
@@ -129,7 +128,6 @@ public class PotionEffectsElement extends HudElement {
             }
 
             ModeSetting modeSetting = PotionEffects.modeSetting;
-            (new Object[1])[0] = "Simple";
             String str2 = "Simple";
             if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str2)) {
                this.drawSimpleEntry(l, instance, f, f4, f3, str);
@@ -189,7 +187,7 @@ public class PotionEffectsElement extends HudElement {
                   && !(f4 <= f2 + 35.5F * f3)) {
                   ScissorStack instance3 = ScissorStack.instance;
                   Rect rect3 = instance3.pushScissor(l, f + f5, 123779087867067L, f4 + f3, 150.0F * f3 - f5, f6);
-                  instance.drawRect(l, f, 47859392016180L, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(0, 0, 0, 77).getRGB());
+                  instance.drawRect(l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(0, 0, 0, 77).getRGB());
                   instance.drawTextLeftTop(
                      l,
                      this.getDisplayName(this.statusEffectInstance).getString(),
@@ -210,7 +208,7 @@ public class PotionEffectsElement extends HudElement {
                   );
                   instance3.removeScissor(l, rect3);
                   Rect rect4 = instance3.pushScissor(l, f, 123779087867067L, f4 + f3, f5, f6);
-                  instance.drawRect(l, f, 47859392016180L, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(255, 255, 255, 135).getRGB());
+                  instance.drawRect(l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(255, 255, 255, 135).getRGB());
                   instance.drawTextLeftTop(
                      l,
                      this.getDisplayName(this.statusEffectInstance).getString(),
@@ -566,7 +564,7 @@ public class PotionEffectsElement extends HudElement {
       public void drawSimpleEntry(long l, NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, String str) {
          float f4 = 150.0F * f3;
          float f5 = 40.0F * f3;
-         nanoVGRenderer.drawRect(l, f, 47859392016180L, f2 + f3, f4, f5, new Color(0, 0, 0, 180).getRGB());
+         nanoVGRenderer.drawRect(l, f, f2 + f3, f4, f5, new Color(0, 0, 0, 180).getRGB());
          String string = this.getDisplayName(this.statusEffectInstance).getString();
          float f6 = 11.25F * f3;
          nanoVGRenderer.getLineHeight(l, f6, FontRegistry.interSemiBold);
@@ -582,12 +580,12 @@ public class PotionEffectsElement extends HudElement {
          float f10 = 2.0F * f3;
          float totalDuration = 1.0F * (float)this.statusEffectInstance.getDuration() / (float)this.totalDuration;
          int n = new Color(255, 255, 255, 30).getRGB();
-         nanoVGRenderer.drawRect(l, f, 47859392016180L, f9, f4, f10, n);
+         nanoVGRenderer.drawRect(l, f, f9, f4, f10, n);
          if (totalDuration > 0.0F) {
             float f11 = f4 * totalDuration;
             n = new Color(255, 255, 255, 220).getRGB();
             float f12 = f11;
-            nanoVGRenderer.drawRect(l, f, 47859392016180L, f9, f12, f10, n);
+            nanoVGRenderer.drawRect(l, f, f9, f12, f10, n);
          }
       }
 

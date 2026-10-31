@@ -16,13 +16,13 @@ public class NumberInputWidget extends TextInputWidget {
    public float step;
    public float value;
 
-   public NumberInputWidget(int n, int n2, float f, float f2, float f3, float f4) {
-      super(n - 16, n2, true, "");
+   public NumberInputWidget(int width, int height, float value, float min, float max, float step) {
+      super(width - 16, height, true, "");
       super.numericOnly = true;
-      this.min = f2;
-      this.max = f3;
-      this.step = f4;
-      this.setValueText(f);
+      this.min = min;
+      this.max = max;
+      this.step = step;
+      this.setValueText(value);
    }
 
    public boolean isStepperPressed() {
@@ -30,30 +30,30 @@ public class NumberInputWidget extends TextInputWidget {
    }
 
    @Override
-   public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
+   public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      super.focused = false;
-      if (this.centered) {
-         instance.setAlpha(l, 0.5F);
+      super.validationError = false;
+      if (this.disabled) {
+         instance.setAlpha(nvgContext, 0.5F);
       }
 
-      instance.drawRoundedRect(l, f + (float)this.cursorIndex + 4.0F, f2, 12.0F, 51467338689617L, 28.0F, -13552840, 6.0F);
-      this.plusButton.setDisabled2(this.centered);
-      this.minusButton.setDisabled2(this.centered);
-      this.plusButton.updateMouseState(f + (float)this.cursorIndex + 4.0F, 35760205524711L, f2, renderContext);
-      this.minusButton.updateMouseState(f + (float)this.cursorIndex + 4.0F, 35760205524711L, f2 + 14.0F, renderContext);
+      instance.drawRoundedRect(nvgContext, x + (float)this.width + 4.0F, y, 12.0F, 28.0F, -13552840, 6.0F);
+      this.plusButton.setWidgetDisabled(this.disabled);
+      this.minusButton.setWidgetDisabled(this.disabled);
+      this.plusButton.updateMouseState(x + (float)this.width + 4.0F, y, renderContext);
+      this.minusButton.updateMouseState(x + (float)this.width + 4.0F, y + 14.0F, renderContext);
 
       try {
          this.value = Float.parseFloat(this.text);
       } catch (NumberFormatException numberFormatException) {
-         super.focused = true;
+         super.validationError = true;
       }
 
       if (!(this.value < this.min) && !(this.value > this.max)) {
-         this.plusButton.setDisabled2(false);
-         this.minusButton.setDisabled2(false);
+         this.plusButton.setWidgetDisabled(false);
+         this.minusButton.setWidgetDisabled(false);
       } else {
-         super.focused = true;
+         super.validationError = true;
       }
 
       if (this.plusButton.wasClicked()) {
@@ -74,49 +74,49 @@ public class NumberInputWidget extends TextInputWidget {
          this.setValueText(this.value);
       }
 
-      if (this.value >= this.max && !this.centered) {
-         instance.setAlpha(l, 0.3F);
-         this.plusButton.setDisabled2(true);
+      if (this.value >= this.max && !this.disabled) {
+         instance.setAlpha(nvgContext, 0.3F);
+         this.plusButton.setWidgetDisabled(true);
       }
 
-      float f3 = f + (float)this.cursorIndex + 4.0F;
-      AnimatedPalette plusButtonPalette = this.plusButtonPalette;
-      boolean hovered = this.plusButton.isHovered();
-      boolean pressed = this.plusButton.isPressed();
-      boolean flag = hovered;
-      instance.drawRoundedRectVarying(l, f3, f2, 12.0F, 14.0F, plusButtonPalette.getStateColor(flag, pressed), 6.0F, 6.0F, 0.0F, 0.0F);
-      instance.drawSvgIcon(l, SvgIcons.downArrowIcon, f + (float)this.cursorIndex + 5.0F, f2 + 2.0F, 10.0F, 10.0F);
-      if (this.value >= this.max && !this.centered) {
-         instance.setAlpha(l, 1.0F);
+      float stepperX = x + (float)this.width + 4.0F;
+      AnimatedPalette buttonPalette = this.plusButtonPalette;
+      boolean buttonHovered = this.plusButton.isHovered();
+      boolean plusButtonPressed = this.plusButton.isPressed();
+      boolean plusButtonHovered = buttonHovered;
+      instance.drawRoundedRectVarying(nvgContext, stepperX, y, 12.0F, 14.0F, buttonPalette.getStateColor(plusButtonHovered, plusButtonPressed), 6.0F, 6.0F, 0.0F, 0.0F);
+      instance.drawSvgIcon(nvgContext, SvgIcons.downArrowIcon, x + (float)this.width + 5.0F, y + 2.0F, 10.0F, 10.0F);
+      if (this.value >= this.max && !this.disabled) {
+         instance.setAlpha(nvgContext, 1.0F);
       }
 
-      if (this.value <= this.min && !this.centered) {
-         instance.setAlpha(l, 0.3F);
-         this.minusButton.setDisabled2(true);
+      if (this.value <= this.min && !this.disabled) {
+         instance.setAlpha(nvgContext, 0.3F);
+         this.minusButton.setWidgetDisabled(true);
       }
 
-      f3 = f + (float)this.cursorIndex + 4.0F;
-      float f4 = f2 + 14.0F;
-      plusButtonPalette = this.minusButtonPalette;
-      hovered = this.minusButton.isHovered();
-      boolean pressed2 = this.minusButton.isPressed();
-      boolean flag2 = hovered;
-      instance.drawRoundedRectVarying(l, f3, f4, 12.0F, 14.0F, plusButtonPalette.getStateColor(flag2, pressed2), 0.0F, 0.0F, 6.0F, 6.0F);
-      instance.drawSvgIcon(l, SvgIcons.upArrowIcon, f + (float)this.cursorIndex + 5.0F, f2 + 15.0F, 10.0F, 10.0F);
-      if (!this.centered) {
-         instance.setAlpha(l, 1.0F);
+      stepperX = x + (float)this.width + 4.0F;
+      float minusButtonY = y + 14.0F;
+      buttonPalette = this.minusButtonPalette;
+      buttonHovered = this.minusButton.isHovered();
+      boolean minusButtonPressed = this.minusButton.isPressed();
+      boolean minusButtonHovered = buttonHovered;
+      instance.drawRoundedRectVarying(nvgContext, stepperX, minusButtonY, 12.0F, 14.0F, buttonPalette.getStateColor(minusButtonHovered, minusButtonPressed), 0.0F, 0.0F, 6.0F, 6.0F);
+      instance.drawSvgIcon(nvgContext, SvgIcons.upArrowIcon, x + (float)this.width + 5.0F, y + 15.0F, 10.0F, 10.0F);
+      if (!this.disabled) {
+         instance.setAlpha(nvgContext, 1.0F);
       }
 
       try {
-         super.draw(l, 4616839855180L, f, f2 - 2.0F, renderContext);
+         super.draw(nvgContext, x, y - 2.0F, renderContext);
       } catch (Exception exception) {
          this.setValueText(this.value);
          super.cursorIndex = 0;
          super.selectionAnchor = 0;
       }
 
-      if (this.centered) {
-         instance.setAlpha(l, 1.0F);
+      if (this.disabled) {
+         instance.setAlpha(nvgContext, 1.0F);
       }
    }
 

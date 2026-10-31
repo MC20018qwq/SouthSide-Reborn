@@ -197,7 +197,7 @@ public abstract class GuiPage {
             int stateColor = animatedPalette.getStateColor(flag4, this.draggingScrollbar);
             float f17 = 4.0F;
             int n4 = stateColor;
-            nanoVGRenderer.drawRoundedRect(l2, f4, f5, f6, 51467338689617L, f7, n4, f17);
+            nanoVGRenderer.drawRoundedRect(l2, f4, f5, f6, f7, n4, f17);
          }
       }
    }

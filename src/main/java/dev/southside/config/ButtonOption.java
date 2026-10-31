@@ -30,7 +30,7 @@ public class ButtonOption extends Option {
          iconButton = button;
       }
 
-      iconButton.setDisabled2(flag);
+      iconButton.setWidgetDisabled(flag);
       NanoVGRenderer instance = NanoVGRenderer.instance;
       if (!this.isConditionMet()) {
          instance.setAlpha(l, 0.5F);
@@ -54,7 +54,7 @@ public class ButtonOption extends Option {
          iconButton3 = this.button;
       }
 
-      iconButton3.draw(l2, 4616839855180L, (float)(n3 + s), (float)n2, renderContext);
+      iconButton3.draw(l2, (float)(n3 + s), (float)n2, renderContext);
       instance.setAlpha(l, 1.0F);
    }
 

@@ -131,7 +131,7 @@ public class WatermarkElement extends HudElement {
 
       if (client.getNetworkHandler() != null) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var6x -> this.drawPanel(instance, f3, flag, f, f2, var6x));
+         instance.beginFrame(true, var6x -> this.drawPanel(instance, f3, flag, f, f2, var6x));
       }
    }
 
@@ -272,17 +272,17 @@ public class WatermarkElement extends HudElement {
             this.animatedPanelWidth = this.lerp(this.animatedPanelWidth, this.targetPanelWidth, f4);
             float contentWidth = this.getContentWidth(f, flag);
             float contentHeight = this.getContentHeight(f, flag);
-            nanoVGRenderer.drawRoundedRect(l, f2, f3, contentWidth, 51467338689617L, contentHeight, new Color(129, 129, 129, 180).getRGB(), 5.0F * f);
+            nanoVGRenderer.drawRoundedRect(l, f2, f3, contentWidth, contentHeight, new Color(129, 129, 129, 180).getRGB(), 5.0F * f);
             if (this.backgroundGlow.getValue()) {
                nanoVGRenderer.drawRoundedGlowShadow(l, f2, f3, contentWidth, contentHeight, 10.0F * f, 0.0F, 5.0F * f, new Color(167, 166, 166, 180));
             }
 
-            nanoVGRenderer.drawSvgIconTinted(l, brandLogoIcon, f2 + 5.0F * f, f3 + 2.0F * f, 14158315226253L, 15.0F * f, 15.0F * f, Color.WHITE.getRGB(), 3.0F);
+            nanoVGRenderer.drawSvgIconTinted(l, brandLogoIcon, f2 + 5.0F * f, f3 + 2.0F * f, 15.0F * f, 15.0F * f, Color.WHITE.getRGB(), 3.0F);
             int n = new Color(255, 255, 255, (int)(255.0F * this.subtitleFade)).getRGB();
             nanoVGRenderer.drawTextLeftTop(l, str2, f2 + 22.0F * f, f3 + 10.5F * f, n, 10.0F * f, FontRegistry.interSemiBold);
             break;
          case "SigmaJello":
-            TextureCache textureCache = TextureCache.ge;
+            TextureCache textureCache = TextureCache.instance;
             AtomicBoolean atomicBoolean = new AtomicBoolean(false);
             String str3 = "/assets/southside/textures/gui/hud/watermark/watermark.png";
             float f5 = 1.0F;
@@ -329,7 +329,7 @@ public class WatermarkElement extends HudElement {
             float f10 = 50.0F * f;
             float f11 = f2 + (f9 - f10) / 2.0F;
             float f12 = f3 + (f7 - f10) / 2.0F;
-            instance.drawSvgIconTinted(l, brandLogoIcon2, f11, f12, 14158315226253L, f10, f10, new Color(0, 0, 0).getRGB(), 30.0F);
+            instance.drawSvgIconTinted(l, brandLogoIcon2, f11, f12, f10, f10, new Color(0, 0, 0).getRGB(), 30.0F);
             break;
          default:
             Watermark watermarkModule3 = this.watermarkModule;

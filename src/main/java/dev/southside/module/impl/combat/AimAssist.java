@@ -149,15 +149,12 @@ public class AimAssist extends Module {
 
    public AimAssist(long l) {
       super(Category.Combat, "AimAssist", "Smooth aim assistance");
-      int n = (int)((110676193309714L ^ l ^ 128381958863205L) >>> 32);
-      int n2 = (int)((110676193309714L ^ l ^ 128381958863205L) << 32 >>> 48);
-      int n3 = (int)((110676193309714L ^ l ^ 128381958863205L) << 48 >>> 48);
       l = 110676193309714L ^ l;
       this.rotationInitialized = false;
       this.priority = new ModeSetting("Priority", "Angle", "Angle", "Distance", "Health");
       this.turnSpeed = new NumberSetting("Turn Speed", 5, 1, decryptConstant(21153, 2867294321257523522L ^ l), 1);
-      this.smoothFactor = new NumberSetting("Smooth Factor", 0.1, 0.01, n, n2, n3, 1, 0.01);
-      this.range = new NumberSetting("Range", 4.5, 1, n, n2, n3, decryptConstant(5738, 3235792728690322827L ^ l), 0.1);
+      this.smoothFactor = new NumberSetting("Smooth Factor", 0.1, 0.01, 1, 0.01);
+      this.range = new NumberSetting("Range", 4.5, 1, decryptConstant(5738, 3235792728690322827L ^ l), 0.1);
       this.FOV = new NumberSetting(
          "FOV",
          decryptConstant(9462, 4043109016906063634L ^ l),

@@ -48,12 +48,12 @@ public class HackerDetector extends Module {
    public final BooleanSetting log = new BooleanSetting("Log", false);
    public final BooleanSetting notification = new BooleanSetting("Notification", true);
    public final BooleanSetting persist = new BooleanSetting("Persist", false);
-   public final NumberSetting flagVL = new NumberSetting("Flag VL", 10.0, 80422696680799L, 1.0, 100.0);
+   public final NumberSetting flagVL = new NumberSetting("Flag VL", 10.0, 1.0, 100.0);
    public final BooleanSetting fastWebCheck = new BooleanSetting("FastWeb Check", true);
    public final BooleanSetting blinkCheck = new BooleanSetting("Blink Check", true);
    public final BooleanSetting scaffoldCheck = new BooleanSetting("Scaffold Check", true);
    public final BooleanSetting testSelf = new BooleanSetting("Test (Self)", false);
-   public final NumberSetting VLDecayS = new NumberSetting("VL Decay/s", 0.5, 0.0, 20288, 6821, 10986, 5.0, 0.1);
+   public final NumberSetting VLDecayS = new NumberSetting("VL Decay/s", 0.5, 0.0, 5.0, 0.1);
    public final List<DetectionCheck> checks = new ArrayList<>();
    public final ConcurrentHashMap<UUID, HackerProfile> concurrentHashMap = new ConcurrentHashMap<>();
    public List<PlayerEntity> flaggedPlayers = new ArrayList<>();

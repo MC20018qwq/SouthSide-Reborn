@@ -48,13 +48,13 @@ public class Detector extends Module {
    public static final Font font = FontRegistry.interRegular;
    public final BooleanSetting distanceScale = new BooleanSetting("Distance Scale", false);
    public final BooleanSetting customScale = new BooleanSetting("Custom Scale", false);
-   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.1F, 20288, 6821, 10986, 10.0F, 0.1F);
+   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
    public final BooleanSetting respectTargets = new BooleanSetting("Respect Targets", true);
    public final BooleanSetting showDistance = new BooleanSetting("Show Distance", true);
    public final BooleanSetting showProtection = new BooleanSetting("Show Protection", true);
    public final BooleanSetting showPotions = new BooleanSetting("Show Potions", true);
-   public final NumberSetting range = new NumberSetting("Range", 40.0, 5.0, 20288, 6821, 10986, 120.0, 1.0);
-   public final NumberSetting offsetY = new NumberSetting("Offset Y", 0.0, -60.0, 20288, 6821, 10986, 120.0, 1.0);
+   public final NumberSetting range = new NumberSetting("Range", 40.0, 5.0, 120.0, 1.0);
+   public final NumberSetting offsetY = new NumberSetting("Offset Y", 0.0, -60.0, 120.0, 1.0);
    public static final Map<RegistryEntry<StatusEffect>, String> effectAbbreviations;
 
    public List getThreatTags(PlayerEntity playerEntity) {
@@ -230,7 +230,7 @@ public class Detector extends Module {
    }
 
    public void drawInfoBackground(NanoVGRenderer nanoVGRenderer, long l, float f, float f2, float f3, float f4) {
-      nanoVGRenderer.drawRoundedRect(l, f, f2, f3, 51467338689617L, f4, new Color(0, 0, 0, 76).getRGB(), 7.5F);
+      nanoVGRenderer.drawRoundedRect(l, f, f2, f3, f4, new Color(0, 0, 0, 76).getRGB(), 7.5F);
    }
 
    public boolean shouldDisplayPlayer(PlayerEntity playerEntity) {
@@ -408,7 +408,7 @@ public class Detector extends Module {
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var3 -> this.renderPlayerInfoHud(gameRendererRenderEvent, instance, var3));
+         instance.beginFrame(true, var3 -> this.renderPlayerInfoHud(gameRendererRenderEvent, instance, var3));
       }
    }
 }

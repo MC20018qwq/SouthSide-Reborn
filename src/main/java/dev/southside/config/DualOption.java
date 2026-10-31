@@ -46,8 +46,8 @@ public class DualOption extends Option {
       boolean flag3 = renderContext.isMouseOverDirect((float)(n + 354), (float)n2, 128.0F, 32.0F) && this.isConditionMet();
 
       instance.drawTextLeftTop(l, this.leftLabel, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
-      instance.drawRoundedRect(l, (float)(n + 226), (float)n2, 256.0F, 51467338689617L, 32.0F, -14013392, 12.0F);
-      instance.drawRoundedRect(l, (float)n + this.sliderAnimation.getCurrentValue(), (float)(n2 + 2), 124.0F, 51467338689617L, 28.0F, -15445300, 10.0F);
+      instance.drawRoundedRect(l, (float)(n + 226), (float)n2, 256.0F, 32.0F, -14013392, 12.0F);
+      instance.drawRoundedRect(l, (float)n + this.sliderAnimation.getCurrentValue(), (float)(n2 + 2), 124.0F, 28.0F, -15445300, 10.0F);
       if (!flag2 && this.isConditionMet()) {
          instance.setAlpha(l, 0.8F);
       }

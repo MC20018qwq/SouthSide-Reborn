@@ -294,14 +294,12 @@ public class Glow extends Module {
 
    public Glow.GlowColorMode getColorMode() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Bedwars";
       ModeSetting modeSetting = mode;
       String str = "Bedwars";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
          return Glow.GlowColorMode.BEDWARS;
       } else {
          mode = this.mode;
-         (new Object[1])[0] = "Custom";
          modeSetting = mode;
          str = "Custom";
          return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) ? Glow.GlowColorMode.CUSTOM : Glow.GlowColorMode.TEAMS;

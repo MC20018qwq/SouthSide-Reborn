@@ -42,7 +42,7 @@ import net.minecraft.util.Pair;
 public class DiscordPresence extends Module {
    public final TextSetting line1Text1 = new TextSetting("Line 1 Text 1", "{player}", false, false, "First line message", 100, "{player}");
    public final TextSetting line1Text2 = new TextSetting("Line 1 Text 2", "{server}", false, false, "First line message", 100, "{server}");
-   public final NumberSetting line1UpdateDelay = new NumberSetting("Line 1 Update Delay", 200, 80422696680799L, 50, 1000);
+   public final NumberSetting line1UpdateDelay = new NumberSetting("Line 1 Update Delay", 200, 50, 1000);
    public final ModeSetting line1SelectMode = new ModeSetting("Line 1 Select Mode", "Sequential", "Sequential", "Random");
    public final TextSetting line2Text1 = new TextSetting(
       "Line 2 Text 1", "Southside - {client.version}", false, false, "Second line message", 100, "Southside - {client.version}"
@@ -54,7 +54,7 @@ public class DiscordPresence extends Module {
    public final TextSetting line2Text4 = new TextSetting(
       "Line 2 Text 4", "{server.player_count} Players online", false, false, "Second line message", 100, "{server.player_count} Players online"
    );
-   public final NumberSetting line2UpdateDelay = new NumberSetting("Line 2 Update Delay", 200, 80422696680799L, 50, 1000);
+   public final NumberSetting line2UpdateDelay = new NumberSetting("Line 2 Update Delay", 200, 50, 1000);
    public final ModeSetting line2SelectMode = new ModeSetting("Line 2 Select Mode", "Sequential", "Sequential", "Random");
    public static final DiscordActivity activity = new DiscordActivity();
    public DiscordPresence.DiscordBadge currentBadge;
@@ -238,7 +238,6 @@ public class DiscordPresence extends Module {
 
                   int n4 = n3;
                   ModeSetting line1SelectMode = this.line1SelectMode;
-                  (new Object[1])[0] = "Sequential";
                   String str = "Sequential";
                   if (line1SelectMode.options[line1SelectMode.getValue()].equalsIgnoreCase(str)) {
                      if (this.line1SequentialIndex >= this.line1Texts.size()) {
@@ -271,7 +270,6 @@ public class DiscordPresence extends Module {
 
                   int n8 = n7;
                   ModeSetting line2SelectMode = this.line2SelectMode;
-                  (new Object[1])[0] = "Sequential";
                   String str3 = "Sequential";
                   if (line2SelectMode.options[line2SelectMode.getValue()].equalsIgnoreCase(str3)) {
                      if (this.line2SequentialIndex >= this.line2Texts.size()) {

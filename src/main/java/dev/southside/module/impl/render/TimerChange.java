@@ -20,18 +20,14 @@ public class TimerChange extends Module {
 
    public TimerChange() {
       super(Category.Render, "TimerChange");
-      int n = (int)((0L ^ 138189185788248L) >>> 32);
-      int n2 = (int)((0L ^ 138189185788248L) << 32 >>> 48);
-      int n3 = (int)((0L ^ 138189185788248L) << 48 >>> 48);
       this.mode = new ModeSetting("Mode", "Pinned", "Pinned", "Fast");
       this.timer = new NumberSetting("Timer", 1, 0, 24, 1);
-      this.speed = new NumberSetting("Speed", 2.0, 0.5, n, n2, n3, 20.0, 0.5);
+      this.speed = new NumberSetting("Speed", 2.0, 0.5, 20.0, 0.5);
    }
 
    @Override
    public String getInfoText() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Pinned";
       String str = "Pinned";
       return mode.options[mode.getValue()].equalsIgnoreCase(str) ? "Pinned" : "Fast";
    }
@@ -48,7 +44,6 @@ public class TimerChange extends Module {
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null) {
          ModeSetting mode = this.mode;
-         (new Object[1])[0] = "Pinned";
          String str = "Pinned";
          if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
             Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timer.getValue().longValue() * 1000L, false);
@@ -79,7 +74,6 @@ public class TimerChange extends Module {
 
    public Boolean shouldShowSpeedSetting() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Fast";
       String str = "Fast";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -88,7 +82,6 @@ public class TimerChange extends Module {
 
    public Boolean shouldShowTimerSetting() {
       ModeSetting mode = this.mode;
-      (new Object[1])[0] = "Pinned";
       String str = "Pinned";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 

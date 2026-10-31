@@ -65,7 +65,7 @@ public class CategorySidebar {
 
       for (IconButton iconButton : this.tabs) {
          if (!iconButton.hasAction()) {
-            iconButton.setDisabled2(true);
+            iconButton.setWidgetDisabled(true);
          }
       }
    }
@@ -102,7 +102,7 @@ public class CategorySidebar {
          float f = (float)(n + 16);
          float f2 = (float)n2 + this.selectionAnimation.getCurrentValue() - (this.selectionSizeAnimation.getCurrentValue() - 36.0F) / 2.0F;
          float f3 = 0.0F;
-         instance.drawRoundedRect(l, f, f2, 192.0F, 51467338689617L, this.selectionSizeAnimation.advance(f3), -15445300, 12.0F);
+         instance.drawRoundedRect(l, f, f2, 192.0F, this.selectionSizeAnimation.advance(f3), -15445300, 12.0F);
          if (this.selectionAnimation.isFinished() && this.selectionSizeAnimation.isFinished()) {
             this.selectionAnimation = null;
             this.selectionSizeAnimation = null;
@@ -111,26 +111,26 @@ public class CategorySidebar {
       }
 
       this.layoutCursor = n2 + 44;
-      this.tabs.get(0).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(0).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       instance.drawTextLeftTop(
          l, "MOD CONFIG", (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
       );
       this.layoutCursor -= 26;
-      this.tabs.get(1).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(2).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(3).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(4).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(5).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(6).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(7).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(1).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(2).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(3).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(4).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(5).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(6).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(7).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       instance.drawTextLeftTop(
          l, "PERSONALIZATION", (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
       );
       this.layoutCursor -= 26;
-      this.tabs.get(8).draw(l, 4616839855180L, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(8).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       this.layoutCursor = 0;
-      this.editHudButton.draw(l, 4616839855180L, (float)(n + 16), (float)(n2 + 704), renderContext);
-      this.closeButton.draw(l, 4616839855180L, (float)(n + 16), (float)(n2 + 748), renderContext);
+      this.editHudButton.draw(l, (float)(n + 16), (float)(n2 + 704), renderContext);
+      this.closeButton.draw(l, (float)(n + 16), (float)(n2 + 748), renderContext);
    }
 
    public static String[] getCategoryNames() {

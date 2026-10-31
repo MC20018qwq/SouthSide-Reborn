@@ -26,9 +26,9 @@ import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 
 public class ItemTag extends Module {
-   public final NumberSetting scale = new NumberSetting("Scale", 0.8F, 0.2F, 20288, 6821, 10986, 3.0F, 0.1F);
-   public final NumberSetting mergeRadius = new NumberSetting("Merge Radius", 1.0F, 0.0F, 20288, 6821, 10986, 5.0F, 0.5F);
-   public final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", 0.15F, 0.05F, 20288, 6821, 10986, 1.0F, 0.05F);
+   public final NumberSetting scale = new NumberSetting("Scale", 0.8F, 0.2F, 3.0F, 0.1F);
+   public final NumberSetting mergeRadius = new NumberSetting("Merge Radius", 1.0F, 0.0F, 5.0F, 0.5F);
+   public final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", 0.15F, 0.05F, 1.0F, 0.05F);
 
    public void drawGroupTag(DrawContext drawContext, Vec2f vec2f, ItemTag.DroppedItemGroup droppedItemGroup) {
       NoRender.getConfigurables();

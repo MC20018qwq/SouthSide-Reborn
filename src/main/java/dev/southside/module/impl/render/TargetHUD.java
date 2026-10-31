@@ -176,7 +176,7 @@ public class TargetHUD extends Module {
       public void renderBlockRateList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          ScissorStack instance2 = ScissorStack.instance;
-         instance.beginFrame(74081765030516L, true, var6 -> this.layoutBlockRateTargets(instance2, f, f3, f2, instance, var6));
+         instance.beginFrame(true, var6 -> this.layoutBlockRateTargets(instance2, f, f3, f2, instance, var6));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)(f - 5.0F * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -214,7 +214,7 @@ public class TargetHUD extends Module {
 
       public void renderThemeList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var4x -> this.layoutThemeTargets(f3, f, f2, var4x));
+         instance.beginFrame(true, var4x -> this.layoutThemeTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -232,7 +232,7 @@ public class TargetHUD extends Module {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          ScissorStack instance2 = ScissorStack.instance;
          NoRender.getConfigurables();
-         instance.beginFrame(74081765030516L, true, var5 -> this.layoutImageTargets(instance2, f, f2, f3, var5));
+         instance.beginFrame(true, var5 -> this.layoutImageTargets(instance2, f, f2, f3, var5));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)(f * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -304,7 +304,7 @@ public class TargetHUD extends Module {
       public void renderFlatList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          NoRender.getConfigurables();
-         instance.beginFrame(74081765030516L, true, var4x -> this.layoutFlatTargets(f3, f, f2, var4x));
+         instance.beginFrame(true, var4x -> this.layoutFlatTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -346,13 +346,13 @@ public class TargetHUD extends Module {
 
       public void renderCompactList(float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var4 -> this.layoutCompactTargets(f3, f, f2, var4));
+         instance.beginFrame(true, var4 -> this.layoutCompactTargets(f3, f, f2, var4));
       }
 
       public void renderOutlinedList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          NoRender.getConfigurables();
-         instance.beginFrame(74081765030516L, true, var4x -> this.layoutOutlinedTargets(f3, f, f2, var4x));
+         instance.beginFrame(true, var4x -> this.layoutOutlinedTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -423,7 +423,7 @@ public class TargetHUD extends Module {
             float f6 = f - 5.0F * f2;
             float f7 = f3 + TargetHUD.this.targetHudOffsetAnimation.getValue() + 4.0F * f2;
             float f8 = Math.max(6.0F * f2, 42.0F * f2 - 8.0F * f2);
-            nanoVGRenderer.drawRoundedRect(l, f6, f7, 2.0F * f2, 51467338689617L, f8, Color.WHITE.getRGB(), 1.0F * f2);
+            nanoVGRenderer.drawRoundedRect(l, f6, f7, 2.0F * f2, f8, Color.WHITE.getRGB(), 1.0F * f2);
          }
 
          scissorStack.removeScissor(l, rect);
@@ -501,7 +501,7 @@ public class TargetHUD extends Module {
 
       public void renderPercentList(float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var4 -> this.layoutPercentTargets(f3, f, f2, var4));
+         instance.beginFrame(true, var4 -> this.layoutPercentTargets(f3, f, f2, var4));
       }
 
       @Override
@@ -544,7 +544,7 @@ public class TargetHUD extends Module {
       public void renderSimpleList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          ScissorStack instance2 = ScissorStack.instance;
-         instance.beginFrame(74081765030516L, true, var5 -> this.layoutSimpleTargets(instance2, f, f2, f3, var5));
+         instance.beginFrame(true, var5 -> this.layoutSimpleTargets(instance2, f, f2, f3, var5));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)(f - 5.0F * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -561,7 +561,7 @@ public class TargetHUD extends Module {
       public void renderThemeCardList(DrawContext drawContext, float f, float f2, float f3) {
          NoRender.getConfigurables();
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(74081765030516L, true, var4x -> this.layoutThemeCardTargets(f3, f, f2, var4x));
+         instance.beginFrame(true, var4x -> this.layoutThemeCardTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)f, (int)f2, (int)(f + 170.0F * f3), (int)(f2 + 999.0F));
 

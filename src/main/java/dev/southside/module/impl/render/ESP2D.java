@@ -40,8 +40,8 @@ public class ESP2D extends Module {
    public final BooleanSetting filled = new BooleanSetting("Filled", true);
    public final BooleanSetting box = new BooleanSetting("Box", true);
    public final ModeSetting boxMode = new ModeSetting("BoxMode", "Box", "Box", "Corners");
-   public final NumberSetting tagSize = new NumberSetting("Tag Size", 5.0, 1.0, 20288, 6821, 10986, 20.0, 0.1);
-   public final NumberSetting thickness = new NumberSetting("Thickness", 1.5F, 0.25F, 20288, 6821, 10986, 5.0F, 0.25F);
+   public final NumberSetting tagSize = new NumberSetting("Tag Size", 5.0, 1.0, 20.0, 0.1);
+   public final NumberSetting thickness = new NumberSetting("Thickness", 1.5F, 0.25F, 5.0F, 0.25F);
    public final int outlineColor = new Color(0, 0, 0, 150).getRGB();
 
    public void renderEsp2D(GameRendererRenderEvent gameRendererRenderEvent, NanoVGRenderer nanoVGRenderer, long l) {
@@ -148,7 +148,6 @@ public class ESP2D extends Module {
                   nanoVGRenderer.drawRect(
                      l,
                      f2,
-                     47859392016180L,
                      f3,
                      nanoVGRenderer.getTextWidth(l, str, f, wqyMicrohei),
                      nanoVGRenderer.getLineHeight(l, f, wqyMicrohei),
@@ -243,7 +242,7 @@ public class ESP2D extends Module {
    @EventTarget
    public final void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var3 -> this.renderEsp2D(gameRendererRenderEvent, instance, var3));
+      instance.beginFrame(true, var3 -> this.renderEsp2D(gameRendererRenderEvent, instance, var3));
    }
 
    public int getHealthColor(LivingEntity livingEntity) {

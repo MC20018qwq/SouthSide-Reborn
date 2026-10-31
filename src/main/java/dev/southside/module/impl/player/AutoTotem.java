@@ -17,7 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class AutoTotem extends Module {
-   public NumberSetting health = new NumberSetting("Health", 3, 80422696680799L, 0, 20);
+   public NumberSetting health = new NumberSetting("Health", 3, 0, 20);
    public int previousSlot = -1;
    public boolean swapRequested = false;
 

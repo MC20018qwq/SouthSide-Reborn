@@ -32,7 +32,7 @@ public class TargetHudListElement extends HudElement {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       NanoVGRenderer instance = NanoVGRenderer.instance;
       ScissorStack instance2 = ScissorStack.instance;
-      instance.beginFrame(74081765030516L, true, var5x -> this.updateEntries(instance2, f, f2, f3, var5x));
+      instance.beginFrame(true, var5x -> this.updateEntries(instance2, f, f2, f3, var5x));
       drawContext.getMatrices().push();
       drawContext.enableScissor((int)(f - 5.0F * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
 
@@ -118,12 +118,12 @@ public class TargetHudListElement extends HudElement {
             NanoVGRenderer instance = NanoVGRenderer.instance;
             ScissorStack instance2 = ScissorStack.instance;
             float f5 = 7.5F * f;
-            instance.drawRoundedRect(l, f2, f4, 197.5F * f, 51467338689617L, 52.5F * f, new Color(34, 35, 38, 191).getRGB(), f5);
+            instance.drawRoundedRect(l, f2, f4, 197.5F * f, 52.5F * f, new Color(34, 35, 38, 191).getRGB(), f5);
             Rect rect = instance2.pushScissor(l, f2, 123779087867067L, f4, 4.0F * f, 52.5F * f);
             if (this.abstractClientPlayerEntity == KillAura.entity) {
                this.highlightAnim.setTarget(1.0F);
                this.highlightAnim.setValue(1.0F);
-               instance.drawRoundedRect(l, f2, f4, 197.5F * f, 51467338689617L, 52.5F * f, Color.WHITE.getRGB(), f5);
+               instance.drawRoundedRect(l, f2, f4, 197.5F * f, 52.5F * f, Color.WHITE.getRGB(), f5);
                instance2.removeScissor(l, rect);
                instance.drawRoundedGlowShadow(l, f2 + 3.0F * f, f4, 1.0F * f, 52.5F * f, 8.5F, 0.01F, f5, new Color(255, 255, 255, 150));
             } else {
@@ -133,7 +133,6 @@ public class TargetHudListElement extends HudElement {
                   f2,
                   f4,
                   197.5F * f,
-                  51467338689617L,
                   52.5F * f,
                   new Color(255, 255, 255, (int)ColorUtil.lerpFloat(0.0F, 150.0F, (double)this.highlightAnim.getValue())).getRGB(),
                   f5
@@ -170,7 +169,7 @@ public class TargetHudListElement extends HudElement {
             this.healthAnim.setTarget(maxHealth);
             float healthAnim = 197.5F * f * this.healthAnim.getValue();
             Rect rect2 = instance2.pushScissor(l, f2, 123779087867067L, f4, healthAnim, 52.5F * f);
-            instance.drawRoundedRect(l, f2, f4, 197.5F * f, 51467338689617L, 52.5F * f, new Color(255, 255, 255, 30).getRGB(), f5);
+            instance.drawRoundedRect(l, f2, f4, 197.5F * f, 52.5F * f, new Color(255, 255, 255, 30).getRGB(), f5);
             instance2.removeScissor(l, rect2);
          }
       }
@@ -219,7 +218,7 @@ public class TargetHudListElement extends HudElement {
          float f6 = f3 + this.slideOffset.getValue() + (52.5F * f - f4) / 2.0F;
          float f7 = 6.0F * f;
          ScissorStack instance = ScissorStack.instance;
-         NanoVGRenderer.instance.beginFrame(74081765030516L, true, var9 -> this.drawHeadClipped(instance, f2, f, f3, f5, f6, f4, f7, var9));
+         NanoVGRenderer.instance.beginFrame(true, var9 -> this.drawHeadClipped(instance, f2, f, f3, f5, f6, f4, f7, var9));
       }
    }
 }

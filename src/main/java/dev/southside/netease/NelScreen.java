@@ -314,22 +314,21 @@ public class NelScreen extends ComponentScreen {
       renderContext3.setScale((double)scaleFactor2, (double)scaleFactor2);
       instance.drawGlowShadow(l, (float)n4, (float)n5, 1280.0F, 800.0F, 64.0F, 0.0F, 20.0F);
       Rect rect = instance2.pushScissor(l, (float)n4, 123779087867067L, (float)n5, 224.0F, 800.0F);
-      instance.drawRoundedRect(l, (float)n4, (float)n5, 244.0F, 51467338689617L, 800.0F, -233499113, 20.0F);
+      instance.drawRoundedRect(l, (float)n4, (float)n5, 244.0F, 800.0F, -233499113, 20.0F);
       instance2.removeScissor(l, rect);
       Rect rect2 = instance2.pushScissor(l, (float)(n4 + 224), 123779087867067L, (float)n5, 1056.0F, 800.0F);
-      instance.drawRoundedRect(l, (float)(n4 + 224 - 20), (float)n5, 1076.0F, 51467338689617L, 800.0F, -15395305, 20.0F);
+      instance.drawRoundedRect(l, (float)(n4 + 224 - 20), (float)n5, 1076.0F, 800.0F, -15395305, 20.0F);
       instance2.removeScissor(l, rect2);
-      instance.drawLine(l, (float)(n4 + 224), (float)(n5 + 72), (float)(n4 + 1280), (float)(n5 + 72), 78467745110131L, 1.0F, -14539994);
-      instance.drawLine(l, (float)(n4 + 224), (float)n5, (float)(n4 + 222), (float)(n5 + 800), 78467745110131L, 1.0F, -14539994);
+      instance.drawLine(l, (float)(n4 + 224), (float)(n5 + 72), (float)(n4 + 1280), (float)(n5 + 72), 1.0F, -14539994);
+      instance.drawLine(l, (float)(n4 + 224), (float)n5, (float)(n4 + 222), (float)(n5 + 800), 1.0F, -14539994);
       instance.drawSvgIcon(l, SvgIcons.brandLogoIcon, (float)n4 + 27.0F, (float)n5 + 18.0F, 40.0F, 40.0F);
       instance.drawTextLeftTop(l, "SOUTHSIDE", (float)n4 + 67.0F, (float)n5 + 34.0F, -1, 16.0F, FontRegistry.interBold);
       instance.drawTextLeftTop(l, "Open NEL", (float)n4 + 67.0F, (float)n5 + 50.0F, Integer.MAX_VALUE, 12.0F, FontRegistry.interRegular);
-      this.restartButton.draw(l, 4616839855180L, (float)(n4 + 1280 - this.restartButton.getWidth()) - 10.0F, (float)n5 + 20.0F, renderContext3);
+      this.restartButton.draw(l, (float)(n4 + 1280 - this.restartButton.getWidth()) - 10.0F, (float)n5 + 20.0F, renderContext3);
       this.tabBar.renderTabs(l, n4, n5, renderContext3);
       this.notifications
          .draw(
             l,
-            4616839855180L,
             ((float)WindowUtil.getFramebufferWidth() - (float)this.notifications.getWidth() * scaleFactor2) / 2.0F / scaleFactor2,
             (float)n5 + 10.0F,
             renderContext3

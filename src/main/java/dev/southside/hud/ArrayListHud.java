@@ -116,7 +116,7 @@ public class ArrayListHud extends HudElement {
       }
 
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(74081765030516L, true, var3 -> this.sortEntries(instance, scale, var3));
+      instance.beginFrame(true, var3 -> this.sortEntries(instance, scale, var3));
    }
 
    public static Font getFont() {
@@ -145,7 +145,7 @@ public class ArrayListHud extends HudElement {
             AtomicBoolean atomicBoolean = new AtomicBoolean(false);
             AtomicReference atomicReference = new AtomicReference<>(0.0F);
             AtomicReference atomicReference2 = new AtomicReference<>(0.0F);
-            instance.beginFrame(74081765030516L, true, var9 -> this.renderEntries(f3, instance2, f, flag, f2, atomicBoolean, atomicReference2, atomicReference, var9));
+            instance.beginFrame(true, var9 -> this.renderEntries(f3, instance2, f, flag, f2, atomicBoolean, atomicReference2, atomicReference, var9));
             if (useVanillaFont()) {
                for (ArrayListHud.ModuleEntry moduleEntry : this.entries) {
                   moduleEntry.drawCachedText(drawContext);
@@ -197,7 +197,6 @@ public class ArrayListHud extends HudElement {
    @Override
    public float getContentWidth(float f, boolean flag) {
       ModeSetting modeSetting2 = modeSetting;
-      (new Object[1])[0] = "Southside";
       String str = "Southside";
       return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
          ? this.entryRenderer.getEntryHeight()
@@ -224,7 +223,6 @@ public class ArrayListHud extends HudElement {
    @Override
    public float getContentHeight(float f, boolean flag) {
       ModeSetting modeSetting2 = modeSetting;
-      (new Object[1])[0] = "Southside";
       String str = "Southside";
       return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
          ? this.entryRenderer.getVisibleListHeight()
@@ -243,7 +241,7 @@ public class ArrayListHud extends HudElement {
       this.customColorA = new ColorSetting("Custom Color A", new OneColor(Color.WHITE));
       this.customColorB = new ColorSetting("Custom Color B", new OneColor(Color.WHITE));
       this.gradient = null;
-      this.customSpeed = new NumberSetting("Custom Speed", 10.0, 80422696680799L, 5.0, 20.0);
+      this.customSpeed = new NumberSetting("Custom Speed", 10.0, 5.0, 20.0);
       this.entries = new CopyOnWriteArrayList<>();
       this.entryCache = new HashMap<>();
       this.scale = 1.0F;
@@ -547,7 +545,7 @@ public class ArrayListHud extends HudElement {
                if (ArrayListHud.roundBackground.getValue()) {
                   instance.drawRoundedRectVarying(l, f9, slideY, f10, f7, n, f11, f12, f13, f14);
                } else {
-                  instance.drawRect(l, f8 - 2.1000001F * f3, 47859392016180L, slideY, f5 + 2.1000001F * f3, f7, new Color(32, 32, 32, 100).getRGB());
+                  instance.drawRect(l, f8 - 2.1000001F * f3, slideY, f5 + 2.1000001F * f3, f7, new Color(32, 32, 32, 100).getRGB());
                }
             }
 

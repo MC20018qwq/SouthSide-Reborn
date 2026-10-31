@@ -14,7 +14,7 @@ import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 
 public class Timer extends Module {
-   public NumberSetting timerSpeed = new NumberSetting("Timer Speed", 1.6F, 1.0F, 20288, 6821, 10986, 5.0F, 0.1F);
+   public NumberSetting timerSpeed = new NumberSetting("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
    public NumberSetting ticks = new NumberSetting("Ticks", 8, 1, 20, 1);
    public BooleanSetting progressBar = new BooleanSetting("ProgressBar", true);
    public BooleanSetting autoHide = new BooleanSetting("Auto Hide", false);

@@ -23,10 +23,10 @@ import net.minecraft.util.math.Vec3d;
 
 public class TNTips extends Module {
    public final BooleanSetting TNTWarning = new BooleanSetting("TNT Warning", true);
-   public final NumberSetting warningRange = new NumberSetting("Warning Range", 30.0F, 1.0F, 20288, 6821, 10986, 10.0F, 1.0F);
+   public final NumberSetting warningRange = new NumberSetting("Warning Range", 30.0F, 1.0F, 10.0F, 1.0F);
    public final BooleanSetting warningSound = new BooleanSetting("Warning Sound", true);
    public final BooleanSetting TNTCountdown = new BooleanSetting("TNT Countdown", true);
-   public final NumberSetting countdownScale = new NumberSetting("Countdown Scale", 1.5F, 0.5F, 20288, 6821, 10986, 5.0F, 0.1F);
+   public final NumberSetting countdownScale = new NumberSetting("Countdown Scale", 1.5F, 0.5F, 5.0F, 0.1F);
    public int warningTicks = 0;
    public static final int INT_VALUE = 40;
    public final Set<Integer> warnedTntIds = new HashSet<>();
