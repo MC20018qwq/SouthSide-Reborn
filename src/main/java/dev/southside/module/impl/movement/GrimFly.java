@@ -64,7 +64,6 @@ public class GrimFly extends Module {
                if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && !this.reachedPeak) {
                   PlayerPosition playerPosition = playerPositionLookS2CPacket.change();
                   Set set = playerPositionLookS2CPacket.relatives();
-                  long l = 110686196113571L;
                   Set set2 = set;
                   PlayerPosition playerPosition2 = playerPosition;
                   PlayerPosition playerPosition3 = playerPosition2;

@@ -115,7 +115,7 @@ public class ClientSettings extends Module {
    }
 
    public static void onIrcPvpToggled() {
-      WebsocketClient.P.updateLocalPresence(Module.minecraftClient.player.getUuid().toString(), ircAllowPvp.getValue());
+      WebsocketClient.INSTANCE.updateLocalPresence(Module.minecraftClient.player.getUuid().toString(), ircAllowPvp.getValue());
    }
 
    static {

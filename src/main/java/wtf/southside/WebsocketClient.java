@@ -18,18 +18,18 @@ import java.util.concurrent.TimeUnit;
 import lombok.SneakyThrows;
 
 public class WebsocketClient {
-   public static WebsocketClient P;
+   public static WebsocketClient INSTANCE;
    private WebSocket webSocket;
-   private final String Y;
+   private final String serverUrl;
    public boolean enabled = false;
    public long lastActivityTime = System.currentTimeMillis();
-   public final ScheduledExecutorService J = Executors.newSingleThreadScheduledExecutor();
+   public final ScheduledExecutorService reconnectScheduler = Executors.newSingleThreadScheduledExecutor();
    private static final WebsocketState VALUES = new WebsocketState();
    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
    public WebsocketClient(String url) {
-      this.Y = url;
-      P = this;
+      this.serverUrl = url;
+      INSTANCE = this;
    }
 
    @SneakyThrows
@@ -83,11 +83,11 @@ public class WebsocketClient {
    }
 
    private void startHealthCheck() {
-      this.J.scheduleAtFixedRate(this::lambda$startHealthCheck$0, 10L, 5L, TimeUnit.SECONDS);
+      this.reconnectScheduler.scheduleAtFixedRate(this::lambda$startHealthCheck$0, 10L, 5L, TimeUnit.SECONDS);
    }
 
    private void S() {
-      this.J.scheduleAtFixedRate(this::lambda$startPing$1, 3L, 3L, TimeUnit.SECONDS);
+      this.reconnectScheduler.scheduleAtFixedRate(this::lambda$startPing$1, 3L, 3L, TimeUnit.SECONDS);
    }
 
    private void lambda$startPing$1() {
@@ -145,7 +145,7 @@ public class WebsocketClient {
    private static Object offline$b(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
       Objects.requireNonNull(obj, "client");
       ((WebsocketClient)obj).enabled = false;
-      ScheduledExecutorService scheduledExecutorService = ((WebsocketClient)obj).J;
+      ScheduledExecutorService scheduledExecutorService = ((WebsocketClient)obj).reconnectScheduler;
       scheduledExecutorService.shutdown();
       return null;
    }
@@ -200,7 +200,7 @@ public class WebsocketClient {
             break;
          case "b()V":
             ((WebsocketClient)obj).enabled = false;
-            ScheduledExecutorService scheduledExecutorService = ((WebsocketClient)obj).J;
+            ScheduledExecutorService scheduledExecutorService = ((WebsocketClient)obj).reconnectScheduler;
             scheduledExecutorService.shutdown();
             break;
          case "c(Ljava/lang/String;Z)V":
@@ -231,7 +231,7 @@ public class WebsocketClient {
 
    private static void localPresence(String str, boolean flag) throws Throwable {
       Objects.requireNonNull(str, "playerId");
-      CopyOnWriteArraySet copyOnWriteArraySet = UserUUIDList.copyOnWriteArraySet;
+      CopyOnWriteArraySet copyOnWriteArraySet = UserUUIDList.onlineUsers;
       ArrayList arrayList = new ArrayList<>(List.of(str));
       OfflineProfile offlineProfile = OfflineProfile.LOCAL;
       String str2 = offlineProfile.username();

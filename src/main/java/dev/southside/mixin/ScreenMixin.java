@@ -32,7 +32,6 @@ public class ScreenMixin {
                Southside.INSTANCE.getCommandManager().executeCommand(clickEvent.getValue().substring(1));
             } catch (CommandSyntaxException commandSyntaxException) {
                String message = commandSyntaxException.getMessage();
-               long l = 110596345490130L;
                Object[] objs = new Object[0];
                String str = message;
                String str2 = str;

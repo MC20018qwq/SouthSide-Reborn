@@ -25,8 +25,8 @@ import net.minecraft.util.math.BlockPos;
 
 public class BlockHunter extends Module {
    public final Set<BlockPos> hiddenBlocks = new HashSet<>();
-   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, '\u0000', 120, 40, 60, 35638884458910L));
-   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, '\u0000', 120, 40, 160, 35638884458910L));
+   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 120, 40, 60));
+   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 120, 40, 160));
 
    public void onBlockUpdate(BlockPos blockPos, BlockState blockState) {
       if (blockPos != null && blockState != null && Module.minecraftClient.world != null) {
@@ -37,7 +37,6 @@ public class BlockHunter extends Module {
                BlockPos immutable = blockPos.toImmutable();
                if (this.hiddenBlocks.add(immutable)) {
                   String str = "Detected a hider! " + this.formatPos(immutable);
-                  long l = 68720743407206L;
                   Object[] objs = new Object[0];
                   String str2 = str;
                   String str3 = str2;

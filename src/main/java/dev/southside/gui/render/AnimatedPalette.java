@@ -34,10 +34,10 @@ public class AnimatedPalette {
             fs = this.colorPalette.getNormalColorComponents();
          }
 
-         this.redAnimation = new EaseInOutQuadAnimation(133128760139964L, this.duration, this.redAnimation.getCurrentValue(), fs[0], false);
-         this.greenAnimation = new EaseInOutQuadAnimation(133128760139964L, this.duration, this.greenAnimation.getCurrentValue(), fs[1], false);
-         this.blueAnimation = new EaseInOutQuadAnimation(133128760139964L, this.duration, this.blueAnimation.getCurrentValue(), fs[2], false);
-         this.alphaAnimation = new EaseInOutQuadAnimation(133128760139964L, this.duration, this.alphaAnimation.getCurrentValue(), fs[3], false);
+         this.redAnimation = new EaseInOutQuadAnimation(this.duration, this.redAnimation.getCurrentValue(), fs[0], false);
+         this.greenAnimation = new EaseInOutQuadAnimation(this.duration, this.greenAnimation.getCurrentValue(), fs[1], false);
+         this.blueAnimation = new EaseInOutQuadAnimation(this.duration, this.blueAnimation.getCurrentValue(), fs[2], false);
+         this.alphaAnimation = new EaseInOutQuadAnimation(this.duration, this.alphaAnimation.getCurrentValue(), fs[3], false);
          this.state = b;
       }
 
@@ -54,10 +54,10 @@ public class AnimatedPalette {
    public AnimatedPalette(ColorPalette colorPalette, int n) {
       this.colorPalette = colorPalette;
       this.duration = n;
-      this.redAnimation = new InstantAnimation(44809846834817L, colorPalette.getNormalColorComponents()[0]);
-      this.greenAnimation = new InstantAnimation(44809846834817L, colorPalette.getNormalColorComponents()[1]);
-      this.blueAnimation = new InstantAnimation(44809846834817L, colorPalette.getNormalColorComponents()[2]);
-      this.alphaAnimation = new InstantAnimation(44809846834817L, colorPalette.getNormalColorComponents()[3]);
+      this.redAnimation = new InstantAnimation(colorPalette.getNormalColorComponents()[0]);
+      this.greenAnimation = new InstantAnimation(colorPalette.getNormalColorComponents()[1]);
+      this.blueAnimation = new InstantAnimation(colorPalette.getNormalColorComponents()[2]);
+      this.alphaAnimation = new InstantAnimation(colorPalette.getNormalColorComponents()[3]);
    }
 
    public void setPalette(ColorPalette colorPalette) {
@@ -68,13 +68,13 @@ public class AnimatedPalette {
    }
 
    public void setColors(float[] fs) {
-      this.redAnimation = new InstantAnimation(72760932846004L, fs[0]);
-      this.greenAnimation = new InstantAnimation(72760932846004L, fs[1]);
-      this.blueAnimation = new InstantAnimation(72760932846004L, fs[2]);
-      this.alphaAnimation = new InstantAnimation(72760932846004L, fs[3]);
+      this.redAnimation = new InstantAnimation(fs[0]);
+      this.greenAnimation = new InstantAnimation(fs[1]);
+      this.blueAnimation = new InstantAnimation(fs[2]);
+      this.alphaAnimation = new InstantAnimation(fs[3]);
    }
 
-   public AnimatedPalette(long l, ColorPalette colorPalette) {
+   public AnimatedPalette(ColorPalette colorPalette) {
       this(colorPalette, 100);
    }
 

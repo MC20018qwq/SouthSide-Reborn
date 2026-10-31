@@ -12,17 +12,10 @@ import dev.southside.setting.BooleanSetting;
 import dev.southside.util.AutoReport;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.OwnBedTracker;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.enums.BedPart;
@@ -49,9 +42,6 @@ public class BedwarsHelper extends Module {
    public final Set<String> reportedIntruders = new HashSet<>();
    public final Set<String> reportedBedBreakers = new HashSet<>();
    public static final int INT_VALUE = 3;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
-   public static Map<Object, Object[]> cipherCache;
 
    public BedwarsHelper() {
       super(Category.Misc, "BedwarsHelper", "Bedwars helper");
@@ -69,10 +59,6 @@ public class BedwarsHelper extends Module {
 
    public static boolean isPlayerNamed(String str, AbstractClientPlayerEntity abstractClientPlayerEntity) {
       return abstractClientPlayerEntity.getGameProfile().getName().equals(str);
-   }
-
-   static {
-      clinit$body();
    }
 
    public Set<BlockPos> getProtectedPositions(BlockPos blockPos) {
@@ -103,7 +89,7 @@ public class BedwarsHelper extends Module {
                blockPoses.add(blockPos5.toImmutable());
             }
 
-            for (int i = resolveConstant(17699); i <= 3; i++) {
+            for (int i = -3; i <= 3; i++) {
                for (int j = -3; j <= 3; j++) {
                   if ((i != 0 || j != 0) && Math.max(Math.abs(i), Math.abs(j)) <= 3) {
                      BlockPos blockPos6 = blockPos4.add(i, 0, j);
@@ -118,47 +104,6 @@ public class BedwarsHelper extends Module {
          blockPoses.removeIf(BedwarsHelper::isAirAt);
          return blockPoses;
       }
-   }
-
-   public static int resolveConstant(int n) {
-      int n2 = n ^ 24653 ^ 9580;
-      if (INTEGER_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{14, 113, -106, 73, -75, 86, 96, 77};
-         long l = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
-         };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache.get(longValue);
-
-         byte[] bs3;
-         try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(longValue, objs);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
-         } catch (Exception exception) {
-            throw new RuntimeException("dev/southside/Mz", exception);
-         }
-
-         int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-         INTEGER_ARRAY[n2] = n3;
-      }
-
-      return INTEGER_ARRAY[n2];
    }
 
    public static BlockPos getOwnBedPos() {
@@ -244,7 +189,6 @@ public class BedwarsHelper extends Module {
                               Module.minecraftClient.getNetworkHandler().sendChatMessage("inc! " + name + " 来我们家了!");
                               if (this.debug.getValue()) {
                                  String str = "[AutoINC] " + name + " entered bed range";
-                                 long l = 68720743407206L;
                                  Object[] objs = new Object[0];
                                  String str2 = str;
                                  String str3 = str2;
@@ -333,7 +277,6 @@ public class BedwarsHelper extends Module {
                                  this.reportedBedBreakers.add(name2);
                                  if (this.debug.getValue()) {
                                     String str11 = "[AntiBreakBed] " + name2 + " is breaking bed protection at " + lookedAtBlock.toShortString() + ", reporting...";
-                                    long l2 = 68720743407206L;
                                     Object[] objs5 = new Object[0];
                                     String str12 = str11;
                                     String str13 = str12;
@@ -382,9 +325,4 @@ public class BedwarsHelper extends Module {
       }
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{28095825034637167L, -912373078189745336L, 7033422208762219384L};
-      INTEGER_ARRAY = new Integer[3];
-   }
 }

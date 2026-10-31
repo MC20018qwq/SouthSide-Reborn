@@ -36,7 +36,7 @@ public class ClientPreferences extends JsonConfig {
    public BooleanSetting toggleSwitchBounce;
    public NumberSetting trackerResponseTime;
    public ButtonSetting showFirstLaunchMessage;
-   public static ConfigValue<Boolean> configLoaded = new ConfigValue<>("First Launch", 76915967324155L, true);
+   public static ConfigValue<Boolean> configLoaded = new ConfigValue<>("First Launch", true);
    public static transient boolean preferencesLoaded = false;
 
    public static void onBlurFadeStepChanged() {
@@ -80,17 +80,11 @@ public class ClientPreferences extends JsonConfig {
 
    public ClientPreferences(short s, int n, char c) {
       super("Preferences", "Preferences.json");
-      int n2 = (int)((((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 33236876152903L) >>> 48);
-      int n3 = (int)((((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 33236876152903L) << 16 >>> 32);
-      int n4 = (int)((((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 33236876152903L) << 48 >>> 48);
-      long l = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 82303911858039L;
-      long l2 = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 28260219444993L;
       long l3 = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 113888598401896L;
       long l4 = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 121411442335939L;
-      long l5 = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 4110331755742L;
       int[] ns = new int[]{344};
       this.clickGUIKeybind = new ClientPreferences.ClickGuiKeybindSetting(
-         this, "Click GUI Keybind", "Choose what key opens the OneConfig UI", l, new Keybind(ns)
+         this, "Click GUI Keybind", "Choose what key opens the OneConfig UI", new Keybind(ns)
       );
       this.enableBlur = new ClientPreferences.EnableBlurSetting(this, "Enable Blur", true);
       this.blurMaxRadius = new ClientPreferences.BlurMaxRadiusSetting(
@@ -112,7 +106,7 @@ public class ClientPreferences extends JsonConfig {
       this.useCustomGUIScale = new ClientPreferences.CustomGuiScaleToggleSetting(this, "Use custom GUI scale", false);
       this.useCustomNotificationScale = new ClientPreferences.CustomNotificationScaleToggleSetting(this, "Use custom Notification scale", false);
       this.customGUIScale = new ClientPreferences.CustomGuiScaleSetting(this, "Custom GUI scale", 0.5F, 2.0F, "", false, 1.0F);
-      this.customNotificationScale = new ClientPreferences.CustomNotificationScaleSetting(this, "Custom Notification scale", 0.5F, 2.0F, "", false, l2, 1.0F);
+      this.customNotificationScale = new ClientPreferences.CustomNotificationScaleSetting(this, "Custom Notification scale", 0.5F, 2.0F, "", false, 1.0F);
       this.openingBehavior = new ClientPreferences.OpeningBehaviorSetting(
          this,
          "Opening Behavior",
@@ -135,7 +129,7 @@ public class ClientPreferences extends JsonConfig {
          this, "Opening Time", 0.05F, 2.0F, "The duration of the opening and closing animations, in seconds", false, 0.6F
       );
       this.openingType = new ClientPreferences.OpeningTypeSetting(
-         this, "Opening Type", new String[]{"Subtle", "Full"}, "The type of opening/closing animation to use", l5, 0
+         this, "Opening Type", new String[]{"Subtle", "Full"}, "The type of opening/closing animation to use", 0
       );
       this.showPageAnimations = new ClientPreferences.ShowPageAnimationsSetting(
          this, "Show Page Animations", "Enables or disables the page switch animation", true
@@ -150,7 +144,7 @@ public class ClientPreferences extends JsonConfig {
          this, "Tracker Response Time", 0.0F, 100.0F, "The time it takes for the slider tracker to move, in milliseconds", false, 60
       );
       this.showFirstLaunchMessage = new ButtonSetting(
-         "Show First Launch Message", "Show", (short)n2, "Shows the first launch message again", 1, n3, (char)n4, this::onResetPreferences
+         "Show First Launch Message", "Show", "Shows the first launch message again", 1, this::onResetPreferences
       );
       instance = this;
       JsonConfig.getElementCodec();
@@ -221,7 +215,7 @@ public class ClientPreferences extends JsonConfig {
    }
 
    public static class ClickGuiKeybindSetting extends BindSetting {
-      ClickGuiKeybindSetting(ClientPreferences clientPreferences, String str, String str2, long l, Keybind keybind) {
+      ClickGuiKeybindSetting(ClientPreferences clientPreferences, String str, String str2, Keybind keybind) {
          super(str, str2, 2, keybind);
       }
 
@@ -255,14 +249,11 @@ public class ClientPreferences extends JsonConfig {
 
       CustomGuiScaleSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
-            (char)((int)((0L ^ 8443042489450L) >>> 48)),
             str,
-            (char)((int)((0L ^ 8443042489450L) << 16 >>> 48)),
             f,
             f2,
             str2,
             flag,
-            (int)((0L ^ 8443042489450L) << 32 >>> 32),
             number
          );
       }
@@ -280,16 +271,13 @@ public class ClientPreferences extends JsonConfig {
    }
 
    public static class CustomNotificationScaleSetting extends NumberSetting {
-      CustomNotificationScaleSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, long l, Number number) {
+      CustomNotificationScaleSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
-            (char)((int)((0L ^ 110392811952086L) >>> 48)),
             str,
-            (char)((int)((0L ^ 110392811952086L) << 16 >>> 48)),
             f,
             f2,
             str2,
             flag,
-            (int)((0L ^ 110392811952086L) << 32 >>> 32),
             number
          );
       }
@@ -362,14 +350,11 @@ public class ClientPreferences extends JsonConfig {
 
       OpeningTimeSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
-            (char)((int)((((long)0 << 48 | (long)0 << 32 >>> 16 | (long)0 << 48 >>> 48) ^ 98603508629871L ^ 57995809260962L) >>> 48)),
             str,
-            (char)((int)((((long)0 << 48 | (long)0 << 32 >>> 16 | (long)0 << 48 >>> 48) ^ 98603508629871L ^ 57995809260962L) << 16 >>> 48)),
             f,
             f2,
             str2,
             flag,
-            (int)((((long)0 << 48 | (long)0 << 32 >>> 16 | (long)0 << 48 >>> 48) ^ 98603508629871L ^ 57995809260962L) << 32 >>> 32),
             number
          );
       }
@@ -386,7 +371,7 @@ public class ClientPreferences extends JsonConfig {
          return "Global";
       }
 
-      OpeningTypeSetting(ClientPreferences clientPreferences, String str, String[] strs, String str2, long l, Integer integer) {
+      OpeningTypeSetting(ClientPreferences clientPreferences, String str, String[] strs, String str2, Integer integer) {
          super(str, strs, str2, 1, integer);
       }
 
@@ -399,14 +384,11 @@ public class ClientPreferences extends JsonConfig {
    public static class PageAnimationDurationSetting extends NumberSetting {
       PageAnimationDurationSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
-            (char)((int)((0L ^ 99293046099387L) >>> 48)),
             str,
-            (char)((int)((0L ^ 99293046099387L) << 16 >>> 48)),
             f,
             f2,
             str2,
             flag,
-            (int)((0L ^ 99293046099387L) << 32 >>> 32),
             number
          );
       }
@@ -483,14 +465,11 @@ public class ClientPreferences extends JsonConfig {
 
       TimeBeforeResetSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
-            (char)((int)((((long)0 << 32 | (long)0 << 48 >>> 32 | (long)0 << 48 >>> 48) ^ 3907602263517L ^ 39126115004241L) >>> 48)),
             str,
-            (char)((int)((((long)0 << 32 | (long)0 << 48 >>> 32 | (long)0 << 48 >>> 48) ^ 3907602263517L ^ 39126115004241L) << 16 >>> 48)),
             f,
             f2,
             str2,
             flag,
-            (int)((((long)0 << 32 | (long)0 << 48 >>> 32 | (long)0 << 48 >>> 48) ^ 3907602263517L ^ 39126115004241L) << 32 >>> 32),
             number
          );
       }
@@ -525,14 +504,11 @@ public class ClientPreferences extends JsonConfig {
 
       TrackerResponseTimeSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
-            (char)((int)((0L ^ 75056556595713L) >>> 48)),
             str,
-            (char)((int)((0L ^ 75056556595713L) << 16 >>> 48)),
             f,
             f2,
             str2,
             flag,
-            (int)((0L ^ 75056556595713L) << 32 >>> 32),
             number
          );
       }

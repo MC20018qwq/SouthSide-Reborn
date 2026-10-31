@@ -152,7 +152,6 @@ public class OptionGroup {
             Option option2 = this.visibleOptions.get(i + 1);
             if (option.layoutColumn == 1 && option2.layoutColumn == 1) {
                int n2 = n + 512;
-               long l2 = 80814858762160L;
                int contentHeight = this.contentHeight;
                int n3 = n2;
                option2.renderOverlay(l, n3, contentHeight, renderContext);
@@ -177,7 +176,6 @@ public class OptionGroup {
             return true;
          }
 
-         long l = 105222901458716L;
          String displayName = option.displayName;
          if (FuzzySearch.if_(displayName, str)) {
             return true;

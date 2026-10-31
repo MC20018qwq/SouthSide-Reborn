@@ -135,8 +135,8 @@ public class TimerRange extends Module {
                               }
                            }
 
-                           for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                              if (onlineUser.N().contains(entity.getUuid().toString())) {
+                           for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                              if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
                                  flag3 = false;
                                  break label217;
                               }

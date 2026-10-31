@@ -45,7 +45,6 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    public static void clampMinToMax(NumberSetting numberSetting, NumberSetting numberSetting2) {
       if (numberSetting.getValue().floatValue() < numberSetting2.getValue().floatValue()) {
          Object obj = numberSetting2.getValue();
-         long l = 36882173571760L;
          Number number = (Number)obj;
          numberSetting.setValue(number);
       }
@@ -169,7 +168,6 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
 
    public Module(Category category, String str, String str2, int n, boolean flag, boolean flag2) {
       super(null);
-      boolean flag3 = true;
       this.category = category;
       this.name = str;
       this.description = str2;
@@ -230,10 +228,9 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
                Notification.NotificationType notificationType3 = notificationType2;
                long l5 = 43501816573690L ^ l4;
                long l6 = l5 ^ 7130828396354L;
-               long l7 = l5 ^ 64897601511024L;
                if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(l7, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType4 = notificationType3;
 
@@ -291,10 +288,9 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
                Notification.NotificationType notificationType7 = notificationType6;
                long l10 = 43501816573690L ^ l9;
                long l11 = l10 ^ 7130828396354L;
-               long l12 = l10 ^ 64897601511024L;
                if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(l12, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
                   Notification.NotificationType notificationType8 = notificationType7;
 
@@ -392,7 +388,6 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    public static void clampMaxToMin(NumberSetting numberSetting, NumberSetting numberSetting2) {
       if (numberSetting.getValue().floatValue() > numberSetting2.getValue().floatValue()) {
          Object obj = numberSetting2.getValue();
-         long l = 36882173571760L;
          Number number = (Number)obj;
          numberSetting.setValue(number);
       }

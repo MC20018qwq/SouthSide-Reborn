@@ -76,11 +76,11 @@ public final class NotificationManager {
 
       for (Entry entry : this.notifications.entrySet()) {
          if (((Animation)entry.getValue()).getEndValue() == -1.0F) {
-            entry.setValue(new InstantAnimation(121613485929193L, f));
+            entry.setValue(new InstantAnimation(f));
          } else if (f != ((Animation)entry.getValue()).getEndValue()) {
             Animation animation = (Animation)entry.getValue();
             float f2 = 0.0F;
-            entry.setValue(new EaseInOutQuadAnimation(133128760139964L, 250, animation.advance(f2), f, false));
+            entry.setValue(new EaseInOutQuadAnimation(250, animation.advance(f2), f, false));
          }
 
          float f3 = ((NotificationPopup)entry.getKey())
@@ -107,7 +107,7 @@ public final class NotificationManager {
 
    public void show(String str, String str2, @Nullable DrawableTexture drawableTexture, float f, @Nullable Callable callable, @Nullable Runnable runnable) {
       NotificationPopup notificationPopup = new NotificationPopup(str, str2, drawableTexture, f, callable, runnable);
-      this.notifications.put(notificationPopup, new InstantAnimation(133241366674721L, -1.0F));
+      this.notifications.put(notificationPopup, new InstantAnimation(-1.0F));
    }
 
    @EventTarget
@@ -139,7 +139,7 @@ public final class NotificationManager {
          && MinecraftUtil.getClient().player.age > 20) {
          ClientPreferences.configLoaded.setValue(false);
          ClientPreferences.isSmartResetEnabled(57435922473901L).save();
-         this.welcomeAnimation = new EaseInOutQuadAnimation(133128760139964L, 4000, 0.0F, 1.0F, false);
+         this.welcomeAnimation = new EaseInOutQuadAnimation(4000, 0.0F, 1.0F, false);
          String str = "Press '" + ClientPreferences.instance.clickGUIKeybind.getValue().getDisplayName() + "' to open the Click GUI.";
          DrawableTexture drawableTexture = new DrawableTexture(SvgIcons.brandLogoIcon);
          Callable callable = this::getWelcomeProgress;

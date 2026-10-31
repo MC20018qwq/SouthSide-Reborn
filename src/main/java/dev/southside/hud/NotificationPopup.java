@@ -28,9 +28,9 @@ public final class NotificationPopup {
    public final Callable<Float> progress;
    public final Runnable clickAction;
    public final RenderContext bounds = new RenderContext();
-   public final AnimatedPalette backgroundPaint = new AnimatedPalette(61111935540575L, new ColorPalette(-15395305, -14539994, 30997326182528L, -15921649));
-   public final AnimatedPalette accentPaint = new AnimatedPalette(61111935540575L, new ColorPalette(-855638017, -1, 30997326182528L, -1));
-   public final AnimatedPalette subtitlePaint = new AnimatedPalette(61111935540575L, new ColorPalette(-1711276033, -436207617, 30997326182528L, -436207617));
+   public final AnimatedPalette backgroundPaint = new AnimatedPalette(new ColorPalette(-15395305, -14539994, 30997326182528L, -15921649));
+   public final AnimatedPalette accentPaint = new AnimatedPalette(new ColorPalette(-855638017, -1, 30997326182528L, -1));
+   public final AnimatedPalette subtitlePaint = new AnimatedPalette(new ColorPalette(-1711276033, -436207617, 30997326182528L, -436207617));
    public boolean hovered = false;
 
    public float drawNotification(long l, float f, float f2, float f3) {
@@ -342,7 +342,7 @@ public final class NotificationPopup {
       this.title = str;
       this.description = str2;
       this.popupIcon = drawableTexture;
-      Animation[] animations = new Animation[]{new EaseInOutQuadAnimation(133128760139964L, 250, 0.0F, 330.0F, false), null, null};
+      Animation[] animations = new Animation[]{new EaseInOutQuadAnimation(250, 0.0F, 330.0F, false), null, null};
       Animation[] animations2;
       Animation[] animations3;
       byte b;
@@ -363,7 +363,7 @@ public final class NotificationPopup {
       }
 
       animations3[b] = instantAnimation;
-      animations2[2] = new EaseInOutQuadAnimation(133128760139964L, 250, 330.0F, 0.0F, false);
+      animations2[2] = new EaseInOutQuadAnimation(250, 330.0F, 0.0F, false);
       long l = 38235336048345L;
       this.progressAnimation = new AnimationChain(l, animations2);
       this.progress = callable;

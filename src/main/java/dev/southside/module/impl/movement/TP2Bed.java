@@ -222,7 +222,6 @@ public class TP2Bed extends Module {
             int n2 = n;
             int n3 = x;
             String str8 = "§a[TP2Bed] 已传送到床 (" + n3 + ", " + n2 + ", " + z + ")";
-            long l = 68720743407206L;
             Object[] objs5 = new Object[0];
             String str9 = str8;
             String str10 = str9;

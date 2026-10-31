@@ -154,7 +154,6 @@ public class PathFinder {
    public static void notifyError(Exception exception) {
       if (minecraftClient.player != null) {
          String message = "[PathFinder] 寻路异常: " + exception.getMessage();
-         long l = 110596345490130L;
          Object[] objs = new Object[0];
          String str = message;
          String str2 = str;

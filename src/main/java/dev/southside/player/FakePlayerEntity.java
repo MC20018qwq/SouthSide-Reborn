@@ -11,7 +11,7 @@ public class FakePlayerEntity extends OtherClientPlayerEntity {
    public boolean spawned;
    public boolean targeted;
 
-   public FakePlayerEntity(PlayerEntity playerEntity, long l, String str, float f, boolean flag) {
+   public FakePlayerEntity(PlayerEntity playerEntity, String str, float f, boolean flag) {
       super(MinecraftInstance.client.world, new GameProfile(UUID.randomUUID(), str));
       this.copyPositionAndRotation(playerEntity);
       this.prevYaw = this.getYaw();

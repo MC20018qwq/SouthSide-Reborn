@@ -15,7 +15,7 @@ public class DualOption extends Option {
    public Animation sliderAnimation;
 
    public DualOption(
-      Field field, Object obj, byte b, String str, String str2, String str3, int n, String str4, int n2, int n3, String str5, String str6
+      Field field, Object obj, String str, String str2, String str3, String str4, int n2, String str5, String str6
    ) {
       super(field, obj, str, str2, str3, str4, n2);
       this.leftLabel = str5;
@@ -37,8 +37,7 @@ public class DualOption extends Option {
                f = 356.0F;
             }
 
-            long l2 = 121613485929193L;
-            this.sliderAnimation = new InstantAnimation(l2, f);
+            this.sliderAnimation = new InstantAnimation(f);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }

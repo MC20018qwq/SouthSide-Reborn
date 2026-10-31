@@ -253,7 +253,6 @@ public class HackerProfile {
 
       if (hackerDetector.notification.getValue()) {
          String str4 = this.playerEntity.getName().getString() + " → " + str;
-         long l = 111612717158454L;
          double d = 3.0;
          Notification.NotificationType notificationType = Notification.NotificationType.INFO;
          String str5 = str4;
@@ -261,7 +260,7 @@ public class HackerProfile {
          Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
             Notification.NotificationType notificationType3 = notificationType2;
 

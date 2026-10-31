@@ -94,7 +94,7 @@ public class IniConfigSource implements ConfigSource {
                            ns[i] = Integer.parseInt(strs[i]);
                         }
 
-                        hashMap.put(matcher4.group("name"), new OneColor(ns[0], '\u0000', ns[1], ns[2], ns[3], 34923376148383L));
+                        hashMap.put(matcher4.group("name"), new OneColor(ns[0], ns[1], ns[2], ns[3]));
                      }
 
                      Matcher matcher5 = stringPattern.matcher(line);

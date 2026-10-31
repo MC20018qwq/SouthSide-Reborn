@@ -111,7 +111,7 @@ public class InterceptorsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -149,7 +149,7 @@ public class InterceptorsPage extends AbstractMenuPage {
                Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType4 = notificationType3;
 
@@ -212,7 +212,6 @@ public class InterceptorsPage extends AbstractMenuPage {
          this.buttonRowAlpha = this.buttonRowAlpha + (f4 - this.buttonRowAlpha) * f5;
          if (this.buttonRowAlpha > 0.01F) {
             float globalAlpha = instance.getGlobalAlpha();
-            long l3 = 100978207465174L;
             float buttonRowAlpha = this.buttonRowAlpha;
             instance.setAlpha(l, buttonRowAlpha);
             this.joinButton.draw(l, 4616839855180L, f + (float)this.getWidth() - 360.0F, f3 - (float)this.joinButton.getHeight() / 2.0F, renderContext);

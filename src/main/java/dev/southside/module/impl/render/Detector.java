@@ -462,7 +462,6 @@ public class Detector extends Module {
 
                   for (String str : strings) {
                      float f11 = f7 + 9.0F;
-                     long l2 = 133512027638211L;
                      int rgb = Color.WHITE.getRGB();
                      Font font2 = font;
                      int n = rgb;

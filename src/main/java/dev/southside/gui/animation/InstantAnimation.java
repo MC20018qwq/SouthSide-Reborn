@@ -40,7 +40,7 @@ public class InstantAnimation extends Animation {
       return f;
    }
 
-   public InstantAnimation(long l, float f) {
+   public InstantAnimation(float f) {
       this(f, 0.0F);
    }
 }

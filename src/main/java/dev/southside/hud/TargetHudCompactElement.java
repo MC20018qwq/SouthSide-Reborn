@@ -81,8 +81,6 @@ public class TargetHudCompactElement extends HudElement {
                   instance.drawTextLeftTop(longValue, str, floatValue2, floatValue, (switch (b) {
                      case 0 -> {
                         int n = Theme.numberSetting.getValue().intValue();
-                        boolean flag = false;
-                        long l2 = 76251396676858L;
                         int n2 = n;
                         int n3 = (int)((System.currentTimeMillis() / (long)n2 + 0L) % 360L);
                         n3 %= 360;

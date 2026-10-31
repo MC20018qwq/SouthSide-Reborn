@@ -61,7 +61,7 @@ public class ButtonOption extends Option {
       instance.setAlpha(l, 1.0F);
    }
 
-   public ButtonOption(Runnable runnable, Object obj, long l, String str, String str2, String str3, String str4, int n, char c, String str5) {
+   public ButtonOption(Runnable runnable, Object obj, String str, String str2, String str3, String str4, int n, String str5) {
       super(null, obj, str, str2, str3, str4, n);
       short s;
       if (n != 1) {

@@ -255,7 +255,6 @@ public class AutoReply extends Module {
                      boolean debug = this.debug.getValue();
                      if (debug) {
                         String str5 = "§7[AutoReply] 服务器冷却中，等待 " + String.format("%.1f", (double)l / 1000.0) + "s 后发送";
-                        long l2 = 68720743407206L;
                         Object[] objs = new Object[0];
                         String str6 = str5;
                         String str7 = str6;
@@ -308,7 +307,6 @@ public class AutoReply extends Module {
       } catch (Exception exception) {
          if (this.debug.getValue()) {
             String message = "[AutoReply] API error: " + exception.getMessage();
-            long l3 = 110596345490130L;
             Object[] objs5 = new Object[0];
             String str16 = message;
             String str17 = str16;

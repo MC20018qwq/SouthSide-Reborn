@@ -115,7 +115,6 @@ public class InventoryUtil {
       for (int i = 9; i < 45; i++) {
          ItemStack stack = screenHandler.getSlot(i).getStack();
          if (!stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.getItem() instanceof TridentItem)) {
-            long l = 97108172396059L;
             itemStack2 = stack;
             Hand hand3 = Hand.MAIN_HAND;
             RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
@@ -156,7 +155,6 @@ public class InventoryUtil {
          for (int j = 0; j < 36; j++) {
             ItemStack stack2 = MinecraftInstance.client.player.getInventory().getStack(j);
             if (!stack2.isEmpty() && (stack2.getItem() instanceof SwordItem || stack2.getItem() instanceof TridentItem)) {
-               long l2 = 97108172396059L;
                itemStack2 = stack2;
                Hand hand4 = Hand.MAIN_HAND;
                RegistryEntry registryEntry4 = EntityAttributes.ATTACK_DAMAGE;

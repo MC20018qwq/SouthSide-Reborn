@@ -36,7 +36,7 @@ public class LightningTracker extends Module {
          Notification.NotificationType notificationType2 = notificationType;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
             Notification.NotificationType notificationType3 = notificationType2;
 
@@ -64,7 +64,7 @@ public class LightningTracker extends Module {
          Notification.NotificationType notificationType5 = notificationType4;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+            EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance2 = NotificationManager.instance;
             Notification.NotificationType notificationType6 = notificationType5;
 

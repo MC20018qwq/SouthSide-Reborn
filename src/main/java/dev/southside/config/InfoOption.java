@@ -11,7 +11,7 @@ import java.lang.reflect.Field;
 public class InfoOption extends Option {
    public final NoticeType statusIcon;
 
-   public InfoOption(Field field, Object obj, long l, String str, String str2, String str3, int n, NoticeType noticeType) {
+   public InfoOption(Field field, Object obj, String str, String str2, String str3, int n, NoticeType noticeType) {
       super(field, obj, str, "", str2, str3, n);
       this.statusIcon = noticeType;
    }

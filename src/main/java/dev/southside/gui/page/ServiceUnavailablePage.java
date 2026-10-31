@@ -17,11 +17,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 import wtf.southside.WebsocketClient;
 
 public class ServiceUnavailablePage extends AbstractMenuPage {
@@ -84,7 +79,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -107,7 +102,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
                Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
                   Notification.NotificationType notificationType8 = notificationType7;
 
@@ -126,7 +121,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          }
 
          if (!relayConnection.isHandshakeFailed()) {
-            relayConnection.skipHandshake(WebsocketClient.P.getField340(), WebsocketClient.P.getField360(), TimeUnit.SECONDS)
+            relayConnection.skipHandshake(WebsocketClient.INSTANCE.getField340(), WebsocketClient.INSTANCE.getField360(), TimeUnit.SECONDS)
                .thenAccept(var1x -> onHandshakeResult2(completableFuture2, var1x));
          } else {
             completableFuture2.complete(null);
@@ -163,7 +158,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -186,7 +181,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
                Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
                   Notification.NotificationType notificationType8 = notificationType7;
 
@@ -205,7 +200,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
          }
 
          if (!relayConnection.isHandshakeFailed()) {
-            relayConnection.skipHandshake(WebsocketClient.P.getField340(), WebsocketClient.P.getField360(), TimeUnit.SECONDS)
+            relayConnection.skipHandshake(WebsocketClient.INSTANCE.getField340(), WebsocketClient.INSTANCE.getField360(), TimeUnit.SECONDS)
                .thenAccept(var1x -> onHandshakeResult(relayConnectionFuture, var1x));
          } else {
             relayConnectionFuture.complete(null);
@@ -227,7 +222,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -251,7 +246,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -293,7 +288,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -317,7 +312,7 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -337,71 +332,9 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       clinit$body();
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       INTERCEPT_HOOKS = new HashMap(13);
       VERIFY_HOOKS = new HashMap(13);
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
 
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(7185392554811L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      long[] ls = new long[3];
-      int n2 = 0;
-      String bytes = "uÝWÏíÅæïý{Ø·Ä¼vNã:\u0085æ\u0094áå\u0096";
-      int n3 = bytes.length();
-      byte b2 = 0;
-
-      do {
-         int n4 = b2;
-         b2 += 8;
-         byte[] bytes2 = bytes.substring(n4, b2).getBytes("ISO-8859-1");
-         n4 = n2++;
-         long l = ((long)bytes2[0] & 255L) << 56
-            | ((long)bytes2[1] & 255L) << 48
-            | ((long)bytes2[2] & 255L) << 40
-            | ((long)bytes2[3] & 255L) << 32
-            | ((long)bytes2[4] & 255L) << 24
-            | ((long)bytes2[5] & 255L) << 16
-            | ((long)bytes2[6] & 255L) << 8
-            | (long)bytes2[7] & 255L;
-         byte b3 = -1;
-         long l2 = l;
-         int n5 = n4;
-         byte[] bs3 = instance.doFinal(
-            new byte[]{
-               (byte)((int)(l2 >>> 56)),
-               (byte)((int)(l2 >>> 48)),
-               (byte)((int)(l2 >>> 40)),
-               (byte)((int)(l2 >>> 32)),
-               (byte)((int)(l2 >>> 24)),
-               (byte)((int)(l2 >>> 16)),
-               (byte)((int)(l2 >>> 8)),
-               (byte)((int)l2)
-            }
-         );
-         long l3 = ((long)bs3[0] & 255L) << 56
-            | ((long)bs3[1] & 255L) << 48
-            | ((long)bs3[2] & 255L) << 40
-            | ((long)bs3[3] & 255L) << 32
-            | ((long)bs3[4] & 255L) << 24
-            | ((long)bs3[5] & 255L) << 16
-            | ((long)bs3[6] & 255L) << 8
-            | (long)bs3[7] & 255L;
-         ls[n5] = l3;
-      } while (b2 < n3);
    }
 }

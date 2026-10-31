@@ -444,7 +444,6 @@ public class Configurable {
    public static void readFromJson(long l, JsonObject jsonObject, Object obj) throws Exception {
       long l2 = 0L;
       l2 = 10885160504977L ^ l2;
-      long l3 = l2 ^ 52619072593634L;
       long l4 = l2 ^ 10885160504977L;
       long l5 = l2 ^ 119334937675851L;
       ArrayList<Field> fields = new ArrayList<>(Arrays.stream(obj.getClass().getFields()).toList());
@@ -535,7 +534,7 @@ public class Configurable {
                   HudPosition hudPosition = (HudPosition)configValue.getValue();
                   float asFloat2 = asJsonObject.get("x").getAsFloat();
                   float asFloat3 = asJsonObject.get("y").getAsFloat();
-                  hudPosition = new HudPosition(l3, hudPosition.getOwner(), asFloat2, asFloat3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
+                  hudPosition = new HudPosition(hudPosition.getOwner(), asFloat2, asFloat3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
                   int n = Integer.parseInt(asJsonObject.get("anchor").getAsString());
                   hudPosition.anchor = HudPosition.ScreenAnchor.values()[n];
                   configValue.setValue(hudPosition);
@@ -724,7 +723,7 @@ public class Configurable {
       }
 
       EnabledToggle(Configurable configurable, String str, Boolean booleanValue) {
-         super(str, (0L << 16 | (long)0 << 48 >>> 48) ^ 137010170315223L ^ 55066026404743L, booleanValue);
+         super(str, booleanValue);
          this.configurable = configurable;
       }
 

@@ -34,11 +34,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
@@ -2373,7 +2368,6 @@ public class Stealer2 extends Module {
          if (this.isChestLikeBlock(blockState) && this.isVecInsideBlockBox(blockPos, vec3d2)) {
             float yaw = Module.minecraftClient.player.getYaw();
             float pitch = Module.minecraftClient.player.getPitch();
-            long l = 30853584709285L;
             float f5 = pitch;
             float f6 = yaw;
             BlockRaycastUtil.getAnchorMarker();
@@ -2967,7 +2961,6 @@ public class Stealer2 extends Module {
             }
 
             if (itemStack.getItem() instanceof BowItem) {
-               long l = 32518118435508L;
                ItemStack itemStack9 = itemStack;
                float f21;
                if (itemStack9 == null) {
@@ -3097,7 +3090,6 @@ public class Stealer2 extends Module {
                return flag17;
             } else {
                if (itemStack.getItem() == Items.WATER_BUCKET) {
-                  long l2 = 83586166154130L;
                   Item item3 = Items.WATER_BUCKET;
                   Item item4 = item3;
                   ArrayList<ItemStack> itemStacks5 = new ArrayList<>(40);
@@ -3174,7 +3166,6 @@ public class Stealer2 extends Module {
                }
 
                if (itemStack.getItem() instanceof FishingRodItem) {
-                  long l3 = 83586166154130L;
                   Item item9 = Items.FISHING_ROD;
                   Item item10 = item9;
                   ArrayList<ItemStack> itemStacks14 = new ArrayList<>(40);
@@ -3186,7 +3177,6 @@ public class Stealer2 extends Module {
                }
 
                if (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG) {
-                  long l4 = 83586166154130L;
                   Item item11 = Items.SNOWBALL;
                   Item item12 = item11;
                   ArrayList<ItemStack> itemStacks2 = new ArrayList<>(40);
@@ -3621,7 +3611,6 @@ public class Stealer2 extends Module {
       }
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       cipherCache = new HashMap<>(13);
       LONG_VALUE_ARRAY = new long[]{
@@ -3649,36 +3638,7 @@ public class Stealer2 extends Module {
          3369912432531901217L
       };
       INTEGER_ARRAY = new Integer[22];
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(59279746597119L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      byte b2 = -1;
-      long l = 1560896263686051800L;
-      byte[] bs3 = instance.doFinal(new byte[]{21, -87, 106, -31, -64, 61, -41, -40});
-      long l2 = ((long)bs3[0] & 255L) << 56
-         | ((long)bs3[1] & 255L) << 48
-         | ((long)bs3[2] & 255L) << 40
-         | ((long)bs3[3] & 255L) << 32
-         | ((long)bs3[4] & 255L) << 24
-         | ((long)bs3[5] & 255L) << 16
-         | ((long)bs3[6] & 255L) << 8
-         | (long)bs3[7] & 255L;
-      LONG_VALUE = l2;
+      LONG_VALUE = 150L;
       saveIntervalTimer = new TimerUtil();
       multiStackTimer = new TimerUtil();
       closeDelayTimer = new TimerUtil();

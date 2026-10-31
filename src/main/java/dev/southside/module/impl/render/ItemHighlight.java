@@ -17,8 +17,8 @@ import net.minecraft.util.math.BlockPos;
 
 public class ItemHighlight extends Module {
    public final ModeSetting mode = new ModeSetting("Mode", "Both", "Sides", "Lines", "Both");
-   public final ColorSetting colorSides = new ColorSetting("Color Sides", new OneColor(43, '\u0000', 248, 54, 45, 35638884458910L));
-   public final ColorSetting colorLine = new ColorSetting("Color Line", new OneColor(43, '\u0000', 248, 54, 90, 35638884458910L));
+   public final ColorSetting colorSides = new ColorSetting("Color Sides", new OneColor(43, 248, 54, 45));
+   public final ColorSetting colorLine = new ColorSetting("Color Line", new OneColor(43, 248, 54, 90));
    public final NumberSetting radius = new NumberSetting("Radius", 32, 8, 64, 1);
 
    public ItemHighlight() {

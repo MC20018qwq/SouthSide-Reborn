@@ -87,7 +87,6 @@ public class TargetHudThemeCardElement extends HudElement {
             float f15 = f8 + lineHeight / 2.0F;
             String string = this.abstractClientPlayerEntity.getDisplayName().getString();
             int rgb = Color.WHITE.getRGB();
-            long l2 = 3853538482880L;
             Font interSemiBold = FontRegistry.interSemiBold;
             int n = rgb;
             String str = string;

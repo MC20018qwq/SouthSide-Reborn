@@ -35,7 +35,6 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.DESKeySpec;
 import javax.crypto.spec.IvParameterSpec;
 import lombok.Generated;
-import lombok.SneakyThrows;
 import net.minecraft.network.NetworkState;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.handler.NetworkStateTransitionHandler;
@@ -178,7 +177,7 @@ public class VetaScanner {
 
    public static class ServerQueryChannelInitializer extends ChannelInitializer<Channel> {
       public final VetaScanner.ServerQueryClient queryClient;
-      public static String[] STRING_ARRAY;
+      public static String[] HANDLER_NAMES = new String[]{"splitter","prepender","read-timeout","decoder","write-timeout","encoder","manager"};
 
       ServerQueryChannelInitializer(VetaScanner.ServerQueryClient serverQueryClient) {
          this.queryClient = serverQueryClient;
@@ -187,116 +186,15 @@ public class VetaScanner {
       @Override
       protected void initChannel(Channel channel) {
          ChannelPipeline channelPipeline = channel.pipeline();
-         String[] strs = STRING_ARRAY;
-         channelPipeline.addLast(strs[2], new ReadTimeoutHandler(1));
-         channelPipeline.addLast(strs[4], new WriteTimeoutHandler(1));
-         channelPipeline.addLast(strs[0], new SplitterHandler(null));
+         String[] handlerNames = HANDLER_NAMES;
+         channelPipeline.addLast(handlerNames[2], new ReadTimeoutHandler(1));
+         channelPipeline.addLast(handlerNames[4], new WriteTimeoutHandler(1));
+         channelPipeline.addLast(handlerNames[0], new SplitterHandler(null));
          channelPipeline.addLast(new FlowControlHandler());
-         channelPipeline.addLast(strs[3], new VetaScanner.NetworkStateDecoder<>(QueryStates.S2C));
-         channelPipeline.addLast(strs[1], new SizePrepender());
-         channelPipeline.addLast(strs[5], new VetaScanner.NetworkStateEncoder<>(HandshakeStates.C2S));
-         channelPipeline.addLast(strs[6], new VetaScanner.ServerQueryHandler(this.queryClient.targetHost, this.queryClient.targetPort, this.queryClient.responseConsumer));
-      }
-
-      static {
-         clinit$body();
-      }
-
-      public static String decodeUtf8(byte[] bs) {
-         int n = 0;
-         int length = bs.length;
-         char[] cs = new char[length];
-
-         for (int i = 0; i < length; i++) {
-            int n2 = 255 & bs[i];
-            if (n2 < 192) {
-               cs[n++] = (char)n2;
-            } else if (n2 < 224) {
-               char c = (char)((char)(n2 & 31) << 6);
-               byte b = bs[++i];
-               c = (char)(c | (char)(b & 63));
-               cs[n++] = c;
-            } else if (i < length - 2) {
-               char c2 = (char)((char)(n2 & 15) << '\f');
-               byte b2 = bs[++i];
-               c2 = (char)(c2 | (char)(b2 & 63) << 6);
-               b2 = bs[++i];
-               c2 = (char)(c2 | (char)(b2 & 63));
-               cs[n++] = c2;
-            }
-         }
-
-         return new String(cs, 0, n);
-      }
-
-      @SneakyThrows
-      private static void clinit$body() {
-         Cipher instance = Cipher.getInstance("DES/CBC/PKCS5Padding");
-         SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-         byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-         int n2 = 1;
-         byte[] bs2 = bs;
-         SecretKeyFactory secretKeyFactory = instance2;
-         byte b2 = 2;
-
-         Cipher cipher;
-         for (cipher = instance; n2 < 8; cipher = cipher) {
-            bs2[n2] = (byte)((int)(12058202345857L << n2 * 8 >>> 56));
-            n2++;
-            bs2 = bs2;
-            secretKeyFactory = secretKeyFactory;
-            b2 = b2;
-         }
-
-         cipher.init(b2, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-         String[] strs = new String[7];
-         int n3 = 0;
-         String str = "`£o\u0012Â\u0016\u0017(\n\u0016óy\u0086k\u0085e\u0010¥\u0016JËöeQ^Ìn¡}·Ë26\u0010ÜQ0{8\\8çm}v\u009b\u009eÃ¶\u0097\bWóç\u0016©Á\u000e\u0080\u0010®ô×\u008c\u0098\u008esª\u0096M\u001c\u0095JÖù\u0087";
-         int n4 = str.length();
-         char c = 16;
-         int n5 = -1;
-
-         label30:
-         while (true) {
-            String str2 = str.substring(++n5, n5 + c);
-            byte b3 = -1;
-            String str3 = str2;
-
-            while (true) {
-               byte[] bs3 = instance.doFinal(str3.getBytes("ISO-8859-1"));
-               String str4 = decodeUtf8(bs3).intern();
-               switch (b3) {
-                  case 0:
-                     String str5 = str4;
-                     strs[n3++] = str5;
-                     n5 += c;
-                     if (n5 >= n4) {
-                        STRING_ARRAY = strs;
-                        return;
-                     }
-
-                     c = str.charAt(n5);
-                     break;
-                  default:
-                     String str6 = str4;
-                     strs[n3++] = str6;
-                     n5 += c;
-                     if (n5 < n4) {
-                        c = str.charAt(n5);
-                        continue label30;
-                     }
-
-                     str = "\u001d\u0003\b¤\u009a\u0090\u0097\u001d\b@Åê\u0092¢\u0087$\b";
-                     n4 = str.length();
-                     c = '\b';
-                     n5 = -1;
-               }
-
-               str2 = str.substring(++n5, n5 + c);
-               b3 = 0;
-               str3 = str2;
-            }
-         }
+         channelPipeline.addLast(handlerNames[3], new VetaScanner.NetworkStateDecoder<>(QueryStates.S2C));
+         channelPipeline.addLast(handlerNames[1], new SizePrepender());
+         channelPipeline.addLast(handlerNames[5], new VetaScanner.NetworkStateEncoder<>(HandshakeStates.C2S));
+         channelPipeline.addLast(handlerNames[6], new VetaScanner.ServerQueryHandler(this.queryClient.targetHost, this.queryClient.targetPort, this.queryClient.responseConsumer));
       }
    }
 
@@ -431,73 +329,9 @@ public class VetaScanner {
             .handler(new VetaScanner.ServerQueryChannelInitializer(this));
       }
 
-      @SneakyThrows
       private static void clinit$body() {
          cipherCache = new HashMap<>(13);
-         Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-         SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-         byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-         int n = 1;
-         byte[] bs2 = bs;
-         SecretKeyFactory secretKeyFactory = instance2;
-         byte b2 = 2;
-
-         Cipher cipher;
-         for (cipher = instance; n < 8; cipher = cipher) {
-            bs2[n] = (byte)((int)(91670440368465L << n * 8 >>> 56));
-            n++;
-            bs2 = bs2;
-            secretKeyFactory = secretKeyFactory;
-            b2 = b2;
-         }
-
-         cipher.init(b2, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-         long[] ls = new long[2];
-         int n2 = 0;
-         String str = "\u0010PçR\b@¢\u0002\b\u0089V\u0096~\u0018\u0007<";
-         int n3 = str.length();
-         byte b3 = 0;
-
-         do {
-            int n4 = b3;
-            b3 += 8;
-            byte[] bytes = str.substring(n4, b3).getBytes("ISO-8859-1");
-            n4 = n2++;
-            long l = ((long)bytes[0] & 255L) << 56
-               | ((long)bytes[1] & 255L) << 48
-               | ((long)bytes[2] & 255L) << 40
-               | ((long)bytes[3] & 255L) << 32
-               | ((long)bytes[4] & 255L) << 24
-               | ((long)bytes[5] & 255L) << 16
-               | ((long)bytes[6] & 255L) << 8
-               | (long)bytes[7] & 255L;
-            byte b4 = -1;
-            long l2 = l;
-            int n5 = n4;
-            byte[] bs3 = instance.doFinal(
-               new byte[]{
-                  (byte)((int)(l2 >>> 56)),
-                  (byte)((int)(l2 >>> 48)),
-                  (byte)((int)(l2 >>> 40)),
-                  (byte)((int)(l2 >>> 32)),
-                  (byte)((int)(l2 >>> 24)),
-                  (byte)((int)(l2 >>> 16)),
-                  (byte)((int)(l2 >>> 8)),
-                  (byte)((int)l2)
-               }
-            );
-            long l3 = ((long)bs3[0] & 255L) << 56
-               | ((long)bs3[1] & 255L) << 48
-               | ((long)bs3[2] & 255L) << 40
-               | ((long)bs3[3] & 255L) << 32
-               | ((long)bs3[4] & 255L) << 24
-               | ((long)bs3[5] & 255L) << 16
-               | ((long)bs3[6] & 255L) << 8
-               | (long)bs3[7] & 255L;
-            ls[n5] = l3;
-         } while (b3 < n3);
-
-         LONG_VALUE_ARRAY = ls;
+         LONG_VALUE_ARRAY = new long[]{-5719944173076137733L, -3993674544691829797L};
          INTEGER_ARRAY = new Integer[2];
       }
    }

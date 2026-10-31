@@ -168,8 +168,7 @@ public class DropdownWidget extends IconButton {
             linkedHashMap = this.options;
          }
 
-         long l = 61111935540575L;
-         linkedHashMap.put(str2, new AnimatedPalette(l, colorPalette2));
+         linkedHashMap.put(str2, new AnimatedPalette(colorPalette2));
       }
 
       this.optionFontSize = (float)(n2 / 2 - 4);
@@ -190,7 +189,7 @@ public class DropdownWidget extends IconButton {
       }
 
       if (this.selected && this.openAnimation == null) {
-         this.openAnimation = new EaseOutQuadAnimation(200, 0.0F, 1063699738154L, (float)(this.options.size() - 1) * this.optionFontSize * 2.0F, false);
+         this.openAnimation = new EaseOutQuadAnimation(200, 0.0F, (float)(this.options.size() - 1) * this.optionFontSize * 2.0F, false);
       }
 
       if (this.openAnimation != null && this.openAnimation.isFinished() && this.openAnimation.isReversed()) {
@@ -198,7 +197,7 @@ public class DropdownWidget extends IconButton {
       }
 
       if (!this.selected && this.openAnimation != null && !this.openAnimation.isReversed()) {
-         this.openAnimation = new EaseOutQuadAnimation(200, 0.0F, 1063699738154L, (float)(this.options.size() - 1) * this.optionFontSize * 2.0F, true);
+         this.openAnimation = new EaseOutQuadAnimation(200, 0.0F, (float)(this.options.size() - 1) * this.optionFontSize * 2.0F, true);
       }
    }
 }

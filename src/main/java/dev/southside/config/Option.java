@@ -149,12 +149,12 @@ public abstract class Option {
    public Option(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
       super();
       getStateArray();
-      this.hoverPalette = new AnimatedPalette(82318750194076L, new ColorPalette(-436207617, -1, 107184271998019L, -436207617));
+      this.hoverPalette = new AnimatedPalette(new ColorPalette(-436207617, -1, 107184271998019L, -436207617));
       this.textColor = -436207617;
       this.visibilityConditions = new HashMap<>();
       this.changeListeners = new ArrayList<>();
       this.showConditions = new ArrayList<>();
-      this.animation = new InstantAnimation(21791326631466L, 0.0F);
+      this.animation = new InstantAnimation(0.0F);
       this.hoverTime = 0.0F;
       this.field = field;
       this.boundObject = obj;

@@ -10,7 +10,7 @@ public class ModeSetting extends Setting<Integer> {
    public final int columnSpan;
 
    public ModeSetting(@NotNull String str, String[] strs, String str2, int n, @NotNull Integer integer) {
-      super(str, integer);
+      super(str, normalizeIndex(strs, integer));
       this.options = strs;
       this.description = str2;
       this.columnSpan = n;
@@ -25,20 +25,38 @@ public class ModeSetting extends Setting<Integer> {
    }
 
    public ModeSetting(String str, String str2, String... strs) {
-      super(str, Arrays.asList(strs).indexOf(str2));
-      this.options = strs;
-      this.description = "";
-      this.columnSpan = 1;
+      this(str, strs, "", 1, Arrays.asList(strs).indexOf(str2));
    }
 
    public String getCurrentValue() {
       return this.options[this.getValue()];
    }
 
-   public void setValue(Integer integer) {
+   @Override
+   public Integer getValue() {
+      // Configuration fields can be assigned reflectively without using the setter.
       if (this.options != null) {
-         super.setValue(MathHelper.clamp(integer, 0, this.options.length - 1));
+         this.value = normalizeIndex(this.options, this.value);
       }
+      return this.value;
+   }
+
+   @Override
+   public void setValue(Object value) {
+      this.setValue((Integer)value);
+   }
+
+   public void setValue(Integer index) {
+      if (this.options != null) {
+         super.setValue(normalizeIndex(this.options, index));
+      }
+   }
+
+   private static int normalizeIndex(String[] options, Integer index) {
+      if (options == null || options.length == 0) {
+         throw new IllegalArgumentException("A mode setting must have at least one option");
+      }
+      return MathHelper.clamp(index == null ? 0 : index, 0, options.length - 1);
    }
 
    @Override

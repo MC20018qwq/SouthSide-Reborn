@@ -79,7 +79,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
          for (int i = 0; i < n; i++) {
             int[] ns = readbackPixels;
             byte b = byteBuffer.get();
-            long l = 115921848169856L;
             byte b2;
             byte b3 = b2 = byteBuffer.get();
             byte b4 = byteBuffer.get();
@@ -136,7 +135,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
 
    @Override
    public void beginFrameScaled(long l, float f, LongConsumer longConsumer) {
-      long l2 = l ^ 18754288795625L;
       this.nvgFrameActive = true;
       if (this.nvgContext == decodeLong(1153, 2830515156241032888L ^ l)) {
          this.nvgContext = NanoVGGL3.nvgCreate(1);
@@ -160,8 +158,8 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
             readbackRegion[1],
             readbackRegion[2],
             readbackRegion[3],
-            renderFrame(7726, 7063059392601600701L ^ l),
-            renderFrame(8067, 327855980542243587L ^ l),
+            decodeIntConstant(7726, 7063059392601600701L ^ l),
+            decodeIntConstant(8067, 327855980542243587L ^ l),
             byteBuffer
          );
 
@@ -397,7 +395,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       NanoVG.nvgRotate(l, (float)Math.toRadians(d));
    }
 
-   public static int renderFrame(int n, long l) {
+   public static int decodeIntConstant(int n, long l) {
       int n2 = n ^ (int)(l & 32767L) ^ 26346;
       if (INTEGER_ARRAY[n2] == null) {
          byte[] bs = new byte[]{
@@ -598,7 +596,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
          }
 
          float f5 = f + f4;
-         long l2 = 55457327068770L;
          float f6 = f5;
          this.drawTextLeft(l, str2, f6, f2, n2, f3, font);
          f4 += this.getTextWidth(l, str2, f3, font);
@@ -816,7 +813,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       float f4 = (float)((int)(f - 2.0F));
       float f5 = (float)((int)(f2 - 1.0F));
       float f6 = (float)((int)(textWidth + 4.0F));
-      long l2 = 5489892529270L;
       float f7 = (float)((int)(f3 / 2.0F + 3.0F));
       float f8 = f6;
       float f9 = f5;
@@ -1077,7 +1073,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       NanoVG.nvgBeginPath(l);
       NanoVG.nvgFontSize(l, f4);
       NanoVG.nvgFontFace(l, font.getName());
-      NanoVG.nvgTextAlign(l, renderFrame(21207, 663293405846834217L ^ l2));
+      NanoVG.nvgTextAlign(l, decodeIntConstant(21207, 663293405846834217L ^ l2));
       NVGColor nvgColor = this.getNVGColor(l, n);
       NanoVG.nvgTextBox(l, f, f2, f3, str);
       nvgColor.free();
@@ -1308,7 +1304,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       nvgColor.free();
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       cipherSeed = 0;
       cipherCache = new HashMap<>(13);
@@ -1333,70 +1328,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       };
       INTEGER_ARRAY = new Integer[17];
       cipherCache2 = new HashMap<>(13);
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(99228135432925L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      long[] ls = new long[2];
-      int n2 = 0;
-      String str = "·\u000eÒPJOcÙ¦&sÐ;@\u0083\u0004";
-      int n3 = str.length();
-      byte b2 = 0;
-
-      do {
-         int n4 = b2;
-         b2 += 8;
-         byte[] bytes = str.substring(n4, b2).getBytes("ISO-8859-1");
-         n4 = n2++;
-         long l = ((long)bytes[0] & 255L) << 56
-            | ((long)bytes[1] & 255L) << 48
-            | ((long)bytes[2] & 255L) << 40
-            | ((long)bytes[3] & 255L) << 32
-            | ((long)bytes[4] & 255L) << 24
-            | ((long)bytes[5] & 255L) << 16
-            | ((long)bytes[6] & 255L) << 8
-            | (long)bytes[7] & 255L;
-         byte b3 = -1;
-         long l2 = l;
-         int n5 = n4;
-         byte[] bs3 = instance.doFinal(
-            new byte[]{
-               (byte)((int)(l2 >>> 56)),
-               (byte)((int)(l2 >>> 48)),
-               (byte)((int)(l2 >>> 40)),
-               (byte)((int)(l2 >>> 32)),
-               (byte)((int)(l2 >>> 24)),
-               (byte)((int)(l2 >>> 16)),
-               (byte)((int)(l2 >>> 8)),
-               (byte)((int)l2)
-            }
-         );
-         long l3 = ((long)bs3[0] & 255L) << 56
-            | ((long)bs3[1] & 255L) << 48
-            | ((long)bs3[2] & 255L) << 40
-            | ((long)bs3[3] & 255L) << 32
-            | ((long)bs3[4] & 255L) << 24
-            | ((long)bs3[5] & 255L) << 16
-            | ((long)bs3[6] & 255L) << 8
-            | (long)bs3[7] & 255L;
-         ls[n5] = l3;
-      } while (b2 < n3);
-
-      LONG_VALUE_ARRAY2 = ls;
+      LONG_VALUE_ARRAY2 = new long[]{8802965589451461060L, 1181786347286823615L};
       LONG_ARRAY = new Long[2];
       readbackRegion = null;
       readbackPixels = new int[]{0};

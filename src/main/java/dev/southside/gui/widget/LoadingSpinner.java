@@ -71,7 +71,6 @@ public class LoadingSpinner extends GuiWidget {
             instance.translate(l, f8, f6);
             instance.rotate(l, (double)this.rotation);
             float f9 = (float)Math.toRadians(270.0);
-            long l3 = 134919230350313L;
             float f10 = 3.0F;
             float f11 = f9;
             float f12 = 0.0F;

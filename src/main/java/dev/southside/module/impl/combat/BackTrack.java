@@ -163,7 +163,6 @@ public class BackTrack extends Module {
       float f = ((float)Module.minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
       float f2 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
       int rgb = Color.YELLOW.getRGB();
-      long l2 = 3853538482880L;
       Font interRegular = FontRegistry.interRegular;
       float f3 = 8.0F;
       int n = rgb;

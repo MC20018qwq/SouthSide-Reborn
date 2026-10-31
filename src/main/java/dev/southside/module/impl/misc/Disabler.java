@@ -196,7 +196,6 @@ public class Disabler extends Module {
                      double d2 = d;
                      double d3 = d2 - yaw;
                      double d4 = Math.abs(((d3 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
-                     long l = 106333153549736L;
                      float pitch = playerMoveC2SPacket.pitch;
                      float lastPitch = this.lastPitch;
                      RandomUtil.getString();

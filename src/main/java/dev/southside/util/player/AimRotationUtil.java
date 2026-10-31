@@ -65,19 +65,16 @@ public final class AimRotationUtil {
       boolean flag = false;
       float yaw = clientPlayerEntity.getYaw(f);
       float pitch = clientPlayerEntity.getPitch(f);
-      double d = 3.0;
 
       for (Vec3d vec3d3 : vec3ds) {
          float[] rotationsTo = getRotationsTo(eyePos, vec3d3);
          float f3 = rotationsTo[0];
-         long l = 12426720327019L;
          float f4 = rotationsTo[1];
          double d2 = 3.0;
          float f5 = f4;
          float f6 = f3;
          Entity entity2 = entity;
          Box boundingBox2 = entity2.getBoundingBox();
-         long l2 = 77434506859937L;
          Box box = boundingBox2;
          Box box2 = box;
          boolean flag2;

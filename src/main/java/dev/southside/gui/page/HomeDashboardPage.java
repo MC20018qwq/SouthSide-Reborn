@@ -35,6 +35,6 @@ public class HomeDashboardPage extends GuiPage {
    }
 
    public HomeDashboardPage() {
-      super(24723, 'ꡞ', "Home Dashboard", 27329);
+      super("Home Dashboard");
    }
 }

@@ -48,7 +48,7 @@ public class ClickGuiScreen extends ComponentScreen {
    public GuiPage previousPage;
    public Animation pageTransitionAnimation;
    public long lastOpenTime = -1L;
-   public Animation openingAnimation = new InstantAnimation(121613485929193L, 0.0F);
+   public Animation openingAnimation = new InstantAnimation(0.0F);
    public boolean pendingOpening = true;
    public boolean closing = false;
    public float currentAlpha = 0.0F;
@@ -85,7 +85,7 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public void openPageInstant(@NotNull GuiPage guiPage, boolean flag) {
-      this.switchPage(guiPage, new InstantAnimation(121613485929193L, 2128.0F), flag);
+      this.switchPage(guiPage, new InstantAnimation(2128.0F), flag);
    }
 
    public static boolean isOpen() {
@@ -135,7 +135,7 @@ public class ClickGuiScreen extends ComponentScreen {
                      float f5 = 1.0F;
                      float f6 = 0.0F;
                      float currentScale = this.currentScale;
-                     this.openingAnimation = new BackOverShootAnimation(n, 4759237874173L, InterpolationUtil.clamp(currentScale, f6, f5), 0.0F, false);
+                     this.openingAnimation = new BackOverShootAnimation(n, InterpolationUtil.clamp(currentScale, f6, f5), 0.0F, false);
                }
             }
          } else if (!flag && this.pendingOpening) {
@@ -390,10 +390,9 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public void switchPage(@NotNull GuiPage guiPage, Animation animation, boolean flag) {
-      long l = 0L ^ 131167336569627L;
       CategorySidebar.getCategoryNames();
       if (!ClientPreferences.instance.showPageAnimations.getValue()) {
-         animation = new InstantAnimation(l, ((Animation)animation).getEndValue());
+         animation = new InstantAnimation(((Animation)animation).getEndValue());
       }
 
       if (guiPage != this.currentPage) {
@@ -624,7 +623,7 @@ public class ClickGuiScreen extends ComponentScreen {
             if (!(this.currentPage instanceof CategoryPage categoryPage) || categoryPage.getCategory() != settings) {
                this.backHistory.clear();
                this.navigateTo(
-                  new CategoryPage(61433940928630L, ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings, true), false, flag
+                  new CategoryPage(ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings, true), false, flag
                );
             }
          case 2:

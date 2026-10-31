@@ -35,7 +35,7 @@ import wtf.southside.UserUUIDList;
 public class Account extends Module {
    public BooleanSetting debug = new BooleanSetting("debug", false);
    public BooleanSetting autoGetWhenDisconnected = new BooleanSetting("AutoGetWhenDisconnected", false);
-   public ButtonSetting buttonSetting = new ButtonSetting("豁免账号", "获取", (short)0, "不保证账号质量。", 2, 130991357, '⎃', this.getFetchRunnable());
+   public ButtonSetting buttonSetting = new ButtonSetting("豁免账号", "获取", "不保证账号质量。", 2, this.getFetchRunnable());
    public boolean autoFetchTriggered = false;
 
    public void fetchAccountAsync(Consumer consumer, Consumer consumer2) {
@@ -48,7 +48,7 @@ public class Account extends Module {
                   UUID uuid = Module.minecraftClient.player.getUuid();
                   if (uuid != null) {
                      String str2 = Module.minecraftClient.player.getUuid().toString();
-                     OnlineUser onlineUser = UserUUIDList.copyOnWriteArraySet.stream().filter(var1x -> matchesOnlineUser(str2, var1x)).findFirst().orElse(null);
+                     OnlineUser onlineUser = UserUUIDList.onlineUsers.stream().filter(var1x -> matchesOnlineUser(str2, var1x)).findFirst().orElse(null);
                      if (onlineUser != null && onlineUser.getUsername() != null) {
                         String username = onlineUser.getUsername();
                         str = username;
@@ -97,7 +97,6 @@ public class Account extends Module {
                String str12 = string;
                String str13 = str6;
                String str14 = str11 + str12 + str13;
-               long l2 = 6200350866400L;
                String str15 = str14;
                String str16 = str15;
 
@@ -249,7 +248,7 @@ public class Account extends Module {
                   Notification.NotificationType notificationType3 = notificationType2;
                   if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                      System.currentTimeMillis();
-                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                      NotificationManager instance = NotificationManager.instance;
                      Notification.NotificationType notificationType4 = notificationType3;
 
@@ -271,7 +270,7 @@ public class Account extends Module {
    }
 
    public static boolean matchesOnlineUser(String str, OnlineUser onlineUser) {
-      return onlineUser.N().contains(str);
+      return onlineUser.getUuids().contains(str);
    }
 
    public Object handleHttpResponse(Consumer consumer, Consumer consumer2, HttpResponse httpResponse) {
@@ -307,7 +306,6 @@ public class Account extends Module {
                   }
 
                   String str4 = "服务器错误: " + statusCode;
-                  short s = 3095;
                   String str5 = str4;
                   if (consumer != null) {
                      MinecraftClient minecraftClient = MinecraftClient.getInstance();
@@ -453,7 +451,7 @@ public class Account extends Module {
          Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
             Notification.NotificationType notificationType4 = notificationType3;
 
@@ -547,7 +545,7 @@ public class Account extends Module {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -568,7 +566,7 @@ public class Account extends Module {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -594,7 +592,7 @@ public class Account extends Module {
          Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
             Notification.NotificationType notificationType4 = notificationType3;
 

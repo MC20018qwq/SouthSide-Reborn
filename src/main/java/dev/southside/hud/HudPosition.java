@@ -136,7 +136,7 @@ public class HudPosition {
       this.updateFromAbsolute(f, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
    }
 
-   public HudPosition(long l, HudElement hudElement, float f, float f2, float f3, float f4) {
+   public HudPosition(HudElement hudElement, float f, float f2, float f3, float f4) {
       this(hudElement, f, f2, f3, f4, 1920.0F, 1080.0F);
    }
 

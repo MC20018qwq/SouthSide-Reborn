@@ -51,7 +51,7 @@ public class NumberSetting extends Setting<Number> {
       return this.decimalPlaces;
    }
 
-   public NumberSetting(@NotNull char c, String str, char c2, float f, float f2, String str2, @NotNull boolean flag, int n, Number number) {
+   public NumberSetting(String str, float f, float f2, String str2, @NotNull boolean flag, Number number) {
       this(str, f, f2, str2, flag, 0.1F, number);
    }
 

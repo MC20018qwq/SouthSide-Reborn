@@ -89,7 +89,6 @@ public class RaytraceUtil implements MinecraftInstance {
          Vec3d vec3d4 = cameraPosVec2.add(vec3d3.x * d, vec3d3.y * d, vec3d3.z * d);
          Entity entity3 = null;
          Vec3d vec3d5 = null;
-         float f16 = 1.0F;
          List<Entity> entities = client.world
             .getOtherEntities(
                entity,

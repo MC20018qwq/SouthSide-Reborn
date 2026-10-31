@@ -250,7 +250,6 @@ public class ClientPlayNetworkHandlerMixin {
             Southside.INSTANCE.getCommandManager().executeCommand(str.substring(str2.length()));
          } catch (CommandSyntaxException commandSyntaxException) {
             String message = commandSyntaxException.getMessage();
-            long l = 110596345490130L;
             Object[] objs = new Object[0];
             String str3 = message;
             String str4 = str3;

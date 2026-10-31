@@ -184,20 +184,20 @@ public class OptionFactory {
       switch (setting.widgetType()) {
          case SWITCH:
             BooleanSetting booleanSetting = (BooleanSetting)setting;
-            return new SwitchOption(field, setting, booleanSetting.getName(), 73379548380024L, booleanSetting.getDescription(), str, str2, booleanSetting.getWidth());
+            return new SwitchOption(field, setting, booleanSetting.getName(), booleanSetting.getDescription(), str, str2, booleanSetting.getWidth());
          case CHECKBOX:
             BooleanSetting2 booleanSetting2 = (BooleanSetting2)setting;
             return new CheckboxOption(field, setting, booleanSetting2.getName(), booleanSetting2.getDescription(), str, str2, booleanSetting2.getWidth());
          case INFO:
             EnumSetting enumSetting = (EnumSetting)setting;
-            return new InfoOption(field, setting, 71461709439473L, (String)enumSetting.azj$p(), str, str2, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
+            return new InfoOption(field, setting, (String)enumSetting.azj$p(), str, str2, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
          case HEADER:
             StringSetting stringSetting = (StringSetting)setting;
             return new StringOption(field, setting, stringSetting.getValue(), str, str2, stringSetting.getColumnSpan());
          case COLOR:
             ColorSetting colorSetting = (ColorSetting)setting;
             return new ColorOption(
-               field, setting, colorSetting.getName(), colorSetting.getDescription(), 694144654L, str, str2, (short)-6431, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
+               field, setting, colorSetting.getName(), colorSetting.getDescription(), str, str2, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
             );
          case DROPDOWN:
             ModeSetting modeSetting = (ModeSetting)setting;
@@ -267,7 +267,7 @@ public class OptionFactory {
          case BUTTON:
             ButtonSetting buttonSetting = (ButtonSetting)setting;
             return new ButtonOption(
-               buttonSetting.getValue(), setting, 1234245249L, buttonSetting.getName(), buttonSetting.getButtonLabel(), str, str2, buttonSetting.getWidth(), 'ຏ', buttonSetting.getDescription()
+               buttonSetting.getValue(), setting, buttonSetting.getName(), buttonSetting.getButtonLabel(), str, str2, buttonSetting.getWidth(), buttonSetting.getDescription()
             );
          case SLIDER:
             NumberSetting numberSetting = (NumberSetting)setting;
@@ -297,14 +297,11 @@ public class OptionFactory {
             return new DualOption(
                field,
                setting,
-               (byte)0,
                describedBooleanSetting.getOffLabel(),
                describedBooleanSetting.getOffLabel(),
                str,
-               4427322,
                str2,
                describedBooleanSetting.getColumnSpan(),
-               14354531,
                describedBooleanSetting.getDescription(),
                describedBooleanSetting.getOnLabel()
             );

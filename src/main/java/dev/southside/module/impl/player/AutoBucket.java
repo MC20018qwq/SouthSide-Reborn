@@ -328,7 +328,6 @@ public class AutoBucket extends Module {
 
                         if (flag2 && !Module.minecraftClient.player.isInsideWaterOrBubbleColumn()) {
                            int n2 = (int)Math.ceil(Module.minecraftClient.player.getVelocity().y * Module.minecraftClient.player.getVelocity().y);
-                           long l = 7523263079124L;
                            int n3 = n2;
                            int n4 = n3;
                            StealerB.getObfuscatedState();

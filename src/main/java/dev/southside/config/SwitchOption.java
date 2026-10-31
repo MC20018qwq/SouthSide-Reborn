@@ -17,7 +17,7 @@ public class SwitchOption extends Option {
    public AnimatedPalette switchPalette;
    public Animation toggleAnimation;
 
-   public SwitchOption(Field field, Object obj, String str, long l, String str2, String str3, String str4, int n) {
+   public SwitchOption(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
       super(field, obj, str, str2, str3, str4, n);
    }
 
@@ -41,8 +41,7 @@ public class SwitchOption extends Option {
                f = 1.0F;
             }
 
-            long l2 = 121613485929193L;
-            this.toggleAnimation = new InstantAnimation(l2, f);
+            this.toggleAnimation = new InstantAnimation(f);
             ColorPalette colorPalette;
             if (!flag) {
                colorPalette = ColorPalette.secondary;
@@ -50,8 +49,7 @@ public class SwitchOption extends Option {
                colorPalette = ColorPalette.primary;
             }
 
-            long l3 = 61111935540575L;
-            this.switchPalette = new AnimatedPalette(l3, colorPalette);
+            this.switchPalette = new AnimatedPalette(colorPalette);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
@@ -185,7 +183,6 @@ public class SwitchOption extends Option {
             if (flag) {
                float f19 = 1.0F;
                float f20 = 0.0F;
-               short s3 = 150;
                flag8 = false;
                f18 = f19;
                f17 = f20;
@@ -193,12 +190,10 @@ public class SwitchOption extends Option {
                flag8 = true;
                f18 = 1.0F;
                f17 = 0.0F;
-               short s4 = 150;
             }
 
             short s5 = 150;
-            long l6 = 133128760139964L;
-            this.toggleAnimation = new EaseInOutQuadAnimation(l6, s5, f17, f18, flag8);
+            this.toggleAnimation = new EaseInOutQuadAnimation(s5, f17, f18, flag8);
          }
 
          AnimatedPalette animatedPalette3;

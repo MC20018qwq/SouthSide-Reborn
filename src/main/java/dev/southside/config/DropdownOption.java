@@ -23,8 +23,8 @@ import java.util.Locale;
 public class DropdownOption extends Option {
    public final String[] options;
    public final List<String> filteredOptions;
-   public final AnimatedPalette backgroundColor = new AnimatedPalette(61111935540575L, ColorPalette.secondary);
-   public final AnimatedPalette expandButtonColor = new AnimatedPalette(61111935540575L, new ColorPalette(-15445300, -15112193, 30997326182528L, -15112193));
+   public final AnimatedPalette backgroundColor = new AnimatedPalette(ColorPalette.secondary);
+   public final AnimatedPalette expandButtonColor = new AnimatedPalette(new ColorPalette(-15445300, -15112193, 30997326182528L, -15112193));
    public final AnimatedPalette scrollbarColor = new AnimatedPalette(new ColorPalette(-868795579, -13157563, 30997326182528L, -13157563), 200);
    public final TextInputWidget searchField;
    public boolean open = false;
@@ -143,7 +143,7 @@ public class DropdownOption extends Option {
                      this.scrollOffset = -f3 + f;
                   }
 
-                  this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, 1063699738154L, this.scrollOffset, false);
+                  this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, this.scrollOffset, false);
                   this.lastScrollTime = System.currentTimeMillis();
                } else if (this.scrollAnimation != null && this.scrollAnimation.isFinished()) {
                   this.scrollAnimation = null;
@@ -226,7 +226,7 @@ public class DropdownOption extends Option {
                         this.scrollOffset = -f3 + f;
                      }
 
-                     this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, 1063699738154L, this.scrollOffset, false);
+                     this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, this.scrollOffset, false);
                   }
 
                   NanoVGRenderer nanoVGRenderer;
@@ -357,7 +357,7 @@ public class DropdownOption extends Option {
                      this.scrollOffset = -f24 + f22;
                   }
 
-                  this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, 1063699738154L, this.scrollOffset, false);
+                  this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, this.scrollOffset, false);
                   this.lastScrollTime = System.currentTimeMillis();
                } else if (this.scrollAnimation != null && this.scrollAnimation.isFinished()) {
                   this.scrollAnimation = null;
@@ -440,7 +440,7 @@ public class DropdownOption extends Option {
                         this.scrollOffset = -f24 + f22;
                      }
 
-                     this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, 1063699738154L, this.scrollOffset, false);
+                     this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScrollOffset, this.scrollOffset, false);
                   }
 
                   NanoVGRenderer nanoVGRenderer3;

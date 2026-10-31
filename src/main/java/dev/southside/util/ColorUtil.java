@@ -27,7 +27,6 @@ public final class ColorUtil {
 
    public static int packArgbClamped(int n, int n2, int n3, int n4) {
       int n5 = n & 0xFF;
-      long l = 133876302704569L;
       int n6 = n2 & 0xFF;
       int n7 = n3 & 0xFF;
       int n8 = n4 & 0xFF;
@@ -39,7 +38,6 @@ public final class ColorUtil {
 
    public static int fromFloats(float f, float f2, float f3, float f4) {
       int n = (int)(f * 255.0F);
-      long l = 4475062732680L;
       int n2 = (int)(f2 * 255.0F);
       int n3 = (int)(f3 * 255.0F);
       int n4 = (int)(f4 * 255.0F);

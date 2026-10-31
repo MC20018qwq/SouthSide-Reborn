@@ -9,8 +9,6 @@ public final class StringCut {
    public static String cut(String str, int n) {
       RenderContext.getStringArray();
       String str2 = empty();
-      boolean flag = false;
-      long l = 62688351924650L;
       return truncate(n) ? str2.substring(0, n) : str2.substring(0);
    }
 
@@ -42,8 +40,6 @@ public final class StringCut {
 
    @NotNull
    public static String cutOrEmpty(String str, int n) {
-      boolean flag = false;
-      long l = 88767246002635L;
       return !truncate(n) ? empty() : cut(str, n);
    }
 
@@ -82,15 +78,11 @@ public final class StringCut {
 
    @NotNull
    public static String cutOrBlank(String str, int n) {
-      boolean flag = false;
-      long l = 44253695582110L;
       return !truncate(n) ? "" : cut(str, n);
    }
 
    @NotNull
    public static String cutOrEmptyAt(String str, int n, String str2) {
-      boolean flag = false;
-      long l = 54954250893359L;
       return !truncate(n) ? empty() : cut(str, n);
    }
 

@@ -30,14 +30,14 @@ public class CategorySidebar {
       if (!iconButton.equals(this.tabs.get(this.selectedIndex))) {
          this.tabs.get(this.selectedIndex).setPalette(ColorPalette.outline);
          if (flag) {
-            this.selectionAnimation = new InstantAnimation(121613485929193L, iconButton.drawY - (float)this.panelY);
+            this.selectionAnimation = new InstantAnimation(iconButton.drawY - (float)this.panelY);
          } else {
             this.selectionAnimation = new EaseOutExpoAnimation(
                300, this.tabs.get(this.selectedIndex).drawY - (float)this.panelY, iconButton.drawY - (float)this.panelY, false
             );
          }
 
-         this.selectionSizeAnimation = new InstantAnimation(121613485929193L, 36.0F);
+         this.selectionSizeAnimation = new InstantAnimation(36.0F);
          this.selectedIndex = this.tabs.indexOf(iconButton);
       }
    }
@@ -59,7 +59,7 @@ public class CategorySidebar {
          this.tabs.get(iconButtonIterator).setTargetPage(new ModuleCategoryPage(n));
       }
 
-      this.tabs.get(8).setTargetPage(new CategoryPage(61433940928630L, ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings, true));
+      this.tabs.get(8).setTargetPage(new CategoryPage(ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings, true));
       this.editHudButton.setClickAction(CategorySidebar::openHudEditor);
       this.closeButton.setClickAction(ScreenManager::closeCurrentScreen);
 

@@ -65,7 +65,7 @@ public abstract class PlayerListHudMixin {
          PlayerListEntry playerListEntry2 = playerListEntry;
          String str2 = playerListEntry2.getProfile().getId().toString();
          String str3 = str2;
-         OnlineUser onlineUser = UserUUIDList.copyOnWriteArraySet.stream().filter(var1x -> IrcManager.isUserUuid(str3, var1x)).findFirst().orElse(null);
+         OnlineUser onlineUser = UserUUIDList.onlineUsers.stream().filter(var1x -> IrcManager.isUserUuid(str3, var1x)).findFirst().orElse(null);
          boolean flag;
          if (onlineUser != null) {
             flag = true;

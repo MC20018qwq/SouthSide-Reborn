@@ -85,7 +85,6 @@ public class EnumSettingValue extends ConfigField<String> {
 
    @Override
    public void fromJson(JsonElement jsonElement, long l) {
-      long l2 = l ^ 12758526420917L;
       if (jsonElement.isJsonPrimitive()) {
          String asString = jsonElement.getAsString();
          this.applyValue(asString);

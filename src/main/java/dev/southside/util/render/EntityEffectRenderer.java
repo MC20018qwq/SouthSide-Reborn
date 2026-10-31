@@ -189,8 +189,6 @@ public class EntityEffectRenderer {
             vertexConsumer2.color((switch (b) {
                case 0 -> {
                   int n = Theme.numberSetting.getValue().intValue();
-                  byte b2 = 90;
-                  long l = 76251396676858L;
                   int n2 = n;
                   int n3 = (int)((System.currentTimeMillis() / (long)n2 + 90L) % 360L);
                   n3 %= 360;
@@ -219,8 +217,6 @@ public class EntityEffectRenderer {
                   vertexConsumer3.color((switch (b) {
                      case 0 -> {
                         int n4 = Theme.numberSetting.getValue().intValue();
-                        boolean flag = false;
-                        long l2 = 76251396676858L;
                         int n5 = n4;
                         int n6 = (int)((System.currentTimeMillis() / (long)n5 + 0L) % 360L);
                         n6 %= 360;
@@ -249,8 +245,6 @@ public class EntityEffectRenderer {
                         vertexConsumer4.color((switch (b) {
                            case 0 -> {
                               int n7 = Theme.numberSetting.getValue().intValue();
-                              short s = 180;
-                              long l3 = 76251396676858L;
                               int n8 = n7;
                               int n9 = (int)((System.currentTimeMillis() / (long)n8 + 180L) % 360L);
                               n9 %= 360;
@@ -279,8 +273,6 @@ public class EntityEffectRenderer {
                               vertexConsumer5.color((switch (b) {
                                  case 0 -> {
                                     int n10 = Theme.numberSetting.getValue().intValue();
-                                    short s2 = 270;
-                                    long l4 = 76251396676858L;
                                     int n11 = n10;
                                     int n12 = (int)((System.currentTimeMillis() / (long)n11 + 270L) % 360L);
                                     n12 %= 360;
@@ -344,7 +336,6 @@ public class EntityEffectRenderer {
          Color color = switch (b) {
             case 0 -> {
                int n = Theme.numberSetting.getValue().intValue();
-               long l = 76251396676858L;
                int n2 = n;
                int n3 = (int)((System.currentTimeMillis() / (long)n2 + (long)i) % 360L);
                n3 %= 360;
@@ -367,7 +358,6 @@ public class EntityEffectRenderer {
          vertexConsumer2.color(withAlpha(switch (currentValue) {
             case "Sky" -> {
                int n4 = Theme.numberSetting.getValue().intValue();
-               long l2 = 76251396676858L;
                int n5 = n4;
                int n6 = (int)((System.currentTimeMillis() / (long)n5 + (long)i) % 360L);
                n6 %= 360;
@@ -446,7 +436,6 @@ public class EntityEffectRenderer {
          Color color = switch (b) {
             case 0 -> {
                int n3 = Theme.numberSetting.getValue().intValue();
-               long l2 = 76251396676858L;
                int n4 = n3;
                int n5 = (int)((System.currentTimeMillis() / (long)n4 + (long)n2) % 360L);
                n5 %= 360;
@@ -475,7 +464,6 @@ public class EntityEffectRenderer {
          vertexConsumer3.color(withAlpha(switch (currentValue) {
             case "Sky" -> {
                int n7 = Theme.numberSetting.getValue().intValue();
-               long l3 = 76251396676858L;
                int n8 = n7;
                int n9 = (int)((System.currentTimeMillis() / (long)n8 + (long)n6) % 360L);
                n9 %= 360;
@@ -517,7 +505,6 @@ public class EntityEffectRenderer {
          Color color2 = switch (b2) {
             case 0 -> {
                int n12 = Theme.numberSetting.getValue().intValue();
-               long l5 = 76251396676858L;
                int n13 = n12;
                int n14 = (int)((System.currentTimeMillis() / (long)n13 + (long)n11) % 360L);
                n14 %= 360;
@@ -546,7 +533,6 @@ public class EntityEffectRenderer {
          vertexConsumer6.color(withAlpha(switch (currentValue2) {
             case "Sky" -> {
                int n16 = Theme.numberSetting.getValue().intValue();
-               long l6 = 76251396676858L;
                int n17 = n16;
                int n18 = (int)((System.currentTimeMillis() / (long)n17 + (long)n15) % 360L);
                n18 %= 360;
@@ -588,7 +574,6 @@ public class EntityEffectRenderer {
          Color color3 = switch (b3) {
             case 0 -> {
                int n21 = Theme.numberSetting.getValue().intValue();
-               long l8 = 76251396676858L;
                int n22 = n21;
                int n23 = (int)((System.currentTimeMillis() / (long)n22 + (long)n20) % 360L);
                n23 %= 360;
@@ -617,7 +602,6 @@ public class EntityEffectRenderer {
          vertexConsumer9.color(withAlpha(switch (currentValue3) {
             case "Sky" -> {
                int n25 = Theme.numberSetting.getValue().intValue();
-               long l9 = 76251396676858L;
                int n26 = n25;
                int n27 = (int)((System.currentTimeMillis() / (long)n26 + (long)n24) % 360L);
                n27 %= 360;

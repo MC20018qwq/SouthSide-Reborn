@@ -89,9 +89,9 @@ public class SliderOption extends Option implements FocusableOption {
       }
 
       this.slider = new NumberInputWidget(b, b2, f4, f5, f6, f7);
-      this.trackExpandAnimation = new InstantAnimation(121613485929193L, 0.0F);
-      this.and = new InstantAnimation(121613485929193L, 0.0F);
-      this.handlePopAnimation = new InstantAnimation(121613485929193L, 1.0F);
+      this.trackExpandAnimation = new InstantAnimation(0.0F);
+      this.and = new InstantAnimation(0.0F);
+      this.handlePopAnimation = new InstantAnimation(1.0F);
    }
 
    @Override
@@ -184,9 +184,7 @@ public class SliderOption extends Option implements FocusableOption {
       this.wasLeftButtonDown = flag3;
       if (this.isDragging) {
          float mouseX = renderContext.getMouseX();
-         long l2 = 1486185357L;
          float f2 = (float)(n + 352);
-         short s = -18202;
          float f3 = (float)(n + 864);
          float f4 = f2;
          float f5 = mouseX;
@@ -201,9 +199,7 @@ public class SliderOption extends Option implements FocusableOption {
       } else if (this.slider.isSelected() || this.slider.isStepperPressed()) {
          f = this.slider.getValue();
          float f6 = InterpolationUtil.remap(f, this.min, this.max, (float)(n + 352), (float)(n + 864));
-         long l3 = 1486185357L;
          float f7 = (float)(n + 352);
-         short s2 = -18202;
          float f8 = (float)(n + 864);
          float f9 = f7;
          float f10 = f6;
@@ -280,9 +276,7 @@ public class SliderOption extends Option implements FocusableOption {
             }
 
             float f11 = InterpolationUtil.remap(f, this.min, this.max, (float)(n + 352), (float)(n + 864));
-            long l4 = 1486185357L;
             float f12 = (float)(n + 352);
-            short s3 = -18202;
             float f13 = (float)(n + 864);
             float f14 = f12;
             float f15 = f11;
@@ -302,7 +296,7 @@ public class SliderOption extends Option implements FocusableOption {
          && this.lastRenderY == (float)n) {
          this.previousHandleValue = this.currentHandleValue;
          this.handlePopAnimation = new EaseInOutCubicAnimation(
-            1999358948L, 'ᇩ', ClientPreferences.instance.trackerResponseTime.getValue().intValue(), 0.0F, 1.0F, false
+            ClientPreferences.instance.trackerResponseTime.getValue().intValue(), 0.0F, 1.0F, false
          );
       }
 

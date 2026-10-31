@@ -288,7 +288,6 @@ public class BlockIn extends Module {
       if (this.findBlockSlot() == -1) {
          this.resetState();
       } else if (this.placement != null) {
-         long l = 77685064545388L;
          Rotation rotation = this.placement.rotation;
          Rotation rotation2 = rotation;
          Rotation rotation3 = rotation2;
@@ -368,7 +367,6 @@ public class BlockIn extends Module {
                      BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
                   }
 
-                  long l = 48227507606373L;
                   Direction direction = this.placement.direction;
                   BlockPos supportPos = this.placement.supportPos;
                   float pitch = currentRotation.pitch;
@@ -405,7 +403,6 @@ public class BlockIn extends Module {
                         this.onPlacementTimeout();
                      }
                   } else {
-                     long l2 = 73405108277363L;
                      float pitch2 = currentRotation.pitch;
                      float yaw2 = currentRotation.yaw;
                      BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(yaw2, pitch2, BlockRaycastUtil::isReplaceableBlock);
@@ -532,7 +529,6 @@ public class BlockIn extends Module {
       if (this.findBlockSlot() == -1) {
          this.resetState();
       } else if (this.placement != null) {
-         long l = 77685064545388L;
          Rotation rotation = this.placement.rotation;
          Rotation rotation2 = rotation;
          Rotation rotation3 = rotation2;
@@ -581,7 +577,6 @@ public class BlockIn extends Module {
          if (this.findBlockSlot() == -1) {
             this.resetState();
          } else if (this.placement != null) {
-            long l = 77685064545388L;
             Rotation rotation = this.placement.rotation;
             Rotation rotation2 = rotation;
             Rotation rotation3 = rotation2;
@@ -686,7 +681,6 @@ public class BlockIn extends Module {
    public void applyPlacement(BlockIn.BlockInPlacement blockInPlacement) {
       this.placement = blockInPlacement;
       this.placeAttempts = 0;
-      long l = 77685064545388L;
       Rotation rotation = blockInPlacement.rotation;
       Rotation rotation2 = rotation;
       Rotation rotation3 = rotation2;

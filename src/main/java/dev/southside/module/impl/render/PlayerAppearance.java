@@ -24,8 +24,8 @@ public class PlayerAppearance extends Module {
    public BooleanSetting clientCape = new BooleanSetting("Client Cape", true);
    public BooleanSetting playerSkin = new BooleanSetting("Player Skin", true);
    public BooleanSetting dragonWings = new BooleanSetting("Dragon Wings", true);
-   public ButtonSetting setCape = new ButtonSetting("Set Cape", "File Selector", (short)0, "cnm", 1, 130991357, '⎃', this.getCapeFileDialogAction());
-   public ButtonSetting setSkin = new ButtonSetting("Set Skin", "File Selector", (short)0, "cnm", 1, 130991357, '⎃', this.getSkinFileDialogAction());
+   public ButtonSetting setCape = new ButtonSetting("Set Cape", "File Selector", "cnm", 1, this.getCapeFileDialogAction());
+   public ButtonSetting setSkin = new ButtonSetting("Set Skin", "File Selector", "cnm", 1, this.getSkinFileDialogAction());
    public Identifier identifier;
    public Identifier identifier2;
 

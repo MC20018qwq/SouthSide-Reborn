@@ -20,11 +20,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import org.jetbrains.annotations.NotNull;
@@ -358,7 +353,6 @@ public class TextInputWidget extends GuiWidget {
                   float f2;
                   if (this.centered) {
                      float f3 = this.contentX + (float)this.cursorIndex / 2.0F;
-                     long l = 41833626265291L;
                      String text = this.text;
                      long nvgContext = this.nvgContext;
                      f2 = f3 - this.measureTextWidth(nvgContext, 41833626265291L, text) / 2.0F;
@@ -370,7 +364,6 @@ public class TextInputWidget extends GuiWidget {
                   this.selection = this.text;
                   System.out.println("ccc");
                   if (!this.multiline) {
-                     long l2 = 41833626265291L;
                      String text2 = this.text;
                      long nvgContext2 = this.nvgContext;
                      this.selectionWidth = this.measureTextWidth(nvgContext2, 41833626265291L, text2);
@@ -625,7 +618,6 @@ public class TextInputWidget extends GuiWidget {
          float f = this.contentX + 12.0F;
          long nvgContext = this.nvgContext;
          String str = this.wrappedLines.get(n).substring(0, this.getCharOffsetInLine(8908185215812L, this.selectionAnchor));
-         long l = 41833626265291L;
          String str2 = str;
          long l2 = nvgContext;
          this.id = f + this.measureTextWidth(l2, 41833626265291L, str2);
@@ -641,7 +633,6 @@ public class TextInputWidget extends GuiWidget {
          float f2 = this.contentX + 12.0F;
          long nvgContext3 = this.nvgContext;
          String str5 = this.text.substring(0, this.selectionAnchor);
-         long l4 = 41833626265291L;
          String str6 = str5;
          long l5 = nvgContext3;
          this.id = f2 + this.measureTextWidth(l5, 41833626265291L, str6);
@@ -683,7 +674,7 @@ public class TextInputWidget extends GuiWidget {
    }
 
    public TextInputWidget(int n, int n2, String str, boolean flag, boolean flag2, SvgIcon svgIcon, float f) {
-      super(n, 140555630669597L, n2, false);
+      super(n, n2, false);
       if (!focusTrackerRegistered) {
          focusTrackerRegistered = true;
          EventManager.instance.postArray(new TextInputWidget.TextInputFocusTracker());
@@ -833,7 +824,6 @@ public class TextInputWidget extends GuiWidget {
             }
 
             float lineIndexForCaret = (float)this.getLineIndexForCaret(this.cursorIndex);
-            long l4 = 1486185357L;
             float f13 = (float)(this.wrappedLines.size() - 1);
             float f14 = 0.0F;
             float f15 = lineIndexForCaret;
@@ -859,7 +849,6 @@ public class TextInputWidget extends GuiWidget {
             }
          }
 
-         long l5 = 41833626265291L;
          String text = this.text;
          float f16 = this.measureTextWidth(l, 41833626265291L, text) / 2.0F;
          if (this.id != 0.0F) {
@@ -918,19 +907,16 @@ public class TextInputWidget extends GuiWidget {
                      if (!this.centered) {
                         float f18 = f3 + 12.0F;
                         String str = this.text.substring(0, this.selectionAnchor);
-                        long l6 = 41833626265291L;
                         String str2 = str;
                         this.id = f18 + this.measureTextWidth(l, 41833626265291L, str2);
                      } else {
                         float f19 = f3 + (float)this.cursorIndex / 2.0F - f16;
                         String str3 = this.text.substring(0, this.selectionAnchor);
-                        long l7 = 41833626265291L;
                         String str4 = str3;
                         this.id = f19 + this.measureTextWidth(l, 41833626265291L, str4);
                      }
 
                      String str5 = this.text.substring(this.selectionAnchor, this.cursorIndex);
-                     long l8 = 41833626265291L;
                      String str6 = str5;
                      this.selectionWidth = this.measureTextWidth(l, 41833626265291L, str6);
                      this.selection = this.text.substring(this.selectionAnchor, this.cursorIndex);
@@ -939,19 +925,16 @@ public class TextInputWidget extends GuiWidget {
                      if (!centered) {
                         float f20 = f3 + 12.0F;
                         String str7 = this.text.substring(0, this.selectionAnchor);
-                        long l9 = 41833626265291L;
                         String str8 = str7;
                         this.id = f20 + this.measureTextWidth(l, 41833626265291L, str8);
                      } else {
                         float f21 = f3 + (float)this.cursorIndex / 2.0F - f16;
                         String str9 = this.text.substring(0, this.selectionAnchor);
-                        long l10 = 41833626265291L;
                         String str10 = str9;
                         this.id = f21 + this.measureTextWidth(l, 41833626265291L, str10);
                      }
 
                      String str11 = this.text.substring(this.cursorIndex, this.selectionAnchor);
-                     long l11 = 41833626265291L;
                      String str12 = str11;
                      this.selectionWidth = -this.measureTextWidth(l, 41833626265291L, str12);
                      this.selection = this.text.substring(this.cursorIndex, this.selectionAnchor);
@@ -1064,7 +1047,6 @@ public class TextInputWidget extends GuiWidget {
       }
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       configurableArray = null;
       cipherCache = new HashMap<>(13);
@@ -1106,36 +1088,7 @@ public class TextInputWidget extends GuiWidget {
          -101146891157644948L
       };
       INTEGER_ARRAY = new Integer[35];
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(55242574447835L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      byte b2 = -1;
-      long l = -3787065818376230326L;
-      byte[] bs3 = instance.doFinal(new byte[]{-53, 113, -93, -77, -14, -87, 42, 74});
-      long l2 = ((long)bs3[0] & 255L) << 56
-         | ((long)bs3[1] & 255L) << 48
-         | ((long)bs3[2] & 255L) << 40
-         | ((long)bs3[3] & 255L) << 32
-         | ((long)bs3[4] & 255L) << 24
-         | ((long)bs3[5] & 255L) << 16
-         | ((long)bs3[6] & 255L) << 8
-         | (long)bs3[7] & 255L;
-      LONG_VALUE = l2;
+      LONG_VALUE = 300L;
       focusTrackerRegistered = false;
       anyInputFocused = false;
    }

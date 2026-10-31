@@ -64,7 +64,6 @@ public class GodItemDetector extends Module {
                this.detectedUuids.add(uuid);
                String string2 = itemStack.getName().getString();
                String str2 = string + " has " + string2 + str;
-               long l = 111612717158454L;
                double d = 4.0;
                Notification.NotificationType notificationType = Notification.NotificationType.WARN;
                String str3 = str2;
@@ -72,7 +71,7 @@ public class GodItemDetector extends Module {
                Notification.NotificationType notificationType2 = notificationType;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType3 = notificationType2;
 
@@ -90,7 +89,6 @@ public class GodItemDetector extends Module {
             this.detectedUuids.add(uuid);
             String string3 = itemStack.getName().getString();
             String str5 = string + " has " + string3 + str;
-            long l2 = 111612717158454L;
             double d2 = 4.0;
             Notification.NotificationType notificationType4 = Notification.NotificationType.WARN;
             String str6 = str5;
@@ -98,7 +96,7 @@ public class GodItemDetector extends Module {
             Notification.NotificationType notificationType5 = notificationType4;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType6 = notificationType5;
 
@@ -115,7 +113,6 @@ public class GodItemDetector extends Module {
             this.detectedUuids.add(uuid);
             String string4 = itemStack.getName().getString();
             String str8 = string + " has " + string4 + str;
-            long l3 = 111612717158454L;
             double d3 = 4.0;
             Notification.NotificationType notificationType7 = Notification.NotificationType.WARN;
             String str9 = str8;
@@ -123,7 +120,7 @@ public class GodItemDetector extends Module {
             Notification.NotificationType notificationType8 = notificationType7;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation3 = new EaseInOutQuadAnimation(133128760139964L, (int)(d3 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation3 = new EaseInOutQuadAnimation((int)(d3 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance3 = NotificationManager.instance;
                Notification.NotificationType notificationType9 = notificationType8;
 
@@ -140,7 +137,6 @@ public class GodItemDetector extends Module {
             this.detectedUuids.add(uuid);
             String string5 = itemStack.getName().getString();
             String str11 = string + " has " + string5 + str;
-            long l4 = 111612717158454L;
             double d4 = 4.0;
             Notification.NotificationType notificationType10 = Notification.NotificationType.WARN;
             String str12 = str11;
@@ -148,7 +144,7 @@ public class GodItemDetector extends Module {
             Notification.NotificationType notificationType11 = notificationType10;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation4 = new EaseInOutQuadAnimation(133128760139964L, (int)(d4 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation4 = new EaseInOutQuadAnimation((int)(d4 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance4 = NotificationManager.instance;
                Notification.NotificationType notificationType12 = notificationType11;
 
@@ -178,7 +174,6 @@ public class GodItemDetector extends Module {
                this.detectedUuids.add(uuid);
                String string6 = itemStack.getName().getString();
                String str14 = string + " has " + string6 + str;
-               long l5 = 111612717158454L;
                double d5 = 4.0;
                Notification.NotificationType notificationType13 = Notification.NotificationType.WARN;
                String str15 = str14;
@@ -186,7 +181,7 @@ public class GodItemDetector extends Module {
                Notification.NotificationType notificationType14 = notificationType13;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation5 = new EaseInOutQuadAnimation(133128760139964L, (int)(d5 * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation5 = new EaseInOutQuadAnimation((int)(d5 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance5 = NotificationManager.instance;
                   Notification.NotificationType notificationType15 = notificationType14;
 
@@ -340,7 +335,6 @@ public class GodItemDetector extends Module {
                }
 
                String str = string + "'s GodAxe has been used up!";
-               long l = 111612717158454L;
                double d = 4.0;
                Notification.NotificationType notificationType = Notification.NotificationType.INFO;
                String str2 = str;
@@ -348,7 +342,7 @@ public class GodItemDetector extends Module {
                Notification.NotificationType notificationType2 = notificationType;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType3 = notificationType2;
 

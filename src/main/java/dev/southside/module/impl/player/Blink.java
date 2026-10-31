@@ -69,13 +69,12 @@ public class Blink extends Module {
 
    @Override
    public void onEnable$k() {
-      long l = 0L ^ 89524600627006L;
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          this.linkedList.clear();
          this.linkedList.add(new ArrayList<>());
          Module.minecraftClient.player.getAbilities().allowModifyWorld = true;
          Module.minecraftClient.player.onGameModeChanged(GameMode.SURVIVAL);
-         this.fakePlayer = new FakePlayerEntity(Module.minecraftClient.player, l, Module.minecraftClient.player.getGameProfile().getName(), 20.0F, true);
+         this.fakePlayer = new FakePlayerEntity(Module.minecraftClient.player, Module.minecraftClient.player.getGameProfile().getName(), 20.0F, true);
          this.fakePlayer.spawned = true;
          this.fakePlayer.targeted = true;
          this.fakePlayer.spawn();

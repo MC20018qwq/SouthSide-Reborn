@@ -125,7 +125,6 @@ public class AutoReport {
          Southside.INSTANCE.getEventBus().unregisterClass(AutoReport.class);
          minecraftClient.player.networkHandler.sendCommand("report " + str);
          String str2 = "Sending report for " + str + "...";
-         long l = 68720743407206L;
          Object[] objs = new Object[0];
          String str3 = str2;
          String str4 = str3;

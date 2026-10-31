@@ -12,11 +12,6 @@ import dev.southside.event.impl.TickMovementEvent;
 import dev.southside.module.impl.misc.Disabler;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.player.MovementUtil;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -71,7 +66,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
    protected MinecraftClient client;
    @Shadow
    private boolean lastHorizontalCollision;
-   private static long b;
+   private static long positionPacketIntervalTicks;
 
    @Shadow
    @Override
@@ -103,7 +98,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          MovementUtil.lastPitchDelta = Math.abs(d2);
          this.ticksSinceLastPositionPacketSent++;
          boolean flag;
-         if (!(MathHelper.squaredMagnitude(lastX, lastBaseY, lastZ) > MathHelper.square(2.0E-4)) && this.ticksSinceLastPositionPacketSent < (int)b) {
+         if (!(MathHelper.squaredMagnitude(lastX, lastBaseY, lastZ) > MathHelper.square(2.0E-4)) && this.ticksSinceLastPositionPacketSent < (int)positionPacketIntervalTicks) {
             flag = false;
          } else {
             flag = true;
@@ -241,38 +236,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
    public void onTickHead(CallbackInfo callbackInfo) {
    }
 
-   @SneakyThrows
    private static void clinit$body() {
-      long l = 64175526744905L ^ 54164329808327L;
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{(byte)((int)(l >>> 56)), 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b2 = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(l << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b2 = b2;
-      }
-
-      cipher.init(b2, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      byte b3 = -1;
-      long l2 = -8386437518150918819L;
-      byte[] bs3 = instance.doFinal(new byte[]{-117, -99, 99, -126, -81, -101, 29, 93});
-      long l3 = ((long)bs3[0] & 255L) << 56
-         | ((long)bs3[1] & 255L) << 48
-         | ((long)bs3[2] & 255L) << 40
-         | ((long)bs3[3] & 255L) << 32
-         | ((long)bs3[4] & 255L) << 24
-         | ((long)bs3[5] & 255L) << 16
-         | ((long)bs3[6] & 255L) << 8
-         | (long)bs3[7] & 255L;
-      b = l3;
+      positionPacketIntervalTicks = 4072047352192434196L;
    }
 }

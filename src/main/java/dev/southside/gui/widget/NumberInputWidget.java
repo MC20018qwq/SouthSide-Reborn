@@ -7,10 +7,10 @@ import dev.southside.gui.render.RenderContext;
 import dev.southside.util.render.SvgIcons;
 
 public class NumberInputWidget extends TextInputWidget {
-   public final GuiWidget plusButton = new GuiWidget(12, 11270873087232L, 14, false);
-   public final GuiWidget minusButton = new GuiWidget(12, 11270873087232L, 14, false);
-   public final AnimatedPalette plusButtonPalette = new AnimatedPalette(61111935540575L, ColorPalette.secondary);
-   public final AnimatedPalette minusButtonPalette = new AnimatedPalette(61111935540575L, ColorPalette.secondary);
+   public final GuiWidget plusButton = new GuiWidget(12, 14, false);
+   public final GuiWidget minusButton = new GuiWidget(12, 14, false);
+   public final AnimatedPalette plusButtonPalette = new AnimatedPalette(ColorPalette.secondary);
+   public final AnimatedPalette minusButtonPalette = new AnimatedPalette(ColorPalette.secondary);
    public float min;
    public float max;
    public float step;

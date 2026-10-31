@@ -28,7 +28,7 @@ public class FakeplayerCommand extends Command {
          this.sendChatPrefix(24451319280204L, "Fake player removed.", new Object[0]);
          return 1;
       } else if (client.player != null && client.world != null) {
-         this.fakePlayer = new FakePlayerEntity(client.player, 15817041658721L, "fakeplayer", 20.0F, true);
+         this.fakePlayer = new FakePlayerEntity(client.player, "fakeplayer", 20.0F, true);
          this.fakePlayer.spawned = true;
          this.fakePlayer.targeted = true;
          this.fakePlayer.spawn();

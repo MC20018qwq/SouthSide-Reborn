@@ -415,7 +415,6 @@ public class AimAssist extends Module {
          return false;
       } else {
          boolean targetCheck = this.targetCheck.getValue();
-         long l = 92559918979186L;
          boolean teamCheck = this.teamCheck.getValue();
          boolean flag = targetCheck;
          Entity entity2 = entity;
@@ -497,7 +496,7 @@ public class AimAssist extends Module {
                      }
                   }
 
-                  Iterator<OnlineUser> onlineUserIterator = UserUUIDList.copyOnWriteArraySet.iterator();
+                  Iterator<OnlineUser> onlineUserIterator = UserUUIDList.onlineUsers.iterator();
 
                   while (true) {
                      if (!onlineUserIterator.hasNext()) {
@@ -586,7 +585,7 @@ public class AimAssist extends Module {
                      }
 
                      OnlineUser onlineUser = onlineUserIterator.next();
-                     if (onlineUser.N().contains(entity2.getUuid().toString())) {
+                     if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                         flag2 = false;
                         break;
                      }

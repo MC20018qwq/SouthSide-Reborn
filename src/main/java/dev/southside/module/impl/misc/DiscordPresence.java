@@ -232,9 +232,7 @@ public class DiscordPresence extends Module {
                this.line1UpdateTicks++;
             } else {
                if (!this.line1Texts.isEmpty()) {
-                  boolean flag2 = false;
                   int n = this.line1Texts.size();
-                  long l = 111369695299358L;
                   int n2 = n;
                   int n3;
                   if (n2 - 0 <= 0) {
@@ -273,9 +271,7 @@ public class DiscordPresence extends Module {
                this.line2UpdateTicks++;
             } else {
                if (!this.line2Texts.isEmpty()) {
-                  boolean flag3 = false;
                   int n5 = this.line2Texts.size();
-                  long l2 = 111369695299358L;
                   int n6 = n5;
                   int n7;
                   if (n6 - 0 <= 0) {

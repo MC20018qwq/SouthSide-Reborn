@@ -83,7 +83,6 @@ public class GhostHand extends Module {
          if (this.isContainer(blockState) && this.isInsideBlockBox(blockPos, vec3d2)) {
             float yaw = Module.minecraftClient.player.getYaw();
             float pitch = Module.minecraftClient.player.getPitch();
-            long l = 25899646664168L;
             float f = pitch;
             float f2 = yaw;
             MinecraftClient minecraftClient = MinecraftClient.getInstance();

@@ -10,7 +10,6 @@ import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.DESKeySpec;
 import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 
 public class ColorUtil {
    public static Pattern formatCodePattern;
@@ -303,7 +302,6 @@ public class ColorUtil {
       return grayWithAlpha(n, 1.0F);
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       cipherCache = new HashMap<>(13);
       LONG_VALUE_ARRAY = new long[]{
@@ -338,123 +336,9 @@ public class ColorUtil {
       };
       INTEGER_ARRAY = new Integer[28];
       cipherCache2 = new HashMap<>(13);
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(24630798730382L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      long[] ls = new long[5];
-      int n2 = 0;
-      String str = "eWB@'J²¿ù\u0098½¦fô¹ô\u009aÓqõ\u008dYÄ¬";
-      int n3 = str.length();
-      byte b2 = 0;
-
-      label42:
-      while (true) {
-         int n4 = b2;
-         b2 += 8;
-         byte[] bytes = str.substring(n4, b2).getBytes("ISO-8859-1");
-         n4 = n2++;
-         long l = ((long)bytes[0] & 255L) << 56
-            | ((long)bytes[1] & 255L) << 48
-            | ((long)bytes[2] & 255L) << 40
-            | ((long)bytes[3] & 255L) << 32
-            | ((long)bytes[4] & 255L) << 24
-            | ((long)bytes[5] & 255L) << 16
-            | ((long)bytes[6] & 255L) << 8
-            | (long)bytes[7] & 255L;
-         byte b3 = -1;
-         long l2 = l;
-         int n5 = n4;
-         long[] ls2 = ls;
-
-         while (true) {
-            byte[] bs3 = instance.doFinal(
-               new byte[]{
-                  (byte)((int)(l2 >>> 56)),
-                  (byte)((int)(l2 >>> 48)),
-                  (byte)((int)(l2 >>> 40)),
-                  (byte)((int)(l2 >>> 32)),
-                  (byte)((int)(l2 >>> 24)),
-                  (byte)((int)(l2 >>> 16)),
-                  (byte)((int)(l2 >>> 8)),
-                  (byte)((int)l2)
-               }
-            );
-            long l3 = ((long)bs3[0] & 255L) << 56
-               | ((long)bs3[1] & 255L) << 48
-               | ((long)bs3[2] & 255L) << 40
-               | ((long)bs3[3] & 255L) << 32
-               | ((long)bs3[4] & 255L) << 24
-               | ((long)bs3[5] & 255L) << 16
-               | ((long)bs3[6] & 255L) << 8
-               | (long)bs3[7] & 255L;
-            switch (b3) {
-               case 0:
-                  long l4 = l3;
-                  ls2[n5] = l4;
-                  if (b2 >= n3) {
-                     LONG_VALUE_ARRAY2 = ls;
-                     LONG_ARRAY = new Long[5];
-                     formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
-                     LONG_VALUE = System.currentTimeMillis();
-                     int[] ns = new int[16];
-
-                     for (int j = 0; j < 16; j++) {
-                        int n6 = (j >> 3 & 1) * 85;
-                        int n7 = (j >> 2 & 1) * 170 + n6;
-                        if (j != 6) {
-                           boolean flag = false;
-                        } else {
-                           byte b4 = 85;
-                        }
-                     }
-
-                     return;
-                  }
-                  break;
-               default:
-                  long l5 = l3;
-                  ls2[n5] = l5;
-                  if (b2 < n3) {
-                     continue label42;
-                  }
-
-                  str = "\u001bô}\u0088sè\u0006>\u0004Ë\u0006 ÷\u0086¯\u008b";
-                  n3 = str.length();
-                  b2 = 0;
-            }
-
-            int n8 = b2;
-            b2 += 8;
-            bytes = str.substring(n8, b2).getBytes("ISO-8859-1");
-            n8 = n2++;
-            long l6 = ((long)bytes[0] & 255L) << 56
-               | ((long)bytes[1] & 255L) << 48
-               | ((long)bytes[2] & 255L) << 40
-               | ((long)bytes[3] & 255L) << 32
-               | ((long)bytes[4] & 255L) << 24
-               | ((long)bytes[5] & 255L) << 16
-               | ((long)bytes[6] & 255L) << 8
-               | (long)bytes[7] & 255L;
-            b3 = 0;
-            l2 = l6;
-            n5 = n8;
-            ls2 = ls;
-         }
-      }
+      LONG_VALUE_ARRAY2 = new long[]{-6051228415973731855L, -4444124372449801689L, 4851207955952037799L, 6587717214768448159L, -8317958722287692336L};
+      LONG_ARRAY = new Long[5];
+      formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
+      LONG_VALUE = System.currentTimeMillis();
    }
 }

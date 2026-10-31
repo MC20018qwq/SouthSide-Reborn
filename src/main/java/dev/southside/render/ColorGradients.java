@@ -68,7 +68,6 @@ public class ColorGradients {
          double[] ds = this.lchToLab(d, d2, d3);
          double d4 = ds[0];
          double d5 = ds[1];
-         long l = 88617111007762L;
          double d6 = ds[2];
          double d7 = d5;
          double d8 = d4;
@@ -138,7 +137,7 @@ public class ColorGradients {
          fs[2] = f;
       }
 
-      public ColorGradient(short s, char c, Color color, int n, Color color2, int n2) {
+      public ColorGradient(Color color, Color color2, int n2) {
          this.color = color;
          this.color2 = color2;
          this.colorCount = n2;

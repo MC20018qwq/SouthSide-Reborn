@@ -35,8 +35,8 @@ public class IronESP extends Module {
    public final BooleanSetting boxLines = new BooleanSetting("Box Lines", true);
    public final BooleanSetting boxSides = new BooleanSetting("Box Sides", true);
    public final BooleanSetting tag = new BooleanSetting("Tag", true);
-   public final ColorSetting lineColor = new ColorSetting("Line Color", new OneColor(255, '\u0000', 255, 255, 200, 35638884458910L));
-   public final ColorSetting sideColor = new ColorSetting("Side Color", new OneColor(255, '\u0000', 255, 255, 50, 35638884458910L));
+   public final ColorSetting lineColor = new ColorSetting("Line Color", new OneColor(255, 255, 255, 200));
+   public final ColorSetting sideColor = new ColorSetting("Side Color", new OneColor(255, 255, 255, 50));
    public static final Set<Block> IRON_BLOCKS = Set.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.RAW_IRON_BLOCK, Blocks.IRON_BLOCK);
    public final List<BlockPos> ironOrePositions = new ArrayList<>();
    public final List<String> ironOreLabels = new ArrayList<>();

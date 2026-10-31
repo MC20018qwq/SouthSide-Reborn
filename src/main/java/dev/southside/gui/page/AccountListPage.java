@@ -24,11 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 import org.jetbrains.annotations.NotNull;
 
 public class AccountListPage extends AbstractMenuPage {
@@ -82,7 +77,7 @@ public class AccountListPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -168,40 +163,10 @@ public class AccountListPage extends AbstractMenuPage {
       this.rows = new ArrayList<>();
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       obfuscationKey = "QcHPTb";
       INTERCEPT_HOOKS = new HashMap(13);
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(132589211311044L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      byte b2 = -1;
-      long l = 1126164694610279310L;
-      byte[] bs3 = instance.doFinal(new byte[]{15, -96, -16, -46, -76, -44, -5, -114});
-      long l2 = ((long)bs3[0] & 255L) << 56
-         | ((long)bs3[1] & 255L) << 48
-         | ((long)bs3[2] & 255L) << 40
-         | ((long)bs3[3] & 255L) << 32
-         | ((long)bs3[4] & 255L) << 24
-         | ((long)bs3[5] & 255L) << 16
-         | ((long)bs3[6] & 255L) << 8
-         | (long)bs3[7] & 255L;
-      LONG_VALUE = l2;
+      LONG_VALUE = 5L;
    }
 
    public class AccountRow extends GuiWidget {
@@ -222,7 +187,7 @@ public class AccountListPage extends AbstractMenuPage {
                Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType4 = notificationType3;
 
@@ -269,7 +234,7 @@ public class AccountListPage extends AbstractMenuPage {
                Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType4 = notificationType3;
 
@@ -321,7 +286,6 @@ public class AccountListPage extends AbstractMenuPage {
          this.hoverProgress = this.hoverProgress + (f4 - this.hoverProgress) * f5;
          if (this.hoverProgress > 0.01F) {
             float globalAlpha = instance.getGlobalAlpha();
-            long l3 = 100978207465174L;
             float hoverProgress = this.hoverProgress;
             instance.setAlpha(l, hoverProgress);
             this.loadButton.draw(l, 4616839855180L, f + (float)this.getWidth() - 300.0F, f3 - (float)this.loadButton.getHeight() / 2.0F, renderContext);

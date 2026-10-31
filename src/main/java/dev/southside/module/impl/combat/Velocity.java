@@ -101,7 +101,6 @@ public class Velocity extends Module {
       float f = ((float)Module.minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
       float f2 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
       int rgb = Color.WHITE.getRGB();
-      long l2 = 3853538482880L;
       Font interRegular = FontRegistry.interRegular;
       float f3 = 8.0F;
       int n = rgb;
@@ -227,8 +226,6 @@ public class Velocity extends Module {
                         }
                      }
                   } else {
-                     boolean flag4 = false;
-                     long l = 109996422474422L;
                      boolean flag5 = false;
 
                      try {
@@ -314,7 +311,6 @@ public class Velocity extends Module {
                   pendingAttackTicks = n + 1;
                   if (this.debug.getValue()) {
                      String str = "Sync, ticks used: " + 0 + " calculated attacks: " + pendingAttackTicks + ".";
-                     long l2 = 68720743407206L;
                      Object[] objs = new Object[0];
                      String str2 = str;
                      String str3 = str2;
@@ -451,8 +447,6 @@ public class Velocity extends Module {
                      }
                   }
 
-                  boolean flag6 = false;
-                  long l3 = 109996422474422L;
                   boolean flag7 = false;
 
                   try {
@@ -631,7 +625,6 @@ public class Velocity extends Module {
                } else if (this.debugFails.getValue()) {
                   String str42 = "raytrace failed. dist: "
                      + RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox()).distanceTo(BlockRaycastUtil.eyePos);
-                  long l4 = 110596345490130L;
                   Object[] objs27 = new Object[0];
                   String str43 = str42;
                   String str44 = str43;
@@ -683,13 +676,11 @@ public class Velocity extends Module {
 
    public boolean canSeeThroughRaycast(Rotation rotation, Entity entity) {
       if (rotation != null && entity != null) {
-         long l = 12426720327019L;
          double d = 3.0;
          float pitch = rotation.pitch;
          float yaw = rotation.yaw;
          Entity entity2 = entity;
          Box boundingBox = entity2.getBoundingBox();
-         long l2 = 77434506859937L;
          Box box = boundingBox;
          Box box2 = box;
          boolean flag;
@@ -1220,8 +1211,8 @@ public class Velocity extends Module {
                                              }
                                           }
 
-                                          for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                                             if (onlineUser.N().contains(entity2.getUuid().toString())) {
+                                          for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                                             if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                                                 flag5 = false;
                                                 break label696;
                                              }
@@ -1638,8 +1629,6 @@ public class Velocity extends Module {
                            }
                         }
                      } else {
-                        boolean flag19 = false;
-                        long l = 109996422474422L;
                         boolean flag20 = false;
 
                         try {
@@ -1725,7 +1714,6 @@ public class Velocity extends Module {
                      pendingAttackTicks = n4 + 1;
                      if (this.debug.getValue()) {
                         String str9 = "Sync, ticks used: " + 0 + " calculated attacks: " + pendingAttackTicks + ".";
-                        long l2 = 68720743407206L;
                         Object[] objs5 = new Object[0];
                         String str10 = str9;
                         String str11 = str10;

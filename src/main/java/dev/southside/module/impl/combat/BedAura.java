@@ -28,12 +28,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import lombok.SneakyThrows;
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.BlockState;
@@ -59,16 +53,16 @@ public class BedAura extends Module {
    public final BooleanSetting ignoreSelf = new BooleanSetting("Ignore Self", false);
    public final BooleanSetting pauseKillAura = new BooleanSetting("Pause KillAura", true);
    public final BooleanSetting renderBox = new BooleanSetting("Render Box", true);
-   public final ColorSetting bedSideColor = new ColorSetting("Bed Side Color", true, new OneColor(80, '\u0000', 255, 80, 60, 35638884458910L));
-   public final ColorSetting bedLineColor = new ColorSetting("Bed Line Color", true, new OneColor(80, '\u0000', 255, 80, 170, 35638884458910L));
+   public final ColorSetting bedSideColor = new ColorSetting("Bed Side Color", true, new OneColor(80, 255, 80, 60));
+   public final ColorSetting bedLineColor = new ColorSetting("Bed Line Color", true, new OneColor(80, 255, 80, 170));
    public final ColorSetting currentBreakSideColor = new ColorSetting(
-      "Current Break Side Color", true, new OneColor(255, '\u0000', 90, 90, 90, 35638884458910L)
+      "Current Break Side Color", true, new OneColor(255, 90, 90, 90)
    );
    public final ColorSetting currentBreakLineColor = new ColorSetting(
-      "Current Break Line Color", true, new OneColor(255, '\u0000', 90, 90, 180, 35638884458910L)
+      "Current Break Line Color", true, new OneColor(255, 90, 90, 180)
    );
-   public final ColorSetting pathSideColor = new ColorSetting("Path Side Color", true, new OneColor(80, '\u0000', 220, 255, 55, 35638884458910L));
-   public final ColorSetting pathLineColor = new ColorSetting("Path Line Color", true, new OneColor(80, '\u0000', 220, 255, 160, 35638884458910L));
+   public final ColorSetting pathSideColor = new ColorSetting("Path Side Color", true, new OneColor(80, 220, 255, 55));
+   public final ColorSetting pathLineColor = new ColorSetting("Path Line Color", true, new OneColor(80, 220, 255, 160));
    public BlockPos[] blockPosArray;
    public BlockPos blockPos;
    public BlockPos blockPos2;
@@ -82,10 +76,7 @@ public class BedAura extends Module {
    public ProgressBarRenderer.NotificationHandle progressHandle;
    public boolean toolSwitched;
    public List<BlockPos> path = new ArrayList<>();
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
-   public static Map<Object, Object[]> CIPHER_CACHE;
-   public static long LONG_VALUE;
+   public static long LONG_VALUE = 250L;
 
    public void setCurrentBreakTarget(BlockPos blockPos) {
       BlockPos blockPos2;
@@ -278,7 +269,6 @@ public class BedAura extends Module {
 
    public List<BlockPos> findPathToTarget(BlockPos blockPos) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         float f = 0.0F;
          BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
             83660468427462L,
@@ -290,7 +280,6 @@ public class BedAura extends Module {
             BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
          }
 
-         long l = 73405108277363L;
          float pitch = rotation.pitch;
          float yaw = rotation.yaw;
          BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -409,7 +398,6 @@ public class BedAura extends Module {
                   return;
                }
 
-               float f = 0.0F;
                BlockPos blockPos2 = blockPos;
                Rotation rotation = RotationUtil.getRotationToPoint(
                   83660468427462L,
@@ -436,7 +424,6 @@ public class BedAura extends Module {
                if (l >= this.nextMineTime) {
                   BlockHitResult blockHitResult2 = this.raycastOrFaceHit(blockPos);
                   if (blockHitResult2 != null) {
-                     float f2 = 0.0F;
                      BlockPos blockPos3 = blockPos;
                      Rotation rotation3 = RotationUtil.getRotationToPoint(
                         83660468427462L,
@@ -613,7 +600,6 @@ public class BedAura extends Module {
    }
 
    public BlockHitResult raycastOrFaceHit(BlockPos blockPos) {
-      float f = 0.0F;
       BlockPos blockPos2 = blockPos;
       Rotation rotation = RotationUtil.getRotationToPoint(
          83660468427462L,
@@ -625,7 +611,6 @@ public class BedAura extends Module {
          BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
       }
 
-      long l = 73405108277363L;
       float pitch = rotation.pitch;
       float yaw = rotation.yaw;
       BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -658,10 +643,6 @@ public class BedAura extends Module {
       } else {
          runnable.run();
       }
-   }
-
-   static {
-      clinit$body();
    }
 
    public void selectBestTool(BlockState blockState) {
@@ -740,47 +721,6 @@ public class BedAura extends Module {
       }
    }
 
-   public static int decryptInt(int n) {
-      int n2 = n ^ 11699 ^ 18295;
-      if (INTEGER_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{61, -95, 88, 49, -59, 75, -83, -77};
-         long l = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
-         };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = CIPHER_CACHE.get(longValue);
-
-         byte[] bs3;
-         try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               CIPHER_CACHE.put(longValue, objs);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
-         } catch (Exception exception) {
-            throw new RuntimeException("dev/southside/MD", exception);
-         }
-
-         int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-         INTEGER_ARRAY[n2] = n3;
-      }
-
-      return INTEGER_ARRAY[n2];
-   }
-
    public void dismissProgressBar() {
       if (this.progressHandle != null) {
          this.progressHandle.dismiss();
@@ -828,7 +768,7 @@ public class BedAura extends Module {
 
    public float getBreakProgressPerTick(BlockState blockState) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         if (this.bestToolSlot >= 0 && this.bestToolSlot < decryptInt(27340)) {
+         if (this.bestToolSlot >= 0 && this.bestToolSlot < 9) {
             ItemStack stack = Module.minecraftClient.player.getInventory().getStack(this.bestToolSlot);
             if (!stack.isEmpty()) {
                float miningSpeedMultiplier = stack.getMiningSpeedMultiplier(blockState);
@@ -945,7 +885,6 @@ public class BedAura extends Module {
 
    public boolean canSeeBlock(BlockPos blockPos) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         float f = 0.0F;
          BlockPos blockPos2 = blockPos;
          Rotation rotation = RotationUtil.getRotationToPoint(
             83660468427462L,
@@ -957,7 +896,6 @@ public class BedAura extends Module {
             BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
          }
 
-         long l = 73405108277363L;
          float pitch = rotation.pitch;
          float yaw = rotation.yaw;
          BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -1038,60 +976,4 @@ public class BedAura extends Module {
       }
    }
 
-   @SneakyThrows
-   private static void clinit$body() {
-      CIPHER_CACHE = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
-         -971946935488253408L,
-         640805644988171525L,
-         5904594974148482893L,
-         -1480416835755970701L,
-         7281470747145982364L,
-         -2981644146014684420L,
-         -7581837642146785775L,
-         -2200901735722128054L,
-         -8684676052120689959L,
-         1100128684847554124L,
-         -5021354556267977736L,
-         -3337026797885035748L,
-         -2467556461720642982L,
-         1394260394871451676L,
-         6583403540619923808L,
-         -9125492414726534549L,
-         -406823640362991030L,
-         4427464254014595329L,
-         2224920366996771046L
-      };
-      INTEGER_ARRAY = new Integer[19];
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(112758577520712L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      byte b2 = -1;
-      long l = -787834116808575960L;
-      byte[] bs3 = instance.doFinal(new byte[]{-11, 17, 13, 11, 125, -80, -12, 40});
-      long l2 = ((long)bs3[0] & 255L) << 56
-         | ((long)bs3[1] & 255L) << 48
-         | ((long)bs3[2] & 255L) << 40
-         | ((long)bs3[3] & 255L) << 32
-         | ((long)bs3[4] & 255L) << 24
-         | ((long)bs3[5] & 255L) << 16
-         | ((long)bs3[6] & 255L) << 8
-         | (long)bs3[7] & 255L;
-      LONG_VALUE = l2;
-   }
 }

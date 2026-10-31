@@ -225,7 +225,6 @@ public class ScoreboardElement extends HudElement {
       float f8 = f3 * f4;
       float f9 = f7 * f4;
       float f10 = f6 * f4;
-      long l2 = 99538967651463L;
       float f11 = f6 * f4;
       float f12 = 0.0F;
       float f13 = 0.0F;

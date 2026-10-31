@@ -21,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 public class ModuleCard extends GuiWidget {
    public final ModuleDescriptor module;
    public final IconButton favoriteButton = new IconButton(32, 32, SvgIcons.favoritedIcon, ColorPalette.outline);
-   public final AnimatedPalette topPalette = new AnimatedPalette(61111935540575L, ColorPalette.secondary);
+   public final AnimatedPalette topPalette = new AnimatedPalette(ColorPalette.secondary);
    public final AnimatedPalette bottomPalette;
    public boolean enabled;
    public boolean disabled;
@@ -34,7 +34,7 @@ public class ModuleCard extends GuiWidget {
    }
 
    public ModuleCard(@NotNull ModuleDescriptor moduleDescriptor, boolean flag, boolean flag2, boolean flag3, ModuleCategoryPage moduleCategoryPage) {
-      super(244, 11270873087232L, 119, false);
+      super(244, 119, false);
       this.module = moduleDescriptor;
       this.enabled = flag;
       this.selected = flag;
@@ -45,8 +45,7 @@ public class ModuleCard extends GuiWidget {
          colorPalette = ColorPalette.primary;
       }
 
-      long l = 61111935540575L;
-      this.bottomPalette = new AnimatedPalette(l, colorPalette);
+      this.bottomPalette = new AnimatedPalette(colorPalette);
       this.disabled = flag2;
       this.favorite = flag3;
       this.favoriteButton.setSelected(flag3);
@@ -76,7 +75,6 @@ public class ModuleCard extends GuiWidget {
 
       if (this.module.description != null) {
          if (this.module.description.toLowerCase().endsWith(".svg")) {
-            long l2 = 121322589265564L;
             float f3 = f + 122.0F - (float)n / 2.0F;
             float f4 = f2 + 43.0F - (float)n2 / 2.0F;
             float f5 = (float)n;

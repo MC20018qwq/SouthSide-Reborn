@@ -39,11 +39,11 @@ public class IrcManager implements MinecraftInstance {
    public static Object nameOverrideMap = new HashMap(13);
 
    public static boolean matchesEntryUuid(Entry entry, OnlineUser onlineUser) {
-      return onlineUser.N().equals(entry.profile().getId().toString());
+      return onlineUser.getUuids().equals(entry.profile().getId().toString());
    }
 
    public static void trackUserEntity(AddEntityEvent addEntityEvent, OnlineUser onlineUser) {
-      if (onlineUser.N().contains(addEntityEvent.entity.getUuid().toString()) && addEntityEvent.entity.getDisplayName() != null && addEntityEvent.entity instanceof PlayerEntity playerEntity) {
+      if (onlineUser.getUuids().contains(addEntityEvent.entity.getUuid().toString()) && addEntityEvent.entity.getDisplayName() != null && addEntityEvent.entity instanceof PlayerEntity playerEntity) {
          if (NameProtect.isIrcProtectionActive()) {
             nameOverrides.put(onlineUser, playerEntity.getGameProfile().getName());
          }
@@ -57,7 +57,7 @@ public class IrcManager implements MinecraftInstance {
       if (channelRead0Event.packet instanceof PlayerListS2CPacket playerListS2CPacket) {
          for (Entry entry : playerListS2CPacket.getEntries()) {
             if (entry != null && entry.profile() != null && entry.profile().getId() != null) {
-               OnlineUser onlineUser = UserUUIDList.copyOnWriteArraySet.stream().filter(var1x -> matchesEntryUuid(entry, var1x)).findFirst().orElse(null);
+               OnlineUser onlineUser = UserUUIDList.onlineUsers.stream().filter(var1x -> matchesEntryUuid(entry, var1x)).findFirst().orElse(null);
                if (onlineUser != null && NameProtect.isIrcProtectionActive()) {
                   nameOverrides.put(onlineUser, entry.profile().getName());
                }
@@ -67,12 +67,12 @@ public class IrcManager implements MinecraftInstance {
    }
 
    public static boolean isUserUuid(String str, OnlineUser onlineUser) {
-      return onlineUser.N().contains(str);
+      return onlineUser.getUuids().contains(str);
    }
 
    @EventTarget
    public void onAddEntity(AddEntityEvent addEntityEvent) {
-      UserUUIDList.copyOnWriteArraySet.forEach(var1x -> trackUserEntity(addEntityEvent, var1x));
+      UserUUIDList.onlineUsers.forEach(var1x -> trackUserEntity(addEntityEvent, var1x));
    }
 
    public void sendIrcMessage(String str) {
@@ -82,14 +82,14 @@ public class IrcManager implements MinecraftInstance {
             str2 = str.substring(0, 255);
          }
 
-         WebsocketClient.P.sendChatMessage(str2);
+         WebsocketClient.INSTANCE.sendChatMessage(str2);
       }
    }
 
    public static OnlineUser getSelfUser() {
       String str = client.player.getUuid().toString();
       String str2 = str;
-      return UserUUIDList.copyOnWriteArraySet.stream().filter(var1x -> isUserUuid(str2, var1x)).findFirst().orElse(null);
+      return UserUUIDList.onlineUsers.stream().filter(var1x -> isUserUuid(str2, var1x)).findFirst().orElse(null);
    }
 
    @EventTarget
@@ -100,8 +100,9 @@ public class IrcManager implements MinecraftInstance {
 
    @EventTarget
    public void onDisconnect(DisconnectEvent disconnectEvent) {
-      if (client.player != null) {
-         WebsocketClient.P.updateLocalPresence("!" + client.player.getUuid().toString(), ClientSettings.ircAllowPvp.getValue());
+      WebsocketClient connection = WebsocketClient.INSTANCE;
+      if (connection != null && client.player != null) {
+         connection.updateLocalPresence("!" + client.player.getUuid().toString(), ClientSettings.ircAllowPvp.getValue());
       }
    }
 
@@ -126,14 +127,13 @@ public class IrcManager implements MinecraftInstance {
    @SneakyThrows
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
       if (clientTickPostEvent.getPhase().equals(EventPhase.PRE)) {
-         ConcurrentLinkedQueue<TextComponent> textComponents = UserUUIDList.concurrentLinkedQueue;
+         ConcurrentLinkedQueue<TextComponent> textComponents = UserUUIDList.pendingChatMessages;
          synchronized (textComponents) {
             while (!textComponents.isEmpty()) {
                TextComponent textComponent = textComponents.poll();
                if (ClientSettings.booleanSetting.getValue()) {
                   MutableText mutableText = Text.empty().formatted(Formatting.GRAY).append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ");
                   MutableText mutableText2 = mutableText.append(textComponent.toText());
-                  long l = 70829465382762L;
                   MutableText mutableText3 = mutableText2;
                   Text text = mutableText3;
                   Text text2 = text;
@@ -152,8 +152,8 @@ public class IrcManager implements MinecraftInstance {
          for (PlayerEntity playerEntity : trackedPlayers) {
             String str = playerEntity.getUuid().toString();
             String str2 = str;
-            OnlineUser onlineUser = UserUUIDList.copyOnWriteArraySet.stream().filter(var1x -> isUserUuid(str2, var1x)).findFirst().orElse(null);
-            if (playerEntity.getId() == playerInteractEntityC2SPacket.entityId && (!onlineUser.S() || !getSelfUser().S())) {
+            OnlineUser onlineUser = UserUUIDList.onlineUsers.stream().filter(var1x -> isUserUuid(str2, var1x)).findFirst().orElse(null);
+            if (playerEntity.getId() == playerInteractEntityC2SPacket.entityId && (!onlineUser.isPvpEnabled() || !getSelfUser().isPvpEnabled())) {
                packetEvent.setCancelled(true);
                return;
             }

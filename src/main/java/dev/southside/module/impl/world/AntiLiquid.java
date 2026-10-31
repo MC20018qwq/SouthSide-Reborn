@@ -338,7 +338,6 @@ public class AntiLiquid extends Module {
       }
 
       double d2 = vec3d.squaredDistanceTo(vec3d2);
-      long l = 73405108277363L;
       float pitch = rotation.pitch;
       float yaw = rotation.yaw;
       BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);

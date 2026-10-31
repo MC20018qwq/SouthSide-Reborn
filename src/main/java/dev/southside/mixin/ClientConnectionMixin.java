@@ -179,7 +179,6 @@ public class ClientConnectionMixin {
                         n = entityTrackerUpdateS2CPacket2.id();
                      } catch (Throwable throwable2) {
                         throwable = throwable2;
-                        boolean flag = false;
                         break;
                      }
 
@@ -190,7 +189,6 @@ public class ClientConnectionMixin {
                         serializedEntries = entityTrackerUpdateS2CPacket3.trackedValues();
                      } catch (Throwable throwable3) {
                         throwable = throwable3;
-                        boolean flag2 = false;
                         break;
                      }
 
@@ -247,7 +245,6 @@ public class ClientConnectionMixin {
                         n2 = entityTrackerUpdateS2CPacket5.id();
                      } catch (Throwable throwable4) {
                         throwable = throwable4;
-                        boolean flag4 = false;
                         break label186;
                      }
 
@@ -258,7 +255,6 @@ public class ClientConnectionMixin {
                         serializedEntries2 = entityTrackerUpdateS2CPacket6.trackedValues();
                      } catch (Throwable throwable5) {
                         throwable = throwable5;
-                        boolean flag5 = false;
                         break label186;
                      }
 

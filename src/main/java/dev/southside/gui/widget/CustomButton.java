@@ -47,7 +47,6 @@ public final class CustomButton extends PressableWidget {
       int n4,
       CustomButton.TextAlignment textAlignment,
       Text text,
-      long l,
       CustomButton.ButtonPressListener buttonPressListener,
       CustomButton.NarrationProvider narrationProvider
    ) {
@@ -67,7 +66,6 @@ public final class CustomButton extends PressableWidget {
          int n4 = Math.max(6, Math.round((float)this.height * 0.3F));
          int x = this.getX();
          int y = this.getY();
-         long l = 101315912327818L;
          int height = this.height;
          int width = this.width;
          int n5 = y;
@@ -112,7 +110,6 @@ public final class CustomButton extends PressableWidget {
 
    public void drawButton(NanoVGRenderer nanoVGRenderer, int n, int n2, float f, int n3, ScissorStack scissorStack, int n4, long l) {
       float f2 = nanoVGRenderer.getTextWidth(l, this.getMessage().getString(), (float)n, FontRegistry.interRegular);
-      boolean flag = false;
       nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, 51467338689617L, (float)this.height, n2, f);
       switch (this.alignment) {
          case LEFT:
@@ -161,7 +158,6 @@ public final class CustomButton extends PressableWidget {
       if (this.active && this.visible) {
          int x = this.getX();
          int y = this.getY();
-         long l = 101315912327818L;
          int n2 = (int)d;
          int n3 = (int)d2;
          int n4 = n2;
@@ -239,7 +235,7 @@ public final class CustomButton extends PressableWidget {
 
       public CustomButton build() {
          CustomButton customButton = new CustomButton(
-            this.posX, this.posY, this.width, this.height, this.alignment, this.text, 101989094684699L, this.pressAction, this.narration
+            this.posX, this.posY, this.width, this.height, this.alignment, this.text, this.pressAction, this.narration
          );
          customButton.setTooltip(this.tooltip);
          return customButton;

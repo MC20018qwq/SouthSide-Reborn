@@ -158,7 +158,7 @@ public class ObjectSettingEntry extends Option {
 
    public ObjectSettingEntry(Field field, Object obj, String str, String str2, String str3, String str4, ModuleSettings moduleSettings) {
       super(field, obj, str, "", str3, str4, 2);
-      this.palette = new AnimatedPalette(114984626425884L, ColorPalette.secondary);
+      this.palette = new AnimatedPalette(ColorPalette.secondary);
       this.description = str2;
       this.targetPage = new CategoryPage(moduleSettings);
    }
@@ -177,7 +177,7 @@ public class ObjectSettingEntry extends Option {
 
    public ObjectSettingEntry(Field field, Object obj, String str, String str2, String str3, String str4, GuiPage guiPage) {
       super(field, obj, str, "", str3, str4, 2);
-      this.palette = new AnimatedPalette(102496671587430L, ColorPalette.secondary);
+      this.palette = new AnimatedPalette(ColorPalette.secondary);
       this.description = str2;
       this.targetPage = guiPage;
    }

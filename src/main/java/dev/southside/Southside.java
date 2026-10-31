@@ -110,7 +110,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
                   break label29;
               } catch (IOException ioException2) {
                   ioException = ioException2;
-                  boolean flag = false;
               }
           }
 
@@ -256,7 +255,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Long longValue4 = 117539022590551L;
       configSaveHandler.onClientInit(longValue4);
       log("Finish Initializing");
-      UserUUIDList.U();
+      UserUUIDList.startUuidSync();
       Runtime runtime = Runtime.getRuntime();
       Runnable runnable = this::shutdown;
       Thread thread = new Thread(runnable);

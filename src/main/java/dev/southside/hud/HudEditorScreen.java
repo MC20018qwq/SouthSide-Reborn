@@ -288,7 +288,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       HudPosition positionSetting = (HudPosition)hudElement.positionSetting.getValue();
       float f = this.snapX(l, (float)n, (float)n2, positionSetting.getWidth(), false);
       float f2 = (f - positionSetting.getX()) / (positionSetting.getWidth() / hudElement.getScale());
-      long l2 = 1486185357L;
       float f3 = 10.0F;
       float f4 = 0.2F;
       float f5 = f2;
@@ -318,7 +317,6 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       if (this.dragging) {
          instance.renderFrame(var4x -> this.drawDraggingSelection(n, n2, n3, var4x));
       } else if (this.selecting) {
-         long l = 28007781520573L;
          float f2 = (float)n;
          float f3 = (float)n2;
          float f4 = f2;

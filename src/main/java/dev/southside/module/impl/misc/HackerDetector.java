@@ -225,7 +225,6 @@ public class HackerDetector extends Module {
 
                      if (hackerProfile.getViolationLevel() > (float)this.flagVL.getValue().intValue() && hackerProfile.isLoggingEnabled()) {
                         String str = playerEntity.getName().getString() + " flagged as hacker (VL: " + String.format("%.1f", hackerProfile.getViolationLevel()) + ")";
-                        long l = 83476882149184L;
                         Object[] objs = new Object[0];
                         String str2 = str;
                         String str3 = str2;

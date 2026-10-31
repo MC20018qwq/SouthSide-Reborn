@@ -124,8 +124,8 @@ public class Scaffold extends Module {
    public final BooleanSetting mark = new BooleanSetting("Mark", true);
    public final BooleanSetting duplicateRotPlace = new BooleanSetting("DuplicateRotPlace", true);
    public final BooleanSetting interactItemBeforePlace = new BooleanSetting("Interact Item Before Place", false);
-   public final ColorSetting markSideColor = new ColorSetting("Mark Side Color", true, new OneColor(255, '\u0000', 255, 255, 70, 35638884458910L));
-   public final ColorSetting markLineColor = new ColorSetting("Mark Line Color", true, new OneColor(255, '\u0000', 255, 255, 150, 35638884458910L));
+   public final ColorSetting markSideColor = new ColorSetting("Mark Side Color", true, new OneColor(255, 255, 255, 70));
+   public final ColorSetting markLineColor = new ColorSetting("Mark Line Color", true, new OneColor(255, 255, 255, 150));
    public final BooleanSetting blockCount = new BooleanSetting("BlockCount", "BlockCount", true);
    public final ModeSetting blockCountStyle = new ModeSetting("BlockCount Style", "Retro", "Retro", "Old");
    public final NumberSetting blockCountYOffset = new NumberSetting("BlockCount Y Offset", 0, 0, 200, 1);
@@ -808,7 +808,6 @@ public class Scaffold extends Module {
 
       if (this.blockSource != null && !this.blockSource.isInvalid()) {
          int keyIndex = this.getKeyIndex();
-         long l = 30219663336665L;
          int n = keyIndex;
          int n2 = RotationUtil.rotationCandidates.stream().mapToInt(p -> (Integer) p.getSecond()).max().orElse(Integer.MIN_VALUE);
          boolean flag3;
@@ -1239,7 +1238,6 @@ public class Scaffold extends Module {
                               if (!flag10) {
                                  float yaw2 = RotationUtil.getServerRotation().getYaw();
                                  float f13 = (float)d7;
-                                 long l2 = 90944600438961L;
                                  float f14 = (float)(d7 / 2.0);
                                  float f15 = f13;
                                  rotation2.yaw = yaw2 + RotationUtil.clampAngleOffset(f15, f14);
@@ -1266,7 +1264,6 @@ public class Scaffold extends Module {
                         } - RandomUtil.randomOffset(0.001F, 0.005F);
                         float yaw3 = RotationUtil.getServerRotation().getYaw();
                         float f17 = (float)d7;
-                        long l3 = 90944600438961L;
                         float f18 = f17;
                         rotation2.yaw = yaw3 + RotationUtil.clampAngleOffset(f18, f16);
                      }
@@ -1278,7 +1275,6 @@ public class Scaffold extends Module {
                      float pitch = this.lastRotation.pitch;
                      BlockPos pos = this.currentTarget.getPos();
                      Direction face = this.currentTarget.getFace();
-                     long l4 = 48227507606373L;
                      Direction direction4 = face;
                      BlockPos blockPos7 = pos;
                      float f19 = pitch;
@@ -1322,7 +1318,6 @@ public class Scaffold extends Module {
                      float pitch2 = rotation2.pitch;
                      BlockPos pos2 = this.currentTarget.getPos();
                      Direction face2 = this.currentTarget.getFace();
-                     long l5 = 48227507606373L;
                      Direction direction7 = face2;
                      BlockPos blockPos10 = pos2;
                      float f21 = pitch2;
@@ -1495,7 +1490,6 @@ public class Scaffold extends Module {
    public static boolean isRotationOffTarget(PlacementTarget placementTarget, Rotation rotation) {
       if (placementTarget != null) {
          BlockPos pos = placementTarget.getPos();
-         long l = 94890901455098L;
          Direction face = placementTarget.getFace();
          BlockPos blockPos = pos;
          Rotation rotation2 = rotation;
@@ -1655,7 +1649,6 @@ public class Scaffold extends Module {
 
       for (int i = 0; i < n; i++) {
          float f5 = (float)d2;
-         long l = 90944600438961L;
          float f6 = f5;
          float f7;
          if (Math.abs(f6) < f) {
@@ -1861,7 +1854,6 @@ public class Scaffold extends Module {
          && Module.minecraftClient.interactionManager != null
          && this.shouldPlace) {
          float f = RotationUtil.getCurrentRotation().yaw;
-         long l = 73405108277363L;
          float f2 = RotationUtil.getCurrentRotation().pitch;
          float f3 = f;
          BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f3, f2, BlockRaycastUtil::isReplaceableBlock);
@@ -1870,7 +1862,6 @@ public class Scaffold extends Module {
          float f5 = RotationUtil.getCurrentRotation().pitch;
          BlockPos pos = this.currentTarget.getPos();
          Direction face = this.currentTarget.getFace();
-         long l2 = 48227507606373L;
          Direction direction = face;
          BlockPos blockPos = pos;
          float f6 = f5;
@@ -2215,7 +2206,6 @@ public class Scaffold extends Module {
 
       for (Map.Entry<BlockPos, Object> entry : valueMap.entrySet()) {
          Object key = entry.getKey();
-         boolean flag = false;
          BlockPos blockPos2 = (BlockPos)key;
          if (this.canPlaceAgainst(blockPos2)) {
             blockPoses.add((BlockPos)entry.getKey());

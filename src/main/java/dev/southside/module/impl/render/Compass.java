@@ -157,7 +157,6 @@ public class Compass extends Module {
       matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f3));
       matrixStack.translate(-f, -f2, 0.0F);
       float f4 = f2 - 45.0F;
-      long l = 38785637577964L;
       float f5 = 1.0F;
       float f6 = 2.0F;
       float f7 = 10.0F;

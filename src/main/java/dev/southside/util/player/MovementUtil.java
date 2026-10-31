@@ -299,7 +299,6 @@ public class MovementUtil implements MinecraftInstance {
          }
 
          if (flag) {
-            long l = 112330439639024L;
             float movementSideways = client.player.input.movementSideways;
             float movementForward = client.player.input.movementForward;
             double d2 = Math.toRadians((double)getMovementYawFromInput(movementForward, movementSideways));

@@ -169,7 +169,6 @@ public class ChestWreck extends Module {
                               > Module.minecraftClient.player.getY()
                                  + (double)Module.minecraftClient.player.getEyeHeight(Module.minecraftClient.player.getPose())
                         )) {
-                           long l = 68314425524908L;
                            Direction direction = Direction.UP;
                            BlockPos blockPos = this.blockPos;
                            ActionResult actionResult = Module.minecraftClient
@@ -421,9 +420,7 @@ public class ChestWreck extends Module {
       if (n > n2) {
          this.nextDelay = (long)n;
       } else {
-         boolean flag = false;
          int n3 = n2 - n + 1;
-         long l = 130430937619444L;
          int n4 = n3;
          Integer integer = n;
          int n5;

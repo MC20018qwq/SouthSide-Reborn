@@ -102,7 +102,7 @@ public class CategoryPage extends GuiPage {
    }
 
    public CategoryPage(ModuleSettings moduleSettings) {
-      this(61220794762260L, moduleSettings, false);
+      this(moduleSettings, false);
    }
 
    @Override
@@ -181,7 +181,6 @@ public class CategoryPage extends GuiPage {
 
             if (flag2) {
                String text = iconButton.getText();
-               long l2 = 105222901458716L;
                String searchText = ClickGuiScreen.instance.getSearchText();
                String str = text;
                boolean flag3 = FuzzySearch.if_(str, searchText);
@@ -243,8 +242,8 @@ public class CategoryPage extends GuiPage {
       return this.visibleInNavigation;
    }
 
-   public CategoryPage(long l, ModuleSettings moduleSettings, boolean flag) {
-      super(9454, 'ꎲ', moduleSettings.name, 61237);
+   public CategoryPage(ModuleSettings moduleSettings, boolean flag) {
+      super(moduleSettings.name);
       this.category = moduleSettings;
       this.visibleInNavigation = flag;
       if (moduleSettings.groups.size() != 0) {

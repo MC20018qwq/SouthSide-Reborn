@@ -16,7 +16,7 @@ import java.io.PrintStream;
 import java.lang.reflect.Field;
 
 public class CheckboxOption extends Option {
-   public final AnimatedPalette checkboxPalette = new AnimatedPalette(92294996779127L, ColorPalette.secondary);
+   public final AnimatedPalette checkboxPalette = new AnimatedPalette(ColorPalette.secondary);
    public Animation checkAnimation;
 
    @Override
@@ -43,8 +43,7 @@ public class CheckboxOption extends Option {
                f = 1.0F;
             }
 
-            long l2 = 121613485929193L;
-            this.checkAnimation = new InstantAnimation(l2, f);
+            this.checkAnimation = new InstantAnimation(f);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
@@ -86,7 +85,6 @@ public class CheckboxOption extends Option {
          if (flag) {
             float f4 = 1.0F;
             float f5 = 0.0F;
-            byte b = 100;
             flag5 = false;
             f3 = f4;
             f2 = f5;
@@ -94,12 +92,10 @@ public class CheckboxOption extends Option {
             flag5 = true;
             f3 = 1.0F;
             f2 = 0.0F;
-            byte b2 = 100;
          }
 
          byte b3 = 100;
-         long l3 = 133128760139964L;
-         this.checkAnimation = new EaseInOutQuadAnimation(l3, b3, f2, f3, flag5);
+         this.checkAnimation = new EaseInOutQuadAnimation(b3, f2, f3, flag5);
       }
 
       float f6;

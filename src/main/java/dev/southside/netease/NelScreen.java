@@ -40,7 +40,7 @@ public class NelScreen extends ComponentScreen {
    public static final RenderContext renderContext = new RenderContext();
    public static final Logger logger = NelServerLauncher.logger;
    public static NelScreen instance;
-   public Animation openAnimation = new InstantAnimation(121613485929193L, 0.0F);
+   public Animation openAnimation = new InstantAnimation(0.0F);
    public boolean pendingOpenAnimation = true;
    public boolean closing = false;
    public float alpha = 0.0F;
@@ -85,7 +85,7 @@ public class NelScreen extends ComponentScreen {
    }
 
    public void restartNelServer() {
-      WebsocketClient.P.requestCrcData();
+      WebsocketClient.INSTANCE.requestCrcData();
       CompletableFuture completableFuture = NelServerLauncher.bfv2().bfw();
       this.notifications.setPendingTask(completableFuture, "Restarting..");
    }
@@ -119,9 +119,8 @@ public class NelScreen extends ComponentScreen {
 
    public void switchPageInstant(@NotNull AbstractMenuPage abstractMenuPage, long l) {
       l = 60074041789911L ^ l;
-      long l2 = l ^ 120281553025919L;
       long l3 = l ^ 139835638613651L;
-      this.setPage(abstractMenuPage, new InstantAnimation(l2, 2128.0F), l3);
+      this.setPage(abstractMenuPage, new InstantAnimation(2128.0F), l3);
    }
 
    @Override
@@ -239,7 +238,7 @@ public class NelScreen extends ComponentScreen {
                      float f5 = 1.0F;
                      float f6 = 0.0F;
                      float scaleFactor = this.scaleFactor;
-                     this.openAnimation = new BackOverShootAnimation(n, 4759237874173L, InterpolationUtil.clamp(scaleFactor, f6, f5), 0.0F, false);
+                     this.openAnimation = new BackOverShootAnimation(n, InterpolationUtil.clamp(scaleFactor, f6, f5), 0.0F, false);
                }
             }
          } else if (!flag && this.pendingOpenAnimation) {
@@ -430,16 +429,14 @@ public class NelScreen extends ComponentScreen {
 
    public void setPage(@NotNull AbstractMenuPage abstractMenuPage, Animation animation, long l) {
       l = 60074041789911L ^ l;
-      long l2 = l ^ 139876975124755L;
       long l3 = l ^ 74131945957720L;
-      long l4 = l ^ 40579610669115L;
       AbstractMenuPage.getFooterText();
       if (((AbstractMenuPage)abstractMenuPage).requiresConnection() && !NelServerLauncher.bfv2().bfw3()) {
          abstractMenuPage = new ServiceUnavailablePage(l3, (AbstractMenuPage)abstractMenuPage);
       }
 
       if (!ClientPreferences.instance.showPageAnimations.getValue()) {
-         animation = new InstantAnimation(l4, ((Animation)animation).getEndValue());
+         animation = new InstantAnimation(((Animation)animation).getEndValue());
       }
 
       if (abstractMenuPage != this.currentPage) {

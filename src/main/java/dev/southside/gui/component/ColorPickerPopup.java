@@ -103,7 +103,6 @@ public class ColorPickerPopup {
          }
 
          float f = this.posX + 100.0F;
-         long l2 = 73964261185925L;
          float f2 = this.posY + 260.0F;
          RenderContext renderContext = this.renderContext;
          float f3 = f2;
@@ -234,11 +233,11 @@ public class ColorPickerPopup {
       }
 
       while (this.favoriteColors.size() < 6) {
-         this.favoriteColors.add(new ColorPickerPopup.ColorSwatch(new OneColor(0, '\u0000', 0, 0, 0, 35638884458910L)));
+         this.favoriteColors.add(new ColorPickerPopup.ColorSwatch(new OneColor(0, 0, 0, 0)));
       }
 
       while (this.recentColors.size() < 6) {
-         this.recentColors.add(new ColorPickerPopup.ColorSwatch(new OneColor(0, '\u0000', 0, 0, 0, 35638884458910L)));
+         this.recentColors.add(new ColorPickerPopup.ColorSwatch(new OneColor(0, 0, 0, 0)));
       }
 
       this.currentColor = oneColor;
@@ -246,7 +245,7 @@ public class ColorPickerPopup {
       if (oneColor.getChromaSpeedSeconds() != -1) {
          this.modeDropdown.selectSecondOption();
       } else {
-         this.pickerBody = new ColorPickerPopup.SolidColorPickerPanel(43683062270650L, this);
+         this.pickerBody = new ColorPickerPopup.SolidColorPickerPanel(this);
       }
 
       this.posX = f - popupWidth / 2.0F;
@@ -354,7 +353,7 @@ public class ColorPickerPopup {
          this.chromaSpeedSlider.setValue((float)this.colorPicker.currentColor.getChromaSpeedSeconds());
       }
 
-      public ChromaColorPickerPanel(int n, short s, int n2, ColorPickerPopup colorPickerPopup) {
+      public ChromaColorPickerPanel(ColorPickerPopup colorPickerPopup) {
          this.colorPicker = colorPickerPopup;
          this.chromaSpeedSlider = new SliderWidget(200, 1.0F, 30.0F, 1.0F, 2);
          ColorPickerPopup.popupWidth = 296.0F;
@@ -406,7 +405,7 @@ public class ColorPickerPopup {
       public boolean changed;
       public final ColorPickerPopup colorPicker;
 
-      ColorChannelFields(long l, ColorPickerPopup colorPickerPopup) {
+      ColorChannelFields(ColorPickerPopup colorPickerPopup) {
          this.colorPicker = colorPickerPopup;
          this.fields = new TextInputWidget[4];
          this.changed = false;
@@ -483,7 +482,7 @@ public class ColorPickerPopup {
                ColorPickerPopup.this.channelFields = new ColorPickerPopup.ColorHexAlphaFields(ColorPickerPopup.this);
                break;
             case 1:
-               ColorPickerPopup.this.channelFields = new ColorPickerPopup.ColorChannelFields(91048081705296L, ColorPickerPopup.this);
+               ColorPickerPopup.this.channelFields = new ColorPickerPopup.ColorChannelFields(ColorPickerPopup.this);
          }
       }
 
@@ -537,7 +536,6 @@ public class ColorPickerPopup {
 
       @Override
       public void render(long l, float f, float f2, RenderContext renderContext) {
-         boolean flag = false;
          this.hexField.draw(l, 4616839855180L, f, f2, renderContext);
          this.alphaField.draw(l, 4616839855180L, f + 88.0F, f2, renderContext);
          this.hexField.setFocused(false);
@@ -593,10 +591,10 @@ public class ColorPickerPopup {
          switch (n) {
             case 0:
             default:
-               ColorPickerPopup.this.pickerBody = new ColorPickerPopup.SolidColorPickerPanel(43683062270650L, ColorPickerPopup.this);
+               ColorPickerPopup.this.pickerBody = new ColorPickerPopup.SolidColorPickerPanel(ColorPickerPopup.this);
                break;
             case 1:
-               ColorPickerPopup.this.pickerBody = new ColorPickerPopup.ChromaColorPickerPanel(16789, (short)27266, 41929, ColorPickerPopup.this);
+               ColorPickerPopup.this.pickerBody = new ColorPickerPopup.ChromaColorPickerPanel(ColorPickerPopup.this);
          }
       }
 
@@ -707,7 +705,6 @@ public class ColorPickerPopup {
                   l, ColorPickerTextures.verticalAlphaGrid, f + 1.0F, f2 + 1.0F, (float)(this.barWidth - 2), (float)(this.barHeight - 2), 8.0F
                );
             float barWidth = (float)this.barWidth;
-            long l3 = 123271008584724L;
             float barHeight = (float)this.barHeight;
             NanoVGRenderer.GradientDirection gradientDirection = NanoVGRenderer.GradientDirection.DOWN;
             float f3 = 8.0F;
@@ -769,7 +766,7 @@ public class ColorPickerPopup {
       public final ColorPickerPopup.ColorValueSlider hueSlider;
       public final ColorPickerPopup colorPicker;
 
-      public SolidColorPickerPanel(long l, ColorPickerPopup colorPickerPopup) {
+      public SolidColorPickerPanel(ColorPickerPopup colorPickerPopup) {
          this.colorPicker = colorPickerPopup;
          ColorPickerPopup.popupWidth = 296.0F;
          ColorPickerPopup.popupHeight = 398.0F;

@@ -30,12 +30,12 @@ public class OnlineUser {
    }
 
    @Generated
-   public boolean S() {
+   public boolean isPvpEnabled() {
       return this.pvp;
    }
 
    @Generated
-   public List<String> N() {
+   public List<String> getUuids() {
       return this.uuids;
    }
 

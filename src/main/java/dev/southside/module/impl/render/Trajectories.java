@@ -66,8 +66,8 @@ public class Trajectories extends Module {
    public final BooleanSetting accurate = new BooleanSetting("Accurate", false);
    public final BooleanSetting tntTrajectories = new BooleanSetting("Tnt", true);
    public final NumberSetting simulationSteps = new NumberSetting("Simulation Steps", 500, 50, 5000, 1);
-   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, '\u0000', 0, 0, 35, 35638884458910L));
-   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, '\u0000', 0, 0, 35, 35638884458910L));
+   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 0, 0, 35));
+   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 0, 0, 35));
    public final TrajectorySimulator simulator = new TrajectorySimulator();
    public final ObjectPool<Vector3d> vectorPool = new ObjectPool<>(Vector3d::new);
    public final List<Trajectories.TrajectoryPath> paths = new ArrayList<>();
@@ -167,7 +167,6 @@ public class Trajectories extends Module {
       TrajectorySimulator simulator = this.simulator;
       this.accurate.getValue();
       boolean tntTrajectories = this.tntTrajectories.getValue();
-      long l = 113786123787452L;
       boolean flag = tntTrajectories;
       if (simulator.setupFromTrackedEntity(entity, flag, f)) {
          this.acquirePath().getSelf().simulate();

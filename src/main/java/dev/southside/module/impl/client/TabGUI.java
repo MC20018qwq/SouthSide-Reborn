@@ -63,7 +63,6 @@ public class TabGUI extends Module {
       this.can.categoryPanel.setBounds(uiScale * 5.0F, uiScale * 50.0F, uiScale * 75.0F, uiScale * (float)(this.can.categories.size() * 15));
       float f = uiScale * 5.0F;
       float f2 = uiScale * 50.0F;
-      long l2 = 131403094619445L;
       float f3 = uiScale * 75.0F;
       float f4 = uiScale * (float)(this.can.categories.size() * 15);
       Color color = new Color(0, 0, 0, 30);
@@ -112,7 +111,6 @@ public class TabGUI extends Module {
             this.can.modulePanel.setBounds(uiScale * 85.5F, uiScale * 50.0F, uiScale * 84.0F, uiScale * 15.0F * (float)list.size());
             float f12 = uiScale * 85.5F;
             float f13 = uiScale * 50.0F;
-            long l3 = 131403094619445L;
             f2 = uiScale * 84.0F;
             f3 = uiScale * 15.0F * (float)list.size();
             Color color2 = new Color(0, 0, 0, 30);

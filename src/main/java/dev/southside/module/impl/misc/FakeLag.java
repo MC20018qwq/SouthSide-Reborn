@@ -55,7 +55,7 @@ public class FakeLag extends Module {
    public NumberSetting releaseRange = new NumberSetting("ReleaseRange", 6.0, 1.0, 20288, 6821, 10986, 8.0, 0.01);
    public NumberSetting delay = new NumberSetting("Delay", 300, 50, 1000, 10);
    public final BooleanSetting renderPos = new BooleanSetting("RenderPos", true);
-   public final ColorSetting boxColor = new ColorSetting("Box Color", new OneColor(64, '\u0000', 176, 255, 80, 35638884458910L));
+   public final ColorSetting boxColor = new ColorSetting("Box Color", new OneColor(64, 176, 255, 80));
    public final BooleanSetting antiBow = new BooleanSetting("AntiBow", false);
    public final NumberSetting antiBowRange = new NumberSetting("AntiBow Range", 30.0, 5.0, 20288, 6821, 10986, 50.0, 1.0);
    public final BooleanSetting hitLog = new BooleanSetting("HitLog", false);
@@ -173,7 +173,7 @@ public class FakeLag extends Module {
          } else if (!playerEntity.isSpectator() && !playerEntity.isSleeping()) {
             String str = playerEntity.getUuid().toString();
             String str2 = str;
-            if (UserUUIDList.copyOnWriteArraySet.stream().filter(var1x -> IrcManager.isUserUuid(str2, var1x)).findFirst().orElse(null) != null) {
+            if (UserUUIDList.onlineUsers.stream().filter(var1x -> IrcManager.isUserUuid(str2, var1x)).findFirst().orElse(null) != null) {
                return false;
             } else {
                moduleManager = Southside.INSTANCE.getModuleManager();
@@ -622,7 +622,6 @@ public class FakeLag extends Module {
          }
 
          String str6 = String.format("Target: §f%s §7| Dmg: §f%.1f §7| Ping: §f%dms §7| Type: %s", str2, f3, n, str4);
-         long l = 68720743407206L;
          Object[] objs = new Object[0];
          String str7 = str6;
          String str8 = str7;

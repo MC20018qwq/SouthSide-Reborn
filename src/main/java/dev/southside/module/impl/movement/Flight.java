@@ -207,7 +207,6 @@ public class Flight extends Module {
 
    @Override
    public void onEnable$k() {
-      long l = 0L ^ 89524600627006L;
       this.blinkStarted = false;
       ModeSetting mode = this.mode;
       (new Object[1])[0] = "CubeZoom";
@@ -215,7 +214,7 @@ public class Flight extends Module {
       String str = "CubeZoom";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-            this.fakePlayer = new FakePlayerEntity(Module.minecraftClient.player, l, Module.minecraftClient.player.getGameProfile().getName(), 20.0F, true);
+            this.fakePlayer = new FakePlayerEntity(Module.minecraftClient.player, Module.minecraftClient.player.getGameProfile().getName(), 20.0F, true);
             this.fakePlayer.spawned = true;
             this.fakePlayer.targeted = true;
             this.fakePlayer.spawn();

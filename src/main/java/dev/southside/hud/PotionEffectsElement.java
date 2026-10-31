@@ -63,7 +63,7 @@ public class PotionEffectsElement extends HudElement {
             StatusEffectInstance statusEffectInstance = (StatusEffectInstance)collection.stream().toList().get(statusEffectEntryIterator);
             String string = statusEffectInstance.getEffectType().value().getName().getString();
             if (!this.effectRows.containsKey(string)) {
-               this.effectRows.put(string, new PotionEffectsElement.StatusEffectEntry(statusEffectInstance, 90425768349044L, statusEffectInstance.getDuration()));
+               this.effectRows.put(string, new PotionEffectsElement.StatusEffectEntry(statusEffectInstance, statusEffectInstance.getDuration()));
             }
 
             PotionEffectsElement.StatusEffectEntry statusEffectEntry = this.effectRows.get(string);
@@ -565,7 +565,7 @@ public class PotionEffectsElement extends HudElement {
          }
       }
 
-      public StatusEffectEntry(StatusEffectInstance statusEffectInstance, long l, int n) {
+      public StatusEffectEntry(StatusEffectInstance statusEffectInstance, int n) {
          this.statusEffectInstance = statusEffectInstance;
          this.totalDuration = n;
       }

@@ -406,8 +406,6 @@ public class FakeLagTest extends Module {
       super(Category.Misc, "FakeLagTest", "Blink-style fake lag");
       int n2 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 40887162814385L) << 32 >>> 48);
       int n3 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 40887162814385L) << 48 >>> 48);
-      int n4 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 81389655028933L) >>> 48);
-      long l = (((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 81389655028933L) << 16 >>> 16;
       long l2 = ((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L;
       int n5 = (int)((((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L ^ 40887162814385L) >>> 32);
       this.maxPackets = new NumberSetting(
@@ -424,11 +422,9 @@ public class FakeLagTest extends Module {
          "Box Color",
          new OneColor(
             decodeNumber(6995, 1915856665145131512L ^ l2),
-            (char)n4,
             decodeNumber(26804, 1714983320288997913L ^ l2),
             decodeNumber(20843, 4583277562639027141L ^ l2),
-            decodeNumber(21010, 3038929927989594302L ^ l2),
-            l
+            decodeNumber(21010, 3038929927989594302L ^ l2)
          )
       );
       this.linkedList = new LinkedList<>();

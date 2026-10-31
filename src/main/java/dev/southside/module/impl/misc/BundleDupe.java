@@ -368,7 +368,6 @@ public class BundleDupe extends Module {
             break;
          } catch (Exception exception) {
             String message = "Bundle dupe error: " + exception.getMessage();
-            long l = 110596345490130L;
             Object[] objs9 = new Object[0];
             String str15 = message;
             String str16 = str15;

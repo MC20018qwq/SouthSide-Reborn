@@ -55,7 +55,7 @@ public abstract class GuiPage {
       return false;
    }
 
-   public GuiPage(int n, char c, String str, int n2) {
+   public GuiPage(String str) {
       this.title = str;
    }
 
@@ -107,7 +107,7 @@ public abstract class GuiPage {
                this.scrollOffset = (float)(-contentHeight + 728);
             }
 
-            this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScroll, 1063699738154L, this.scrollOffset, false);
+            this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScroll, this.scrollOffset, false);
             this.lastScrollTime = System.currentTimeMillis();
          } else if (this.scrollAnimation != null && this.scrollAnimation.isFinished()) {
             this.scrollAnimation = null;
@@ -138,7 +138,7 @@ public abstract class GuiPage {
                   this.scrollOffset = (float)(-contentHeight + 728);
                }
 
-               this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScroll, 1063699738154L, this.scrollOffset, false);
+               this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScroll, this.scrollOffset, false);
             }
 
             NanoVGRenderer nanoVGRenderer;

@@ -285,7 +285,6 @@ public class LongJump extends Module {
          }
 
          if (rotation != null) {
-            long l = 77685064545388L;
             Rotation rotation2 = rotation;
             Rotation rotation3 = rotation2;
             Rotation rotation4 = rotation3;

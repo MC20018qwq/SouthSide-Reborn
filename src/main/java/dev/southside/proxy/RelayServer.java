@@ -24,10 +24,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import lombok.Generated;
 import lombok.SneakyThrows;
 import org.apache.logging.log4j.Logger;
@@ -133,7 +129,6 @@ public class RelayServer {
       @Override
       public synchronized String receiveLine(long l) {
          try {
-            long l2 = 96815532414335L;
             int n = (int)(l / -1522227220613646330L);
             byte[] emptyBuffer = this.connection.emptyBuffer;
             Socket socket = this.connection.socket;
@@ -349,103 +344,10 @@ public class RelayServer {
          return apiResultFuture;
       }
 
-      @SneakyThrows
       private static void clinit$body() {
          afk$k();
          map = new HashMap(13);
-         Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-         SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-         byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-         int n = 1;
-         byte[] bs2 = bs;
-         SecretKeyFactory secretKeyFactory = instance2;
-         byte b = 2;
-
-         Cipher cipher;
-         for (cipher = instance; n < 8; cipher = cipher) {
-            bs2[n] = (byte)((int)(50934524806286L << n * 8 >>> 56));
-            n++;
-            bs2 = bs2;
-            secretKeyFactory = secretKeyFactory;
-            b = b;
-         }
-
-         cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-         long[] ls = new long[2];
-         int n2 = 0;
-         String str = "\u0010l/\u0088d?²¥»L\u0005dL\u00076ð";
-         int n3 = str.length();
-         byte b2 = 0;
-
-         do {
-            int n4 = b2;
-            b2 += 8;
-            byte[] bytes = str.substring(n4, b2).getBytes("ISO-8859-1");
-            n4 = n2++;
-            long l = ((long)bytes[0] & 255L) << 56
-               | ((long)bytes[1] & 255L) << 48
-               | ((long)bytes[2] & 255L) << 40
-               | ((long)bytes[3] & 255L) << 32
-               | ((long)bytes[4] & 255L) << 24
-               | ((long)bytes[5] & 255L) << 16
-               | ((long)bytes[6] & 255L) << 8
-               | (long)bytes[7] & 255L;
-            byte b3 = -1;
-            long l2 = l;
-            int n5 = n4;
-            byte[] bs3 = instance.doFinal(
-               new byte[]{
-                  (byte)((int)(l2 >>> 56)),
-                  (byte)((int)(l2 >>> 48)),
-                  (byte)((int)(l2 >>> 40)),
-                  (byte)((int)(l2 >>> 32)),
-                  (byte)((int)(l2 >>> 24)),
-                  (byte)((int)(l2 >>> 16)),
-                  (byte)((int)(l2 >>> 8)),
-                  (byte)((int)l2)
-               }
-            );
-            long l3 = ((long)bs3[0] & 255L) << 56
-               | ((long)bs3[1] & 255L) << 48
-               | ((long)bs3[2] & 255L) << 40
-               | ((long)bs3[3] & 255L) << 32
-               | ((long)bs3[4] & 255L) << 24
-               | ((long)bs3[5] & 255L) << 16
-               | ((long)bs3[6] & 255L) << 8
-               | (long)bs3[7] & 255L;
-            ls[n5] = l3;
-         } while (b2 < n3);
-
-         Cipher instance3 = Cipher.getInstance("DES/CBC/NoPadding");
-         instance2 = SecretKeyFactory.getInstance("DES");
-         bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-         int n6 = 1;
-         byte[] bs4 = bs;
-         SecretKeyFactory secretKeyFactory2 = instance2;
-         byte b4 = 2;
-
-         Cipher cipher2;
-         for (cipher2 = instance3; n6 < 8; cipher2 = cipher2) {
-            bs4[n6] = (byte)((int)(50934524806286L << n6 * 8 >>> 56));
-            n6++;
-            bs4 = bs4;
-            secretKeyFactory2 = secretKeyFactory2;
-            b4 = b4;
-         }
-
-         cipher2.init(b4, secretKeyFactory2.generateSecret(new DESKeySpec(bs4)), new IvParameterSpec(new byte[8]));
-         byte b5 = -1;
-         long l4 = 5273577260882720593L;
-         byte[] bs5 = instance3.doFinal(new byte[]{73, 47, -126, -108, 2, 125, -9, 81});
-         long l5 = ((long)bs5[0] & 255L) << 56
-            | ((long)bs5[1] & 255L) << 48
-            | ((long)bs5[2] & 255L) << 40
-            | ((long)bs5[3] & 255L) << 32
-            | ((long)bs5[4] & 255L) << 24
-            | ((long)bs5[5] & 255L) << 16
-            | ((long)bs5[6] & 255L) << 8
-            | (long)bs5[7] & 255L;
-         LONG_VALUE = l5;
+         LONG_VALUE = 1000L;
          atomicInteger = new AtomicInteger(0);
       }
    }

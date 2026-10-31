@@ -62,8 +62,8 @@ public class IrcCommand extends Command {
 
    public static int listOnlineUsers(CommandContext commandContext) throws CommandSyntaxException {
       MutableText mutableText = Text.literal(" ").formatted(Formatting.GRAY).append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ");
-      mutableText.append(Text.literal("online(" + UserUUIDList.copyOnWriteArraySet.size() + "): ").formatted(Formatting.GRAY));
-      UserUUIDList.copyOnWriteArraySet.forEach(var1 -> appendOnlineUser(mutableText, var1));
+      mutableText.append(Text.literal("online(" + UserUUIDList.onlineUsers.size() + "): ").formatted(Formatting.GRAY));
+      UserUUIDList.onlineUsers.forEach(var1 -> appendOnlineUser(mutableText, var1));
       Text text = mutableText;
       Text text2 = text;
       if (text2 != null && MinecraftClient.getInstance().inGameHud != null) {
@@ -77,7 +77,7 @@ public class IrcCommand extends Command {
       Style style = Style.EMPTY;
       Style style2;
       Formatting formatting;
-      if (!onlineUser.N().isEmpty()) {
+      if (!onlineUser.getUuids().isEmpty()) {
          Style style3 = style;
          formatting = Formatting.LIGHT_PURPLE;
          style2 = style3;
@@ -88,7 +88,7 @@ public class IrcCommand extends Command {
 
       Style style4 = style2.withColor(formatting);
       String str;
-      if (onlineUser.N().isEmpty()) {
+      if (onlineUser.getUuids().isEmpty()) {
          str = "Not in game";
       } else {
          String[] strs = STRING_ARRAY;
@@ -96,8 +96,8 @@ public class IrcCommand extends Command {
       }
 
       String str2 = str;
-      if (onlineUser.N().contains(client.player.getUuid().toString())) {
-         str2 = onlineUser.N().toString();
+      if (onlineUser.getUuids().contains(client.player.getUuid().toString())) {
+         str2 = onlineUser.getUuids().toString();
       }
 
       mutableText.append(
@@ -114,7 +114,7 @@ public class IrcCommand extends Command {
                               .append(Text.literal(onlineUser.getUsername()).formatted(Formatting.AQUA))
                               .append("\n")
                               .append("pvp: ")
-                              .append(Text.literal(String.valueOf(onlineUser.S())).formatted(Formatting.DARK_PURPLE))
+                              .append(Text.literal(String.valueOf(onlineUser.isPvpEnabled())).formatted(Formatting.DARK_PURPLE))
                               .append("\n")
                               .append("uuid: ")
                               .append(Text.literal(str2).setStyle(style4))

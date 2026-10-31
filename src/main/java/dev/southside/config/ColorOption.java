@@ -17,7 +17,7 @@ import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 
 public class ColorOption extends Option {
-   public final GuiWidget swatchWidget = new GuiWidget(64, 130596763964633L, 32, false);
+   public final GuiWidget swatchWidget = new GuiWidget(64, 32, false);
    public final boolean hasAlphaChannel;
    public ColorPickerPopup colorPickerPopup;
    public boolean pickerOpen = false;
@@ -27,7 +27,7 @@ public class ColorOption extends Option {
       return 32;
    }
 
-   public ColorOption(Field field, Object obj, String str, String str2, long l, String str3, String str4, short s, int n, boolean flag) {
+   public ColorOption(Field field, Object obj, String str, String str2, String str3, String str4, int n, boolean flag) {
       super(field, obj, str, str2, str3, str4, n);
       this.hasAlphaChannel = flag;
    }
@@ -73,7 +73,6 @@ public class ColorOption extends Option {
          String path = ColorPickerTextures.alphaGrid.path;
          float f = (float)(n3 + 420);
          float f2 = (float)(n2 + 4);
-         long l2 = 92111772782911L;
          Class classValue = this.getClass();
          float f3 = 8.0F;
          float f4 = 24.0F;

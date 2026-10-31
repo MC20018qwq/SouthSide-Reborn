@@ -6,7 +6,7 @@ public class EaseOutQuadAnimation extends Animation {
       return 1.0F - (1.0F - f) * (1.0F - f);
    }
 
-   public EaseOutQuadAnimation(int n, float f, long l, float f2, boolean flag) {
+   public EaseOutQuadAnimation(int n, float f, float f2, boolean flag) {
       super((float)n, f, f2, flag);
    }
 }

@@ -100,7 +100,6 @@ public class NameTags extends Module {
          );
       } else if (this.style.getCurrentValue().equals("Summer")) {
          double d2 = Module.minecraftClient.gameRenderer.getCamera().getPos().distanceTo(livingEntity.getLerpedPos(f));
-         short s = 21854;
          String str2 = " " + (int)livingEntity.getHealth() + "HP";
          String str3 = " " + String.format("%.1f", d2) + "m";
          float f12 = 13.0F;
@@ -260,7 +259,7 @@ public class NameTags extends Module {
    }
 
    public static void checkIrcUser(LivingEntity livingEntity, AtomicBoolean atomicBoolean, AtomicReference atomicReference, OnlineUser onlineUser) {
-      if (onlineUser.N().contains(livingEntity.getUuid().toString())) {
+      if (onlineUser.getUuids().contains(livingEntity.getUuid().toString())) {
          atomicBoolean.set(true);
          atomicReference.set(onlineUser.getUsername());
       }
@@ -315,7 +314,7 @@ public class NameTags extends Module {
          boolean flag2;
          if (livingEntity instanceof PlayerEntity playerEntity) {
             if (this.displayIRC.getValue()) {
-               UserUUIDList.copyOnWriteArraySet.forEach(var3 -> checkIrcUser(livingEntity, atomicBoolean, atomicReference, var3));
+               UserUUIDList.onlineUsers.forEach(var3 -> checkIrcUser(livingEntity, atomicBoolean, atomicReference, var3));
             }
 
             if (playerEntity.getGameProfile() != null) {
@@ -327,7 +326,6 @@ public class NameTags extends Module {
                }
             }
 
-            long l = 107371710439313L;
             LivingEntity livingEntity2 = livingEntity;
             boolean flag3;
             if (livingEntity2 != null && !(livingEntity2 instanceof FakePlayerEntity)) {

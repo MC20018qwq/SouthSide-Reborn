@@ -13,7 +13,7 @@ public class NvgTexture {
       return this.width;
    }
 
-   public NvgTexture(int n, short s, short s2, int n2, int n3, int n4) {
+   public NvgTexture(int n2, int n3, int n4) {
       this.imageHandle = n2;
       this.width = n3;
       this.height = n4;

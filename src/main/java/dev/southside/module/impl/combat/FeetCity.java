@@ -296,8 +296,8 @@ public class FeetCity extends Module {
                               }
                            }
 
-                           for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                              if (onlineUser.N().contains(entity.getUuid().toString())) {
+                           for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                              if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
                                  flag3 = false;
                                  break label247;
                               }
@@ -448,7 +448,6 @@ public class FeetCity extends Module {
                   this.blockBreaker.abortBreaking();
                   this.restoreSlot();
                } else {
-                  float f = 0.0F;
                   BlockPos blockPos2 = blockPos;
                   Direction direction = hitSide;
                   Rotation rotation = RotationUtil.getRotationToPoint(

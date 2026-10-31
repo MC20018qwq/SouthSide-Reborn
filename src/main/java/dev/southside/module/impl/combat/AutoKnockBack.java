@@ -164,8 +164,8 @@ public class AutoKnockBack extends Module {
                               }
                            }
 
-                           for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                              if (onlineUser.N().contains(entity2.getUuid().toString())) {
+                           for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                              if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                                  flag3 = false;
                                  break label214;
                               }
@@ -370,8 +370,8 @@ public class AutoKnockBack extends Module {
                                     }
                                  }
 
-                                 for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                                    if (onlineUser.N().contains(entity2.getUuid().toString())) {
+                                 for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                                    if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
                                        flag3 = false;
                                        break label238;
                                     }
@@ -669,7 +669,6 @@ public class AutoKnockBack extends Module {
 
          if (this.throwQueued && !Module.minecraftClient.player.usingItem) {
             if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue()) && !this.isOffhandUsable() && !this.autoSwitchOnlyMainHand.getValue()) {
-               long l = 70655615024542L;
                Hand hand = Hand.OFF_HAND;
                ClientPlayerEntity player = Module.minecraftClient.player;
                PlayerEntity playerEntity = player;
@@ -783,7 +782,6 @@ public class AutoKnockBack extends Module {
 
                   if (Module.minecraftClient.player.getMainHandStack().getItem() == Items.SNOWBALL
                      || Module.minecraftClient.player.getMainHandStack().getItem() == Items.EGG) {
-                     long l2 = 70655615024542L;
                      Hand hand3 = Hand.MAIN_HAND;
                      ClientPlayerEntity player2 = Module.minecraftClient.player;
                      PlayerEntity playerEntity2 = player2;

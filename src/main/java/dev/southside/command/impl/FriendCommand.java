@@ -77,7 +77,6 @@ public class FriendCommand extends Command {
          }
       } else {
          String str9 = "好友列表 (" + Collections.unmodifiableList(friendManager.friends).size() + "):";
-         long l = 68720743407206L;
          Object[] objs7 = new Object[0];
          String str10 = str9;
          String str11 = str10;
@@ -185,7 +184,6 @@ public class FriendCommand extends Command {
       String str2 = str;
       if (friendManager.friends.contains(str2)) {
          String str3 = str + " 已经在好友列表中。";
-         long l = 83476882149184L;
          Object[] objs = new Object[0];
          String str4 = str3;
          String str5 = str4;
@@ -224,7 +222,6 @@ public class FriendCommand extends Command {
          friendManager.addFriend(str);
          String str12 = "已添加好友: " + str;
          Object[] objs4 = new Object[0];
-         long l2 = 76290634169619L;
          Object[] objs5 = objs4;
          String str13 = str12;
          String str14 = str13;
@@ -276,7 +273,6 @@ public class FriendCommand extends Command {
 
    public void printAddablePlayer(String str) {
       MutableText mutableText = this.buildAddableLine(str);
-      long l = 70829465382762L;
       MutableText mutableText2 = mutableText;
       Text text = mutableText2;
       Text text2 = text;
@@ -339,7 +335,6 @@ public class FriendCommand extends Command {
 
    public void printFriendEntry(String str) {
       MutableText mutableText = this.buildFriendLine(str);
-      long l = 70829465382762L;
       MutableText mutableText2 = mutableText;
       Text text = mutableText2;
       Text text2 = text;
@@ -416,7 +411,6 @@ public class FriendCommand extends Command {
       String str2 = str;
       if (!friendManager.friends.contains(str2)) {
          String str3 = "好友不存在: " + str;
-         long l = 83476882149184L;
          Object[] objs = new Object[0];
          String str4 = str3;
          String str5 = str4;
@@ -455,7 +449,6 @@ public class FriendCommand extends Command {
          friendManager.toggleFriend(str);
          String str12 = "已删除好友: " + str;
          Object[] objs4 = new Object[0];
-         long l2 = 76290634169619L;
          Object[] objs5 = objs4;
          String str13 = str12;
          String str14 = str13;

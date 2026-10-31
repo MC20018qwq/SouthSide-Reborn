@@ -38,7 +38,7 @@ public class ConfigValue<V> {
       registryFlushFlag = 99;
    }
 
-   public ConfigValue(String str, long l, Object obj) {
+   public ConfigValue(String str, Object obj) {
       this.type = obj.getClass();
       this.name = str;
       this.defaultValue = (V)obj;

@@ -115,7 +115,6 @@ public class ESP2D extends Module {
                   double d16 = d10 - d12 + 0.5;
                   if (health > 0.0F) {
                      double d17 = d9 - 4.0;
-                     long l2 = 10675738666690L;
                      double d18 = d10 - 0.5;
                      double d19 = d12 - d10 + 0.5;
                      int outlineColor = this.outlineColor;

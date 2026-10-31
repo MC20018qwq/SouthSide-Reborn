@@ -50,7 +50,6 @@ public class TextRenderUtil {
                   float f4 = (float)i / 2.0F + f;
                   float f5 = (float)j / 2.0F + f2;
                   int n4 = n2 / 4 << 24;
-                  long l = 205932165270L;
                   int n5 = n4;
                   float f6 = f5;
                   float f7 = f4;

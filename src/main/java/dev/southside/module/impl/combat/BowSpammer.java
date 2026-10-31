@@ -592,7 +592,7 @@ public class BowSpammer extends Module {
                   }
                }
 
-               Iterator<OnlineUser> onlineUserIterator = UserUUIDList.copyOnWriteArraySet.iterator();
+               Iterator<OnlineUser> onlineUserIterator = UserUUIDList.onlineUsers.iterator();
 
                while (true) {
                   if (!onlineUserIterator.hasNext()) {
@@ -681,7 +681,7 @@ public class BowSpammer extends Module {
                   }
 
                   OnlineUser onlineUser = onlineUserIterator.next();
-                  if (onlineUser.N().contains(entity.getUuid().toString())) {
+                  if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
                      flag3 = false;
                      break;
                   }

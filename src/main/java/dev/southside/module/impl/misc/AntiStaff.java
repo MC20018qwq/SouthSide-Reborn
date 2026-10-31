@@ -217,7 +217,6 @@ public class AntiStaff extends Module {
                }
 
                String str21 = "Auto Hub → " + str20;
-               long l = 83476882149184L;
                Object[] objs10 = new Object[0];
                String str22 = str21;
                str = str22;
@@ -433,7 +432,6 @@ public class AntiStaff extends Module {
 
                if (!empty) {
                   String str22 = "Auto Hub → " + str;
-                  long l = 83476882149184L;
                   Object[] objs10 = new Object[0];
                   String str23 = str22;
                   String str24 = str23;

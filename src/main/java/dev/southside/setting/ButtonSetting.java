@@ -19,7 +19,7 @@ public class ButtonSetting extends Setting<Runnable> {
       return this.width;
    }
 
-   public ButtonSetting(@NotNull String str, String str2, short s, String str3, @NotNull int n, int n2, char c, @NotNull Runnable runnable) {
+   public ButtonSetting(@NotNull String str, String str2, String str3, @NotNull int n, @NotNull Runnable runnable) {
       super(str, runnable);
       this.description = str2;
       this.buttonLabel = str3;

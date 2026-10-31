@@ -256,7 +256,7 @@ public class ArrayListHud extends HudElement {
 
    public void updateGradient() {
       this.gradient = new ColorGradients.ColorGradient(
-         (short)0, '䔞', this.customColorA.getValue().toAwtColor(), -1926790709, this.customColorB.getValue().toAwtColor(), 8
+         this.customColorA.getValue().toAwtColor(), this.customColorB.getValue().toAwtColor(), 8
       );
    }
 
@@ -319,7 +319,6 @@ public class ArrayListHud extends HudElement {
    ) {
       float f4 = 0.0F;
 
-      float f5 = 6.0F;
       byte b = switch (((HudPosition)this.positionSetting.getValue()).anchor) {
          case BOTTOM_LEFT, BOTTOM_RIGHT, BOTTOM_CENTER -> -1;
          default -> 1;

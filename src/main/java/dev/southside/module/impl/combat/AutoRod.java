@@ -238,7 +238,6 @@ public class AutoRod extends Module {
                            targetListVar = KillAura.targetList;
                         } else {
                            float f = this.minRange.getValue().floatValue();
-                           long l2 = 125241177621432L;
                            float f2 = this.maxRange.getValue().floatValue();
                            float f3 = f;
                            float f4 = f3;
@@ -336,8 +335,8 @@ public class AutoRod extends Module {
                                              }
                                           }
 
-                                          for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                                             if (onlineUser.N().contains(entity3.getUuid().toString())) {
+                                          for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                                             if (onlineUser.getUuids().contains(entity3.getUuid().toString())) {
                                                 flag4 = false;
                                                 break label426;
                                              }
@@ -566,7 +565,6 @@ public class AutoRod extends Module {
                         }
 
                         this.targetRotation = rotation;
-                        long l3 = 77685064545388L;
                         Rotation targetRotation = this.targetRotation;
                         Rotation rotation2 = targetRotation;
                         Rotation rotation3 = rotation2;

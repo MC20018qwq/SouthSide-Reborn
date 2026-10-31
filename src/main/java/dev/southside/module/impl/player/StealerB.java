@@ -1071,7 +1071,6 @@ public class StealerB extends Module {
                }
 
                if (itemStack.getItem() instanceof BowItem) {
-                  long l = 32518118435508L;
                   ItemStack itemStack8 = itemStack;
                   float f21;
                   if (itemStack8 == null) {
@@ -1201,7 +1200,6 @@ public class StealerB extends Module {
                   return flag17;
                } else {
                   if (itemStack.getItem() == Items.WATER_BUCKET) {
-                     long l2 = 83586166154130L;
                      Item item3 = Items.WATER_BUCKET;
                      Item item4 = item3;
                      ArrayList<ItemStack> itemStacks4 = new ArrayList<>(40);
@@ -1278,7 +1276,6 @@ public class StealerB extends Module {
                   }
 
                   if (itemStack.getItem() instanceof FishingRodItem) {
-                     long l3 = 83586166154130L;
                      Item item9 = Items.FISHING_ROD;
                      Item item10 = item9;
                      ArrayList<ItemStack> itemStacks2 = new ArrayList<>(40);
@@ -1290,7 +1287,6 @@ public class StealerB extends Module {
                   }
 
                   if (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG) {
-                     long l4 = 83586166154130L;
                      Item item11 = Items.SNOWBALL;
                      Item item12 = item11;
                      ArrayList<ItemStack> itemStacks9 = new ArrayList<>(40);

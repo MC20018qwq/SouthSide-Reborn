@@ -293,7 +293,6 @@ public class ChestAura extends Module {
    @EventTarget
    public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
       if (this.blockPos != null) {
-         long l = 69020917533147L;
          BlockPos blockPos = this.blockPos;
          BlockPos blockPos2 = blockPos;
          if (Module.minecraftClient.player != null && Module.minecraftClient.getNetworkHandler() != null) {

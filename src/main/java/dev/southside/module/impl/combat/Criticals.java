@@ -51,7 +51,6 @@ public class Criticals extends Module {
       if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str)) {
          if (attackEntityEvent.fmv$1 == EventPhase.PRE) {
             this.previousSlot = -1;
-            long l = 59266129852686L;
             PlayerScreenHandler playerScreenHandler = Module.minecraftClient.player.playerScreenHandler;
             ScreenHandler screenHandler = playerScreenHandler;
             double d = 0.0;

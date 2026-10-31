@@ -3,7 +3,7 @@ package dev.southside.event;
 import java.util.function.Consumer;
 
 public class ConsumerEventListener<T> implements EventListener {
-   public final Class<T> class_;
+   public final Class<T> eventClass;
    public final int priority;
    public final Consumer<T> consumer;
 
@@ -23,17 +23,17 @@ public class ConsumerEventListener<T> implements EventListener {
 
    @Override
    public Class getEventClass() {
-      return this.class_;
+      return this.eventClass;
    }
 
    public ConsumerEventListener(Class clazz, Consumer consumer) {
-      this.class_ = clazz;
+      this.eventClass = clazz;
       this.priority = 0;
       this.consumer = consumer;
    }
 
    @Override
-   public int invoke() {
+   public int getPriority() {
       return this.priority;
    }
 }

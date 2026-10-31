@@ -42,7 +42,7 @@ public class EventBus implements IEventBus {
 
       for (Method method : clazz.getDeclaredMethods()) {
          if (this.isEventListenerMethod(method)) {
-            list.add(new MethodListener(75667948233303L, this.findLambdaLookupProvider(clazz), clazz, obj, method));
+            list.add(new MethodListener(this.findLambdaLookupProvider(clazz), clazz, obj, method));
          }
       }
 
@@ -240,7 +240,7 @@ public class EventBus implements IEventBus {
    public void insertByPriority(List list, EventListener eventListener) {
       int n = 0;
 
-      while (n < list.size() && eventListener.invoke() <= ((EventListener)list.get(n)).invoke()) {
+      while (n < list.size() && eventListener.getPriority() <= ((EventListener)list.get(n)).getPriority()) {
          n++;
       }
 

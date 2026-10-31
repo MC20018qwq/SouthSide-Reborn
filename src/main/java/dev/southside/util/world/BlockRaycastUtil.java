@@ -265,7 +265,6 @@ public final class BlockRaycastUtil {
                            Vec3d vec3d5 = vec3d4;
                            Box box3 = box2;
                            getAnchorMarker();
-                           double d10 = 1.0E-7;
                            Direction direction;
                            if (Math.abs(vec3d5.x - box3.minX) <= 1.0E-7) {
                               direction = Direction.WEST;

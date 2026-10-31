@@ -88,8 +88,8 @@ public class KillAura extends Module {
    public ModeSetting markMode = new ModeSetting("Mark Mode", "NurikZapen", "NurikZapen", "ThunderHack2", "Box", "None");
    public BooleanSetting blockingAnimation = new BooleanSetting("Blocking Animation", true);
    public final BooleanSetting healthColor = new BooleanSetting("Health Color", false);
-   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, '\u0000', 10, 10, 70, 35638884458910L));
-   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, '\u0000', 10, 10, 150, 35638884458910L));
+   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 10, 10, 70));
+   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 10, 10, 150));
    public static List<Entity> targetList = new ArrayList<>();
    public static Map<Entity, Rotation> targetRotationMap = new HashMap<>();
    public final Stopwatch switchStopwatch = new Stopwatch();
@@ -375,7 +375,6 @@ public class KillAura extends Module {
                            currentRotation = rotation;
                            if (this.rotationOnlyRayCast.getValue() && rotation != null) {
                               float yaw = rotation.yaw;
-                              long l = 12426720327019L;
                               float pitch = rotation.pitch;
                               double d2 = (double)this.range.getValue().floatValue();
                               Entity entity5 = entity;
@@ -384,7 +383,6 @@ public class KillAura extends Module {
                               float f5 = yaw;
                               Entity entity6 = entity5;
                               Box boundingBox = entity6.getBoundingBox();
-                              long l2 = 77434506859937L;
                               Box box = boundingBox;
                               Box box2 = box;
                               boolean flag4;
@@ -761,8 +759,8 @@ public class KillAura extends Module {
                            }
                         }
 
-                        for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                           if (onlineUser.N().contains(entity3.getUuid().toString())) {
+                        for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                           if (onlineUser.getUuids().contains(entity3.getUuid().toString())) {
                               flag3 = false;
                               break label383;
                            }
@@ -870,14 +868,12 @@ public class KillAura extends Module {
                      AimRotationUtil.findBestRotation(Module.minecraftClient.player, entity2, Module.minecraftClient.getRenderTickCounter().getTickDelta(false))
                   );
                   float yaw = rotation.yaw;
-                  long l = 12426720327019L;
                   float pitch = rotation.pitch;
                   double d = this.range.getValue().doubleValue();
                   float f2 = pitch;
                   float f3 = yaw;
                   Entity entity7 = entity2;
                   Box boundingBox = entity7.getBoundingBox();
-                  long l2 = 77434506859937L;
                   Box box = boundingBox;
                   Box box2 = box;
                   boolean flag13;
@@ -1134,7 +1130,6 @@ public class KillAura extends Module {
       if (entity == null) {
          return false;
       } else {
-         long l = 12426720327019L;
          Float floatValue = (RotationUtil.client.player == null && RotationUtil.currentRotation != null
                ? RotationUtil.currentRotation
                : (
@@ -1165,7 +1160,6 @@ public class KillAura extends Module {
          float f3 = f;
          Entity entity2 = entity;
          Box boundingBox = entity2.getBoundingBox();
-         long l2 = 77434506859937L;
          Box box = boundingBox;
          Box box2 = box;
          boolean flag;

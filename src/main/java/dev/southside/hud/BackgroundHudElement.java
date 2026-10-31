@@ -106,7 +106,6 @@ public abstract class BackgroundHudElement extends HudElement {
    public void applyScaleAndResize(float f, boolean flag) {
       NumberSetting scale = this.scale;
       Float floatValue = f;
-      long l = 36882173571760L;
       Float floatValue2 = floatValue;
       scale.setValue(floatValue2);
       ((HudPosition)this.positionSetting.getValue())
@@ -169,11 +168,9 @@ public abstract class BackgroundHudElement extends HudElement {
          5.0F,
          new OneColor(
             0,
-            (char)((int)((16811548224233L ^ l ^ 100282163162886L) >>> 48)),
             0,
             0,
-            decryptInt(13253, 8623584838237571417L ^ 16811548224233L ^ l),
-            (16811548224233L ^ l ^ 100282163162886L) << 16 >>> 16
+            decryptInt(13253, 8623584838237571417L ^ 16811548224233L ^ l)
          ),
          false,
          2.0F,
@@ -233,9 +230,6 @@ public abstract class BackgroundHudElement extends HudElement {
       OneColor oneColor2
    ) {
       super(f, f2, f3);
-      int n = (int)((16811548224233L ^ l ^ 10620364393708L) >>> 48);
-      int n2 = (int)((16811548224233L ^ l ^ 10620364393708L) << 16 >>> 48);
-      int n3 = (int)((16811548224233L ^ l ^ 10620364393708L) << 32 >>> 32);
       long l2 = 16811548224233L ^ l ^ 4671840864382L;
       HudElement.getStaticString();
       this.background = new BooleanSetting("Background", "If the background of the HUD is enabled.", false);
@@ -243,10 +237,10 @@ public abstract class BackgroundHudElement extends HudElement {
       this.outlineBorder = new BooleanSetting("Outline/border", "If the hud has an outline.", false);
       this.backgroundColor = new ColorSetting("Background color:", "The color of the background.", new OneColor(l2, "#00000000"));
       this.borderColor = new ColorSetting("Border color:", "The color of the border.", new OneColor(l2, "#00000000"));
-      this.cornerRadius = new NumberSetting((char)n, "Corner radius:", (char)n2, 0.0F, 10.0F, "The corner radius of the background.", false, n3, 0);
-      this.borderThickness = new NumberSetting((char)n, "Border thickness:", (char)n2, 0.0F, 10.0F, "The thickness of the outline.", false, n3, 0);
-      this.xPadding = new NumberSetting((char)n, "X-Padding", (char)n2, 0.0F, 10.0F, "The horizontal padding of the HUD.", false, n3, 0);
-      this.yPadding = new NumberSetting((char)n, "Y-Padding", (char)n2, 0.0F, 10.0F, "The vertical padding of the HUD.", false, n3, 0);
+      this.cornerRadius = new NumberSetting("Corner radius:", 0.0F, 10.0F, "The corner radius of the background.", false, 0);
+      this.borderThickness = new NumberSetting("Border thickness:", 0.0F, 10.0F, "The thickness of the outline.", false, 0);
+      this.xPadding = new NumberSetting("X-Padding", 0.0F, 10.0F, "The horizontal padding of the HUD.", false, 0);
+      this.yPadding = new NumberSetting("Y-Padding", 0.0F, 10.0F, "The vertical padding of the HUD.", false, 0);
       this.defaultsCaptured = false;
       this.background.setValue(Boolean.valueOf(flag));
       this.roundedCorners.setValue(Boolean.valueOf(flag2));

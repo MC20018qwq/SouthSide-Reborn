@@ -105,7 +105,6 @@ public class BedBreaker extends Module {
 
             boolean flag3;
             label82: {
-               long l = 73405108277363L;
                float pitch = rotation.pitch;
                float yaw = rotation.yaw;
                BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -115,7 +114,6 @@ public class BedBreaker extends Module {
                   float pitch2 = rotation.pitch;
                   BlockPos blockPos3 = blockBreakCandidate.blockPos;
                   Direction side = blockHitResult.getSide();
-                  long l2 = 48227507606373L;
                   Direction direction = side;
                   BlockPos blockPos4 = blockPos3;
                   float f2 = pitch2;
@@ -243,7 +241,6 @@ public class BedBreaker extends Module {
             BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
          }
 
-         long l = 73405108277363L;
          float pitch = rotation.pitch;
          float yaw = rotation.yaw;
          BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -252,7 +249,6 @@ public class BedBreaker extends Module {
             f = rotation.yaw;
             float pitch2 = rotation.pitch;
             Direction side = blockHitResult.getSide();
-            long l2 = 48227507606373L;
             Direction direction = side;
             float f2 = pitch2;
             float f3 = f;
@@ -518,7 +514,6 @@ public class BedBreaker extends Module {
 
                      Rotation rotation3 = rotation2;
                      RotationUtil.rotationCandidates.add(new Pair<>(rotation3, Integer.valueOf(b)));
-                     long l = 73405108277363L;
                      float pitch = rotation.pitch;
                      float yaw = rotation.yaw;
                      BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -529,7 +524,6 @@ public class BedBreaker extends Module {
                            float pitch2 = rotation.pitch;
                            BlockPos blockPos3 = this.currentTarget.blockPos;
                            Direction side = blockHitResult.getSide();
-                           long l2 = 48227507606373L;
                            Direction direction = side;
                            BlockPos blockPos4 = blockPos3;
                            float f2 = pitch2;
@@ -824,7 +818,6 @@ public class BedBreaker extends Module {
             BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
          }
 
-         long l = 73405108277363L;
          float pitch = rotationToPoint.pitch;
          float yaw = rotationToPoint.yaw;
          BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
@@ -910,7 +903,6 @@ public class BedBreaker extends Module {
             this.cancelBreaking();
          } else {
             BedBreaker.BlockBreakCandidate currentTarget = this.currentTarget;
-            double d = 4.0;
             boolean legitMode = this.isLegitMode();
             double d2 = 4.0;
             BedBreaker.BlockBreakCandidate blockBreakCandidate = currentTarget;

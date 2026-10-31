@@ -242,8 +242,8 @@ public class AutoTrap extends Module {
                         }
                      }
 
-                     for (OnlineUser onlineUser : UserUUIDList.copyOnWriteArraySet) {
-                        if (onlineUser.N().contains(entity3.getUuid().toString())) {
+                     for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+                        if (onlineUser.getUuids().contains(entity3.getUuid().toString())) {
                            flag3 = false;
                            break label206;
                         }

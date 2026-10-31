@@ -142,7 +142,6 @@ public class QuickbarManager extends Module {
 
    public boolean swapToPickaxe() {
       NumberSetting pickaxeSlot = this.pickaxeSlot;
-      long l = 60890276153020L;
       Predicate<ItemStack> predicate = QuickbarManager::lt;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getToolMiningSpeed;
       Predicate<ItemStack> itemStacks = predicate;
@@ -163,7 +162,6 @@ public class QuickbarManager extends Module {
 
    public boolean swapToGoldenApple() {
       NumberSetting goldenAppleSlot = this.goldenAppleSlot;
-      long l = 60890276153020L;
       Predicate<ItemStack> predicate = QuickbarManager::isGoldenApple;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getStackPreferenceScore;
       Predicate<ItemStack> itemStacks = predicate;
@@ -206,7 +204,6 @@ public class QuickbarManager extends Module {
 
    public boolean swapToShears() {
       NumberSetting shearsSlot = this.shearsSlot;
-      long l = 60890276153020L;
       Predicate<ItemStack> predicate = QuickbarManager::isShears;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getDurabilityScore;
       Predicate<ItemStack> itemStacks = predicate;
@@ -269,7 +266,6 @@ public class QuickbarManager extends Module {
 
    public boolean lt() {
       NumberSetting axeSlot = this.axeSlot;
-      long l = 60890276153020L;
       Predicate<ItemStack> predicate = QuickbarManager::isAxe;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getToolMiningSpeed;
       Predicate<ItemStack> itemStacks = predicate;
@@ -308,7 +304,6 @@ public class QuickbarManager extends Module {
 
    public boolean swapToFireball() {
       NumberSetting fireballSlot = this.fireballSlot;
-      long l = 60890276153020L;
       Predicate<ItemStack> predicate = QuickbarManager::isFireCharge;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getCountScore;
       Predicate<ItemStack> itemStacks = predicate;
@@ -318,7 +313,6 @@ public class QuickbarManager extends Module {
 
    public boolean swapToSword() {
       NumberSetting swordSlot = this.swordSlot;
-      long l = 60890276153020L;
       Predicate<ItemStack> predicate = QuickbarManager::isSword;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getSwordAttackDamage;
       Predicate<ItemStack> itemStacks = predicate;

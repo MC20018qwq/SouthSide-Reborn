@@ -9,13 +9,6 @@ import dev.southside.gui.BlurScreen;
 import dev.southside.mixin.GameRendererAccessor;
 import dev.southside.util.MinecraftUtil;
 import dev.southside.util.render.BlurRenderer;
-import java.util.HashMap;
-import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.client.gl.PostEffectProcessor;
 import net.minecraft.client.render.DefaultFramebufferSet;
 import net.minecraft.util.Identifier;
@@ -41,13 +34,8 @@ public class BlurManager implements BlurRenderer {
    public PostEffectProcessor postEffectProcessor;
    public long lastFrameNanos = Long.MIN_VALUE;
    public long nextLogMillis;
-   public static final long[] LONG_VALUE_ARRAY = new long[]{
-      2948461667474270121L, -6308346632924154144L, 7299826702714350835L, -5957990467285360726L, 966335645051237107L
-   };
-   public static final Long[] LONG_ARRAY = new Long[5];
-   public static final Map<Object, Object[]> map = new HashMap<>(13);
 
-   public float xw(long l) {
+   public float getFrameDeltaSeconds(long l) {
       if (this.lastFrameNanos == Long.MIN_VALUE) {
          this.lastFrameNanos = l;
          return 0.0F;
@@ -62,7 +50,7 @@ public class BlurManager implements BlurRenderer {
       long l = System.currentTimeMillis();
       if (l >= this.nextLogMillis) {
          this.logger.error(str, (Throwable)exception);
-         this.nextLogMillis = l + xw(871);
+         this.nextLogMillis = l + 3000L;
       }
    }
 
@@ -74,7 +62,7 @@ public class BlurManager implements BlurRenderer {
       }
    }
 
-   public void xw(String str) {
+   public void disableBlurShader(String str) {
       if (this.isBlurActive()) {
          try {
             ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeClearPostProcessor();
@@ -94,54 +82,6 @@ public class BlurManager implements BlurRenderer {
       this.setBlurScreen(setScreenEvent.screen);
    }
 
-   public static long xw(int n) {
-      int n2 = n ^ 8653 ^ 8875;
-      if (LONG_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{94, 99, 79, 24, -88, -46, -95, -51};
-         long l = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
-         };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = map.get(longValue);
-
-         byte[] bs3;
-         try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               map.put(longValue, objs);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/B2", exception);
-         }
-
-         long l2 = ((long)bs3[0] & 255L) << 56
-            | ((long)bs3[1] & 255L) << 48
-            | ((long)bs3[2] & 255L) << 40
-            | ((long)bs3[3] & 255L) << 32
-            | ((long)bs3[4] & 255L) << 24
-            | ((long)bs3[5] & 255L) << 16
-            | ((long)bs3[6] & 255L) << 8
-            | (long)bs3[7] & 255L;
-         LONG_ARRAY[n2] = l2;
-      }
-
-      return LONG_ARRAY[n2];
-   }
-
    @Override
    public void setBlurScreen(Object obj) {
       if (MinecraftUtil.getWorld() == null) {
@@ -151,7 +91,7 @@ public class BlurManager implements BlurRenderer {
          this.appliedSampleRate = -1.0F;
          this.postEffectProcessor = null;
          this.lastFrameNanos = Long.MIN_VALUE;
-         this.xw("world not ready");
+         this.disableBlurShader("world not ready");
       } else {
          boolean flag;
          boolean flag2;
@@ -169,7 +109,7 @@ public class BlurManager implements BlurRenderer {
 
          this.blurRequested = flag2;
          if (this.blurRequested) {
-            if (!this.xw()) {
+            if (!this.hasPostProcessor()) {
                try {
                   this.logger.info("Attempting to load blur shader: {}", identifier);
                   ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeSetPostProcessor(identifier);
@@ -185,7 +125,7 @@ public class BlurManager implements BlurRenderer {
                   }
                } catch (Exception exception) {
                   this.logThrottled("Failed to load blur shader: " + identifier, exception);
-                  this.xw("failed to load");
+                  this.disableBlurShader("failed to load");
                }
             }
          } else {
@@ -242,7 +182,7 @@ public class BlurManager implements BlurRenderer {
             this.appliedSampleRate = -1.0F;
             this.postEffectProcessor = null;
             this.lastFrameNanos = Long.MIN_VALUE;
-            this.xw("world not ready");
+            this.disableBlurShader("world not ready");
          } else if (this.blurRequested || !(this.currentRadius <= 0.01F) || this.isBlurActive()) {
             ClientPreferences clientPreferences = ClientPreferences.isSmartResetEnabled(57435922473901L);
             float f = Math.max(0.0F, clientPreferences.blurMaxRadius.getValue().floatValue());
@@ -255,7 +195,7 @@ public class BlurManager implements BlurRenderer {
                f4 = 0.0F;
             }
 
-            float f5 = this.xw(l);
+            float f5 = this.getFrameDeltaSeconds(l);
             float f6 = f2 * f5;
             this.currentRadius = this.approachValue(this.currentRadius, f4, f6);
             if (this.currentRadius <= 0.01F) {
@@ -264,7 +204,7 @@ public class BlurManager implements BlurRenderer {
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;
                   this.postEffectProcessor = null;
-                  this.xw("fade finished");
+                  this.disableBlurShader("fade finished");
                }
             } else {
                label49:
@@ -287,7 +227,7 @@ public class BlurManager implements BlurRenderer {
                   if (!flag || !flag2) {
                      this.applyBlurUniforms(f7, f3);
                   }
-               } else if (!this.xw()) {
+               } else if (!this.hasPostProcessor()) {
                   try {
                      ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeSetPostProcessor(identifier);
                      this.postEffectProcessor = null;
@@ -303,7 +243,7 @@ public class BlurManager implements BlurRenderer {
       }
    }
 
-   public boolean xw() {
+   public boolean hasPostProcessor() {
       boolean flag;
       if (MinecraftUtil.getClient().gameRenderer.getPostProcessorId() != null) {
          flag = true;

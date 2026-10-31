@@ -34,12 +34,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import lombok.Generated;
-import lombok.SneakyThrows;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.network.ServerAddress;
 import net.minecraft.client.network.ServerInfo;
@@ -80,7 +75,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -107,7 +102,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -154,7 +149,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -194,7 +189,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -221,7 +216,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -249,7 +244,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
          Notification.NotificationType notificationType3 = notificationType2;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
             System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
             NotificationManager instance = NotificationManager.instance;
             Notification.NotificationType notificationType4 = notificationType3;
 
@@ -297,7 +292,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -324,7 +319,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -383,7 +378,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -410,7 +405,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 
@@ -450,7 +445,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -486,7 +481,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
             Notification.NotificationType notificationType3 = notificationType2;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance = NotificationManager.instance;
                Notification.NotificationType notificationType4 = notificationType3;
 
@@ -557,112 +552,10 @@ public class AccountDetailsPage extends AbstractMenuPage {
       NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Fetching roles..");
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       INTERCEPT_HOOKS = new HashMap(13);
       VERIFY_HOOKS = new HashMap(13);
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
 
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(90866471864885L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      long[] ls = new long[4];
-      int n2 = 0;
-      String str = "ûPø5ån\u009akÁr]\u001b¸¶\u0000\u0000";
-      int n3 = str.length();
-      byte b2 = 0;
-
-      label29:
-      while (true) {
-         int n4 = b2;
-         b2 += 8;
-         byte[] bytes = str.substring(n4, b2).getBytes("ISO-8859-1");
-         n4 = n2++;
-         long l = ((long)bytes[0] & 255L) << 56
-            | ((long)bytes[1] & 255L) << 48
-            | ((long)bytes[2] & 255L) << 40
-            | ((long)bytes[3] & 255L) << 32
-            | ((long)bytes[4] & 255L) << 24
-            | ((long)bytes[5] & 255L) << 16
-            | ((long)bytes[6] & 255L) << 8
-            | (long)bytes[7] & 255L;
-         byte b3 = -1;
-         long l2 = l;
-         int n5 = n4;
-         long[] ls2 = ls;
-
-         while (true) {
-            byte[] bs3 = instance.doFinal(
-               new byte[]{
-                  (byte)((int)(l2 >>> 56)),
-                  (byte)((int)(l2 >>> 48)),
-                  (byte)((int)(l2 >>> 40)),
-                  (byte)((int)(l2 >>> 32)),
-                  (byte)((int)(l2 >>> 24)),
-                  (byte)((int)(l2 >>> 16)),
-                  (byte)((int)(l2 >>> 8)),
-                  (byte)((int)l2)
-               }
-            );
-            long l3 = ((long)bs3[0] & 255L) << 56
-               | ((long)bs3[1] & 255L) << 48
-               | ((long)bs3[2] & 255L) << 40
-               | ((long)bs3[3] & 255L) << 32
-               | ((long)bs3[4] & 255L) << 24
-               | ((long)bs3[5] & 255L) << 16
-               | ((long)bs3[6] & 255L) << 8
-               | (long)bs3[7] & 255L;
-            switch (b3) {
-               case 0:
-                  long l4 = l3;
-                  ls2[n5] = l4;
-                  if (b2 >= n3) {
-                     return;
-                  }
-                  break;
-               default:
-                  long l5 = l3;
-                  ls2[n5] = l5;
-                  if (b2 < n3) {
-                     continue label29;
-                  }
-
-                  str = "\u0005\u0098¦?9M9\u008b\u0011ö»\"q£3$";
-                  n3 = str.length();
-                  b2 = 0;
-            }
-
-            int n6 = b2;
-            b2 += 8;
-            bytes = str.substring(n6, b2).getBytes("ISO-8859-1");
-            n6 = n2++;
-            long l6 = ((long)bytes[0] & 255L) << 56
-               | ((long)bytes[1] & 255L) << 48
-               | ((long)bytes[2] & 255L) << 40
-               | ((long)bytes[3] & 255L) << 32
-               | ((long)bytes[4] & 255L) << 24
-               | ((long)bytes[5] & 255L) << 16
-               | ((long)bytes[6] & 255L) << 8
-               | (long)bytes[7] & 255L;
-            b3 = 0;
-            l2 = l6;
-            n5 = n6;
-            ls2 = ls;
-         }
-      }
    }
 
    public static class RoleTab extends GuiWidget {
@@ -681,7 +574,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
       public boolean interactive = false;
       public Runnable runnable;
 
-      public RoleTab(long l, int n, @NotNull int n2, @NotNull ColorPalette colorPalette, int n3, ServerRole serverRole) {
+      public RoleTab(int n, @NotNull int n2, @NotNull ColorPalette colorPalette, ServerRole serverRole) {
          super(n, n2, colorPalette, true);
          this.role = serverRole;
          this.textAlign = 2;
@@ -855,14 +748,14 @@ public class AccountDetailsPage extends AbstractMenuPage {
             this.hasSelection = true;
             this.tabs.get(this.selectedIndex).setPalette(ColorPalette.outline);
             if (flag) {
-               this.indicatorAnim = new InstantAnimation(121613485929193L, roleTab.lastDrawY - (float)this.lastMouseY);
+               this.indicatorAnim = new InstantAnimation(roleTab.lastDrawY - (float)this.lastMouseY);
             } else {
                this.indicatorAnim = new EaseOutExpoAnimation(
                   300, this.tabs.get(this.selectedIndex).lastDrawY - (float)this.lastMouseY, roleTab.lastDrawY - (float)this.lastMouseY, false
                );
             }
 
-            this.indicatorSizeAnim = new InstantAnimation(121613485929193L, (float)this.getHeight() / 3.0F);
+            this.indicatorSizeAnim = new InstantAnimation((float)this.getHeight() / 3.0F);
             this.selectedIndex = this.tabs.indexOf(roleTab);
          }
       }
@@ -871,7 +764,7 @@ public class AccountDetailsPage extends AbstractMenuPage {
          super(n, n2, colorPalette, flag);
 
          for (ServerRole serverRole : AccountDetailsPage.this.roles) {
-            this.tabs.add(new AccountDetailsPage.RoleTab(6402L, this.getWidth(), this.getHeight() / 3, ColorPalette.outline, -1145631181, serverRole));
+            this.tabs.add(new AccountDetailsPage.RoleTab(this.getWidth(), this.getHeight() / 3, ColorPalette.outline, serverRole));
          }
 
          if (!this.tabs.isEmpty()) {

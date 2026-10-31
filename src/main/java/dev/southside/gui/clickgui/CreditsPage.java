@@ -66,6 +66,6 @@ public class CreditsPage extends GuiPage {
    }
 
    public CreditsPage() {
-      super(9454, 'ꎲ', "Credits", 61237);
+      super("Credits");
    }
 }

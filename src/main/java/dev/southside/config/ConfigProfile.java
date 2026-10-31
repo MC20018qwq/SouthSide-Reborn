@@ -23,7 +23,7 @@ public class ConfigProfile extends JsonConfig {
 
    static {
       String[] strs = STRING_ARRAY;
-      currentProfile = new ConfigValue<>(strs[0], 76915967324155L, strs[1]);
+      currentProfile = new ConfigValue<>(strs[0], strs[1]);
    }
 
    public static ConfigProfile getInstance() {

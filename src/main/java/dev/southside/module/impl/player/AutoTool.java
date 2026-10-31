@@ -322,7 +322,6 @@ public class AutoTool extends Module {
       for (int i = 0; i < 9; i++) {
          ItemStack stack = player.getInventory().getStack(i);
          if (!stack.isEmpty()) {
-            float f2 = 0.0F;
             float f3;
             if (stack.getItem() instanceof SwordItem) {
                float f4 = 0.0F;

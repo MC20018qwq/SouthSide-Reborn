@@ -29,10 +29,6 @@ import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import lombok.SneakyThrows;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -160,7 +156,6 @@ public class AntiVoid extends Module {
 
                if (this.debug.getValue() && rotation != null && score < 0.15) {
                   String str = String.format("§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", score);
-                  long l = 83476882149184L;
                   Object[] objs = new Object[0];
                   String str2 = str;
                   String str3 = str2;
@@ -223,7 +218,6 @@ public class AntiVoid extends Module {
                      Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
                      if (this.debug.getValue()) {
                         String str10 = String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation2.yaw, rotation2.pitch);
-                        long l2 = 68720743407206L;
                         Object[] objs4 = new Object[0];
                         String str11 = str10;
                         String str12 = str11;
@@ -612,7 +606,6 @@ public class AntiVoid extends Module {
             double d17 = d10;
             double d18 = d9;
             double d19 = d8;
-            boolean flag = false;
             BlockHitResult blockHitResult = null;
             boolean flag2 = false;
             boolean flag3 = false;
@@ -736,7 +729,6 @@ public class AntiVoid extends Module {
                }
 
                String string = stringBuilder.toString();
-               long l = 68720743407206L;
                Object[] objs = new Object[0];
                String str = string;
                String str2 = str;
@@ -847,7 +839,6 @@ public class AntiVoid extends Module {
                }
 
                String str11 = String.format("§a[AntiVoid] §ePhase 1§f 局部细化 (%d evals, %dms) best: %s", n4, elapsedTimer.getElapsed(), str10);
-               long l2 = 68720743407206L;
                Object[] objs5 = new Object[0];
                String str12 = str11;
                String str13 = str12;
@@ -934,7 +925,6 @@ public class AntiVoid extends Module {
                         if (this.debug) {
                            String str21 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
                            String str22 = String.format("§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s", n8, elapsedTimer.getElapsed(), str21);
-                           long l4 = 68720743407206L;
                            Object[] objs9 = new Object[0];
                            String str23 = str22;
                            String str24 = str23;
@@ -1032,7 +1022,6 @@ public class AntiVoid extends Module {
                         str32,
                         flag2
                      );
-                     long l5 = 68720743407206L;
                      Object[] objs13 = new Object[0];
                      String str34 = str33;
                      String str35 = str34;
@@ -1070,7 +1059,6 @@ public class AntiVoid extends Module {
                      }
                   } else {
                      String str43 = String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms", this.evaluationCount, elapsed);
-                     long l6 = 83476882149184L;
                      Object[] objs17 = new Object[0];
                      String str44 = str43;
                      String str45 = str44;
@@ -1148,7 +1136,6 @@ public class AntiVoid extends Module {
                   str52,
                   flag3
                );
-               long l7 = 68720743407206L;
                Object[] objs20 = new Object[0];
                String str54 = str53;
                String str55 = str54;
@@ -1186,7 +1173,6 @@ public class AntiVoid extends Module {
                }
             } else {
                String str63 = String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms", this.evaluationCount, elapsed2);
-               long l8 = 83476882149184L;
                Object[] objs24 = new Object[0];
                String str64 = str63;
                String str65 = str64;
@@ -1234,7 +1220,6 @@ public class AntiVoid extends Module {
          this.setName("AntiVoid-Calculator");
       }
 
-      @SneakyThrows
       private static void clinit$body() {
          STRING_ARRAY = new String[]{
             "(%d, %d, %d)",
@@ -1258,68 +1243,7 @@ public class AntiVoid extends Module {
          };
          dp4 = new HashMap(13);
          dq2 = new HashMap(13);
-         Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-         SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-         byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-         int n2 = 1;
-         byte[] bs2 = bs;
-         SecretKeyFactory secretKeyFactory = instance2;
-         byte b2 = 2;
 
-         Cipher cipher;
-         for (cipher = instance; n2 < 8; cipher = cipher) {
-            bs2[n2] = (byte)((int)(103903625446799L << n2 * 8 >>> 56));
-            n2++;
-            bs2 = bs2;
-            secretKeyFactory = secretKeyFactory;
-            b2 = b2;
-         }
-
-         cipher.init(b2, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-         long[] ls = new long[3];
-         int n3 = 0;
-         String str = "\u0099%aMµ*X(æ +\u0006S)U\u0092|í¢_d½%¥";
-         int n4 = str.length();
-         byte b3 = 0;
-
-         do {
-            int n5 = b3;
-            b3 += 8;
-            byte[] bytes = str.substring(n5, b3).getBytes("ISO-8859-1");
-            n5 = n3++;
-            long l = ((long)bytes[0] & 255L) << 56
-               | ((long)bytes[1] & 255L) << 48
-               | ((long)bytes[2] & 255L) << 40
-               | ((long)bytes[3] & 255L) << 32
-               | ((long)bytes[4] & 255L) << 24
-               | ((long)bytes[5] & 255L) << 16
-               | ((long)bytes[6] & 255L) << 8
-               | (long)bytes[7] & 255L;
-            byte b4 = -1;
-            long l2 = l;
-            int n6 = n5;
-            byte[] bs3 = instance.doFinal(
-               new byte[]{
-                  (byte)((int)(l2 >>> 56)),
-                  (byte)((int)(l2 >>> 48)),
-                  (byte)((int)(l2 >>> 40)),
-                  (byte)((int)(l2 >>> 32)),
-                  (byte)((int)(l2 >>> 24)),
-                  (byte)((int)(l2 >>> 16)),
-                  (byte)((int)(l2 >>> 8)),
-                  (byte)((int)l2)
-               }
-            );
-            long l3 = ((long)bs3[0] & 255L) << 56
-               | ((long)bs3[1] & 255L) << 48
-               | ((long)bs3[2] & 255L) << 40
-               | ((long)bs3[3] & 255L) << 32
-               | ((long)bs3[4] & 255L) << 24
-               | ((long)bs3[5] & 255L) << 16
-               | ((long)bs3[6] & 255L) << 8
-               | (long)bs3[7] & 255L;
-            ls[n6] = l3;
-         } while (b3 < n4);
       }
    }
 }

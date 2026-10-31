@@ -156,7 +156,6 @@ public class RotationUtil implements MinecraftInstance {
                      AimPoint aimPoint2 = new AimPoint(vec3d2, rotation);
                      if (aimPoint != null) {
                         Rotation rotation3 = aimPoint2.rotation();
-                        long l = 81303623654669L;
                         Rotation rotation4 = rotation3;
                         rotation2 = rotation4;
                         double d9;
@@ -173,7 +172,6 @@ public class RotationUtil implements MinecraftInstance {
                         }
 
                         Rotation rotation8 = aimPoint.rotation();
-                        long l2 = 81303623654669L;
                         Rotation rotation9 = rotation8;
                         Double doubleValue = d9;
                         rotation2 = rotation9;
@@ -304,7 +302,6 @@ public class RotationUtil implements MinecraftInstance {
          vec3.getY() + 0.5 + (double)direction.getOffsetY() * 0.5,
          vec3.getZ() + 0.5 + (double)direction.getOffsetZ() * 0.5
       );
-      long l = 27123606087088L;
       Vec3 vec33 = vec32;
       Vec3 vec34 = vec33;
       Vec3d pos = client.player.getPos();
@@ -673,7 +670,6 @@ public class RotationUtil implements MinecraftInstance {
    public static void applyBodyYawToRenderState(PlayerEntityRenderState playerEntityRenderState, float f) {
       if (currentRotation != null && previousRotation != null) {
          float f2 = MathHelper.lerpAngleDegrees(f, previousRotation.yaw, currentRotation.yaw);
-         long l = 68204297695895L;
          ClientPlayerEntity player = client.player;
          LivingEntity livingEntity = player;
          float f3;
@@ -973,7 +969,6 @@ public class RotationUtil implements MinecraftInstance {
             if (!(eyePos.distanceTo(vec3d) > d)) {
                boolean flag;
                label34: {
-                  long l = 52508123767807L;
                   Vec3d vec3d2 = eyePos;
                   Vec3d vec3d3 = vec3d;
                   MinecraftClient minecraftClient2 = MinecraftClient.getInstance();
@@ -1035,7 +1030,6 @@ public class RotationUtil implements MinecraftInstance {
       } else {
          Vec3d eyePos = entity.getEyePos();
          Vec3d eyePos2 = client.player.getEyePos();
-         long l = 83660468427462L;
          double d3 = eyePos.x;
          double d4 = client.player.getEyePos().y;
          double d5 = entity.getBoundingBox().minY;
@@ -1160,7 +1154,6 @@ public class RotationUtil implements MinecraftInstance {
          Vec3d pos = hitResult.getPos();
          Entity entity2 = entity;
          Box boundingBox = entity2.getBoundingBox();
-         long l = 103184237868315L;
          Box box = boundingBox;
          Box box2 = box;
          Vec3d vec3d2 = vec3d;
@@ -1186,14 +1179,12 @@ public class RotationUtil implements MinecraftInstance {
 
    public static HitResult getCrosshairHitResult(Vec2f vec2f) {
       double blockInteractionRange = client.player.getBlockInteractionRange();
-      float f = 1.0F;
       boolean flag = false;
       Vec2f vec2f2 = vec2f;
       BlockHitResult blockHitResult = null;
       Entity cameraEntity = RaytraceUtil.client.getCameraEntity();
       if (cameraEntity != null && RaytraceUtil.client.world != null) {
          float x = vec2f2.getX();
-         long l = 114059930184111L;
          float y = vec2f2.getY();
          float f2 = x;
          Vec3d vec3d = new Vec3d(RaytraceUtil.client.player.getX(), RaytraceUtil.client.player.getEyeY(), RaytraceUtil.client.player.getZ());

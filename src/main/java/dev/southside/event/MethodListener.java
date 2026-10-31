@@ -16,18 +16,18 @@ public class MethodListener implements EventListener {
    public static boolean isJava8;
    public static Constructor<Lookup> constructor;
    public static Method method;
-   public final Class<?> class_;
+   public final Class<?> eventClass;
    public final boolean isStatic;
    public final int priority;
    public Consumer<Object> consumer;
 
    @Override
    public Class getEventClass() {
-      return this.class_;
+      return this.eventClass;
    }
 
-   public MethodListener(long l, MethodListener.LambdaLookupProvider lambdaLookupProvider, Class clazz, Object obj, Method method2) {
-      this.class_ = method2.getParameters()[0].getType();
+   public MethodListener(MethodListener.LambdaLookupProvider lambdaLookupProvider, Class clazz, Object obj, Method method2) {
+      this.eventClass = method2.getParameters()[0].getType();
       this.isStatic = Modifier.isStatic(method2.getModifiers());
       this.priority = method2.getAnnotation(EventTarget.class).priority();
 
@@ -71,7 +71,7 @@ public class MethodListener implements EventListener {
    }
 
    @Override
-   public int invoke() {
+   public int getPriority() {
       return this.priority;
    }
 

@@ -102,7 +102,6 @@ public class ConfigurableHolder {
          double d18 = d11;
          double d19 = d10;
          double d20 = d9;
-         boolean flag2 = false;
          BlockHitResult blockHitResult = null;
          boolean flag3 = false;
          boolean flag4 = false;
@@ -167,7 +166,6 @@ public class ConfigurableHolder {
                   projectileSimulationResult.getEndZ(),
                   projectileSimulationResult.getSteps()
                );
-               long l = 68720743407206L;
                Object[] objs = new Object[0];
                String str = steps;
                String str2 = str;
@@ -251,7 +249,6 @@ public class ConfigurableHolder {
                   objs6[6] = projectileSimulationResult.getSteps();
                   objs6[7] = d21;
                   String str13 = String.format(str10, objs6);
-                  long l2 = 68720743407206L;
                   Object[] objs10 = new Object[0];
                   String str14 = str13;
                   String str15 = str14;
@@ -292,7 +289,6 @@ public class ConfigurableHolder {
             } else {
                if (flag) {
                   String str23 = String.format("§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d", rotation.yaw, rotation.pitch, projectileSimulationResult.getSteps());
-                  long l3 = 68720743407206L;
                   Object[] objs14 = new Object[0];
                   String str24 = str23;
                   String str25 = str24;

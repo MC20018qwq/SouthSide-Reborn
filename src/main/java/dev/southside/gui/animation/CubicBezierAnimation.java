@@ -7,7 +7,7 @@ public class CubicBezierAnimation extends Animation {
    public final float controlX2;
    public final float controlY2;
 
-   public CubicBezierAnimation(long l, float f, float f2, float f3, float f4, float f5, float f6, float f7, boolean flag) {
+   public CubicBezierAnimation(float f, float f2, float f3, float f4, float f5, float f6, float f7, boolean flag) {
       super(f5, f6, f7, flag);
       this.controlX1 = f;
       this.controlY1 = f2;
@@ -16,7 +16,7 @@ public class CubicBezierAnimation extends Animation {
    }
 
    public CubicBezierAnimation(float[] fs, float f, float f2, float f3, boolean flag) {
-      this(120993499672753L, fs[0], fs[1], fs[2], fs[3], f, f2, f3, flag);
+      this(fs[0], fs[1], fs[2], fs[3], f, f2, f3, flag);
    }
 
    public float bezier(float f, float f2, float f3) {

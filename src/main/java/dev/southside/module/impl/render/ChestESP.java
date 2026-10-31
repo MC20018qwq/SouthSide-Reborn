@@ -21,12 +21,12 @@ import net.minecraft.util.math.Box;
 public class ChestESP extends Module {
    public final ModeSetting mode = new ModeSetting("Mode", "Both", "Sides", "Lines", "Both");
    public final NumberSetting range = new NumberSetting("Range", 64.0, 30.0, 20288, 6821, 10986, 256.0, 1.0);
-   public final ColorSetting unOpenedColorSides = new ColorSetting("UnOpened Color Sides", new OneColor(43, '\u0000', 248, 54, 45, 35638884458910L));
-   public final ColorSetting openedColorSides = new ColorSetting("Opened Color Sides", new OneColor(248, '\u0000', 48, 34, 45, 35638884458910L));
-   public final ColorSetting unOpenedColorLine = new ColorSetting("UnOpened Color Line", new OneColor(43, '\u0000', 248, 54, 90, 35638884458910L));
-   public final ColorSetting openedColorLine = new ColorSetting("Opened Color Line", new OneColor(248, '\u0000', 48, 34, 90, 35638884458910L));
-   public final ColorSetting selfStolenColorSides = new ColorSetting("Self Stolen Color Sides", new OneColor(210, '\u0000', 80, 100, 45, 35638884458910L));
-   public final ColorSetting selfStolenColorLine = new ColorSetting("Self Stolen Color Line", new OneColor(210, '\u0000', 80, 100, 90, 35638884458910L));
+   public final ColorSetting unOpenedColorSides = new ColorSetting("UnOpened Color Sides", new OneColor(43, 248, 54, 45));
+   public final ColorSetting openedColorSides = new ColorSetting("Opened Color Sides", new OneColor(248, 48, 34, 45));
+   public final ColorSetting unOpenedColorLine = new ColorSetting("UnOpened Color Line", new OneColor(43, 248, 54, 90));
+   public final ColorSetting openedColorLine = new ColorSetting("Opened Color Line", new OneColor(248, 48, 34, 90));
+   public final ColorSetting selfStolenColorSides = new ColorSetting("Self Stolen Color Sides", new OneColor(210, 80, 100, 45));
+   public final ColorSetting selfStolenColorLine = new ColorSetting("Self Stolen Color Line", new OneColor(210, 80, 100, 90));
 
    public Boolean isSidesModeOpenedLine() {
       ModeSetting mode = this.mode;

@@ -130,7 +130,7 @@ public abstract class HudTextElement extends TextListHudElement {
          2.0F,
          5.0F,
          5.0F,
-         new OneColor(0, (char)((int)((115937591930375L ^ l ^ 86645480162764L) >>> 48)), 0, 0, 120, (115937591930375L ^ l ^ 86645480162764L) << 16 >>> 16),
+         new OneColor(0, 0, 0, 120),
          false,
          2.0F,
          new OneColor(0, 0, 0)

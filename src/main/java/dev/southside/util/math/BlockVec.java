@@ -9,7 +9,7 @@ public class BlockVec {
    public double z;
 
    public BlockVec subtract(BlockVec blockVec) {
-      return new BlockVec(blockVec.x - this.x, blockVec.y - this.y, 116002004835780L, blockVec.z - this.z);
+      return new BlockVec(blockVec.x - this.x, blockVec.y - this.y, blockVec.z - this.z);
    }
 
    public double distanceSquared(BlockVec blockVec) {
@@ -19,7 +19,7 @@ public class BlockVec {
       return d * d + d2 * d2 + d3 * d3;
    }
 
-   public BlockVec(double d, double d2, long l, double d3) {
+   public BlockVec(double d, double d2, double d3) {
       if (d == -0.0) {
          d = 0.0;
       }
@@ -38,7 +38,7 @@ public class BlockVec {
    }
 
    public BlockVec add(long l, double d, double d2, double d3) {
-      return new BlockVec(this.x + d, this.y + d2, 53149070439408L, this.z + d3);
+      return new BlockVec(this.x + d, this.y + d2, this.z + d3);
    }
 
    public double dot(BlockVec blockVec) {
@@ -53,7 +53,7 @@ public class BlockVec {
          return null;
       } else {
          double d5 = (d - this.y) / d3;
-         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, 79424754167890L, this.z + d4 * d5) : null;
+         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, this.z + d4 * d5) : null;
       }
    }
 
@@ -69,7 +69,7 @@ public class BlockVec {
          return null;
       } else {
          double d5 = (d - this.z) / d4;
-         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, 10627907600493L, this.z + d4 * d5) : null;
+         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, this.z + d4 * d5) : null;
       }
    }
 
@@ -84,7 +84,7 @@ public class BlockVec {
    }
 
    public BlockVec multiply(double d, double d2, double d3) {
-      return new BlockVec(this.x * d, this.y * d2, 106527839084666L, this.z * d3);
+      return new BlockVec(this.x * d, this.y * d2, this.z * d3);
    }
 
    @Override
@@ -107,20 +107,20 @@ public class BlockVec {
          return null;
       } else {
          double d5 = (d - this.x) / d2;
-         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, 86555375892037L, this.z + d4 * d5) : null;
+         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, this.z + d4 * d5) : null;
       }
    }
 
    public BlockVec length(BlockVec blockVec) {
-      return new BlockVec(this.y * blockVec.z - this.z * blockVec.y, this.z * blockVec.x - this.x * blockVec.z, 112268411490460L, this.x * blockVec.y - this.y * blockVec.x);
+      return new BlockVec(this.y * blockVec.z - this.z * blockVec.y, this.z * blockVec.x - this.x * blockVec.z, this.x * blockVec.y - this.y * blockVec.x);
    }
 
    public static BlockVec fromBlockPos(BlockPos blockPos) {
-      return new BlockVec((double)blockPos.getX(), (double)blockPos.getY(), 40919850451003L, (double)blockPos.getZ());
+      return new BlockVec((double)blockPos.getX(), (double)blockPos.getY(), (double)blockPos.getZ());
    }
 
    public BlockVec flattenY() {
-      return new BlockVec(this.x, 0.0, 9505591987848L, this.z);
+      return new BlockVec(this.x, 0.0, this.z);
    }
 
    public BlockVec negate(BlockVec blockVec) {

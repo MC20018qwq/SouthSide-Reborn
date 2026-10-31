@@ -63,13 +63,11 @@ public class AutoCrystal extends Module {
                Vec3d vec3d = RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), entity.getBoundingBox());
                if (Module.minecraftClient.player.getEyePos().distanceTo(vec3d) <= this.range.asDouble()) {
                   Rotation rotation = AimRotationUtil.toRotation(AimRotationUtil.findBestRotation(Module.minecraftClient.player, entity, 1.0F));
-                  long l = 12426720327019L;
                   double d = 3.0;
                   float pitch = rotation.pitch;
                   float yaw = rotation.yaw;
                   Entity entity2 = entity;
                   Box boundingBox = entity2.getBoundingBox();
-                  long l2 = 77434506859937L;
                   Box box = boundingBox;
                   Box box2 = box;
                   boolean flag2;

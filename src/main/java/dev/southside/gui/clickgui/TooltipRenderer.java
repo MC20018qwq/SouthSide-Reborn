@@ -34,10 +34,10 @@ public class TooltipRenderer {
       EaseOutQuadAnimation easeOutQuadAnimation = null;
       if (((Animation)obj).getEndValue() != 1.0F && flag) {
          float f = 0.0F;
-         easeOutQuadAnimation = new EaseOutQuadAnimation(150, ((Animation)obj).advance(f), 1063699738154L, 1.0F, false);
+         easeOutQuadAnimation = new EaseOutQuadAnimation(150, ((Animation)obj).advance(f), 1.0F, false);
       } else if (((Animation)obj).getEndValue() != 0.0F && !flag) {
          float f2 = 0.0F;
-         easeOutQuadAnimation = new EaseOutQuadAnimation(150, ((Animation)obj).advance(f2), 1063699738154L, 0.0F, false);
+         easeOutQuadAnimation = new EaseOutQuadAnimation(150, ((Animation)obj).advance(f2), 0.0F, false);
       }
 
       if (easeOutQuadAnimation != null) {
@@ -63,7 +63,6 @@ public class TooltipRenderer {
 
          NanoVGRenderer nanoVGRenderer = instance;
          float currentValue = ((Animation)obj).getCurrentValue();
-         long l2 = 100978207465174L;
          float f5 = currentValue;
          nanoVGRenderer.setAlpha(l, f5);
          switch (horizontalAlignment) {
@@ -100,7 +99,6 @@ public class TooltipRenderer {
             currentValue = (float)(n + 52);
             float f6 = (float)n2 - 19.0F - (fs[3] - fs[1] - 16.0F);
             int n4 = ColorUtil.fromRgb(223, 51, 39);
-            long l3 = 107857596514439L;
             Font defaultFont = FontRegistry.defaultFont;
             float f7 = 1.0F;
             float f8 = 16.0F;

@@ -1,7 +1,7 @@
 package dev.southside.gui.animation;
 
 public class EaseInOutCubicAnimation extends Animation {
-   public EaseInOutCubicAnimation(long l, char c, int n, float f, float f2, boolean flag) {
+   public EaseInOutCubicAnimation(int n, float f, float f2, boolean flag) {
       super((float)n, f, f2, flag);
    }
 

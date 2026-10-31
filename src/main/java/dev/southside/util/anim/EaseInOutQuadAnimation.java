@@ -3,7 +3,7 @@ package dev.southside.util.anim;
 import dev.southside.gui.animation.Animation;
 
 public class EaseInOutQuadAnimation extends Animation {
-   public EaseInOutQuadAnimation(long l, int n, float f, float f2, boolean flag) {
+   public EaseInOutQuadAnimation(int n, float f, float f2, boolean flag) {
       super((float)n, f, f2, flag);
    }
 

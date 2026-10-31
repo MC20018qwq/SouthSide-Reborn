@@ -32,7 +32,6 @@ public class ModuleCategoryPage extends GuiPage {
       for (ModuleCard moduleCard : new ArrayList<>(this.moduleCards)) {
          if (this.matchesCategory(moduleCard)) {
             if (!str2.isEmpty()) {
-               long l2 = 105222901458716L;
                String str3 = moduleCard.getModule().name;
                if (!FuzzySearch.if_(str3, str2)) {
                   continue;
@@ -84,7 +83,7 @@ public class ModuleCategoryPage extends GuiPage {
    }
 
    public ModuleCategoryPage(int n) {
-      super(9454, 'ꎲ', getCategoryByIndex(n).name(), 61237);
+      super(getCategoryByIndex(n).name());
       this.refreshModules();
       this.categoryIndex = n;
    }

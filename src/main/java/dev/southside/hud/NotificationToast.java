@@ -12,7 +12,7 @@ public class NotificationToast {
    public final String title;
    public final SvgIcon toastIcon;
    public Animation lifeTimer;
-   public Animation animation = new InstantAnimation(26090337873451L, 0.0F);
+   public Animation animation = new InstantAnimation(0.0F);
    public static boolean visible;
 
    public static void setVisible(boolean flag) {

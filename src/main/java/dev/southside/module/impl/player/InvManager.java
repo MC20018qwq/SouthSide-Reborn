@@ -2943,7 +2943,6 @@ public class InvManager extends Module {
                }
             }
 
-            long l = 32518118435508L;
             ItemStack itemStack12 = itemStack;
             float f10;
             if (itemStack12 == null) {
@@ -3133,7 +3132,6 @@ public class InvManager extends Module {
             return flag14;
          } else {
             if (itemStack.getItem() == Items.WATER_BUCKET) {
-               long l2 = 83586166154130L;
                Item item3 = Items.WATER_BUCKET;
                Item item4 = item3;
                ArrayList<ItemStack> itemStacks7 = new ArrayList<>(40);
@@ -3146,7 +3144,6 @@ public class InvManager extends Module {
             }
 
             if (itemStack.getItem() == Items.LAVA_BUCKET) {
-               long l3 = 83586166154130L;
                Item item5 = Items.LAVA_BUCKET;
                Item item6 = item5;
                ArrayList<ItemStack> itemStacks5 = new ArrayList<>(40);
@@ -3171,7 +3168,6 @@ public class InvManager extends Module {
             }
 
             if (itemStack.getItem() instanceof FishingRodItem) {
-               long l4 = 83586166154130L;
                Item item9 = Items.FISHING_ROD;
                Item item10 = item9;
                ArrayList<ItemStack> itemStacks12 = new ArrayList<>(40);

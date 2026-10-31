@@ -38,9 +38,7 @@ public class MathUtil {
 
    public static boolean approxEquals(double d, float f) {
       double d2 = (double)f;
-      long l = 5908587777319L;
       double d3 = d2;
-      double d4 = 1.0E-4;
       boolean flag;
       if (Math.abs(d - d3) < 1.0E-4) {
          flag = true;

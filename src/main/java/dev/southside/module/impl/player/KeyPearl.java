@@ -61,7 +61,6 @@ public class KeyPearl extends Module {
 
    public void swapBackToOriginalSlot() {
       if (this.isPearlKeyHeld && this.savedHotbarSlot != -1) {
-         long l = 109545756577395L;
          Hand hand = Hand.MAIN_HAND;
          ClientPlayerEntity player = Module.minecraftClient.player;
          ActionResult actionResult = this.useItemInteraction(player, hand);

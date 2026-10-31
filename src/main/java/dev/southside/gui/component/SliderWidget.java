@@ -21,7 +21,7 @@ public class SliderWidget extends GuiWidget {
    public static Map CRYPTO_CONSTANTS;
 
    public SliderWidget(int n, float f, float f2, float f3, int n2) {
-      super(n2 == 2 ? n : 8, 11270873087232L, n2 == 2 ? 8 : n, false);
+      super(n2 == 2 ? n : 8, n2 == 2 ? 8 : n, false);
       this.minValue = f;
       this.maxValue = f2;
       this.orientation = n2;

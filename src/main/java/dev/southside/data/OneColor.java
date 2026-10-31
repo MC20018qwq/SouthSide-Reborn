@@ -105,11 +105,11 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
    }
 
    public OneColor(float f, float f2, float f3) {
-      this(f, 126526634248979L, f2, f3, 1.0F);
+      this(f, f2, f3, 1.0F);
    }
 
    public OneColor(int n, int n2, int n3) {
-      this(n, '\u0000', n2, n3, 255, 35638884458910L);
+      this(n, n2, n3, 255);
    }
 
    public int getRgbWithFullAlpha() {
@@ -138,7 +138,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       }
    }
 
-   public OneColor(int n, char c, int n2, int n3, int n4, long l) {
+   public OneColor(int n, int n2, int n3, int n4) {
       this.integer = null;
       this.chromaPeriodMillis = -1;
       this.integer = (n4 & 0xFF) << 24 | (n & 0xFF) << 16 | (n2 & 0xFF) << 8 | n3 & 0xFF;
@@ -193,7 +193,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
 
    @NotNull
    public OneColor gt() {
-      return new OneColor((float)this.getHue(), 32168571806828L, (float)this.getSaturation(), (float)this.getBrightness(), (float)this.getAlpha());
+      return new OneColor((float)this.getHue(), (float)this.getSaturation(), (float)this.getBrightness(), (float)this.getAlpha());
    }
 
    public void setChromaSpeed(int n) {
@@ -213,7 +213,7 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       }
    }
 
-   public OneColor(float f, long l, float f2, float f3, float f4) {
+   public OneColor(float f, float f2, float f3, float f4) {
       this.integer = null;
       this.chromaPeriodMillis = -1;
       this.shortValueArray = new short[]{(short)((int)f), (short)((int)f2), (short)((int)f3), (short)((int)f4)};

@@ -67,7 +67,6 @@ public class AutoPlay extends Module {
 
                if (this.autoJoin.getValue()) {
                   String str = "Will join next game after " + this.nextGameDelay.getValue() + "s";
-                  long l = 111612717158454L;
                   Notification.NotificationType notificationType = Notification.NotificationType.WARN;
                   double d = this.nextGameDelay.getValue().doubleValue();
                   Notification.NotificationType notificationType2 = notificationType;
@@ -76,7 +75,7 @@ public class AutoPlay extends Module {
                   Notification.NotificationType notificationType3 = notificationType2;
                   if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                      System.currentTimeMillis();
-                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                      NotificationManager instance = NotificationManager.instance;
                      Notification.NotificationType notificationType4 = notificationType3;
 
@@ -94,7 +93,6 @@ public class AutoPlay extends Module {
                }
             } else if (text.getString().contains("观察者") && this.autoJoin.getValue()) {
                String str4 = "Will join next game after " + this.nextGameDelay.getValue() + "s";
-               long l2 = 111612717158454L;
                Notification.NotificationType notificationType5 = Notification.NotificationType.WARN;
                double d2 = this.nextGameDelay.getValue().doubleValue();
                Notification.NotificationType notificationType6 = notificationType5;
@@ -103,7 +101,7 @@ public class AutoPlay extends Module {
                Notification.NotificationType notificationType7 = notificationType6;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance2 = NotificationManager.instance;
                   Notification.NotificationType notificationType8 = notificationType7;
 
@@ -178,7 +176,7 @@ public class AutoPlay extends Module {
                   Notification.NotificationType notificationType3 = notificationType2;
                   if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                      System.currentTimeMillis();
-                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                      NotificationManager instance = NotificationManager.instance;
                      Notification.NotificationType notificationType4 = notificationType3;
 
@@ -212,7 +210,7 @@ public class AutoPlay extends Module {
                Notification.NotificationType notificationType3 = notificationType2;
                if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                   System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation(133128760139964L, (int)(d * 1000.0), 0.0F, 1.0F, false);
+                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
                   NotificationManager instance = NotificationManager.instance;
                   Notification.NotificationType notificationType4 = notificationType3;
 
@@ -234,7 +232,7 @@ public class AutoPlay extends Module {
             Notification.NotificationType notificationType7 = notificationType6;
             if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
                System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation(133128760139964L, (int)(d2 * 1000.0), 0.0F, 1.0F, false);
+               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
                NotificationManager instance2 = NotificationManager.instance;
                Notification.NotificationType notificationType8 = notificationType7;
 

@@ -33,9 +33,7 @@ public class InventoryHudElement extends HudElement {
             }
 
             if (this.showTitle != null && this.showTitle.getValue()) {
-               byte b = 12;
             } else {
-               boolean flag2 = false;
             }
 
             int n = (int)((float)168 * f3);

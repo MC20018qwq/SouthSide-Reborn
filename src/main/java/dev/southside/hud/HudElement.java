@@ -33,7 +33,6 @@ public abstract class HudElement implements MinecraftInstance {
       float height = ((HudPosition)this.positionSetting.getValue()).getHeight();
       NumberSetting scale = this.scale;
       Float initialScale = this.initialScale;
-      long l = 36882173571760L;
       Float floatValue = initialScale;
       scale.setValue(floatValue);
       ((HudPosition)this.positionSetting.getValue()).anchor = defaultPosition.anchor;
@@ -63,7 +62,6 @@ public abstract class HudElement implements MinecraftInstance {
    public void applyScaleAndResize(float f, boolean flag) {
       NumberSetting scale = this.scale;
       Float floatValue = f;
-      long l = 36882173571760L;
       Float floatValue2 = floatValue;
       scale.setValue(floatValue2);
       ((HudPosition)this.positionSetting.getValue()).setContentSize(this.getContentWidth(f, flag), this.getContentHeight(f, flag));
@@ -129,30 +127,22 @@ public abstract class HudElement implements MinecraftInstance {
    }
 
    public HudElement(float f, float f2, int n, float f3) {
-      long l = 0L ^ 64755797612643L;
-      int n2 = (int)((0L ^ 23460373674608L) >>> 48);
-      int n3 = (int)((0L ^ 23460373674608L) << 16 >>> 32);
-      int n4 = (int)((0L ^ 23460373674608L) << 48 >>> 48);
-      long l2 = 0L ^ 96125313414664L;
-      int n5 = (int)((0L ^ 96607630160519L) >>> 48);
-      int n6 = (int)((0L ^ 96607630160519L) << 16 >>> 48);
-      int n7 = (int)((0L ^ 96607630160519L) << 32 >>> 32);
       this.resetPosition = new ButtonSetting(
-         "Reset Position", "Reset", (short)n2, "Reset HUD to default position", 1, n3, (char)n4, this::resetPositionToDefault
+         "Reset Position", "Reset", "Reset HUD to default position", 1, this::resetPositionToDefault
       );
       this.locked = new BooleanSetting("Locked", "If the position is locked", 2, false);
       getStaticString();
-      this.positionSetting = new ConfigValue<>("HUD Position", l2, new HudPosition(l, null, 0.0F, 0.0F, 0.0F, 0.0F));
-      this.scale = new NumberSetting((char)n5, "Scale", (char)n6, 0.2F, 10.0F, "The scale of the HUD", false, n7, 1);
+      this.positionSetting = new ConfigValue<>("HUD Position", new HudPosition(null, 0.0F, 0.0F, 0.0F, 0.0F));
+      this.scale = new NumberSetting("Scale", 0.2F, 10.0F, "The scale of the HUD", false, 1);
       this.positionInitialized = false;
       this.showInChat = new BooleanSetting("Show in Chat", true);
       this.showInF3Debug = new BooleanSetting("Show in F3 (Debug)", false);
       this.showInGUIs = new BooleanSetting("Show in GUIs", true);
       this.scale.setValue(Float.valueOf(f3));
-      this.positionSetting.setValue(new HudPosition(l, this, 0.0F, 0.0F, this.getContentWidth(f3, true), this.getContentHeight(f3, true)));
+      this.positionSetting.setValue(new HudPosition(this, 0.0F, 0.0F, this.getContentWidth(f3, true), this.getContentHeight(f3, true)));
       ((HudPosition)this.positionSetting.getValue()).anchor = HudPosition.anchorFromOrdinal(n);
       if (!this.positionInitialized) {
-         this.defaultPosition = new HudPosition(l, this, 0.0F, 0.0F, this.getContentWidth(f3, true), this.getContentHeight(f3, true));
+         this.defaultPosition = new HudPosition(this, 0.0F, 0.0F, this.getContentWidth(f3, true), this.getContentHeight(f3, true));
          this.defaultPosition.setX(f);
          this.defaultPosition.setY(f2);
          this.defaultPosition.anchor = HudPosition.anchorFromOrdinal(n);

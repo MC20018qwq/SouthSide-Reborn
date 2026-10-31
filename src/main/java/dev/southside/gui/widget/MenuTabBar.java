@@ -83,14 +83,14 @@ public class MenuTabBar {
       if (!menuTab.equals(this.tabs.get(this.selectedIndex))) {
          this.tabs.get(this.selectedIndex).setPalette(ColorPalette.outline);
          if (flag) {
-            this.slideAnim = new InstantAnimation(81596130117576L, menuTab.hoverY - (float)this.panelY);
+            this.slideAnim = new InstantAnimation(menuTab.hoverY - (float)this.panelY);
          } else {
             this.slideAnim = new EaseOutExpoAnimation(
                300, this.tabs.get(this.selectedIndex).hoverY - (float)this.panelY, menuTab.hoverY - (float)this.panelY, false
             );
          }
 
-         this.highlightAnim = new InstantAnimation(81596130117576L, 36.0F);
+         this.highlightAnim = new InstantAnimation(36.0F);
          this.selectedIndex = this.tabs.indexOf(menuTab);
       }
    }

@@ -12,11 +12,6 @@ import dev.southside.util.render.ScissorStack;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
-import lombok.SneakyThrows;
 
 public abstract class AbstractMenuPage {
    public static final float FLOAT_VALUE = 1056.0F;
@@ -80,7 +75,7 @@ public abstract class AbstractMenuPage {
                this.scrollTarget = (float)(-contentHeight + 728);
             }
 
-            this.scrollAnimation = new EaseOutQuadAnimation(150, this.scrollCurrent, 1063699738154L, this.scrollTarget, false);
+            this.scrollAnimation = new EaseOutQuadAnimation(150, this.scrollCurrent, this.scrollTarget, false);
             this.lastDragTime = System.currentTimeMillis();
          } else if (this.scrollAnimation != null && this.scrollAnimation.isFinished()) {
             this.scrollAnimation = null;
@@ -111,7 +106,7 @@ public abstract class AbstractMenuPage {
                   this.scrollTarget = (float)(-contentHeight + 728);
                }
 
-               this.scrollAnimation = new EaseOutQuadAnimation(150, this.scrollCurrent, 1063699738154L, this.scrollTarget, false);
+               this.scrollAnimation = new EaseOutQuadAnimation(150, this.scrollCurrent, this.scrollTarget, false);
             }
 
             NanoVGRenderer nanoVGRenderer;
@@ -238,39 +233,9 @@ public abstract class AbstractMenuPage {
       return false;
    }
 
-   @SneakyThrows
    private static void clinit$body() {
       CRYPTO_CONSTANTS = new HashMap(13);
       setFooterText("lWZvsb");
-      Cipher instance = Cipher.getInstance("DES/CBC/NoPadding");
-      SecretKeyFactory instance2 = SecretKeyFactory.getInstance("DES");
-      byte[] bs = new byte[]{0, 0, 0, 0, 0, 0, 0, 0};
-      int n = 1;
-      byte[] bs2 = bs;
-      SecretKeyFactory secretKeyFactory = instance2;
-      byte b = 2;
-
-      Cipher cipher;
-      for (cipher = instance; n < 8; cipher = cipher) {
-         bs2[n] = (byte)((int)(49975538366163L << n * 8 >>> 56));
-         n++;
-         bs2 = bs2;
-         secretKeyFactory = secretKeyFactory;
-         b = b;
-      }
-
-      cipher.init(b, secretKeyFactory.generateSecret(new DESKeySpec(bs2)), new IvParameterSpec(new byte[8]));
-      byte b2 = -1;
-      long l = 3774669624112836125L;
-      byte[] bs3 = instance.doFinal(new byte[]{52, 98, 82, 6, 41, -77, -18, 29});
-      long l2 = ((long)bs3[0] & 255L) << 56
-         | ((long)bs3[1] & 255L) << 48
-         | ((long)bs3[2] & 255L) << 40
-         | ((long)bs3[3] & 255L) << 32
-         | ((long)bs3[4] & 255L) << 24
-         | ((long)bs3[5] & 255L) << 16
-         | ((long)bs3[6] & 255L) << 8
-         | (long)bs3[7] & 255L;
-      LONG_VALUE = l2;
+      LONG_VALUE = 1000L;
    }
 }

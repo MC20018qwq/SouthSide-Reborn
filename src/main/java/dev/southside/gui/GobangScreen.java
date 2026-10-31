@@ -103,7 +103,6 @@ public class GobangScreen extends Screen {
          && System.currentTimeMillis() >= this.nextAiMoveTime) {
          Point point = GobangAi.findBestMove(this.board, GobangBoard.GobangStone.WHITE);
          if (point != null) {
-            long l = 75925160244537L;
             int n3 = point.y;
             int n4 = point.x;
             this.board.placeStone(n4, n3);

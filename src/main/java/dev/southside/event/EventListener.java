@@ -1,7 +1,7 @@
 package dev.southside.event;
 
 public interface EventListener {
-   int invoke();
+   int getPriority();
 
    Class getEventClass();
 

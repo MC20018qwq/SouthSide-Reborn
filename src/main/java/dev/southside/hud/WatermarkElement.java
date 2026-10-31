@@ -78,82 +78,24 @@ public class WatermarkElement extends HudElement {
    };
 
    @Override
-   public float getContentHeight(float param1, boolean param2) {
-      // $VF: Couldn't be decompiled
-      // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
-      // java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0
-      //   at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:100)
-      //   at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106)
-      //   at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302)
-      //   at java.base/java.util.Objects.checkIndex(Objects.java:365)
-      //   at java.base/java.util.ArrayList.get(ArrayList.java:428)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processStatement(SwitchPatternMatchProcessor.java:90)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:40)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:35)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:35)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatching(SwitchPatternMatchProcessor.java:21)
-      //   at org.jetbrains.java.decompiler.main.rels.MethodProcessor.codeToJava(MethodProcessor.java:318)
-      //
-      // Bytecode:
-      // 00: aload 0
-      // 01: getfield dev/southside/hud/WatermarkElement.watermarkModule Ldev/southside/module/impl/client/Watermark;
-      // 04: ifnull 7f
-      // 07: aload 0
-      // 08: getfield dev/southside/hud/WatermarkElement.watermarkModule Ldev/southside/module/impl/client/Watermark;
-      // 0b: invokevirtual dev/southside/module/impl/client/Watermark.getStyle ()Ldev/southside/setting/ModeSetting;
-      // 0e: invokevirtual dev/southside/setting/ModeSetting.getCurrentValue ()Ljava/lang/String;
-      // 11: astore 8
-      // 13: aload 8
-      // 15: astore 9
-      // 17: aload 9
-      // 19: bipush 0
-      // 1a: invokedynamic typeSwitch (Ljava/lang/Object;I)I bsm=java/lang/runtime/SwitchBootstraps.typeSwitch (Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite; args=[ "Old", "SigmaJello", "Southside", "Retro" ]
-      // 1f: tableswitch 89 -1 3 89 33 47 52 84
-      // 40: ldc 28.0
-      // 42: fload 1
-      // 43: fmul
-      // 44: ldc 16.0
-      // 46: fload 1
-      // 47: fmul
-      // 48: fadd
-      // 49: fstore 11
-      // 4b: fload 11
-      // 4d: freturn
-      // 4e: ldc 104.0
-      // 50: fload 1
-      // 51: fmul
-      // 52: freturn
-      // 53: aload 0
-      // 54: getfield dev/southside/hud/WatermarkElement.panelHeight F
-      // 57: ldc 0.0
-      // 59: fcmpl
-      // 5a: ifle 66
-      // 5d: aload 0
-      // 5e: getfield dev/southside/hud/WatermarkElement.panelHeight F
-      // 61: fstore 12
-      // 63: goto 6a
-      // 66: ldc 50.0
-      // 68: fstore 12
-      // 6a: fload 12
-      // 6c: fstore 11
-      // 6e: fload 11
-      // 70: fload 1
-      // 71: fmul
-      // 72: freturn
-      // 73: ldc 75.0
-      // 75: fload 1
-      // 76: fmul
-      // 77: freturn
-      // 78: aload 0
-      // 79: getfield dev/southside/hud/WatermarkElement.panelHeight F
-      // 7c: fload 1
-      // 7d: fmul
-      // 7e: freturn
-      // 7f: ldc 50.0
-      // 81: fload 1
-      // 82: fmul
-      // 83: freturn
-      return 50.0F * param1;
+   public float getContentHeight(float scale, boolean editing) {
+      if (this.watermarkModule == null) {
+         return 50.0F * scale;
+      }
+
+      String style = this.watermarkModule.getStyle().getCurrentValue();
+      // typeSwitch routed null and unknown styles to the default branch.
+      if ("Old".equals(style)) {
+         return 28.0F * scale + 16.0F * scale;
+      } else if ("SigmaJello".equals(style)) {
+         return 104.0F * scale;
+      } else if ("Southside".equals(style)) {
+         return (this.panelHeight > 0.0F ? this.panelHeight : 50.0F) * scale;
+      } else if ("Retro".equals(style)) {
+         return 75.0F * scale;
+      }
+
+      return this.panelHeight * scale;
    }
 
    public WatermarkElement() {
@@ -251,7 +193,7 @@ public class WatermarkElement extends HudElement {
 
    public String getHitokotoText() {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
-      this.bob$p();
+      this.refreshHitokotoIfNeeded();
       String str;
       if (this.hitokotoText != null && !this.hitokotoText.isBlank()) {
          str = this.hitokotoText;
@@ -285,7 +227,7 @@ public class WatermarkElement extends HudElement {
       }
    }
 
-   public void bob$p() {
+   public void refreshHitokotoIfNeeded() {
       long l = System.currentTimeMillis();
       boolean flag;
       if (l - this.lastHitokotoFetch < 20000L && !"曹家豪130185200910260034".equals(this.hitokotoText)) {
@@ -300,82 +242,25 @@ public class WatermarkElement extends HudElement {
    }
 
    @Override
-   public float getContentWidth(float param1, boolean param2) {
-      // $VF: Couldn't be decompiled
-      // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
-      // java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0
-      //   at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:100)
-      //   at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106)
-      //   at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302)
-      //   at java.base/java.util.Objects.checkIndex(Objects.java:365)
-      //   at java.base/java.util.ArrayList.get(ArrayList.java:428)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processStatement(SwitchPatternMatchProcessor.java:90)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:40)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:35)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:35)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatchingRec(SwitchPatternMatchProcessor.java:35)
-      //   at org.jetbrains.java.decompiler.modules.decompiler.SwitchPatternMatchProcessor.processPatternMatching(SwitchPatternMatchProcessor.java:21)
-      //   at org.jetbrains.java.decompiler.main.rels.MethodProcessor.codeToJava(MethodProcessor.java:318)
-      //
-      // Bytecode:
-      // 00: aload 0
-      // 01: getfield dev/southside/hud/WatermarkElement.watermarkModule Ldev/southside/module/impl/client/Watermark;
-      // 04: ifnull 83
-      // 07: aload 0
-      // 08: getfield dev/southside/hud/WatermarkElement.watermarkModule Ldev/southside/module/impl/client/Watermark;
-      // 0b: invokevirtual dev/southside/module/impl/client/Watermark.getStyle ()Ldev/southside/setting/ModeSetting;
-      // 0e: invokevirtual dev/southside/setting/ModeSetting.getCurrentValue ()Ljava/lang/String;
-      // 11: astore 8
-      // 13: aload 8
-      // 15: astore 9
-      // 17: aload 9
-      // 19: bipush 0
-      // 1a: invokedynamic typeSwitch (Ljava/lang/Object;I)I bsm=java/lang/runtime/SwitchBootstraps.typeSwitch (Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite; args=[ "Old", "Southside", "Retro" ]
-      // 1f: tableswitch 100 -1 2 100 29 40 87
-      // 3c: ldc_w 350.0
-      // 3f: fload 1
-      // 40: fmul
-      // 41: ldc 16.0
-      // 43: fload 1
-      // 44: fmul
-      // 45: fadd
-      // 46: freturn
-      // 47: aload 0
-      // 48: getfield dev/southside/hud/WatermarkElement.animatedPanelWidth F
-      // 4b: ldc 0.0
-      // 4d: fcmpl
-      // 4e: ifle 5a
-      // 51: aload 0
-      // 52: getfield dev/southside/hud/WatermarkElement.animatedPanelWidth F
-      // 55: fstore 12
-      // 57: goto 60
-      // 5a: aload 0
-      // 5b: getfield dev/southside/hud/WatermarkElement.targetPanelWidth F
-      // 5e: fstore 12
-      // 60: fload 12
-      // 62: fstore 11
-      // 64: fload 11
-      // 66: ldc 0.0
-      // 68: fcmpg
-      // 69: ifgt 71
-      // 6c: ldc_w 200.0
-      // 6f: fstore 11
-      // 71: fload 11
-      // 73: fload 1
-      // 74: fmul
-      // 75: freturn
-      // 76: ldc_w 240.0
-      // 79: aload 0
-      // 7a: getfield dev/southside/hud/WatermarkElement.panelWidth F
-      // 7d: invokestatic java/lang/Math.max (FF)F
-      // 80: fload 1
-      // 81: fmul
-      // 82: freturn
-      // 83: ldc_w 200.0
-      // 86: fload 1
-      // 87: fmul
-      // 88: freturn
-      return 200.0F * param1;
+   public float getContentWidth(float scale, boolean editing) {
+      if (this.watermarkModule == null) {
+         return 200.0F * scale;
+      }
+
+      String style = this.watermarkModule.getStyle().getCurrentValue();
+      if ("Old".equals(style)) {
+         return 350.0F * scale + 16.0F * scale;
+      } else if ("Southside".equals(style)) {
+         float width = this.animatedPanelWidth > 0.0F ? this.animatedPanelWidth : this.targetPanelWidth;
+         if (width <= 0.0F) {
+            width = 200.0F;
+         }
+         return width * scale;
+      } else if ("Retro".equals(style)) {
+         return Math.max(240.0F, this.panelWidth) * scale;
+      }
+
+      return 200.0F * scale;
    }
 
    public void drawPanel(NanoVGRenderer nanoVGRenderer, float f, boolean flag, float f2, float f3, long l) {
@@ -541,7 +426,6 @@ public class WatermarkElement extends HudElement {
                   fontRenderer2.drawTextLeftAligned(str6, floatValue3, floatValue2, floatValue, switch (b) {
                      case 0 -> {
                         int n2 = Theme.numberSetting.getValue().intValue();
-                        boolean flag2 = false;
                         nvgContextHandle = 76251396676858L;
                         int n3 = n2;
                         int n4 = (int)((System.currentTimeMillis() / (long)n3 + 0L) % 360L);

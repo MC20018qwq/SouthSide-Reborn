@@ -89,7 +89,6 @@ public final class TextureCacheImpl implements TextureCache {
 
    @Override
    public boolean loadPngTextureForClass(long l, PngTexture pngTexture, Class clazz) {
-      long l2 = 101380458597985L;
       int flags = pngTexture.flags;
       String path = pngTexture.path;
       return this.ge(l, path, flags, clazz);
@@ -149,7 +148,7 @@ public final class TextureCacheImpl implements TextureCache {
                   NanoSVG.nsvgDeleteRasterizer(l2);
                   NanoSVG.nsvgDelete(nsvgImage);
                   this.svgCache
-                     .put(str2, new NvgTexture(2942, (short)29448, (short)-30265, NanoVG.nvgCreateImageRGBA(l, n2, n3, n, byteBuffer), n2, n3));
+                     .put(str2, new NvgTexture(NanoVG.nvgCreateImageRGBA(l, n2, n3, n, byteBuffer), n2, n3));
                   return true;
                }
             }
@@ -172,7 +171,6 @@ public final class TextureCacheImpl implements TextureCache {
    public boolean loadPngTexture(long l, PngTexture pngTexture) {
       String path = pngTexture.path;
       int flags = pngTexture.flags;
-      long l2 = 106659860188233L;
       Class classValue = pngTexture.getClass();
       int n = flags;
       String str = path;
@@ -196,7 +194,7 @@ public final class TextureCacheImpl implements TextureCache {
                this.bitmapCache
                   .put(
                      str,
-                     new NvgTexture(2942, (short)29448, (short)-30265, NanoVG.nvgCreateImageRGBA(l, ns[0], ns2[0], n, byteBuffer2), ns[0], ns2[0])
+                     new NvgTexture(NanoVG.nvgCreateImageRGBA(l, ns[0], ns2[0], n, byteBuffer2), ns[0], ns2[0])
                   );
                return true;
             }

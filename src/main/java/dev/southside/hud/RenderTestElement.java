@@ -11,7 +11,6 @@ public class RenderTestElement extends HudElement {
 
    public void renderTestBox(NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, boolean flag, long l) {
       float contentWidth = this.getContentWidth(f3, flag);
-      long l2 = 22762178547491L;
       float contentHeight = this.getContentHeight(f3, flag);
       int n = new Color(0, 0, 255, 200).getRGB();
       float f4 = 40.0F;

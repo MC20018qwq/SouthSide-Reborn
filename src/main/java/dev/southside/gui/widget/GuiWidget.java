@@ -69,7 +69,7 @@ public class GuiWidget {
       this.clickThrough = flag;
    }
 
-   public GuiWidget(int n, long l, int n2, boolean flag) {
+   public GuiWidget(int n, int n2, boolean flag) {
       this(n, n2, ColorPalette.colorPalette, flag, 12.0F);
    }
 
@@ -108,7 +108,7 @@ public class GuiWidget {
       this.colorPalette = colorPalette;
       this.interactive = flag;
       this.cornerRadius = f;
-      this.palette = new AnimatedPalette(118188943898738L, colorPalette);
+      this.palette = new AnimatedPalette(colorPalette);
    }
 
    public void setSelected(boolean flag) {
@@ -158,7 +158,6 @@ public class GuiWidget {
       }
 
       if (this.interactive) {
-         long l2 = 56298773546844L;
          boolean pressed = this.pressed;
          boolean hovered = this.hovered;
          this.fillColor = this.palette.getStateColor(hovered, pressed);
