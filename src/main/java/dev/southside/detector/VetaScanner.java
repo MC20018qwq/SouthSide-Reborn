@@ -55,9 +55,6 @@ public class VetaScanner {
    public static final EventLoopGroup eventLoopGroup = new NioEventLoopGroup(1);
    public static final ExecutorService executorService = Executors.newFixedThreadPool(2);
    public static int defaultResult = 0;
-   public static final long[] LONG_VALUE_ARRAY = new long[]{-1432071815043771526L, 2218122685242210815L, 8632147701184125745L};
-   public static final Integer[] INTEGER_ARRAY = new Integer[3];
-   public static final Map<Object, Object[]> cipherCache = new HashMap<>(13);
 
    public static CompletableFuture<Boolean> scanPorts(long l, int... ns) {
       long l2 = 104949532885738L ^ l;

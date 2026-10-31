@@ -7,8 +7,6 @@ import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
 import dev.southside.netease.NelScreen;
 import dev.southside.util.ColorUtil;
-import java.util.HashMap;
-import java.util.Map;
 
 public class MenuTab extends GuiWidget {
    public String text;
@@ -29,7 +27,6 @@ public class MenuTab extends GuiWidget {
    public boolean selected = false;
    public AbstractMenuPage page;
    public Runnable onClick;
-   public static Map cipherCache;
 
    @Override
    public void onClick(long l) {
@@ -54,9 +51,6 @@ public class MenuTab extends GuiWidget {
       return this.page;
    }
 
-   static {
-      clinit$body();
-   }
 
    @Override
    public void draw(long l, long l2, float f, float f2, RenderContext renderContext) {
@@ -157,7 +151,4 @@ public class MenuTab extends GuiWidget {
       this.page = abstractMenuPage;
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap(13);
-   }
 }

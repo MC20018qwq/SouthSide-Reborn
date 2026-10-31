@@ -155,10 +155,10 @@ public class WorldManager extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.timeMode.getName(), this::isTimeModeVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.timeValue.getName(), this::isTimeValueVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.timeSpeed.getName(), this::isTimeSpeedVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.weatherMode.getName(), this::isWeatherModeVisible);
+      this.addOptionVisibilitySupplier(this.timeMode.getName(), this::isTimeModeVisible);
+      this.addOptionVisibilitySupplier(this.timeValue.getName(), this::isTimeValueVisible);
+      this.addOptionVisibilitySupplier(this.timeSpeed.getName(), this::isTimeSpeedVisible);
+      this.addOptionVisibilitySupplier(this.weatherMode.getName(), this::isWeatherModeVisible);
    }
 
    @EventTarget

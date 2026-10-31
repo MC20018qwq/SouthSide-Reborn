@@ -17,9 +17,6 @@ public class ColorUtil {
    public static long[] LONG_VALUE_ARRAY;
    public static Integer[] INTEGER_ARRAY;
    public static Map<Object, Object[]> cipherCache;
-   public static long[] LONG_VALUE_ARRAY2;
-   public static Long[] LONG_ARRAY;
-   public static Map<Object, Object[]> cipherCache2;
 
    public static Color scaleRgb(Color color, float f) {
       return new Color(
@@ -330,9 +327,6 @@ public class ColorUtil {
          -5532157380986873635L
       };
       INTEGER_ARRAY = new Integer[28];
-      cipherCache2 = new HashMap<>(13);
-      LONG_VALUE_ARRAY2 = new long[]{-6051228415973731855L, -4444124372449801689L, 4851207955952037799L, 6587717214768448159L, -8317958722287692336L};
-      LONG_ARRAY = new Long[5];
       formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
       LONG_VALUE = System.currentTimeMillis();
    }

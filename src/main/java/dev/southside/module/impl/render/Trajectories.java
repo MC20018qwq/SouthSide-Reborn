@@ -187,9 +187,9 @@ public class Trajectories extends Module {
 
    public Trajectories() {
       super(Category.Render, "Trajectories", "Projectile trajectory prediction.");
-      this.addOptionVisibilitySupplier(28551660470871L, this.firedProjectilesOnlyPearl.getName(), this::isFiredProjectilesHidden);
-      this.addOptionVisibilitySupplier(28551660470871L, this.pearlTagScale.getName(), this::isPearlTagVisibilityHidden);
-      this.addOptionVisibilitySupplier(28551660470871L, this.pearlTagBgAlpha.getName(), this::isPearlTagHidden);
+      this.addOptionVisibilitySupplier(this.firedProjectilesOnlyPearl.getName(), this::isFiredProjectilesHidden);
+      this.addOptionVisibilitySupplier(this.pearlTagScale.getName(), this::isPearlTagVisibilityHidden);
+      this.addOptionVisibilitySupplier(this.pearlTagBgAlpha.getName(), this::isPearlTagHidden);
    }
 
    public void createPearlLandingMarker(EnderPearlEntity enderPearlEntity) {

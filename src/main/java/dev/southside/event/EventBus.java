@@ -3,15 +3,17 @@ package dev.southside.event;
 import dev.southside.config.Configurable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Function;
 import lombok.SneakyThrows;
 
 public class EventBus implements IEventBus {
-   public final Map<Object, List<EventListener>> listenersByTarget = new ConcurrentHashMap<>();
+   // Bound callbacks belong to a particular receiver, regardless of its equals/hashCode implementation.
+   public final Map<Object, List<EventListener>> listenersByTarget = Collections.synchronizedMap(new IdentityHashMap<>());
    public final Map<Class<?>, List<EventListener>> sharedListenersByClass = new ConcurrentHashMap<>();
    public final Map<Class<?>, List<EventListener>> listenersByEventClass = new ConcurrentHashMap<>();
    public final List<EventBus.LambdaListenerEntry> lambdaEntries = new ArrayList<>();
@@ -37,7 +39,7 @@ public class EventBus implements IEventBus {
       this.addListener(eventListener, false);
    }
 
-   public void collectListenerMethods(List list, Class clazz, Object obj) {
+   public void collectListenerMethods(List<EventListener> list, Class<?> clazz, Object obj) {
       getConfigurables();
 
       for (Method method : clazz.getDeclaredMethods()) {
@@ -52,14 +54,10 @@ public class EventBus implements IEventBus {
       }
    }
 
-   @SneakyThrows
    @Override
-   public void registerLambdaLookup(Object[] objs) {
-      String str = "";
-      MethodListener.LambdaLookupProvider lambdaLookupProvider = (MethodListener.LambdaLookupProvider)objs[1];
-      List lambdaEntries = this.lambdaEntries;
-      synchronized (lambdaEntries) {
-         this.lambdaEntries.add(new EventBus.LambdaListenerEntry(str, lambdaLookupProvider));
+   public void registerLambdaLookup(MethodListener.LambdaLookupProvider lookupProvider) {
+      synchronized (this.lambdaEntries) {
+         this.lambdaEntries.add(new EventBus.LambdaListenerEntry("", lookupProvider));
       }
    }
 
@@ -80,21 +78,12 @@ public class EventBus implements IEventBus {
       return !list2.isEmpty();
    }
 
-   public List getListeners(Class clazz, Object obj) {
+   public List<EventListener> getListeners(Class<?> clazz, Object obj) {
       getConfigurables();
-      Function istMap = var3 -> this.buildListenerList(clazz, obj, var3);
       if (obj == null) {
-         return this.sharedListenersByClass.computeIfAbsent(clazz, istMap);
+         return this.sharedListenersByClass.computeIfAbsent(clazz, listenerClass -> this.buildListenerList(listenerClass, null));
       } else {
-         for (Object obj2 : this.listenersByTarget.keySet()) {
-            if (obj2 == obj) {
-               return this.listenersByTarget.get(obj);
-            }
-         }
-
-         List list = (List)istMap.apply(obj);
-         this.listenersByTarget.put(obj, list);
-         return list;
+         return this.listenersByTarget.computeIfAbsent(obj, receiver -> this.buildListenerList(clazz, receiver));
       }
    }
 
@@ -134,8 +123,8 @@ public class EventBus implements IEventBus {
       this.registerListenerList(this.getListeners(clazz, null), true);
    }
 
-   public List buildListenerList(Class clazz, Object obj, Object obj2) {
-      CopyOnWriteArrayList copyOnWriteArrayList = new CopyOnWriteArrayList();
+   public List<EventListener> buildListenerList(Class<?> clazz, Object obj) {
+      CopyOnWriteArrayList<EventListener> copyOnWriteArrayList = new CopyOnWriteArrayList<>();
       this.collectListenerMethods(copyOnWriteArrayList, clazz, obj);
       return copyOnWriteArrayList;
    }

@@ -53,37 +53,6 @@ public class ArrayListHud extends HudElement {
    public float contentWidthRatio;
    public float listHeightRatio;
    public int lastModuleCount;
-   public static final String[] STRING_ARRAY2 = new String[]{
-      "Font",
-      "Custom Color B",
-      "Color",
-      "Custom Speed",
-      "Valentine",
-      "Astolfo",
-      "Custom Color A",
-      "Inter",
-      "Choose which color will show in the Arraylist",
-      "Vanilla",
-      "LightRainbow",
-      "Background",
-      "No Render Modules",
-      "Custom",
-      "大香肠",
-      "Rainbow",
-      "Jello-Light",
-      "Show Suffix",
-      "Southside",
-      "Remove Shadow",
-      "Only Bound Modules",
-      "Style",
-      "Default",
-      "Round Background",
-      "Southside",
-      "SigmaJello",
-      "Weird",
-      "Choose which font will show",
-      "SigmaJello"
-   };
 
    public int colorAt(double d) {
       double d2 = d;
@@ -216,14 +185,13 @@ public class ArrayListHud extends HudElement {
    }
 
    static {
-      String[] strs = STRING_ARRAY2;
-      modeSetting = new ModeSetting(strs[21], strs[18], strs[18], strs[28], strs[14]);
-      booleanSetting = new BooleanSetting(strs[19], false);
-      showSuffix = new BooleanSetting(strs[17], true);
-      background = new BooleanSetting(strs[11], true);
-      roundBackground = new BooleanSetting(strs[23], true);
-      STRING_ARRAY = new String[]{strs[22], strs[7], strs[16], strs[9]};
-      fontMode = new ModeSetting(strs[0], STRING_ARRAY, strs[27], STRING_ARRAY.length, 0);
+      modeSetting = new ModeSetting("Style", "Southside", "Southside", "SigmaJello", "大香肠");
+      booleanSetting = new BooleanSetting("Remove Shadow", false);
+      showSuffix = new BooleanSetting("Show Suffix", true);
+      background = new BooleanSetting("Background", true);
+      roundBackground = new BooleanSetting("Round Background", true);
+      STRING_ARRAY = new String[]{"Default", "Inter", "Jello-Light", "Vanilla"};
+      fontMode = new ModeSetting("Font", STRING_ARRAY, "Choose which font will show", STRING_ARRAY.length, 0);
    }
 
    @Override

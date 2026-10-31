@@ -30,13 +30,10 @@ public abstract class Setting<V> implements SettingDescriptor {
    }
 
    public void resetToDefault() {
-      long l = 0L;
-      l = 4291912433007L ^ l;
-      long l2 = l ^ 50020592449417L;
 
       try {
          this.value = this.defaultValue;
-         Configurable.readFromJson(l2, Configurable.writeToJson(new JsonObject(), this), this);
+         Configurable.readFromJson(Configurable.writeToJson(new JsonObject(), this), this);
       } catch (Exception exception) {
          throw new RuntimeException(exception);
       }

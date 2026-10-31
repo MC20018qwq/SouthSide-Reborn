@@ -73,10 +73,8 @@ public class ClientPreferences extends JsonConfig {
       BlurRenderer.blurManager.setBlurScreen(ClientPlatform.getScreenManager().getScreen());
    }
 
-   public ClientPreferences(short s, int n, char c) {
+   public ClientPreferences() {
       super("Preferences", "Preferences.json");
-      long l3 = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 113888598401896L;
-      long l4 = ((long)s << 48 | (long)n << 32 >>> 16 | (long)c << 48 >>> 48) ^ 126669841352329L ^ 121411442335939L;
       int[] ns = new int[]{344};
       this.clickGUIKeybind = new ClientPreferences.ClickGuiKeybindSetting(
          this, "Click GUI Keybind", "Choose what key opens the OneConfig UI", new Keybind(ns)
@@ -150,12 +148,12 @@ public class ClientPreferences extends JsonConfig {
       this.addOptionChangeListener(this.blurSampleRate.getName(), ClientPreferences::onBlurSampleRateChanged);
       this.bindKeybindCallback(this.clickGUIKeybind.getValue(), ClientPreferences::onClickGuiKeybindChanged);
       this.addOptionChangeListener(this.openingTime.getName(), ClientPreferences::triggerOpeningAnimation);
-      this.addOptionDependsOnOption(l3, this.blurMaxRadius.getName(), this.enableBlur.getName());
-      this.addOptionDependsOnOption(l3, this.blurFadeStep.getName(), this.enableBlur.getName());
-      this.addOptionDependsOnOption(l3, this.blurSampleRate.getName(), this.enableBlur.getName());
-      this.addOptionDependsOnOption(l3, this.closingAnimation.getName(), this.openingAnimation.getName());
-      this.addTooltipConditionFromArgs(new Object[]{this.timeBeforeReset.getName(), "Smart Opening Behavior", l4, (java.util.function.Supplier<Boolean>)this::isSmartResetEnabled});
-      this.addOptionDependsOnOption(l3, this.pageAnimationDuration.getName(), this.showPageAnimations.getName());
+      this.addOptionDependsOnOption(this.blurMaxRadius.getName(), this.enableBlur.getName());
+      this.addOptionDependsOnOption(this.blurFadeStep.getName(), this.enableBlur.getName());
+      this.addOptionDependsOnOption(this.blurSampleRate.getName(), this.enableBlur.getName());
+      this.addOptionDependsOnOption(this.closingAnimation.getName(), this.openingAnimation.getName());
+      this.addSmartOpeningCondition(this.timeBeforeReset.getName(), this::isSmartResetEnabled);
+      this.addOptionDependsOnOption(this.pageAnimationDuration.getName(), this.showPageAnimations.getName());
       instance = this;
    }
 
@@ -167,13 +165,8 @@ public class ClientPreferences extends JsonConfig {
       BlurRenderer.blurManager.setBlurScreen(ClientPlatform.getScreenManager().getScreen());
    }
 
-   public static ClientPreferences isSmartResetEnabled(long l) {
-      long l2 = 126669841352329L ^ l;
-      long l3 = l2 ^ 50339215495273L;
-      int n = (int)((l2 ^ 50339215495273L) >>> 48);
-      int n2 = (int)((l2 ^ 50339215495273L) << 16 >>> 32);
-      int n3 = (int)(l3 << 48 >>> 48);
-      return instance == null ? (instance = new ClientPreferences((short)n, n2, (char)n3)) : instance;
+   public static ClientPreferences getInstance() {
+      return instance == null ? (instance = new ClientPreferences()) : instance;
    }
 
    public static class BlurFadeStepSetting extends NumberSetting {

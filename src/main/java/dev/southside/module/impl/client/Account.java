@@ -454,9 +454,8 @@ public class Account extends Module {
 
    @Override
    public void queueConfigReload() {
-      long l = 0L ^ 80285990539817L;
       super.queueConfigReload();
-      Southside.INSTANCE.getEventBus().subscribe(l, this);
+      Southside.INSTANCE.getEventBus().subscribe(this);
    }
 
    public void startFetchThread(@Nullable Consumer<Account.AccountCredentials> consumer, @Nullable Consumer<String> consumer2) {

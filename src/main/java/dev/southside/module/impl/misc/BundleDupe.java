@@ -7,8 +7,6 @@ import dev.southside.setting.NumberSetting;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.misc.TimerSpeed;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ChatHud;
@@ -32,7 +30,6 @@ public class BundleDupe extends Module {
    public Thread thread;
    public final AtomicBoolean atomicBoolean = new AtomicBoolean(false);
    public float dupePitch = 0.8F;
-   public static Map cipherCache;
 
    @Override
    public void onDisable() {
@@ -235,9 +232,6 @@ public class BundleDupe extends Module {
       super(Category.Misc, "Bundle Dupe", "Duplicates items using bundles");
    }
 
-   static {
-      clinit$body();
-   }
 
    public void runDupeLoop(MinecraftClient minecraftClient, ScreenHandler screenHandler, ClientPlayerEntity clientPlayerEntity) {
       Int2ObjectOpenHashMap int2ObjectOpenHashMap = new Int2ObjectOpenHashMap();
@@ -458,7 +452,4 @@ public class BundleDupe extends Module {
       }
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap(13);
-   }
 }

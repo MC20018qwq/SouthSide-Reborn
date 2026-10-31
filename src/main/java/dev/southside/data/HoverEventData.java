@@ -31,7 +31,6 @@ public class HoverEventData {
       public final boolean enabled;
       public final Action hoverEventAction;
       public static final HoverEventData.HoverEventAction[] VALUES = valuesArray();
-      public static final String[] STRING_ARRAY = new String[]{"<action ", "show_text", "SHOW_TEXT"};
 
       public static HoverEventData.HoverEventAction fromId(int n) {
          for (HoverEventData.HoverEventAction hoverEventAction : values()) {
@@ -75,10 +74,5 @@ public class HoverEventData {
          return "<action " + this.name + ">";
       }
 
-      // $VF: Failed to inline enum fields
-      // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
-      static {
-         String[] strs = STRING_ARRAY;
-      }
    }
 }

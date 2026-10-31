@@ -733,7 +733,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    public NanoVGRendererImpl() {
-      EventManager.instance.postArray(new NanoVGRendererImpl.RenderFrameStateListener());
+      EventManager.instance.register(new NanoVGRendererImpl.RenderFrameStateListener());
    }
 
    @Override

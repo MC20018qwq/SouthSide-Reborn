@@ -66,10 +66,6 @@ public class AntiVoid extends Module {
    public boolean scaffoldAllowed;
    public boolean throwAttempted;
 
-   public static MinecraftClient getClient() {
-      return Module.minecraftClient;
-   }
-
    @Override
    public void onDisable() {
       this.pearlThrown = false;
@@ -367,10 +363,6 @@ public class AntiVoid extends Module {
       }
    }
 
-   public static MinecraftClient getClientInstance() {
-      return Module.minecraftClient;
-   }
-
    public void resetCalculator() {
       if (this.currentCalculator != null) {
          if (!this.currentCalculator.hasResult) {
@@ -499,7 +491,7 @@ public class AntiVoid extends Module {
       }
 
       public ConfigurableHolder.ProjectileSimulationResult simulateProjectile(Rotation rotation) {
-         if (rotation != null && AntiVoid.getClient().player != null) {
+         if (rotation != null && AntiVoid.getMinecraftClient().player != null) {
             Rotation rotation2;
             label66: {
                Rotation rotation3;
@@ -537,7 +529,7 @@ public class AntiVoid extends Module {
 
             double d = this.assessor.startX - (double)(MathHelper.cos(rotation2.yaw / 180.0F * (float) Math.PI) * 0.16F);
             double d2 = this.assessor.startY
-               + (double)AntiVoid.getClientInstance().player.getEyeHeight(AntiVoid.getMinecraftClient().player.getPose())
+               + (double)AntiVoid.getMinecraftClient().player.getEyeHeight(AntiVoid.getMinecraftClient().player.getPose())
                - 0.1F;
             double d3 = this.assessor.startZ - (double)(MathHelper.sin(rotation2.yaw / 180.0F * (float) Math.PI) * 0.16F);
             double d4 = (double)(-MathHelper.sin(rotation2.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation2.pitch / 180.0F * (float) Math.PI)) * 0.4;

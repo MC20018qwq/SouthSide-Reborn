@@ -170,8 +170,6 @@ public class ColorPickerPopup {
    }
 
    public void commitPalette() {
-      long l = 0L;
-      l = 124601441581217L ^ l;
       this.renderContext.clearRegions();
       int n = 0;
 

@@ -17,7 +17,7 @@ public class ConfigCommand extends Command {
    }
 
    public int deleteConfig(CommandContext commandContext) throws CommandSyntaxException {
-      Southside.INSTANCE.getConfigManager().loadConfigFiles();
+      Southside.INSTANCE.getConfigManager().refreshConfigList();
       String argument = (String) commandContext.getArgument("name", String.class);
 
       try {
@@ -44,7 +44,7 @@ public class ConfigCommand extends Command {
    }
 
    public int loadConfig(CommandContext commandContext) throws CommandSyntaxException {
-      Southside.INSTANCE.getConfigManager().loadConfigFiles();
+      Southside.INSTANCE.getConfigManager().refreshConfigList();
       String argument = (String) commandContext.getArgument("name", String.class);
 
       try {
@@ -67,7 +67,7 @@ public class ConfigCommand extends Command {
    }
 
    public int listConfigs(CommandContext commandContext) throws CommandSyntaxException {
-      Southside.INSTANCE.getConfigManager().loadConfigFiles();
+      Southside.INSTANCE.getConfigManager().refreshConfigList();
       this.sendChatPrefix(24451319280204L, "------Configs------", new Object[0]);
 
       for (ConfigFile configFile : Southside.INSTANCE.getConfigManager().configs) {

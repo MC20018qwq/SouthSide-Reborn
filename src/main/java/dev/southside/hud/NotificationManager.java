@@ -31,9 +31,6 @@ public final class NotificationManager {
    public static final DrawableTexture defaultIcon = new DrawableTexture(SvgIcons.defaultNotificationIcon);
    public static final File crashPatchDir;
    public static final File crashPatchDirLegacy;
-   public static final String[] STRING_ARRAY = new String[]{
-      "./OneConfig/CrashPatch/SKYCLIENT", "Welcome to Southside!", "./W-OVERFLOW/CrashPatch/SKYCLIENT", "Press '", "' to open the Click GUI."
-   };
 
    public void show(String str, String str2, @Nullable DrawableTexture drawableTexture, float f, @Nullable Runnable runnable) {
       this.show(str, str2, drawableTexture, f, null, runnable);
@@ -138,7 +135,7 @@ public final class NotificationManager {
          && ClientPlatform.getConnectionInfo().hasPlayer()
          && MinecraftUtil.getClient().player.age > 20) {
          ClientPreferences.configLoaded.setValue(false);
-         ClientPreferences.isSmartResetEnabled(57435922473901L).save();
+         ClientPreferences.getInstance().save();
          this.welcomeAnimation = new EaseInOutQuadAnimation(4000, 0.0F, 1.0F, false);
          String str = "Press '" + ClientPreferences.instance.clickGUIKeybind.getValue().getDisplayName() + "' to open the Click GUI.";
          DrawableTexture drawableTexture = new DrawableTexture(SvgIcons.brandLogoIcon);
@@ -154,7 +151,7 @@ public final class NotificationManager {
          return 0.0F;
       } else {
          ClientPreferences.preferencesLoaded = true;
-         ClientPreferences.isSmartResetEnabled(57435922473901L).save();
+         ClientPreferences.getInstance().save();
          return this.welcomeAnimation.advance(ScreenManager.getFrameDelta());
       }
    }
@@ -164,9 +161,8 @@ public final class NotificationManager {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      crashPatchDir = new File(strs[0]);
-      crashPatchDirLegacy = new File(strs[2]);
+      crashPatchDir = new File("./OneConfig/CrashPatch/SKYCLIENT");
+      crashPatchDirLegacy = new File("./W-OVERFLOW/CrashPatch/SKYCLIENT");
    }
 
    public void show(String str, String str2, float f) {

@@ -279,7 +279,7 @@ public class ModuleCard extends GuiWidget {
 
       if (this.enabled != this.selected) {
          this.enabled = this.selected;
-         if (this.module.configurable.flag) {
+         if (this.module.configurable.canToggle) {
             AnimatedPalette animatedPalette5;
             ColorPalette colorPalette;
             if (!this.enabled) {

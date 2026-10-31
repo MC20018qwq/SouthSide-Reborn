@@ -28,13 +28,13 @@ public class ArrayList extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, ((ArrayListHud)this.hudSetting.getValue()).customColorA.getName(), this::isNotCustomColorMode);
-      this.addOptionVisibilitySupplier(24850799458744L, ((ArrayListHud)this.hudSetting.getValue()).customColorB.getName(), this::isCustomColorModeB);
-      this.addOptionVisibilitySupplier(24850799458744L, ((ArrayListHud)this.hudSetting.getValue()).customSpeed.getName(), this::isCustomColorMode);
-      this.addOptionVisibilitySupplier(24850799458744L, ArrayListHud.booleanSetting.getName(), ArrayList::isSigmaJelloMode);
-      this.addOptionVisibilitySupplier(24850799458744L, ArrayListHud.showSuffix.getName(), ArrayList::isSigmaJelloModeB);
-      this.addOptionVisibilitySupplier(24850799458744L, ArrayListHud.background.getName(), ArrayList::isSigmaJelloModeC);
-      this.addOptionVisibilitySupplier(24850799458744L, ArrayListHud.roundBackground.getName(), this::isClassicMode);
+      this.addOptionVisibilitySupplier(((ArrayListHud)this.hudSetting.getValue()).customColorA.getName(), this::isNotCustomColorMode);
+      this.addOptionVisibilitySupplier(((ArrayListHud)this.hudSetting.getValue()).customColorB.getName(), this::isCustomColorModeB);
+      this.addOptionVisibilitySupplier(((ArrayListHud)this.hudSetting.getValue()).customSpeed.getName(), this::isCustomColorMode);
+      this.addOptionVisibilitySupplier(ArrayListHud.booleanSetting.getName(), ArrayList::isSigmaJelloMode);
+      this.addOptionVisibilitySupplier(ArrayListHud.showSuffix.getName(), ArrayList::isSigmaJelloModeB);
+      this.addOptionVisibilitySupplier(ArrayListHud.background.getName(), ArrayList::isSigmaJelloModeC);
+      this.addOptionVisibilitySupplier(ArrayListHud.roundBackground.getName(), this::isClassicMode);
       this.addOptionChangeListener(
          ((ArrayListHud)this.hudSetting.getValue()).customColorA.getName(), ((ArrayListHud)this.hudSetting.getValue())::updateGradient
       );

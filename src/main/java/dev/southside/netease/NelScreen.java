@@ -28,8 +28,6 @@ import dev.southside.util.math.InterpolationUtil;
 import dev.southside.util.render.Rect;
 import dev.southside.util.render.ScissorStack;
 import dev.southside.util.render.SvgIcons;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import lombok.Generated;
 import org.apache.logging.log4j.Logger;
@@ -52,7 +50,6 @@ public class NelScreen extends ComponentScreen {
    public AbstractMenuPage previousPage;
    public Animation pageTransition;
    public final MenuTabBar tabBar = new MenuTabBar();
-   public static final Map cipherCache = new HashMap(13);
 
    @Override
    public void onKeyPressed(int n, int n2, int n3) {
@@ -146,11 +143,11 @@ public class NelScreen extends ComponentScreen {
 
    public NelScreen() {
       if (instance != null) {
-         EventManager.instance.postDirect(instance);
+         EventManager.instance.unregister(instance);
       }
 
       instance = this;
-      EventManager.instance.postArray(instance);
+      EventManager.instance.register(instance);
       this.restartButton.setAction(this::restartNelServer);
    }
 

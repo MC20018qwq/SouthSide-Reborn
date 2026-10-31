@@ -60,7 +60,7 @@ public class ConfigArgumentType implements ArgumentType<String> {
    @SneakyThrows
    public String parse(StringReader stringReader) throws CommandSyntaxException {
       String string = stringReader.readString();
-      if (!Southside.INSTANCE.getConfigManager().loadConfigFiles(string)) {
+      if (!Southside.INSTANCE.getConfigManager().configFileExists(string)) {
          throw dynamicCommandExceptionType.create(string);
       } else {
          return string;

@@ -17,11 +17,11 @@ import net.minecraft.util.math.MathHelper;
 
 public abstract class GuiScreenBase extends Screen {
    public static final GuiScreenBase.ScreenAccessor screenAccessor = new GuiScreenBase.ScreenAccessor();
-   public final boolean flag;
-   public int pageIndex;
-   public String pageName;
+   public final boolean restoreCurrentGuiOnClose;
+   public int newGuiScale;
+   public String unlocalizedName;
    public int iconHeight;
-   public final Screen screen;
+   public final Screen screenToRestore;
 
    public void onMouseDragged(double d, double d2, int n, double d3, double d4) {
       super.mouseDragged(d, d2, n, d3, d4);
@@ -46,7 +46,7 @@ public abstract class GuiScreenBase extends Screen {
       });
    }
 
-   public void yq() {
+   public void updateGuiScale() {
    }
 
    @Override
@@ -67,8 +67,8 @@ public abstract class GuiScreenBase extends Screen {
       matrixStackWrapper.runWithMatrixAndModelView(() -> this.renderScreenContent(drawContext, n, n2, f));
    }
 
-   public final boolean yn4() {
-      return this.flag;
+   public final boolean getRestoreCurrentGuiOnClose() {
+      return this.restoreCurrentGuiOnClose;
    }
 
    public void onMouseScrolled(double d) {
@@ -121,13 +121,13 @@ public abstract class GuiScreenBase extends Screen {
 
    public GuiScreenBase(boolean flag, String str) {
       super(Text.literal("one_config"));
-      this.flag = flag;
-      this.pageIndex = 0;
-      this.pageName = str;
+      this.restoreCurrentGuiOnClose = flag;
+      this.newGuiScale = 0;
+      this.unlocalizedName = str;
       this.iconHeight = -1;
-      Screen screen = !this.flag ? null : screenAccessor.getScreen();
+      Screen screen = !this.restoreCurrentGuiOnClose ? null : screenAccessor.getScreen();
 
-      this.screen = screen;
+      this.screenToRestore = screen;
    }
 
    @Override
@@ -136,16 +136,16 @@ public abstract class GuiScreenBase extends Screen {
       return true;
    }
 
-   public String getPageName() {
-      return this.pageName;
+   public String getUnlocalizedName() {
+      return this.unlocalizedName;
    }
 
    public void onCharTyped(int n, int n2) {
       super.charTyped((char)n, n2);
    }
 
-   public int getPageIndex() {
-      return this.pageIndex;
+   public int getNewGuiScale() {
+      return this.newGuiScale;
    }
 
    @Override
@@ -195,7 +195,7 @@ public abstract class GuiScreenBase extends Screen {
 
    @Override
    public final void init() {
-      this.yq();
+      this.updateGuiScale();
       this.onInit(this.width, this.height);
    }
 
@@ -204,7 +204,7 @@ public abstract class GuiScreenBase extends Screen {
    }
 
    public final void openPreviousScreen() {
-      screenAccessor.setScreen(this.screen);
+      screenAccessor.setScreen(this.screenToRestore);
    }
 
    public static void openScreen(Screen screen) {
@@ -237,12 +237,12 @@ public abstract class GuiScreenBase extends Screen {
       MatrixStackWrapper.MatrixStackScope.instance.withMatrixStack(matrixStackWrapper, () -> this.renderWithMatrix(drawContext, n, n2, f));
    }
 
-   public void setPageIndex(int n) {
-      this.pageIndex = n;
+   public void setNewGuiScale(int n) {
+      this.newGuiScale = n;
    }
 
-   public void setPageName(String str) {
-      this.pageName = str;
+   public void setUnlocalizedName(String str) {
+      this.unlocalizedName = str;
    }
 
    public void onKeyReleased() {

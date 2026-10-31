@@ -35,42 +35,6 @@ public class StickerManager {
    public final File file;
    public final Map<String, StickerManager.StickerAnimation> map = new LinkedHashMap<>();
    public String string = null;
-   public static final String[] STRING_ARRAY2 = new String[]{
-      "ImageDescriptor",
-      ".gif",
-      "Failed to extract default sticker: ",
-      ".gif",
-      "southside",
-      "javax_imageio_gif_image_1.0",
-      "sticker/",
-      ".png",
-      "_f",
-      "javax_imageio_gif_image_1.0",
-      "[^a-z0-9._-]",
-      "imageLeftPosition",
-      "sticker/",
-      "imageTopPosition",
-      "gif",
-      "disposalMethod",
-      "pig.gif",
-      "Failed to load sticker: ",
-      "/assets/southside/stickers/",
-      "southside",
-      "logicalScreenHeight",
-      "button.gif",
-      "LogicalScreenDescriptor",
-      "javax_imageio_gif_stream_1.0",
-      "logicalScreenWidth",
-      "sweat.gif",
-      "stickers",
-      "hot.gif",
-      "sh1t.gif",
-      "restoreToBackgroundColor",
-      "GraphicControlExtension",
-      "restoreToPrevious",
-      "delayTime",
-      "GraphicControlExtension"
-   };
    public static final Map map2 = new HashMap(13);
 
    @SneakyThrows
@@ -166,12 +130,11 @@ public class StickerManager {
 
    static {
       String[] strs = new String[5];
-      String[] strs2 = STRING_ARRAY2;
-      strs[0] = strs2[28];
-      strs[1] = strs2[21];
-      strs[2] = strs2[27];
-      strs[3] = strs2[16];
-      strs[4] = strs2[25];
+      strs[0] = "sh1t.gif";
+      strs[1] = "button.gif";
+      strs[2] = "hot.gif";
+      strs[3] = "pig.gif";
+      strs[4] = "sweat.gif";
       STRING_ARRAY = strs;
    }
 

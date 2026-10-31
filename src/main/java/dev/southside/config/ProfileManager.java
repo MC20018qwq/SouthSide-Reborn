@@ -73,8 +73,6 @@ public class ProfileManager {
    }
 
    public static String getCurrentProfile() {
-      long l = 0L;
-      l = 131315392614432L ^ l;
       if (ConfigProfile.getInstance() == null) {
          ConfigProfile.getInstance();
       }

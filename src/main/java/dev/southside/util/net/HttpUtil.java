@@ -11,19 +11,11 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
 import lombok.SneakyThrows;
 import org.apache.commons.io.IOUtils;
 
 public final class HttpUtil {
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
-   public static Map<Object, Object[]> cipherCache;
 
-   static {
-      clinit$body();
-   }
 
    public static void openRickRollLink() {
       String str = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
@@ -90,9 +82,4 @@ public final class HttpUtil {
       }
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{-8880539668453088845L, -4158471064825533724L};
-      INTEGER_ARRAY = new Integer[2];
-   }
 }

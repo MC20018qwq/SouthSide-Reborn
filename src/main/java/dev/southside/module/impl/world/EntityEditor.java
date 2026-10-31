@@ -89,8 +89,8 @@ public class EntityEditor extends Module {
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
       this.addOptionChangeListener(this.model.getName(), this::applyModelMode);
-      this.addOptionVisibilitySupplier(24850799458744L, this.players.getName(), this::isPlayersSettingVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.mobsSetting.getName(), this::isMobsSettingVisible);
+      this.addOptionVisibilitySupplier(this.players.getName(), this::isPlayersSettingVisible);
+      this.addOptionVisibilitySupplier(this.mobsSetting.getName(), this::isMobsSettingVisible);
       this.setInfoText(this.model.getCurrentValue());
    }
 

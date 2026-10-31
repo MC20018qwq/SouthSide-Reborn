@@ -171,16 +171,16 @@ public class Glow extends Module {
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
       this.addOptionChangeListener(this.mode.getName(), this::applyModeSetting);
-      this.addOptionVisibilitySupplier(24850799458744L, this.teammateColor.getName(), this::isTeammateColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.enemyColor.getName(), this::isEnemyColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.useArmorColor.getName(), this::isUseArmorColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.fallbackColor.getName(), this::isFallbackColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.playerColor.getName(), this::isPlayerColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.animalColor.getName(), this::isAnimalColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.monsterColor.getName(), this::isMonsterColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.itemColor.getName(), this::isItemColorInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.godItems.getName(), this::isGodItemsInactive);
-      this.addOptionVisibilitySupplier(24850799458744L, this.bedwarsItems.getName(), this::isBedwarsItemsInactive);
+      this.addOptionVisibilitySupplier(this.teammateColor.getName(), this::isTeammateColorInactive);
+      this.addOptionVisibilitySupplier(this.enemyColor.getName(), this::isEnemyColorInactive);
+      this.addOptionVisibilitySupplier(this.useArmorColor.getName(), this::isUseArmorColorInactive);
+      this.addOptionVisibilitySupplier(this.fallbackColor.getName(), this::isFallbackColorInactive);
+      this.addOptionVisibilitySupplier(this.playerColor.getName(), this::isPlayerColorInactive);
+      this.addOptionVisibilitySupplier(this.animalColor.getName(), this::isAnimalColorInactive);
+      this.addOptionVisibilitySupplier(this.monsterColor.getName(), this::isMonsterColorInactive);
+      this.addOptionVisibilitySupplier(this.itemColor.getName(), this::isItemColorInactive);
+      this.addOptionVisibilitySupplier(this.godItems.getName(), this::isGodItemsInactive);
+      this.addOptionVisibilitySupplier(this.bedwarsItems.getName(), this::isBedwarsItemsInactive);
       this.setInfoText(this.mode.getCurrentValue());
    }
 

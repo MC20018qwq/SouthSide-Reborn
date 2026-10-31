@@ -5,8 +5,6 @@ import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
 import dev.southside.util.ColorUtil;
-import java.util.HashMap;
-import java.util.Map;
 import lombok.Generated;
 import org.jetbrains.annotations.NotNull;
 
@@ -28,7 +26,6 @@ public class MenuButton extends GuiWidget {
    public static final int INT_VALUE7 = 48;
    public boolean selected = false;
    public Runnable action;
-   public static Map cipherCache;
 
    public MenuButton(int n, int n2, int n3, int n4, int n5, String str, @NotNull ColorPalette colorPalette) {
       super(n, 32, colorPalette, true);
@@ -74,9 +71,6 @@ public class MenuButton extends GuiWidget {
       this.text = str;
    }
 
-   static {
-      clinit$body();
-   }
 
    @Override
    public void onClick(long l) {
@@ -161,7 +155,4 @@ public class MenuButton extends GuiWidget {
       return this.action != null;
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap(13);
-   }
 }

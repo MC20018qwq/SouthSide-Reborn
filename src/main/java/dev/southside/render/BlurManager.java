@@ -98,7 +98,7 @@ public class BlurManager implements BlurRenderer {
          label45: {
             this.appliedRadius = -1.0F;
             this.appliedSampleRate = -1.0F;
-            flag = ClientPreferences.isSmartResetEnabled(57435922473901L).enableBlur.getValue();
+            flag = ClientPreferences.getInstance().enableBlur.getValue();
             if (flag && obj instanceof BlurScreen blurScreen && blurScreen.shouldBlur()) {
                flag2 = true;
                break label45;
@@ -177,7 +177,7 @@ public class BlurManager implements BlurRenderer {
             this.lastFrameNanos = Long.MIN_VALUE;
             this.disableBlurShader("world not ready");
          } else if (this.blurRequested || !(this.currentRadius <= 0.01F) || this.isBlurActive()) {
-            ClientPreferences clientPreferences = ClientPreferences.isSmartResetEnabled(57435922473901L);
+            ClientPreferences clientPreferences = ClientPreferences.getInstance();
             float f = Math.max(0.0F, clientPreferences.blurMaxRadius.getValue().floatValue());
             float f2 = Math.max(0.005F, clientPreferences.blurFadeStep.getValue().floatValue()) * 60.0F;
             float f3 = Math.max(1.0F, clientPreferences.blurSampleRate.getValue().floatValue());

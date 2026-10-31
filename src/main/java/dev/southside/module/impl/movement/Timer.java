@@ -35,7 +35,7 @@ public class Timer extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.autoHide.getName(), this::shouldHideProgressBar);
+      this.addOptionVisibilitySupplier(this.autoHide.getName(), this::shouldHideProgressBar);
    }
 
    @Override

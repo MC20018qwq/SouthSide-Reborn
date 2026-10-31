@@ -230,11 +230,11 @@ public class Flight extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.horizontal.getName(), this::isCubecraftMode2);
-      this.addOptionVisibilitySupplier(24850799458744L, this.vertical.getName(), this::isCubecraftMode);
-      this.addOptionVisibilitySupplier(24850799458744L, this.speed.getName(), this::isCubecraftMode3);
-      this.addOptionVisibilitySupplier(24850799458744L, this.releaseDelay.getName(), this::isCubeZoomMode);
-      this.addOptionVisibilitySupplier(24850799458744L, this.viewBobbing.getName(), this::isCubeZoomMode2);
+      this.addOptionVisibilitySupplier(this.horizontal.getName(), this::isCubecraftMode2);
+      this.addOptionVisibilitySupplier(this.vertical.getName(), this::isCubecraftMode);
+      this.addOptionVisibilitySupplier(this.speed.getName(), this::isCubecraftMode3);
+      this.addOptionVisibilitySupplier(this.releaseDelay.getName(), this::isCubeZoomMode);
+      this.addOptionVisibilitySupplier(this.viewBobbing.getName(), this::isCubeZoomMode2);
    }
 
    public Boolean isCubecraftMode2() {

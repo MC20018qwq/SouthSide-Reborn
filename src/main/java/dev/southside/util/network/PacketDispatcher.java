@@ -1,18 +1,15 @@
 package dev.southside.util.network;
 
+import com.google.common.reflect.TypeToken;
 import dev.southside.Southside;
 import dev.southside.config.Configurable;
 import dev.southside.util.MinecraftInstance;
-import dev.southside.util.NameMapper;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.player.RotationUtil;
-import java.lang.reflect.Type;
-import java.util.ArrayList;
 import java.util.HashMap;
 import net.minecraft.client.network.SequencedPacketCreator;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.OffThreadException;
-import net.minecraft.network.listener.ClientPacketListener;
 import net.minecraft.network.listener.ServerPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
@@ -107,72 +104,22 @@ public class PacketDispatcher implements MinecraftInstance {
       }
    }
 
-   public static NetworkSide resolveNetworkSide(Class clazz) {
-      if (networkSideCache.containsKey(clazz)) {
-         return networkSideCache.get(clazz);
-      } else {
-         int n = 0;
-         int n2 = 0;
-
-         try {
-            ArrayList<String> strings = new ArrayList<>();
-            Type genericSuperclass = clazz.getGenericSuperclass();
-            if (!genericSuperclass.getTypeName().equals(Object.class.getTypeName())) {
-               boolean flag = genericSuperclass.getTypeName().equals(Record.class.getTypeName());
-               if (!flag) {
-                  boolean flag2 = strings.add(genericSuperclass.getTypeName());
-               }
-            }
-
-            Type[] genericInterfaces = clazz.getGenericInterfaces();
-
-            for (Type type : genericInterfaces) {
-               boolean flag3 = type.getTypeName().equals(Object.class.getTypeName());
-               if (!flag3) {
-                  boolean flag4 = type.getTypeName().equals(Record.class.getTypeName());
-                  if (!flag4) {
-                     boolean flag5 = strings.add(type.getTypeName());
-                  }
-               }
-            }
-
-            for (String str : strings) {
-               boolean flag6 = str.contains("<");
-               if (flag6 && str.contains(">")) {
-                  int n3 = str.lastIndexOf("<") + 1;
-                  int n4 = str.lastIndexOf(">");
-                  String str2 = str.substring(n3, n4);
-                  Class clazz2 = Class.forName(NameMapper.remapTypeName(str2));
-                  if (ServerPacketListener.class.isAssignableFrom(clazz2)) {
-                     n++;
-                  } else {
-                     boolean flag7 = ClientPacketListener.class.isAssignableFrom(clazz2);
-                     if (flag7) {
-                        n2++;
-                     }
-                  }
-               } else {
-                  Class clazz3 = Class.forName(NameMapper.remapTypeName(str));
-                  if (Packet.class.isAssignableFrom(clazz3)) {
-                     NetworkSide networkSide = resolveNetworkSide(clazz3);
-                     switch (networkSide) {
-                        case CLIENTBOUND:
-                           n2++;
-                           break;
-                        case SERVERBOUND:
-                           n++;
-                     }
-                  }
-               }
-            }
-         } catch (Throwable throwable) {
-         }
-
-         NetworkSide networkSide2 = n2 >= n ? NetworkSide.CLIENTBOUND : NetworkSide.SERVERBOUND;
-
-         networkSideCache.put(clazz, networkSide2);
-         return networkSide2;
+   public static NetworkSide resolveNetworkSide(Class<?> packetClass) {
+      if (networkSideCache.containsKey(packetClass)) {
+         return networkSideCache.get(packetClass);
       }
+
+      NetworkSide side = NetworkSide.CLIENTBOUND;
+      try {
+         TypeToken<?> listenerType = TypeToken.of(packetClass).resolveType(Packet.class.getTypeParameters()[0]);
+         if (listenerType.isSubtypeOf(ServerPacketListener.class)) {
+            side = NetworkSide.SERVERBOUND;
+         }
+      } catch (Throwable throwable) {
+      }
+
+      networkSideCache.put(packetClass, side);
+      return side;
    }
 
    public static boolean shouldQueuePacket(Packet packet) {

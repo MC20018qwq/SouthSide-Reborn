@@ -33,6 +33,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -48,7 +49,7 @@ public class Configurable {
    public final transient List<Consumer<Boolean>> enabledListeners = new ArrayList<>();
    public transient ModuleDescriptor descriptor;
    public ConfigValue<Boolean> enabledToggle = new Configurable.EnabledToggle(this, "Enabled", false);
-   public final boolean flag;
+   public final boolean canToggle;
    public final transient Logger logger;
    public static boolean flag2 = true;
 
@@ -71,7 +72,7 @@ public class Configurable {
 
       try {
          JsonObject asJsonObject = jsonObject.getAsJsonObject(this.descriptor.name);
-         readFromJson(15670701003235L, asJsonObject, this);
+         readFromJson(asJsonObject, this);
       } catch (Exception exception) {
          exception.printStackTrace();
       }
@@ -82,19 +83,19 @@ public class Configurable {
       ConfigValue enabledToggle = this.enabledToggle;
       Boolean booleanValue = flag;
       enabledToggle.setValue(booleanValue);
-      this.flag = flag2;
+      this.canToggle = flag2;
       this.logger = LogManager.getLogger(this.getClass());
    }
 
    public final ArrayList buildOptionList(
-      ArrayList arrayList, Object obj, long l, Class clazz, ModuleSettings moduleSettings, ModuleDescriptor moduleDescriptor, boolean flag, Object... objs
+      ArrayList arrayList, Object obj, Class clazz, ModuleSettings moduleSettings, ModuleDescriptor moduleDescriptor, Object... objs
    ) {
       this.optionsByName.clear();
       Category.getConfigurables();
       this.logger.trace("Generating option list for {}... (targetting={})", moduleDescriptor.name, clazz.getName());
       Class superclass = clazz.getSuperclass();
       if (superclass != Object.class) {
-         arrayList.addAll(this.buildOptionList(new ArrayList(), obj, 0L, superclass, moduleSettings, moduleDescriptor, flag, objs));
+         arrayList.addAll(this.buildOptionList(new ArrayList(), obj, superclass, moduleSettings, moduleDescriptor, objs));
       }
 
       for (Field field : clazz.getDeclaredFields()) {
@@ -137,7 +138,7 @@ public class Configurable {
                hudSetting.getValue().setConfigurable(this);
                HudManager.elements.put(hudSetting, hudSetting.getValue());
                ArrayList arrayList2 = this.buildOptionList(
-                  new Configurable.HudOptionList(hudSetting), hudSetting.getValue(), 0L, hudSetting.getValue().getClass(), moduleSettings, moduleDescriptor, flag, hudSetting.category(), hudSetting.group()
+                  new Configurable.HudOptionList(hudSetting), hudSetting.getValue(), hudSetting.getValue().getClass(), moduleSettings, moduleDescriptor, hudSetting.category(), hudSetting.group()
                );
                HudManager.options.addAll(arrayList2);
                if (hudSetting.getValue() instanceof BackgroundHudElement backgroundHudElement) {
@@ -166,7 +167,7 @@ public class Configurable {
                      objectSettingEntry = new ObjectSettingEntry(field, obj, objectSetting.getName(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), (GuiPage)obj5);
                   } else {
                      ModuleSettings moduleSettings2 = new ModuleSettings(objectSetting.getName(), moduleDescriptor);
-                     this.buildOptionsFor(obj5, moduleSettings2, moduleDescriptor, flag);
+                     this.buildOptionsFor(obj5, moduleSettings2, moduleDescriptor);
                      objectSettingEntry = new ObjectSettingEntry(field, obj, objectSetting.getName(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), moduleSettings2);
                   }
 
@@ -212,8 +213,8 @@ public class Configurable {
       enabledToggle.setValue(booleanValue);
    }
 
-   public final ArrayList buildOptionsFor(Object obj, ModuleSettings moduleSettings, ModuleDescriptor moduleDescriptor, boolean flag) {
-      return this.buildOptionList(new ArrayList(), obj, 18743275535048L, obj.getClass(), moduleSettings, moduleDescriptor, flag);
+   public final ArrayList buildOptionsFor(Object obj, ModuleSettings moduleSettings, ModuleDescriptor moduleDescriptor) {
+      return this.buildOptionList(new ArrayList(), obj, obj.getClass(), moduleSettings, moduleDescriptor);
    }
 
    public JsonObject save() {
@@ -257,10 +258,16 @@ public class Configurable {
       KeybindManager.instance.register(field, obj, keybind);
    }
 
+   private static List<Field> collectConfigFields(Class<?> type) {
+      // Public fields also appear in getDeclaredFields; preserve their first position.
+      LinkedHashSet<Field> fields = new LinkedHashSet<>(Arrays.asList(type.getFields()));
+      fields.addAll(Arrays.asList(type.getDeclaredFields()));
+      return new ArrayList<>(fields);
+   }
+
    @SneakyThrows
    public static JsonObject writeToJson(JsonObject jsonObject, Object obj) throws Exception {
-      ArrayList<Field> fields = new ArrayList<>(Arrays.stream(obj.getClass().getFields()).toList());
-      fields.addAll(Arrays.stream(obj.getClass().getDeclaredFields()).toList());
+      List<Field> fields = collectConfigFields(obj.getClass());
 
       for (Field field : fields) {
          boolean flag = false;
@@ -421,10 +428,9 @@ public class Configurable {
    }
 
    public void saveSingleConfig() {
-      long l = 0L ^ 21025781248691L;
 
       try {
-         readFromJson(l, null, this);
+         readFromJson(null, this);
       } catch (Exception exception) {
          exception.printStackTrace();
       }
@@ -441,13 +447,11 @@ public class Configurable {
    }
 
    @SneakyThrows
-   public static void readFromJson(long l, JsonObject jsonObject, Object obj) throws Exception {
+   public static void readFromJson(JsonObject jsonObject, Object obj) throws Exception {
       long l2 = 0L;
       l2 = 10885160504977L ^ l2;
-      long l4 = l2 ^ 10885160504977L;
       long l5 = l2 ^ 119334937675851L;
-      ArrayList<Field> fields = new ArrayList<>(Arrays.stream(obj.getClass().getFields()).toList());
-      fields.addAll(Arrays.stream(obj.getClass().getDeclaredFields()).toList());
+      List<Field> fields = collectConfigFields(obj.getClass());
 
       for (Field field : fields) {
          boolean flag = false;
@@ -494,6 +498,9 @@ public class Configurable {
                }
 
                configValue.registerWithParent();
+               if (flag) {
+                  break;
+               }
                continue;
             }
 
@@ -544,14 +551,17 @@ public class Configurable {
             String str2 = setting.getName();
             if (jsonObject == null) {
                if (obj2 instanceof HudSetting) {
-                  readFromJson(l4, null, setting.getValue());
+                  readFromJson(null, setting.getValue());
                } else if (obj2 instanceof ObjectSetting) {
                   Object obj5 = setting.getValue();
                   if (!(obj5 instanceof GuiPage)) {
-                     readFromJson(l4, null, setting.getValue());
+                     readFromJson(null, setting.getValue());
                   }
                } else {
                   setting.resetToDefault();
+               }
+               if (flag) {
+                  break;
                }
                continue;
             }
@@ -559,11 +569,11 @@ public class Configurable {
             JsonElement jsonElement2 = jsonObject.get(str2);
             if (jsonElement2 != null) {
                if (obj2 instanceof HudSetting) {
-                  readFromJson(l4, jsonElement2.getAsJsonObject(), setting.getValue());
+                  readFromJson(jsonElement2.getAsJsonObject(), setting.getValue());
                } else if (obj2 instanceof ObjectSetting) {
                   Object obj6 = setting.getValue();
                   if (!(obj6 instanceof GuiPage)) {
-                     readFromJson(l4, jsonElement2.getAsJsonObject(), setting.getValue());
+                     readFromJson(jsonElement2.getAsJsonObject(), setting.getValue());
                   }
                } else {
                   switch (setting.widgetType()) {
@@ -655,7 +665,7 @@ public class Configurable {
    public final void sx() {
    }
 
-   public final void addOptionVisibilitySupplier(long l, String str, Supplier<Boolean> supplier) {
+   public final void addOptionVisibilitySupplier(String str, Supplier<Boolean> supplier) {
       if (this.optionsByName.containsKey(str)) {
          this.optionsByName.get(str).addShowCondition(supplier);
       }
@@ -694,17 +704,14 @@ public class Configurable {
       }
    }
 
-   public final void addTooltipConditionFromArgs(Object[] objs) {
-      String str = (String)objs[0];
-      String str2 = "Smart Opening Behavior";
-      Supplier<Boolean> booleans = (Supplier<Boolean>)objs[3];
-      if (this.optionsByName.containsKey(str)) {
-         Option option = this.optionsByName.get(str);
-         option.putCondition(str2, booleans);
+   public final void addSmartOpeningCondition(String optionName, Supplier<Boolean> condition) {
+      if (this.optionsByName.containsKey(optionName)) {
+         Option option = this.optionsByName.get(optionName);
+         option.putCondition("Smart Opening Behavior", condition);
       }
    }
 
-   public final void addOptionDependsOnOption(long l, String str, String str2) {
+   public final void addOptionDependsOnOption(String str, String str2) {
       if (this.optionsByName.containsKey(str) && this.optionsByName.containsKey(str2)) {
          Option option = this.optionsByName.get(str2);
          this.optionsByName.get(str).putCondition(option.displayName, () -> readOptionBoolean(option));

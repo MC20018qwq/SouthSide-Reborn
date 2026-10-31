@@ -45,10 +45,6 @@ import net.minecraft.util.Hand;
 
 public class InventoryUtil {
    public static final InventoryUtil.SlotClickExecutor slotClickHelper = new InventoryUtil.SlotClickExecutor();
-   public static final long[] LONG_VALUE_ARRAY = new long[]{
-      -892377217253620542L, 501273936843512403L, 1238929481107610625L, 2714427126565198770L, 8777851975551452996L, -4808472560455380968L, 9213341126354380136L
-   };
-   public static final Integer[] INTEGER_ARRAY = new Integer[7];
    public static final Map<Object, Object[]> threadLocalCipherCache = new HashMap<>(13);
 
    public static boolean isGodSlimeBall(ItemStack itemStack) {
@@ -229,8 +225,6 @@ public class InventoryUtil {
       public int secondarySlot = -1;
       public int button = 0;
       public boolean clickInProgress = false;
-      public static long[] LONG_VALUE_ARRAY;
-      public static Integer[] INTEGER_ARRAY;
       public static Map<Object, Object[]> threadLocalCipherCache;
 
       public void resolveAndClickBothSlots(int n, long l) {
@@ -548,10 +542,6 @@ public class InventoryUtil {
 
       private static void clinit$body() {
          threadLocalCipherCache = new HashMap<>(13);
-         LONG_VALUE_ARRAY = new long[]{
-            1022510398136409795L, -3651337549187476420L, 3922829048715552715L, -8052715427113032817L, -5313186116688994991L, -6634447223116425035L
-         };
-         INTEGER_ARRAY = new Integer[6];
       }
    }
 }

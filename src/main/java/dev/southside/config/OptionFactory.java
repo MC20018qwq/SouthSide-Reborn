@@ -46,20 +46,12 @@ public class OptionFactory {
       return field.isAnnotationPresent(SettingValue.class);
    }
 
-   public static ArrayList<Field> getAllFieldsIncludingSuper(Class clazz) {
-      ArrayList<Field> fields = new ArrayList<>(Arrays.asList(clazz.getDeclaredFields()));
-      Class clazz2 = clazz;
-      Class clazz3 = clazz;
-
-      while (true) {
-         clazz3 = clazz3.getSuperclass();
-         if (clazz3 == null || clazz3 == clazz2) {
-            return fields;
-         }
-
-         fields.addAll(Arrays.asList(clazz3.getDeclaredFields()));
-         clazz2 = clazz3;
+   public static ArrayList<Field> getAllFieldsIncludingSuper(Class<?> type) {
+      ArrayList<Field> fields = new ArrayList<>(Arrays.asList(type.getDeclaredFields()));
+      for (Class<?> parent = type.getSuperclass(); parent != null; parent = parent.getSuperclass()) {
+         fields.addAll(Arrays.asList(parent.getDeclaredFields()));
       }
+      return fields;
    }
 
    public static Annotation findAnnotationOnFieldAttributes(FieldAttributes fieldAttributes, Class clazz) {
@@ -131,148 +123,75 @@ public class OptionFactory {
       }
    }
 
-   public static ArrayList collectOptions(Object obj) {
-      ArrayList arrayList = new ArrayList();
-
-      for (Field field : getAllFieldsIncludingSuper(obj.getClass())) {
-         boolean flag = Modifier.isStatic(field.getModifiers());
-         Field field2;
-         Object obj2;
-         if (!flag) {
-            obj2 = obj;
-            field2 = field;
-         } else {
-            obj2 = null;
-            field2 = field;
-         }
-
-         if (field2.canAccess(obj2)) {
+   public static ArrayList<Option> collectOptions(Object instance) {
+      ArrayList<Option> options = new ArrayList<>();
+      for (Field field : getAllFieldsIncludingSuper(instance.getClass())) {
+         Object receiver = Modifier.isStatic(field.getModifiers()) ? null : instance;
+         if (field.canAccess(receiver)) {
             try {
-               Field field3;
-               Object obj3;
-               if (!flag) {
-                  obj3 = obj;
-                  field3 = field;
-               } else {
-                  obj3 = null;
-                  field3 = field;
+               if (field.get(receiver) instanceof Setting setting) {
+                  options.add(createOption(setting));
                }
-
-               if (field3.get(obj3) instanceof Setting setting) {
-                  arrayList.add(createOption(setting));
-               }
-            } catch (IllegalAccessException illegalAccessException) {
+            } catch (IllegalAccessException ignored) {
             }
          }
       }
-
-      return arrayList;
+      return options;
    }
 
-   public static Option createOptionForSetting(Setting setting, String str, String str2) {
-      Field field;
+   public static Option createOptionForSetting(Setting setting, String categoryName, String groupName) {
+      Field valueField;
       try {
-         field = Arrays.stream(Setting.class.getDeclaredFields()).filter(OptionFactory::hasSettingValueAnnotation).findFirst().orElse(null);
+         valueField = Arrays.stream(Setting.class.getDeclaredFields()).filter(OptionFactory::hasSettingValueAnnotation).findFirst().orElse(null);
       } catch (Throwable throwable) {
          throw new RuntimeException(throwable);
       }
 
-      field.setAccessible(true);
+      valueField.setAccessible(true);
       switch (setting.widgetType()) {
          case SWITCH:
             BooleanSetting booleanSetting = (BooleanSetting)setting;
-            return new SwitchOption(field, setting, booleanSetting.getName(), booleanSetting.getDescription(), str, str2, booleanSetting.getWidth());
+            return new SwitchOption(valueField, setting, booleanSetting.getName(), booleanSetting.getDescription(), categoryName, groupName, booleanSetting.getWidth());
          case CHECKBOX:
             BooleanSetting2 booleanSetting2 = (BooleanSetting2)setting;
-            return new CheckboxOption(field, setting, booleanSetting2.getName(), booleanSetting2.getDescription(), str, str2, booleanSetting2.getWidth());
+            return new CheckboxOption(valueField, setting, booleanSetting2.getName(), booleanSetting2.getDescription(), categoryName, groupName, booleanSetting2.getWidth());
          case INFO:
             EnumSetting enumSetting = (EnumSetting)setting;
-            return new InfoOption(field, setting, (String)enumSetting.getDefaultValue(), str, str2, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
+            return new InfoOption(valueField, setting, (String)enumSetting.getDefaultValue(), categoryName, groupName, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
          case HEADER:
             StringSetting stringSetting = (StringSetting)setting;
-            return new StringOption(field, setting, stringSetting.getValue(), str, str2, stringSetting.getColumnSpan());
+            return new StringOption(valueField, setting, stringSetting.getValue(), categoryName, groupName, stringSetting.getColumnSpan());
          case COLOR:
             ColorSetting colorSetting = (ColorSetting)setting;
             return new ColorOption(
-               field, setting, colorSetting.getName(), colorSetting.getDescription(), str, str2, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
+               valueField, setting, colorSetting.getName(), colorSetting.getDescription(), categoryName, groupName, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
             );
          case DROPDOWN:
             ModeSetting modeSetting = (ModeSetting)setting;
-            return new DropdownOption(field, setting, modeSetting.getName(), modeSetting.getDescription(), str, str2, modeSetting.getColumnSpan(), modeSetting.getAllOptions());
+            return new DropdownOption(valueField, setting, modeSetting.getName(), modeSetting.getDescription(), categoryName, groupName, modeSetting.getColumnSpan(), modeSetting.getAllOptions());
          case TEXT:
-            Field field2;
-            Setting setting2;
-            String str3;
-            String str4;
-            String str5;
-            String str6;
-            int n;
-            TextSetting textSetting;
-            label38: {
-               textSetting = (TextSetting)setting;
-               String str7 = textSetting.getName();
-               String description = textSetting.getDescription();
-               Field field3;
-               Setting setting3;
-               String str8;
-               String str9;
-               String str10;
-               String str11;
-               if (textSetting.isPassword()) {
-                  str11 = str2;
-                  str10 = str;
-                  str9 = description;
-                  str8 = str7;
-                  setting3 = setting;
-                  field3 = field;
-               } else {
-                  if (!textSetting.isMultiline()) {
-                     n = textSetting.getMaxLength();
-                     str6 = str2;
-                     str5 = str;
-                     str4 = description;
-                     str3 = str7;
-                     setting2 = setting;
-                     field2 = field;
-                     break label38;
-                  }
-
-                  str11 = str2;
-                  str10 = str;
-                  str9 = description;
-                  str8 = str7;
-                  setting3 = setting;
-                  field3 = field;
-               }
-
-               n = 2;
-               str6 = str11;
-               str5 = str10;
-               str4 = str9;
-               str3 = str8;
-               setting2 = setting3;
-               field2 = field3;
-            }
-
+            TextSetting textSetting = (TextSetting)setting;
+            String name = textSetting.getName();
+            String description = textSetting.getDescription();
+            int layoutColumn = textSetting.isPassword() || textSetting.isMultiline() ? 2 : textSetting.getMaxLength();
             String placeholder = textSetting.getPlaceholder();
             boolean multiline = textSetting.isMultiline();
             boolean password = textSetting.isPassword();
-            String str14 = placeholder;
-            return new TextOption(field2, setting2, str3, str4, str5, str6, n, str14, password, multiline);
+            return new TextOption(valueField, setting, name, description, categoryName, groupName, layoutColumn, placeholder, password, multiline);
          case BUTTON:
             ButtonSetting buttonSetting = (ButtonSetting)setting;
             return new ButtonOption(
-               buttonSetting.getValue(), setting, buttonSetting.getName(), buttonSetting.getButtonLabel(), str, str2, buttonSetting.getWidth(), buttonSetting.getDescription()
+               buttonSetting.getValue(), setting, buttonSetting.getName(), buttonSetting.getButtonLabel(), categoryName, groupName, buttonSetting.getWidth(), buttonSetting.getDescription()
             );
          case SLIDER:
             NumberSetting numberSetting = (NumberSetting)setting;
             return new SliderOption(
-               field,
+               valueField,
                setting,
                numberSetting.getName(),
                numberSetting.getSuffix(),
-               str,
-               str2,
+               categoryName,
+               groupName,
                numberSetting.getMin(),
                numberSetting.getMax(),
                numberSetting.getDecimalPlaces(),
@@ -282,20 +201,20 @@ public class OptionFactory {
          case NUMBER:
             SliderSetting sliderSetting = (SliderSetting)setting;
             return new NumberOption(
-               field, setting, sliderSetting.getName(), sliderSetting.getSuffix(), str, str2, sliderSetting.getMin(), sliderSetting.getMax(), sliderSetting.getColumnSpan(), sliderSetting.getStepSize()
+               valueField, setting, sliderSetting.getName(), sliderSetting.getSuffix(), categoryName, groupName, sliderSetting.getMin(), sliderSetting.getMax(), sliderSetting.getColumnSpan(), sliderSetting.getStepSize()
             );
          case KEYBIND:
             BindSetting bindSetting = (BindSetting)setting;
-            return new KeybindOption(field, setting, bindSetting.getName(), bindSetting.getDescription(), str, str2, bindSetting.getWidth());
+            return new KeybindOption(valueField, setting, bindSetting.getName(), bindSetting.getDescription(), categoryName, groupName, bindSetting.getWidth());
          case DUAL_OPTION:
             DescribedBooleanSetting describedBooleanSetting = (DescribedBooleanSetting)setting;
             return new DualOption(
-               field,
+               valueField,
                setting,
                describedBooleanSetting.getOffLabel(),
                describedBooleanSetting.getOffLabel(),
-               str,
-               str2,
+               categoryName,
+               groupName,
                describedBooleanSetting.getColumnSpan(),
                describedBooleanSetting.getDescription(),
                describedBooleanSetting.getOnLabel()

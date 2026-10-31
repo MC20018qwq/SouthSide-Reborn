@@ -13,7 +13,6 @@ public class ConfigProfile extends JsonConfig {
    public static List<OneColor> profileColorPalette2 = new ArrayList<>(6);
    public static boolean colorsNeedFlush = false;
    public static ConfigProfile instance;
-   public static final String[] STRING_ARRAY = new String[]{"Current Profile", "default", "Southside_OneConfig.json"};
 
    public ConfigProfile() {
       super("", "Southside_OneConfig.json");
@@ -22,8 +21,7 @@ public class ConfigProfile extends JsonConfig {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      currentProfile = new ConfigValue<>(strs[0], strs[1]);
+      currentProfile = new ConfigValue<>("Current Profile", "default");
    }
 
    public static ConfigProfile getInstance() {

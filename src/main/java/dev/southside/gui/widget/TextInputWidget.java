@@ -17,8 +17,6 @@ import dev.southside.util.render.Rect;
 import dev.southside.util.render.ScissorStack;
 import dev.southside.util.text.TextWrapper;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -56,9 +54,6 @@ public class TextInputWidget extends GuiWidget {
    public boolean pendingDoubleClick = false;
    public RenderContext renderContext;
    public static Configurable[] configurableArray;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
-   public static Map<Object, Object[]> cipherCache;
    public static long LONG_VALUE;
 
    public float measurePrefixWidth(int n) {
@@ -666,7 +661,7 @@ public class TextInputWidget extends GuiWidget {
       super(n, n2, false);
       if (!focusTrackerRegistered) {
          focusTrackerRegistered = true;
-         EventManager.instance.postArray(new TextInputWidget.TextInputFocusTracker());
+         EventManager.instance.register(new TextInputWidget.TextInputFocusTracker());
       }
 
       this.multiline = flag;
@@ -1022,45 +1017,6 @@ public class TextInputWidget extends GuiWidget {
 
    private static void clinit$body() {
       configurableArray = null;
-      cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
-         -7154206551402670297L,
-         -5668631360687341189L,
-         -6851607702947069082L,
-         -6615414373280094144L,
-         2471263009329856634L,
-         -3050809407987158893L,
-         1639977266781421733L,
-         5832136315049577229L,
-         -2493550642056693035L,
-         5635812414674791232L,
-         -2327018200374680167L,
-         4801657420621835098L,
-         4176214551694503986L,
-         319387092947950533L,
-         -6337145247809460614L,
-         -9222862120917006253L,
-         -647541035221448224L,
-         7699115114807293648L,
-         -5978712621674560593L,
-         174109480188328431L,
-         -963394598919538086L,
-         3770997220432995976L,
-         5356301484778084454L,
-         3956925421320378047L,
-         6982794202977886031L,
-         -6015398117826469812L,
-         -2025519920632574343L,
-         3365499939242789898L,
-         4214708213798521312L,
-         -1440555791979752834L,
-         -5085498128199494352L,
-         -7057723641369266164L,
-         -8296990929320845541L,
-         -1106611393203701178L,
-         -101146891157644948L
-      };
-      INTEGER_ARRAY = new Integer[35];
       LONG_VALUE = 300L;
       focusTrackerRegistered = false;
       anyInputFocused = false;

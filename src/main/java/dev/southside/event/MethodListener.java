@@ -1,21 +1,14 @@
 package dev.southside.event;
 
-import dev.southside.util.NameMapper;
 import java.lang.invoke.LambdaMetafactory;
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.invoke.MethodHandles.Lookup;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.function.Consumer;
 
 public class MethodListener implements EventListener {
-   public static boolean isJava8;
-   public static Constructor<Lookup> constructor;
-   public static Method method;
    public final Class<?> eventClass;
    public final boolean isStatic;
    public final int priority;
@@ -26,31 +19,22 @@ public class MethodListener implements EventListener {
       return this.eventClass;
    }
 
-   public MethodListener(MethodListener.LambdaLookupProvider lambdaLookupProvider, Class clazz, Object obj, Method method2) {
-      this.eventClass = method2.getParameters()[0].getType();
-      this.isStatic = Modifier.isStatic(method2.getModifiers());
-      this.priority = method2.getAnnotation(EventTarget.class).priority();
+   public MethodListener(MethodListener.LambdaLookupProvider lookupProvider, Class<?> listenerClass, Object receiver, Method listenerMethod) {
+      this.eventClass = listenerMethod.getParameterTypes()[0];
+      this.isStatic = Modifier.isStatic(listenerMethod.getModifiers());
+      this.priority = listenerMethod.getAnnotation(EventTarget.class).priority();
 
       try {
-         String str = method2.getName();
-         Lookup lookup = lambdaLookupProvider.lookup(method, clazz);
-         MethodType methodType = MethodType.methodType(void.class, method2.getParameters()[0].getType());
-         MethodHandle methodHandle;
-         MethodType methodType2;
-         if (this.isStatic) {
-            methodHandle = lookup.findStatic(clazz, NameMapper.mapMethodName(str, clazz, methodType.parameterArray()), methodType);
-            methodType2 = MethodType.methodType(Consumer.class);
-         } else {
-            methodHandle = lookup.findVirtual(clazz, NameMapper.mapMethodName(str, clazz, methodType.parameterArray()), methodType);
-            methodType2 = MethodType.methodType(Consumer.class, clazz);
-         }
-
-         MethodHandle target = LambdaMetafactory.metafactory(lookup, "accept", methodType2, MethodType.methodType(void.class, Object.class), methodHandle, methodType).getTarget();
-         if (this.isStatic) {
-            this.consumer = (Consumer)target.invoke();
-         } else {
-            this.consumer = (Consumer)target.invoke((Object)obj);
-         }
+         Lookup lookup = lookupProvider.lookup(listenerClass);
+         MethodType listenerType = MethodType.methodType(void.class, this.eventClass);
+         MethodHandle listenerHandle = lookup.unreflect(listenerMethod);
+         MethodType factoryType = this.isStatic
+            ? MethodType.methodType(Consumer.class)
+            : MethodType.methodType(Consumer.class, listenerClass);
+         MethodHandle factory = LambdaMetafactory.metafactory(
+            lookup, "accept", factoryType, MethodType.methodType(void.class, Object.class), listenerHandle, listenerType
+         ).getTarget();
+         this.consumer = this.isStatic ? (Consumer<Object>)factory.invoke() : (Consumer<Object>)factory.invoke(receiver);
       } catch (Throwable throwable) {
          throwable.printStackTrace();
       }
@@ -75,24 +59,8 @@ public class MethodListener implements EventListener {
       return this.priority;
    }
 
-   static {
-      clinit$body();
-   }
-
-   private static void clinit$body() {
-      try {
-         isJava8 = System.getProperty("java.version").startsWith("1.8");
-         if (isJava8) {
-            constructor = Lookup.class.getDeclaredConstructor(Class.class);
-         } else {
-            method = MethodHandles.class.getDeclaredMethod("privateLookupIn", Class.class, Lookup.class);
-         }
-      } catch (NoSuchMethodException noSuchMethodException) {
-         noSuchMethodException.printStackTrace();
-      }
-   }
-
+   @FunctionalInterface
    public interface LambdaLookupProvider {
-      Lookup lookup(Method method, Class<?> clazz) throws InvocationTargetException, IllegalAccessException;
+      Lookup lookup(Class<?> clazz) throws IllegalAccessException;
    }
 }

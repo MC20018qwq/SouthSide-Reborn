@@ -14,13 +14,11 @@ public class AntiBot extends Module {
    public static final BooleanSetting checkInvisible;
    public static final BooleanSetting checkLatestBot;
    public static final List<Entity> latestBotList = new ArrayList<>();
-   public static final String[] STRING_ARRAY = new String[]{"Check Invisible", "Check LatestBot", "Check Shop", "AntiBot"};
 
    static {
-      String[] strs = STRING_ARRAY;
-      booleanSetting = new BooleanSetting(strs[2], true);
-      checkInvisible = new BooleanSetting(strs[0], true);
-      checkLatestBot = new BooleanSetting(strs[1], true);
+      booleanSetting = new BooleanSetting("Check Shop", true);
+      checkInvisible = new BooleanSetting("Check Invisible", true);
+      checkLatestBot = new BooleanSetting("Check LatestBot", true);
    }
 
    @Override

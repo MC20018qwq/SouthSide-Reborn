@@ -9,11 +9,11 @@ import org.apache.logging.log4j.Logger;
 public final class EventManager {
    public static final EventManager instance = new EventManager();
    public static final Logger logger;
-   public final IEventBus bus = Southside.INSTANCE.getEventBus();
+   public final IEventBus eventBus = Southside.INSTANCE.getEventBus();
    public static boolean direct;
 
-   public void postDirect(Object obj) {
-      this.bus.unsubscribe(obj);
+   public void unregister(Object obj) {
+      this.eventBus.unsubscribe(obj);
    }
 
    static {
@@ -25,27 +25,27 @@ public final class EventManager {
       direct = flag;
    }
 
-   public IEventBus getBus() {
-      return this.bus;
+   public IEventBus getEventBus() {
+      return this.eventBus;
    }
 
    public void postInitEvent() {
-      this.postEvent(new InitEvent());
+      this.post(new InitEvent());
    }
 
-   public void postArray(Object obj) {
-      this.bus.subscribe(82029067489848L, obj);
+   public void register(Object obj) {
+      this.eventBus.subscribe(obj);
    }
 
    public EventManager() {
-      this.bus.registerListenerObject(this);
+      this.eventBus.registerListenerObject(this);
    }
 
-   public void postEvent(Object obj) {
-      this.bus.dispatch(obj);
+   public void post(Object obj) {
+      this.eventBus.dispatch(obj);
    }
 
    public void postShutdownEvent() {
-      this.postEvent(new Event_gq());
+      this.post(new Event_gq());
    }
 }

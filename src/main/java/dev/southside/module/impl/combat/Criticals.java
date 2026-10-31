@@ -24,11 +24,9 @@ public class Criticals extends Module {
    public int attackCounter;
    public boolean fakeCritReady;
    public boolean flag2;
-   public static final String[] STRING_ARRAY = new String[]{"Stuck", "Stuck", "Mode", "Switch", "Switch", "Criticals", "idk", "Packet"};
 
    static {
-      String[] strs = STRING_ARRAY;
-      modeSetting = new ModeSetting(strs[2], strs[4], strs[3], strs[0], strs[7]);
+      modeSetting = new ModeSetting("Mode", "Switch", "Switch", "Stuck", "Packet");
    }
 
    @EventTarget

@@ -12,8 +12,6 @@ import java.util.Map;
 
 public class ButtonOption extends Option {
    public final IconButton button;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
    public static Map<Object, Object[]> map;
 
    public static void noop() {
@@ -101,17 +99,5 @@ public class ButtonOption extends Option {
 
    private static void clinit$body() {
       map = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
-         5197415547578210920L,
-         -4651479075097007163L,
-         4064991388484010683L,
-         4904223251026584505L,
-         -8802841896277508926L,
-         -8463083658559181129L,
-         -7531961810560878278L,
-         5699652192365645365L,
-         -7245265372011250189L
-      };
-      INTEGER_ARRAY = new Integer[9];
    }
 }

@@ -3,14 +3,11 @@ package dev.southside.module;
 import dev.southside.util.ClientPlatform;
 import dev.southside.util.KeyUtil;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 
 public class Keybind {
    public final ArrayList<Integer> keys = new ArrayList<>();
    public transient Runnable runnable;
    public transient boolean triggered;
-   public static Map cipherCache;
 
    public void addKey(int n, boolean flag) {
       if (!this.keys.contains(n)) {
@@ -110,14 +107,8 @@ public class Keybind {
       return this.keys;
    }
 
-   static {
-      clinit$body();
-   }
 
    public Keybind() {
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap(13);
-   }
 }

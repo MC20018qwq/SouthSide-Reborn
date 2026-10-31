@@ -299,9 +299,9 @@ public class BowAimAssist extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.autoRelease.getName(), BowAimAssist::neverRelease);
-      this.addOptionVisibilitySupplier(24850799458744L, this.rotationShot.getName(), BowAimAssist::neverTick);
-      this.addOptionVisibilitySupplier(24850799458744L, this.prediction.getName(), BowAimAssist::neverPredict);
+      this.addOptionVisibilitySupplier(this.autoRelease.getName(), BowAimAssist::neverRelease);
+      this.addOptionVisibilitySupplier(this.rotationShot.getName(), BowAimAssist::neverTick);
+      this.addOptionVisibilitySupplier(this.prediction.getName(), BowAimAssist::neverPredict);
    }
 
    @EventTarget

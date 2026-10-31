@@ -8,8 +8,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import dev.southside.util.NameMapper;
-import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import lombok.SneakyThrows;
@@ -21,7 +19,7 @@ public class EnumArgumentType<T extends Enum<?>> implements ArgumentType<T> {
    public T[] enumConstants;
 
    public static Enum getEnumArgument(CommandContext commandContext, String str, Enum enumValue) {
-      return (Enum) commandContext.getArgument(str, enumValue.getClass());
+      return (Enum) commandContext.getArgument(str, enumValue.getDeclaringClass());
    }
 
    @SneakyThrows
@@ -42,14 +40,9 @@ public class EnumArgumentType<T extends Enum<?>> implements ArgumentType<T> {
       return CommandSource.suggestMatching(Arrays.<Enum>stream(this.enumConstants).map(Enum::toString), suggestionsBuilder);
    }
 
+   @SuppressWarnings("unchecked")
    public EnumArgumentType(T t) {
-      try {
-         Class classValue = t.getClass();
-         Class[] clazzs = new Class[0];
-         this.enumConstants = (T[])((Enum[])classValue.getMethod(NameMapper.mapMethodName("values", classValue, clazzs), clazzs).invoke(null));
-      } catch (InvocationTargetException | NoSuchMethodException | IllegalAccessException illegalAccessException) {
-         illegalAccessException.printStackTrace();
-      }
+      this.enumConstants = (T[])t.getDeclaringClass().getEnumConstants();
    }
 
    public static EnumArgumentType create(Enum enumValue) {

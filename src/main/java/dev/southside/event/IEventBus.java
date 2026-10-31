@@ -13,7 +13,7 @@ public interface IEventBus {
 
    void unregisterListenerObject(Object obj);
 
-   default void subscribe(long l, Object obj) {
+   default void subscribe(Object obj) {
       this.registerListenerObject(obj);
    }
 
@@ -23,7 +23,7 @@ public interface IEventBus {
       this.unregisterClassListeners(clazz);
    }
 
-   void registerLambdaLookup(Object[] objs);
+   void registerLambdaLookup(MethodListener.LambdaLookupProvider lookupProvider);
 
    void registerClassListeners(Class clazz);
 

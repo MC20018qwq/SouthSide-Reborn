@@ -121,7 +121,7 @@ public class ChestWreck extends Module {
       }
    }
 
-   public static MinecraftClient getClient() {
+   public static MinecraftClient getMinecraftClient() {
       return Module.minecraftClient;
    }
 
@@ -399,10 +399,6 @@ public class ChestWreck extends Module {
       return item instanceof BlockItem && !BLACKLISTED_BLOCKS.contains(((BlockItem)item).getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(item);
    }
 
-   public static MinecraftClient getMinecraft() {
-      return Module.minecraftClient;
-   }
-
    @Override
    public void onEnable() {
       this.placingPending = false;
@@ -428,7 +424,7 @@ public class ChestWreck extends Module {
 
       public boolean hasBlockItem() {
          if (this.hand.equals(Hand.OFF_HAND)) {
-            ItemStack offHandStack = ChestWreck.getClient().player.getOffHandStack();
+            ItemStack offHandStack = ChestWreck.getMinecraftClient().player.getOffHandStack();
             boolean flag = !offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem;
 
             if (flag) {
@@ -436,7 +432,7 @@ public class ChestWreck extends Module {
             }
          }
 
-         ItemStack stack = ChestWreck.getMinecraft().player.getInventory().getStack(this.inventorySlot);
+         ItemStack stack = ChestWreck.getMinecraftClient().player.getInventory().getStack(this.inventorySlot);
          boolean flag2 = !stack.isEmpty() && stack.getItem() instanceof BlockItem;
 
          return flag2 ? this.isSolidBottomFace(Block.getBlockFromItem(stack.getItem())) : false;

@@ -1,13 +1,8 @@
 package dev.southside.util;
 
-import java.util.HashMap;
-import java.util.Map;
 
 public final class ColorUtil {
    public static String obfuscationState;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
-   public static Map<Object, Object[]> cipherCache;
 
    public static void setString(String str) {
       obfuscationState = str;
@@ -68,22 +63,6 @@ public final class ColorUtil {
    }
 
    private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
       setString(null);
-      LONG_VALUE_ARRAY = new long[]{
-         -5232106019042601311L,
-         8612218628910507369L,
-         -3454473847894309352L,
-         -8348353719287981070L,
-         -5098914185110099789L,
-         -1139817451279753035L,
-         5902461010783089401L,
-         -5030636968640359000L,
-         3578713194570229051L,
-         -3494086168382024970L,
-         -3636729196362020219L,
-         -4770394994397861131L
-      };
-      INTEGER_ARRAY = new Integer[12];
    }
 }

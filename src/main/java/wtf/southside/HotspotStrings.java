@@ -24,20 +24,22 @@ final class HotspotStrings {
    }
 
    static String createUtf16String(String str, char[] cs) {
-      if (MEMORY.getByte(str, 16L) == 1) {
+      if (MEMORY.getByte(str, CODER) == 1) {
          return str;
       } else {
          byte[] bs = new byte[Math.multiplyExact(cs.length, 2)];
 
+         int lowByteIndex = LITTLE_ENDIAN ? 0 : 1;
+         int highByteIndex = 1 - lowByteIndex;
          for (int i = 0; i < cs.length; i++) {
-            bs[2 * i] = (byte)cs[i];
-            bs[2 * i + 1] = (byte)(cs[i] >>> '\b');
+            bs[2 * i + lowByteIndex] = (byte)cs[i];
+            bs[2 * i + highByteIndex] = (byte)(cs[i] >>> 8);
          }
 
          try {
             String str2 = (String)MEMORY.allocateInstance(String.class);
-            MEMORY.putObject(str2, 20L, bs);
-            MEMORY.putByte(str2, 16L, (byte)1);
+            MEMORY.putObject(str2, VALUE, bs);
+            MEMORY.putByte(str2, CODER, (byte)1);
             MEMORY.storeFence();
             return str2;
          } catch (InstantiationException instantiationException) {
@@ -51,9 +53,7 @@ final class HotspotStrings {
    }
 
    private static void clinit$body() {
-      boolean flag = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
-
-      LITTLE_ENDIAN = flag;
+      LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
       try {
          Field declaredField = Unsafe.class.getDeclaredField("theUnsafe");

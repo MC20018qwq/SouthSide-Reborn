@@ -45,7 +45,7 @@ public class HUD extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionDependsOnOption(124301206006595L, this.userName.getName(), this.info.getName());
+      this.addOptionDependsOnOption(this.userName.getName(), this.info.getName());
    }
 
    public HUD() {

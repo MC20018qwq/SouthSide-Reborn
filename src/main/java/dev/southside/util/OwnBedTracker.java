@@ -4,8 +4,6 @@ import dev.southside.event.EventPhase;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickPostEvent;
 import dev.southside.event.impl.SetWorldEvent;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.block.BedBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.Items;
@@ -16,11 +14,6 @@ public class OwnBedTracker {
    public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
    public static final int INT_VALUE = 20;
    public BlockPos blockPos = null;
-   public static final long[] LONG_VALUE_ARRAY = new long[]{
-      -616638322609615325L, 1150287369805667670L, 6064891324456600099L, -4583624321990335117L, -8797466427556618955L, -6363793268050240995L
-   };
-   public static final Integer[] INTEGER_ARRAY = new Integer[6];
-   public static final Map<Object, Object[]> cipherCache = new HashMap<>(13);
 
    public boolean isTracking() {
       return this.blockPos != null;

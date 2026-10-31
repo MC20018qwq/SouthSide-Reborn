@@ -7,8 +7,6 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.setting.NumberSetting;
 import dev.southside.util.path.PathFinder;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,7 +39,6 @@ public class AutoPixelParty extends Module {
    public volatile boolean hasTarget = false;
    public volatile long searchCooldownUntil = -1L;
    public final AtomicInteger atomicInteger = new AtomicInteger(0);
-   public static Map cipherCache;
 
    public void scheduleSearchTimeout() {
       int n = this.atomicInteger.incrementAndGet();
@@ -172,9 +169,6 @@ public class AutoPixelParty extends Module {
       }
    }
 
-   static {
-      clinit$body();
-   }
 
    public ItemStack getHotbarStack(int n) {
       try {
@@ -269,7 +263,4 @@ public class AutoPixelParty extends Module {
       super(Category.Misc, "AutoPixelParty", "Automatically goes to pixel party block (hotbar slot 5)");
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap(13);
-   }
 }

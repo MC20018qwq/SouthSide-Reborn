@@ -106,12 +106,12 @@ public class KillAura extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.switchDelay.getName(), this::shouldRayCastTarget);
-      this.addOptionVisibilitySupplier(24850799458744L, this.blockingAnimation.getName(), KillAura::isOldHittingDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.healthColor.getName(), this::shouldUseHealthColor);
-      this.addOptionVisibilitySupplier(24850799458744L, this.sideColor.getName(), this::shouldUseCustomMark);
-      this.addOptionVisibilitySupplier(24850799458744L, this.lineColor.getName(), this::shouldUseCustomMark2);
-      this.addOptionVisibilitySupplier(24850799458744L, this.noise.getName(), this::shouldUseCustomRotation);
+      this.addOptionVisibilitySupplier(this.switchDelay.getName(), this::shouldRayCastTarget);
+      this.addOptionVisibilitySupplier(this.blockingAnimation.getName(), KillAura::isOldHittingDisabled);
+      this.addOptionVisibilitySupplier(this.healthColor.getName(), this::shouldUseHealthColor);
+      this.addOptionVisibilitySupplier(this.sideColor.getName(), this::shouldUseCustomMark);
+      this.addOptionVisibilitySupplier(this.lineColor.getName(), this::shouldUseCustomMark2);
+      this.addOptionVisibilitySupplier(this.noise.getName(), this::shouldUseCustomRotation);
       this.linkMinMax(this.minCPS, this.maxCPS);
    }
 

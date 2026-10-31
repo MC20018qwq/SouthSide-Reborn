@@ -20,9 +20,6 @@ public class TrajectoryUtil implements MinecraftInstance {
    public static final int INT_VALUE = 8;
    public static final int INT_VALUE2 = 5;
    public static final Map<UUID, ArrayDeque<Vec3d>> positionHistory = new HashMap<>();
-   public static final long[] LONG_VALUE_ARRAY = new long[]{1445931336168515141L, -7720907015717488640L, 3915686401211284597L};
-   public static final Integer[] INTEGER_ARRAY = new Integer[3];
-   public static final Map<Object, Object[]> cipherCache = new HashMap<>(13);
 
    public static void clearHistory() {
       positionHistory.clear();

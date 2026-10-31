@@ -40,26 +40,6 @@ public class KillSay extends Module {
    public final Map<Integer, Long> lastAttackTimes = new ConcurrentHashMap<>();
    public final Random random = new Random();
    public List<String> killMessages = new ArrayList<>();
-   public static final String[] STRING_ARRAY = new String[]{
-      "{name} 五连！诛天灭地 你已被 southside 客户端击毙",
-      "{name}",
-      "# KillSay新建文本文档。{name} 是击杀玩家名称占位符, {random} 随机5个字符, {random:10} 随机10个字符",
-      "Ｌ {name}!",
-      "{name} 不要忘记每天朗读《欣欣茎》！",
-      "{name} 一破！卧龙出山 你已被 southside 客户端击毙",
-      "killsay.txt",
-      "{name} 双连！一战成名 你已被 southside 客户端击毙",
-      "Failed to create killsay.txt",
-      "击杀玩家后发送自定义消息",
-      "\\{random(?::(\\d+))?}",
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
-      "{name} 三连！举世皆惊 你已被 southside 客户端击毙",
-      "KillSay",
-      "ＦＷ {name}",
-      "Failed to load killsay.txt",
-      "{name} 四连！天下无敌 你已被 southside 客户端击毙"
-   };
 
    public void ensureConfigFileExists() {
       try {
@@ -112,9 +92,8 @@ public class KillSay extends Module {
 
    static {
       Path path = Southside.DIRECTORY.toPath();
-      String[] strs = STRING_ARRAY;
-      configFile = path.resolve(strs[6]).toFile();
-      pattern = Pattern.compile(strs[10]);
+      configFile = path.resolve("killsay.txt").toFile();
+      pattern = Pattern.compile("\\{random(?::(\\d+))?}");
    }
 
    public String replaceRandomPlaceholders(String str) {

@@ -19,21 +19,6 @@ public class ColorPalette {
    public final float[] floatValueArray2;
    public final float[] floatValueArray3;
    public static boolean autoColors;
-   public static final String[] STRING_ARRAY = new String[]{
-      "Transparent",
-      ", normal=",
-      "Tertiary Destructive",
-      "Primary Destructive",
-      "Tertiary",
-      "Unnamed",
-      "Secondary",
-      "ColorPalette(name=",
-      ", hovered=",
-      "Secondary Destructive",
-      "Unnamed",
-      ", pressed=",
-      "Primary"
-   };
 
    public ColorPalette(Color color, Color color2, Color color3) {
       this(color.getRGB(), color2.getRGB(), 113454464612942L, color3.getRGB());
@@ -98,14 +83,13 @@ public class ColorPalette {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      colorPalette = new ColorPalette(strs[0], 0, 0, 0);
-      primary = new ColorPalette(strs[12], -15445300, -15579214, -871217230);
-      secondary = new ColorPalette(strs[6], -13552840, -13157563, -868795579);
-      outline = new ColorPalette(strs[4], -855638017, -1, -855638017);
-      dangerPrimary = new ColorPalette(strs[3], -4974568, -2547680, -858185696);
-      secondaryDestructive = new ColorPalette(strs[9], -13552840, -7268328, -862906344);
-      dangerTertiary = new ColorPalette(strs[2], -436207617, -858185696, -858185696);
+      colorPalette = new ColorPalette("Transparent", 0, 0, 0);
+      primary = new ColorPalette("Primary", -15445300, -15579214, -871217230);
+      secondary = new ColorPalette("Secondary", -13552840, -13157563, -868795579);
+      outline = new ColorPalette("Tertiary", -855638017, -1, -855638017);
+      dangerPrimary = new ColorPalette("Primary Destructive", -4974568, -2547680, -858185696);
+      secondaryDestructive = new ColorPalette("Secondary Destructive", -13552840, -7268328, -862906344);
+      dangerTertiary = new ColorPalette("Tertiary Destructive", -436207617, -858185696, -858185696);
    }
 
    public float[] getHoveredColorComponents() {

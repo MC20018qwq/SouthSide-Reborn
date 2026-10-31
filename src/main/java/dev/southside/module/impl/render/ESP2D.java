@@ -211,8 +211,8 @@ public class ESP2D extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.boxMode.getName(), this::isTagSizeVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.tagSize.getName(), this::isTagSizeEnabled);
+      this.addOptionVisibilitySupplier(this.boxMode.getName(), this::isTagSizeVisible);
+      this.addOptionVisibilitySupplier(this.tagSize.getName(), this::isTagSizeEnabled);
    }
 
    public Boolean isTagSizeEnabled() {

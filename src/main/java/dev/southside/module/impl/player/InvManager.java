@@ -124,64 +124,6 @@ public class InvManager extends Module {
    public boolean wasUsingItemRecently;
    public static boolean inventoryClickSent = false;
    public static boolean blockSprintWhileManaging;
-   public static final String[] STRING_ARRAY = new String[]{
-      "Crossbow",
-      "AutoArmor",
-      "Fishing Rod",
-      "Bow Slot",
-      "Pickaxe Slot",
-      "Block",
-      "Max Eggs & Snowballs Size",
-      "Bow Priority",
-      "欣欣哥！",
-      "Switch Rod",
-      "Golden Apple Slot",
-      "Punch Bow",
-      "Block Slot",
-      "Delay",
-      "Switch Water Bucket",
-      "Fireball Slot",
-      "点击使用",
-      "Keep Cobweb",
-      "Switch Bow or Crossbow",
-      "Switch Fireball",
-      "Projectile",
-      "Golden Apple",
-      "Auto Disable",
-      "Axe Slot",
-      "Keep Eggs & Snowballs",
-      "Power Bow",
-      "Power Bow",
-      "Switch Eggs & Snowballs",
-      "Rod Slot",
-      "[Inv]配置错误请检查",
-      "Eggs & Snowballs Slot",
-      "None",
-      "Switch Block",
-      "Fishing Rod",
-      "Max Arrow Size",
-      "Sword Slot",
-      "Water Bucket Slot",
-      "No Move",
-      "Offhand Items",
-      "Switch Ender Pearl",
-      "Block",
-      "Switch Golden Apple",
-      "Throw Items",
-      "Switch Axe",
-      "None",
-      "Keep Lava Buckets",
-      "Projectile",
-      "Golden Apple",
-      "Keep Water Buckets",
-      "Switch Sword",
-      "Switch Pickaxe",
-      "InvManager",
-      "Inventory Only",
-      "Max Block Size",
-      "Crossbow",
-      "Ender Pearl Slot"
-   };
 
    public void clickSlotGuarded(int n, int n2, int n3, SlotActionType slotActionType, PlayerEntity playerEntity) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -307,28 +249,28 @@ public class InvManager extends Module {
    public void runCallbackAndRebuildOptions() {
       StealerB.getObfuscatedState();
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.noMove.getName(), this::isInventoryOnlyHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.switchBlock.getName(), this::isBlockOffhandSelected);
-      this.addOptionVisibilitySupplier(24850799458744L, this.blockSlot.getName(), this::isBlockSlotVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, numberSetting.getName(), this::isMaxBlockSizeHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.pickaxeSlot.getName(), this::isPickaxeSlotHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.axeSlot.getName(), this::isAxeSlotHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.bowSlot.getName(), this::isBowSlotHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.bowPriority.getName(), this::isCrossbowPriorityHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, maxArrowSize.getName(), this::isArrowSizeSettingHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.waterBucketSlot.getName(), this::isWaterBucketSlotHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.enderPearlSlot.getName(), this::isEnderPearlSlotHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.fireballSlot.getName(), this::isFireballSlotHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.switchGoldenApple.getName(), this::isGoldenAppleOffhandSelected);
-      this.addOptionVisibilitySupplier(24850799458744L, this.goldenAppleSlot.getName(), this::isGoldenAppleSlotVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, maxWaterBucketCount.getName(), this::isWaterBucketLimitHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, maxLavaBucketCount.getName(), this::isLavaBucketLimitHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, maxCobwebCount.getName(), this::isArrowSizeHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.switchEggsSnowballs.getName(), this::isEggsSnowballsModeVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.eggsSnowballsSlot.getName(), this::isEggsSnowballsSlotVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, maxEggsSnowballsSize.getName(), InvManager::isEggsSnowballsToggleDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.switchRod.getName(), this::isRodOffhandSelected);
-      this.addOptionVisibilitySupplier(24850799458744L, this.rodSlot.getName(), this::isRodSlotVisible);
+      this.addOptionVisibilitySupplier(this.noMove.getName(), this::isInventoryOnlyHidden);
+      this.addOptionVisibilitySupplier(this.switchBlock.getName(), this::isBlockOffhandSelected);
+      this.addOptionVisibilitySupplier(this.blockSlot.getName(), this::isBlockSlotVisible);
+      this.addOptionVisibilitySupplier(numberSetting.getName(), this::isMaxBlockSizeHidden);
+      this.addOptionVisibilitySupplier(this.pickaxeSlot.getName(), this::isPickaxeSlotHidden);
+      this.addOptionVisibilitySupplier(this.axeSlot.getName(), this::isAxeSlotHidden);
+      this.addOptionVisibilitySupplier(this.bowSlot.getName(), this::isBowSlotHidden);
+      this.addOptionVisibilitySupplier(this.bowPriority.getName(), this::isCrossbowPriorityHidden);
+      this.addOptionVisibilitySupplier(maxArrowSize.getName(), this::isArrowSizeSettingHidden);
+      this.addOptionVisibilitySupplier(this.waterBucketSlot.getName(), this::isWaterBucketSlotHidden);
+      this.addOptionVisibilitySupplier(this.enderPearlSlot.getName(), this::isEnderPearlSlotHidden);
+      this.addOptionVisibilitySupplier(this.fireballSlot.getName(), this::isFireballSlotHidden);
+      this.addOptionVisibilitySupplier(this.switchGoldenApple.getName(), this::isGoldenAppleOffhandSelected);
+      this.addOptionVisibilitySupplier(this.goldenAppleSlot.getName(), this::isGoldenAppleSlotVisible);
+      this.addOptionVisibilitySupplier(maxWaterBucketCount.getName(), this::isWaterBucketLimitHidden);
+      this.addOptionVisibilitySupplier(maxLavaBucketCount.getName(), this::isLavaBucketLimitHidden);
+      this.addOptionVisibilitySupplier(maxCobwebCount.getName(), this::isArrowSizeHidden);
+      this.addOptionVisibilitySupplier(this.switchEggsSnowballs.getName(), this::isEggsSnowballsModeVisible);
+      this.addOptionVisibilitySupplier(this.eggsSnowballsSlot.getName(), this::isEggsSnowballsSlotVisible);
+      this.addOptionVisibilitySupplier(maxEggsSnowballsSize.getName(), InvManager::isEggsSnowballsToggleDisabled);
+      this.addOptionVisibilitySupplier(this.switchRod.getName(), this::isRodOffhandSelected);
+      this.addOptionVisibilitySupplier(this.rodSlot.getName(), this::isRodSlotVisible);
    }
 
    @EventTarget
@@ -3000,13 +2942,12 @@ public class InvManager extends Module {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      booleanSetting = new BooleanSetting(strs[24], true);
-      numberSetting = new NumberSetting(strs[53], 256.0F, 64.0F, 20288, 6821, 10986, 1024.0F, 64.0F);
-      maxArrowSize = new NumberSetting(strs[34], 256.0F, 64.0F, 20288, 6821, 10986, 512.0F, 64.0F);
-      maxWaterBucketCount = new NumberSetting(strs[48], 1.0F, 0.0F, 20288, 6821, 10986, 5.0F, 1.0F);
-      maxLavaBucketCount = new NumberSetting(strs[45], 1.0F, 0.0F, 20288, 6821, 10986, 5.0F, 1.0F);
-      maxCobwebCount = new NumberSetting(strs[17], 1.0F, 0.0F, 20288, 6821, 10986, 10.0F, 1.0F);
-      maxEggsSnowballsSize = new NumberSetting(strs[6], 64.0F, 16.0F, 20288, 6821, 10986, 256.0F, 16.0F);
+      booleanSetting = new BooleanSetting("Keep Eggs & Snowballs", true);
+      numberSetting = new NumberSetting("Max Block Size", 256.0F, 64.0F, 20288, 6821, 10986, 1024.0F, 64.0F);
+      maxArrowSize = new NumberSetting("Max Arrow Size", 256.0F, 64.0F, 20288, 6821, 10986, 512.0F, 64.0F);
+      maxWaterBucketCount = new NumberSetting("Keep Water Buckets", 1.0F, 0.0F, 20288, 6821, 10986, 5.0F, 1.0F);
+      maxLavaBucketCount = new NumberSetting("Keep Lava Buckets", 1.0F, 0.0F, 20288, 6821, 10986, 5.0F, 1.0F);
+      maxCobwebCount = new NumberSetting("Keep Cobweb", 1.0F, 0.0F, 20288, 6821, 10986, 10.0F, 1.0F);
+      maxEggsSnowballsSize = new NumberSetting("Max Eggs & Snowballs Size", 64.0F, 16.0F, 20288, 6821, 10986, 256.0F, 16.0F);
    }
 }

@@ -558,7 +558,7 @@ public class NameTags extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.customScale.getName(), this.distanceScale::getValue);
-      this.addOptionVisibilitySupplier(24850799458744L, this.scale.getName(), this::isScaleSliderHidden);
+      this.addOptionVisibilitySupplier(this.customScale.getName(), this.distanceScale::getValue);
+      this.addOptionVisibilitySupplier(this.scale.getName(), this::isScaleSliderHidden);
    }
 }

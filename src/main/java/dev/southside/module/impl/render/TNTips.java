@@ -158,8 +158,8 @@ public class TNTips extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionDependsOnOption(124301206006595L, this.warningRange.getName(), this.TNTWarning.getName());
-      this.addOptionDependsOnOption(124301206006595L, this.warningSound.getName(), this.TNTWarning.getName());
-      this.addOptionDependsOnOption(124301206006595L, this.countdownScale.getName(), this.TNTCountdown.getName());
+      this.addOptionDependsOnOption(this.warningRange.getName(), this.TNTWarning.getName());
+      this.addOptionDependsOnOption(this.warningSound.getName(), this.TNTWarning.getName());
+      this.addOptionDependsOnOption(this.countdownScale.getName(), this.TNTCountdown.getName());
    }
 }

@@ -55,19 +55,18 @@ public abstract class JsonConfig extends Configurable {
          this.save();
       }
 
-      this.buildOptionsFor(this, this.descriptor.settings, this.descriptor, false);
+      this.buildOptionsFor(this, this.descriptor.settings, this.descriptor);
       this.descriptor.configurable = this;
    }
 
    @SneakyThrows
    @Override
    public void load(JsonObject jsonObject) {
-      long l = 0L ^ 69299315647218L;
       Path path = this.configFile.toPath();
 
       try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8))) {
          JsonObject asJsonObject = JsonParser.parseReader(bufferedReader).getAsJsonObject();
-         readFromJson(l, asJsonObject, this);
+         readFromJson(asJsonObject, this);
       } catch (Exception exception) {
          exception.printStackTrace();
          File file = path.toFile();

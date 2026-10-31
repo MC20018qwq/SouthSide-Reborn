@@ -8,8 +8,6 @@ import org.lwjgl.glfw.GLFW;
 
 public final class KeyUtil {
    public static final int INT_VALUE = -100;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
    public static Map<Object, Object[]> perThreadCipherCache;
 
    public static boolean isKeyPressed(int n) {
@@ -60,23 +58,5 @@ public final class KeyUtil {
 
    private static void clinit$body() {
       perThreadCipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
-         8635085508581935689L,
-         -6511288747798263424L,
-         5948073286841767574L,
-         -2365849011668674476L,
-         327533196166167531L,
-         -1913962273396217132L,
-         -6988194851830823802L,
-         5766722016642294622L,
-         -4085228659512261405L,
-         -2706564159969268827L,
-         -4953709995330330944L,
-         -690206638656641781L,
-         8778806221845659192L,
-         -2170660488090646150L,
-         7907931790412004602L
-      };
-      INTEGER_ARRAY = new Integer[15];
    }
 }

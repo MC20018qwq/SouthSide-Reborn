@@ -13,7 +13,7 @@ public class DelayedTickTask {
       if (n < 1) {
          runnable.run();
       } else {
-         EventManager.instance.postArray(this);
+         EventManager.instance.register(this);
          this.ticksRemaining = n;
       }
 
@@ -25,7 +25,7 @@ public class DelayedTickTask {
       if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
          if (this.ticksRemaining < 1) {
             this.runnable.run();
-            EventManager.instance.postDirect(this);
+            EventManager.instance.unregister(this);
          }
 
          this.ticksRemaining--;

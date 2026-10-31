@@ -24,9 +24,7 @@ import dev.southside.world.ChestTracker;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -111,9 +109,6 @@ public class Stealer2 extends Module {
    public static final int INT_VALUE3 = 2;
    public static final int INT_VALUE4 = 3;
    public static final int INT_VALUE5 = 4;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
-   public static Map<Object, Object[]> cipherCache;
    public static long LONG_VALUE;
 
    public boolean isBetterSwordInSlot(int n, ItemStack itemStack) {
@@ -3250,32 +3245,6 @@ public class Stealer2 extends Module {
    }
 
    private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
-         -2432054100725844275L,
-         -6639679625041235895L,
-         3920776479210561647L,
-         -7825311138481306238L,
-         6595778175771619552L,
-         -4024788286750808569L,
-         -1597392746604448058L,
-         6404530160790323893L,
-         322291336401248755L,
-         -1513858897015673658L,
-         1606843042229976561L,
-         -7334775998535069943L,
-         9191948004690889263L,
-         -4159370339839485211L,
-         -2359044073526100913L,
-         5375744109054880179L,
-         -3250370615344810004L,
-         -4884249910134341763L,
-         -4102371547859383871L,
-         6189314114920707074L,
-         -4859102158493200717L,
-         3369912432531901217L
-      };
-      INTEGER_ARRAY = new Integer[22];
       LONG_VALUE = 150L;
       saveIntervalTimer = new TimerUtil();
       multiStackTimer = new TimerUtil();

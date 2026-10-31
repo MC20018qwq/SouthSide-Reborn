@@ -8,7 +8,6 @@ import dev.southside.setting.NumberSetting;
 public class Theme extends Module {
    public static ModeSetting modeSetting;
    public static NumberSetting numberSetting;
-   public static final String[] STRING_ARRAY = new String[]{"Sky", "主题", "Theme", "Sky", "Color", "Color Speed"};
 
    @Override
    public void onEnable() {
@@ -20,8 +19,7 @@ public class Theme extends Module {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      modeSetting = new ModeSetting(strs[4], strs[0], strs[3]);
-      numberSetting = new NumberSetting(strs[5], 18, 1, 54, 1);
+      modeSetting = new ModeSetting("Color", "Sky", "Sky");
+      numberSetting = new NumberSetting("Color Speed", 18, 1, 54, 1);
    }
 }

@@ -158,8 +158,7 @@ public class ModuleManager {
       boolean flag2 = obj2 instanceof Number;
       Southside southside = Southside.INSTANCE;
       IEventBus eventBus = southside.getEventBus();
-      Object[] objs = new Object[]{124473450299830L, this};
-      eventBus.subscribe((Long)objs[0], objs[1]);
+      eventBus.subscribe(this);
       register(this, new dev.southside.module.impl.client.ArrayList());
       register(this, new ClientSettings());
       register(this, new Notification());
@@ -322,7 +321,7 @@ public class ModuleManager {
       JsonObject jsonObject = new JsonObject();
 
       for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-         JsonObject jsonObject2 = module.deserialize();
+         JsonObject jsonObject2 = module.serialize();
          jsonObject.add(module.descriptor.name, jsonObject2);
       }
 

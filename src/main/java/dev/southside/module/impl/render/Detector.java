@@ -56,40 +56,6 @@ public class Detector extends Module {
    public final NumberSetting range = new NumberSetting("Range", 40.0, 5.0, 20288, 6821, 10986, 120.0, 1.0);
    public final NumberSetting offsetY = new NumberSetting("Offset Y", 0.0, -60.0, 20288, 6821, 10986, 120.0, 1.0);
    public static final Map<RegistryEntry<StatusEffect>, String> effectAbbreviations;
-   public static final String[] STRING_ARRAY = new String[]{
-      "Show Distance",
-      "Range",
-      "Detector",
-      "[Crystal]",
-      "Spd",
-      "Prot ",
-      "Inv",
-      "Weak",
-      "Jump",
-      "Reg",
-      "Custom Scale",
-      "FRes",
-      "Str",
-      "Show Potions",
-      "Sharp ",
-      "%.1fm",
-      "[Mace]",
-      "Distance Scale",
-      "None",
-      "Scale",
-      "Offset Y",
-      "[Hacker]",
-      "Res",
-      "在玩家脚底显示状态监控",
-      "[GodAxe]",
-      "[GApple]",
-      "Dist ",
-      "Abs",
-      "Show Protection",
-      "Prot ",
-      "Slow",
-      "Respect Targets"
-   };
 
    public List getThreatTags(PlayerEntity playerEntity) {
       NoRender.getConfigurables();
@@ -189,36 +155,35 @@ public class Detector extends Module {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
       effectAbbreviations = Map.of(
          StatusEffects.SPEED,
-         strs[4],
+         "Spd",
          StatusEffects.STRENGTH,
-         strs[12],
+         "Str",
          StatusEffects.RESISTANCE,
-         strs[22],
+         "Res",
          StatusEffects.REGENERATION,
-         strs[9],
+         "Reg",
          StatusEffects.FIRE_RESISTANCE,
-         strs[11],
+         "FRes",
          StatusEffects.ABSORPTION,
-         strs[27],
+         "Abs",
          StatusEffects.INVISIBILITY,
-         strs[6],
+         "Inv",
          StatusEffects.JUMP_BOOST,
-         strs[8],
+         "Jump",
          StatusEffects.SLOWNESS,
-         strs[30],
+         "Slow",
          StatusEffects.WEAKNESS,
-         strs[7]
+         "Weak"
       );
    }
 
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.customScale.getName(), this.distanceScale::getValue);
-      this.addOptionVisibilitySupplier(24850799458744L, this.scale.getName(), this::isScaleSettingEnabled);
+      this.addOptionVisibilitySupplier(this.customScale.getName(), this.distanceScale::getValue);
+      this.addOptionVisibilitySupplier(this.scale.getName(), this::isScaleSettingEnabled);
    }
 
    public String formatSharpness(PlayerEntity playerEntity) {

@@ -8,8 +8,6 @@ import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
 import dev.southside.gui.render.SvgIcon;
 import dev.southside.util.ColorUtil;
-import java.util.HashMap;
-import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 public class IconButton extends GuiWidget {
@@ -35,7 +33,6 @@ public class IconButton extends GuiWidget {
    public GuiPage targetPage;
    public Runnable clickAction;
    public static int staticValue;
-   public static Map cipherCache;
 
    @Override
    public void setSelected(boolean flag) {
@@ -293,7 +290,6 @@ public class IconButton extends GuiWidget {
    }
 
    private static void clinit$body() {
-      cipherCache = new HashMap(13);
       initStaticField();
    }
 }

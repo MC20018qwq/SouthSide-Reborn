@@ -193,88 +193,6 @@ public class Scaffold extends Module {
    public int placeCount = 0;
    public int slowUpTellyTick = 0;
    public static int[] intValueArray;
-   public static final long[] LONG_VALUE_ARRAY = new long[]{
-      -4458892889098354946L,
-      5237866877087138976L,
-      -6872225513421854266L,
-      4412411376397391720L,
-      1113546925109213531L,
-      -4820524161770251838L,
-      3005020603697379530L,
-      -1036486255010672669L,
-      6147249891606695383L,
-      -2641226814807935653L,
-      -2732087657796366794L,
-      -5114786902068033979L,
-      2324088664688118694L,
-      4538214513852996260L,
-      -6597211969119999639L,
-      1909974364233274013L,
-      5905718980846264014L,
-      3808743870394490098L,
-      -4494290292466928271L,
-      6427295604167385765L,
-      2161933913085355266L,
-      2895297483821415452L,
-      5832164762658286265L,
-      -3195430157698175519L,
-      -3398368581457683144L,
-      -8201308290464121264L,
-      535197630827706075L,
-      -4832689128075406638L,
-      4584249319290740409L,
-      -6102964517778039256L,
-      3514872996154434896L,
-      7709897403636219130L,
-      -5303565173127361264L,
-      -7212310451717005911L,
-      5150150666633594790L,
-      8170364528158569268L,
-      -4478022710522939716L,
-      4035752388499246712L,
-      -7590399943588181447L,
-      -5548622621324774803L,
-      666893822548696520L,
-      -4215461842145888669L,
-      -7327104810704213247L,
-      5919894904142977681L,
-      -8326016870493511906L,
-      -7973846740261023343L,
-      -3939833916810735273L,
-      -7141040222844760496L,
-      -6223273970858853374L,
-      -2811992943378478630L,
-      8839498132597773706L,
-      358341835509079527L,
-      4631224620783245612L,
-      3395084005566893377L,
-      -2269486717201951877L,
-      6923753042482499296L,
-      413559787224888466L,
-      7353240802083311694L,
-      -6554269249042200362L,
-      6952556984852574276L,
-      3602128072631563648L,
-      -9144016570637250064L,
-      -3182743426634761428L,
-      1687932632258987990L,
-      4710602266783112681L,
-      -4234339000596453603L,
-      8962530611147806614L,
-      7086304611527087619L,
-      2358708731704710952L,
-      855749961967392612L,
-      -236116280733625993L,
-      -932344661834355811L,
-      -8404085062223629012L,
-      7024403955798516848L,
-      -2424855993715982483L,
-      1528474854380238405L,
-      -7928198747610938535L,
-      1333404481735869762L,
-      92026252819104797L
-   };
-   public static final Integer[] INTEGER_ARRAY = new Integer[79];
    public static final Map<Object, Object[]> decodeCipherCache = new HashMap<>(13);
 
    public boolean canReplaceAt(BlockPos blockPos) {
@@ -418,10 +336,6 @@ public class Scaffold extends Module {
       boolean flag = !this.keepFoV.getValue();
 
       return flag;
-   }
-
-   public static MinecraftClient getClientInstance() {
-      return Module.minecraftClient;
    }
 
    @EventTarget
@@ -1447,10 +1361,6 @@ public class Scaffold extends Module {
       }
    }
 
-   public static MinecraftClient getClient() {
-      return Module.minecraftClient;
-   }
-
    public void rotateAndInteractItem(float f, float f2) {
       getDecodeScratchArray();
       Rotation previousRotation = RotationUtil.getPreviousRotation();
@@ -1630,10 +1540,6 @@ public class Scaffold extends Module {
       } else {
          return n < 32 ? new Color(255, 220, 80).getRGB() : Color.BLACK.getRGB();
       }
-   }
-
-   public static MinecraftClient getMinecraft() {
-      return Module.minecraftClient;
    }
 
    public Boolean isMarkHidden() {
@@ -1925,18 +1831,18 @@ public class Scaffold extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.jumpMode.getName(), this::isNotTellyMode);
-      this.addOptionVisibilitySupplier(24850799458744L, this.placeTick.getName(), this::isTellyOrSnapMode);
-      this.addOptionVisibilitySupplier(24850799458744L, this.heypixelUpTelly.getName(), this::isNotTellyModeSetting);
-      this.addOptionVisibilitySupplier(24850799458744L, this.safeMode.getName(), this::isHeypixelUpTellyDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.godBridge.getName(), this::isNotNormalMode);
-      this.addOptionVisibilitySupplier(24850799458744L, this.eagleTick.getName(), this::isEagleDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.keepEagleTick.getName(), this::isEagleTickHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.fov.getName(), this::isKeepFovDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.markLineColor.getName(), this::isMarkDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.markSideColor.getName(), this::isMarkHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.blockCountStyle.getName(), this::isBlockCountStyleHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.blockCountYOffset.getName(), this::isBlockCountOffsetHidden);
+      this.addOptionVisibilitySupplier(this.jumpMode.getName(), this::isNotTellyMode);
+      this.addOptionVisibilitySupplier(this.placeTick.getName(), this::isTellyOrSnapMode);
+      this.addOptionVisibilitySupplier(this.heypixelUpTelly.getName(), this::isNotTellyModeSetting);
+      this.addOptionVisibilitySupplier(this.safeMode.getName(), this::isHeypixelUpTellyDisabled);
+      this.addOptionVisibilitySupplier(this.godBridge.getName(), this::isNotNormalMode);
+      this.addOptionVisibilitySupplier(this.eagleTick.getName(), this::isEagleDisabled);
+      this.addOptionVisibilitySupplier(this.keepEagleTick.getName(), this::isEagleTickHidden);
+      this.addOptionVisibilitySupplier(this.fov.getName(), this::isKeepFovDisabled);
+      this.addOptionVisibilitySupplier(this.markLineColor.getName(), this::isMarkDisabled);
+      this.addOptionVisibilitySupplier(this.markSideColor.getName(), this::isMarkHidden);
+      this.addOptionVisibilitySupplier(this.blockCountStyle.getName(), this::isBlockCountStyleHidden);
+      this.addOptionVisibilitySupplier(this.blockCountYOffset.getName(), this::isBlockCountOffsetHidden);
    }
 
    public static double getSquaredDistance(BlockPos blockPos, BlockPos blockPos2) {
@@ -2004,14 +1910,14 @@ public class Scaffold extends Module {
       }
 
       public boolean isInvalid() {
-         if (Scaffold.getClientInstance().player == null) {
+         if (Scaffold.getMinecraftClient().player == null) {
             return false;
          } else if (this.hand.equals(Hand.OFF_HAND)) {
-            ItemStack offHandStack = Scaffold.getClient().player.getOffHandStack();
+            ItemStack offHandStack = Scaffold.getMinecraftClient().player.getOffHandStack();
             return (offHandStack.isEmpty() || !(offHandStack.getItem() instanceof BlockItem));
          } else {
             return (Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).isEmpty()
-               || !(Scaffold.getMinecraft().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem));
+               || !(Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem));
          }
       }
 

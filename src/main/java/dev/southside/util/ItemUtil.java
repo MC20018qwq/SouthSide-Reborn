@@ -40,16 +40,6 @@ import net.minecraft.world.EmptyBlockView;
 
 public class ItemUtil {
    public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public static final long[] LONG_VALUE_ARRAY = new long[]{
-      6649838363215848791L,
-      574506005507881068L,
-      2494035454749076780L,
-      -4305566932841280994L,
-      7431677920903012036L,
-      -2543687768351179712L,
-      -1605203080732340915L
-   };
-   public static final Integer[] INTEGER_ARRAY = new Integer[7];
    public static final Map<Object, Object[]> cipherContextCache = new HashMap<>(13);
 
    public static float getArmorScore(ItemStack itemStack) {
@@ -1845,9 +1835,6 @@ public class ItemUtil {
       }
    }
 
-   static {
-      String[] strs = new String[]{"Right", "一刀", "长按点击", "Click", "选择一个队伍", "点击", "一刀", "点击使用", "再来", "再来一局", "传送", "Teleport", "使用", "离开游戏"};
-   }
 
    public static boolean isValidScaffoldBlock(ItemStack itemStack) {
       if (!itemStack.isEmpty() && itemStack.getItem() instanceof BlockItem && !itemStack.getItem().equals(Items.TNT)) {

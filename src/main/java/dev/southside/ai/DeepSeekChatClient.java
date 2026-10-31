@@ -7,7 +7,6 @@ import dev.southside.config.Configurable;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.setting.ModeSetting;
 import dev.southside.setting.TextSetting;
-import java.lang.invoke.MethodHandles;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -117,7 +116,6 @@ public class DeepSeekChatClient {
                value = strs[33];
             } else if (configurables == null) {
                try {
-                  MethodHandles.lookup();
                   value = strs[32] + value;
                } catch (Exception exception) {
                   Exception exception2 = exception;

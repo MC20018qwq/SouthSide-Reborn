@@ -25,7 +25,7 @@ public final class ScreenManager {
 
    static {
       bjt$k();
-      EventManager.instance.postArray(new ScreenManager());
+      EventManager.instance.register(new ScreenManager());
    }
 
    public static void bjt$k() {

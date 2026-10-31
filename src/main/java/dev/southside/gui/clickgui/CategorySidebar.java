@@ -59,7 +59,7 @@ public class CategorySidebar {
          this.tabs.get(iconButtonIterator).setTargetPage(new ModuleCategoryPage(n));
       }
 
-      this.tabs.get(8).setTargetPage(new CategoryPage(ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings, true));
+      this.tabs.get(8).setTargetPage(new CategoryPage(ClientPreferences.getInstance().descriptor.settings, true));
       this.editHudButton.setClickAction(CategorySidebar::openHudEditor);
       this.closeButton.setClickAction(ScreenManager::closeCurrentScreen);
 

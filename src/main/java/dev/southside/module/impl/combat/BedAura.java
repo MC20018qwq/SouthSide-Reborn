@@ -432,12 +432,12 @@ public class BedAura extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.bedSideColor.getName(), this::isBedSideVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.bedLineColor.getName(), this::isBedLineVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.currentBreakSideColor.getName(), this::isCurrentBreakSideVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.currentBreakLineColor.getName(), this::isCurrentBreakLineVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.pathSideColor.getName(), this::isPathSideVisible);
-      this.addOptionVisibilitySupplier(24850799458744L, this.pathLineColor.getName(), this::isPathLineVisible);
+      this.addOptionVisibilitySupplier(this.bedSideColor.getName(), this::isBedSideVisible);
+      this.addOptionVisibilitySupplier(this.bedLineColor.getName(), this::isBedLineVisible);
+      this.addOptionVisibilitySupplier(this.currentBreakSideColor.getName(), this::isCurrentBreakSideVisible);
+      this.addOptionVisibilitySupplier(this.currentBreakLineColor.getName(), this::isCurrentBreakLineVisible);
+      this.addOptionVisibilitySupplier(this.pathSideColor.getName(), this::isPathSideVisible);
+      this.addOptionVisibilitySupplier(this.pathLineColor.getName(), this::isPathLineVisible);
    }
 
    public Boolean isBedSideVisible() {

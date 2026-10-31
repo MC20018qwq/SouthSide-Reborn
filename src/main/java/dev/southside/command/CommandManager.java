@@ -17,7 +17,6 @@ import dev.southside.command.impl.ToggleCommand;
 import dev.southside.config.Configurable;
 import dev.southside.event.IEventBus;
 import dev.southside.util.MinecraftInstance;
-import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -80,7 +79,6 @@ public class CommandManager {
       FriendCommand friendCommand = new FriendCommand();
       this.registerCommand(friendCommand);
       List<Command> commands = this.commands;
-      MethodHandles.lookup();
       Comparator<Command> comparator = Command::compareTo;
       comparator = comparator;
       commands.sort(comparator);
@@ -98,20 +96,6 @@ public class CommandManager {
       return command2.name.equals(command.name);
    }
 
-   static {
-      String[] strs = new String[]{
-         "dev/southside/command/impl/ChatCommand",
-         "dev/southside/command/impl/BindCommand",
-         "dev/southside/command/impl/ToggleCommand",
-         "dev/southside/command/impl/ConfigCommand",
-         "dev/southside/command/impl/GotoCommand",
-         "dev/southside/command/impl/FakeplayerCommand",
-         "dev/southside/command/impl/TestCommand",
-         "dev/southside/command/impl/IrcCommand",
-         "dev/southside/command/impl/StickersCommand",
-         "dev/southside/command/impl/FriendCommand"
-      };
-   }
 
    public CommandManager() {
       instance = this;

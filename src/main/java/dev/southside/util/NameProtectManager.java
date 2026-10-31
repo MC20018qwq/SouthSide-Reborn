@@ -163,13 +163,11 @@ public class NameProtectManager implements MinecraftInstance {
    }
 
    public static void initialize() {
-      long l = LONG_VALUE ^ 28068303775184L;
       NameProtectManager nameProtectManager = new NameProtectManager();
       instance = nameProtectManager;
       Southside southside = Southside.INSTANCE;
       IEventBus eventBus = southside.getEventBus();
-      Object[] objs = new Object[]{l, nameProtectManager};
-      eventBus.subscribe((Long)objs[0], objs[1]);
+      eventBus.subscribe(nameProtectManager);
    }
 
    public static void addServerNameReplacement(String str, String str2) {

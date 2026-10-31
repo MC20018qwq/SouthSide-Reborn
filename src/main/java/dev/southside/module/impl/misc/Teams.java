@@ -11,7 +11,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class Teams extends Module {
    public static ModeSetting modeSetting;
-   public static final String[] STRING_ARRAY = new String[]{"队伍", "Color", "Mode", "Scoreboard", "Teams", "Color"};
 
    public Teams() {
       super(Category.Misc, "Teams", "队伍");
@@ -35,8 +34,7 @@ public class Teams extends Module {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      modeSetting = new ModeSetting(strs[2], strs[1], strs[1], strs[3]);
+      modeSetting = new ModeSetting("Mode", "Color", "Color", "Scoreboard");
    }
 
    public static Teams.TeamColorMode getColorMode() {

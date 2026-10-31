@@ -25,7 +25,7 @@ public class ConfigSaveHandler {
    public static final long LONG_VALUE = 104558329050887L;
 
    public ConfigSaveHandler() {
-      EventManager.instance.postArray(this);
+      EventManager.instance.register(this);
    }
 
    static {
@@ -48,11 +48,9 @@ public class ConfigSaveHandler {
             ConfigProfile.getInstance();
          }
 
-         Long longValue = l2 ^ 1933179766525L;
-         ClientPreferences clientPreferences = ClientPreferences.isSmartResetEnabled(longValue);
+         ClientPreferences clientPreferences = ClientPreferences.getInstance();
          if (flag2 && clientPreferences == null) {
-            Long longValue2 = l2 ^ 1933179766525L;
-            ClientPreferences.isSmartResetEnabled(longValue2);
+            ClientPreferences.getInstance();
          }
 
          HashMap<ModuleDescriptor, Object> valueMap = (HashMap<ModuleDescriptor, Object>)(HashMap)ModuleGeneratorRegistry.factories;
@@ -96,7 +94,7 @@ public class ConfigSaveHandler {
    }
 
    private static void register(Object obj, Object obj2) throws Throwable {
-      ((EventManager)obj).postArray(obj2);
+      ((EventManager)obj).register(obj2);
    }
 
    private static void finish() throws Throwable {

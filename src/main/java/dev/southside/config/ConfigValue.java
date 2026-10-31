@@ -47,12 +47,9 @@ public class ConfigValue<V> {
    }
 
    public void registerWithParent() {
-      long l = 0L;
-      l = 123989437321578L ^ l;
-      long l2 = l ^ 10849796873803L;
 
       try {
-         Configurable.readFromJson(l2, Configurable.writeToJson(new JsonObject(), this), this);
+         Configurable.readFromJson(Configurable.writeToJson(new JsonObject(), this), this);
       } catch (Exception exception) {
          throw new RuntimeException(exception);
       }

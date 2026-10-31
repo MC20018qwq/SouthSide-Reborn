@@ -10,7 +10,6 @@ import dev.southside.config.Configurable;
 import dev.southside.event.EventBus;
 import dev.southside.event.EventManager;
 import dev.southside.event.IEventBus;
-import dev.southside.event.MethodListener;
 import dev.southside.gui.render.SvgIcon;
 import dev.southside.hud.ProgressBarRenderer;
 import dev.southside.module.ModuleManager;
@@ -45,8 +44,6 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executors;
@@ -165,35 +162,35 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Logger logger = LOGGER;
       Objects.requireNonNull(logger).info("Start Initializing");
       Configurable[] configurables = getConfigurables();
-      register$fa(bus(this), this, null);
+      registerEventListener(bus(this), this);
       String[] strs = new String[]{"dev/southside/util/OwnBedTracker", "cht"};
       Object obj = bus(this);
-      register$fb(obj, OwnBedTracker.instance, null);
+      subscribeEventListener(obj, OwnBedTracker.instance);
       strs = new String[]{"dev/southside/util/misc/FreecamBridge", "ct"};
       obj = bus(this);
-      register$fb(obj, FreecamBridge.INSTANCE, null);
+      subscribeEventListener(obj, FreecamBridge.INSTANCE);
       strs = new String[]{"dev/southside/util/network/BlinkPacketQueue", "bwr"};
       obj = bus(this);
-      register$fb(obj, BlinkPacketQueue.instance, null);
+      subscribeEventListener(obj, BlinkPacketQueue.instance);
       strs = new String[]{"dev/southside/util/path/PathFinder", "cid"};
       obj = bus(this);
-      register$fb(obj, PathFinder.INSTANCE, null);
+      subscribeEventListener(obj, PathFinder.INSTANCE);
       Object obj2 = bus(this);
-      register$fb(obj2, AttackCounter.instance, null);
+      subscribeEventListener(obj2, AttackCounter.instance);
       obj2 = bus(this);
-      register$fb(obj2, ClientIdentitySync.INSTANCE, null);
+      subscribeEventListener(obj2, ClientIdentitySync.INSTANCE);
       obj2 = bus(this);
-      register$fb(obj2, IrcManager.instance, null);
+      subscribeEventListener(obj2, IrcManager.instance);
       ChestTracker chestTracker = new ChestTracker();
       this.chestTracker = chestTracker;
       obj2 = bus(this);
-      register$fb(obj2, this.chestTracker, null);
+      subscribeEventListener(obj2, this.chestTracker);
       StickerManager stickerManager = new StickerManager();
       this.stickerManager = stickerManager;
       ProgressBarRenderer progressBarRenderer = new ProgressBarRenderer();
       this.progressBarRenderer = progressBarRenderer;
       obj2 = bus(this);
-      register$fb(obj2, this.progressBarRenderer, null);
+      subscribeEventListener(obj2, this.progressBarRenderer);
       Identifier identifier = Identifier.of("southside", "g/pos_color.vert");
       ShaderStage shaderStage = ShaderRegistry.createShader(identifier, "v_pos_color", ShaderType.VERTEX);
       Identifier identifier2 = Identifier.of("southside", "g/pos_color.frag");
@@ -236,7 +233,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       moduleManager2.init(longValue2);
       ConfigManager configManager = new ConfigManager();
       this.configManager = configManager;
-      Objects.requireNonNull(this.configManager).loadConfigFiles();
+      Objects.requireNonNull(this.configManager).refreshConfigList();
       CommandManager commandManager = new CommandManager();
       this.commandManager = commandManager;
       CommandManager commandManager2 = Objects.requireNonNull(this.commandManager);
@@ -335,30 +332,21 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Objects.requireNonNull(logger).info(str);
    }
 
-   private static void register$fa(Object obj, Object obj2, String str) throws Throwable {
-      IEventBus iEventBus = Objects.requireNonNull((IEventBus)obj);
-      Object[] objs = new Object[]{21858004223166L, obj2};
-      Object obj3 = iEventBus;
-      iEventBus = (IEventBus)obj3;
-      iEventBus.registerListenerObject(objs[1]);
+   private static void registerEventListener(Object bus, Object listener) throws Throwable {
+      Objects.requireNonNull((IEventBus)bus).registerListenerObject(listener);
    }
 
-   private static void register$fb(Object obj, Object obj2, String str) throws Throwable {
-      IEventBus iEventBus = Objects.requireNonNull((IEventBus)obj);
-      Object[] objs = new Object[]{124473450299830L, obj2};
-      Object obj3 = iEventBus;
-      iEventBus = (IEventBus)obj3;
-      iEventBus.subscribe((Long)objs[0], objs[1]);
+   private static void subscribeEventListener(Object bus, Object listener) throws Throwable {
+      Objects.requireNonNull((IEventBus)bus).subscribe(listener);
    }
 
    public static class EventBusProxy extends EventBus {
-      @SneakyThrows
-      public static Lookup createPrivateLookup(Method method, Class clazz) throws InvocationTargetException, IllegalAccessException {
-         return (Lookup)method.invoke(null, clazz, MethodHandles.lookup());
+      public static Lookup createPrivateLookup(Class<?> clazz) throws IllegalAccessException {
+         return MethodHandles.privateLookupIn(clazz, MethodHandles.lookup());
       }
 
       EventBusProxy(Southside southside) {
-         this.registerLambdaLookup(new Object[]{"", (MethodListener.LambdaLookupProvider)Southside.EventBusProxy::createPrivateLookup});
+         this.registerLambdaLookup(Southside.EventBusProxy::createPrivateLookup);
       }
    }
 }

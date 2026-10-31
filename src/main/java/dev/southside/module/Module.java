@@ -105,7 +105,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    }
 
    @Override
-   public JsonObject deserialize() {
+   public JsonObject serialize() {
       return this.save();
    }
 
@@ -144,20 +144,17 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
 
       ModuleSettings moduleSettings;
       ModuleDescriptor moduleDescriptor;
-      boolean flag2;
       if (flag) {
          ModuleDescriptor descriptor = this.descriptor;
          ModuleSettings settings = this.descriptor.settings;
-         flag2 = false;
          moduleDescriptor = descriptor;
          moduleSettings = settings;
       } else {
-         flag2 = true;
          moduleDescriptor = this.descriptor;
          moduleSettings = this.descriptor.settings;
       }
 
-      this.buildOptionsFor(this, moduleSettings, moduleDescriptor, flag2);
+      this.buildOptionsFor(this, moduleSettings, moduleDescriptor);
       return this;
    }
 
@@ -175,11 +172,6 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       this.descriptor = new ModuleDescriptor(this.nameKey, category);
    }
 
-   static {
-      String[] strs = new String[]{
-         "Default", "Piano", "Bind", "Toggled ", "NONE", "Sigma", "Sigma", "Piano", "Toggled ", "Module", "Default", "NONE", "Module", " off.", " on."
-      };
-   }
 
    public Module(Category category, String str, String str2, int n, boolean flag) {
       this(category, str, str2, n, flag, true);
@@ -203,7 +195,6 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    @Override
    public void setEnabled(boolean flag) {
       long l = 0L ^ 11169211665612L;
-      long l2 = 0L ^ 72616676147178L;
       if (flag != (Boolean)this.enabledToggle.getValue()) {
          float f = ClientSettings.numberSetting.getValue().floatValue();
          if (flag) {
@@ -252,7 +243,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
 
             this.enabledToggle.setValue(true);
             this.onEnable();
-            Southside.INSTANCE.getEventBus().subscribe(l2, this);
+            Southside.INSTANCE.getEventBus().subscribe(this);
          } else {
             String str8 = "Toggled " + this.nameKey + " off.";
             Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;

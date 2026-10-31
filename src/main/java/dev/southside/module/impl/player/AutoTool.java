@@ -169,8 +169,8 @@ public class AutoTool extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.maceOnFall.getName(), this::isAutoWeaponDisabled);
-      this.addOptionVisibilitySupplier(24850799458744L, this.maceFallDistance.getName(), this::isMaceOnFallDisabled);
+      this.addOptionVisibilitySupplier(this.maceOnFall.getName(), this::isAutoWeaponDisabled);
+      this.addOptionVisibilitySupplier(this.maceFallDistance.getName(), this::isMaceOnFallDisabled);
    }
 
    public ItemStack getBestAxe() {

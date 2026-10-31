@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ProcessBuilder.Redirect;
 import java.lang.ProcessHandle.Info;
-import java.lang.invoke.MethodHandles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -222,13 +221,10 @@ public class NelServerLauncher {
       getStateMarker();
       Path path2 = Objects.requireNonNull(path).resolve(strs[14]);
       long l = System.currentTimeMillis();
-      MethodHandles.lookup();
       Supplier<Throwable> supplier = () -> this.prepareRuntimeFiles(path2);
       CompletableFuture completableFuture = CompletableFuture.supplyAsync(supplier);
-      MethodHandles.lookup();
       Consumer<Throwable> consumer = this::launchAfterInitialization;
       completableFuture = Objects.requireNonNull(completableFuture).thenAccept(consumer);
-      MethodHandles.lookup();
       Runnable runnable = () -> this.completeInitialization(l);
       Objects.requireNonNull(completableFuture).thenRun(runnable);
    }

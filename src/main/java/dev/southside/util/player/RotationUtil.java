@@ -1042,7 +1042,7 @@ public class RotationUtil implements MinecraftInstance {
    }
 
    public RotationUtil() {
-      Southside.INSTANCE.getEventBus().subscribe(124473450299830L, this);
+      Southside.INSTANCE.getEventBus().subscribe(this);
    }
 
    @EventTarget

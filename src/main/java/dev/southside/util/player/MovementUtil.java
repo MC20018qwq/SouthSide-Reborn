@@ -318,7 +318,7 @@ public class MovementUtil implements MinecraftInstance {
    }
 
    public void resetToDefaults() {
-      Southside.INSTANCE.getEventBus().subscribe(124473450299830L, this);
+      Southside.INSTANCE.getEventBus().subscribe(this);
    }
 
    public static void republishEntityPositions() {

@@ -280,7 +280,7 @@ public class ChestESP extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.unOpenedColorLine.getName(), this::isSidesModeUnopenedLine);
-      this.addOptionVisibilitySupplier(24850799458744L, this.openedColorLine.getName(), this::isSidesModeOpenedLine);
+      this.addOptionVisibilitySupplier(this.unOpenedColorLine.getName(), this::isSidesModeUnopenedLine);
+      this.addOptionVisibilitySupplier(this.openedColorLine.getName(), this::isSidesModeOpenedLine);
    }
 }

@@ -1,7 +1,6 @@
 package wtf.southside;
 
 import dev.southside.util.ChatUtil;
-import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
@@ -32,54 +31,48 @@ public class WebsocketClient {
       INSTANCE = this;
    }
 
-   @SneakyThrows
    public void beginConnect() {
-      offline$i(this, null, new Object[0], MethodHandles.lookup());
+      this.enabled = true;
+      this.lastActivityTime = System.currentTimeMillis();
    }
 
-   @SneakyThrows
    public void onConnected() {
-      offline$a(this, null, new Object[0], MethodHandles.lookup());
+      this.enabled = true;
+      this.lastActivityTime = System.currentTimeMillis();
    }
 
-   @SneakyThrows
    public void onDisconnected() {
-      offline$b(this, null, new Object[0], MethodHandles.lookup());
+      this.enabled = false;
+      this.reconnectScheduler.shutdown();
    }
 
-   @SneakyThrows
    public void onServerMessage(String str) {
-      offline$a2(this, null, new Object[]{str}, MethodHandles.lookup());
+      unavailable("服务器消息接收");
    }
 
-   @SneakyThrows
    public void sendServerMessage(String str) {
-      offline$b2(this, null, new Object[]{str}, MethodHandles.lookup());
+      unavailable("服务器消息发送");
    }
 
    @SneakyThrows
    public void updateLocalPresence(String str, boolean flag) {
-      offline$c(this, null, new Object[]{str, flag}, MethodHandles.lookup());
+      localPresence(str, flag);
    }
 
-   @SneakyThrows
    public void sendChatMessage(String str) {
-      offline$d(this, null, new Object[]{str}, MethodHandles.lookup());
+      unavailable("联网聊天");
    }
 
-   @SneakyThrows
    public String getField340() {
-      return (String)offline$c2(this, null, new Object[0], MethodHandles.lookup());
+      return WebsocketState.getField340(VALUES);
    }
 
-   @SneakyThrows
    public String getField360() {
-      return (String)offline$d2(this, null, new Object[0], MethodHandles.lookup());
+      return WebsocketState.getField360(VALUES);
    }
 
-   @SneakyThrows
    public void requestCrcData() {
-      offline$e(this, null, new Object[0], MethodHandles.lookup());
+      unavailable("服务器CRC数据请求");
    }
 
    private void startHealthCheck() {
@@ -126,68 +119,6 @@ public class WebsocketClient {
 
    static {
       int[] ns = new int[1];
-   }
-
-   private static Object offline$i(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      ((WebsocketClient)obj).enabled = true;
-      ((WebsocketClient)obj).lastActivityTime = System.currentTimeMillis();
-      return null;
-   }
-
-   private static Object offline$a(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      ((WebsocketClient)obj).enabled = true;
-      ((WebsocketClient)obj).lastActivityTime = System.currentTimeMillis();
-      return null;
-   }
-
-   private static Object offline$b(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      ((WebsocketClient)obj).enabled = false;
-      ScheduledExecutorService scheduledExecutorService = ((WebsocketClient)obj).reconnectScheduler;
-      scheduledExecutorService.shutdown();
-      return null;
-   }
-
-   private static Object offline$a2(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      unavailable("服务器消息接收");
-      return null;
-   }
-
-   private static Object offline$b2(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      unavailable("服务器消息发送");
-      return null;
-   }
-
-   private static Object offline$c(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      localPresence((String)objs[0], (Boolean)objs[1]);
-      return null;
-   }
-
-   private static Object offline$d(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      unavailable("联网聊天");
-      return null;
-   }
-
-   private static Object offline$c2(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      return WebsocketState.getField340(VALUES);
-   }
-
-   private static Object offline$d2(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      return WebsocketState.getField360(VALUES);
-   }
-
-   private static Object offline$e(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      unavailable("服务器CRC数据请求");
-      return null;
    }
 
    public static Object execute(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {

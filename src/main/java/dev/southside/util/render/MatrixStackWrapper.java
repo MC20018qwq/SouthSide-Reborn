@@ -16,8 +16,6 @@ import org.joml.Quaternionfc;
 public final class MatrixStackWrapper {
    public final Deque<MatrixStackEntry> matrixStack;
    public static final MatrixStackWrapper instance = new MatrixStackWrapper();
-   public static final long[] LONG_VALUE_ARRAY = new long[]{3893554464174320027L, -5186773039925096815L};
-   public static final Integer[] INTEGER_ARRAY = new Integer[2];
    public static final Map<Object, Object[]> threadCipherCache = new HashMap<>(13);
 
    public void rotateByQuaternion(Quaternionfc quaternionfc) throws Throwable {

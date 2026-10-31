@@ -119,9 +119,6 @@ public class IrcManager implements MinecraftInstance {
       }
    }
 
-   static {
-      String[] strs = new String[]{"IRC", "] "};
-   }
 
    @EventTarget
    @SneakyThrows

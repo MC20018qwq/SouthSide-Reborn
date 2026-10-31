@@ -31,39 +31,31 @@ import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.opengl.GL11;
 
 public class TabGUI extends Module {
-   public TabGUI.TabGuiState can;
+   public TabGUI.TabGuiState state;
    public static float uiScale = 2.0F;
 
-   public static MinecraftClient mc() {
+   public static MinecraftClient getMinecraftClient() {
       return Module.minecraftClient;
    }
 
    @EventTarget
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      int selectedCategory = this.can.selectedCategory;
-      TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.can.categories.get(selectedCategory);
+      int selectedCategory = this.state.selectedCategory;
+      TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.state.categories.get(selectedCategory);
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Category category = tabGuiCategoryTab.category;
       Category category2 = category;
       List list = moduleManager.modules.stream().filter(var1x -> ModuleManager.isInCategory(category2, var1x)).collect(Collectors.toCollection(java.util.ArrayList::new));
       NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.renderFrame(var5 -> this.can(instance, gameRendererRenderEvent, list, tabGuiCategoryTab, var5));
+      instance.renderFrame(var5 -> this.renderPanels(instance, gameRendererRenderEvent, list, tabGuiCategoryTab, var5));
    }
 
-   public static MinecraftClient can() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mc2() {
-      return Module.minecraftClient;
-   }
-
-   public void can(NanoVGRenderer nanoVGRenderer, GameRendererRenderEvent gameRendererRenderEvent, List list, TabGUI.TabGuiCategoryTab tabGuiCategoryTab, long l) {
-      this.can.categoryPanel.setBounds(uiScale * 5.0F, uiScale * 50.0F, uiScale * 75.0F, uiScale * (float)(this.can.categories.size() * 15));
+   public void renderPanels(NanoVGRenderer nanoVGRenderer, GameRendererRenderEvent gameRendererRenderEvent, List list, TabGUI.TabGuiCategoryTab tabGuiCategoryTab, long l) {
+      this.state.categoryPanel.setBounds(uiScale * 5.0F, uiScale * 50.0F, uiScale * 75.0F, uiScale * (float)(this.state.categories.size() * 15));
       float f = uiScale * 5.0F;
       float f2 = uiScale * 50.0F;
       float f3 = uiScale * 75.0F;
-      float f4 = uiScale * (float)(this.can.categories.size() * 15);
+      float f4 = uiScale * (float)(this.state.categories.size() * 15);
       Color color = new Color(0, 0, 0, 30);
       float f5 = 0.0F;
       float f6 = 4.0F;
@@ -73,10 +65,10 @@ public class TabGUI extends Module {
       float f10 = f2;
       float f11 = f;
       nanoVGRenderer.drawRoundedGlowShadow(l, f11, f10, f9, f8, f7, f6, f5, color);
-      this.can.categoryPanel.sampleAndDraw(l, gameRendererRenderEvent.getTickDelta());
-      this.can.selectorY = this.can.selectorAnim.getEasedValue();
+      this.state.categoryPanel.sampleAndDraw(l, gameRendererRenderEvent.getTickDelta());
+      this.state.selectorY = this.state.selectorAnim.getEasedValue();
       f2 = uiScale * 5.0F;
-      f3 = uiScale * (50.0F + this.can.selectorY);
+      f3 = uiScale * (50.0F + this.state.selectorY);
       f4 = uiScale * 75.0F;
       Object[] objs = new Object[]{null, null, null, null, null, null, uiScale * 15.0F};
       objs[5] = f4;
@@ -88,7 +80,7 @@ public class TabGUI extends Module {
       this.drawSelectorSprite(objs);
       int n = 0;
 
-      for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 : this.can.categories) {
+      for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 : this.state.categories) {
          tabGuiCategoryTab2.highlightProgress = tabGuiCategoryTab2.tabAnimation.getEasedValue();
          nanoVGRenderer.drawTextLeftTop(
             l,
@@ -102,12 +94,12 @@ public class TabGUI extends Module {
          n++;
       }
 
-      if (this.can.moduleListOpen) {
+      if (this.state.moduleListOpen) {
          int n2 = list.size();
          float easedValue = tabGuiCategoryTab.moduleListAnimation.getEasedValue();
          int n3 = 0;
          if (n2 != 0) {
-            this.can.modulePanel.setBounds(uiScale * 85.5F, uiScale * 50.0F, uiScale * 84.0F, uiScale * 15.0F * (float)list.size());
+            this.state.modulePanel.setBounds(uiScale * 85.5F, uiScale * 50.0F, uiScale * 84.0F, uiScale * 15.0F * (float)list.size());
             float f12 = uiScale * 85.5F;
             float f13 = uiScale * 50.0F;
             f2 = uiScale * 84.0F;
@@ -121,7 +113,7 @@ public class TabGUI extends Module {
             float f19 = f13;
             float f20 = f12;
             nanoVGRenderer.drawRoundedGlowShadow(l, f20, f19, f18, f17, f16, f15, f14, color2);
-            this.can.modulePanel.sampleAndDraw(l, gameRendererRenderEvent.getTickDelta());
+            this.state.modulePanel.sampleAndDraw(l, gameRendererRenderEvent.getTickDelta());
             float f21 = uiScale * 85.0F;
             f2 = uiScale * (50.0F + easedValue);
             f3 = uiScale * 85.0F;
@@ -136,7 +128,7 @@ public class TabGUI extends Module {
          }
 
          for (Module module : (List<Module>)list) {
-            TabGUI.TabModuleAnimation tabModuleAnimation = this.can.moduleAnimations.get(module);
+            TabGUI.TabModuleAnimation tabModuleAnimation = this.state.moduleAnimations.get(module);
             String displayName = module.getDisplayName();
             f = uiScale * (90.5F + tabModuleAnimation.offsetAnim.getEasedValue());
             float f22 = uiScale * (float)(50 + 15 * n3 + 5 + 3);
@@ -178,11 +170,7 @@ public class TabGUI extends Module {
       }
    }
 
-   public static MinecraftClient mc3() {
-      return Module.minecraftClient;
-   }
-
-   public void can(long l, NvgTexture nvgTexture, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
+   public void drawImagePattern(long l, NvgTexture nvgTexture, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
       float width = (float)nvgTexture.getWidth();
       float height = (float)nvgTexture.getHeight();
       float f9 = f3 / width;
@@ -213,7 +201,7 @@ public class TabGUI extends Module {
       nvgPaint.free();
    }
 
-   public static void can(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
+   public static void loadTexture(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
       atomicBoolean.set(textureCache.loadImage(l, str, TabGUI.class));
    }
 
@@ -228,41 +216,41 @@ public class TabGUI extends Module {
       TextureCache textureCache = TextureCache.ge;
       AtomicBoolean atomicBoolean = new AtomicBoolean(false);
       String str2 = "/assets/southside/textures/gui/hud/tabgui/" + str;
-      instance.renderFrame(var3x -> can(atomicBoolean, textureCache, str2, var3x));
+      instance.renderFrame(var3x -> loadTexture(atomicBoolean, textureCache, str2, var3x));
       if (atomicBoolean.get()) {
          NvgTexture image = textureCache.getImage(str2);
          float width = (float)image.getWidth();
          float height = (float)image.getHeight();
-         this.can(l, image, f, f2, 0.0F, 0.0F, f3, f4, width, height);
+         this.drawImagePattern(l, image, f, f2, 0.0F, 0.0F, f3, f4, width, height);
       }
    }
 
    @EventTarget
    public void onKeyboardKeyPre(KeyboardKeyPreEvent keyboardKeyPreEvent) {
       if (keyboardKeyPreEvent.getKeyCode() == 265) {
-         this.can.moveUp();
+         this.state.moveUp();
       }
 
       if (keyboardKeyPreEvent.getKeyCode() == 262) {
-         this.can.moveRight();
+         this.state.moveRight();
       }
 
       if (keyboardKeyPreEvent.getKeyCode() == 264) {
-         this.can.moveDown();
+         this.state.moveDown();
       }
 
       if (keyboardKeyPreEvent.getKeyCode() == 263) {
-         this.can.moveLeft();
+         this.state.moveLeft();
       }
    }
 
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      this.can.categoryPanel.clampColors();
-      this.can.modulePanel.clampColors();
+      this.state.categoryPanel.clampColors();
+      this.state.modulePanel.clampColors();
 
-      for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab : this.can.categories) {
-         boolean flag = tabGuiCategoryTab.equals(this.can.categories.get(this.can.selectedCategory));
+      for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab : this.state.categories) {
+         boolean flag = tabGuiCategoryTab.equals(this.state.categories.get(this.state.selectedCategory));
          SmoothFloat smoothFloat;
          float f;
          if (!flag) {
@@ -277,10 +265,10 @@ public class TabGUI extends Module {
          smoothFloat.animateTo(f, -1.0);
       }
 
-      this.can.selectorAnim.animateTo((float)(this.can.selectedCategory * 15), 3.0);
+      this.state.selectorAnim.animateTo((float)(this.state.selectedCategory * 15), 3.0);
       int n = 0;
-      int selectedCategory = this.can.selectedCategory;
-      TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 = this.can.categories.get(selectedCategory);
+      int selectedCategory = this.state.selectedCategory;
+      TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 = this.state.categories.get(selectedCategory);
       tabGuiCategoryTab2.moduleListAnimation.animateTo((float)tabGuiCategoryTab2.selectedModuleIndex * 15.0F, 3.0);
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Category category = tabGuiCategoryTab2.category;
@@ -290,7 +278,7 @@ public class TabGUI extends Module {
          .stream()
          .filter(var1x -> ModuleManager.isInCategory(category2, var1x))
          .collect(Collectors.toCollection(java.util.ArrayList::new))) {
-         TabGUI.TabModuleAnimation tabModuleAnimation = this.can.moduleAnimations.get(module);
+         TabGUI.TabModuleAnimation tabModuleAnimation = this.state.moduleAnimations.get(module);
          if (n == tabGuiCategoryTab2.selectedModuleIndex) {
             tabModuleAnimation.offsetAnim.animateTo(5.0F, 3.0);
          } else {
@@ -306,28 +294,16 @@ public class TabGUI extends Module {
       TextureCache textureCache = TextureCache.ge;
       AtomicBoolean atomicBoolean = new AtomicBoolean(false);
       String str2 = "/assets/southside/textures/gui/hud/tabgui/" + str;
-      instance.renderFrame(var3x -> loadTextureAsync(atomicBoolean, textureCache, str2, var3x));
+      instance.renderFrame(var3x -> loadTexture(atomicBoolean, textureCache, str2, var3x));
       if (atomicBoolean.get()) {
          NvgTexture image = textureCache.getImage(str2);
-         this.can(l, image, f, f2, f3, f4, f5, f6, f7, f8);
+         this.drawImagePattern(l, image, f, f2, f3, f4, f5, f6, f7, f8);
       }
-   }
-
-   public static MinecraftClient mc4() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mc5() {
-      return Module.minecraftClient;
-   }
-
-   public static void loadTextureAsync(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
-      atomicBoolean.set(textureCache.loadImage(l, str, TabGUI.class));
    }
 
    @Override
    public void onEnable() {
-      this.can = new TabGUI.TabGuiState();
+      this.state = new TabGUI.TabGuiState();
    }
 
    public TabGUI() {
@@ -386,17 +362,17 @@ public class TabGUI extends Module {
 
       public void sampleAndDraw(long l, float f) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         if (!(TabGUI.can().currentScreen instanceof ChatScreen)) {
-            int n = Math.min(this.posX, TabGUI.mc4().getWindow().getFramebufferWidth());
-            int n2 = Math.min(this.posY, TabGUI.mc5().getWindow().getFramebufferHeight());
-            int n3 = Math.min(n + this.width, TabGUI.mc3().getWindow().getFramebufferWidth());
-            int n4 = Math.min(n2 + this.height, TabGUI.mc2().getWindow().getFramebufferHeight());
+         if (!(TabGUI.getMinecraftClient().currentScreen instanceof ChatScreen)) {
+            int n = Math.min(this.posX, TabGUI.getMinecraftClient().getWindow().getFramebufferWidth());
+            int n2 = Math.min(this.posY, TabGUI.getMinecraftClient().getWindow().getFramebufferHeight());
+            int n3 = Math.min(n + this.width, TabGUI.getMinecraftClient().getWindow().getFramebufferWidth());
+            int n4 = Math.min(n2 + this.height, TabGUI.getMinecraftClient().getWindow().getFramebufferHeight());
             int n5 = n3 - n;
             int n6 = n4 - n2;
             IntBuffer intBuffer = BufferUtils.createIntBuffer(n5 * n6);
             GL11.glPixelStorei(3333, 1);
             GL11.glPixelStorei(3317, 1);
-            GL11.glReadPixels(n, TabGUI.mc().getWindow().getFramebufferHeight() - n6 - n2, n5, n6, 32993, 33639, intBuffer);
+            GL11.glReadPixels(n, TabGUI.getMinecraftClient().getWindow().getFramebufferHeight() - n6 - n2, n5, n6, 32993, 33639, intBuffer);
             int n7 = intBuffer.get(n5 * n6 - 1);
             int n8 = intBuffer.get(n5 * (n6 - 1));
             int n9 = intBuffer.get(n5 - 1);

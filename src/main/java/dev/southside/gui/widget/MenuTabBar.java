@@ -12,9 +12,7 @@ import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class MenuTabBar {
    public final List<MenuTab> tabs = new MenuTabBar.MenuTabList();
@@ -23,7 +21,6 @@ public class MenuTabBar {
    public Animation highlightAnim = null;
    public int panelY;
    public int cursorY;
-   public static Map cipherCache;
 
    public MenuTabBar() {
       this.tabs.get(0).setPage(new AccountListPage());
@@ -110,20 +107,10 @@ public class MenuTabBar {
       }
    }
 
-   static {
-      clinit$body();
-   }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap(13);
-   }
 
    public class MenuTabList extends ArrayList<MenuTab> {
-      public static Map cipherCache;
 
-      static {
-         clinit$body();
-      }
 
       MenuTabList() {
          this.add(new MenuTab(192, 36, "Accounts", ColorPalette.outline));
@@ -131,8 +118,5 @@ public class MenuTabBar {
          this.add(new MenuTab(192, 36, "FreeCookie", ColorPalette.outline));
       }
 
-      private static void clinit$body() {
-         cipherCache = new HashMap(13);
-      }
    }
 }

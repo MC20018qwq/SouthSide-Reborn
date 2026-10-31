@@ -124,11 +124,7 @@ public class StealerB extends Module {
       return new StealerB.SlotClickBuilder();
    }
 
-   public static MinecraftClient mcForClick() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick2() {
+   public static MinecraftClient getMinecraftClient() {
       return Module.minecraftClient;
    }
 
@@ -136,41 +132,9 @@ public class StealerB extends Module {
       clinit$body();
    }
 
-   public static MinecraftClient mcForClick3() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick4() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient of() {
-      return Module.minecraftClient;
-   }
-
    @Override
    public void runCallbackAndRebuildOptions() {
       this.linkMinMax(this.minDelay, this.maxDelay);
-   }
-
-   public static MinecraftClient mcForClick5() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick6() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick7() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick8() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick9() {
-      return Module.minecraftClient;
    }
 
    public boolean isAutoDisableTriggered() {
@@ -211,52 +175,8 @@ public class StealerB extends Module {
       this.nextClickDelay = 0L;
    }
 
-   public static MinecraftClient mcForClick10() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick11() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick12() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick13() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick14() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick15() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient or() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick16() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick17() {
-      return Module.minecraftClient;
-   }
-
    public static String getObfuscatedState() {
       return obfuscatedState;
-   }
-
-   public static MinecraftClient mcForClick18() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick19() {
-      return Module.minecraftClient;
    }
 
    public void randomizeNextClickDelay() {
@@ -277,10 +197,6 @@ public class StealerB extends Module {
       }
 
       this.nextClickDelay = ThreadLocalRandom.current().nextLong(l, l2 + 1L);
-   }
-
-   public static MinecraftClient mcForClick20() {
-      return Module.minecraftClient;
    }
 
    @EventTarget(
@@ -324,34 +240,6 @@ public class StealerB extends Module {
 
          this.screen = currentScreen;
       }
-   }
-
-   public static MinecraftClient mcForClick21() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick22() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick23() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient on() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick24() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick25() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick26() {
-      return Module.minecraftClient;
    }
 
    public static int decryptIntConst(int n, long l) {
@@ -404,57 +292,13 @@ public class StealerB extends Module {
       return INTEGER_ARRAY[n2];
    }
 
-   public static MinecraftClient mcForClick27() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick28() {
-      return Module.minecraftClient;
-   }
-
    public static void setObfuscatedState(String str) {
       obfuscatedState = str;
-   }
-
-   public static MinecraftClient mcForClick29() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick30() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick31() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick32() {
-      return Module.minecraftClient;
    }
 
    @Override
    public void onEnable() {
       this.of.reset();
-   }
-
-   public static MinecraftClient mcForClick33() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick34() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick35() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick36() {
-      return Module.minecraftClient;
-   }
-
-   public static MinecraftClient mcForClick37() {
-      return Module.minecraftClient;
    }
 
    private static void clinit$body() {
@@ -527,7 +371,7 @@ public class StealerB extends Module {
                slotClickActions++;
             } else if (item.equals(Items.GOLDEN_APPLE)) {
                slotClickActions += 2.0F;
-               if (StealerB.mcForClick29().player.getHealth() < 10.0F) {
+               if (StealerB.getMinecraftClient().player.getHealth() < 10.0F) {
                   slotClickActions++;
                }
             } else if (item.equals(Items.ENCHANTED_GOLDEN_APPLE)) {
@@ -585,7 +429,7 @@ public class StealerB extends Module {
 
       public int findEmptyHotbarSlot() {
          for (Slot slot : this.snapshot.screenHandler.slots) {
-            if (slot.inventory.equals(StealerB.mcForClick23().player.getInventory()) && slot.getStack().isEmpty()) {
+            if (slot.inventory.equals(StealerB.getMinecraftClient().player.getInventory()) && slot.getStack().isEmpty()) {
                return slot.id;
             }
          }
@@ -1924,7 +1768,7 @@ public class StealerB extends Module {
 
       public void buildNodes() {
          for (Slot istIterator : this.screenHandler.slots) {
-            if (!istIterator.inventory.equals(StealerB.mcForClick36().player.getInventory())) {
+            if (!istIterator.inventory.equals(StealerB.getMinecraftClient().player.getInventory())) {
                StealerB.Node nodes = new StealerB.Node(istIterator.getIndex(), istIterator.id, istIterator.getStack(), new LinkedList<>());
                this.nodes.put(nodes.slotIndex, nodes);
             }
@@ -2112,68 +1956,68 @@ public class StealerB extends Module {
       }
 
       public void execute() {
-         int syncId = StealerB.mcForClick33().player.currentScreenHandler.syncId;
+         int syncId = StealerB.getMinecraftClient().player.currentScreenHandler.syncId;
          switch (this.clickMode) {
             case 0:
-               StealerB.mcForClick26().interactionManager.clickSlot(syncId, this.slotIndex, 0, SlotActionType.THROW, StealerB.mcForClick6().player);
+               StealerB.getMinecraftClient().interactionManager.clickSlot(syncId, this.slotIndex, 0, SlotActionType.THROW, StealerB.getMinecraftClient().player);
                break;
             case 1:
-               StealerB.of().interactionManager.clickSlot(syncId, this.secondSlotIndex, 8, SlotActionType.SWAP, StealerB.mcForClick17().player);
-               StealerB.mcForClick11().interactionManager.clickSlot(syncId, this.slotIndex, 8, SlotActionType.SWAP, StealerB.mcForClick3().player);
+               StealerB.getMinecraftClient().interactionManager.clickSlot(syncId, this.secondSlotIndex, 8, SlotActionType.SWAP, StealerB.getMinecraftClient().player);
+               StealerB.getMinecraftClient().interactionManager.clickSlot(syncId, this.slotIndex, 8, SlotActionType.SWAP, StealerB.getMinecraftClient().player);
                break;
             case 2:
-               StealerB.mcForClick14().interactionManager.clickSlot(syncId, this.slotIndex, 40, SlotActionType.SWAP, StealerB.mcForClick24().player);
+               StealerB.getMinecraftClient().interactionManager.clickSlot(syncId, this.slotIndex, 40, SlotActionType.SWAP, StealerB.getMinecraftClient().player);
                break;
             case 3:
-               StealerB.mcForClick4().interactionManager.clickSlot(syncId, this.secondSlotIndex, 40, SlotActionType.SWAP, StealerB.mcForClick10().player);
+               StealerB.getMinecraftClient().interactionManager.clickSlot(syncId, this.secondSlotIndex, 40, SlotActionType.SWAP, StealerB.getMinecraftClient().player);
                break;
             case 4:
-               StealerB.on().interactionManager.clickSlot(syncId, this.slotIndex, 0, SlotActionType.QUICK_MOVE, StealerB.mcForClick31().player);
+               StealerB.getMinecraftClient().interactionManager.clickSlot(syncId, this.slotIndex, 0, SlotActionType.QUICK_MOVE, StealerB.getMinecraftClient().player);
                break;
             case 5:
-               StealerB.mcForClick12()
+               StealerB.getMinecraftClient()
                   .interactionManager
-                  .clickSlot(syncId, this.slotIndex, this.secondSlotIndex, SlotActionType.SWAP, StealerB.mcForClick22().player);
+                  .clickSlot(syncId, this.slotIndex, this.secondSlotIndex, SlotActionType.SWAP, StealerB.getMinecraftClient().player);
                break;
             case 6:
-               StealerB.mcForClick9()
+               StealerB.getMinecraftClient()
                   .interactionManager
-                  .clickSlot(StealerB.mcForClick32().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.or().player);
-               StealerB.mcForClick8()
+                  .clickSlot(StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.getMinecraftClient().player);
+               StealerB.getMinecraftClient()
                   .interactionManager
                   .clickSlot(
-                     StealerB.mcForClick2().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP_ALL, StealerB.mcForClick30().player
+                     StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP_ALL, StealerB.getMinecraftClient().player
                   );
                break;
             case 7:
-               StealerB.mcForClick13()
+               StealerB.getMinecraftClient()
                   .interactionManager
                   .clickSlot(
-                     StealerB.mcForClick18().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.mcForClick19().player
+                     StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.getMinecraftClient().player
                   );
-               StealerB.mcForClick27()
+               StealerB.getMinecraftClient()
                   .interactionManager
                   .clickSlot(
-                     StealerB.mcForClick28().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP_ALL, StealerB.mcForClick16().player
+                     StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP_ALL, StealerB.getMinecraftClient().player
                   );
-               StealerB.mcForClick21()
+               StealerB.getMinecraftClient()
                   .interactionManager
                   .clickSlot(
-                     StealerB.mcForClick20().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.mcForClick37().player
+                     StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.getMinecraftClient().player
                   );
                break;
             case 8:
-               StealerB.mcForClick25()
+               StealerB.getMinecraftClient()
                   .interactionManager
                   .clickSlot(
-                     StealerB.mcForClick15().player.currentScreenHandler.syncId, this.secondSlotIndex, 0, SlotActionType.PICKUP, StealerB.mcForClick5().player
+                     StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.secondSlotIndex, 0, SlotActionType.PICKUP, StealerB.getMinecraftClient().player
                   );
                break;
             case 9:
-               StealerB.mcForClick()
+               StealerB.getMinecraftClient()
                   .interactionManager
                   .clickSlot(
-                     StealerB.mcForClick7().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.mcForClick34().player
+                     StealerB.getMinecraftClient().player.currentScreenHandler.syncId, this.slotIndex, 0, SlotActionType.PICKUP, StealerB.getMinecraftClient().player
                   );
          }
       }
@@ -2183,7 +2027,7 @@ public class StealerB extends Module {
       }
 
       public int toScreenHandlerSlot(int n) {
-         int n2 = StealerB.mcForClick35().player.currentScreenHandler.slots.size();
+         int n2 = StealerB.getMinecraftClient().player.currentScreenHandler.slots.size();
          return n < 9 ? n2 - 9 + n : n2 - 45 + n;
       }
 

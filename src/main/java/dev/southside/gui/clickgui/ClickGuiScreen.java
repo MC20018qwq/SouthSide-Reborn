@@ -477,11 +477,11 @@ public class ClickGuiScreen extends ComponentScreen {
 
    public ClickGuiScreen() {
       if (instance != null) {
-         EventManager.instance.postDirect(instance);
+         EventManager.instance.unregister(instance);
       }
 
       instance = this;
-      EventManager.instance.postArray(instance);
+      EventManager.instance.register(instance);
    }
 
    public void handleHistoryNavigation(boolean flag, boolean flag2) {
@@ -588,11 +588,11 @@ public class ClickGuiScreen extends ComponentScreen {
             }
             break;
          case 1:
-            ModuleSettings settings = ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings;
+            ModuleSettings settings = ClientPreferences.getInstance().descriptor.settings;
             if (!(this.currentPage instanceof CategoryPage categoryPage) || categoryPage.getCategory() != settings) {
                this.backHistory.clear();
                this.navigateTo(
-                  new CategoryPage(ClientPreferences.isSmartResetEnabled(57435922473901L).descriptor.settings, true), false, flag
+                  new CategoryPage(ClientPreferences.getInstance().descriptor.settings, true), false, flag
                );
             }
          case 2:

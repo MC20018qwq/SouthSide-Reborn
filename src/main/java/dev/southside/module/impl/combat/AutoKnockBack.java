@@ -725,7 +725,7 @@ public class AutoKnockBack extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       this.linkMinMax(this.minRange, this.maxRange);
-      this.addOptionVisibilitySupplier(24850799458744L, this.predictTicks.getName(), this::isWallCheckHidden);
-      this.addOptionVisibilitySupplier(24850799458744L, this.wallCheck.getName(), this::isPredictionDisabled);
+      this.addOptionVisibilitySupplier(this.predictTicks.getName(), this::isWallCheckHidden);
+      this.addOptionVisibilitySupplier(this.wallCheck.getName(), this::isPredictionDisabled);
    }
 }

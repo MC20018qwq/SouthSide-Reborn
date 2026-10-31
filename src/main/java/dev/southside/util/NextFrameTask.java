@@ -14,7 +14,7 @@ public class NextFrameTask {
       if (clientRenderEvent.fqf$0 == EventPhase.PRE) {
          if (this.framesRemaining < 1) {
             this.runnable.run();
-            EventManager.instance.postDirect(this);
+            EventManager.instance.unregister(this);
          }
 
          this.framesRemaining--;
@@ -22,7 +22,7 @@ public class NextFrameTask {
    }
 
    public NextFrameTask(Runnable runnable) {
-      EventManager.instance.postArray(this);
+      EventManager.instance.register(this);
       this.framesRemaining = 1;
       this.runnable = runnable;
    }

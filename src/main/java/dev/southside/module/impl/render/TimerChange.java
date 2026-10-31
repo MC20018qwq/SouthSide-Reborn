@@ -66,8 +66,8 @@ public class TimerChange extends Module {
    @Override
    public void runCallbackAndRebuildOptions() {
       super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(24850799458744L, this.timer.getName(), this::shouldShowTimerSetting);
-      this.addOptionVisibilitySupplier(24850799458744L, this.speed.getName(), this::shouldShowSpeedSetting);
+      this.addOptionVisibilitySupplier(this.timer.getName(), this::shouldShowTimerSetting);
+      this.addOptionVisibilitySupplier(this.speed.getName(), this::shouldShowSpeedSetting);
    }
 
    @Override
