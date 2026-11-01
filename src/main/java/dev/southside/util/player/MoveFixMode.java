@@ -5,11 +5,8 @@ public enum MoveFixMode {
    Silent,
    Strict;
 
-   static {
-      values();
-   }
 
-   public static MoveFixMode fromName(String str) {
-      return Enum.valueOf(MoveFixMode.class, str);
+   public static MoveFixMode fromName(String name) {
+      return Enum.valueOf(MoveFixMode.class, name);
    }
 }

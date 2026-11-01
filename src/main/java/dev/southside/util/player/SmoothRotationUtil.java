@@ -16,18 +16,18 @@ public class SmoothRotationUtil {
    public static Rotation startRotation = null;
    public static boolean active = false;
 
-   public static Rotation rotationToFace(BlockPos blockPos, Direction direction) {
+   public static Rotation rotationToFaceKeepingYaw(BlockPos position, Direction face) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Vec3d vec3d = Vec3d.ofCenter(blockPos).add((double)direction.getOffsetX() * 0.5, (double)direction.getOffsetY() * 0.5, (double)direction.getOffsetZ() * 0.5);
+         Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.5, (double)face.getOffsetY() * 0.5, (double)face.getOffsetZ() * 0.5);
          Vec3d eyePos = minecraftClient.player.getEyePos();
-         Vec3d vec3d2 = vec3d.subtract(eyePos);
+         Vec3d offset = faceTarget.subtract(eyePos);
          float yaw = minecraftClient.player.getYaw();
-         double d = Math.toRadians((double)yaw);
-         double d2 = vec3d2.x * -Math.sin(d) + vec3d2.z * Math.cos(d);
-         float f = (float)Math.toDegrees(-Math.atan2(vec3d2.y, Math.abs(d2)));
-         return new Rotation(yaw, f);
+         double yawRadians = Math.toRadians((double)yaw);
+         double forwardDistance = offset.x * -Math.sin(yawRadians) + offset.z * Math.cos(yawRadians);
+         float pitch = (float)Math.toDegrees(-Math.atan2(offset.y, Math.abs(forwardDistance)));
+         return new Rotation(yaw, pitch);
       }
    }
 
@@ -36,78 +36,78 @@ public class SmoothRotationUtil {
       targetRotation = null;
    }
 
-   public static Rotation interpolateToFaceCenter(BlockPos blockPos, Direction direction, Rotation rotation, float f) {
+   public static Rotation interpolateToFaceCenter(BlockPos position, Direction face, Rotation from, float amount) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Rotation rotation2 = rotationToFaceCenter(blockPos, direction);
-         return rotation2 == null ? null : interpolate(rotation, rotation2, f);
+         Rotation to = rotationToFaceCenter(position, face);
+         return to == null ? null : interpolate(from, to, amount);
       }
    }
 
-   public static float wrapDegrees(float f) {
-      float f2 = f % 360.0F;
-      if (f2 >= 180.0F) {
-         f2 -= 360.0F;
+   public static float wrapDegrees(float angleDegrees) {
+      float wrapped = angleDegrees % 360.0F;
+      if (wrapped >= 180.0F) {
+         wrapped -= 360.0F;
       }
 
-      if (f2 < -180.0F) {
-         f2 += 360.0F;
+      if (wrapped < -180.0F) {
+         wrapped += 360.0F;
       }
 
-      return f2;
+      return wrapped;
    }
 
-   public static Rotation clampTowardFace(BlockPos blockPos, Direction direction, float f, float f2) {
+   public static Rotation clampTowardFace(BlockPos position, Direction face, float maxYawChange, float maxPitchChange) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Rotation rotation = rotationToFaceCenter(blockPos, direction);
-         if (rotation == null) {
+         Rotation target = rotationToFaceCenter(position, face);
+         if (target == null) {
             return null;
          } else {
-            Rotation rotation2 = new Rotation(minecraftClient.player.getYaw(), minecraftClient.player.getPitch());
-            float f3 = wrapDegrees(rotation.getYaw() - rotation2.getYaw());
-            float pitch = rotation.getPitch() - rotation2.getPitch();
-            f3 = MathHelper.clamp(f3, -f, f);
-            pitch = MathHelper.clamp(pitch, -f2, f2);
-            float f4 = rotation2.getYaw() + f3;
-            float f5 = MathHelper.clamp(rotation2.getPitch() + pitch, -90.0F, 90.0F);
-            return new Rotation(f4, f5);
+            Rotation current = new Rotation(minecraftClient.player.getYaw(), minecraftClient.player.getPitch());
+            float yawDelta = wrapDegrees(target.getYaw() - current.getYaw());
+            float pitchDelta = target.getPitch() - current.getPitch();
+            yawDelta = MathHelper.clamp(yawDelta, -maxYawChange, maxYawChange);
+            pitchDelta = MathHelper.clamp(pitchDelta, -maxPitchChange, maxPitchChange);
+            float newYaw = current.getYaw() + yawDelta;
+            float newPitch = MathHelper.clamp(current.getPitch() + pitchDelta, -90.0F, 90.0F);
+            return new Rotation(newYaw, newPitch);
          }
       }
    }
 
-   public static void beginSmooth(BlockPos blockPos, Direction direction) {
+   public static void beginSmooth(BlockPos position, Direction face) {
       if (minecraftClient.player != null) {
-         targetRotation = rotationToFaceCenter(blockPos, direction);
+         targetRotation = rotationToFaceCenter(position, face);
          startRotation = new Rotation(minecraftClient.player.getYaw(), minecraftClient.player.getPitch());
          active = true;
       }
    }
 
-   public static Rotation smoothToFaceStep(BlockPos blockPos, Direction direction, Rotation rotation) {
+   public static Rotation smoothToFaceStep(BlockPos position, Direction face, Rotation from) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Rotation rotation2 = rotationToFaceCenter(blockPos, direction);
-         return rotation2 == null ? null : interpolate(rotation, rotation2, 0.15F);
+         Rotation to = rotationToFaceCenter(position, face);
+         return to == null ? null : interpolate(from, to, 0.15F);
       }
    }
 
-   public static Rotation nextSmoothRotation(Rotation rotation) {
+   public static Rotation nextSmoothRotation(Rotation current) {
       if (active && minecraftClient.player != null && targetRotation != null) {
-         startRotation = rotation;
-         Rotation rotation2 = interpolate(startRotation, targetRotation, 0.15F);
-         Rotation rotation3 = targetRotation;
-         float pitch = rotation3.pitch;
-         float yaw = rotation2.yaw;
-         if ((float)Math.hypot((double)(((yaw - pitch) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(rotation2.pitch - rotation3.pitch)) < 0.1F) {
+         startRotation = current;
+         Rotation interpolated = interpolate(startRotation, targetRotation, 0.15F);
+         Rotation targetSnapshot = targetRotation;
+         float targetPitchSnapshot = targetSnapshot.pitch;
+         float interpolatedYaw = interpolated.yaw;
+         if ((float)Math.hypot((double)(((interpolatedYaw - targetPitchSnapshot) % 360.0F + 540.0F) % 360.0F - 180.0F), (double)(interpolated.pitch - targetSnapshot.pitch)) < 0.1F) {
             active = false;
-            Rotation rotation5 = targetRotation;
-            return new Rotation(rotation5.yaw, rotation5.pitch, rotation5.vec3d, rotation5.vec3d2);
+            Rotation completedTarget = targetRotation;
+            return new Rotation(completedTarget.yaw, completedTarget.pitch, completedTarget.targetPosition, completedTarget.sourcePosition);
          } else {
-            return rotation2;
+            return interpolated;
          }
       } else {
          return null;
@@ -118,86 +118,78 @@ public class SmoothRotationUtil {
       return active;
    }
 
-   public static Rotation smoothToFaceOffset(BlockPos blockPos, Direction direction, Rotation rotation, float f) {
+   public static Rotation smoothToFaceOffset(BlockPos position, Direction face, Rotation from, float amount) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Rotation rotation2 = rotationToFace(blockPos, direction);
-         return rotation2 == null ? null : interpolate(rotation, rotation2, f);
+         Rotation to = rotationToFaceKeepingYaw(position, face);
+         return to == null ? null : interpolate(from, to, amount);
       }
    }
 
-   public static Rotation interpolateToFaceMidpoint(BlockPos blockPos, Direction direction, Rotation rotation, float f) {
+   public static Rotation interpolateToFaceMidpoint(BlockPos position, Direction face, Rotation from, float amount) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Rotation rotation2 = rotationToFaceMidpoint(blockPos, direction);
-         return rotation2 == null ? null : interpolate(rotation, rotation2, f);
+         Rotation to = rotationToFaceMidpoint(position, face);
+         return to == null ? null : interpolate(from, to, amount);
       }
    }
 
-   public static Rotation rotationToFaceMidpoint(BlockPos blockPos, Direction direction) {
+   public static Rotation rotationToFaceMidpoint(BlockPos position, Direction face) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Vec3d vec3d = Vec3d.ofCenter(blockPos).add((double)direction.getOffsetX() * 0.501, (double)direction.getOffsetY() * 0.301, (double)direction.getOffsetZ() * 0.501);
+         Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.501, (double)face.getOffsetY() * 0.301, (double)face.getOffsetZ() * 0.501);
          Vec3d eyePos = minecraftClient.player.getEyePos();
-         double d = vec3d.x - eyePos.x;
+         double deltaX = faceTarget.x - eyePos.x;
          String marker = Rotation.getMarker();
-         double d2 = vec3d.y - eyePos.y;
-         double d3 = vec3d.z - eyePos.z;
-         double d4 = Math.sqrt(d * d + d3 * d3);
-         float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
-         float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-         Rotation rotation = new Rotation(f, f2, vec3d, eyePos);
-         Rotation rotation2;
-         if (marker != null) {
-            rotation2 = rotation;
-         } else {
+         double deltaY = faceTarget.y - eyePos.y;
+         double deltaZ = faceTarget.z - eyePos.z;
+         double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+         float yaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
+         float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
+         Rotation result = new Rotation(yaw, pitch, faceTarget, eyePos);
+         if (marker == null) {
             Configurable.setGlobalFlag(false);
-            rotation2 = rotation;
          }
 
-         return rotation2;
+         return result;
       }
    }
 
-   public static Rotation interpolate(Rotation rotation, Rotation rotation2, float f) {
-      float f2 = wrapDegrees(rotation2.getYaw() - rotation.getYaw());
-      float pitch = rotation2.getPitch() - rotation.getPitch();
-      if (Math.abs(f2) < 0.1F && Math.abs(pitch) < 0.1F) {
-         return new Rotation(rotation2.yaw, rotation2.pitch, rotation2.vec3d, rotation2.vec3d2);
+   public static Rotation interpolate(Rotation from, Rotation to, float amount) {
+      float yawDelta = wrapDegrees(to.getYaw() - from.getYaw());
+      float pitchDelta = to.getPitch() - from.getPitch();
+      if (Math.abs(yawDelta) < 0.1F && Math.abs(pitchDelta) < 0.1F) {
+         return new Rotation(to.yaw, to.pitch, to.targetPosition, to.sourcePosition);
       } else {
-         float f3 = rotation.getYaw() + f2 * f;
-         float f4 = rotation.getPitch() + pitch * f;
-         f4 = MathHelper.clamp(f4, -90.0F, 90.0F);
-         return new Rotation(f3, f4);
+         float newYaw = from.getYaw() + yawDelta * amount;
+         float newPitch = from.getPitch() + pitchDelta * amount;
+         newPitch = MathHelper.clamp(newPitch, -90.0F, 90.0F);
+         return new Rotation(newYaw, newPitch);
       }
    }
 
-   public static Rotation rotationToFaceCenter(BlockPos blockPos, Direction direction) {
+   public static Rotation rotationToFaceCenter(BlockPos position, Direction face) {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Vec3d vec3d = Vec3d.ofCenter(blockPos).add((double)direction.getOffsetX() * 0.501, (double)direction.getOffsetY() * 0.501, (double)direction.getOffsetZ() * 0.501);
+         Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.501, (double)face.getOffsetY() * 0.501, (double)face.getOffsetZ() * 0.501);
          Vec3d eyePos = minecraftClient.player.getEyePos();
-         double d = vec3d.x - eyePos.x;
+         double deltaX = faceTarget.x - eyePos.x;
          String marker = Rotation.getMarker();
-         double d2 = vec3d.y - eyePos.y;
-         double d3 = vec3d.z - eyePos.z;
-         double d4 = Math.sqrt(d * d + d3 * d3);
-         float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
-         float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-         Rotation rotation = new Rotation(f, f2, vec3d, eyePos);
-         Rotation rotation2;
-         if (marker != null) {
-            rotation2 = rotation;
-         } else {
+         double deltaY = faceTarget.y - eyePos.y;
+         double deltaZ = faceTarget.z - eyePos.z;
+         double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+         float yaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
+         float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
+         Rotation result = new Rotation(yaw, pitch, faceTarget, eyePos);
+         if (marker == null) {
             Configurable.setGlobalFlag(false);
-            rotation2 = rotation;
          }
 
-         return rotation2;
+         return result;
       }
    }
 }

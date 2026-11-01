@@ -15,271 +15,271 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public final class AimRotationUtil {
-   public static float[] getRotationsTo(Vec3d vec3d, Vec3d vec3d2) {
-      double d = vec3d2.x - vec3d.x;
-      double d2 = vec3d2.y - vec3d.y;
-      double d3 = vec3d2.z - vec3d.z;
-      double d4 = Math.sqrt(d * d + d3 * d3);
-      float f = (float)(Math.toDegrees(Math.atan2(d3, d)) - 90.0);
-      float f2 = (float)(-Math.toDegrees(Math.atan2(d2, d4)));
-      f = MathHelper.wrapDegrees(f);
-      return new float[]{f, f2};
+   public static float[] getRotationsTo(Vec3d origin, Vec3d target) {
+      double deltaX = target.x - origin.x;
+      double deltaY = target.y - origin.y;
+      double deltaZ = target.z - origin.z;
+      double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+      float yaw = (float)(Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0);
+      float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
+      yaw = MathHelper.wrapDegrees(yaw);
+      return new float[]{yaw, pitch};
    }
 
    public static Vec3d getUpperBodyCenter(Entity entity) {
       Box boundingBox = entity.getBoundingBox();
-      double d = (boundingBox.minX + boundingBox.maxX) * 0.5;
-      double d2 = (boundingBox.minZ + boundingBox.maxZ) * 0.5;
-      double d3 = MathHelper.lerp(0.8, boundingBox.minY, boundingBox.maxY);
-      return new Vec3d(d, d3, d2);
+      double centerX = (boundingBox.minX + boundingBox.maxX) * 0.5;
+      double centerZ = (boundingBox.minZ + boundingBox.maxZ) * 0.5;
+      double sampleY = MathHelper.lerp(0.8, boundingBox.minY, boundingBox.maxY);
+      return new Vec3d(centerX, sampleY, centerZ);
    }
 
    public static Rotation toRotation(AimRotationUtil.AimTarget aimTarget) {
       return new Rotation(aimTarget.targetYaw, aimTarget.pitch);
    }
 
-   public static Vec3d clampToBox(Vec3d vec3d, Box box) {
-      double d = MathHelper.clamp(vec3d.x, box.minX, box.maxX);
-      double d2 = MathHelper.clamp(vec3d.y, box.minY, box.maxY);
-      double d3 = MathHelper.clamp(vec3d.z, box.minZ, box.maxZ);
-      return new Vec3d(d, d2, d3);
+   public static Vec3d clampToBox(Vec3d point, Box box) {
+      double clampedX = MathHelper.clamp(point.x, box.minX, box.maxX);
+      double clampedY = MathHelper.clamp(point.y, box.minY, box.maxY);
+      double clampedZ = MathHelper.clamp(point.z, box.minZ, box.maxZ);
+      return new Vec3d(clampedX, clampedY, clampedZ);
    }
 
-   public static AimRotationUtil.AimTarget findBestRotation(ClientPlayerEntity clientPlayerEntity, Entity entity, float f) {
+   public static AimRotationUtil.AimTarget findBestRotation(ClientPlayerEntity player, Entity target, float tickDelta) {
       Vec3d eyePos = BlockRaycastUtil.eyePos;
-      Box boundingBox = entity.getBoundingBox();
+      Box boundingBox = target.getBoundingBox();
       RandomUtil.getString();
-      ArrayList<Vec3d> vec3ds = new ArrayList(4);
-      Vec3d vec3d = clampToBox(eyePos, boundingBox);
-      vec3ds.add(vec3d);
-      Vec3d upperBodyCenter = getUpperBodyCenter(entity);
-      vec3ds.add(upperBodyCenter);
-      Vec3d center = getCenter(entity);
-      vec3ds.add(center);
-      Vec3d lowerBodyCenter = getLowerBodyCenter(entity);
-      vec3ds.add(lowerBodyCenter);
-      Vec3d vec3d2 = vec3d;
-      float f2 = Float.MAX_VALUE;
-      boolean flag = false;
-      float yaw = clientPlayerEntity.getYaw(f);
-      float pitch = clientPlayerEntity.getPitch(f);
+      ArrayList<Vec3d> candidatePoints = new ArrayList(4);
+      Vec3d closestPoint = clampToBox(eyePos, boundingBox);
+      candidatePoints.add(closestPoint);
+      Vec3d upperBodyCenter = getUpperBodyCenter(target);
+      candidatePoints.add(upperBodyCenter);
+      Vec3d center = getCenter(target);
+      candidatePoints.add(center);
+      Vec3d lowerBodyCenter = getLowerBodyCenter(target);
+      candidatePoints.add(lowerBodyCenter);
+      Vec3d selectedPoint = closestPoint;
+      float selectedScore = Float.MAX_VALUE;
+      boolean foundVisible = false;
+      float currentYaw = player.getYaw(tickDelta);
+      float currentPitch = player.getPitch(tickDelta);
 
-      for (Vec3d vec3d3 : vec3ds) {
-         float[] rotationsTo = getRotationsTo(eyePos, vec3d3);
-         float f3 = rotationsTo[0];
-         float f4 = rotationsTo[1];
-         double d2 = 3.0;
-         float f5 = f4;
-         float f6 = f3;
-         Box boundingBox2 = entity.getBoundingBox();
-         boolean flag2;
-         if (boundingBox2 == null) {
-            flag2 = false;
+      for (Vec3d candidatePoint : candidatePoints) {
+         float[] candidateAngles = getRotationsTo(eyePos, candidatePoint);
+         float candidateYaw = candidateAngles[0];
+         float candidatePitch = candidateAngles[1];
+         double maxReach = 3.0;
+         float tracePitch = candidatePitch;
+         float traceYaw = candidateYaw;
+         Box traceBounds = target.getBoundingBox();
+         boolean candidateVisible;
+         if (traceBounds == null) {
+            candidateVisible = false;
          } else {
-            Vec3d eyePos2 = BlockRaycastUtil.eyePos;
+            Vec3d traceOrigin = BlockRaycastUtil.eyePos;
             ClientWorld clientWorld = MinecraftClient.getInstance().world;
-            Vec3d vec3d4 = Vec3d.fromPolar(f5, f6).normalize();
-            if (vec3d4.lengthSquared() < 1.0E-12) {
-               flag2 = false;
+            Vec3d rayDirection = Vec3d.fromPolar(tracePitch, traceYaw).normalize();
+            if (rayDirection.lengthSquared() < 1.0E-12) {
+               candidateVisible = false;
             } else {
-               double d3 = BlockRaycastUtil.rayIntersectsBox(eyePos2, vec3d4, boundingBox2);
-               if (Double.isFinite(d3) && !(d3 < 0.0) && !(d3 > d2)) {
-                  ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-                  World world = clientWorld;
-                  double d4 = d3;
-                  Entity entity3 = player;
-                  int n = MathHelper.floor(eyePos2.x);
-                  int n2 = MathHelper.floor(eyePos2.y);
-                  int n3 = MathHelper.floor(eyePos2.z);
-                  byte b;
-                  if (vec3d4.x > 0.0) {
-                     b = 1;
-                  } else if (vec3d4.x < 0.0) {
-                     b = -1;
+               double entityDistance = BlockRaycastUtil.rayIntersectsBox(traceOrigin, rayDirection, traceBounds);
+               if (Double.isFinite(entityDistance) && !(entityDistance < 0.0) && !(entityDistance > maxReach)) {
+                  ClientPlayerEntity tracePlayer = BlockRaycastUtil.minecraftClient.player;
+                  World traceWorld = clientWorld;
+                  double tracedEntityDistance = entityDistance;
+                  Entity shapeEntity = tracePlayer;
+                  int blockX = MathHelper.floor(traceOrigin.x);
+                  int blockY = MathHelper.floor(traceOrigin.y);
+                  int blockZ = MathHelper.floor(traceOrigin.z);
+                  byte xStep;
+                  if (rayDirection.x > 0.0) {
+                     xStep = 1;
+                  } else if (rayDirection.x < 0.0) {
+                     xStep = -1;
                   } else {
-                     b = 0;
+                     xStep = 0;
                   }
 
-                  byte b2 = b;
-                  byte b3;
-                  if (vec3d4.y > 0.0) {
-                     b3 = 1;
-                  } else if (vec3d4.y < 0.0) {
-                     b3 = -1;
+                  byte voxelStepX = xStep;
+                  byte yStep;
+                  if (rayDirection.y > 0.0) {
+                     yStep = 1;
+                  } else if (rayDirection.y < 0.0) {
+                     yStep = -1;
                   } else {
-                     b3 = 0;
+                     yStep = 0;
                   }
 
-                  byte b4 = b3;
-                  byte b5;
-                  if (vec3d4.z > 0.0) {
-                     b5 = 1;
-                  } else if (vec3d4.z < 0.0) {
-                     b5 = -1;
+                  byte voxelStepY = yStep;
+                  byte zStep;
+                  if (rayDirection.z > 0.0) {
+                     zStep = 1;
+                  } else if (rayDirection.z < 0.0) {
+                     zStep = -1;
                   } else {
-                     b5 = 0;
+                     zStep = 0;
                   }
 
-                  byte b6 = b5;
-                  double d5 = vec3d4.x;
-                  double d6 = eyePos2.x;
-                  double d7;
-                  if (b == 0) {
-                     d7 = Double.POSITIVE_INFINITY;
+                  byte voxelStepZ = zStep;
+                  double directionX = rayDirection.x;
+                  double originX = traceOrigin.x;
+                  double firstBoundaryDistanceX;
+                  if (xStep == 0) {
+                     firstBoundaryDistanceX = Double.POSITIVE_INFINITY;
                   } else {
-                     double d8 = b > 0 ? (double)(n + 1) : (double)n;
+                     double boundaryX = xStep > 0 ? (double)(blockX + 1) : (double)blockX;
 
-                     d7 = (d8 - d6) / d5;
+                     firstBoundaryDistanceX = (boundaryX - originX) / directionX;
                   }
 
-                  double d9 = d7;
-                  double d10 = vec3d4.y;
-                  double d11 = eyePos2.y;
-                  double d12;
-                  if (b3 == 0) {
-                     d12 = Double.POSITIVE_INFINITY;
+                  double nextBoundaryDistanceX = firstBoundaryDistanceX;
+                  double directionY = rayDirection.y;
+                  double originY = traceOrigin.y;
+                  double firstBoundaryDistanceY;
+                  if (yStep == 0) {
+                     firstBoundaryDistanceY = Double.POSITIVE_INFINITY;
                   } else {
-                     double d13 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
+                     double boundaryY = yStep > 0 ? (double)(blockY + 1) : (double)blockY;
 
-                     d12 = (d13 - d11) / d10;
+                     firstBoundaryDistanceY = (boundaryY - originY) / directionY;
                   }
 
-                  double d14 = d12;
-                  double d15 = vec3d4.z;
-                  double d16 = eyePos2.z;
-                  double d17;
-                  if (b5 == 0) {
-                     d17 = Double.POSITIVE_INFINITY;
+                  double nextBoundaryDistanceY = firstBoundaryDistanceY;
+                  double directionZ = rayDirection.z;
+                  double originZ = traceOrigin.z;
+                  double firstBoundaryDistanceZ;
+                  if (zStep == 0) {
+                     firstBoundaryDistanceZ = Double.POSITIVE_INFINITY;
                   } else {
-                     double d18 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
+                     double boundaryZ = zStep > 0 ? (double)(blockZ + 1) : (double)blockZ;
 
-                     d17 = (d18 - d16) / d15;
+                     firstBoundaryDistanceZ = (boundaryZ - originZ) / directionZ;
                   }
 
-                  double d19 = d17;
-                  double d20 = b != 0 ? 1.0 / Math.abs(vec3d4.x) : Double.POSITIVE_INFINITY;
+                  double nextBoundaryDistanceZ = firstBoundaryDistanceZ;
+                  double stepDistanceX = xStep != 0 ? 1.0 / Math.abs(rayDirection.x) : Double.POSITIVE_INFINITY;
 
-                  double d21 = d20;
-                  double d22 = b3 != 0 ? 1.0 / Math.abs(vec3d4.y) : Double.POSITIVE_INFINITY;
+                  double voxelStepDistanceX = stepDistanceX;
+                  double stepDistanceY = yStep != 0 ? 1.0 / Math.abs(rayDirection.y) : Double.POSITIVE_INFINITY;
 
-                  double d23 = d22;
-                  double d24 = b5 != 0 ? 1.0 / Math.abs(vec3d4.z) : Double.POSITIVE_INFINITY;
+                  double voxelStepDistanceY = stepDistanceY;
+                  double stepDistanceZ = zStep != 0 ? 1.0 / Math.abs(rayDirection.z) : Double.POSITIVE_INFINITY;
 
-                  double d25 = d24;
-                  double d26 = Math.min(d3, d2);
-                  boolean flag3;
-                  if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d3, entity3)) {
-                     flag3 = true;
+                  double voxelStepDistanceZ = stepDistanceZ;
+                  double traversalLimit = Math.min(entityDistance, maxReach);
+                  boolean pathBlocked;
+                  if (BlockRaycastUtil.isBlockOutlineBlockingRay(traceWorld, traceOrigin, rayDirection, new BlockPos(blockX, blockY, blockZ), entityDistance, shapeEntity)) {
+                     pathBlocked = true;
                   } else {
                      label182: {
                         while (true) {
-                           if (d9 < d14) {
-                              if (d9 < d19) {
-                                 if (d9 > d26) {
+                           if (nextBoundaryDistanceX < nextBoundaryDistanceY) {
+                              if (nextBoundaryDistanceX < nextBoundaryDistanceZ) {
+                                 if (nextBoundaryDistanceX > traversalLimit) {
                                     break;
                                  }
 
-                                 n += b2;
-                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
-                                    flag3 = true;
+                                 blockX += voxelStepX;
+                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(traceWorld, traceOrigin, rayDirection, new BlockPos(blockX, blockY, blockZ), tracedEntityDistance, shapeEntity)) {
+                                    pathBlocked = true;
                                     break label182;
                                  }
 
-                                 d9 += d21;
+                                 nextBoundaryDistanceX += voxelStepDistanceX;
                               } else {
-                                 if (d19 > d26) {
+                                 if (nextBoundaryDistanceZ > traversalLimit) {
                                     break;
                                  }
 
-                                 n3 += b6;
-                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
-                                    flag3 = true;
+                                 blockZ += voxelStepZ;
+                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(traceWorld, traceOrigin, rayDirection, new BlockPos(blockX, blockY, blockZ), tracedEntityDistance, shapeEntity)) {
+                                    pathBlocked = true;
                                     break label182;
                                  }
 
-                                 d19 += d25;
+                                 nextBoundaryDistanceZ += voxelStepDistanceZ;
                               }
-                           } else if (d14 < d19) {
-                              if (d14 > d26) {
+                           } else if (nextBoundaryDistanceY < nextBoundaryDistanceZ) {
+                              if (nextBoundaryDistanceY > traversalLimit) {
                                  break;
                               }
 
-                              n2 += b4;
-                              if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
-                                 flag3 = true;
+                              blockY += voxelStepY;
+                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(traceWorld, traceOrigin, rayDirection, new BlockPos(blockX, blockY, blockZ), tracedEntityDistance, shapeEntity)) {
+                                 pathBlocked = true;
                                  break label182;
                               }
 
-                              d14 += d23;
+                              nextBoundaryDistanceY += voxelStepDistanceY;
                            } else {
-                              if (d19 > d26) {
+                              if (nextBoundaryDistanceZ > traversalLimit) {
                                  break;
                               }
 
-                              n3 += b6;
-                              if (BlockRaycastUtil.canSeeBlock(world, eyePos2, vec3d4, new BlockPos(n, n2, n3), d4, entity3)) {
-                                 flag3 = true;
+                              blockZ += voxelStepZ;
+                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(traceWorld, traceOrigin, rayDirection, new BlockPos(blockX, blockY, blockZ), tracedEntityDistance, shapeEntity)) {
+                                 pathBlocked = true;
                                  break label182;
                               }
 
-                              d19 += d25;
+                              nextBoundaryDistanceZ += voxelStepDistanceZ;
                            }
                         }
 
-                        flag3 = false;
+                        pathBlocked = false;
                      }
                   }
 
-                  if (flag3) {
-                     flag2 = false;
+                  if (pathBlocked) {
+                     candidateVisible = false;
                   } else {
-                     flag2 = true;
+                     candidateVisible = true;
                   }
                } else {
-                  flag2 = false;
+                  candidateVisible = false;
                }
             }
          }
 
-         float yawDifference = getYawDifference(yaw, rotationsTo[0]);
-         float f7 = Math.abs(pitch - rotationsTo[1]);
-         float f8 = yawDifference + f7;
-         if (flag2) {
-            if (!flag || f8 < f2) {
-               flag = true;
-               f2 = f8;
-               vec3d2 = vec3d3;
+         float candidateYawDifference = getYawDifference(currentYaw, candidateAngles[0]);
+         float candidatePitchDifference = Math.abs(currentPitch - candidateAngles[1]);
+         float candidateScore = candidateYawDifference + candidatePitchDifference;
+         if (candidateVisible) {
+            if (!foundVisible || candidateScore < selectedScore) {
+               foundVisible = true;
+               selectedScore = candidateScore;
+               selectedPoint = candidatePoint;
             }
-         } else if (!flag && f8 < f2) {
-            f2 = f8;
-            vec3d2 = vec3d3;
+         } else if (!foundVisible && candidateScore < selectedScore) {
+            selectedScore = candidateScore;
+            selectedPoint = candidatePoint;
          }
       }
 
-      float[] rotationsTo2 = getRotationsTo(eyePos, vec3d2);
-      float yawDifference2 = getYawDifference(rotationsTo2[0], yaw);
-      float f9 = Math.abs(rotationsTo2[1] - pitch);
-      return new AimRotationUtil.AimTarget(rotationsTo2[0], rotationsTo2[1], vec3d2, flag, yawDifference2, f9);
+      float[] selectedAngles = getRotationsTo(eyePos, selectedPoint);
+      float selectedYawDifference = getYawDifference(selectedAngles[0], currentYaw);
+      float selectedPitchDifference = Math.abs(selectedAngles[1] - currentPitch);
+      return new AimRotationUtil.AimTarget(selectedAngles[0], selectedAngles[1], selectedPoint, foundVisible, selectedYawDifference, selectedPitchDifference);
    }
 
    public static Vec3d getLowerBodyCenter(Entity entity) {
       Box boundingBox = entity.getBoundingBox();
-      double d = (boundingBox.minX + boundingBox.maxX) * 0.5;
-      double d2 = (boundingBox.minZ + boundingBox.maxZ) * 0.5;
-      double d3 = MathHelper.lerp(0.15, boundingBox.minY, boundingBox.maxY);
-      return new Vec3d(d, d3, d2);
+      double centerX = (boundingBox.minX + boundingBox.maxX) * 0.5;
+      double centerZ = (boundingBox.minZ + boundingBox.maxZ) * 0.5;
+      double sampleY = MathHelper.lerp(0.15, boundingBox.minY, boundingBox.maxY);
+      return new Vec3d(centerX, sampleY, centerZ);
    }
 
    public static Vec3d getCenter(Entity entity) {
       Box boundingBox = entity.getBoundingBox();
-      double d = (boundingBox.minX + boundingBox.maxX) * 0.5;
-      double d2 = (boundingBox.minY + boundingBox.maxY) * 0.5;
-      double d3 = (boundingBox.minZ + boundingBox.maxZ) * 0.5;
-      return new Vec3d(d, d2, d3);
+      double centerX = (boundingBox.minX + boundingBox.maxX) * 0.5;
+      double centerY = (boundingBox.minY + boundingBox.maxY) * 0.5;
+      double centerZ = (boundingBox.minZ + boundingBox.maxZ) * 0.5;
+      return new Vec3d(centerX, centerY, centerZ);
    }
 
-   public static float getYawDifference(float f, float f2) {
-      return Math.abs(MathHelper.wrapDegrees(f - f2));
+   public static float getYawDifference(float firstYaw, float secondYaw) {
+      return Math.abs(MathHelper.wrapDegrees(firstYaw - secondYaw));
    }
 
    public static final class AimTarget {
@@ -290,13 +290,13 @@ public final class AimRotationUtil {
       public final float yawDiff;
       public final float pitchDiff;
 
-      public AimTarget(float f, float f2, Vec3d vec3d, boolean flag, float f3, float f4) {
-         this.targetYaw = f;
-         this.pitch = f2;
-         this.point = vec3d;
-         this.visible = flag;
-         this.yawDiff = f3;
-         this.pitchDiff = f4;
+      public AimTarget(float targetYaw, float pitch, Vec3d point, boolean visible, float yawDiff, float pitchDiff) {
+         this.targetYaw = targetYaw;
+         this.pitch = pitch;
+         this.point = point;
+         this.visible = visible;
+         this.yawDiff = yawDiff;
+         this.pitchDiff = pitchDiff;
       }
    }
 }

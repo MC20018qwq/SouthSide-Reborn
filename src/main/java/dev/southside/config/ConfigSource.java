@@ -6,5 +6,5 @@ import org.jetbrains.annotations.Nullable;
 
 public interface ConfigSource {
    @Nullable
-   Object readFieldValue(Field field, @NotNull short s, String str, String str2, String str3);
+   Object readFieldValue(Field field, @NotNull short guard, String name, String category, String subcategory);
 }

@@ -9,17 +9,14 @@ public enum ShaderType {
    public final String displayName;
    public final int glShaderType;
 
-   public static ShaderType byName(String str) {
-      return Enum.valueOf(ShaderType.class, str);
+   public static ShaderType byName(String name) {
+      return Enum.valueOf(ShaderType.class, name);
    }
 
    @Generated
-   private ShaderType(String str, int n) {
-      this.displayName = str;
-      this.glShaderType = n;
+   private ShaderType(String displayName, int glShaderType) {
+      this.displayName = displayName;
+      this.glShaderType = glShaderType;
    }
 
-   static {
-      values();
-   }
 }

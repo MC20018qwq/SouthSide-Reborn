@@ -2,8 +2,6 @@ package dev.southside.util;
 
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.util.player.StealerItemUtil;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -40,7 +38,6 @@ import net.minecraft.world.EmptyBlockView;
 
 public class ItemUtil {
    public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public static final Map<Object, Object[]> cipherContextCache = new HashMap<>(13);
 
    public static float getArmorScore(ItemStack itemStack) {
       int n = 0;

@@ -286,7 +286,7 @@ public class AntiLiquid extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<AutoBucket> clazz = AutoBucket.class;
       Class clazz2 = clazz;
-      AutoBucket autoBucket = (AutoBucket)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      AutoBucket autoBucket = (AutoBucket)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       return !autoBucket.isEnabled() ? false : autoBucket.bucketThrown || autoBucket.mlgRotationPending;
    }
 
@@ -344,8 +344,5 @@ public class AntiLiquid extends Module {
       PLACE,
       RESTORE;
 
-      static {
-         values();
-      }
    }
 }

@@ -43,7 +43,7 @@ public class InterceptorsPage extends AbstractMenuPage {
       this.rows.clear();
 
       for (InterceptedGame interceptedGame : relayConnection.games) {
-         this.rows.add(new InterceptorsPage.InterceptorRow(936, 60, ColorPalette.colorPalette, interceptedGame));
+         this.rows.add(new InterceptorsPage.InterceptorRow(936, 60, ColorPalette.transparent, interceptedGame));
       }
    }
 
@@ -86,8 +86,8 @@ public class InterceptorsPage extends AbstractMenuPage {
    public class InterceptorRow extends GuiWidget {
       public final InterceptedGame game;
       public float buttonRowAlpha = 0.0F;
-      public final MenuButton joinButton = new MenuButton(45, 45, "▶", ColorPalette.colorPalette, 88569440906121L);
-      public final MenuButton stopButton = new MenuButton(45, 45, "×", ColorPalette.colorPalette, 88569440906121L);
+      public final MenuButton joinButton = new MenuButton(45, 45, "▶", ColorPalette.transparent, 88569440906121L);
+      public final MenuButton stopButton = new MenuButton(45, 45, "×", ColorPalette.transparent, 88569440906121L);
 
       public void stopGame() {
          CompletableFuture<RelayServer.RelayConnection> relayConnectionFuture = new CompletableFuture<>();
@@ -165,11 +165,11 @@ public class InterceptorsPage extends AbstractMenuPage {
          this.stopButton.setCornerRadius(22.5F);
          this.joinButton.setFontSize(18.0F);
          this.stopButton.setFontSize(18.0F);
-         ColorPalette colorPalette2 = new ColorPalette(-14539994, -13552840, 30997326182528L, -13157563);
+         ColorPalette colorPalette2 = new ColorPalette(-14539994, -13552840, -13157563);
          this.joinButton.setPalette(colorPalette2);
          this.stopButton.setPalette(colorPalette2);
          this.game = interceptedGame;
-         this.setPalette(new ColorPalette(-14539994, -14013392, 30997326182528L, -13552840));
+         this.setPalette(new ColorPalette(-14539994, -14013392, -13552840));
          this.joinButton.setAction(this::scheduleConnect);
          this.stopButton.setAction(this::stopGame);
       }

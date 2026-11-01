@@ -10,7 +10,7 @@ import org.lwjgl.opengl.GL45C;
 
 public class GlProgram {
    public static int currentProgramId;
-   public int previousProgram;
+   public int previousProgramId;
    public int programId;
    public final Map<Integer, ShaderStorageBlock> shaderStorageBlocks = new Object2ObjectOpenHashMap<>();
    public final Map<String, ShaderUniformBlock> uniformBlocks = new Object2ObjectOpenHashMap<>();
@@ -18,20 +18,20 @@ public class GlProgram {
 
    public void bind() {
       currentProgramId = GL45C.glGetInteger(35725);
-      this.previousProgram = currentProgramId;
+      this.previousProgramId = currentProgramId;
       if (currentProgramId != this.programId) {
          GL45C.glUseProgram(this.programId);
          currentProgramId = this.programId;
       }
    }
 
-   public ShaderUniform getUniform(String str) {
-      return this.uniforms.computeIfAbsent(str, var2 -> this.getUniform(str, var2));
+   public ShaderUniform getUniform(String name) {
+      return this.uniforms.computeIfAbsent(name, cacheKey -> this.createUniform(name, cacheKey));
    }
 
-   public void getUniformBlock(String str) {
-      ShaderUniformBlock shaderUniformBlock = this.uniformBlocks.computeIfAbsent(str, var2x -> this.createUniformBlock(str, var2x));
-      shaderUniformBlock.bind();
+   public void bindUniformBlock(String name) {
+      ShaderUniformBlock block = this.uniformBlocks.computeIfAbsent(name, cacheKey -> this.createUniformBlock(name, cacheKey));
+      block.bind();
    }
 
    public void delete() {
@@ -39,49 +39,49 @@ public class GlProgram {
       this.programId = 0;
    }
 
-   public GlProgram(int n) {
-      this.programId = n;
-      GL45C.glBindFragDataLocation(n, 0, "fragColor");
+   public GlProgram(int programId) {
+      this.programId = programId;
+      GL45C.glBindFragDataLocation(programId, 0, "fragColor");
    }
 
-   public ShaderUniformBlock createUniformBlock(String str, String str2) {
-      return new ShaderUniformBlock(this, str);
+   public ShaderUniformBlock createUniformBlock(String name, String ignoredCacheKey) {
+      return new ShaderUniformBlock(this, name);
    }
 
-   public void getUniform(int n, int n2) {
-      ShaderStorageBlock shaderStorageBlock = this.shaderStorageBlocks.computeIfAbsent(n, var2x -> this.getUniform(n, var2x));
-      shaderStorageBlock.bindTo(n2);
+   public void bindStorageBlock(int blockIndex, int bindingIndex) {
+      ShaderStorageBlock block = this.shaderStorageBlocks.computeIfAbsent(blockIndex, cacheKey -> this.createStorageBlock(blockIndex, cacheKey));
+      block.bindTo(bindingIndex);
    }
 
-   public ShaderUniform getUniform(String str, String str2) {
-      return new ShaderUniform(this, str);
+   public ShaderUniform createUniform(String name, String ignoredCacheKey) {
+      return new ShaderUniform(this, name);
    }
 
    public void flushUniforms() {
-      for (ShaderUniform shaderUniform : this.uniforms.values()) {
-         shaderUniform.flushPending();
+      for (ShaderUniform uniform : this.uniforms.values()) {
+         uniform.flushPending();
       }
 
-      for (ShaderUniformBlock shaderUniformBlock : this.uniformBlocks.values()) {
-         shaderUniformBlock.noop();
+      for (ShaderUniformBlock block : this.uniformBlocks.values()) {
+         block.noop();
       }
    }
 
    @Generated
-   public int getUniform() {
+   public int getProgramId() {
       return this.programId;
    }
 
    public void restorePreviousProgram() {
-      GL45C.glUseProgram(this.previousProgram);
-      currentProgramId = this.previousProgram;
+      GL45C.glUseProgram(this.previousProgramId);
+      currentProgramId = this.previousProgramId;
    }
 
    public boolean hasUniformBlocks() {
       return !this.uniformBlocks.isEmpty();
    }
 
-   public ShaderStorageBlock getUniform(int n, Integer integer) {
-      return new ShaderStorageBlock(this, n);
+   public ShaderStorageBlock createStorageBlock(int blockIndex, Integer ignoredCacheKey) {
+      return new ShaderStorageBlock(this, blockIndex);
    }
 }

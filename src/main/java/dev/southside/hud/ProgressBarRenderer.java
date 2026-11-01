@@ -39,7 +39,7 @@ public class ProgressBarRenderer implements MinecraftInstance {
    public static final float FLOAT_VALUE8 = 20.0F;
    public static final float FLOAT_VALUE9 = 8.0F;
    public static final float FLOAT_VALUE10 = 28.0F;
-   public static final Color color = new Color(0, 0, 0, 180);
+   public static final Color backgroundColor = new Color(0, 0, 0, 180);
    public static final Color trackColor = new Color(255, 255, 255, 30);
    public static final Color fillColor = new Color(255, 255, 255, 220);
    public static final Color labelColor = new Color(255, 255, 255, 240);
@@ -47,69 +47,69 @@ public class ProgressBarRenderer implements MinecraftInstance {
    public static final int INT_VALUE = 120;
    public static final int INT_VALUE2 = 2;
    public static final int INT_VALUE3 = 20;
-   public final LinkedHashMap<Long, ProgressBarRenderer.ProgressTask> linkedHashMap = new LinkedHashMap<>();
+   public final LinkedHashMap<Long, ProgressBarRenderer.ProgressTask> tasks = new LinkedHashMap<>();
    public long nextTaskId = 0L;
    public final AnimatedFloat listHeightAnimation = new AnimatedFloat(4.0F, 0.0F);
    public final AnimatedFloat globalAlphaAnimation = new AnimatedFloat(5.0F, 0.0F);
    public boolean hadActiveTasks = false;
 
    public synchronized void pruneExpired() {
-      if (!this.linkedHashMap.isEmpty()) {
-         long l = System.currentTimeMillis();
-         this.linkedHashMap.values().removeIf(var2 -> createTask(l, var2));
+      if (!this.tasks.isEmpty()) {
+         long nowMillis = System.currentTimeMillis();
+         this.tasks.values().removeIf(task -> isExpired(nowMillis, task));
       }
    }
 
-   public synchronized void pruneExpired(long l) {
-      this.linkedHashMap.remove(Long.valueOf(l));
+   public synchronized void dismissTask(long taskId) {
+      this.tasks.remove(Long.valueOf(taskId));
    }
 
-   public static boolean createTask(long l, ProgressBarRenderer.ProgressTask progressTask) {
-      return progressTask.finishTime > 0L && l - progressTask.finishTime >= 1200L;
+   public static boolean isExpired(long nowMillis, ProgressBarRenderer.ProgressTask task) {
+      return task.finishTime > 0L && nowMillis - task.finishTime >= 1200L;
    }
 
    public synchronized void clearAll() {
-      this.linkedHashMap.clear();
+      this.tasks.clear();
    }
 
-   public void createTask(ProgressBarRenderer.ProgressRenderEntry progressRenderEntry, float f, float f2, float f3) {
+   public void drawModernEntry(ProgressBarRenderer.ProgressRenderEntry entry, float x, float y, float alpha) {
       FontRenderer2 defaultFont = FontManager.defaultFont;
-      float f4 = progressRenderEntry.totalSteps <= 0 ? 0.0F : (float)progressRenderEntry.currentStep / (float)progressRenderEntry.totalSteps;
+      float progress = entry.totalSteps <= 0 ? 0.0F : (float)entry.currentStep / (float)entry.totalSteps;
 
-      float f5 = MathHelper.clamp(f4, 0.0F, 1.0F);
-      int n = (int)(f5 * 100.0F);
-      float f6 = f + 10.0F;
-      float f7 = 180.0F;
-      if (progressRenderEntry.hasLabel) {
-         defaultFont.drawTextLeftAligned(progressRenderEntry.label, f6, f2, 13.0F, createTask(labelColor, f3));
+      float clampedProgress = MathHelper.clamp(progress, 0.0F, 1.0F);
+      int percentage = (int)(clampedProgress * 100.0F);
+      float contentX = x + 10.0F;
+      float barWidth = 180.0F;
+      if (entry.hasLabel) {
+         defaultFont.drawTextLeftAligned(entry.label, contentX, y, 13.0F, multiplyAlpha(labelColor, alpha));
       }
 
-      String str = n + "%";
-      float textWidth = defaultFont.getTextWidth(str, 11.0F);
-      Color color = n >= 100 ? Color.WHITE : percentColor;
+      String percentageText = percentage + "%";
+      float percentageWidth = defaultFont.getTextWidth(percentageText, 11.0F);
+      Color percentageColor = percentage >= 100 ? Color.WHITE : percentColor;
 
-      defaultFont.drawTextLeftAligned(str, f6 + f7 - textWidth, f2 + 1.0F, 11.0F, createTask(color, f3));
-      float f8 = f2 + 20.0F - 4.0F;
-      Color color2 = createTask(trackColor, f3);
-      float f9 = 0.0F;
-      float f10 = 4.0F;
+      defaultFont.drawTextLeftAligned(percentageText, contentX + barWidth - percentageWidth, y + 1.0F, 11.0F, multiplyAlpha(percentageColor, alpha));
+      float barY = y + 20.0F - 4.0F;
+      Color barColor = multiplyAlpha(trackColor, alpha);
+      float cornerRadius = 0.0F;
+      float barHeight = 4.0F;
       NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-      NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, f6, f8, f7, f10, f9);
+      NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, contentX, barY, barWidth, barHeight, cornerRadius);
       NVGColor nvgColor = NVGColor.calloc();
-      nvgColor.r((float)color2.getRed() / 255.0F).g((float)color2.getGreen() / 255.0F).b((float)color2.getBlue() / 255.0F).a((float)color2.getAlpha() / 255.0F);
+      nvgColor.r((float)barColor.getRed() / 255.0F).g((float)barColor.getGreen() / 255.0F).b((float)barColor.getBlue() / 255.0F).a((float)barColor.getAlpha() / 255.0F);
       NanoVG.nvgFillColor(NanoVgCleanup.nvgContextHandle, nvgColor);
       nvgColor.free();
       NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
       NanoVgPainter.closePath();
-      float f11 = f7 * f5;
-      if (f11 > 0.5F) {
-         color2 = createTask(fillColor, f3);
-         f9 = 0.0F;
-         f10 = 4.0F;
+      float fillWidth = barWidth * clampedProgress;
+      if (fillWidth > 0.5F) {
+         barColor = multiplyAlpha(fillColor, alpha);
+         cornerRadius = 0.0F;
+         barHeight = 4.0F;
          NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, f6, f8, f11, f10, f9);
+         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, contentX, barY, fillWidth, barHeight, cornerRadius);
          nvgColor = NVGColor.calloc();
-         nvgColor.r((float)color2.getRed() / 255.0F).g((float)color2.getGreen() / 255.0F).b((float)color2.getBlue() / 255.0F).a((float)color2.getAlpha() / 255.0F);
+         nvgColor.r((float)barColor.getRed() / 255.0F).g((float)barColor.getGreen() / 255.0F).b((float)barColor.getBlue() / 255.0F).a((float)barColor.getAlpha() / 255.0F);
          NanoVG.nvgFillColor(NanoVgCleanup.nvgContextHandle, nvgColor);
          nvgColor.free();
          NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
@@ -117,201 +117,201 @@ public class ProgressBarRenderer implements MinecraftInstance {
       }
    }
 
-   public synchronized ProgressBarRenderer.NotificationHandle createTask(int n, @Nullable String str) {
+   public synchronized ProgressBarRenderer.NotificationHandle createTask(int totalSteps, @Nullable String label) {
       this.nextTaskId++;
-      ProgressBarRenderer.ProgressTask progressTask = new ProgressBarRenderer.ProgressTask(this.nextTaskId, Math.max(1, n), str);
-      this.linkedHashMap.put(Long.valueOf(progressTask.id), progressTask);
-      return new ProgressBarRenderer.NotificationHandle(progressTask.id);
+      ProgressBarRenderer.ProgressTask task = new ProgressBarRenderer.ProgressTask(this.nextTaskId, Math.max(1, totalSteps), label);
+      this.tasks.put(Long.valueOf(task.id), task);
+      return new ProgressBarRenderer.NotificationHandle(task.id);
    }
 
-   public static Color createTask(Color color, float f) {
-      int n = MathHelper.clamp((int)((float)color.getAlpha() * f), 0, 255);
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), n);
+   public static Color multiplyAlpha(Color color, float alphaMultiplier) {
+      int alpha = MathHelper.clamp((int)((float)color.getAlpha() * alphaMultiplier), 0, 255);
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
    }
 
-   public ProgressBarRenderer.NotificationHandle createTask(int n) {
-      return this.createTask(n, (String)null);
+   public ProgressBarRenderer.NotificationHandle createTask(int totalSteps) {
+      return this.createTask(totalSteps, (String)null);
    }
 
-   public synchronized List<ProgressBarRenderer.ProgressRenderEntry> createTask() {
+   public synchronized List<ProgressBarRenderer.ProgressRenderEntry> collectRenderEntries() {
       this.pruneExpired();
-      ArrayList<ProgressBarRenderer.ProgressRenderEntry> progressRenderEntries = new ArrayList<>();
-      int n = 0;
-      long l = System.currentTimeMillis();
+      ArrayList<ProgressBarRenderer.ProgressRenderEntry> entries = new ArrayList<>();
+      int index = 0;
+      long nowMillis = System.currentTimeMillis();
 
-      for (ProgressBarRenderer.ProgressTask progressTask : this.linkedHashMap.values()) {
-         float f = 1.0F;
-         long createdTime = l - progressTask.createdTime;
-         if (createdTime < 300L) {
-            f = MathHelper.clamp((float)createdTime / 300.0F, 0.0F, 1.0F);
+      for (ProgressBarRenderer.ProgressTask task : this.tasks.values()) {
+         float alpha = 1.0F;
+         long timeSinceCreated = nowMillis - task.createdTime;
+         if (timeSinceCreated < 300L) {
+            alpha = MathHelper.clamp((float)timeSinceCreated / 300.0F, 0.0F, 1.0F);
          }
 
-         if (progressTask.finishTime > 0L) {
-            long finishTime = l - progressTask.finishTime;
-            if (finishTime > 800L) {
-               f = MathHelper.clamp(1.0F - (float)(finishTime - 800L) / 400.0F, 0.0F, 1.0F);
+         if (task.finishTime > 0L) {
+            long timeSinceFinished = nowMillis - task.finishTime;
+            if (timeSinceFinished > 800L) {
+               alpha = MathHelper.clamp(1.0F - (float)(timeSinceFinished - 800L) / 400.0F, 0.0F, 1.0F);
             }
          }
 
-         progressRenderEntries.add(
-            new ProgressBarRenderer.ProgressRenderEntry(progressTask.id, progressTask.totalSteps, progressTask.currentStep, progressTask.label, progressTask.text, progressTask.hasLabel, n, f)
+         entries.add(
+            new ProgressBarRenderer.ProgressRenderEntry(task.id, task.totalSteps, task.currentStep, task.label, task.text, task.hasLabel, index, alpha)
          );
-         n++;
+         index++;
       }
 
-      return progressRenderEntries;
+      return entries;
    }
 
-   public static int createTask(int n, float f) {
-      int n2 = MathHelper.clamp((int)((float)(n >> 24 & 0xFF) * f), 0, 255);
-      return n2 << 24 | n & 16777215;
+   public static int multiplyAlpha(int argb, float alphaMultiplier) {
+      int alpha = MathHelper.clamp((int)((float)(argb >> 24 & 0xFF) * alphaMultiplier), 0, 255);
+      return alpha << 24 | argb & 16777215;
    }
 
-   public synchronized void incrementTask(long l) {
-      ProgressBarRenderer.ProgressTask progressTask = this.linkedHashMap.get(l);
-      if (progressTask != null) {
-         this.createTask(l, progressTask.currentStep + 1);
+   public synchronized void incrementTask(long taskId) {
+      ProgressBarRenderer.ProgressTask task = this.tasks.get(taskId);
+      if (task != null) {
+         this.setTaskProgress(taskId, task.currentStep + 1);
       }
    }
 
    public synchronized boolean hasActiveTasks() {
       this.pruneExpired();
-      return !this.linkedHashMap.isEmpty();
+      return !this.tasks.isEmpty();
    }
 
-   public void createTask(DrawContext drawContext, float f, int n, int n2, int n3, float f2) {
-      int n4 = (int)Math.ceil((double)((float)n3 * f));
-      int n5 = createTask(1627389951, f2);
-      int n6 = createTask(-11552513, f2);
-      drawContext.fill(n - 1, n2 - 1, n + n3 + 1, n2, n5);
-      drawContext.fill(n - 1, n2 + 2, n + n3 + 1, n2 + 2 + 1, n5);
-      drawContext.fill(n - 1, n2, n, n2 + 2, n5);
-      drawContext.fill(n + n3, n2, n + n3 + 1, n2 + 2, n5);
-      if (n4 > 0) {
-         drawContext.fill(n, n2, n + n4, n2 + 2, n6);
+   public void drawClassicBar(DrawContext context, float progress, int x, int y, int width, float alpha) {
+      int fillWidth = (int)Math.ceil((double)((float)width * progress));
+      int borderColor = multiplyAlpha(1627389951, alpha);
+      int fillColor = multiplyAlpha(-11552513, alpha);
+      context.fill(x - 1, y - 1, x + width + 1, y, borderColor);
+      context.fill(x - 1, y + 2, x + width + 1, y + 2 + 1, borderColor);
+      context.fill(x - 1, y, x, y + 2, borderColor);
+      context.fill(x + width, y, x + width + 1, y + 2, borderColor);
+      if (fillWidth > 0) {
+         context.fill(x, y, x + fillWidth, y + 2, fillColor);
       }
    }
 
    @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      List<ProgressBarRenderer.ProgressRenderEntry> progressRenderEntries = this.createTask();
-      boolean flag = !progressRenderEntries.isEmpty();
+   public void onGameRendererRender(GameRendererRenderEvent event) {
+      List<ProgressBarRenderer.ProgressRenderEntry> entries = this.collectRenderEntries();
+      boolean hasEntries = !entries.isEmpty();
 
-      if (flag && !this.hadActiveTasks) {
+      if (hasEntries && !this.hadActiveTasks) {
          this.globalAlphaAnimation.setTarget(1.0F);
-      } else if (!flag && this.hadActiveTasks) {
+      } else if (!hasEntries && this.hadActiveTasks) {
          this.globalAlphaAnimation.setTarget(0.0F);
       }
 
-      this.hadActiveTasks = flag;
-      float globalAlphaAnimation = this.globalAlphaAnimation.getValue();
-      if (!(globalAlphaAnimation <= 0.01F) || flag) {
+      this.hadActiveTasks = hasEntries;
+      float globalAlpha = this.globalAlphaAnimation.getValue();
+      if (!(globalAlpha <= 0.01F) || hasEntries) {
          ModeSetting progressBarStyle = ClientSettings.progressBarStyle;
-         String str = "Classic";
-         if (progressBarStyle.options[progressBarStyle.getValue()].equalsIgnoreCase(str)) {
-            this.createTask(gameRendererRenderEvent.getDrawContext(), progressRenderEntries, globalAlphaAnimation);
+         String classicStyle = "Classic";
+         if (progressBarStyle.options[progressBarStyle.getValue()].equalsIgnoreCase(classicStyle)) {
+            this.renderClassic(event.getDrawContext(), entries, globalAlpha);
          } else {
-            this.createTask(progressRenderEntries, globalAlphaAnimation);
+            this.renderModern(entries, globalAlpha);
          }
       }
    }
 
-   public synchronized void createTask(long l, int n) {
-      ProgressBarRenderer.ProgressTask progressTask = this.linkedHashMap.get(l);
-      if (progressTask != null) {
-         progressTask.currentStep = MathHelper.clamp(n, 0, progressTask.totalSteps);
-         if (progressTask.currentStep >= progressTask.totalSteps) {
-            progressTask.finishTime = System.currentTimeMillis();
+   public synchronized void setTaskProgress(long taskId, int currentStep) {
+      ProgressBarRenderer.ProgressTask task = this.tasks.get(taskId);
+      if (task != null) {
+         task.currentStep = MathHelper.clamp(currentStep, 0, task.totalSteps);
+         if (task.currentStep >= task.totalSteps) {
+            task.finishTime = System.currentTimeMillis();
          } else {
-            progressTask.finishTime = -1L;
+            task.finishTime = -1L;
          }
       }
    }
 
-   public void createTask(DrawContext drawContext, List<ProgressBarRenderer.ProgressRenderEntry> progressRenderEntries, float f) {
+   public void renderClassic(DrawContext context, List<ProgressBarRenderer.ProgressRenderEntry> entries, float globalAlpha) {
       TextRenderer textRenderer = client.textRenderer;
       int scaledWidth = client.getWindow().getScaledWidth();
       int scaledHeight = client.getWindow().getScaledHeight();
 
-      for (ProgressBarRenderer.ProgressRenderEntry progressRenderEntry : progressRenderEntries) {
-         float alpha = f * progressRenderEntry.alpha;
+      for (ProgressBarRenderer.ProgressRenderEntry entry : entries) {
+         float alpha = globalAlpha * entry.alpha;
          if (!(alpha <= 0.01F)) {
-            byte b;
-            int n;
-            if (!progressRenderEntry.hasLabel) {
-               byte b2 = 120;
-               n = 0;
-               b = b2;
+            byte minimumWidth;
+            int labelWidth;
+            if (!entry.hasLabel) {
+               byte defaultWidth = 120;
+               labelWidth = 0;
+               minimumWidth = defaultWidth;
             } else {
-               n = textRenderer.getWidth(progressRenderEntry.text);
-               b = 120;
+               labelWidth = textRenderer.getWidth(entry.text);
+               minimumWidth = 120;
             }
 
-            int n2 = Math.max(b, n);
-            int n3 = (scaledWidth - n2) / 2;
-            int n4 = scaledHeight / 2 + ClientSettings.progressBarOffset.getValue().intValue() + progressRenderEntry.index * 20;
-            float f2 = progressRenderEntry.totalSteps <= 0 ? 0.0F : (float)progressRenderEntry.currentStep / (float)progressRenderEntry.totalSteps;
+            int barWidth = Math.max(minimumWidth, labelWidth);
+            int x = (scaledWidth - barWidth) / 2;
+            int barY = scaledHeight / 2 + ClientSettings.progressBarOffset.getValue().intValue() + entry.index * 20;
+            float progress = entry.totalSteps <= 0 ? 0.0F : (float)entry.currentStep / (float)entry.totalSteps;
 
-            float f3 = MathHelper.clamp(f2, 0.0F, 1.0F);
-            String str = (int)(f3 * 100.0F) + "%";
-            int width = textRenderer.getWidth(str);
-            int n5 = n4 - 12;
-            if (progressRenderEntry.hasLabel) {
-               drawContext.drawText(textRenderer, progressRenderEntry.text, n3, n5, createTask(-1, alpha), false);
+            float clampedProgress = MathHelper.clamp(progress, 0.0F, 1.0F);
+            String percentageText = (int)(clampedProgress * 100.0F) + "%";
+            int percentageWidth = textRenderer.getWidth(percentageText);
+            int labelY = barY - 12;
+            if (entry.hasLabel) {
+               context.drawText(textRenderer, entry.text, x, labelY, multiplyAlpha(-1, alpha), false);
             }
 
-            drawContext.drawText(textRenderer, Text.literal(str), n3 + n2 - width, n5, createTask(-3355444, alpha), false);
-            this.createTask(drawContext, f3, n3, n4, n2, alpha);
+            context.drawText(textRenderer, Text.literal(percentageText), x + barWidth - percentageWidth, labelY, multiplyAlpha(-3355444, alpha), false);
+            this.drawClassicBar(context, clampedProgress, x, barY, barWidth, alpha);
          }
       }
    }
 
-   public void createTask(List<ProgressBarRenderer.ProgressRenderEntry> progressRenderEntries, float f) {
+   public void renderModern(List<ProgressBarRenderer.ProgressRenderEntry> entries, float globalAlpha) {
       int scaledWidth = client.getWindow().getScaledWidth();
       int scaledHeight = client.getWindow().getScaledHeight();
-      int n = progressRenderEntries.size();
-      float f2 = n > 0 ? 10.0F + (float)n * 20.0F + (float)(n - 1) * 8.0F + 10.0F : 0.0F;
+      int entryCount = entries.size();
+      float targetHeight = entryCount > 0 ? 10.0F + (float)entryCount * 20.0F + (float)(entryCount - 1) * 8.0F + 10.0F : 0.0F;
 
-      this.listHeightAnimation.setTarget(f2);
-      float listHeightAnimation = this.listHeightAnimation.getValue();
-      if (!(listHeightAnimation < 1.0F)) {
-         float f3 = ((float)scaledWidth - 200.0F) / 2.0F;
-         float f4 = ClientSettings.progressBarOffset.getValue().floatValue();
-         float f5 = (float)scaledHeight / 2.0F + f4;
-         GlStateStackEntry glStateStackEntry = new GlStateStackEntry();
-         GL45.glGetIntegerv(34016, glStateStackEntry.state.getActiveTexture());
-         GL45.glActiveTexture(33984);
-         GL45.glGetIntegerv(35725, glStateStackEntry.state.getCurrentProgram());
-         GL45.glGetIntegerv(32873, glStateStackEntry.state.getTextureBinding());
-         if (glStateStackEntry.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
-            GL45.glGetIntegerv(35097, glStateStackEntry.state.getSamplerBinding());
+      this.listHeightAnimation.setTarget(targetHeight);
+      float panelHeight = this.listHeightAnimation.getValue();
+      if (!(panelHeight < 1.0F)) {
+         float panelX = ((float)scaledWidth - 200.0F) / 2.0F;
+         float verticalOffset = ClientSettings.progressBarOffset.getValue().floatValue();
+         float panelY = (float)scaledHeight / 2.0F + verticalOffset;
+         GlStateStackEntry savedState = new GlStateStackEntry(GlStateStack.GL_VERSION);
+         GL45.glGetIntegerv(GL45.GL_ACTIVE_TEXTURE, savedState.state.getActiveTexture());
+         GL45.glActiveTexture(GL45.GL_TEXTURE0);
+         GL45.glGetIntegerv(GL45.GL_CURRENT_PROGRAM, savedState.state.getCurrentProgram());
+         GL45.glGetIntegerv(GL45.GL_TEXTURE_BINDING_2D, savedState.state.getTextureBinding());
+         if (savedState.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
+            GL45.glGetIntegerv(GL45.GL_SAMPLER_BINDING, savedState.state.getSamplerBinding());
          }
 
-         GL45.glGetIntegerv(34964, glStateStackEntry.state.getArrayBufferBinding());
-         GL45.glGetIntegerv(34229, glStateStackEntry.state.getVertexArrayBinding());
-         if (glStateStackEntry.glVersion >= 200) {
-            GL45.glGetIntegerv(2880, glStateStackEntry.state.getPolygonMode());
+         GL45.glGetIntegerv(GL45.GL_ARRAY_BUFFER_BINDING, savedState.state.getArrayBufferBinding());
+         GL45.glGetIntegerv(GL45.GL_VERTEX_ARRAY_BINDING, savedState.state.getVertexArrayBinding());
+         if (savedState.glVersion >= 200) {
+            GL45.glGetIntegerv(GL45.GL_POLYGON_MODE, savedState.state.getPolygonMode());
          }
 
-         GL45.glGetIntegerv(2978, glStateStackEntry.state.getViewport());
-         GL45.glGetIntegerv(3088, glStateStackEntry.state.getScissorBox());
-         GL45.glGetIntegerv(32969, glStateStackEntry.state.getBlendSrcRgb());
-         GL45.glGetIntegerv(32968, glStateStackEntry.state.getBlendDstRgb());
-         GL45.glGetIntegerv(32971, glStateStackEntry.state.getBlendSrcAlpha());
-         GL45.glGetIntegerv(32970, glStateStackEntry.state.getBlendDstAlpha());
-         GL45.glGetIntegerv(32777, glStateStackEntry.state.getBlendEquationRgb());
-         GL45.glGetIntegerv(34877, glStateStackEntry.state.getBlendEquationAlpha());
-         glStateStackEntry.state.setBlendEnabled(GL45.glIsEnabled(3042));
-         glStateStackEntry.state.setCullFaceEnabled(GL45.glIsEnabled(2884));
-         glStateStackEntry.state.setDepthTestEnabled(GL45.glIsEnabled(2929));
-         glStateStackEntry.state.setStencilTestEnabled(GL45.glIsEnabled(2960));
-         glStateStackEntry.state.setScissorTestEnabled(GL45.glIsEnabled(3089));
-         if (glStateStackEntry.glVersion >= 310) {
-            glStateStackEntry.state.setSampleShadingEnabled(GL45.glIsEnabled(36765));
+         GL45.glGetIntegerv(GL45.GL_VIEWPORT, savedState.state.getViewport());
+         GL45.glGetIntegerv(GL45.GL_SCISSOR_BOX, savedState.state.getScissorBox());
+         GL45.glGetIntegerv(GL45.GL_BLEND_SRC_RGB, savedState.state.getBlendSrcRgb());
+         GL45.glGetIntegerv(GL45.GL_BLEND_DST_RGB, savedState.state.getBlendDstRgb());
+         GL45.glGetIntegerv(GL45.GL_BLEND_SRC_ALPHA, savedState.state.getBlendSrcAlpha());
+         GL45.glGetIntegerv(GL45.GL_BLEND_DST_ALPHA, savedState.state.getBlendDstAlpha());
+         GL45.glGetIntegerv(GL45.GL_BLEND_EQUATION_RGB, savedState.state.getBlendEquationRgb());
+         GL45.glGetIntegerv(GL45.GL_BLEND_EQUATION_ALPHA, savedState.state.getBlendEquationAlpha());
+         savedState.state.setBlendEnabled(GL45.glIsEnabled(GL45.GL_BLEND));
+         savedState.state.setCullFaceEnabled(GL45.glIsEnabled(GL45.GL_CULL_FACE));
+         savedState.state.setDepthTestEnabled(GL45.glIsEnabled(GL45.GL_DEPTH_TEST));
+         savedState.state.setStencilTestEnabled(GL45.glIsEnabled(GL45.GL_STENCIL_TEST));
+         savedState.state.setScissorTestEnabled(GL45.glIsEnabled(GL45.GL_SCISSOR_TEST));
+         if (savedState.glVersion >= 310) {
+            savedState.state.setPrimitiveRestartEnabled(GL45.glIsEnabled(GL45.GL_PRIMITIVE_RESTART));
          }
 
-         glStateStackEntry.state.setDepthWriteEnabled(GL45.glGetBoolean(2930));
-         GlStateStack.stack.add(glStateStackEntry);
+         savedState.state.setDepthWriteEnabled(GL45.glGetBoolean(GL45.GL_DEPTH_WRITEMASK));
+         GlStateStack.stack.add(savedState);
          NanoVG.nvgSave(NanoVgCleanup.nvgContextHandle);
          NanoVG.nvgBeginFrame(
             NanoVgCleanup.nvgContextHandle,
@@ -320,46 +320,46 @@ public class ProgressBarRenderer implements MinecraftInstance {
             1.0F
          );
          NanoVgPainter.scale(0.0F, 0.0F, (float)MinecraftClient.getInstance().getWindow().getScaleFactor());
-         float f6 = (1.0F - f) * 8.0F;
-         f5 += f6;
-         int n2 = (int)(40.0F * f);
-         float f7 = 0.0F;
-         int n3 = n2;
-         float f8 = 8.0F;
-         float f9 = 200.0F;
-         NVGPaint nvgPaint = NVGPaint.calloc();
-         long nvgContextHandle = NanoVgCleanup.nvgContextHandle;
-         Color color2 = new Color(0, 0, 0, n3);
-         NVGColor nvgColor = NVGColor.calloc();
-         nvgColor.r((float)color2.getRed() / 255.0F).g((float)color2.getGreen() / 255.0F).b((float)color2.getBlue() / 255.0F).a((float)color2.getAlpha() / 255.0F);
-         color2 = new Color(0, 0, 0, 0);
-         NVGColor nvgColor2 = NVGColor.calloc();
-         nvgColor2.r((float)color2.getRed() / 255.0F).g((float)color2.getGreen() / 255.0F).b((float)color2.getBlue() / 255.0F).a((float)color2.getAlpha() / 255.0F);
-         NanoVG.nvgBoxGradient(nvgContextHandle, f3, f5, f9, listHeightAnimation, f7, f8, nvgColor, nvgColor2, nvgPaint);
+         float slideOffset = (1.0F - globalAlpha) * 8.0F;
+         panelY += slideOffset;
+         int shadowAlpha = (int)(40.0F * globalAlpha);
+         float shadowRadius = 0.0F;
+         int gradientAlpha = shadowAlpha;
+         float edgeSize = 8.0F;
+         float panelWidth = 200.0F;
+         NVGPaint shadowPaint = NVGPaint.calloc();
+         long context = NanoVgCleanup.nvgContextHandle;
+         Color gradientColor = new Color(0, 0, 0, gradientAlpha);
+         NVGColor innerShadowColor = NVGColor.calloc();
+         innerShadowColor.r((float)gradientColor.getRed() / 255.0F).g((float)gradientColor.getGreen() / 255.0F).b((float)gradientColor.getBlue() / 255.0F).a((float)gradientColor.getAlpha() / 255.0F);
+         gradientColor = new Color(0, 0, 0, 0);
+         NVGColor outerShadowColor = NVGColor.calloc();
+         outerShadowColor.r((float)gradientColor.getRed() / 255.0F).g((float)gradientColor.getGreen() / 255.0F).b((float)gradientColor.getBlue() / 255.0F).a((float)gradientColor.getAlpha() / 255.0F);
+         NanoVG.nvgBoxGradient(context, panelX, panelY, panelWidth, panelHeight, shadowRadius, edgeSize, innerShadowColor, outerShadowColor, shadowPaint);
          NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-         NanoVG.nvgRect(NanoVgCleanup.nvgContextHandle, f3 - f8, f5 - f8, f9 + f8 * 2.0F, listHeightAnimation + f8 * 2.0F);
-         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, f3, f5, f9, listHeightAnimation, f7);
+         NanoVG.nvgRect(NanoVgCleanup.nvgContextHandle, panelX - edgeSize, panelY - edgeSize, panelWidth + edgeSize * 2.0F, panelHeight + edgeSize * 2.0F);
+         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, panelX, panelY, panelWidth, panelHeight, shadowRadius);
          NanoVG.nvgPathWinding(NanoVgCleanup.nvgContextHandle, 2);
-         NanoVG.nvgFillPaint(NanoVgCleanup.nvgContextHandle, nvgPaint);
+         NanoVG.nvgFillPaint(NanoVgCleanup.nvgContextHandle, shadowPaint);
          NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
-         nvgPaint.free();
-         Color color3 = createTask(color, f);
-         f8 = 0.0F;
-         f9 = 200.0F;
+         shadowPaint.free();
+         Color panelColor = multiplyAlpha(backgroundColor, globalAlpha);
+         edgeSize = 0.0F;
+         panelWidth = 200.0F;
          NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, f3, f5, f9, listHeightAnimation, f8);
-         NVGColor nvgColor3 = NVGColor.calloc();
-         nvgColor3.r((float)color3.getRed() / 255.0F).g((float)color3.getGreen() / 255.0F).b((float)color3.getBlue() / 255.0F).a((float)color3.getAlpha() / 255.0F);
-         NanoVG.nvgFillColor(NanoVgCleanup.nvgContextHandle, nvgColor3);
-         nvgColor3.free();
+         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, panelX, panelY, panelWidth, panelHeight, edgeSize);
+         NVGColor panelNvgColor = NVGColor.calloc();
+         panelNvgColor.r((float)panelColor.getRed() / 255.0F).g((float)panelColor.getGreen() / 255.0F).b((float)panelColor.getBlue() / 255.0F).a((float)panelColor.getAlpha() / 255.0F);
+         NanoVG.nvgFillColor(NanoVgCleanup.nvgContextHandle, panelNvgColor);
+         panelNvgColor.free();
          NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
          NanoVgPainter.closePath();
 
-         for (ProgressBarRenderer.ProgressRenderEntry progressRenderEntry : progressRenderEntries) {
-            float alpha = f * progressRenderEntry.alpha;
+         for (ProgressBarRenderer.ProgressRenderEntry entry : entries) {
+            float alpha = globalAlpha * entry.alpha;
             if (!(alpha <= 0.01F)) {
-               float f10 = f5 + 10.0F + (float)progressRenderEntry.index * 28.0F;
-               this.createTask(progressRenderEntry, f3, f10, alpha);
+               float entryY = panelY + 10.0F + (float)entry.index * 28.0F;
+               this.drawModernEntry(entry, panelX, entryY, alpha);
             }
          }
 
@@ -369,99 +369,95 @@ public class ProgressBarRenderer implements MinecraftInstance {
          if (GlStateStack.stack.isEmpty()) {
             throw new IllegalStateException("No state to restore.");
          } else {
-            GlStateStackEntry glStateStackEntry2 = GlStateStack.stack.pop();
-            GL45.glUseProgram(glStateStackEntry2.state.getCurrentProgram()[0]);
-            GL45.glBindTexture(3553, glStateStackEntry2.state.getTextureBinding()[0]);
-            if (glStateStackEntry2.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
-               GL45.glBindSampler(0, glStateStackEntry2.state.getSamplerBinding()[0]);
+            GlStateStackEntry stateToRestore = GlStateStack.stack.pop();
+            GL45.glUseProgram(stateToRestore.state.getCurrentProgram()[0]);
+            GL45.glBindTexture(GL45.GL_TEXTURE_2D, stateToRestore.state.getTextureBinding()[0]);
+            if (stateToRestore.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
+               GL45.glBindSampler(0, stateToRestore.state.getSamplerBinding()[0]);
             }
 
-            GL45.glActiveTexture(glStateStackEntry2.state.getActiveTexture()[0]);
-            GL45.glBindVertexArray(glStateStackEntry2.state.getVertexArrayBinding()[0]);
-            GL45.glBindBuffer(34962, glStateStackEntry2.state.getArrayBufferBinding()[0]);
-            GL45.glBlendEquationSeparate(glStateStackEntry2.state.getBlendEquationRgb()[0], glStateStackEntry2.state.getBlendEquationAlpha()[0]);
+            GL45.glActiveTexture(stateToRestore.state.getActiveTexture()[0]);
+            GL45.glBindVertexArray(stateToRestore.state.getVertexArrayBinding()[0]);
+            GL45.glBindBuffer(GL45.GL_ARRAY_BUFFER, stateToRestore.state.getArrayBufferBinding()[0]);
+            GL45.glBlendEquationSeparate(stateToRestore.state.getBlendEquationRgb()[0], stateToRestore.state.getBlendEquationAlpha()[0]);
             GL45.glBlendFuncSeparate(
-               glStateStackEntry2.state.getBlendSrcRgb()[0], glStateStackEntry2.state.getBlendDstRgb()[0], glStateStackEntry2.state.getBlendSrcAlpha()[0], glStateStackEntry2.state.getBlendDstAlpha()[0]
+               stateToRestore.state.getBlendSrcRgb()[0], stateToRestore.state.getBlendDstRgb()[0], stateToRestore.state.getBlendSrcAlpha()[0], stateToRestore.state.getBlendDstAlpha()[0]
             );
-            if (glStateStackEntry2.state.isBlendEnabled()) {
-               GL45.glEnable(3042);
+            if (stateToRestore.state.isBlendEnabled()) {
+               GL45.glEnable(GL45.GL_BLEND);
             } else {
-               GL45.glDisable(3042);
+               GL45.glDisable(GL45.GL_BLEND);
             }
 
-            if (glStateStackEntry2.state.isCullFaceEnabled()) {
-               GL45.glEnable(2884);
+            if (stateToRestore.state.isCullFaceEnabled()) {
+               GL45.glEnable(GL45.GL_CULL_FACE);
             } else {
-               GL45.glDisable(2884);
+               GL45.glDisable(GL45.GL_CULL_FACE);
             }
 
-            if (glStateStackEntry2.state.isDepthTestEnabled()) {
-               GL45.glEnable(2929);
+            if (stateToRestore.state.isDepthTestEnabled()) {
+               GL45.glEnable(GL45.GL_DEPTH_TEST);
             } else {
-               GL45.glDisable(2929);
+               GL45.glDisable(GL45.GL_DEPTH_TEST);
             }
 
-            if (glStateStackEntry2.state.isStencilTestEnabled()) {
-               GL45.glEnable(2960);
+            if (stateToRestore.state.isStencilTestEnabled()) {
+               GL45.glEnable(GL45.GL_STENCIL_TEST);
             } else {
-               GL45.glDisable(2960);
+               GL45.glDisable(GL45.GL_STENCIL_TEST);
             }
 
-            if (glStateStackEntry2.state.isScissorTestEnabled()) {
-               GL45.glEnable(3089);
+            if (stateToRestore.state.isScissorTestEnabled()) {
+               GL45.glEnable(GL45.GL_SCISSOR_TEST);
             } else {
-               GL45.glDisable(3089);
+               GL45.glDisable(GL45.GL_SCISSOR_TEST);
             }
 
-            if (glStateStackEntry2.glVersion >= 310) {
-               if (glStateStackEntry2.state.isSampleShadingEnabled()) {
-                  GL45.glEnable(36765);
+            if (stateToRestore.glVersion >= 310) {
+               if (stateToRestore.state.isPrimitiveRestartEnabled()) {
+                  GL45.glEnable(GL45.GL_PRIMITIVE_RESTART);
                } else {
-                  GL45.glDisable(36765);
+                  GL45.glDisable(GL45.GL_PRIMITIVE_RESTART);
                }
             }
 
-            if (glStateStackEntry2.glVersion >= 200) {
-               GL45.glPolygonMode(1032, glStateStackEntry2.state.getPolygonMode()[0]);
+            if (stateToRestore.glVersion >= 200) {
+               GL45.glPolygonMode(GL45.GL_FRONT_AND_BACK, stateToRestore.state.getPolygonMode()[0]);
             }
 
-            GL45.glViewport(glStateStackEntry2.state.getViewport()[0], glStateStackEntry2.state.getViewport()[1], glStateStackEntry2.state.getViewport()[2], glStateStackEntry2.state.getViewport()[3]);
-            GL45.glScissor(glStateStackEntry2.state.getScissorBox()[0], glStateStackEntry2.state.getScissorBox()[1], glStateStackEntry2.state.getScissorBox()[2], glStateStackEntry2.state.getScissorBox()[3]);
-            GL45.glDepthMask(glStateStackEntry2.state.isDepthWriteEnabled());
+            GL45.glViewport(stateToRestore.state.getViewport()[0], stateToRestore.state.getViewport()[1], stateToRestore.state.getViewport()[2], stateToRestore.state.getViewport()[3]);
+            GL45.glScissor(stateToRestore.state.getScissorBox()[0], stateToRestore.state.getScissorBox()[1], stateToRestore.state.getScissorBox()[2], stateToRestore.state.getScissorBox()[3]);
+            GL45.glDepthMask(stateToRestore.state.isDepthWriteEnabled());
          }
       }
    }
 
-   public synchronized void createTask(long l) {
-      ProgressBarRenderer.ProgressTask progressTask = this.linkedHashMap.get(l);
-      if (progressTask != null) {
-         progressTask.currentStep = progressTask.totalSteps;
-         progressTask.finishTime = System.currentTimeMillis();
+   public synchronized void completeTask(long taskId) {
+      ProgressBarRenderer.ProgressTask task = this.tasks.get(taskId);
+      if (task != null) {
+         task.currentStep = task.totalSteps;
+         task.finishTime = System.currentTimeMillis();
       }
    }
 
-   public synchronized boolean isTaskTracked(long l) {
+   public synchronized boolean isTaskTracked(long taskId) {
       this.pruneExpired();
-      return this.linkedHashMap.containsKey(Long.valueOf(l));
+      return this.tasks.containsKey(Long.valueOf(taskId));
    }
 
    public final class NotificationHandle {
       public final long id;
 
       public void increment() {
-         this.byi$k();
-      }
-
-      public void byi$k() {
          ProgressBarRenderer.this.incrementTask(this.id);
       }
 
-      public void setProgress(int n) {
-         ProgressBarRenderer.this.createTask(this.id, n);
+      public void setProgress(int currentStep) {
+         ProgressBarRenderer.this.setTaskProgress(this.id, currentStep);
       }
 
       public void complete() {
-         ProgressBarRenderer.this.createTask(this.id);
+         ProgressBarRenderer.this.completeTask(this.id);
       }
 
       public boolean isActive() {
@@ -469,11 +465,11 @@ public class ProgressBarRenderer implements MinecraftInstance {
       }
 
       public void dismiss() {
-         ProgressBarRenderer.this.pruneExpired(this.id);
+         ProgressBarRenderer.this.dismissTask(this.id);
       }
 
-      private NotificationHandle(long l) {
-         this.id = l;
+      private NotificationHandle(long id) {
+         this.id = id;
       }
    }
 
@@ -518,14 +514,14 @@ public class ProgressBarRenderer implements MinecraftInstance {
       public final long createdTime;
       public long finishTime;
 
-      ProgressTask(long l, int n, @Nullable String str) {
-         this.id = l;
-         this.totalSteps = n;
+      ProgressTask(long id, int totalSteps, @Nullable String label) {
+         this.id = id;
+         this.totalSteps = totalSteps;
          this.currentStep = 0;
          this.createdTime = System.currentTimeMillis();
          this.finishTime = -1L;
-         if (str != null && !str.isBlank()) {
-            this.label = str.trim();
+         if (label != null && !label.isBlank()) {
+            this.label = label.trim();
             this.text = Text.literal(this.label);
             this.hasLabel = true;
          } else {

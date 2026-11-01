@@ -4,7 +4,7 @@ import dev.southside.util.ColorUtil;
 import java.awt.Color;
 
 public class ColorPalette {
-   public static final ColorPalette colorPalette;
+   public static final ColorPalette transparent;
    public static final ColorPalette primary;
    public static final ColorPalette secondary;
    public static final ColorPalette outline;
@@ -15,25 +15,21 @@ public class ColorPalette {
    public final int normalColor;
    public final int hoveredColor;
    public final int pressedColor;
-   public final float[] floatValueArray;
-   public final float[] floatValueArray2;
-   public final float[] floatValueArray3;
-   public static boolean autoColors;
+   public final float[] normalColorComponents;
+   public final float[] hoveredColorComponents;
+   public final float[] pressedColorComponents;
 
-   public ColorPalette(Color color, Color color2, Color color3) {
-      this(color.getRGB(), color2.getRGB(), 113454464612942L, color3.getRGB());
+   public ColorPalette(Color normalColor, Color hoveredColor, Color pressedColor) {
+      this(normalColor.getRGB(), hoveredColor.getRGB(), pressedColor.getRGB());
    }
 
-   public ColorPalette(OneColor oneColor, OneColor oneColor2, OneColor oneColor3) {
-      this(oneColor.getArgb(), oneColor2.getArgb(), 71769303524216L, oneColor3.getArgb());
+   public ColorPalette(OneColor normalColor, OneColor hoveredColor, OneColor pressedColor) {
+      this(normalColor.getArgb(), hoveredColor.getArgb(), pressedColor.getArgb());
    }
 
-   public static void setAutoColors(boolean flag) {
-      autoColors = flag;
-   }
 
-   public ColorPalette(Color color, Color color2, Color color3, Color color4) {
-      this(color.getRGB(), color2.getRGB(), 140185136931611L, color3.getRGB());
+   public ColorPalette(Color normalColor, Color hoveredColor, Color pressedColor, Color unusedColor) {
+      this(normalColor.getRGB(), hoveredColor.getRGB(), pressedColor.getRGB());
    }
 
    public int getPressedColor() {
@@ -41,31 +37,31 @@ public class ColorPalette {
    }
 
    public float[] getNormalColorComponents() {
-      return this.floatValueArray;
+      return this.normalColorComponents;
    }
 
-   public ColorPalette(String str, int n, int n2, int n3) {
-      this.name = str;
-      this.normalColor = n;
-      this.hoveredColor = n2;
-      this.pressedColor = n3;
-      this.floatValueArray = new float[]{
-         (float)ColorUtil.red(n) / 255.0F,
-         (float)ColorUtil.green(n) / 255.0F,
-         (float)ColorUtil.blue(n) / 255.0F,
-         (float)ColorUtil.alpha(n) / 255.0F
+   public ColorPalette(String name, int normalColor, int hoveredColor, int pressedColor) {
+      this.name = name;
+      this.normalColor = normalColor;
+      this.hoveredColor = hoveredColor;
+      this.pressedColor = pressedColor;
+      this.normalColorComponents = new float[]{
+         (float)ColorUtil.red(normalColor) / 255.0F,
+         (float)ColorUtil.green(normalColor) / 255.0F,
+         (float)ColorUtil.blue(normalColor) / 255.0F,
+         (float)ColorUtil.alpha(normalColor) / 255.0F
       };
-      this.floatValueArray2 = new float[]{
-         (float)ColorUtil.red(n2) / 255.0F,
-         (float)ColorUtil.green(n2) / 255.0F,
-         (float)ColorUtil.blue(n2) / 255.0F,
-         (float)ColorUtil.alpha(n2) / 255.0F
+      this.hoveredColorComponents = new float[]{
+         (float)ColorUtil.red(hoveredColor) / 255.0F,
+         (float)ColorUtil.green(hoveredColor) / 255.0F,
+         (float)ColorUtil.blue(hoveredColor) / 255.0F,
+         (float)ColorUtil.alpha(hoveredColor) / 255.0F
       };
-      this.floatValueArray3 = new float[]{
-         (float)ColorUtil.red(n3) / 255.0F,
-         (float)ColorUtil.green(n3) / 255.0F,
-         (float)ColorUtil.blue(n3) / 255.0F,
-         (float)ColorUtil.alpha(n3) / 255.0F
+      this.pressedColorComponents = new float[]{
+         (float)ColorUtil.red(pressedColor) / 255.0F,
+         (float)ColorUtil.green(pressedColor) / 255.0F,
+         (float)ColorUtil.blue(pressedColor) / 255.0F,
+         (float)ColorUtil.alpha(pressedColor) / 255.0F
       };
    }
 
@@ -74,8 +70,8 @@ public class ColorPalette {
       int pressedColor = this.pressedColor;
       int hoveredColor = this.hoveredColor;
       int normalColor = this.normalColor;
-      String name2 = this.name;
-      return "ColorPalette(name=" + name2 + ", normal=" + normalColor + ", hovered=" + hoveredColor + ", pressed=" + pressedColor + ")";
+      String paletteName = this.name;
+      return "ColorPalette(name=" + paletteName + ", normal=" + normalColor + ", hovered=" + hoveredColor + ", pressed=" + pressedColor + ")";
    }
 
    public int getNormalColor() {
@@ -83,7 +79,7 @@ public class ColorPalette {
    }
 
    static {
-      colorPalette = new ColorPalette("Transparent", 0, 0, 0);
+      transparent = new ColorPalette("Transparent", 0, 0, 0);
       primary = new ColorPalette("Primary", -15445300, -15579214, -871217230);
       secondary = new ColorPalette("Secondary", -13552840, -13157563, -868795579);
       outline = new ColorPalette("Tertiary", -855638017, -1, -855638017);
@@ -93,25 +89,25 @@ public class ColorPalette {
    }
 
    public float[] getHoveredColorComponents() {
-      return this.floatValueArray2;
+      return this.hoveredColorComponents;
    }
 
-   public ColorPalette(int n, int n2, long l, int n3) {
-      this("Unnamed", n, n2, n3);
+   public ColorPalette(int normalColor, int hoveredColor, int pressedColor) {
+      this("Unnamed", normalColor, hoveredColor, pressedColor);
    }
 
-   public ColorPalette(float[] fs, float[] fs2, float[] fs3, float[] fs4) {
+   public ColorPalette(float[] normalComponents, float[] hoveredComponents, float[] pressedComponents, float[] unusedComponents) {
       this.name = "Unnamed";
-      this.floatValueArray = fs;
-      this.floatValueArray2 = fs2;
-      this.floatValueArray3 = fs3;
-      this.normalColor = ColorUtil.fromFloats(fs[0], fs[1], fs[2], fs[3]);
-      this.hoveredColor = ColorUtil.fromFloats(fs2[0], fs2[1], fs2[2], fs2[3]);
-      this.pressedColor = ColorUtil.fromFloats(fs3[0], fs3[1], fs3[2], fs3[3]);
+      this.normalColorComponents = normalComponents;
+      this.hoveredColorComponents = hoveredComponents;
+      this.pressedColorComponents = pressedComponents;
+      this.normalColor = ColorUtil.fromFloats(normalComponents[0], normalComponents[1], normalComponents[2], normalComponents[3]);
+      this.hoveredColor = ColorUtil.fromFloats(hoveredComponents[0], hoveredComponents[1], hoveredComponents[2], hoveredComponents[3]);
+      this.pressedColor = ColorUtil.fromFloats(pressedComponents[0], pressedComponents[1], pressedComponents[2], pressedComponents[3]);
    }
 
    public float[] getPressedColorComponents() {
-      return this.floatValueArray3;
+      return this.pressedColorComponents;
    }
 
    public int getHoveredColor() {

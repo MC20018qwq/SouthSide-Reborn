@@ -6,22 +6,20 @@ import dev.southside.util.render.Rect;
 import java.util.ArrayList;
 
 public class RenderContext {
-   public final ArrayList<Rect> scissorStack = new ArrayList<>();
+   public final ArrayList<Rect> blockedRegions = new ArrayList<>();
    public double scaleX = 1.0;
    public double scaleY = 1.0;
    public boolean scrollLocked = false;
    public double pendingScroll = 0.0;
-   public static String[] stringArray;
 
-   public boolean isHovered(float f, float f2, float f3, float f4, boolean flag) {
-      return this.isMouseOver(f, f2, f3, f4, flag) && this.canClick(false);
+   public boolean isHovered(float x, float y, float width, float height, boolean ignoreRegions) {
+      return this.isMouseOver(x, y, width, height, ignoreRegions) && this.canClick(false);
    }
 
-   public boolean isOverAnyRegion(float f, float f2) {
-      getStringArray();
+   public boolean isOverAnyRegion(float x, float y) {
 
-      for (Rect rect : this.scissorStack) {
-         if (rect.contains(f, f2)) {
+      for (Rect region : this.blockedRegions) {
+         if (region.contains(x, y)) {
             return true;
          }
       }
@@ -29,15 +27,14 @@ public class RenderContext {
       return false;
    }
 
-   public boolean isMouseOver(float f, float f2, float f3, float f4, boolean flag) {
-      getStringArray();
+   public boolean isMouseOver(float x, float y, float width, float height, boolean ignoreRegions) {
       float mouseX = this.getMouseX();
       float mouseY = this.getMouseY();
-      return (flag || this.scissorStack.size() == 0 || !this.isOverAnyRegion(mouseX, mouseY))
-         && mouseX > f
-         && mouseY > f2
-         && mouseX < f + f3
-         && mouseY < f2 + f4;
+      return (ignoreRegions || this.blockedRegions.size() == 0 || !this.isOverAnyRegion(mouseX, mouseY))
+         && mouseX > x
+         && mouseY > y
+         && mouseX < x + width
+         && mouseY < y + height;
    }
 
    public boolean isLeftButtonDown() {
@@ -52,9 +49,9 @@ public class RenderContext {
       return (float)(ClientPlatform.getMouseInput().getMouseY() / this.scaleY);
    }
 
-   public void setScale(double d, double d2) {
-      this.scaleX = d;
-      this.scaleY = d2;
+   public void setScale(double scaleX, double scaleY) {
+      this.scaleX = scaleX;
+      this.scaleY = scaleY;
    }
 
    public void resetScale() {
@@ -62,19 +59,19 @@ public class RenderContext {
       this.scaleY = 1.0;
    }
 
-   public double getScrollDelta(boolean flag) {
-      double d = this.pendingScroll != 0.0 ? this.pendingScroll : ClientPlatform.getMouseInput().getScrollDelta();
+   public double getScrollDelta(boolean ignoreScrollLock) {
+      double scrollDelta = this.pendingScroll != 0.0 ? this.pendingScroll : ClientPlatform.getMouseInput().getScrollDelta();
 
       this.pendingScroll = 0.0;
-      return !flag && this.scrollLocked ? 0.0 : d;
+      return !ignoreScrollLock && this.scrollLocked ? 0.0 : scrollDelta;
    }
 
    public float getMouseX() {
       return (float)(ClientPlatform.getMouseInput().getMouseX() / this.scaleX);
    }
 
-   public void popRegion(Rect rect) {
-      this.scissorStack.remove(rect);
+   public void popRegion(Rect region) {
+      this.blockedRegions.remove(region);
    }
 
    public boolean isMouseDown() {
@@ -85,57 +82,50 @@ public class RenderContext {
       return this.getScrollDelta(false);
    }
 
-   public boolean isHoveredDirect(float f, float f2, float f3, float f4) {
-      return this.isHovered(f, f2, f3, f4, false);
+   public boolean isHoveredDirect(float x, float y, float width, float height) {
+      return this.isHovered(x, y, width, height, false);
    }
 
    public boolean hasRegions() {
-      return !this.scissorStack.isEmpty();
+      return !this.blockedRegions.isEmpty();
    }
 
-   public static void setStringArray(String[] strs) {
-      stringArray = strs;
-   }
 
-   public void addScroll(double d) {
-      this.pendingScroll += d;
+   public void addScroll(double scrollDelta) {
+      this.pendingScroll += scrollDelta;
    }
 
    public void lockScroll() {
       this.scrollLocked = true;
    }
 
-   public static String[] getStringArray() {
-      return stringArray;
+
+   public boolean isMouseOverDirect(float x, float y, float width, float height) {
+      return this.isMouseOver(x, y, width, height, false);
    }
 
-   public boolean isMouseOverDirect(float f, float f2, float f3, float f4) {
-      return this.isMouseOver(f, f2, f3, f4, false);
+   public void addRegion(Rect region) {
+      this.blockedRegions.add(region);
    }
 
-   public void addRegion(Rect rect) {
-      this.scissorStack.add(rect);
-   }
-
-   public boolean canClick(boolean flag) {
-      getStringArray();
+   public boolean canClick(boolean ignoreRegions) {
       return (ScreenManager.isScreenOpen()
          && !ClientPlatform.getMouseInput().isLeftButtonDown()
-         && (flag || this.scissorStack.size() == 0 || !this.isOverAnyRegion(this.getMouseX(), this.getMouseY())));
+         && (ignoreRegions || this.blockedRegions.size() == 0 || !this.isOverAnyRegion(this.getMouseX(), this.getMouseY())));
    }
 
    public void clearRegions() {
-      this.scissorStack.clear();
+      this.blockedRegions.clear();
    }
 
    public double getScaleX() {
       return this.scaleX;
    }
 
-   public Rect pushRegion(float f, float f2, float f3, float f4) {
-      Rect rect = new Rect(new Rect(f, f2, f3, f4));
-      this.scissorStack.add(rect);
-      return rect;
+   public Rect pushRegion(float x, float y, float width, float height) {
+      Rect region = new Rect(new Rect(x, y, width, height));
+      this.blockedRegions.add(region);
+      return region;
    }
 
    public boolean isClickReady() {

@@ -12,44 +12,44 @@ public class ChatLineAnimations {
       return this.yAnimation.getCurrentValue();
    }
 
-   public void animateBackground(int n, float f, float f2, float f3) {
-      this.backgroundWidthAnimation = new EaseOutQuadAnimation(n, this.backgroundWidthAnimation.getCurrentValue(), f, false);
-      this.backgroundHeightAnimation = new EaseOutQuadAnimation(n, this.backgroundHeightAnimation.getCurrentValue(), f2, false);
-      this.backgroundAlphaAnimation = new EaseOutQuadAnimation(n, this.backgroundAlphaAnimation.getCurrentValue(), f3, false);
+   public void animateBackground(int duration, float targetWidth, float targetHeight, float targetAlpha) {
+      this.backgroundWidthAnimation = new EaseOutQuadAnimation(duration, this.backgroundWidthAnimation.getCurrentValue(), targetWidth, false);
+      this.backgroundHeightAnimation = new EaseOutQuadAnimation(duration, this.backgroundHeightAnimation.getCurrentValue(), targetHeight, false);
+      this.backgroundAlphaAnimation = new EaseOutQuadAnimation(duration, this.backgroundAlphaAnimation.getCurrentValue(), targetAlpha, false);
    }
 
    public float getBackgroundWidth() {
       return this.backgroundWidthAnimation.getCurrentValue();
    }
 
-   public boolean areAnimationsFinished(boolean flag) {
-      boolean flag2;
-      if (flag) {
+   public boolean areAnimationsFinished(boolean background) {
+      boolean finished;
+      if (background) {
          if (this.backgroundWidthAnimation.isFinished() && this.backgroundHeightAnimation.isFinished() && this.backgroundAlphaAnimation.isFinished()) {
-            flag2 = true;
+            finished = true;
          } else {
-            flag2 = false;
+            finished = false;
          }
       } else if (this.xAnimation.isFinished() && this.yAnimation.isFinished() && this.alphaAnimation.isFinished()) {
-         flag2 = true;
+         finished = true;
       } else {
-         flag2 = false;
+         finished = false;
       }
 
-      return flag2;
+      return finished;
    }
 
-   public ChatLineAnimations(int n, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, float f9, float f10) {
-      this.xAnimation = new EaseInOutCubicAnimation(n, f, f6, false);
-      this.yAnimation = new EaseInOutCubicAnimation(n, f2, f7, false);
-      this.alphaAnimation = new EaseInOutCubicAnimation(n, f3, f8, false);
-      this.backgroundWidthAnimation = new EaseOutQuadAnimation(n, f4, f9, false);
-      this.backgroundHeightAnimation = new EaseOutQuadAnimation(n, f5, f10, false);
-      this.backgroundAlphaAnimation = new EaseOutQuadAnimation(n, f3, f8, false);
+   public ChatLineAnimations(int duration, float startX, float startY, float startAlpha, float startBackgroundWidth, float startBackgroundHeight, float targetX, float targetY, float targetAlpha, float targetBackgroundWidth, float targetBackgroundHeight) {
+      this.xAnimation = new EaseInOutCubicAnimation(duration, startX, targetX, false);
+      this.yAnimation = new EaseInOutCubicAnimation(duration, startY, targetY, false);
+      this.alphaAnimation = new EaseInOutCubicAnimation(duration, startAlpha, targetAlpha, false);
+      this.backgroundWidthAnimation = new EaseOutQuadAnimation(duration, startBackgroundWidth, targetBackgroundWidth, false);
+      this.backgroundHeightAnimation = new EaseOutQuadAnimation(duration, startBackgroundHeight, targetBackgroundHeight, false);
+      this.backgroundAlphaAnimation = new EaseOutQuadAnimation(duration, startAlpha, targetAlpha, false);
    }
 
-   public ChatLineAnimations(int n, float f, float f2, float f3) {
-      this(n, f, f2, f3, 0.0F, 0.0F);
+   public ChatLineAnimations(int duration, float x, float y, float alpha) {
+      this(duration, x, y, alpha, 0.0F, 0.0F);
    }
 
    public float getAlphaTarget() {
@@ -68,19 +68,19 @@ public class ChatLineAnimations {
       return this.yAnimation.getEndValue();
    }
 
-   public ChatLineAnimations(int n, float f, float f2, float f3, float f4, float f5) {
-      this.xAnimation = new EaseInOutCubicAnimation(n, f, f, false);
-      this.yAnimation = new EaseInOutCubicAnimation(n, f2, f2, false);
-      this.alphaAnimation = new EaseInOutCubicAnimation(n, f3, f3, false);
-      this.backgroundWidthAnimation = new EaseOutQuadAnimation(n, f4, f4, false);
-      this.backgroundHeightAnimation = new EaseOutQuadAnimation(n, f5, f5, false);
-      this.backgroundAlphaAnimation = new EaseOutQuadAnimation(n, f3, f3, false);
+   public ChatLineAnimations(int duration, float x, float y, float alpha, float backgroundWidth, float backgroundHeight) {
+      this.xAnimation = new EaseInOutCubicAnimation(duration, x, x, false);
+      this.yAnimation = new EaseInOutCubicAnimation(duration, y, y, false);
+      this.alphaAnimation = new EaseInOutCubicAnimation(duration, alpha, alpha, false);
+      this.backgroundWidthAnimation = new EaseOutQuadAnimation(duration, backgroundWidth, backgroundWidth, false);
+      this.backgroundHeightAnimation = new EaseOutQuadAnimation(duration, backgroundHeight, backgroundHeight, false);
+      this.backgroundAlphaAnimation = new EaseOutQuadAnimation(duration, alpha, alpha, false);
    }
 
-   public void animateTo(int n, float f, float f2, float f3) {
-      this.xAnimation = new EaseInOutCubicAnimation(n, this.xAnimation.getCurrentValue(), f, false);
-      this.yAnimation = new EaseInOutCubicAnimation(n, this.yAnimation.getCurrentValue(), f2, false);
-      this.alphaAnimation = new EaseOutQuadAnimation(n, this.alphaAnimation.getCurrentValue(), f3, false);
+   public void animateTo(int duration, float targetX, float targetY, float targetAlpha) {
+      this.xAnimation = new EaseInOutCubicAnimation(duration, this.xAnimation.getCurrentValue(), targetX, false);
+      this.yAnimation = new EaseInOutCubicAnimation(duration, this.yAnimation.getCurrentValue(), targetY, false);
+      this.alphaAnimation = new EaseOutQuadAnimation(duration, this.alphaAnimation.getCurrentValue(), targetAlpha, false);
    }
 
    public float getXTarget() {

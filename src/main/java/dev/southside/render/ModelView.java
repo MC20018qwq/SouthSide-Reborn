@@ -5,28 +5,28 @@ import org.joml.Quaternionf;
 
 public class ModelView {
    public static class ModelViewStack {
-      public static void scale(float f, float f2, float f3) {
-         RenderSystem.getModelViewStack().scale(f, f2, f3);
+      public static void scale(float scaleX, float scaleY, float scaleZ) {
+         RenderSystem.getModelViewStack().scale(scaleX, scaleY, scaleZ);
       }
 
-      public static void translate(double d, double d2, double d3) {
-         RenderSystem.getModelViewStack().translate((float)d, (float)d2, (float)d3);
+      public static void translate(double x, double y, double z) {
+         RenderSystem.getModelViewStack().translate((float)x, (float)y, (float)z);
       }
 
       public static void pushMatrix() {
          RenderSystem.getModelViewStack().pushMatrix();
       }
 
-      public static void scale(double d, double d2, double d3) {
-         RenderSystem.getModelViewStack().scale((float)d, (float)d2, (float)d3);
+      public static void scale(double scaleX, double scaleY, double scaleZ) {
+         RenderSystem.getModelViewStack().scale((float)scaleX, (float)scaleY, (float)scaleZ);
       }
 
-      public static void rotate(float f, float f2, float f3, float f4) {
-         RenderSystem.getModelViewStack().rotate(new Quaternionf(f2, f3, f4, f));
+      public static void rotate(float w, float x, float y, float z) {
+         RenderSystem.getModelViewStack().rotate(new Quaternionf(x, y, z, w));
       }
 
-      public static void translate(float f, float f2, float f3) {
-         translate((double)f, (double)f2, (double)f3);
+      public static void translate(float x, float y, float z) {
+         translate((double)x, (double)y, (double)z);
       }
 
       public static void popMatrix() {

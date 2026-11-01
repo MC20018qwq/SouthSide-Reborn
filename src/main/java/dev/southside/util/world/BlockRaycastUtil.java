@@ -37,145 +37,145 @@ public final class BlockRaycastUtil {
       return anchorMarker;
    }
 
-   public static boolean isLookingAtBlock(Rotation rotation, BlockPos blockPos, Direction direction, boolean flag, Predicate predicate) {
+   public static boolean isLookingAtBlock(Rotation rotation, BlockPos targetPos, Direction targetFace, boolean requireFace, Predicate ignoredStates) {
       float pitch = rotation.pitch;
       float yaw = rotation.yaw;
       ClientPlayerEntity player = minecraftClient.player;
-      PlayerEntity playerEntity = player;
-      boolean flag2;
-      if (playerEntity != null && direction != null) {
-         BlockHitResult blockHitResult = raycast(yaw, pitch, predicate);
-         if (blockHitResult != null
-            && blockPos.getX() == blockHitResult.getBlockPos().getX()
-            && blockPos.getY() == blockHitResult.getBlockPos().getY()
-            && blockPos.getZ() == blockHitResult.getBlockPos().getZ()
-            && (direction == blockHitResult.getSide() || !flag)) {
-            flag2 = true;
+      PlayerEntity viewEntity = player;
+      boolean matchesTarget;
+      if (viewEntity != null && targetFace != null) {
+         BlockHitResult hit = raycast(yaw, pitch, ignoredStates);
+         if (hit != null
+            && targetPos.getX() == hit.getBlockPos().getX()
+            && targetPos.getY() == hit.getBlockPos().getY()
+            && targetPos.getZ() == hit.getBlockPos().getZ()
+            && (targetFace == hit.getSide() || !requireFace)) {
+            matchesTarget = true;
          } else {
-            flag2 = false;
+            matchesTarget = false;
          }
       } else {
-         flag2 = false;
+         matchesTarget = false;
       }
 
-      return flag2;
+      return matchesTarget;
    }
 
-   public static double rayIntersectsBox(Vec3d vec3d, Vec3d vec3d2, Box box) {
-      double d = 0.0;
-      double d2 = Double.POSITIVE_INFINITY;
-      double[] slabResult = BlockRaycastUtil.RayBoxScratch.slabResult;
-      double maxX = box.maxX;
-      double minX = box.minX;
-      double d3 = vec3d2.x;
-      double d4 = vec3d.x;
-      double[] ds = slabResult;
-      boolean flag;
-      if (Math.abs(d3) < 1.0E-12) {
-         if (!(d4 < minX) && !(d4 > maxX)) {
-            ds[0] = Double.NEGATIVE_INFINITY;
-            ds[1] = Double.POSITIVE_INFINITY;
-            flag = true;
+   public static double rayIntersectsBox(Vec3d origin, Vec3d direction, Box bounds) {
+      double entryParameter = 0.0;
+      double exitParameter = Double.POSITIVE_INFINITY;
+      double[] xSlab = BlockRaycastUtil.RayBoxScratch.slabResult;
+      double maxX = bounds.maxX;
+      double minX = bounds.minX;
+      double directionX = direction.x;
+      double originX = origin.x;
+      double[] workingSlab = xSlab;
+      boolean intersectsXSlab;
+      if (Math.abs(directionX) < 1.0E-12) {
+         if (!(originX < minX) && !(originX > maxX)) {
+            workingSlab[0] = Double.NEGATIVE_INFINITY;
+            workingSlab[1] = Double.POSITIVE_INFINITY;
+            intersectsXSlab = true;
          } else {
-            flag = false;
+            intersectsXSlab = false;
          }
       } else {
-         double d5 = 1.0 / d3;
-         double d6 = (minX - d4) * d5;
-         double d7 = (maxX - d4) * d5;
-         if (d6 > d7) {
-            double d8 = d6;
-            d6 = d7;
-            d7 = d8;
+         double inverseDirectionX = 1.0 / directionX;
+         double nearX = (minX - originX) * inverseDirectionX;
+         double farX = (maxX - originX) * inverseDirectionX;
+         if (nearX > farX) {
+            double swapX = nearX;
+            nearX = farX;
+            farX = swapX;
          }
 
-         ds[0] = d6;
-         ds[1] = d7;
-         flag = true;
+         workingSlab[0] = nearX;
+         workingSlab[1] = farX;
+         intersectsXSlab = true;
       }
 
-      if (!flag) {
+      if (!intersectsXSlab) {
          return Double.POSITIVE_INFINITY;
       } else {
-         d = Math.max(d, BlockRaycastUtil.RayBoxScratch.slabResult[0]);
-         d2 = Math.min(d2, BlockRaycastUtil.RayBoxScratch.slabResult[1]);
-         if (d2 < d) {
+         entryParameter = Math.max(entryParameter, BlockRaycastUtil.RayBoxScratch.slabResult[0]);
+         exitParameter = Math.min(exitParameter, BlockRaycastUtil.RayBoxScratch.slabResult[1]);
+         if (exitParameter < entryParameter) {
             return Double.POSITIVE_INFINITY;
          } else {
-            double[] slabResult2 = BlockRaycastUtil.RayBoxScratch.slabResult;
-            double maxY = box.maxY;
-            double minY = box.minY;
-            double d9 = vec3d2.y;
-            double d10 = vec3d.y;
-            ds = slabResult2;
-            boolean flag2;
-            if (Math.abs(d9) < 1.0E-12) {
-               if (!(d10 < minY) && !(d10 > maxY)) {
-                  ds[0] = Double.NEGATIVE_INFINITY;
-                  ds[1] = Double.POSITIVE_INFINITY;
-                  flag2 = true;
+            double[] ySlab = BlockRaycastUtil.RayBoxScratch.slabResult;
+            double maxY = bounds.maxY;
+            double minY = bounds.minY;
+            double directionY = direction.y;
+            double originY = origin.y;
+            workingSlab = ySlab;
+            boolean intersectsYSlab;
+            if (Math.abs(directionY) < 1.0E-12) {
+               if (!(originY < minY) && !(originY > maxY)) {
+                  workingSlab[0] = Double.NEGATIVE_INFINITY;
+                  workingSlab[1] = Double.POSITIVE_INFINITY;
+                  intersectsYSlab = true;
                } else {
-                  flag2 = false;
+                  intersectsYSlab = false;
                }
             } else {
-               double d11 = 1.0 / d9;
-               double d12 = (minY - d10) * d11;
-               double d13 = (maxY - d10) * d11;
-               if (d12 > d13) {
-                  double d14 = d12;
-                  d12 = d13;
-                  d13 = d14;
+               double inverseDirectionY = 1.0 / directionY;
+               double nearY = (minY - originY) * inverseDirectionY;
+               double farY = (maxY - originY) * inverseDirectionY;
+               if (nearY > farY) {
+                  double swapY = nearY;
+                  nearY = farY;
+                  farY = swapY;
                }
 
-               ds[0] = d12;
-               ds[1] = d13;
-               flag2 = true;
+               workingSlab[0] = nearY;
+               workingSlab[1] = farY;
+               intersectsYSlab = true;
             }
 
-            if (!flag2) {
+            if (!intersectsYSlab) {
                return Double.POSITIVE_INFINITY;
             } else {
-               d = Math.max(d, BlockRaycastUtil.RayBoxScratch.slabResult[0]);
-               d2 = Math.min(d2, BlockRaycastUtil.RayBoxScratch.slabResult[1]);
-               if (d2 < d) {
+               entryParameter = Math.max(entryParameter, BlockRaycastUtil.RayBoxScratch.slabResult[0]);
+               exitParameter = Math.min(exitParameter, BlockRaycastUtil.RayBoxScratch.slabResult[1]);
+               if (exitParameter < entryParameter) {
                   return Double.POSITIVE_INFINITY;
                } else {
-                  double[] slabResult3 = BlockRaycastUtil.RayBoxScratch.slabResult;
-                  double maxZ = box.maxZ;
-                  double minZ = box.minZ;
-                  double d15 = vec3d2.z;
-                  double d16 = vec3d.z;
-                  ds = slabResult3;
-                  boolean flag3;
-                  if (Math.abs(d15) < 1.0E-12) {
-                     if (!(d16 < minZ) && !(d16 > maxZ)) {
-                        ds[0] = Double.NEGATIVE_INFINITY;
-                        ds[1] = Double.POSITIVE_INFINITY;
-                        flag3 = true;
+                  double[] zSlab = BlockRaycastUtil.RayBoxScratch.slabResult;
+                  double maxZ = bounds.maxZ;
+                  double minZ = bounds.minZ;
+                  double directionZ = direction.z;
+                  double originZ = origin.z;
+                  workingSlab = zSlab;
+                  boolean intersectsZSlab;
+                  if (Math.abs(directionZ) < 1.0E-12) {
+                     if (!(originZ < minZ) && !(originZ > maxZ)) {
+                        workingSlab[0] = Double.NEGATIVE_INFINITY;
+                        workingSlab[1] = Double.POSITIVE_INFINITY;
+                        intersectsZSlab = true;
                      } else {
-                        flag3 = false;
+                        intersectsZSlab = false;
                      }
                   } else {
-                     double d17 = 1.0 / d15;
-                     double d18 = (minZ - d16) * d17;
-                     double d19 = (maxZ - d16) * d17;
-                     if (d18 > d19) {
-                        double d20 = d18;
-                        d18 = d19;
-                        d19 = d20;
+                     double inverseDirectionZ = 1.0 / directionZ;
+                     double nearZ = (minZ - originZ) * inverseDirectionZ;
+                     double farZ = (maxZ - originZ) * inverseDirectionZ;
+                     if (nearZ > farZ) {
+                        double swapZ = nearZ;
+                        nearZ = farZ;
+                        farZ = swapZ;
                      }
 
-                     ds[0] = d18;
-                     ds[1] = d19;
-                     flag3 = true;
+                     workingSlab[0] = nearZ;
+                     workingSlab[1] = farZ;
+                     intersectsZSlab = true;
                   }
 
-                  if (!flag3) {
+                  if (!intersectsZSlab) {
                      return Double.POSITIVE_INFINITY;
                   } else {
-                     d = Math.max(d, BlockRaycastUtil.RayBoxScratch.slabResult[0]);
-                     d2 = Math.min(d2, BlockRaycastUtil.RayBoxScratch.slabResult[1]);
-                     return d2 < d ? Double.POSITIVE_INFINITY : d;
+                     entryParameter = Math.max(entryParameter, BlockRaycastUtil.RayBoxScratch.slabResult[0]);
+                     exitParameter = Math.min(exitParameter, BlockRaycastUtil.RayBoxScratch.slabResult[1]);
+                     return exitParameter < entryParameter ? Double.POSITIVE_INFINITY : entryParameter;
                   }
                }
             }
@@ -183,129 +183,129 @@ public final class BlockRaycastUtil {
       }
    }
 
-   public static BlockHitResult raycast(float f, float f2, Predicate<BlockState> predicate) {
-      MinecraftClient minecraftClient2 = MinecraftClient.getInstance();
-      double blockInteractionRange = minecraftClient2.player.getBlockInteractionRange();
-      if (f == 0.0F && f2 == 0.0F) {
+   public static BlockHitResult raycast(float yaw, float pitch, Predicate<BlockState> ignoredStates) {
+      MinecraftClient clientSnapshot = MinecraftClient.getInstance();
+      double blockInteractionRange = clientSnapshot.player.getBlockInteractionRange();
+      if (yaw == 0.0F && pitch == 0.0F) {
          return null;
       } else {
-         Vec3d vec3d = eyePos;
-         Vec3d vec3d2 = Vec3d.fromPolar(f2, f);
-         Vec3d vec3d3 = vec3d.add(vec3d2.multiply(blockInteractionRange));
-         if (vec3d2.x == 0.0) {
-            vec3d2 = new Vec3d(1.0E-7, vec3d2.y, vec3d2.z);
+         Vec3d origin = eyePos;
+         Vec3d direction = Vec3d.fromPolar(pitch, yaw);
+         Vec3d end = origin.add(direction.multiply(blockInteractionRange));
+         if (direction.x == 0.0) {
+            direction = new Vec3d(1.0E-7, direction.y, direction.z);
          }
 
-         if (vec3d2.y == 0.0) {
-            vec3d2 = new Vec3d(vec3d2.x, 1.0E-7, vec3d2.z);
+         if (direction.y == 0.0) {
+            direction = new Vec3d(direction.x, 1.0E-7, direction.z);
          }
 
-         if (vec3d2.z == 0.0) {
-            vec3d2 = new Vec3d(vec3d2.x, vec3d2.y, 1.0E-7);
+         if (direction.z == 0.0) {
+            direction = new Vec3d(direction.x, direction.y, 1.0E-7);
          }
 
-         BlockPos blockPos = BlockPos.ofFloored(vec3d);
-         int n = (int)Math.signum(vec3d2.x);
-         int n2 = (int)Math.signum(vec3d2.y);
-         int n3 = (int)Math.signum(vec3d2.z);
-         double d = n > 0 ? (double)(blockPos.getX() + 1) : (double)blockPos.getX();
+         BlockPos currentPos = BlockPos.ofFloored(origin);
+         int stepX = (int)Math.signum(direction.x);
+         int stepY = (int)Math.signum(direction.y);
+         int stepZ = (int)Math.signum(direction.z);
+         double boundaryX = stepX > 0 ? (double)(currentPos.getX() + 1) : (double)currentPos.getX();
 
-         double d2 = n2 > 0 ? (double)(blockPos.getY() + 1) : (double)blockPos.getY();
+         double boundaryY = stepY > 0 ? (double)(currentPos.getY() + 1) : (double)currentPos.getY();
 
-         double d3 = n3 > 0 ? (double)(blockPos.getZ() + 1) : (double)blockPos.getZ();
+         double boundaryZ = stepZ > 0 ? (double)(currentPos.getZ() + 1) : (double)currentPos.getZ();
 
-         double d4 = (d - vec3d.x) / vec3d2.x;
-         double d5 = (d2 - vec3d.y) / vec3d2.y;
-         double d6 = (d3 - vec3d.z) / vec3d2.z;
-         double d7 = (double)n / vec3d2.x;
-         double d8 = (double)n2 / vec3d2.y;
-         double d9 = (double)n3 / vec3d2.z;
+         double nextBoundaryDistanceX = (boundaryX - origin.x) / direction.x;
+         double nextBoundaryDistanceY = (boundaryY - origin.y) / direction.y;
+         double nextBoundaryDistanceZ = (boundaryZ - origin.z) / direction.z;
+         double stepDistanceX = (double)stepX / direction.x;
+         double stepDistanceY = (double)stepY / direction.y;
+         double stepDistanceZ = (double)stepZ / direction.z;
          World world = minecraftClient.player.getWorld();
 
-         while (vec3d.distanceTo(blockPos.toCenterPos()) <= blockInteractionRange) {
-            if (!world.isAir(blockPos)) {
-               BlockState blockState = world.getBlockState(blockPos);
-               if (!predicate.test(blockState)) {
-                  FluidState fluidState = world.getFluidState(blockPos);
-                  VoxelShape voxelShape = fluidState != null && fluidState.isStill() && fluidState.getFluid() == Fluids.WATER ? VoxelShapes.fullCube() : blockState.getCollisionShape(world, blockPos, ShapeContext.of(minecraftClient2.player));
+         while (origin.distanceTo(currentPos.toCenterPos()) <= blockInteractionRange) {
+            if (!world.isAir(currentPos)) {
+               BlockState blockState = world.getBlockState(currentPos);
+               if (!ignoredStates.test(blockState)) {
+                  FluidState fluidState = world.getFluidState(currentPos);
+                  VoxelShape collisionShape = fluidState != null && fluidState.isStill() && fluidState.getFluid() == Fluids.WATER ? VoxelShapes.fullCube() : blockState.getCollisionShape(world, currentPos, ShapeContext.of(clientSnapshot.player));
 
-                  if (!voxelShape.isEmpty()) {
-                     for (Box box : voxelShape.getBoundingBoxes()) {
-                        Box box2 = box.offset(blockPos);
-                        Optional optional = box2.raycast(vec3d, vec3d3);
-                        if (optional.isPresent()) {
-                           Vec3d vec3d4 = (Vec3d)optional.get();
-                           Direction direction;
-                           if (Math.abs(vec3d4.x - box2.minX) <= 1.0E-7) {
-                              direction = Direction.WEST;
-                           } else if (Math.abs(vec3d4.x - box2.maxX) <= 1.0E-7) {
-                              direction = Direction.EAST;
-                           } else if (Math.abs(vec3d4.y - box2.minY) <= 1.0E-7) {
-                              direction = Direction.DOWN;
-                           } else if (Math.abs(vec3d4.y - box2.maxY) <= 1.0E-7) {
-                              direction = Direction.UP;
-                           } else if (Math.abs(vec3d4.z - box2.minZ) <= 1.0E-7) {
-                              direction = Direction.NORTH;
-                           } else if (Math.abs(vec3d4.z - box2.maxZ) <= 1.0E-7) {
-                              direction = Direction.SOUTH;
+                  if (!collisionShape.isEmpty()) {
+                     for (Box localBounds : collisionShape.getBoundingBoxes()) {
+                        Box worldBounds = localBounds.offset(currentPos);
+                        Optional intersection = worldBounds.raycast(origin, end);
+                        if (intersection.isPresent()) {
+                           Vec3d hitPoint = (Vec3d)intersection.get();
+                           Direction face;
+                           if (Math.abs(hitPoint.x - worldBounds.minX) <= 1.0E-7) {
+                              face = Direction.WEST;
+                           } else if (Math.abs(hitPoint.x - worldBounds.maxX) <= 1.0E-7) {
+                              face = Direction.EAST;
+                           } else if (Math.abs(hitPoint.y - worldBounds.minY) <= 1.0E-7) {
+                              face = Direction.DOWN;
+                           } else if (Math.abs(hitPoint.y - worldBounds.maxY) <= 1.0E-7) {
+                              face = Direction.UP;
+                           } else if (Math.abs(hitPoint.z - worldBounds.minZ) <= 1.0E-7) {
+                              face = Direction.NORTH;
+                           } else if (Math.abs(hitPoint.z - worldBounds.maxZ) <= 1.0E-7) {
+                              face = Direction.SOUTH;
                            } else {
-                              double d11 = Math.abs(vec3d4.x - box2.minX);
-                              double d12 = Math.abs(vec3d4.x - box2.maxX);
-                              double d13 = Math.abs(vec3d4.y - box2.minY);
-                              double d14 = Math.abs(vec3d4.y - box2.maxY);
-                              double d15 = Math.abs(vec3d4.z - box2.minZ);
-                              double d16 = Math.abs(vec3d4.z - box2.maxZ);
-                              double d17 = d11;
-                              Direction direction2 = Direction.WEST;
-                              if (d12 < d11) {
-                                 d17 = d12;
-                                 direction2 = Direction.EAST;
+                              double westDistance = Math.abs(hitPoint.x - worldBounds.minX);
+                              double eastDistance = Math.abs(hitPoint.x - worldBounds.maxX);
+                              double downDistance = Math.abs(hitPoint.y - worldBounds.minY);
+                              double upDistance = Math.abs(hitPoint.y - worldBounds.maxY);
+                              double northDistance = Math.abs(hitPoint.z - worldBounds.minZ);
+                              double southDistance = Math.abs(hitPoint.z - worldBounds.maxZ);
+                              double closestFaceDistance = westDistance;
+                              Direction closestFace = Direction.WEST;
+                              if (eastDistance < westDistance) {
+                                 closestFaceDistance = eastDistance;
+                                 closestFace = Direction.EAST;
                               }
 
-                              if (d13 < d17) {
-                                 d17 = d13;
-                                 direction2 = Direction.DOWN;
+                              if (downDistance < closestFaceDistance) {
+                                 closestFaceDistance = downDistance;
+                                 closestFace = Direction.DOWN;
                               }
 
-                              if (d14 < d17) {
-                                 d17 = d14;
-                                 direction2 = Direction.UP;
+                              if (upDistance < closestFaceDistance) {
+                                 closestFaceDistance = upDistance;
+                                 closestFace = Direction.UP;
                               }
 
-                              if (d15 < d17) {
-                                 d17 = d15;
-                                 direction2 = Direction.NORTH;
+                              if (northDistance < closestFaceDistance) {
+                                 closestFaceDistance = northDistance;
+                                 closestFace = Direction.NORTH;
                               }
 
-                              if (d16 < d17) {
-                                 direction2 = Direction.SOUTH;
+                              if (southDistance < closestFaceDistance) {
+                                 closestFace = Direction.SOUTH;
                               }
 
-                              direction = direction2;
+                              face = closestFace;
                            }
 
-                           boolean flag = box2.contains(vec3d);
-                           return new BlockHitResult(vec3d4, direction, blockPos, flag);
+                           boolean insideBlock = worldBounds.contains(origin);
+                           return new BlockHitResult(hitPoint, face, currentPos, insideBlock);
                         }
                      }
                   }
                }
             }
 
-            if (d4 < d5) {
-               if (d4 < d6) {
-                  blockPos = blockPos.add(n, 0, 0);
-                  d4 += d7;
+            if (nextBoundaryDistanceX < nextBoundaryDistanceY) {
+               if (nextBoundaryDistanceX < nextBoundaryDistanceZ) {
+                  currentPos = currentPos.add(stepX, 0, 0);
+                  nextBoundaryDistanceX += stepDistanceX;
                } else {
-                  blockPos = blockPos.add(0, 0, n3);
-                  d6 += d9;
+                  currentPos = currentPos.add(0, 0, stepZ);
+                  nextBoundaryDistanceZ += stepDistanceZ;
                }
-            } else if (d5 < d6) {
-               blockPos = blockPos.add(0, n2, 0);
-               d5 += d8;
+            } else if (nextBoundaryDistanceY < nextBoundaryDistanceZ) {
+               currentPos = currentPos.add(0, stepY, 0);
+               nextBoundaryDistanceY += stepDistanceY;
             } else {
-               blockPos = blockPos.add(0, 0, n3);
-               d6 += d9;
+               currentPos = currentPos.add(0, 0, stepZ);
+               nextBoundaryDistanceZ += stepDistanceZ;
             }
          }
 
@@ -313,8 +313,8 @@ public final class BlockRaycastUtil {
       }
    }
 
-   public static void setAnchorMarker(String str) {
-      anchorMarker = str;
+   public static void setAnchorMarker(String marker) {
+      anchorMarker = marker;
    }
 
    public static boolean isReplaceableBlock(BlockState blockState) {
@@ -326,41 +326,41 @@ public final class BlockRaycastUtil {
          || block instanceof FluidBlock);
    }
 
-   public static double getBoxHitDistance(float f, float f2, Entity entity) {
-      Vec3d vec3d = Vec3d.fromPolar(f2, f).normalize();
-      Box boundingBox = entity.getBoundingBox();
-      return rayIntersectsBox(eyePos, vec3d, boundingBox);
+   public static double getBoxHitDistance(float yaw, float pitch, Entity target) {
+      Vec3d direction = Vec3d.fromPolar(pitch, yaw).normalize();
+      Box bounds = target.getBoundingBox();
+      return rayIntersectsBox(eyePos, direction, bounds);
    }
 
-   public static boolean canSeeBlock(World world, Vec3d vec3d, Vec3d vec3d2, BlockPos blockPos, double d, Entity entity) {
-      BlockState blockState = world.getBlockState(blockPos);
+   public static boolean isBlockOutlineBlockingRay(World world, Vec3d origin, Vec3d direction, BlockPos position, double maxParameter, Entity shapeEntity) {
+      BlockState blockState = world.getBlockState(position);
       if (blockState.isAir()) {
          return false;
       } else {
-         BlockState blockState2;
-         World world2;
-         BlockPos blockPos2;
+         BlockState queryState;
+         World queryWorld;
+         BlockPos queryPos;
          ShapeContext shapeContext;
-         if (entity == null) {
+         if (shapeEntity == null) {
             shapeContext = ShapeContext.absent();
-            blockPos2 = blockPos;
-            world2 = world;
-            blockState2 = blockState;
+            queryPos = position;
+            queryWorld = world;
+            queryState = blockState;
          } else {
-            shapeContext = ShapeContext.of(entity);
-            blockPos2 = blockPos;
-            world2 = world;
-            blockState2 = blockState;
+            shapeContext = ShapeContext.of(shapeEntity);
+            queryPos = position;
+            queryWorld = world;
+            queryState = blockState;
          }
 
-         VoxelShape outlineShape = blockState2.getOutlineShape(world2, blockPos2, shapeContext);
+         VoxelShape outlineShape = queryState.getOutlineShape(queryWorld, queryPos, shapeContext);
          if (outlineShape.isEmpty()) {
             return false;
          } else {
-            for (Box box : outlineShape.getBoundingBoxes()) {
-               Box box2 = box.offset(blockPos);
-               double d2 = rayIntersectsBox(vec3d, vec3d2, box2);
-               if (Double.isFinite(d2) && d2 >= 0.0 && d2 < d) {
+            for (Box localBounds : outlineShape.getBoundingBoxes()) {
+               Box worldBounds = localBounds.offset(position);
+               double entryParameter = rayIntersectsBox(origin, direction, worldBounds);
+               if (Double.isFinite(entryParameter) && entryParameter >= 0.0 && entryParameter < maxParameter) {
                   return true;
                }
             }
@@ -371,19 +371,19 @@ public final class BlockRaycastUtil {
    }
 
    @Nullable
-   public static Direction getHitFace(Vec3d vec3d, Box box) {
-      if (Math.abs(vec3d.x - box.minX) < 1.0E-7) {
+   public static Direction getHitFace(Vec3d hitPoint, Box bounds) {
+      if (Math.abs(hitPoint.x - bounds.minX) < 1.0E-7) {
          return Direction.WEST;
-      } else if (Math.abs(vec3d.x - box.maxX) < 1.0E-7) {
+      } else if (Math.abs(hitPoint.x - bounds.maxX) < 1.0E-7) {
          return Direction.EAST;
-      } else if (Math.abs(vec3d.y - box.minY) < 1.0E-7) {
+      } else if (Math.abs(hitPoint.y - bounds.minY) < 1.0E-7) {
          return Direction.DOWN;
-      } else if (Math.abs(vec3d.y - box.maxY) < 1.0E-7) {
+      } else if (Math.abs(hitPoint.y - bounds.maxY) < 1.0E-7) {
          return Direction.UP;
-      } else if (Math.abs(vec3d.z - box.minZ) < 1.0E-7) {
+      } else if (Math.abs(hitPoint.z - bounds.minZ) < 1.0E-7) {
          return Direction.NORTH;
       } else {
-         return Math.abs(vec3d.z - box.maxZ) < 1.0E-7 ? Direction.SOUTH : null;
+         return Math.abs(hitPoint.z - bounds.maxZ) < 1.0E-7 ? Direction.SOUTH : null;
       }
    }
 

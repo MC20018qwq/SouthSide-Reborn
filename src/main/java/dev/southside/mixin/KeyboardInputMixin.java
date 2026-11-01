@@ -87,7 +87,7 @@ public abstract class KeyboardInputMixin extends Input {
             ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
             boolean flag;
-            if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+            if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                flag = false;
             } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Silent) {
                flag = false;
@@ -103,7 +103,7 @@ public abstract class KeyboardInputMixin extends Input {
                moduleManager2 = moduleManager;
                Class clazz4 = clazz3;
                boolean flag2;
-               if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   flag2 = false;
                } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
                   flag2 = false;

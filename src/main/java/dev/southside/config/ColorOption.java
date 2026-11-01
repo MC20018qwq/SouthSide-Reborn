@@ -27,114 +27,99 @@ public class ColorOption extends Option {
       return 32;
    }
 
-   public ColorOption(Field field, Object obj, String str, String str2, String str3, String str4, int n, boolean flag) {
-      super(field, obj, str, str2, str3, str4, n);
-      this.hasAlphaChannel = flag;
+   public ColorOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn, boolean hasAlphaChannel) {
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
+      this.hasAlphaChannel = hasAlphaChannel;
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
       if (ClickGuiScreen.instance != null) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
+         NanoVGRenderer renderer = NanoVGRenderer.instance;
          if (!this.isConditionMet()) {
-            instance.setAlpha(l, 0.5F);
+            renderer.setAlpha(nvgContext, 0.5F);
          }
 
          GuiWidget swatchWidget = this.swatchWidget;
-         GuiWidget guiWidget;
-         boolean flag;
-         if (this.isConditionMet()) {
-            flag = false;
-            guiWidget = swatchWidget;
-         } else {
-            flag = true;
-            guiWidget = swatchWidget;
-         }
+         swatchWidget.setWidgetDisabled(!this.isConditionMet());
+         int layoutX = this.layoutColumn == 1 ? x : x + 512;
 
-         guiWidget.setWidgetDisabled(flag);
-         int n3 = this.layoutColumn == 1 ? n : n + 512;
-
-         OneColor oneColor;
+         OneColor color;
          try {
-            oneColor = (OneColor)this.readFieldValue();
+            color = (OneColor)this.readFieldValue();
          } catch (IllegalAccessException illegalAccessException) {
             return;
          }
 
-         instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
-         this.swatchWidget.updateMouseState((float)(n3 + 416), (float)n2, renderContext);
-         instance.drawRoundedOutline(l, (float)(n3 + 415), (float)(n2 - 1), 64.0F, 32.0F, -11972772, 12.0F, 2.0F);
-         String path = ColorPickerTextures.alphaGrid.path;
-         float f = (float)(n3 + 420);
-         float f2 = (float)(n2 + 4);
-         Class classValue = this.getClass();
-         float f3 = 8.0F;
-         float f4 = 24.0F;
-         float f5 = 56.0F;
-         float f6 = f2;
-         float f7 = f;
-         instance.drawImageRounded(l, path, f7, f6, f5, f4, f3, classValue);
-         instance.drawRoundedRect(l, (float)(n3 + 420), (float)(n2 + 4), 56.0F, 24.0F, oneColor.getArgb(), 8.0F);
+         renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
+         this.swatchWidget.updateMouseState((float)(layoutX + 416), (float)y, renderContext);
+         renderer.drawRoundedOutline(nvgContext, (float)(layoutX + 415), (float)(y - 1), 64.0F, 32.0F, -11972772, 12.0F, 2.0F);
+         String alphaGridPath = ColorPickerTextures.alphaGrid.path;
+         float imageX = (float)(layoutX + 420);
+         float imageY = (float)(y + 4);
+         Class textureOwner = this.getClass();
+         renderer.drawImageRounded(nvgContext, alphaGridPath, imageX, imageY, 56.0F, 24.0F, 8.0F, textureOwner);
+         renderer.drawRoundedRect(nvgContext, (float)(layoutX + 420), (float)(y + 4), 56.0F, 24.0F, color.getArgb(), 8.0F);
          if (this.swatchWidget.wasClicked() && !this.pickerOpen) {
-            OneColor oneColor2 = new OneColor(oneColor.getArgb());
-            new NextFrameTask(() -> this.openColorPickerPopup(oneColor2, renderContext));
+            OneColor initialPickerColor = new OneColor(color.getArgb());
+            new NextFrameTask(() -> this.openColorPickerPopup(initialPickerColor, renderContext));
          }
 
          if (ClickGuiScreen.instance.activeColorPicker != this.colorPickerPopup) {
             this.pickerOpen = false;
          } else if (this.pickerOpen) {
             try {
-               boolean flag2 = ClickGuiScreen.instance.getPickerColor().toAwtColor().equals(((OneColor)this.field.get(this.boundObject)).toAwtColor());
-               if (!flag2) {
-                  Object obj = this.field.get(this.boundObject);
-                  ((OneColor)obj).copyFrom(ClickGuiScreen.instance.getPickerColor());
+               boolean sameColor = ClickGuiScreen.instance.getPickerColor().toAwtColor().equals(((OneColor)this.field.get(this.boundObject)).toAwtColor());
+               if (!sameColor) {
+                  Object boundColorValue = this.field.get(this.boundObject);
+                  ((OneColor)boundColorValue).copyFrom(ClickGuiScreen.instance.getPickerColor());
                   this.fireChangeListeners();
                }
             } catch (IllegalAccessException illegalAccessException2) {
             }
          }
 
-         instance.setAlpha(l, 1.0F);
+         renderer.setAlpha(nvgContext, 1.0F);
       }
    }
 
-   public void commitColorPickerResult(OneColor oneColor) {
+   public void commitColorPickerResult(OneColor color) {
       try {
-         this.writeFieldValue(oneColor);
+         this.writeFieldValue(color);
       } catch (IllegalAccessException illegalAccessException) {
-         Object[] objs = new Object[0];
+         Object[] messageArguments = new Object[0];
          if (MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            String str = "?";
-            String str2 = str;
+            MutableText message = Text.empty().append(ChatUtil.chatPrefix);
+            String messageTemplate = "?";
+            String formattedMessage = messageTemplate;
 
-            for (Object obj : objs) {
-               String str3;
-               String str4;
-               String str5;
-               if (obj != null) {
-                  String str6 = "\\{}";
-                  str5 = obj.toString();
-                  str4 = str6;
-                  str3 = str2;
+            for (Object argument : messageArguments) {
+               String formatInput;
+               String placeholderPattern;
+               String replacementText;
+               if (argument != null) {
+                  String nonNullPattern = "\\{}";
+                  replacementText = argument.toString();
+                  placeholderPattern = nonNullPattern;
+                  formatInput = formattedMessage;
                } else {
-                  str5 = "null";
-                  str4 = "\\{}";
-                  str3 = str2;
+                  replacementText = "null";
+                  placeholderPattern = "\\{}";
+                  formatInput = formattedMessage;
                }
 
-               str2 = str3.replaceFirst(str4, str5);
+               formattedMessage = formatInput.replaceFirst(placeholderPattern, replacementText);
             }
 
-            chatHud.addMessage(mutableText.append(Text.literal(str2)));
+            chatHud.addMessage(message.append(Text.literal(formattedMessage)));
          }
       }
    }
 
-   public void openColorPickerPopup(OneColor oneColor, RenderContext renderContext) {
+   public void openColorPickerPopup(OneColor color, RenderContext renderContext) {
       this.pickerOpen = true;
-      this.colorPickerPopup = new ColorPickerPopup(oneColor, renderContext.getMouseX(), renderContext.getMouseY(), this.hasAlphaChannel, renderContext);
+      this.colorPickerPopup = new ColorPickerPopup(color, renderContext.getMouseX(), renderContext.getMouseY(), this.hasAlphaChannel, renderContext);
       ClickGuiScreen.instance.openColorPicker(this.colorPickerPopup);
    }
 }

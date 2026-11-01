@@ -13,13 +13,13 @@ public class ShaderStorageBlock {
       return this.blockIndex;
    }
 
-   public void bindTo(int n) {
-      GL45C.glShaderStorageBlockBinding(this.program.getUniform(), this.blockIndex, n);
+   public void bindTo(int bindingIndex) {
+      GL45C.glShaderStorageBlockBinding(this.program.getProgramId(), this.blockIndex, bindingIndex);
    }
 
-   public ShaderStorageBlock(GlProgram glProgram, int n) {
-      this.program = glProgram;
-      this.blockIndex = n;
+   public ShaderStorageBlock(GlProgram program, int blockIndex) {
+      this.program = program;
+      this.blockIndex = blockIndex;
    }
 
    @Generated

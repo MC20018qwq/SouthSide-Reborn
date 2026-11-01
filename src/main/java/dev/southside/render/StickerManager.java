@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,98 +29,97 @@ import org.w3c.dom.NodeList;
 
 public class StickerManager {
    public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public static final int INT_VALUE = 64;
-   public static final String[] STRING_ARRAY;
-   public final File file;
-   public final Map<String, StickerManager.StickerAnimation> map = new LinkedHashMap<>();
-   public String string = null;
-   public static final Map map2 = new HashMap(13);
+   public static final int DISPLAY_SIZE = 64;
+   public static final String[] DEFAULT_STICKER_FILES;
+   public final File stickersDirectory;
+   public final Map<String, StickerManager.StickerAnimation> stickers = new LinkedHashMap<>();
+   public String selectedSticker = null;
 
    @SneakyThrows
-   public void avg2() {
-      for (String str : STRING_ARRAY) {
-         File file = new File(this.file, str);
-         if (!file.exists()) {
-            try (InputStream resourceAsStream = this.getClass().getResourceAsStream("/assets/southside/stickers/" + str)) {
-               if (resourceAsStream != null) {
-                  Files.copy(resourceAsStream, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+   public void extractDefaultStickers() {
+      for (String fileName : DEFAULT_STICKER_FILES) {
+         File destination = new File(this.stickersDirectory, fileName);
+         if (!destination.exists()) {
+            try (InputStream resourceStream = this.getClass().getResourceAsStream("/assets/southside/stickers/" + fileName)) {
+               if (resourceStream != null) {
+                  Files.copy(resourceStream, destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
                }
             } catch (IOException ioException) {
-               Southside.LOGGER.warn("Failed to extract default sticker: " + str, (Throwable)ioException);
+               Southside.LOGGER.warn("Failed to extract default sticker: " + fileName, (Throwable)ioException);
             }
          }
       }
    }
 
-   public BufferedImage avg(BufferedImage bufferedImage) {
-      BufferedImage bufferedImage2 = new BufferedImage(bufferedImage.getWidth(), bufferedImage.getHeight(), 2);
-      Graphics2D graphics = bufferedImage2.createGraphics();
-      graphics.drawImage(bufferedImage, 0, 0, null);
+   public BufferedImage copyImage(BufferedImage sourceImage) {
+      BufferedImage copy = new BufferedImage(sourceImage.getWidth(), sourceImage.getHeight(), 2);
+      Graphics2D graphics = copy.createGraphics();
+      graphics.drawImage(sourceImage, 0, 0, null);
       graphics.dispose();
-      return bufferedImage2;
+      return copy;
    }
 
-   public void avh2() {
-      for (StickerManager.StickerAnimation stickerAnimation : this.map.values()) {
-         this.avk(stickerAnimation);
+   public void reload() {
+      for (StickerManager.StickerAnimation animation : this.stickers.values()) {
+         this.destroyAnimationTextures(animation);
       }
 
-      this.map.clear();
-      this.string = null;
-      File[] files = this.file.listFiles((java.io.FilenameFilter)StickerManager::avg);
-      if (files != null) {
-         for (File file : files) {
+      this.stickers.clear();
+      this.selectedSticker = null;
+      File[] stickerFiles = this.stickersDirectory.listFiles((java.io.FilenameFilter)StickerManager::isSupportedStickerFile);
+      if (stickerFiles != null) {
+         for (File stickerFile : stickerFiles) {
             try {
-               String str = file.getName();
-               String lowerCase = str.toLowerCase();
-               if (lowerCase.endsWith(".gif")) {
-                  this.avj(str, file);
+               String fileName = stickerFile.getName();
+               String lowercaseName = fileName.toLowerCase();
+               if (lowercaseName.endsWith(".gif")) {
+                  this.loadGifSticker(fileName, stickerFile);
                } else {
-                  this.avi(str, file);
+                  this.loadStaticSticker(fileName, stickerFile);
                }
             } catch (Exception exception) {
-               Southside.LOGGER.warn("Failed to load sticker: " + file.getName(), (Throwable)exception);
+               Southside.LOGGER.warn("Failed to load sticker: " + stickerFile.getName(), (Throwable)exception);
             }
          }
       }
    }
 
-   public StickerManager.StickerRenderInfo avg() {
-      if (this.string == null) {
+   public StickerManager.StickerRenderInfo getSelectedRenderInfo() {
+      if (this.selectedSticker == null) {
          return null;
       } else {
-         StickerManager.StickerAnimation stickerAnimation = this.map.get(this.string);
-         if (stickerAnimation != null && stickerAnimation.frames.length != 0) {
-            Identifier identifier;
-            if (stickerAnimation.animated && stickerAnimation.frames.length > 1) {
-               long totalDurationMs = System.currentTimeMillis() % stickerAnimation.totalDurationMs;
-               long l = 0L;
-               int n = 0;
+         StickerManager.StickerAnimation animation = this.stickers.get(this.selectedSticker);
+         if (animation != null && animation.frames.length != 0) {
+            Identifier frameTexture;
+            if (animation.animated && animation.frames.length > 1) {
+               long cycleTimeMs = System.currentTimeMillis() % animation.totalDurationMs;
+               long elapsedFrameTimeMs = 0L;
+               int frameIndex = 0;
 
-               for (int i = 0; i < stickerAnimation.frames.length; i++) {
-                  l += (long)stickerAnimation.frames[i].delayMs;
-                  if (totalDurationMs < l) {
-                     n = i;
+               for (int candidateFrame = 0; candidateFrame < animation.frames.length; candidateFrame++) {
+                  elapsedFrameTimeMs += (long)animation.frames[candidateFrame].delayMs;
+                  if (cycleTimeMs < elapsedFrameTimeMs) {
+                     frameIndex = candidateFrame;
                      break;
                   }
                }
 
-               identifier = stickerAnimation.frames[n].identifier;
+               frameTexture = animation.frames[frameIndex].identifier;
             } else {
-               identifier = stickerAnimation.frames[0].identifier;
+               frameTexture = animation.frames[0].identifier;
             }
 
-            int n2;
-            int n3;
-            if (stickerAnimation.width >= stickerAnimation.height) {
-               n3 = 64;
-               n2 = (int)((float)stickerAnimation.height / (float)stickerAnimation.width * 64.0F);
+            int displayHeight;
+            int displayWidth;
+            if (animation.width >= animation.height) {
+               displayWidth = 64;
+               displayHeight = (int)((float)animation.height / (float)animation.width * 64.0F);
             } else {
-               n2 = 64;
-               n3 = (int)((float)stickerAnimation.width / (float)stickerAnimation.height * 64.0F);
+               displayHeight = 64;
+               displayWidth = (int)((float)animation.width / (float)animation.height * 64.0F);
             }
 
-            return new StickerManager.StickerRenderInfo(identifier, n3, n2);
+            return new StickerManager.StickerRenderInfo(frameTexture, displayWidth, displayHeight);
          } else {
             return null;
          }
@@ -135,167 +133,152 @@ public class StickerManager {
       strs[2] = "hot.gif";
       strs[3] = "pig.gif";
       strs[4] = "sweat.gif";
-      STRING_ARRAY = strs;
+      DEFAULT_STICKER_FILES = strs;
    }
 
-   public void avl(String str) {
-      if (this.map.containsKey(str)) {
-         this.string = str;
+   public void selectSticker(String stickerName) {
+      if (this.stickers.containsKey(stickerName)) {
+         this.selectedSticker = stickerName;
       }
    }
 
-   public static void avg(StickerManager.StickerFrame stickerFrame) {
-      minecraftClient.getTextureManager().destroyTexture(stickerFrame.identifier);
+   public static void destroyFrameTexture(StickerManager.StickerFrame frame) {
+      minecraftClient.getTextureManager().destroyTexture(frame.identifier);
    }
 
    @SneakyThrows
-   public void avj(String str, File file) throws IOException {
-      ImageReader imageReader = ImageIO.getImageReadersByFormatName("gif").next();
+   public void loadGifSticker(String stickerName, File stickerFile) throws IOException {
+      ImageReader gifReader = ImageIO.getImageReadersByFormatName("gif").next();
 
-      try (ImageInputStream imageInputStream = ImageIO.createImageInputStream(file)) {
-         imageReader.setInput(imageInputStream);
-         int numImages = imageReader.getNumImages(true);
-         if (numImages == 0) {
+      try (ImageInputStream gifStream = ImageIO.createImageInputStream(stickerFile)) {
+         gifReader.setInput(gifStream);
+         int frameCount = gifReader.getNumImages(true);
+         if (frameCount == 0) {
             return;
          }
 
-         ArrayList arrayList = new ArrayList();
-         int n = 0;
-         int n2 = 0;
-         long l = 0L;
-         BufferedImage bufferedImage = null;
-         BufferedImage bufferedImage2 = null;
+         ArrayList frames = new ArrayList();
+         int canvasWidth = 0;
+         int canvasHeight = 0;
+         long totalDurationMs = 0L;
+         BufferedImage canvas = null;
+         BufferedImage savedCanvas = null;
 
-         for (int i = 0; i < numImages; i++) {
-            BufferedImage bufferedImage3 = imageReader.read(i);
-            IIOMetadata imageMetadata = imageReader.getImageMetadata(i);
-            int n3 = 0;
-            int n4 = 0;
+         for (int frameIndex = 0; frameIndex < frameCount; frameIndex++) {
+            BufferedImage frameImage = gifReader.read(frameIndex);
+            IIOMetadata frameMetadata = gifReader.getImageMetadata(frameIndex);
+            int frameLeft = 0;
+            int frameTop = 0;
 
             try {
-               IIOMetadataNode asTree = (IIOMetadataNode)imageMetadata.getAsTree("javax_imageio_gif_image_1.0");
-               NodeList elementsByTagName = asTree.getElementsByTagName("ImageDescriptor");
-               if (elementsByTagName.getLength() > 0) {
-                  Node node = elementsByTagName.item(0);
-                  n3 = Integer.parseInt(node.getAttributes().getNamedItem("imageLeftPosition").getNodeValue());
-                  n4 = Integer.parseInt(node.getAttributes().getNamedItem("imageTopPosition").getNodeValue());
+               IIOMetadataNode frameMetadataTree = (IIOMetadataNode)frameMetadata.getAsTree("javax_imageio_gif_image_1.0");
+               NodeList imageDescriptors = frameMetadataTree.getElementsByTagName("ImageDescriptor");
+               if (imageDescriptors.getLength() > 0) {
+                  Node imageDescriptor = imageDescriptors.item(0);
+                  frameLeft = Integer.parseInt(imageDescriptor.getAttributes().getNamedItem("imageLeftPosition").getNodeValue());
+                  frameTop = Integer.parseInt(imageDescriptor.getAttributes().getNamedItem("imageTopPosition").getNodeValue());
                }
             } catch (Exception exception) {
             }
 
-            if (bufferedImage == null) {
-               n = Math.max(bufferedImage3.getWidth() + n3, bufferedImage3.getWidth());
-               n2 = Math.max(bufferedImage3.getHeight() + n4, bufferedImage3.getHeight());
+            if (canvas == null) {
+               canvasWidth = Math.max(frameImage.getWidth() + frameLeft, frameImage.getWidth());
+               canvasHeight = Math.max(frameImage.getHeight() + frameTop, frameImage.getHeight());
 
                try {
-                  IIOMetadataNode asTree2 = (IIOMetadataNode)imageReader.getStreamMetadata().getAsTree("javax_imageio_gif_stream_1.0");
-                  NodeList elementsByTagName2 = asTree2.getElementsByTagName("LogicalScreenDescriptor");
-                  if (elementsByTagName2.getLength() > 0) {
-                     Node node2 = elementsByTagName2.item(0);
-                     n = Integer.parseInt(node2.getAttributes().getNamedItem("logicalScreenWidth").getNodeValue());
-                     n2 = Integer.parseInt(node2.getAttributes().getNamedItem("logicalScreenHeight").getNodeValue());
+                  IIOMetadataNode streamMetadataTree = (IIOMetadataNode)gifReader.getStreamMetadata().getAsTree("javax_imageio_gif_stream_1.0");
+                  NodeList screenDescriptors = streamMetadataTree.getElementsByTagName("LogicalScreenDescriptor");
+                  if (screenDescriptors.getLength() > 0) {
+                     Node screenDescriptor = screenDescriptors.item(0);
+                     canvasWidth = Integer.parseInt(screenDescriptor.getAttributes().getNamedItem("logicalScreenWidth").getNodeValue());
+                     canvasHeight = Integer.parseInt(screenDescriptor.getAttributes().getNamedItem("logicalScreenHeight").getNodeValue());
                   }
                } catch (Exception exception2) {
                }
 
-               bufferedImage = new BufferedImage(n, n2, 2);
+               canvas = new BufferedImage(canvasWidth, canvasHeight, 2);
             }
 
-            int n5 = this.avh(imageMetadata);
-            if (n5 == 3) {
-               bufferedImage2 = this.avg(bufferedImage);
+            int disposalMethod = this.getGifDisposalMethod(frameMetadata);
+            if (disposalMethod == 3) {
+               savedCanvas = this.copyImage(canvas);
             }
 
-            Graphics2D graphics = bufferedImage.createGraphics();
-            graphics.drawImage(bufferedImage3, n3, n4, null);
+            Graphics2D graphics = canvas.createGraphics();
+            graphics.drawImage(frameImage, frameLeft, frameTop, null);
             graphics.dispose();
-            int n6 = this.avg(imageMetadata);
-            if (n6 <= 0) {
-               n6 = 100;
+            int delayMs = this.getGifFrameDelayMs(frameMetadata);
+            if (delayMs <= 0) {
+               delayMs = 100;
             }
 
-            Identifier identifier = Identifier.of("southside", "sticker/" + this.avg(str) + "_f" + i);
-            NativeImage nativeImage = this.avg4(bufferedImage);
-            NativeImageBackedTexture nativeImageBackedTexture = new NativeImageBackedTexture(nativeImage);
-            minecraftClient.execute(() -> avg(identifier, nativeImageBackedTexture));
-            arrayList.add(new StickerManager.StickerFrame(identifier, n6));
-            l += (long)n6;
-            if (n5 == 2) {
-               Graphics2D graphics2 = bufferedImage.createGraphics();
-               graphics2.setComposite(AlphaComposite.Clear);
-               graphics2.fillRect(n3, n4, bufferedImage3.getWidth(), bufferedImage3.getHeight());
-               graphics2.setComposite(AlphaComposite.SrcOver);
-               graphics2.dispose();
+            Identifier frameTexture = Identifier.of("southside", "sticker/" + this.sanitizeTextureName(stickerName) + "_f" + frameIndex);
+            NativeImage nativeFrame = this.toNativeImage(canvas);
+            NativeImageBackedTexture frameTextureData = new NativeImageBackedTexture(nativeFrame);
+            minecraftClient.execute(() -> registerGifTexture(frameTexture, frameTextureData));
+            frames.add(new StickerManager.StickerFrame(frameTexture, delayMs));
+            totalDurationMs += (long)delayMs;
+            if (disposalMethod == 2) {
+               Graphics2D clearGraphics = canvas.createGraphics();
+               clearGraphics.setComposite(AlphaComposite.Clear);
+               clearGraphics.fillRect(frameLeft, frameTop, frameImage.getWidth(), frameImage.getHeight());
+               clearGraphics.setComposite(AlphaComposite.SrcOver);
+               clearGraphics.dispose();
             } else {
-               byte b = 3;
-               if (n5 == b && bufferedImage2 != null) {
-                  bufferedImage = bufferedImage2;
+               byte restorePreviousCode = 3;
+               if (disposalMethod == restorePreviousCode && savedCanvas != null) {
+                  canvas = savedCanvas;
                }
             }
          }
 
-         StickerManager.StickerAnimation stickerAnimation = new StickerManager.StickerAnimation();
-         stickerAnimation.frames = (StickerManager.StickerFrame[])arrayList.toArray(new StickerManager.StickerFrame[0]);
-         stickerAnimation.totalDurationMs = l;
-         stickerAnimation.animated = true;
-         stickerAnimation.width = n;
-         stickerAnimation.height = n2;
-         this.map.put(str, stickerAnimation);
+         StickerManager.StickerAnimation animation = new StickerManager.StickerAnimation();
+         animation.frames = (StickerManager.StickerFrame[])frames.toArray(new StickerManager.StickerFrame[0]);
+         animation.totalDurationMs = totalDurationMs;
+         animation.animated = true;
+         animation.width = canvasWidth;
+         animation.height = canvasHeight;
+         this.stickers.put(stickerName, animation);
       } finally {
-         imageReader.dispose();
+         gifReader.dispose();
       }
    }
 
-   public void avk(StickerManager.StickerAnimation stickerAnimation) {
-      for (StickerManager.StickerFrame stickerFrame : stickerAnimation.frames) {
-         minecraftClient.execute(() -> avg(stickerFrame));
+   public void destroyAnimationTextures(StickerManager.StickerAnimation animation) {
+      for (StickerManager.StickerFrame frame : animation.frames) {
+         minecraftClient.execute(() -> destroyFrameTexture(frame));
       }
    }
 
-   public String avg(String str) {
-      return str.toLowerCase().replaceAll("[^a-z0-9._-]", "_");
+   public String sanitizeTextureName(String stickerName) {
+      return stickerName.toLowerCase().replaceAll("[^a-z0-9._-]", "_");
    }
 
-   public String avh() {
-      return this.string;
+   public String getSelectedStickerName() {
+      return this.selectedSticker;
    }
 
-   public static boolean avg(File file, String str) {
-      String lowerCase = str.toLowerCase();
-      return (lowerCase.endsWith(".png") || lowerCase.endsWith(".gif"));
+   public static boolean isSupportedStickerFile(File directory, String fileName) {
+      String lowercaseName = fileName.toLowerCase();
+      return (lowercaseName.endsWith(".png") || lowercaseName.endsWith(".gif"));
    }
 
-   public static void avg(Identifier identifier, NativeImageBackedTexture nativeImageBackedTexture) {
-      minecraftClient.getTextureManager().registerTexture(identifier, nativeImageBackedTexture);
+   public static void registerGifTexture(Identifier textureId, NativeImageBackedTexture texture) {
+      minecraftClient.getTextureManager().registerTexture(textureId, texture);
    }
 
-   public int avh(IIOMetadata iioMetadata) {
+   public int getGifDisposalMethod(IIOMetadata frameMetadata) {
       try {
-         Node asTree = iioMetadata.getAsTree("javax_imageio_gif_image_1.0");
-         NodeList childNodes = asTree.getChildNodes();
+         Node metadataTree = frameMetadata.getAsTree("javax_imageio_gif_image_1.0");
+         NodeList childNodes = metadataTree.getChildNodes();
 
-         for (int i = 0; i < childNodes.getLength(); i++) {
-            Node node = childNodes.item(i);
-            boolean flag = "GraphicControlExtension".equals(node.getNodeName());
-            if (flag) {
-               String nodeValue = node.getAttributes().getNamedItem("disposalMethod").getNodeValue();
-               byte b = -1;
-               switch (nodeValue.hashCode()) {
-                  case -1954179604:
-                     boolean flag2 = nodeValue.equals("restoreToBackgroundColor");
-                     if (flag2) {
-                        b = 0;
-                     }
-                     break;
-                  case 1612371904:
-                     boolean flag3 = nodeValue.equals("restoreToPrevious");
-                     if (flag3) {
-                        b = 1;
-                     }
-               }
-               return switch (b) {
-                  case 0 -> 2;
-                  case 1 -> 3;
+         for (int childIndex = 0; childIndex < childNodes.getLength(); childIndex++) {
+            Node child = childNodes.item(childIndex);
+            if ("GraphicControlExtension".equals(child.getNodeName())) {
+               String disposalName = child.getAttributes().getNamedItem("disposalMethod").getNodeValue();
+               return switch (disposalName) {
+                  case "restoreToBackgroundColor" -> 2;
+                  case "restoreToPrevious" -> 3;
                   default -> 0;
                };
             }
@@ -306,15 +289,15 @@ public class StickerManager {
       return 0;
    }
 
-   public NativeImage avg4(BufferedImage bufferedImage) {
-      int width = bufferedImage.getWidth();
-      int height = bufferedImage.getHeight();
+   public NativeImage toNativeImage(BufferedImage sourceImage) {
+      int width = sourceImage.getWidth();
+      int height = sourceImage.getHeight();
       NativeImage nativeImage = new NativeImage(width, height, false);
 
-      for (int i = 0; i < height; i++) {
-         for (int j = 0; j < width; j++) {
-            int rgb = bufferedImage.getRGB(j, i);
-            nativeImage.setColorArgb(j, i, rgb);
+      for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++) {
+            int argb = sourceImage.getRGB(x, y);
+            nativeImage.setColorArgb(x, y, argb);
          }
       }
 
@@ -322,26 +305,25 @@ public class StickerManager {
    }
 
    public StickerManager() {
-      this.file = new File(Southside.DIRECTORY, "stickers");
-      if (!this.file.exists()) {
-         this.file.mkdirs();
+      this.stickersDirectory = new File(Southside.DIRECTORY, "stickers");
+      if (!this.stickersDirectory.exists()) {
+         this.stickersDirectory.mkdirs();
       }
 
-      this.avg2();
-      this.avh2();
+      this.extractDefaultStickers();
+      this.reload();
    }
 
-   public int avg(IIOMetadata iioMetadata) {
+   public int getGifFrameDelayMs(IIOMetadata frameMetadata) {
       try {
-         Node asTree = iioMetadata.getAsTree("javax_imageio_gif_image_1.0");
-         NodeList childNodes = asTree.getChildNodes();
+         Node metadataTree = frameMetadata.getAsTree("javax_imageio_gif_image_1.0");
+         NodeList childNodes = metadataTree.getChildNodes();
 
-         for (int i = 0; i < childNodes.getLength(); i++) {
-            Node node = childNodes.item(i);
-            boolean flag = "GraphicControlExtension".equals(node.getNodeName());
-            if (flag) {
-               String nodeValue = node.getAttributes().getNamedItem("delayTime").getNodeValue();
-               return Integer.parseInt(nodeValue) * 10;
+         for (int childIndex = 0; childIndex < childNodes.getLength(); childIndex++) {
+            Node child = childNodes.item(childIndex);
+            if ("GraphicControlExtension".equals(child.getNodeName())) {
+               String delayHundredths = child.getAttributes().getNamedItem("delayTime").getNodeValue();
+               return Integer.parseInt(delayHundredths) * 10;
             }
          }
       } catch (Exception exception) {
@@ -351,33 +333,33 @@ public class StickerManager {
    }
 
    @SneakyThrows
-   public void avi(String str, File file) throws IOException {
-      Identifier identifier = Identifier.of("southside", "sticker/" + this.avg(str));
+   public void loadStaticSticker(String stickerName, File stickerFile) throws IOException {
+      Identifier textureId = Identifier.of("southside", "sticker/" + this.sanitizeTextureName(stickerName));
 
-      try (FileInputStream fileInputStream = new FileInputStream(file)) {
-         NativeImage nativeImage = NativeImage.read(fileInputStream);
-         NativeImageBackedTexture nativeImageBackedTexture = new NativeImageBackedTexture(nativeImage);
-         minecraftClient.execute(() -> avh(identifier, nativeImageBackedTexture));
-         StickerManager.StickerAnimation stickerAnimation = new StickerManager.StickerAnimation();
-         stickerAnimation.frames = new StickerManager.StickerFrame[]{new StickerManager.StickerFrame(identifier, 0)};
-         stickerAnimation.totalDurationMs = 0L;
-         stickerAnimation.animated = false;
-         stickerAnimation.width = nativeImage.getWidth();
-         stickerAnimation.height = nativeImage.getHeight();
-         this.map.put(str, stickerAnimation);
+      try (FileInputStream imageStream = new FileInputStream(stickerFile)) {
+         NativeImage nativeImage = NativeImage.read(imageStream);
+         NativeImageBackedTexture texture = new NativeImageBackedTexture(nativeImage);
+         minecraftClient.execute(() -> registerStaticTexture(textureId, texture));
+         StickerManager.StickerAnimation animation = new StickerManager.StickerAnimation();
+         animation.frames = new StickerManager.StickerFrame[]{new StickerManager.StickerFrame(textureId, 0)};
+         animation.totalDurationMs = 0L;
+         animation.animated = false;
+         animation.width = nativeImage.getWidth();
+         animation.height = nativeImage.getHeight();
+         this.stickers.put(stickerName, animation);
       }
    }
 
-   public static void avh(Identifier identifier, NativeImageBackedTexture nativeImageBackedTexture) {
-      minecraftClient.getTextureManager().registerTexture(identifier, nativeImageBackedTexture);
+   public static void registerStaticTexture(Identifier textureId, NativeImageBackedTexture texture) {
+      minecraftClient.getTextureManager().registerTexture(textureId, texture);
    }
 
-   public List<String> avg3() {
-      return new ArrayList<>(this.map.keySet());
+   public List<String> getStickerNames() {
+      return new ArrayList<>(this.stickers.keySet());
    }
 
-   public void avm() {
-      this.string = null;
+   public void clearSelection() {
+      this.selectedSticker = null;
    }
 
    public static class StickerAnimation {

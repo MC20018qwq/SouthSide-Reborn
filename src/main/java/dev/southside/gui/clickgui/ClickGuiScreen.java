@@ -221,10 +221,10 @@ public class ClickGuiScreen extends ComponentScreen {
       instance.scale(l, currentScale2, currentScale2);
       renderContext2.setScale((double)currentScale2, (double)currentScale2);
       instance.drawGlowShadow(l, (float)n4, (float)n5, 1280.0F, 800.0F, 64.0F, 0.0F, 20.0F);
-      Rect rect = instance2.pushScissor(l, (float)n4, 123779087867067L, (float)n5, 224.0F, 800.0F);
+      Rect rect = instance2.pushScissor(l, (float)n4, (float)n5, 224.0F, 800.0F);
       instance.drawRoundedRect(l, (float)n4, (float)n5, 244.0F, 800.0F, -233499113, 20.0F);
       instance2.removeScissor(l, rect);
-      Rect rect2 = instance2.pushScissor(l, (float)(n4 + 224), 123779087867067L, (float)n5, 1056.0F, 800.0F);
+      Rect rect2 = instance2.pushScissor(l, (float)(n4 + 224), (float)n5, 1056.0F, 800.0F);
       instance.drawRoundedRect(l, (float)(n4 + 224 - 20), (float)n5, 1076.0F, 800.0F, -15395305, 20.0F);
       instance2.removeScissor(l, rect2);
       instance.drawLine(l, (float)(n4 + 224), (float)(n5 + 72), (float)(n4 + 1280), (float)(n5 + 72), 1.0F, -14539994);
@@ -260,7 +260,7 @@ public class ClickGuiScreen extends ComponentScreen {
       instance.drawSvgIconTinted(l, SvgIcons.forwardArrowIcon, (float)(n4 + 290), (float)(n5 + 26), 20.0F, 20.0F, this.forwardButton.fillColor);
       instance.setAlpha(l, 1.0F);
       this.handleHistoryNavigation(this.backButton.wasClicked(), this.forwardButton.wasClicked());
-      instance2.pushScissor(l, (float)(n4 + 224), 123779087867067L, (float)(n5 + 72), 1056.0F, 728.0F);
+      instance2.pushScissor(l, (float)(n4 + 224), (float)(n5 + 72), 1056.0F, 728.0F);
       Rect rect3 = renderContext2.pushRegion((float)n4, (float)n5, 224.0F, 728.0F);
       if (this.previousPage != null && this.pageTransitionAnimation != null) {
          float f30 = this.pageTransitionAnimation.advance(ScreenManager.getFrameDelta());
@@ -268,20 +268,20 @@ public class ClickGuiScreen extends ComponentScreen {
             int n6 = (int)((float)n4 + f30);
             int n7 = n5 + 72;
             int n8 = n6;
-            this.previousPage.renderPage$p(l, n8, n7, renderContext2);
+            this.previousPage.renderWithScrolling(l, n8, n7, renderContext2);
             n6 = (int)((float)(n4 - 1904) + f30);
             int n9 = n5 + 72;
             int n10 = n6;
-            this.currentPage.renderPage$p(l, n10, n9, renderContext2);
+            this.currentPage.renderWithScrolling(l, n10, n9, renderContext2);
          } else {
             int n11 = (int)((float)(n4 - 1904) + f30);
             int n12 = n5 + 72;
             int n13 = n11;
-            this.previousPage.renderPage$p(l, n13, n12, renderContext2);
+            this.previousPage.renderWithScrolling(l, n13, n12, renderContext2);
             n11 = (int)((float)n4 + f30);
             int n14 = n5 + 72;
             int n15 = n11;
-            this.currentPage.renderPage$p(l, n15, n14, renderContext2);
+            this.currentPage.renderWithScrolling(l, n15, n14, renderContext2);
          }
 
          if (this.pageTransitionAnimation.isFinished()) {
@@ -291,7 +291,7 @@ public class ClickGuiScreen extends ComponentScreen {
          int n16 = n4 + 224;
          int n17 = n5 + 72;
          int n18 = n16;
-         this.currentPage.renderPage$p(l, n18, n17, renderContext2);
+         this.currentPage.renderWithScrolling(l, n18, n17, renderContext2);
       }
 
       instance2.reset(l);
@@ -463,7 +463,7 @@ public class ClickGuiScreen extends ComponentScreen {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (this.closing && clientRenderEvent.fqf$0 != EventPhase.PRE) {
+      if (this.closing && clientRenderEvent.phase != EventPhase.PRE) {
          if (ClientPlatform.getScreenManager().getScreen() != this) {
             NanoVGRenderer.instance.renderFrame(var2 -> this.onRenderTick(clientRenderEvent, var2));
             if ((double)this.currentAlpha <= 0.01) {

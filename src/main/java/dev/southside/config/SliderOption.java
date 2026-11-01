@@ -34,63 +34,39 @@ public class SliderOption extends Option implements FocusableOption {
    public boolean isDragging = false;
    public boolean wasLeftButtonDown = false;
    public Animation trackExpandAnimation;
-   public Animation and;
+   public Animation handleFillAnimation;
    public Animation handlePopAnimation;
    public float previousHandleValue;
    public float currentHandleValue = 1.0F;
    public boolean isHoverAnimated;
-   public float lastRenderY = -1.0F;
+   public float lastRenderX = -1.0F;
 
-   public void setSliderValue(float f) {
+   public void setSliderValue(float value) {
       try {
          if (this.isFloatValue) {
-            Float floatValue = f;
-            this.writeFieldValue(floatValue);
+            Float boxedFloat = value;
+            this.writeFieldValue(boxedFloat);
          } else {
-            Integer integer = Math.round(f);
-            this.writeFieldValue(integer);
+            Integer roundedInteger = Math.round(value);
+            this.writeFieldValue(roundedInteger);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
    }
 
    public SliderOption(
-      Field field, Object obj, String str, String str2, String str3, String str4, float f, float f2, int n, boolean flag, float f3
+      Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, float minimum, float maximum, int sliderSteps, boolean commitOnDragEnd, float stepSize
    ) {
-      super(field, obj, str, str2, str3, str4, 2);
-      this.min = f;
-      this.max = f2;
-      this.sliderSteps = n;
-      this.commitOnDragEnd = flag;
-      this.stepSize = f3;
-      byte b;
-      byte b2;
-      float f4;
-      float f5;
-      float f6;
-      float f7;
-      if (n != 0) {
-         float f8 = 0.0F;
-         byte b3 = 32;
-         byte b4 = 84;
-         f7 = (float)n;
-         f6 = f2;
-         f5 = f;
-         f4 = f8;
-         b2 = b3;
-         b = b4;
-      } else {
-         f7 = 1.0F;
-         f6 = f2;
-         f5 = f;
-         f4 = 0.0F;
-         b2 = 32;
-         b = 84;
-      }
-
-      this.slider = new NumberInputWidget(b, b2, f4, f5, f6, f7);
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, 2);
+      this.min = minimum;
+      this.max = maximum;
+      this.sliderSteps = sliderSteps;
+      this.commitOnDragEnd = commitOnDragEnd;
+      this.stepSize = stepSize;
+      float inputStep = sliderSteps != 0 ? (float)sliderSteps : 1.0F;
+      this.slider = new NumberInputWidget(84, 32, 0.0F, minimum, maximum, inputStep);
       this.trackExpandAnimation = new InstantAnimation(0.0F);
-      this.and = new InstantAnimation(0.0F);
+      this.handleFillAnimation = new InstantAnimation(0.0F);
       this.handlePopAnimation = new InstantAnimation(1.0F);
    }
 
@@ -100,8 +76,8 @@ public class SliderOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void onCharTyped(int n) {
-      this.slider.charTyped(n);
+   public void onCharTyped(int character) {
+      this.slider.charTyped(character);
    }
 
    @Override
@@ -110,123 +86,123 @@ public class SliderOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void onKeyPressed(int n) {
-      this.slider.keyPressed(n);
+   public void onKeyPressed(int keyCode) {
+      this.slider.keyPressed(keyCode);
    }
 
-   public SliderOption(Field field, Object obj, String str, String str2, String str3, String str4, float f, float f2, int n) {
-      this(field, obj, str, str2, str3, str4, f, f2, n, false, 0.1F);
+   public SliderOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, float minimum, float maximum, int sliderSteps) {
+      this(field, boundObject, displayName, tooltipText, groupName, categoryName, minimum, maximum, sliderSteps, false, 0.1F);
    }
 
-   public int snapToIntSteps(int n, int n2) {
-      Integer integer = null;
-      float f = (float)(n2 + 352);
+   public int snapToIntSteps(int mouseX, int baseX) {
+      Integer closestX = null;
+      float candidateX = (float)(baseX + 352);
 
-      while (f <= (float)(n2 + 864)) {
-         if (integer == null || Math.abs((float)n - f) < (float)Math.abs(n - integer)) {
-            integer = (int)f;
+      while (candidateX <= (float)(baseX + 864)) {
+         if (closestX == null || Math.abs((float)mouseX - candidateX) < (float)Math.abs(mouseX - closestX)) {
+            closestX = (int)candidateX;
          }
 
-         f += 512.0F / ((this.max - this.min) / (float)this.sliderSteps);
+         candidateX += 512.0F / ((this.max - this.min) / (float)this.sliderSteps);
       }
 
-      int n3;
-      if (integer == null) {
-         n3 = 0;
+      int snappedX;
+      if (closestX == null) {
+         snappedX = 0;
       } else {
-         n3 = integer;
+         snappedX = closestX;
       }
 
-      return n3;
+      return snappedX;
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      int n3 = 0;
-      float f = 0.0F;
-      boolean flag = renderContext.isMouseOverDirect((float)(n + 352), (float)n2, 512.0F, 32.0F) && this.isConditionMet();
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
+      int handleX = 0;
+      float value = 0.0F;
+      boolean trackHovered = renderContext.isMouseOverDirect((float)(x + 352), (float)y, 512.0F, 32.0F) && this.isConditionMet();
 
-      NumberInputWidget slider = this.slider;
-      NumberInputWidget numberInputWidget;
-      boolean flag2;
+      NumberInputWidget inputWidget = this.slider;
+      NumberInputWidget disabledWidget;
+      boolean inputDisabled;
       if (this.isConditionMet()) {
-         flag2 = false;
-         numberInputWidget = slider;
+         inputDisabled = false;
+         disabledWidget = inputWidget;
       } else {
-         flag2 = true;
-         numberInputWidget = slider;
+         inputDisabled = true;
+         disabledWidget = inputWidget;
       }
 
-      numberInputWidget.setWidgetDisabled(flag2);
+      disabledWidget.setWidgetDisabled(inputDisabled);
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      boolean flag3 = ClientPlatform.getMouseInput().isLeftButtonDown();
-      if (flag && flag3 && !this.wasLeftButtonDown) {
+      boolean leftButtonDown = ClientPlatform.getMouseInput().isLeftButtonDown();
+      if (trackHovered && leftButtonDown && !this.wasLeftButtonDown) {
          this.isDragging = true;
       }
 
-      boolean flag4 = !this.wasLeftButtonDown && flag3;
+      boolean leftButtonPressed = !this.wasLeftButtonDown && leftButtonDown;
 
-      this.wasLeftButtonDown = flag3;
+      this.wasLeftButtonDown = leftButtonDown;
       if (this.isDragging) {
          float mouseX = renderContext.getMouseX();
-         float f2 = (float)(n + 352);
-         float f3 = (float)(n + 864);
-         float f4 = f2;
-         float f5 = mouseX;
-         n3 = (int)InterpolationUtil.clamp(f5, f4, f3);
+         float dragMinX = (float)(x + 352);
+         float dragMaxX = (float)(x + 864);
+         float clampDragMin = dragMinX;
+         float clampMouseX = mouseX;
+         handleX = (int)InterpolationUtil.clamp(clampMouseX, clampDragMin, dragMaxX);
          if (this.sliderSteps > 0) {
-            n3 = this.snapToIntSteps(n3, n);
+            handleX = this.snapToIntSteps(handleX, x);
          }
 
-         f = (float)InterpolationUtil.roundToStep(
-            (double)n3, (double)(n + 352), (double)(n + 864), (double)this.min, (double)this.max, (double)this.stepSize
+         value = (float)InterpolationUtil.roundToStep(
+            (double)handleX, (double)(x + 352), (double)(x + 864), (double)this.min, (double)this.max, (double)this.stepSize
          );
       } else if (this.slider.isSelected() || this.slider.isStepperPressed()) {
-         f = this.slider.getValue();
-         float f6 = InterpolationUtil.remap(f, this.min, this.max, (float)(n + 352), (float)(n + 864));
-         float f7 = (float)(n + 352);
-         float f8 = (float)(n + 864);
-         float f9 = f7;
-         float f10 = f6;
-         n3 = (int)InterpolationUtil.clamp(f10, f9, f8);
+         value = this.slider.getValue();
+         float valueMappedX = InterpolationUtil.remap(value, this.min, this.max, (float)(x + 352), (float)(x + 864));
+         float valueMinX = (float)(x + 352);
+         float valueMaxX = (float)(x + 864);
+         float clampValueMin = valueMinX;
+         float clampValueX = valueMappedX;
+         handleX = (int)InterpolationUtil.clamp(clampValueX, clampValueMin, valueMaxX);
       }
 
       if ((!this.isDragging || !renderContext.isClickReady()) && !this.slider.isSelected() && !this.slider.isStepperPressed()) {
          if (this.isDragging && this.commitOnDragEnd) {
-            this.setSliderValue(f);
+            this.setSliderValue(value);
          }
       } else {
          this.isDragging = false;
          if (this.sliderSteps > 0) {
-            n3 = this.snapToIntSteps(n3, n);
-            f = (float)InterpolationUtil.roundToStep(
-               (double)n3, (double)(n + 352), (double)(n + 864), (double)this.min, (double)this.max, (double)this.stepSize
+            handleX = this.snapToIntSteps(handleX, x);
+            value = (float)InterpolationUtil.roundToStep(
+               (double)handleX, (double)(x + 352), (double)(x + 864), (double)this.min, (double)this.max, (double)this.stepSize
             );
          }
 
-         this.setSliderValue(f);
+         this.setSliderValue(value);
       }
 
-      float currentValue = this.trackExpandAnimation.getCurrentValue();
-      float currentValue2 = this.and.getCurrentValue();
+      float trackProgress = this.trackExpandAnimation.getCurrentValue();
+      float handleFillProgress = this.handleFillAnimation.getCurrentValue();
       if (this.isConditionMet()) {
-         if (this.isDragging && flag4) {
-            this.trackExpandAnimation = new EaseOutExpoAnimation(400, currentValue, 1.0F, false);
-            this.and = new EaseOutExpoAnimation(200, currentValue2, 0.625F, false);
+         if (this.isDragging && leftButtonPressed) {
+            this.trackExpandAnimation = new EaseOutExpoAnimation(400, trackProgress, 1.0F, false);
+            this.handleFillAnimation = new EaseOutExpoAnimation(200, handleFillProgress, 0.625F, false);
             this.isHoverAnimated = true;
-         } else if (!this.isDragging && flag) {
-            if (this.and.getEndValue() != 1.0F) {
-               this.trackExpandAnimation = new EaseOutExpoAnimation(400, currentValue, 0.625F, false);
-               this.and = new EaseInOutQuartAnimation(200, currentValue2, 1.0F, false);
+         } else if (!this.isDragging && trackHovered) {
+            if (this.handleFillAnimation.getEndValue() != 1.0F) {
+               this.trackExpandAnimation = new EaseOutExpoAnimation(400, trackProgress, 0.625F, false);
+               this.handleFillAnimation = new EaseInOutQuartAnimation(200, handleFillProgress, 1.0F, false);
                this.isHoverAnimated = true;
             }
          } else if (!this.isDragging && this.isHoverAnimated) {
-            this.trackExpandAnimation = new EaseOutExpoAnimation(400, currentValue, 0.0F, false);
-            this.and = new EaseOutExpoAnimation(200, currentValue2, 0.0F, false);
+            this.trackExpandAnimation = new EaseOutExpoAnimation(400, trackProgress, 0.0F, false);
+            this.handleFillAnimation = new EaseOutExpoAnimation(200, handleFillProgress, 0.0F, false);
             this.isHoverAnimated = false;
          }
       }
@@ -238,24 +214,24 @@ public class SliderOption extends Option implements FocusableOption {
 
             try {
                if (fieldValue instanceof LazilyParsedNumber lazilyParsedNumber) {
-                  f = lazilyParsedNumber.floatValue();
+                  value = lazilyParsedNumber.floatValue();
                } else {
-                  boolean flag5 = fieldValue instanceof Double;
-                  if (flag5) {
+                  boolean doubleValuePresent = fieldValue instanceof Double;
+                  if (doubleValuePresent) {
                      Double doubleValue = (Double)fieldValue;
-                     f = doubleValue.floatValue();
+                     value = doubleValue.floatValue();
                   } else {
-                     boolean flag6 = fieldValue instanceof Integer;
-                     if (flag6) {
-                        Integer integer = (Integer)fieldValue;
-                        f = integer.floatValue();
+                     boolean integerValuePresent = fieldValue instanceof Integer;
+                     if (integerValuePresent) {
+                        Integer integerValue = (Integer)fieldValue;
+                        value = integerValue.floatValue();
                      } else {
-                        boolean isFloatValue = this.isFloatValue;
-                        if (isFloatValue) {
-                           f = (Float)fieldValue;
+                        boolean floatMode = this.isFloatValue;
+                        if (floatMode) {
+                           value = (Float)fieldValue;
                         } else {
-                           int n4 = (Integer)fieldValue;
-                           f = (float)n4;
+                           int integralValue = (Integer)fieldValue;
+                           value = (float)integralValue;
                         }
                      }
                   }
@@ -264,61 +240,61 @@ public class SliderOption extends Option implements FocusableOption {
                System.err.println("?");
             }
 
-            float f11 = InterpolationUtil.remap(f, this.min, this.max, (float)(n + 352), (float)(n + 864));
-            float f12 = (float)(n + 352);
-            float f13 = (float)(n + 864);
-            float f14 = f12;
-            float f15 = f11;
-            n3 = (int)InterpolationUtil.clamp(f15, f14, f13);
+            float storedMappedX = InterpolationUtil.remap(value, this.min, this.max, (float)(x + 352), (float)(x + 864));
+            float storedMinX = (float)(x + 352);
+            float storedMaxX = (float)(x + 864);
+            float clampStoredMin = storedMinX;
+            float clampStoredX = storedMappedX;
+            handleX = (int)InterpolationUtil.clamp(clampStoredX, clampStoredMin, storedMaxX);
          } catch (IllegalAccessException illegalAccessException) {
          }
       }
 
       if (!this.slider.isSelected()) {
-         this.slider.setValueText(f);
+         this.slider.setValueText(value);
       }
 
       if (this.handlePopAnimation.isFinished()
          && this.currentHandleValue != -1.0F
-         && this.currentHandleValue != (float)n3
-         && (!this.isDragging || flag4 || this.sliderSteps > 0)
-         && this.lastRenderY == (float)n) {
+         && this.currentHandleValue != (float)handleX
+         && (!this.isDragging || leftButtonPressed || this.sliderSteps > 0)
+         && this.lastRenderX == (float)x) {
          this.previousHandleValue = this.currentHandleValue;
          this.handlePopAnimation = new EaseInOutCubicAnimation(
             ClientPreferences.instance.trackerResponseTime.getValue().intValue(), 0.0F, 1.0F, false
          );
       }
 
-      float currentValue3 = this.handlePopAnimation.getCurrentValue();
-      this.currentHandleValue = (float)n3;
-      this.lastRenderY = (float)n;
-      n3 = (int)((float)n3 * currentValue3 + this.previousHandleValue * (1.0F - currentValue3));
-      float f16 = 4.0F;
+      float handlePopProgress = this.handlePopAnimation.getCurrentValue();
+      this.currentHandleValue = (float)handleX;
+      this.lastRenderX = (float)x;
+      handleX = (int)((float)handleX * handlePopProgress + this.previousHandleValue * (1.0F - handlePopProgress));
+      float trackRadius = 4.0F;
       if (this.sliderSteps > 0) {
-         f16 *= 1.0F - Math.min(currentValue, 0.625F) * 16.0F / 10.0F;
+         trackRadius *= 1.0F - Math.min(trackProgress, 0.625F) * 16.0F / 10.0F;
       }
 
-      instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
-      instance.drawRoundedRect(l, (float)(n + 352), (float)(n2 + 13), 512.0F, 4.0F, -11972772, f16);
-      instance.drawRoundedRect(l, (float)(n + 352), (float)(n2 + 13 - 1), (float)(n3 - n - 352), 6.0F, -15112193, 4.0F);
-      if (this.sliderSteps > 0 && currentValue > 0.05F) {
-         float f17 = currentValue * 16.0F;
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
+      renderer.drawRoundedRect(nvgContext, (float)(x + 352), (float)(y + 13), 512.0F, 4.0F, -11972772, trackRadius);
+      renderer.drawRoundedRect(nvgContext, (float)(x + 352), (float)(y + 13 - 1), (float)(handleX - x - 352), 6.0F, -15112193, 4.0F);
+      if (this.sliderSteps > 0 && trackProgress > 0.05F) {
+         float tickHeight = trackProgress * 16.0F;
 
-         for (float f18 = (float)(n + 354); f18 <= (float)(n + 864); f18 += 512.0F / ((this.max - this.min) / (float)this.sliderSteps)) {
-            int n5 = (float)n3 > f18 - 2.0F ? -15112193 : ThemeColors.INT_VALUE15;
+         for (float tickX = (float)(x + 354); tickX <= (float)(x + 864); tickX += 512.0F / ((this.max - this.min) / (float)this.sliderSteps)) {
+            int tickColor = (float)handleX > tickX - 2.0F ? -15112193 : ThemeColors.INT_VALUE15;
 
-            instance.drawRoundedRect(l, f18 - 2.0F, (float)(n2 + 16 - 1) - f17 / 2.0F, 4.0F, f17, n5, 2.0F);
+            renderer.drawRoundedRect(nvgContext, tickX - 2.0F, (float)(y + 16 - 1) - tickHeight / 2.0F, 4.0F, tickHeight, tickColor, 2.0F);
          }
       }
 
-      instance.drawRoundedRect(l, (float)(n3 - 12), (float)(n2 + 4), 24.0F, 24.0F, -1, 12.0F);
-      if (currentValue2 > 0.02F) {
-         instance.drawRoundedRect(
-            l, (float)n3 - 8.0F * currentValue2, (float)(n2 + 16) - 8.0F * currentValue2, 16.0F * currentValue2, 16.0F * currentValue2, -15112193, 12.0F
+      renderer.drawRoundedRect(nvgContext, (float)(handleX - 12), (float)(y + 4), 24.0F, 24.0F, -1, 12.0F);
+      if (handleFillProgress > 0.02F) {
+         renderer.drawRoundedRect(
+            nvgContext, (float)handleX - 8.0F * handleFillProgress, (float)(y + 16) - 8.0F * handleFillProgress, 16.0F * handleFillProgress, 16.0F * handleFillProgress, -15112193, 12.0F
          );
       }
 
-      this.slider.draw(l, (float)(n + 892), (float)n2, renderContext);
-      instance.setAlpha(l, 1.0F);
+      this.slider.draw(nvgContext, (float)(x + 892), (float)y, renderContext);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 }

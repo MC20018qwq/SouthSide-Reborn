@@ -7,13 +7,13 @@ import net.minecraft.network.ClientConnection;
 import net.minecraft.network.packet.Packet;
 
 public class PacketEvent extends Event {
-   public PacketDirection fif$0;
+   public PacketDirection direction;
    public Packet packet;
    public ClientConnection clientConnection;
 
    @Generated
-   public PacketEvent(PacketDirection packetDirection, Packet<?> packet, ClientConnection clientConnection) {
-      this.fif$0 = packetDirection;
+   public PacketEvent(PacketDirection direction, Packet<?> packet, ClientConnection clientConnection) {
+      this.direction = direction;
       this.packet = packet;
       this.clientConnection = clientConnection;
    }
@@ -25,11 +25,11 @@ public class PacketEvent extends Event {
 
    @Generated
    public PacketDirection getDirection() {
-      return this.fif$0;
+      return this.direction;
    }
 
    public boolean isSend() {
-      return this.fif$0 == PacketDirection.SEND;
+      return this.direction == PacketDirection.SEND;
    }
 
    @Generated

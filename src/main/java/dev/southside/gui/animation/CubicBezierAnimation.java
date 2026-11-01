@@ -7,39 +7,39 @@ public class CubicBezierAnimation extends Animation {
    public final float controlX2;
    public final float controlY2;
 
-   public CubicBezierAnimation(float f, float f2, float f3, float f4, float f5, float f6, float f7, boolean flag) {
-      super(f5, f6, f7, flag);
-      this.controlX1 = f;
-      this.controlY1 = f2;
-      this.controlX2 = f3;
-      this.controlY2 = f4;
+   public CubicBezierAnimation(float controlX1, float controlY1, float controlX2, float controlY2, float duration, float startValue, float endValue, boolean reversed) {
+      super(duration, startValue, endValue, reversed);
+      this.controlX1 = controlX1;
+      this.controlY1 = controlY1;
+      this.controlX2 = controlX2;
+      this.controlY2 = controlY2;
    }
 
-   public CubicBezierAnimation(float[] fs, float f, float f2, float f3, boolean flag) {
-      this(fs[0], fs[1], fs[2], fs[3], f, f2, f3, flag);
+   public CubicBezierAnimation(float[] controlPoints, float duration, float startValue, float endValue, boolean reversed) {
+      this(controlPoints[0], controlPoints[1], controlPoints[2], controlPoints[3], duration, startValue, endValue, reversed);
    }
 
-   public float bezier(float f, float f2, float f3) {
-      return 3.0F * f * (1.0F - f3) * (1.0F - f3) * f3 + 3.0F * f2 * (1.0F - f3) * f3 * f3 + f3 * f3 * f3;
+   public float bezier(float firstControlValue, float secondControlValue, float curveParameter) {
+      return 3.0F * firstControlValue * (1.0F - curveParameter) * (1.0F - curveParameter) * curveParameter + 3.0F * secondControlValue * (1.0F - curveParameter) * curveParameter * curveParameter + curveParameter * curveParameter * curveParameter;
    }
 
    @Override
-   public float applyEasing(float f) {
+   public float applyEasing(float progress) {
       Animation.getDebugString();
-      float f2 = 0.0F;
-      float f3 = 1.0F;
+      float lowerParameter = 0.0F;
+      float upperParameter = 1.0F;
 
       while (true) {
-         float f4 = (f2 + f3) / 2.0F;
-         float f5 = this.bezier(this.controlX1, this.controlX2, f4);
-         if (Math.abs(f - f5) < 0.001F) {
-            return this.bezier(this.controlY1, this.controlY2, f4);
+         float midpointParameter = (lowerParameter + upperParameter) / 2.0F;
+         float curveX = this.bezier(this.controlX1, this.controlX2, midpointParameter);
+         if (Math.abs(progress - curveX) < 0.001F) {
+            return this.bezier(this.controlY1, this.controlY2, midpointParameter);
          }
 
-         if (f5 < f) {
-            f2 = f4;
+         if (curveX < progress) {
+            lowerParameter = midpointParameter;
          } else {
-            f3 = f4;
+            upperParameter = midpointParameter;
          }
       }
    }

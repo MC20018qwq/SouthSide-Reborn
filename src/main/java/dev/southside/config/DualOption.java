@@ -15,108 +15,108 @@ public class DualOption extends Option {
    public Animation sliderAnimation;
 
    public DualOption(
-      Field field, Object obj, String str, String str2, String str3, String str4, int n2, String str5, String str6
+      Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn, String leftLabel, String rightLabel
    ) {
-      super(field, obj, str, str2, str3, str4, n2);
-      this.leftLabel = str5;
-      this.rightLabel = str6;
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
+      this.leftLabel = leftLabel;
+      this.rightLabel = rightLabel;
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      boolean flag = false;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
+      boolean rightSelected = false;
 
       try {
-         flag = (Boolean)this.readFieldValue();
+         rightSelected = (Boolean)this.readFieldValue();
          if (this.sliderAnimation == null) {
-            float f = !flag ? 228.0F : 356.0F;
+            float initialOffset = !rightSelected ? 228.0F : 356.0F;
 
-            this.sliderAnimation = new InstantAnimation(f);
+            this.sliderAnimation = new InstantAnimation(initialOffset);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
 
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      boolean flag2 = renderContext.isMouseOverDirect((float)(n + 226), (float)n2, 128.0F, 32.0F) && this.isConditionMet();
+      boolean leftHovered = renderContext.isMouseOverDirect((float)(x + 226), (float)y, 128.0F, 32.0F) && this.isConditionMet();
 
-      boolean flag3 = renderContext.isMouseOverDirect((float)(n + 354), (float)n2, 128.0F, 32.0F) && this.isConditionMet();
+      boolean rightHovered = renderContext.isMouseOverDirect((float)(x + 354), (float)y, 128.0F, 32.0F) && this.isConditionMet();
 
-      instance.drawTextLeftTop(l, this.leftLabel, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
-      instance.drawRoundedRect(l, (float)(n + 226), (float)n2, 256.0F, 32.0F, -14013392, 12.0F);
-      instance.drawRoundedRect(l, (float)n + this.sliderAnimation.getCurrentValue(), (float)(n2 + 2), 124.0F, 28.0F, -15445300, 10.0F);
-      if (!flag2 && this.isConditionMet()) {
-         instance.setAlpha(l, 0.8F);
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
+      renderer.drawRoundedRect(nvgContext, (float)(x + 226), (float)y, 256.0F, 32.0F, -14013392, 12.0F);
+      renderer.drawRoundedRect(nvgContext, (float)x + this.sliderAnimation.getCurrentValue(), (float)(y + 2), 124.0F, 28.0F, -15445300, 10.0F);
+      if (!leftHovered && this.isConditionMet()) {
+         renderer.setAlpha(nvgContext, 0.8F);
       }
 
-      instance.drawTextLeftTop(
-         l,
+      renderer.drawTextLeftTop(
+         nvgContext,
          this.leftLabel,
-         (float)(n + 290) - instance.getTextWidth(l, this.leftLabel, 12.0F, FontRegistry.defaultFont) / 2.0F,
-         (float)(n2 + 17),
+         (float)(x + 290) - renderer.getTextWidth(nvgContext, this.leftLabel, 12.0F, FontRegistry.defaultFont) / 2.0F,
+         (float)(y + 17),
          -1,
          12.0F,
          FontRegistry.defaultFont
       );
       if (this.isConditionMet()) {
-         instance.setAlpha(l, 1.0F);
+         renderer.setAlpha(nvgContext, 1.0F);
       }
 
-      if (!flag3 && this.isConditionMet()) {
-         instance.setAlpha(l, 0.8F);
+      if (!rightHovered && this.isConditionMet()) {
+         renderer.setAlpha(nvgContext, 0.8F);
       }
 
-      instance.drawTextLeftTop(
-         l,
+      renderer.drawTextLeftTop(
+         nvgContext,
          this.rightLabel,
-         (float)(n + 418) - instance.getTextWidth(l, this.rightLabel, 12.0F, FontRegistry.defaultFont) / 2.0F,
-         (float)(n2 + 17),
+         (float)(x + 418) - renderer.getTextWidth(nvgContext, this.rightLabel, 12.0F, FontRegistry.defaultFont) / 2.0F,
+         (float)(y + 17),
          -1,
          12.0F,
          FontRegistry.defaultFont
       );
-      instance.setAlpha(l, 1.0F);
-      if ((flag2 && flag || flag3 && !flag) && renderContext.isClickReady()) {
-         boolean flag4 = !flag;
+      renderer.setAlpha(nvgContext, 1.0F);
+      if ((leftHovered && rightSelected || rightHovered && !rightSelected) && renderContext.isClickReady()) {
+         boolean newRightSelected = !rightSelected;
 
-         flag = flag4;
+         rightSelected = newRightSelected;
 
          try {
-            Boolean booleanValue = flag;
-            this.writeFieldValue(booleanValue);
+            Boolean boxedSelection = rightSelected;
+            this.writeFieldValue(boxedSelection);
          } catch (IllegalAccessException illegalAccessException2) {
             PrintStream err = System.err;
-            String str = String.valueOf(this.field);
-            String str2 = String.valueOf(this);
-            err.println("failed to write config value: class=" + str2 + " fieldWatching=" + str + " valueWrite=" + flag4);
+            String fieldDescription = String.valueOf(this.field);
+            String optionDescription = String.valueOf(this);
+            err.println("failed to write config value: class=" + optionDescription + " fieldWatching=" + fieldDescription + " valueWrite=" + newRightSelected);
             illegalAccessException2.printStackTrace();
          }
       }
 
-      if (flag == this.sliderAnimation.isReversed()) {
-         short s;
-         float f2;
-         float f3;
-         boolean flag5;
-         if (flag) {
-            float f4 = 356.0F;
-            float f5 = 228.0F;
-            short s2 = 300;
-            flag5 = false;
-            f3 = f4;
-            f2 = f5;
-            s = s2;
+      if (rightSelected == this.sliderAnimation.isReversed()) {
+         short animationMillis;
+         float animationStart;
+         float animationEnd;
+         boolean animationReversed;
+         if (rightSelected) {
+            float rightAnimationEnd = 356.0F;
+            float rightAnimationStart = 228.0F;
+            short rightAnimationMillis = 300;
+            animationReversed = false;
+            animationEnd = rightAnimationEnd;
+            animationStart = rightAnimationStart;
+            animationMillis = rightAnimationMillis;
          } else {
-            flag5 = true;
-            f3 = 356.0F;
-            f2 = 228.0F;
-            s = 300;
+            animationReversed = true;
+            animationEnd = 356.0F;
+            animationStart = 228.0F;
+            animationMillis = 300;
          }
 
-         this.sliderAnimation = new EaseOutExpoAnimation(s, f2, f3, flag5);
+         this.sliderAnimation = new EaseOutExpoAnimation(animationMillis, animationStart, animationEnd, animationReversed);
       }
    }
 

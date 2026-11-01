@@ -32,7 +32,6 @@ public class PlayerAppearance extends Module {
    @SneakyThrows
    public void openCapeFileDialog() {
       NoRender.getConfigurables();
-      Object[] objs = new Object[]{"Select Cape", 33430397111767L};
       String str = "Select Cape";
 
       String str2;
@@ -94,7 +93,6 @@ public class PlayerAppearance extends Module {
    @SneakyThrows
    public void openSkinFileDialog() {
       NoRender.getConfigurables();
-      Object[] objs = new Object[]{"Select Skin", 33430397111767L};
       String str = "Select Skin";
 
       String str2;

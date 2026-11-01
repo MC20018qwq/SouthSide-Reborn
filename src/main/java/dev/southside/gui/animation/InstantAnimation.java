@@ -6,20 +6,20 @@ public class InstantAnimation extends Animation {
    public final float value;
    public Callable<Boolean> callable = null;
 
-   public InstantAnimation(float f, float f2) {
-      super(f2, f, f, false);
-      this.value = f;
+   public InstantAnimation(float value, float duration) {
+      super(duration, value, value, false);
+      this.value = value;
    }
 
    @Override
-   public float advance(float f) {
-      this.elapsed += f;
+   public float advance(float elapsedIncrement) {
+      this.elapsed += elapsedIncrement;
       return this.value;
    }
 
-   public InstantAnimation(float f, Callable callable) {
-      super(0.0F, f, f, false);
-      this.value = f;
+   public InstantAnimation(float value, Callable callable) {
+      super(0.0F, value, value, false);
+      this.value = value;
       this.callable = callable;
    }
 
@@ -36,11 +36,11 @@ public class InstantAnimation extends Animation {
    }
 
    @Override
-   public float applyEasing(float f) {
-      return f;
+   public float applyEasing(float progress) {
+      return progress;
    }
 
-   public InstantAnimation(float f) {
-      this(f, 0.0F);
+   public InstantAnimation(float value) {
+      this(value, 0.0F);
    }
 }

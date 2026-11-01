@@ -42,13 +42,13 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
 
       Class<NoRender> clazz = NoRender.class;
       Class clazz2 = clazz;
-      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (entity instanceof ArmorStandEntity && noRender != null && noRender.isEnabled() && noRender.noArmorStands.getValue()) {
          callbackInfo.cancel();
       } else {
          Class<NameTags> clazz3 = NameTags.class;
          Class clazz4 = clazz3;
-         NameTags nameTags = (NameTags)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow();
+         NameTags nameTags = (NameTags)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow();
          if (nameTags != null && nameTags.isEnabled() && nameTags.hideVanillaName.getValue() && entity instanceof PlayerEntity) {
             callbackInfo.cancel();
          } else {
@@ -56,7 +56,7 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
             Class clazz6 = clazz5;
             LineBreakFormattor lineBreakFormattor = (LineBreakFormattor)moduleManager.modules
                .stream()
-               .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
+               .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
                .findFirst()
                .orElseThrow();
             if (lineBreakFormattor != null && lineBreakFormattor.renderNameLabel(s, text, matrixStack, vertexConsumerProvider, n)) {

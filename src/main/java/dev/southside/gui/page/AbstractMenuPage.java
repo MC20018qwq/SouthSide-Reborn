@@ -10,15 +10,13 @@ import dev.southside.util.ClientPlatform;
 import dev.southside.util.render.Rect;
 import dev.southside.util.render.ScissorStack;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 
 public abstract class AbstractMenuPage {
    public static final float FLOAT_VALUE = 1056.0F;
    public static final float FLOAT_VALUE2 = 728.0F;
    public final String title;
    public Animation scrollAnimation;
-   public final AnimatedPalette thumbPalette = new AnimatedPalette(new ColorPalette(0, -1724433595, 54580139647328L, -1724433595), 200);
+   public final AnimatedPalette thumbPalette = new AnimatedPalette(new ColorPalette(0, -1724433595, -1724433595), 200);
    public float scrollTarget;
    public long lastDragTime;
    public boolean mousePressed;
@@ -28,7 +26,6 @@ public abstract class AbstractMenuPage {
    public final ArrayList<AbstractMenuPage> pageStack = new ArrayList<>();
    public String unusedText = "";
    public static String footerText;
-   public static Map CRYPTO_CONSTANTS;
    public static long LONG_VALUE;
 
    public boolean requiresConnection() {
@@ -38,29 +35,29 @@ public abstract class AbstractMenuPage {
    public void onMouseReleased(double d, double d2, int n) {
    }
 
-   public void renderPage$p(long l, int n, int n2, RenderContext renderContext) {
-      ScissorStack instance = ScissorStack.instance;
+   public void renderWithScrolling(long nvgContext, int x, int y, RenderContext renderContext) {
+      ScissorStack scissors = ScissorStack.instance;
       getFooterText();
       int contentHeight = this.getContentHeight();
       int headerHeight = this.getHeaderHeight();
-      float f = this.scrollAnimation != null ? this.scrollAnimation.getCurrentValue() : this.scrollTarget;
+      float animatedOffset = this.scrollAnimation != null ? this.scrollAnimation.getCurrentValue() : this.scrollTarget;
 
-      this.scrollCurrent = f;
-      float f2 = 728.0F / (float)contentHeight * 728.0F;
-      Rect rect = instance.pushScissor(l, (float)n, 123779087867067L, (float)(n2 + headerHeight), 1056.0F, (float)(728 - headerHeight));
-      Rect rect2 = renderContext.pushRegion((float)n, (float)n2, 1056.0F, (float)headerHeight);
+      this.scrollCurrent = animatedOffset;
+      float thumbHeight = 728.0F / (float)contentHeight * 728.0F;
+      Rect scissorRegion = scissors.pushScissor(nvgContext, (float)x, (float)(y + headerHeight), 1056.0F, (float)(728 - headerHeight));
+      Rect inputRegion = renderContext.pushRegion((float)x, (float)y, 1056.0F, (float)headerHeight);
       if (contentHeight <= 728) {
-         this.renderPage2(l, n, n2, renderContext);
-         instance.removeScissor(l, rect);
-         renderContext.popRegion(rect2);
+         this.renderPage2(nvgContext, x, y, renderContext);
+         scissors.removeScissor(nvgContext, scissorRegion);
+         renderContext.popRegion(inputRegion);
       } else {
-         this.renderPage2(l, n, (int)((float)n2 + this.scrollCurrent), renderContext);
+         this.renderPage2(nvgContext, x, (int)((float)y + this.scrollCurrent), renderContext);
          if (this.draggingThumb && renderContext.canClick(true)) {
             this.draggingThumb = false;
          }
 
-         instance.removeScissor(l, rect);
-         renderContext.popRegion(rect2);
+         scissors.removeScissor(nvgContext, scissorRegion);
+         renderContext.popRegion(inputRegion);
          float scrollDelta = (float)renderContext.getScrollDelta();
          if (scrollDelta != 0.0F) {
             this.scrollTarget += scrollDelta;
@@ -76,18 +73,18 @@ public abstract class AbstractMenuPage {
             this.scrollAnimation = null;
          }
 
-         if (!(f2 > 727.0F)) {
-            float f3 = this.scrollCurrent / (float)contentHeight * 720.0F;
-            boolean flag = ClientPlatform.getMouseInput().isLeftButtonDown();
-            boolean flag2 = renderContext.isMouseOverDirect((float)(n + 1042), (float)((int)((float)n2 - f3)), 12.0F, (float)((int)f2));
-            boolean flag3 = System.currentTimeMillis() - this.lastDragTime < 1000L;
+         if (!(thumbHeight > 727.0F)) {
+            float thumbOffset = this.scrollCurrent / (float)contentHeight * 720.0F;
+            boolean leftButtonDown = ClientPlatform.getMouseInput().isLeftButtonDown();
+            boolean thumbHovered = renderContext.isMouseOverDirect((float)(x + 1042), (float)((int)((float)y - thumbOffset)), 12.0F, (float)((int)thumbHeight));
+            boolean recentlyScrolled = System.currentTimeMillis() - this.lastDragTime < 1000L;
 
-            if (flag2 && flag && !this.mousePressed) {
+            if (thumbHovered && leftButtonDown && !this.mousePressed) {
                this.dragAnchorY = renderContext.getMouseY();
                this.draggingThumb = true;
             }
 
-            this.mousePressed = flag;
+            this.mousePressed = leftButtonDown;
             if (this.draggingThumb) {
                this.scrollTarget = -(renderContext.getMouseY() - this.dragAnchorY) * (float)contentHeight / 728.0F;
                if (this.scrollTarget > 0.0F) {
@@ -99,73 +96,12 @@ public abstract class AbstractMenuPage {
                this.scrollAnimation = new EaseOutQuadAnimation(150, this.scrollCurrent, this.scrollTarget, false);
             }
 
-            NanoVGRenderer nanoVGRenderer;
-            long l2;
-            float f4;
-            float f5;
-            float f6;
-            float f7;
-            AnimatedPalette animatedPalette;
-            boolean flag4;
-            label66: {
-               float f8 = (float)(n + 1048);
-               float f9 = (float)n2 - f3;
-               NanoVGRenderer nanoVGRenderer2;
-               long l3;
-               float f10;
-               float f11;
-               float f12;
-               float f13;
-               AnimatedPalette animatedPalette2;
-               if (flag2) {
-                  animatedPalette2 = this.thumbPalette;
-                  f13 = f2;
-                  f12 = 4.0F;
-                  f11 = f9;
-                  f10 = f8;
-                  l3 = l;
-                  nanoVGRenderer2 = NanoVGRenderer.instance;
-               } else {
-                  if (!flag3) {
-                     AnimatedPalette thumbPalette = this.thumbPalette;
-                     float f14 = 4.0F;
-                     float f15 = f9;
-                     float f16 = f8;
-                     NanoVGRenderer instance2 = NanoVGRenderer.instance;
-                     flag4 = false;
-                     animatedPalette = thumbPalette;
-                     f7 = f2;
-                     f6 = f14;
-                     f5 = f15;
-                     f4 = f16;
-                     l2 = l;
-                     nanoVGRenderer = instance2;
-                     break label66;
-                  }
-
-                  animatedPalette2 = this.thumbPalette;
-                  f13 = f2;
-                  f12 = 4.0F;
-                  f11 = f9;
-                  f10 = f8;
-                  l3 = l;
-                  nanoVGRenderer2 = NanoVGRenderer.instance;
-               }
-
-               flag4 = true;
-               animatedPalette = animatedPalette2;
-               f7 = f13;
-               f6 = f12;
-               f5 = f11;
-               f4 = f10;
-               l2 = l3;
-               nanoVGRenderer = nanoVGRenderer2;
-            }
-
-            int stateColor = animatedPalette.getStateColor(flag4, this.draggingThumb);
-            float f17 = 4.0F;
-            int n3 = stateColor;
-            nanoVGRenderer.drawRoundedRect(l2, f4, f5, f6, f7, n3, f17);
+            float thumbX = (float)(x + 1048);
+            float thumbY = (float)y - thumbOffset;
+            AnimatedPalette thumbPalette = this.thumbPalette;
+            NanoVGRenderer thumbRenderer = NanoVGRenderer.instance;
+            int stateColor = thumbPalette.getStateColor(thumbHovered || recentlyScrolled, this.draggingThumb);
+            thumbRenderer.drawRoundedRect(nvgContext, thumbX, thumbY, 4.0F, thumbHeight, stateColor, 4.0F);
          }
       }
    }
@@ -224,7 +160,6 @@ public abstract class AbstractMenuPage {
    }
 
    private static void clinit$body() {
-      CRYPTO_CONSTANTS = new HashMap(13);
       setFooterText("lWZvsb");
       LONG_VALUE = 1000L;
    }

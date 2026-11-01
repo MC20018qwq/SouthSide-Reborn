@@ -93,7 +93,7 @@ public class ModuleCard extends GuiWidget {
       ScissorStack instance = ScissorStack.instance;
       NanoVGRenderer instance2 = NanoVGRenderer.instance;
       String str = this.module.name.replaceAll("§.", "");
-      Rect rect = instance.pushScissor(nvgContext, x, 123779087867067L, y, (float)this.width, (float)this.height);
+      Rect rect = instance.pushScissor(nvgContext, x, y, (float)this.width, (float)this.height);
       this.hovered = renderContext.isMouseOverDirect(x, y, (float)this.width, 87.0F);
       boolean flag = renderContext.isMouseOverDirect(x, y + 87.0F, (float)(this.width - 32), 32.0F) && !this.disabled;
 
@@ -248,7 +248,7 @@ public class ModuleCard extends GuiWidget {
          this.parentCategoryPage.refreshModules();
       }
 
-      Rect rect2 = instance.pushScissor(nvgContext, x, 123779087867067L, y + 87.0F, (float)(this.width - 32), 32.0F);
+      Rect rect2 = instance.pushScissor(nvgContext, x, y + 87.0F, (float)(this.width - 32), 32.0F);
       instance2.drawTextLeftTop(
          nvgContext, str, x + 12.0F, y + 103.0F, ColorUtil.packAlphaRgb(-1, (int)(this.bottomPalette.getAlpha() * 255.0F)), 14.0F, FontRegistry.defaultFont
       );

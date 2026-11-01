@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class CustomButton extends PressableWidget {
    public final AnimatedPalette palette = new AnimatedPalette(
-      new ColorPalette(new Color(32, 32, 32, 150).getRGB(), new Color(255, 255, 255, 100).getRGB(), 30997326182528L, new Color(21, 21, 21, 205).getRGB()), 200
+      new ColorPalette(new Color(32, 32, 32, 150).getRGB(), new Color(255, 255, 255, 100).getRGB(), new Color(21, 21, 21, 205).getRGB()), 200
    );
    public static final CustomButton.NarrationProvider DEFAULT_NARRATION = CustomButton::getDefaultNarrationText;
    public final CustomButton.ButtonPressListener pressAction;
@@ -110,7 +110,7 @@ public final class CustomButton extends PressableWidget {
                (float)n,
                FontRegistry.interRegular
             );
-            scissorStack.pushScissor(l, (float)this.getX(), 123779087867067L, (float)this.getY(), (float)n4, (float)this.height);
+            scissorStack.pushScissor(l, (float)this.getX(), (float)this.getY(), (float)n4, (float)this.height);
             nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
             scissorStack.reset(l);
             break;
@@ -135,7 +135,7 @@ public final class CustomButton extends PressableWidget {
                (float)n,
                FontRegistry.interRegular
             );
-            scissorStack.pushScissor(l, (float)(this.getX() + this.width - n4), 123779087867067L, (float)this.getY(), (float)n4, (float)this.height);
+            scissorStack.pushScissor(l, (float)(this.getX() + this.width - n4), (float)this.getY(), (float)n4, (float)this.height);
             nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
             scissorStack.reset(l);
       }

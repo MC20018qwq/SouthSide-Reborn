@@ -8,10 +8,10 @@ import net.minecraft.util.math.MathHelper;
 
 public class ColorGradients {
    public static class ColorGradient {
-      public final Color color;
-      public final Color color2;
+      public final Color startColor;
+      public final Color endColor;
       public final int colorCount;
-      public final List<Color> colors;
+      public final List<Color> colorTable;
       public static final double DOUBLE_VALUE = 18.0;
       public static final double DOUBLE_VALUE2 = 0.95047;
       public static final double DOUBLE_VALUE3 = 1.0;
@@ -21,235 +21,206 @@ public class ColorGradients {
       public static final double DOUBLE_VALUE7 = 0.12841855;
       public static final double DOUBLE_VALUE8 = 0.008856452;
 
-      public int[] labToRgb(double d, double d2, double d3) {
-         double d4 = (d + 16.0) / 116.0;
-         double d5 = Double.isNaN(d2) ? d4 : d4 + d2 / 500.0;
+      public int[] labToRgb(double lightness, double a, double b) {
+         double y = (lightness + 16.0) / 116.0;
+         double xComponent = Double.isNaN(a) ? y : y + a / 500.0;
 
-         double d6 = Double.isNaN(d3) ? d4 : d4 - d3 / 200.0;
+         double zComponent = Double.isNaN(b) ? y : y - b / 200.0;
 
-         d4 = 1.0 * this.srgbToLinear(d4);
-         double d7 = 0.95047 * this.srgbToLinear(d5);
-         double d8 = 1.08883 * this.srgbToLinear(d6);
-         double d9 = this.linearToSrgb(3.2404542 * d7 - 1.5371385 * d4 - 0.4985314 * d8);
-         double d10 = this.linearToSrgb(-0.969266 * d7 + 1.8760108 * d4 + 0.041556 * d8);
-         double d11 = this.linearToSrgb(0.0556434 * d7 - 0.2040259 * d4 + 1.0572252 * d8);
-         return new int[]{(int)Math.round(d9), (int)Math.round(d10), (int)Math.round(d11), 255};
+         y = 1.0 * this.inverseLabTransfer(y);
+         double x = 0.95047 * this.inverseLabTransfer(xComponent);
+         double z = 1.08883 * this.inverseLabTransfer(zComponent);
+         double red = this.linearToSrgb(3.2404542 * x - 1.5371385 * y - 0.4985314 * z);
+         double green = this.linearToSrgb(-0.969266 * x + 1.8760108 * y + 0.041556 * z);
+         double blue = this.linearToSrgb(0.0556434 * x - 0.2040259 * y + 1.0572252 * z);
+         return new int[]{(int)Math.round(red), (int)Math.round(green), (int)Math.round(blue), 255};
       }
 
-      public static float[] rgbToLchFloat(Color color) {
-         float[] fs = new float[3];
-         rgbToXyz(color.getRed(), color.getGreen(), color.getBlue(), fs);
-         float[] fs2 = new float[3];
-         xyzToLch(fs[0], fs[1], fs[2], fs2);
-         return fs2;
+      public static float[] rgbToHcl(Color color) {
+         float[] lab = new float[3];
+         rgbToLab(color.getRed(), color.getGreen(), color.getBlue(), lab);
+         float[] hcl = new float[3];
+         labToHcl(lab[0], lab[1], lab[2], hcl);
+         return hcl;
       }
 
-      public Color lchToColor(float[] fs) {
-         int[] ns = this.lchToRgb((double)fs[2], (double)fs[1], (double)fs[0]);
+      public Color hclToColor(float[] hcl) {
+         int[] rgba = this.lchToRgb((double)hcl[2], (double)hcl[1], (double)hcl[0]);
 
-         for (int i = 0; i < 3; i++) {
-            ns[i] = MathHelper.clamp(ns[i], 0, 255);
+         for (int channelIndex = 0; channelIndex < 3; channelIndex++) {
+            rgba[channelIndex] = MathHelper.clamp(rgba[channelIndex], 0, 255);
          }
 
-         return new Color(ns[0], ns[1], ns[2]);
+         return new Color(rgba[0], rgba[1], rgba[2]);
       }
 
-      public int[] lchToRgb(double d, double d2, double d3) {
-         double[] ds = this.lchToLab(d, d2, d3);
-         double d4 = ds[0];
-         double d5 = ds[1];
-         double d6 = ds[2];
-         double d7 = d5;
-         double d8 = d4;
-         return this.labToRgb(d8, d7, d6);
+      public int[] lchToRgb(double lightness, double chroma, double hueDegrees) {
+         double[] lab = this.lchToLab(lightness, chroma, hueDegrees);
+         double labLightness = lab[0];
+         double a = lab[1];
+         double b = lab[2];
+         return this.labToRgb(labLightness, a, b);
       }
 
-      public static void rgbToXyz(int n, int n2, int n3, float[] fs) {
-         float[] fs2 = new float[3];
-         float[] fs3 = new float[]{(float)n / 255.0F, (float)n2 / 255.0F, (float)n3 / 255.0F};
+      public static void rgbToLab(int red, int green, int blue, float[] lab) {
+         float[] xyzComponents = new float[3];
+         float[] rgbComponents = new float[]{(float)red / 255.0F, (float)green / 255.0F, (float)blue / 255.0F};
 
-         for (int i = 0; i < 3; i++) {
-            float[] fs4;
-            int n4;
-            float f;
-            if (!(fs3[i] > 0.04045F)) {
-               f = fs3[i] / 12.92F;
-               n4 = i;
-               fs4 = fs3;
+         for (int rgbIndex = 0; rgbIndex < 3; rgbIndex++) {
+            if (!(rgbComponents[rgbIndex] > 0.04045F)) {
+               rgbComponents[rgbIndex] = rgbComponents[rgbIndex] / 12.92F;
             } else {
-               f = (float)Math.pow(((double)fs3[i] + 0.055) / 1.055, 2.4);
-               n4 = i;
-               fs4 = fs3;
+               rgbComponents[rgbIndex] = (float)Math.pow(((double)rgbComponents[rgbIndex] + 0.055) / 1.055, 2.4);
             }
 
-            fs4[n4] = f;
-            fs3[i] = (float)((double)fs3[i] * 100.0);
+            rgbComponents[rgbIndex] = (float)((double)rgbComponents[rgbIndex] * 100.0);
          }
 
-         fs2[0] = fs3[0] * 0.4124564F + fs3[1] * 0.3575761F + fs3[2] * 0.1804375F;
-         fs2[1] = fs3[0] * 0.2126729F + fs3[1] * 0.7151522F + fs3[2] * 0.072175F;
-         fs2[2] = fs3[0] * 0.0193339F + fs3[1] * 0.119192F + fs3[2] * 0.9503041F;
-         fs2[0] /= 95.047F;
-         fs2[1] /= 100.0F;
-         fs2[2] /= 108.883F;
+         xyzComponents[0] = rgbComponents[0] * 0.4124564F + rgbComponents[1] * 0.3575761F + rgbComponents[2] * 0.1804375F;
+         xyzComponents[1] = rgbComponents[0] * 0.2126729F + rgbComponents[1] * 0.7151522F + rgbComponents[2] * 0.072175F;
+         xyzComponents[2] = rgbComponents[0] * 0.0193339F + rgbComponents[1] * 0.119192F + rgbComponents[2] * 0.9503041F;
+         xyzComponents[0] /= 95.047F;
+         xyzComponents[1] /= 100.0F;
+         xyzComponents[2] /= 108.883F;
 
-         for (int j = 0; j < 3; j++) {
-            float[] fs5;
-            int n5;
-            float f2;
-            if (!(fs2[j] > 0.008856F)) {
-               f2 = 7.787F * fs2[j] + 0.13793103F;
-               n5 = j;
-               fs5 = fs2;
+         for (int xyzIndex = 0; xyzIndex < 3; xyzIndex++) {
+            if (!(xyzComponents[xyzIndex] > 0.008856F)) {
+               xyzComponents[xyzIndex] = 7.787F * xyzComponents[xyzIndex] + 0.13793103F;
             } else {
-               f2 = (float)Math.pow((double)fs2[j], 0.3333333333333333);
-               n5 = j;
-               fs5 = fs2;
+               xyzComponents[xyzIndex] = (float)Math.pow((double)xyzComponents[xyzIndex], 0.3333333333333333);
             }
-
-            fs5[n5] = f2;
          }
 
-         fs[0] = 116.0F * fs2[1] - 16.0F;
-         fs[1] = 500.0F * (fs2[0] - fs2[1]);
-         fs[2] = 200.0F * (fs2[1] - fs2[2]);
+         lab[0] = 116.0F * xyzComponents[1] - 16.0F;
+         lab[1] = 500.0F * (xyzComponents[0] - xyzComponents[1]);
+         lab[2] = 200.0F * (xyzComponents[1] - xyzComponents[2]);
       }
 
-      public static void xyzToLch(float f, float f2, float f3, float[] fs) {
-         float f4 = (float)Math.sqrt((double)(f2 * f2 + f3 * f3));
-         float f5 = (float)Math.toDegrees(Math.atan2((double)f3, (double)f2));
-         if (f5 < 0.0F) {
-            f5 += 360.0F;
+      public static void labToHcl(float lightness, float a, float b, float[] hcl) {
+         float chroma = (float)Math.sqrt((double)(a * a + b * b));
+         float hueDegrees = (float)Math.toDegrees(Math.atan2((double)b, (double)a));
+         if (hueDegrees < 0.0F) {
+            hueDegrees += 360.0F;
          }
 
-         fs[0] = f5;
-         fs[1] = f4;
-         fs[2] = f;
+         hcl[0] = hueDegrees;
+         hcl[1] = chroma;
+         hcl[2] = lightness;
       }
 
-      public ColorGradient(Color color, Color color2, int n2) {
-         this.color = color;
-         this.color2 = color2;
-         this.colorCount = n2;
-         this.colors = new ArrayList<>();
+      public ColorGradient(Color startColor, Color endColor, int colorCount) {
+         this.startColor = startColor;
+         this.endColor = endColor;
+         this.colorCount = colorCount;
+         this.colorTable = new ArrayList<>();
          this.buildColorTable();
       }
 
-      public Color getColorAt(double d) {
-         double d2 = (d - 0.0) / 1.0;
-         d2 = Math.min(1.0, Math.max(0.0, d2));
-         Math.floor(d2 * 10000.0);
-         Color color = null;
+      public Color getColorAt(double position) {
+         double progress = (position - 0.0) / 1.0;
+         progress = Math.min(1.0, Math.max(0.0, progress));
+         Math.floor(progress * 10000.0);
 
-         for (int i = 0; i <= 1; i++) {
-            if (d2 <= (double)i) {
-               Color color2 = i == 0 ? this.color : this.color2;
-
-               color = color2;
-               break;
-            }
-
-            if (d2 >= (double)i && i == 1) {
-               Color color3 = i == 0 ? this.color : this.color2;
-
-               color = color3;
-               break;
-            }
-
-            if (d2 > (double)i && d2 < (double)(i + 1)) {
-               d2 = (d2 - (double)i) / (double)(i + 1 - i);
-               color = this.mixLch(this.color, this.color2, (float)d2);
-               break;
-            }
+         if (progress <= 0.0) {
+            return this.startColor;
          }
 
-         return color;
-      }
-
-      public double[] lchToLab(double d, double d2, double d3) {
-         double d4 = d3;
-         if (Double.isNaN(d3)) {
-            d4 = 0.0;
+         if (progress >= 1.0) {
+            return this.endColor;
          }
 
-         d4 = Math.toRadians(d4);
-         return new double[]{d, Math.cos(d4) * d2, Math.sin(d4) * d2};
+         if (progress > 0.0 && progress < 1.0) {
+            progress = (progress - 0.0) / 1.0;
+            return this.mixLch(this.startColor, this.endColor, (float)progress);
+         }
+
+         return null;
       }
 
-      public double linearToSrgb(double d) {
-         double d2;
-         double d3;
-         if (!(d <= 0.00304)) {
-            double d4 = 255.0;
-            d3 = Math.pow(d, 0.4166666666666667) * 1.055 - 0.055;
-            d2 = d4;
+      public double[] lchToLab(double lightness, double chroma, double hueDegrees) {
+         double hueRadians = hueDegrees;
+         if (Double.isNaN(hueDegrees)) {
+            hueRadians = 0.0;
+         }
+
+         hueRadians = Math.toRadians(hueRadians);
+         return new double[]{lightness, Math.cos(hueRadians) * chroma, Math.sin(hueRadians) * chroma};
+      }
+
+      public double linearToSrgb(double linearComponent) {
+         double scale;
+         double encodedComponent;
+         if (!(linearComponent <= 0.00304)) {
+            double byteScale = 255.0;
+            encodedComponent = Math.pow(linearComponent, 0.4166666666666667) * 1.055 - 0.055;
+            scale = byteScale;
          } else {
-            d3 = 12.92 * d;
-            d2 = 255.0;
+            encodedComponent = 12.92 * linearComponent;
+            scale = 255.0;
          }
 
-         return d2 * d3;
+         return scale * encodedComponent;
       }
 
-      public double srgbToLinear(double d) {
-         return d > 0.206896552 ? d * d * d : 0.12841855 * (d - 0.137931034);
+      public double inverseLabTransfer(double component) {
+         return component > 0.206896552 ? component * component * component : 0.12841855 * (component - 0.137931034);
       }
 
       public void buildColorTable() {
-         for (int i = 0; i < this.colorCount; i++) {
-            this.colors.add(this.getColorAt((double)0 + (double)i / (double)(this.colorCount - 1) * (double)1));
+         for (int sampleIndex = 0; sampleIndex < this.colorCount; sampleIndex++) {
+            this.colorTable.add(this.getColorAt((double)0 + (double)sampleIndex / (double)(this.colorCount - 1) * (double)1));
          }
       }
 
-      public Color mixLch(Color color, Color color2, float f) {
-         float[] fs = rgbToLchFloat(color);
-         float[] fs2 = rgbToLchFloat(color2);
-         float f2 = fs[0];
-         float f3 = fs2[0];
-         float f4 = fs[1];
-         float f5 = fs2[1];
-         float f6 = fs[2];
-         float f7 = fs2[2];
-         float f8 = -1.0F;
-         float f9;
-         if (!Float.isNaN(f2) && !Float.isNaN(f3)) {
-            float f10;
-            if (f3 > f2 && f3 - f2 > 180.0F) {
-               f10 = f3 - (f2 + 360.0F);
-            } else if (f3 < f2 && f2 - f3 > 180.0F) {
-               f10 = f3 + 360.0F - f2;
+      public Color mixLch(Color startColor, Color endColor, float progress) {
+         float[] startHcl = rgbToHcl(startColor);
+         float[] endHcl = rgbToHcl(endColor);
+         float startHue = startHcl[0];
+         float endHue = endHcl[0];
+         float startChroma = startHcl[1];
+         float endChroma = endHcl[1];
+         float startLightness = startHcl[2];
+         float endLightness = endHcl[2];
+         float mixedChroma = -1.0F;
+         float mixedHue;
+         if (!Float.isNaN(startHue) && !Float.isNaN(endHue)) {
+            float hueDelta;
+            if (endHue > startHue && endHue - startHue > 180.0F) {
+               hueDelta = endHue - (startHue + 360.0F);
+            } else if (endHue < startHue && startHue - endHue > 180.0F) {
+               hueDelta = endHue + 360.0F - startHue;
             } else {
-               f10 = f3 - f2;
+               hueDelta = endHue - startHue;
             }
 
-            f9 = f2 + f * f10;
-         } else if (!Float.isNaN(f2)) {
-            f9 = f2;
-            if (f7 == 1.0F || f7 == 0.0F) {
-               f8 = f4;
+            mixedHue = startHue + progress * hueDelta;
+         } else if (!Float.isNaN(startHue)) {
+            mixedHue = startHue;
+            if (endLightness == 1.0F || endLightness == 0.0F) {
+               mixedChroma = startChroma;
             }
-         } else if (!Float.isNaN(f3)) {
-            f9 = f3;
-            if (f6 == 1.0F || f6 == 0.0F) {
-               f8 = f5;
+         } else if (!Float.isNaN(endHue)) {
+            mixedHue = endHue;
+            if (startLightness == 1.0F || startLightness == 0.0F) {
+               mixedChroma = endChroma;
             }
          } else {
-            f9 = Float.NaN;
+            mixedHue = Float.NaN;
          }
 
-         if (f8 == -1.0F) {
-            f8 = f4 + f * (f5 - f4);
+         if (mixedChroma == -1.0F) {
+            mixedChroma = startChroma + progress * (endChroma - startChroma);
          }
 
-         float f11 = f6 + f * (f7 - f6);
-         return this.lchToColor(new float[]{f9, f8, f11});
+         float mixedLightness = startLightness + progress * (endLightness - startLightness);
+         return this.hclToColor(new float[]{mixedHue, mixedChroma, mixedLightness});
       }
 
-      public int getColorAt2(double d) {
-         double d2 = MathHelper.clamp(d, 0.0, 1.0);
-         int n = (int)Math.floor(Math.max(0.0, d2 * (double)(this.colorCount - 1) - 0.001));
+      public int getInterpolatedArgb(double position) {
+         double progress = MathHelper.clamp(position, 0.0, 1.0);
+         int lowerIndex = (int)Math.floor(Math.max(0.0, progress * (double)(this.colorCount - 1) - 0.001));
          return ColorUtil.mixRgbInt(
-            this.colors.get(n), this.colors.get(n + 1), (float)((d2 - (double)n / (double)(this.colorCount - 1)) * (double)(this.colorCount - 1))
+            this.colorTable.get(lowerIndex), this.colorTable.get(lowerIndex + 1), (float)((progress - (double)lowerIndex / (double)(this.colorCount - 1)) * (double)(this.colorCount - 1))
          );
       }
    }

@@ -89,12 +89,12 @@ public abstract class LivingEntityMixin extends Entity {
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
-         if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             moduleManager = Southside.INSTANCE.getModuleManager();
             Class<OldHitting> clazz4 = OldHitting.class;
             moduleManager2 = moduleManager;
             Class clazz5 = clazz4;
-            OldHitting oldHitting = (OldHitting)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow();
+            OldHitting oldHitting = (OldHitting)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow();
             double d = oldHitting.speed.asDouble();
             if (d != 0.0) {
                callbackInfoReturnable.setReturnValue((int)Math.max(1.0, (double)((Integer)callbackInfoReturnable.getReturnValue()).intValue() / Math.abs(d)));
@@ -140,7 +140,7 @@ public abstract class LivingEntityMixin extends Entity {
          Class<StrafeFix> clazz = StrafeFix.class;
          Class clazz2 = clazz;
          boolean flag;
-         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
          } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;
@@ -258,7 +258,7 @@ public abstract class LivingEntityMixin extends Entity {
          Class<StrafeFix> clazz = StrafeFix.class;
          Class clazz2 = clazz;
          boolean flag;
-         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
          } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;

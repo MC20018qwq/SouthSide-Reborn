@@ -1,47 +1,37 @@
 package wtf.southside;
 
-import java.lang.invoke.MethodHandles.Lookup;
 import java.lang.reflect.Field;
 import java.nio.ByteOrder;
 import sun.misc.Unsafe;
 
 final class HotspotStrings {
-   private static Unsafe MEMORY;
-   private static long VALUE;
-   private static long CODER;
-   private static boolean LITTLE_ENDIAN;
+   private static Unsafe UNSAFE;
+   private static long VALUE_FIELD_OFFSET;
+   private static long CODER_FIELD_OFFSET;
+   private static boolean NATIVE_LITTLE_ENDIAN;
 
    private HotspotStrings() {
    }
 
-   static Lookup trustedLookup() {
-      try {
-         Field declaredField = Lookup.class.getDeclaredField("IMPL_LOOKUP");
-         return (Lookup)MEMORY.getObject(MEMORY.staticFieldBase(declaredField), MEMORY.staticFieldOffset(declaredField));
-      } catch (ReflectiveOperationException reflectiveOperationException) {
-         throw new IllegalStateException(reflectiveOperationException);
-      }
-   }
-
-   static String createUtf16String(String str, char[] cs) {
-      if (MEMORY.getByte(str, CODER) == 1) {
-         return str;
+   static String createUtf16String(String sourceString, char[] utf16Chars) {
+      if (UNSAFE.getByte(sourceString, CODER_FIELD_OFFSET) == 1) {
+         return sourceString;
       } else {
-         byte[] bs = new byte[Math.multiplyExact(cs.length, 2)];
+         byte[] utf16Bytes = new byte[Math.multiplyExact(utf16Chars.length, 2)];
 
-         int lowByteIndex = LITTLE_ENDIAN ? 0 : 1;
+         int lowByteIndex = NATIVE_LITTLE_ENDIAN ? 0 : 1;
          int highByteIndex = 1 - lowByteIndex;
-         for (int i = 0; i < cs.length; i++) {
-            bs[2 * i + lowByteIndex] = (byte)cs[i];
-            bs[2 * i + highByteIndex] = (byte)(cs[i] >>> 8);
+         for (int characterIndex = 0; characterIndex < utf16Chars.length; characterIndex++) {
+            utf16Bytes[2 * characterIndex + lowByteIndex] = (byte)utf16Chars[characterIndex];
+            utf16Bytes[2 * characterIndex + highByteIndex] = (byte)(utf16Chars[characterIndex] >>> 8);
          }
 
          try {
-            String str2 = (String)MEMORY.allocateInstance(String.class);
-            MEMORY.putObject(str2, VALUE, bs);
-            MEMORY.putByte(str2, CODER, (byte)1);
-            MEMORY.storeFence();
-            return str2;
+            String utf16String = (String)UNSAFE.allocateInstance(String.class);
+            UNSAFE.putObject(utf16String, VALUE_FIELD_OFFSET, utf16Bytes);
+            UNSAFE.putByte(utf16String, CODER_FIELD_OFFSET, (byte)1);
+            UNSAFE.storeFence();
+            return utf16String;
          } catch (InstantiationException instantiationException) {
             throw new IllegalStateException(instantiationException);
          }
@@ -49,21 +39,21 @@ final class HotspotStrings {
    }
 
    static {
-      clinit$body();
+      initializeStringLayout();
    }
 
-   private static void clinit$body() {
-      LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+   private static void initializeStringLayout() {
+      NATIVE_LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
       try {
-         Field declaredField = Unsafe.class.getDeclaredField("theUnsafe");
-         declaredField.setAccessible(true);
-         MEMORY = (Unsafe)declaredField.get(null);
-         Field declaredField2 = String.class.getDeclaredField("value");
-         Field declaredField3 = String.class.getDeclaredField("coder");
-         if (declaredField2.getType() == byte[].class && declaredField3.getType() == byte.class) {
-            VALUE = MEMORY.objectFieldOffset(declaredField2);
-            CODER = MEMORY.objectFieldOffset(declaredField3);
+         Field unsafeField = Unsafe.class.getDeclaredField("theUnsafe");
+         unsafeField.setAccessible(true);
+         UNSAFE = (Unsafe)unsafeField.get(null);
+         Field valueField = String.class.getDeclaredField("value");
+         Field coderField = String.class.getDeclaredField("coder");
+         if (valueField.getType() == byte[].class && coderField.getType() == byte.class) {
+            VALUE_FIELD_OFFSET = UNSAFE.objectFieldOffset(valueField);
+            CODER_FIELD_OFFSET = UNSAFE.objectFieldOffset(coderField);
          } else {
             throw new IllegalStateException("Unsupported String representation");
          }

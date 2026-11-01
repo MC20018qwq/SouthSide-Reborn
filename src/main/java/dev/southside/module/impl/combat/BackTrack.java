@@ -103,7 +103,7 @@ public class BackTrack extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<KillAura> clazz = KillAura.class;
          Class clazz2 = clazz;
-         if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+         if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
             .canAttackThroughRaycast(KillAura.entity)) {
             if (!this.backtracking) {
                OutboundPacketQueue.startHolding();

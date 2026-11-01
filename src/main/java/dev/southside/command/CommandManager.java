@@ -15,7 +15,6 @@ import dev.southside.command.impl.StickersCommand;
 import dev.southside.command.impl.TestCommand;
 import dev.southside.command.impl.ToggleCommand;
 import dev.southside.config.Configurable;
-import dev.southside.event.IEventBus;
 import dev.southside.util.MinecraftInstance;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,8 +37,8 @@ public class CommandManager {
    public static final long LONG_VALUE = 80063638895944L;
 
    public void registerCommand(Command command) {
-      this.commands.removeIf(var1x -> findCommand(command, var1x));
-      command.byn(this.commandDispatcher);
+      this.commands.removeIf(existingCommand -> hasSameName(command, existingCommand));
+      command.register(this.commandDispatcher);
       this.commands.add(command);
    }
 
@@ -47,17 +46,9 @@ public class CommandManager {
       return instance;
    }
 
-   public void findCommand(Object obj) {
-      if (obj != null) {
-         boolean flag = obj instanceof Long;
-      }
-
-      long l = 39971904249615L ^ LONG_VALUE;
+   public void init() {
       String[] commandAliases = Command.getCommandAliases();
-      Southside southside = Southside.INSTANCE;
-      IEventBus eventBus = southside.getEventBus();
-      Object[] objs = new Object[]{l ^ 140096958752505L, this};
-      eventBus.registerListenerObject(objs[1]);
+      Southside.INSTANCE.getEventBus().registerListenerObject(this);
       ChatCommand chatCommand = new ChatCommand();
       this.registerCommand(chatCommand);
       BindCommand bindCommand = new BindCommand();
@@ -80,7 +71,6 @@ public class CommandManager {
       this.registerCommand(friendCommand);
       List<Command> commands = this.commands;
       Comparator<Command> comparator = Command::compareTo;
-      comparator = comparator;
       commands.sort(comparator);
       if (commandAliases != null) {
          Configurable.setGlobalFlag(false);
@@ -88,12 +78,12 @@ public class CommandManager {
    }
 
    @SneakyThrows
-   public void executeCommand(String str) throws CommandSyntaxException {
-      this.commandDispatcher.execute(str, this.commandSource);
+   public void executeCommand(String input) throws CommandSyntaxException {
+      this.commandDispatcher.execute(input, this.commandSource);
    }
 
-   public static boolean findCommand(Command command, Command command2) {
-      return command2.name.equals(command.name);
+   public static boolean hasSameName(Command incomingCommand, Command existingCommand) {
+      return existingCommand.name.equals(incomingCommand.name);
    }
 
 
@@ -101,9 +91,9 @@ public class CommandManager {
       instance = this;
    }
 
-   public Command findCommand(String str) {
+   public Command findCommand(String name) {
       for (Command command : this.commands) {
-         if (command.name.equals(str)) {
+         if (command.name.equals(name)) {
             return command;
          }
       }

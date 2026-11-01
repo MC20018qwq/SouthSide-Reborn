@@ -231,7 +231,7 @@ public class HackerProfile {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HackerDetector> clazz = HackerDetector.class;
       Class clazz2 = clazz;
-      HackerDetector hackerDetector = (HackerDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HackerDetector hackerDetector = (HackerDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       this.violationLevel += f;
       if (hackerDetector.log.getValue()) {
          Object[] objs = new Object[]{

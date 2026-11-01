@@ -17,7 +17,7 @@ public class BindCommand extends Command {
       KeyArgumentType.KeyInput argument2 = (KeyArgumentType.KeyInput)commandContext.getArgument("bind", KeyArgumentType.KeyInput.class);
       argument.bind.getValue().clearKeys();
       argument.bind.getValue().addKeyOnce(argument2.getKeyCode());
-      argument.sendChatPrefix(24451319280204L, "Bound module '" + argument.getName() + "' to " + argument2.getKeyName(), new Object[0]);
+      argument.sendChatPrefix("Bound module '" + argument.getName() + "' to " + argument2.getKeyName(), new Object[0]);
       return 1;
    }
 
@@ -35,14 +35,14 @@ public class BindCommand extends Command {
          if (!integers.isEmpty()) {
             Integer first = integers.getFirst();
             if (first != 0 && first != -1) {
-               this.sendChatPrefix(24451319280204L, "- {}: {}", new Object[]{module.getName(), InputUtil.fromKeyCode(first, 0).getLocalizedText().getString()});
+               this.sendChatPrefix("- {}: {}", new Object[]{module.getName(), InputUtil.fromKeyCode(first, 0).getLocalizedText().getString()});
                flag = true;
             }
          }
       }
 
       if (!flag) {
-         this.sendChatPrefix(24451319280204L, "No modules are currently bound to any keys.", new Object[0]);
+         this.sendChatPrefix("No modules are currently bound to any keys.", new Object[0]);
       }
 
       return 1;

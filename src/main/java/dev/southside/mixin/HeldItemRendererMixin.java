@@ -88,7 +88,7 @@ public abstract class HeldItemRendererMixin {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<OldHitting> clazz = OldHitting.class;
          Class clazz2 = clazz;
-         OldHitting oldHitting = (OldHitting)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         OldHitting oldHitting = (OldHitting)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
          boolean flag = hand == Hand.MAIN_HAND;
 
          Arm arm = flag ? abstractClientPlayerEntity.getMainArm() : abstractClientPlayerEntity.getMainArm().getOpposite();
@@ -185,7 +185,7 @@ public abstract class HeldItemRendererMixin {
 
             boolean flag9 = false;
             if (flag) {
-               boolean flag10 = !(!ItemPhysics.isItemPhysicsEnabled()
+               boolean flag10 = !(!ItemPhysics.isLegacyBlockingAnimationActive()
                   && (
                      !this.client.options.useKey.isPressed()
                         || abstractClientPlayerEntity.currentScreenHandler != abstractClientPlayerEntity.playerScreenHandler

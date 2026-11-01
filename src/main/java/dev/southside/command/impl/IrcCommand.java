@@ -48,7 +48,7 @@ public class IrcCommand extends Command {
       if (ClientSettings.booleanSetting.getValue()) {
          IrcManager.instance.sendIrcMessage(string);
       } else {
-         this.sendChatErrorPlaceholder(36677624575760L, "未开启IRC聊天", new Object[0]);
+         this.sendChatErrorPlaceholder("未开启IRC聊天", new Object[0]);
       }
 
       return 1;

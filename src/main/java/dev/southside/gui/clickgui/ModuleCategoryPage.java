@@ -27,7 +27,7 @@ public class ModuleCategoryPage extends GuiPage {
          if (this.matchesCategory(moduleCard)) {
             if (!str.isEmpty()) {
                String str3 = moduleCard.getModule().name;
-               if (!FuzzySearch.if_(str3, str)) {
+               if (!FuzzySearch.matches(str3, str)) {
                   continue;
                }
             }

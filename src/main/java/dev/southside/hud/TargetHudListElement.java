@@ -56,7 +56,7 @@ public class TargetHudListElement extends HudElement {
 
    public void updateEntries(ScissorStack scissorStack, float f, float f2, float f3, long l) {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
-      Rect rect = scissorStack.pushScissor(l, f - 5.0F, 123779087867067L, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
+      Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
       float f4 = 0.0F;
       ArrayList arrayList = new ArrayList<>(this.targetHUD.simpleTargets.values());
 
@@ -102,7 +102,7 @@ public class TargetHudListElement extends HudElement {
 
       public void drawHeadClipped(ScissorStack scissorStack, float f, float f2, float f3, float f4, float f5, float f6, float f7, long l) {
          Rect rect = scissorStack.pushScissor(
-            l, f - 5.0F * f2, 123779087867067L, f3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
+            l, f - 5.0F * f2, f3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
          this.drawHead(l, f4, f5, f6, f7);
          scissorStack.removeScissor(l, rect);
@@ -119,7 +119,7 @@ public class TargetHudListElement extends HudElement {
             ScissorStack instance2 = ScissorStack.instance;
             float f5 = 7.5F * f;
             instance.drawRoundedRect(l, f2, f4, 197.5F * f, 52.5F * f, new Color(34, 35, 38, 191).getRGB(), f5);
-            Rect rect = instance2.pushScissor(l, f2, 123779087867067L, f4, 4.0F * f, 52.5F * f);
+            Rect rect = instance2.pushScissor(l, f2, f4, 4.0F * f, 52.5F * f);
             if (this.abstractClientPlayerEntity == KillAura.entity) {
                this.highlightAnim.setTarget(1.0F);
                this.highlightAnim.setValue(1.0F);
@@ -168,7 +168,7 @@ public class TargetHudListElement extends HudElement {
             float maxHealth = this.abstractClientPlayerEntity.getHealth() / this.abstractClientPlayerEntity.getMaxHealth();
             this.healthAnim.setTarget(maxHealth);
             float healthAnim = 197.5F * f * this.healthAnim.getValue();
-            Rect rect2 = instance2.pushScissor(l, f2, 123779087867067L, f4, healthAnim, 52.5F * f);
+            Rect rect2 = instance2.pushScissor(l, f2, f4, healthAnim, 52.5F * f);
             instance.drawRoundedRect(l, f2, f4, 197.5F * f, 52.5F * f, new Color(255, 255, 255, 30).getRGB(), f5);
             instance2.removeScissor(l, rect2);
          }

@@ -73,7 +73,7 @@ public class KillEffect extends Module {
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
             boolean flag;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                flag = false;
             } else if (entity instanceof PlayerEntity playerEntity) {
                if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -160,7 +160,7 @@ public class KillEffect extends Module {
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
             boolean flag;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                flag = false;
             } else if (entity instanceof PlayerEntity playerEntity) {
                if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -232,7 +232,7 @@ public class KillEffect extends Module {
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.fmv$1 == EventPhase.POST) {
+      if (attackEntityEvent.phase == EventPhase.POST) {
          if (this.isValidAttackTarget(attackEntityEvent.entity)) {
             this.attackedTimestamps.put(attackEntityEvent.entity.getId(), System.currentTimeMillis());
          }

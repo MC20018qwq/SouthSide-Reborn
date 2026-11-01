@@ -111,17 +111,17 @@ public class Disabler extends Module {
       Class<NoFall> clazz = NoFall.class;
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      NoFall noFall = (NoFall)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      NoFall noFall = (NoFall)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       moduleManager = Southside.INSTANCE.getModuleManager();
       Class<GrimFly> clazz3 = GrimFly.class;
       moduleManager2 = moduleManager;
       Class clazz4 = clazz3;
-      GrimFly grimFly = (GrimFly)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz4, var1)).findFirst().orElseThrow();
+      GrimFly grimFly = (GrimFly)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz4, var1)).findFirst().orElseThrow();
       moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Disabler> clazz5 = Disabler.class;
       moduleManager2 = moduleManager;
       Class clazz6 = clazz5;
-      boolean flag = !(!((Disabler)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow()).isEnabled()
+      boolean flag = !(!((Disabler)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow()).isEnabled()
          || !booleanSetting.getValue()
          || grimFly.isEnabled() && grimFly.tickCounter % 2 == 0 && (grimFly.tickCounter >= 20 || grimFly.tickCounter % 4 == 0)
          || noFall.isEnabled() && noFall.resetSprintNextTick);
@@ -179,7 +179,7 @@ public class Disabler extends Module {
 
                   if (this.badPacketsD.getValue() && (playerMoveC2SPacket.pitch > 90.0F || playerMoveC2SPacket.pitch < -90.0F)) {
                      if (this.showLogging.getValue()) {
-                        this.sendChatPrefix(24451319280204L, "§7BadPacketD detected!", new Object[0]);
+                        this.sendChatPrefix("§7BadPacketD detected!", new Object[0]);
                      }
 
                      packetEvent.setCancelled(true);
@@ -199,7 +199,7 @@ public class Disabler extends Module {
                      if (DeltaThreshold.isSuspicious(d4, d5)) {
                         playerMoveC2SPacket.yaw += 1.0E-4F;
                         if (this.showLogging.getValue()) {
-                           this.sendChatPrefix(24451319280204L, "§7AimStep detected!", new Object[0]);
+                           this.sendChatPrefix("§7AimStep detected!", new Object[0]);
                         }
                      }
 
@@ -221,7 +221,7 @@ public class Disabler extends Module {
                      }
 
                      if (this.showLogging.getValue()) {
-                        this.sendChatPrefix(24451319280204L, "§7equalRotation detected!", new Object[0]);
+                        this.sendChatPrefix("§7equalRotation detected!", new Object[0]);
                      }
                   }
 
@@ -292,7 +292,7 @@ public class Disabler extends Module {
                   default -> false;
                }) {
                   if (this.showLogging.getValue()) {
-                     this.sendChatCaution(104986827456796L, "§7BadPacketP detected!", new Object[0]);
+                     this.sendChatCaution("§7BadPacketP detected!", new Object[0]);
                   }
 
                   packetEvent.setCancelled(true);
@@ -303,7 +303,7 @@ public class Disabler extends Module {
                int entityId = playerInteractEntityC2SPacket.entityId;
                if (entityId == Module.minecraftClient.player.getId() && this.badPacketsB.getValue()) {
                   if (this.showLogging.getValue()) {
-                     this.sendChatCaution(104986827456796L, "§7BadPacketB detected!", new Object[0]);
+                     this.sendChatCaution("§7BadPacketB detected!", new Object[0]);
                   }
 
                   packetEvent.setCancelled(true);
@@ -311,7 +311,7 @@ public class Disabler extends Module {
 
                if (this.badPacketsW.getValue() && Module.minecraftClient.world != null && Module.minecraftClient.world.getEntityById(entityId) == null) {
                   if (this.showLogging.getValue()) {
-                     this.sendChatCaution(104986827456796L, "§7BadPacketsW detected!", new Object[0]);
+                     this.sendChatCaution("§7BadPacketsW detected!", new Object[0]);
                   }
 
                   packetEvent.setCancelled(true);
@@ -320,7 +320,7 @@ public class Disabler extends Module {
 
             if (packet instanceof SlotChangedStateC2SPacket slotChangedStateC2SPacket && this.badPacketsY.getValue() && (slotChangedStateC2SPacket.slotId() < 0 || slotChangedStateC2SPacket.slotId() > 8)) {
                if (this.showLogging.getValue()) {
-                  this.sendChatCaution(104986827456796L, "§7BadPacketsY detected!", new Object[0]);
+                  this.sendChatCaution("§7BadPacketsY detected!", new Object[0]);
                }
 
                packetEvent.setCancelled(true);
@@ -416,7 +416,7 @@ public class Disabler extends Module {
                      if (sprintingStarted) {
                         packetEvent.setCancelled(true);
                         if (this.showLogging.getValue()) {
-                           this.sendChatCaution(104986827456796L, "§7BadPacketF(BadSprintingPacket) detected!", new Object[0]);
+                           this.sendChatCaution("§7BadPacketF(BadSprintingPacket) detected!", new Object[0]);
                         }
 
                         return;
@@ -428,7 +428,7 @@ public class Disabler extends Module {
                   if (this.badPacketsX.getValue()) {
                      if (this.duplicateCommandSeen) {
                         if (this.showLogging.getValue()) {
-                           this.sendChatCaution(104986827456796L, "§7BadPacketX detected!", new Object[0]);
+                           this.sendChatCaution("§7BadPacketX detected!", new Object[0]);
                         }
 
                         this.enqueueCommandMode(Mode.START_SPRINTING);
@@ -441,7 +441,7 @@ public class Disabler extends Module {
                   if (this.badPacketsF.getValue()) {
                      if (!sprintingStarted) {
                         if (this.showLogging.getValue()) {
-                           this.sendChatCaution(104986827456796L, "§7BadPacketF(BadStopSprintingPacket) detected!", new Object[0]);
+                           this.sendChatCaution("§7BadPacketF(BadStopSprintingPacket) detected!", new Object[0]);
                         }
 
                         packetEvent.setCancelled(true);
@@ -454,7 +454,7 @@ public class Disabler extends Module {
                   if (this.badPacketsX.getValue()) {
                      if (this.duplicateCommandSeen) {
                         if (this.showLogging.getValue()) {
-                           this.sendChatCaution(104986827456796L, "§7BadPacketX detected!", new Object[0]);
+                           this.sendChatCaution("§7BadPacketX detected!", new Object[0]);
                         }
 
                         this.enqueueCommandMode(Mode.STOP_SPRINTING);

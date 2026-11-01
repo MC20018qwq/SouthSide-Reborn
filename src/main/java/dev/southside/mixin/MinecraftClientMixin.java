@@ -199,7 +199,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<ClientSettings> clazz = ClientSettings.class;
          Class clazz2 = clazz;
-         if (((ClientSettings)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+         if (((ClientSettings)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
             .mainMenuStyle
             .getCurrentValue()
             .equals("Southside")) {
@@ -236,7 +236,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<StrafeFix> clazz = StrafeFix.class;
             Class clazz2 = clazz;
-            RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+            RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
                .resolveMoveFixMode();
          }
 
@@ -369,7 +369,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          Class<OldHitting> clazz = OldHitting.class;
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
-         if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             UseAction useAction = this.player.getActiveItem().getUseAction();
             if ((
                   this.player.getActiveItem().getItem() instanceof SwordItem
@@ -396,7 +396,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          shift = Shift.BEFORE
       )}
    )
-   public void onRenderInvoke(CallbackInfo callbackInfo) {
+   public void beforeGameRendererRender(CallbackInfo callback) {
       Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(EventPhase.PRE, this.renderTickCounter.getTickDelta(false)));
    }
 
@@ -425,7 +425,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          shift = Shift.AFTER
       )}
    )
-   public void onRenderInvoke3(CallbackInfo callbackInfo) {
+   public void afterFramebufferDraw(CallbackInfo callback) {
       Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(EventPhase.POST));
    }
 
@@ -475,7 +475,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          shift = Shift.BEFORE
       )}
    )
-   private void onRenderInvoke5(CallbackInfo callbackInfo) {
+   private void beforeRenderTaskRun(CallbackInfo callback) {
       Southside.INSTANCE.getEventBus().postCancellable(new PreRunTasksEvent());
    }
 
@@ -491,7 +491,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          shift = Shift.AFTER
       )}
    )
-   public void onRenderInvoke4(CallbackInfo callbackInfo) {
+   public void afterGameRendererRender(CallbackInfo callback) {
       Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(EventPhase.POST, this.renderTickCounter.getTickDelta(false)));
    }
 
@@ -503,7 +503,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          shift = Shift.BEFORE
       )}
    )
-   public void onRenderInvoke2(CallbackInfo callbackInfo) {
+   public void beforeFramebufferDraw(CallbackInfo callback) {
       Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(EventPhase.PRE));
    }
 

@@ -2,11 +2,11 @@ package dev.southside.gui.animation;
 
 public class EaseOutQuadAnimation extends Animation {
    @Override
-   public float applyEasing(float f) {
-      return 1.0F - (1.0F - f) * (1.0F - f);
+   public float applyEasing(float progress) {
+      return 1.0F - (1.0F - progress) * (1.0F - progress);
    }
 
-   public EaseOutQuadAnimation(int n, float f, float f2, boolean flag) {
-      super((float)n, f, f2, flag);
+   public EaseOutQuadAnimation(int duration, float startValue, float endValue, boolean reversed) {
+      super((float)duration, startValue, endValue, reversed);
    }
 }

@@ -117,9 +117,6 @@ public class WebsocketClient {
    public static void setStringTable(int[] ns) {
    }
 
-   static {
-      int[] ns = new int[1];
-   }
 
    public static Object execute(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
       Objects.requireNonNull(obj, "client");

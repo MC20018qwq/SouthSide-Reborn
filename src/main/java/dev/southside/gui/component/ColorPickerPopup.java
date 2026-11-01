@@ -19,8 +19,6 @@ import dev.southside.util.render.Rect;
 import dev.southside.util.render.ScissorStack;
 import dev.southside.util.render.SvgIcons;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 public class ColorPickerPopup {
@@ -49,7 +47,6 @@ public class ColorPickerPopup {
    public final boolean alphaEnabled;
    public Rect popupRegion;
    public final RenderContext renderContext;
-   public static final Map CRYPTO_CONSTANTS = new HashMap(13);
 
    public OneColor getColor() {
       return this.currentColor;
@@ -91,7 +88,7 @@ public class ColorPickerPopup {
             this.renderContext.clearRegions();
          }
       } else {
-         Rect rect = ScissorStack.instance.pushScissor(l, this.posX - 3.0F, 123779087867067L, this.posY - 3.0F, popupWidth + 6.0F, popupHeight + 6.0F);
+         Rect rect = ScissorStack.instance.pushScissor(l, this.posX - 3.0F, this.posY - 3.0F, popupWidth + 6.0F, popupHeight + 6.0F);
          NanoVGRenderer.instance
             .drawRoundedOutline(l, this.posX - 3.0F, this.posY - 3.0F, popupWidth + 3.0F, popupHeight + 3.0F, -14539994, 20.0F, 3.0F);
          NanoVGRenderer.instance.drawRoundedRect(l, this.posX, this.posY, popupWidth, popupHeight, -15395305, 20.0F);
@@ -265,7 +262,6 @@ public class ColorPickerPopup {
       public final ColorPickerPopup.ColorValueSlider alphaSlider;
       public final SliderWidget chromaSpeedSlider;
       public final ColorPickerPopup colorPicker;
-      public static Map CRYPTO_CONSTANTS;
 
       @Override
       public void renderPanel(long l, float f, float f2, RenderContext renderContext) {
@@ -358,13 +354,7 @@ public class ColorPickerPopup {
          }
       }
 
-      static {
-         clinit$body();
-      }
 
-      private static void clinit$body() {
-         CRYPTO_CONSTANTS = new HashMap(13);
-      }
    }
 
    public static class ColorChannelField extends TextInputWidget {
@@ -595,15 +585,11 @@ public class ColorPickerPopup {
 
    public static final class ColorSwatch extends GuiWidget {
       public OneColor oneColor;
-      public static Map CRYPTO_CONSTANTS;
 
       public OneColor getColor() {
          return this.oneColor;
       }
 
-      static {
-         clinit$body();
-      }
 
       public boolean isEmpty() {
          return this.oneColor.getArgb() == 0;
@@ -618,7 +604,7 @@ public class ColorPickerPopup {
             32,
             32,
             new ColorPalette(
-               oneColor.getArgb(), oneColor.toAwtColor().brighter().getRGB(), 34627904918949L, ColorUtil.packAlphaRgb(oneColor.getArgb(), (int)((float)oneColor.getAlpha() * 0.8F))
+               oneColor.getArgb(), oneColor.toAwtColor().brighter().getRGB(), ColorUtil.packAlphaRgb(oneColor.getArgb(), (int)((float)oneColor.getAlpha() * 0.8F))
             ),
             true
          );
@@ -632,9 +618,6 @@ public class ColorPickerPopup {
          super.updateMouseState(x, y, renderContext);
       }
 
-      private static void clinit$body() {
-         CRYPTO_CONSTANTS = new HashMap(13);
-      }
    }
 
    public static final class ColorValueSlider extends SliderWidget {

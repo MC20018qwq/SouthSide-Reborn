@@ -37,7 +37,7 @@ public abstract class PlayerEntityMixin extends Entity {
       Class<OldHitting> clazz = OldHitting.class;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+      if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
          callbackInfoReturnable.setReturnValue(1.0F);
       }
    }
@@ -72,7 +72,7 @@ public abstract class PlayerEntityMixin extends Entity {
          Class<StrafeFix> clazz = StrafeFix.class;
          Class clazz2 = clazz;
          boolean flag;
-         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
          } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;
@@ -119,7 +119,7 @@ public abstract class PlayerEntityMixin extends Entity {
       Class<OldHitting> clazz = OldHitting.class;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+      if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
          callbackInfoReturnable.setReturnValue(1.0F);
       }
    }

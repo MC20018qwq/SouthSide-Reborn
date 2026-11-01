@@ -3,80 +3,80 @@ package dev.southside.util.color;
 import java.awt.Color;
 
 public class GradientUtil {
-   public static Color animatedGradient(int n, int n2, Color color, Color color2, boolean flag) {
-      int n3 = (int)((System.currentTimeMillis() / (long)n + (long)n2) % 360L);
-      int n4 = n3 >= 180 ? 360 - n3 : n3;
+   public static Color animatedGradient(int millisPerDegree, int phaseOffset, Color firstColor, Color secondColor, boolean useHsb) {
+      int cycleDegrees = (int)((System.currentTimeMillis() / (long)millisPerDegree + (long)phaseOffset) % 360L);
+      int foldedDegrees = cycleDegrees >= 180 ? 360 - cycleDegrees : cycleDegrees;
 
-      n3 = n4 * 2;
-      return flag ? mixHsb(color, color2, (float)n3 / 360.0F) : mixRgb(color, color2, (float)n3 / 360.0F);
+      cycleDegrees = foldedDegrees * 2;
+      return useHsb ? mixHsb(firstColor, secondColor, (float)cycleDegrees / 360.0F) : mixRgb(firstColor, secondColor, (float)cycleDegrees / 360.0F);
    }
 
-   public static Color mixHalf(Color color, Color color2) {
-      return mixUnclamped(color, color2, 0.5);
+   public static Color mixHalf(Color firstColor, Color secondColor) {
+      return mixUnclamped(firstColor, secondColor, 0.5);
    }
 
-   public static Color withAlphaFactor(Color color, float f) {
-      return withAlpha(color, (int)(f * 255.0F));
+   public static Color withAlphaFactor(Color color, float alphaFraction) {
+      return withAlpha(color, (int)(alphaFraction * 255.0F));
    }
 
-   public static Double lerpDouble(double d, double d2, double d3) {
-      return d + (d2 - d) * d3;
+   public static Double lerpDouble(double start, double end, double progress) {
+      return start + (end - start) * progress;
    }
 
-   public static Color rainbow(int n, float f, int n2, int n3) {
-      int n4 = (int)((System.currentTimeMillis() / (long)n + (long)n3) % 360L);
-      float f2 = (float)n4 / 360.0F;
-      Color color = new Color(Color.HSBtoRGB(f2, f, 1.0F));
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), n2);
+   public static Color rainbow(int millisPerDegree, float saturation, int alpha, int phaseOffset) {
+      int hueDegrees = (int)((System.currentTimeMillis() / (long)millisPerDegree + (long)phaseOffset) % 360L);
+      float hue = (float)hueDegrees / 360.0F;
+      Color hueColor = new Color(Color.HSBtoRGB(hue, saturation, 1.0F));
+      return new Color(hueColor.getRed(), hueColor.getGreen(), hueColor.getBlue(), alpha);
    }
 
-   public static Color withAlpha(Color color, int n) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), n);
+   public static Color withAlpha(Color color, int alpha) {
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
    }
 
-   public static float lerpFloat(float f, float f2, double d) {
-      return lerpDouble((double)f, (double)f2, (double)((float)d)).floatValue();
+   public static float lerpFloat(float start, float end, double progress) {
+      return lerpDouble((double)start, (double)end, (double)((float)progress)).floatValue();
    }
 
-   public static Color withAlphaFromArgb(int n, float f) {
-      return withAlphaFactor(new Color(n), f);
+   public static Color withAlphaFromArgb(int rgb, float alphaFraction) {
+      return withAlphaFactor(new Color(rgb), alphaFraction);
    }
 
-   public static int lerpInt(int n, int n2, double d) {
-      return lerpDouble((double)n, (double)n2, (double)((float)d)).intValue();
+   public static int lerpInt(int start, int end, double progress) {
+      return lerpDouble((double)start, (double)end, (double)((float)progress)).intValue();
    }
 
-   public static Color withAlphaInt(int n, int n2) {
-      return withAlpha(new Color(n), n2);
+   public static Color withAlphaInt(int rgb, int alpha) {
+      return withAlpha(new Color(rgb), alpha);
    }
 
-   public static Color mixHsb(Color color, Color color2, float f) {
-      f = Math.min(1.0F, Math.max(0.0F, f));
-      float[] fs = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
-      float[] fs2 = Color.RGBtoHSB(color2.getRed(), color2.getGreen(), color2.getBlue(), null);
-      Color color3 = Color.getHSBColor(
-         lerpFloat(fs[0], fs2[0], (double)f), lerpFloat(fs[1], fs2[1], (double)f), lerpFloat(fs[2], fs2[2], (double)f)
+   public static Color mixHsb(Color startColor, Color endColor, float progress) {
+      progress = Math.min(1.0F, Math.max(0.0F, progress));
+      float[] startHsb = Color.RGBtoHSB(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), null);
+      float[] endHsb = Color.RGBtoHSB(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), null);
+      Color mixedColor = Color.getHSBColor(
+         lerpFloat(startHsb[0], endHsb[0], (double)progress), lerpFloat(startHsb[1], endHsb[1], (double)progress), lerpFloat(startHsb[2], endHsb[2], (double)progress)
       );
-      return withAlphaFactor(color3, (float)lerpInt(color.getAlpha(), color2.getAlpha(), (double)f) / 255.0F);
+      return withAlphaFactor(mixedColor, (float)lerpInt(startColor.getAlpha(), endColor.getAlpha(), (double)progress) / 255.0F);
    }
 
-   public static Color mixUnclamped(Color color, Color color2, double d) {
-      float f = (float)d;
-      float f2 = 1.0F - f;
-      float[] fs = new float[3];
-      float[] fs2 = new float[3];
-      color.getColorComponents(fs);
-      color2.getColorComponents(fs2);
-      return new Color(fs[0] * f + fs2[0] * f2, fs[1] * f + fs2[1] * f2, fs[2] * f + fs2[2] * f2);
+   public static Color mixUnclamped(Color firstColor, Color secondColor, double firstColorWeight) {
+      float firstWeight = (float)firstColorWeight;
+      float secondWeight = 1.0F - firstWeight;
+      float[] firstComponents = new float[3];
+      float[] secondComponents = new float[3];
+      firstColor.getColorComponents(firstComponents);
+      secondColor.getColorComponents(secondComponents);
+      return new Color(firstComponents[0] * firstWeight + secondComponents[0] * secondWeight, firstComponents[1] * firstWeight + secondComponents[1] * secondWeight, firstComponents[2] * firstWeight + secondComponents[2] * secondWeight);
    }
 
-   public static Color mixRgb(Color color, Color color2, float f) {
-      f = Math.min(1.0F, Math.max(0.0F, f));
+   public static Color mixRgb(Color startColor, Color endColor, float progress) {
+      progress = Math.min(1.0F, Math.max(0.0F, progress));
       return new Color(
-         lerpInt(color.getRed(), color2.getRed(), (double)f),
-         lerpInt(color.getGreen(), color2.getGreen(), (double)f),
-         lerpInt(color.getBlue(), color2.getBlue(), (double)f),
-         lerpInt(color.getAlpha(), color2.getAlpha(), (double)f)
+         lerpInt(startColor.getRed(), endColor.getRed(), (double)progress),
+         lerpInt(startColor.getGreen(), endColor.getGreen(), (double)progress),
+         lerpInt(startColor.getBlue(), endColor.getBlue(), (double)progress),
+         lerpInt(startColor.getAlpha(), endColor.getAlpha(), (double)progress)
       );
    }
 }

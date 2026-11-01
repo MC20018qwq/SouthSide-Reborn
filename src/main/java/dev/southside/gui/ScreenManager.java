@@ -8,8 +8,6 @@ import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.util.ClientPlatform;
 import dev.southside.util.DelayedTickTask;
 import java.util.Deque;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import net.minecraft.client.gui.screen.Screen;
@@ -21,7 +19,6 @@ public final class ScreenManager {
    public static boolean screenOpen = false;
    public static final Deque<Optional<Screen>> pendingScreens = new ConcurrentLinkedDeque<>();
    public static int intValue;
-   public static final Map map = new HashMap(13);
 
    static {
       bjt$k();
@@ -34,7 +31,7 @@ public final class ScreenManager {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.fqf$0 == EventPhase.PRE) {
+      if (clientRenderEvent.phase == EventPhase.PRE) {
          if (lastFrameTime == -1L) {
             lastFrameTime = Util.getMeasuringTimeMs();
          } else {
@@ -42,7 +39,7 @@ public final class ScreenManager {
             frameDelta = measuringTimeMs - lastFrameTime;
             lastFrameTime = measuringTimeMs;
          }
-      } else if (clientRenderEvent.fqf$0 == EventPhase.POST) {
+      } else if (clientRenderEvent.phase == EventPhase.POST) {
          screenOpen = ClientPlatform.getMouseInput().isLeftButtonDown();
       }
    }

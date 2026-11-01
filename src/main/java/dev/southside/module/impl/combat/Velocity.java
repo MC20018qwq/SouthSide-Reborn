@@ -134,7 +134,7 @@ public class Velocity extends Module {
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                   Class<KillAura> clazz = KillAura.class;
                   Class clazz2 = clazz;
-                  if (!((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+                  if (!((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
                      .canAttackThroughRaycast(KillAura.entity)) {
                      Vec3d eyePos = BlockRaycastUtil.eyePos;
                      Vec3d vec3d = RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox());
@@ -148,7 +148,7 @@ public class Velocity extends Module {
                         break label470;
                      }
 
-                     RotationUtil.currentRotation = new Rotation(rotation.yaw, rotation.pitch, rotation.vec3d, rotation.vec3d2);
+                     RotationUtil.currentRotation = new Rotation(rotation.yaw, rotation.pitch, rotation.targetPosition, rotation.sourcePosition);
                   }
 
                   entity = KillAura.entity;
@@ -492,7 +492,7 @@ public class Velocity extends Module {
                      ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                      Class<KillAura> clazz3 = KillAura.class;
                      Class clazz4 = clazz3;
-                     if (!((KillAura)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+                     if (!((KillAura)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
                         .canAttackThroughRaycast(KillAura.entity)) {
                         Vec3d eyePos2 = BlockRaycastUtil.eyePos;
                         Vec3d vec3d6 = RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox());
@@ -506,7 +506,7 @@ public class Velocity extends Module {
                            break label332;
                         }
 
-                        RotationUtil.currentRotation = new Rotation(rotation2.yaw, rotation2.pitch, rotation2.vec3d, rotation2.vec3d2);
+                        RotationUtil.currentRotation = new Rotation(rotation2.yaw, rotation2.pitch, rotation2.targetPosition, rotation2.sourcePosition);
                      }
 
                      entity2 = KillAura.entity;
@@ -746,7 +746,7 @@ public class Velocity extends Module {
                   double d24 = d23;
                   double d25 = Math.min(d2, d);
                   boolean flag2;
-                  if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
+                  if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
                      flag2 = true;
                   } else {
                      label171: {
@@ -758,7 +758,7 @@ public class Velocity extends Module {
                                  }
 
                                  n += b2;
-                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label171;
                                  }
@@ -770,7 +770,7 @@ public class Velocity extends Module {
                                  }
 
                                  n3 += b6;
-                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label171;
                                  }
@@ -783,7 +783,7 @@ public class Velocity extends Module {
                               }
 
                               n2 += b4;
-                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label171;
                               }
@@ -795,7 +795,7 @@ public class Velocity extends Module {
                               }
 
                               n3 += b6;
-                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label171;
                               }
@@ -851,12 +851,12 @@ public class Velocity extends Module {
             Class<Criticals> clazz = Criticals.class;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
-            if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+            if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
                && KillAura.entity != null) {
                ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                Class<KillAura> clazz4 = KillAura.class;
                Class clazz5 = clazz4;
-               if (((KillAura)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow())
+               if (((KillAura)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow())
                   .canAttackThroughRaycast(KillAura.entity)) {
                   keyboardInputTickEvent.setJump(false);
                }
@@ -1108,7 +1108,7 @@ public class Velocity extends Module {
                                                 Class clazz3 = clazz2;
                                                 if (!moduleManager.modules
                                                    .stream()
-                                                   .filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x))
+                                                   .filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x))
                                                    .findFirst()
                                                    .orElseThrow()
                                                    .isEnabled()) {
@@ -1152,7 +1152,7 @@ public class Velocity extends Module {
                                              boolean flag10;
                                              if (!moduleManager3.modules
                                                 .stream()
-                                                .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
+                                                .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
                                                 .findFirst()
                                                 .orElseThrow()
                                                 .isEnabled()) {
@@ -1336,7 +1336,7 @@ public class Velocity extends Module {
                                           double d25 = d24;
                                           double d26 = Math.min(d3, d2);
                                           boolean flag16;
-                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d3, entity6)) {
+                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d3, entity6)) {
                                              flag16 = true;
                                           } else {
                                              label700: {
@@ -1348,7 +1348,7 @@ public class Velocity extends Module {
                                                          }
 
                                                          n += b2;
-                                                         if (BlockRaycastUtil.canSeeBlock(
+                                                         if (BlockRaycastUtil.isBlockOutlineBlockingRay(
                                                             world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6
                                                          )) {
                                                             flag16 = true;
@@ -1362,7 +1362,7 @@ public class Velocity extends Module {
                                                          }
 
                                                          n3 += b6;
-                                                         if (BlockRaycastUtil.canSeeBlock(
+                                                         if (BlockRaycastUtil.isBlockOutlineBlockingRay(
                                                             world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6
                                                          )) {
                                                             flag16 = true;
@@ -1377,7 +1377,7 @@ public class Velocity extends Module {
                                                       }
 
                                                       n2 += b4;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6)
+                                                      if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6)
                                                          )
                                                        {
                                                          flag16 = true;
@@ -1391,7 +1391,7 @@ public class Velocity extends Module {
                                                       }
 
                                                       n3 += b6;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6)
+                                                      if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d7, new BlockPos(n, n2, n3), d4, entity6)
                                                          )
                                                        {
                                                          flag16 = true;
@@ -1671,7 +1671,7 @@ public class Velocity extends Module {
                Class<KillAura> clazz = KillAura.class;
                Class clazz2 = clazz;
                Class clazz3 = clazz2;
-               boolean flag2 = moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+               boolean flag2 = moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
                   && !AutoGApple.appleUsed
                   && new Vec3d(entityVelocityUpdateS2CPacket2.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket2.getVelocityZ()).length() >= this.targetMotion.asDouble();
 

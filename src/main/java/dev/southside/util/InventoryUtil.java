@@ -1,8 +1,6 @@
 package dev.southside.util;
 
 import dev.southside.data.InventorySlot;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen.CreativeScreenHandler;
 import net.minecraft.component.DataComponentTypes;
@@ -45,7 +43,6 @@ import net.minecraft.util.Hand;
 
 public class InventoryUtil {
    public static final InventoryUtil.SlotClickExecutor slotClickHelper = new InventoryUtil.SlotClickExecutor();
-   public static final Map<Object, Object[]> threadLocalCipherCache = new HashMap<>(13);
 
    public static boolean isGodSlimeBall(ItemStack itemStack) {
       return itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) == 3;
@@ -225,7 +222,6 @@ public class InventoryUtil {
       public int secondarySlot = -1;
       public int button = 0;
       public boolean clickInProgress = false;
-      public static Map<Object, Object[]> threadLocalCipherCache;
 
       public void resolveAndClickBothSlots(int n, long l) {
          long l2 = 69212862482460L ^ l;
@@ -517,9 +513,6 @@ public class InventoryUtil {
          this.resolveAndClickBothSlots(0 + n, l3);
       }
 
-      static {
-         clinit$body();
-      }
 
       public void clickSlotBoth(int n) {
          this.primarySlot = this.secondarySlot = n;
@@ -540,8 +533,5 @@ public class InventoryUtil {
             .clickSlot(MinecraftInstance.client.player.currentScreenHandler.syncId, n, this.button, this.slotActionType, MinecraftInstance.client.player);
       }
 
-      private static void clinit$body() {
-         threadLocalCipherCache = new HashMap<>(13);
-      }
    }
 }

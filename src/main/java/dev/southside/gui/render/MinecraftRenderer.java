@@ -3,15 +3,15 @@ package dev.southside.gui.render;
 import dev.southside.util.render.MatrixStackWrapper;
 
 public interface MinecraftRenderer {
-   default float qy(String str, float f, float f2, int n, boolean flag) {
-      return this.drawString(null, str, f, f2, n, flag);
+   default float drawString(String text, float x, float y, int argb, boolean shadow) {
+      return this.drawString(null, text, x, y, argb, shadow);
    }
 
-   int qy(String str);
+   int getTextWidth(String text);
 
-   void fillRect(MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, float f4, long l, int n);
+   void fillRect(MatrixStackWrapper matrices, float x1, float y1, float x2, float y2, long orderingGuard, int argb);
 
-   float drawString(MatrixStackWrapper matrixStackWrapper, String str, float f, float f2, int n, boolean flag);
+   float drawString(MatrixStackWrapper matrices, String text, float x, float y, int argb, boolean shadow);
 
    void runTask(Runnable runnable);
 }

@@ -14,7 +14,7 @@ public class MotionEvent extends Event {
    public boolean onGround;
    public boolean horizontalCollision;
    public boolean rotationModified = false;
-   public EventPhase flw$8;
+   public EventPhase phase;
    public boolean forceGroundPacket;
 
    @Generated
@@ -23,27 +23,27 @@ public class MotionEvent extends Event {
    }
 
    @Generated
-   public void setY(double d) {
-      this.y = d;
+   public void setY(double y) {
+      this.y = y;
    }
 
    @Generated
-   public void setForceGroundPacket(boolean flag) {
-      this.forceGroundPacket = flag;
+   public void setForceGroundPacket(boolean forceGroundPacket) {
+      this.forceGroundPacket = forceGroundPacket;
    }
 
    @Generated
-   public void setPhase(EventPhase eventPhase) {
-      this.flw$8 = eventPhase;
+   public void setPhase(EventPhase phase) {
+      this.phase = phase;
    }
 
    @Generated
    public EventPhase getPhase() {
-      return this.flw$8;
+      return this.phase;
    }
 
-   public void setYaw(float f) {
-      this.yaw = f;
+   public void setYaw(float yaw) {
+      this.yaw = yaw;
       this.rotationModified = true;
    }
 
@@ -52,15 +52,15 @@ public class MotionEvent extends Event {
       return this.yaw;
    }
 
-   public MotionEvent(double d, double d2, double d3, float f, float f2, boolean flag, boolean flag2, EventPhase eventPhase) {
-      this.x = d;
-      this.y = d2;
-      this.z = d3;
-      this.yaw = f;
-      this.pitch = f2;
-      this.onGround = flag;
-      this.horizontalCollision = flag2;
-      this.flw$8 = eventPhase;
+   public MotionEvent(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean horizontalCollision, EventPhase phase) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
+      this.yaw = yaw;
+      this.pitch = pitch;
+      this.onGround = onGround;
+      this.horizontalCollision = horizontalCollision;
+      this.phase = phase;
       this.forceGroundPacket = false;
    }
 
@@ -70,8 +70,8 @@ public class MotionEvent extends Event {
    }
 
    @Generated
-   public void setZ(double d) {
-      this.z = d;
+   public void setZ(double z) {
+      this.z = z;
    }
 
    @Generated
@@ -80,8 +80,8 @@ public class MotionEvent extends Event {
    }
 
    @Generated
-   public void setOnGround(boolean flag) {
-      this.onGround = flag;
+   public void setOnGround(boolean onGround) {
+      this.onGround = onGround;
    }
 
    @Generated
@@ -89,8 +89,8 @@ public class MotionEvent extends Event {
       return this.rotationModified;
    }
 
-   public void setPitch(float f) {
-      this.pitch = f;
+   public void setPitch(float pitch) {
+      this.pitch = pitch;
    }
 
    @Generated
@@ -99,13 +99,13 @@ public class MotionEvent extends Event {
    }
 
    @Generated
-   public void setHorizontalCollision(boolean flag) {
-      this.horizontalCollision = flag;
+   public void setHorizontalCollision(boolean horizontalCollision) {
+      this.horizontalCollision = horizontalCollision;
    }
 
    @Generated
-   public void setRotationModified(boolean flag) {
-      this.rotationModified = flag;
+   public void setRotationModified(boolean rotationModified) {
+      this.rotationModified = rotationModified;
    }
 
    @Generated
@@ -119,8 +119,8 @@ public class MotionEvent extends Event {
    }
 
    @Generated
-   public void setX(double d) {
-      this.x = d;
+   public void setX(double x) {
+      this.x = x;
    }
 
    @Generated

@@ -79,13 +79,13 @@ public class AutoTrap extends Module {
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
-         if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             moduleManager = Southside.INSTANCE.getModuleManager();
             Class<KillAura> clazz4 = KillAura.class;
             moduleManager2 = moduleManager;
             clazz2 = clazz4;
             Class clazz5 = clazz2;
-            if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()) {
                this.retrieveLavaBuckets();
                this.updateTargetList();
                if (!candidates.isEmpty()) {
@@ -204,7 +204,7 @@ public class AutoTrap extends Module {
                            Class<Teams> clazz = Teams.class;
                            Class clazz2 = clazz;
                            Class clazz3 = clazz2;
-                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag6 = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue = entity5.getTeamColorValue();
@@ -243,7 +243,7 @@ public class AutoTrap extends Module {
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity6 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -337,7 +337,7 @@ public class AutoTrap extends Module {
                int n2 = Module.minecraftClient.player.getInventory().selectedSlot;
                Module.minecraftClient.player.getInventory().selectedSlot = n;
                Vec3d centerPos = blockPos.toCenterPos();
-               RotationUtil.getRotationList(centerPos.x, centerPos.y, centerPos.z);
+               RotationUtil.getRotationAnglesToPoint(centerPos.x, centerPos.y, centerPos.z);
                Rotation rotation = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
                RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
                ActionResult actionResult = Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);

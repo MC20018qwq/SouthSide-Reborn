@@ -40,15 +40,15 @@ public class ConfigurableHolder {
       public double minVelocityY;
       public double maxVelocityY;
 
-      public double getBounceFactor(BlockPos blockPos) {
-         for (int i = 0; i >= -5; i--) {
-            BlockPos blockPos2 = blockPos.add(0, i, 0);
-            BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos2);
-            if (blockState.isSolidBlock(MinecraftInstance.client.world, blockPos2)) {
-               return i == 0 ? 0.4 : 1.0;
+      public double getBounceFactor(BlockPos basePos) {
+         for (int verticalOffset = 0; verticalOffset >= -5; verticalOffset--) {
+            BlockPos sampledPos = basePos.add(0, verticalOffset, 0);
+            BlockState sampledState = MinecraftInstance.client.world.getBlockState(sampledPos);
+            if (sampledState.isSolidBlock(MinecraftInstance.client.world, sampledPos)) {
+               return verticalOffset == 0 ? 0.4 : 1.0;
             }
 
-            if (blockState.isOpaque()) {
+            if (sampledState.isOpaque()) {
                return 0.99;
             }
          }
@@ -56,7 +56,7 @@ public class ConfigurableHolder {
          return 0.05;
       }
 
-      public double evaluate(Rotation rotation, double d2, boolean flag) {
+      public double evaluate(Rotation rotation, double inheritedVelocityY, boolean debug) {
          if (rotation.pitch > 90.0F) {
             rotation.pitch = 90.0F;
          }
@@ -65,278 +65,278 @@ public class ConfigurableHolder {
             rotation.pitch = -90.0F;
          }
 
-         double d3 = this.startX - (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
-         double d4 = this.startY + (double)MinecraftInstance.client.player.getEyeHeight(MinecraftInstance.client.player.getPose()) - 0.1F;
-         double d5 = this.startZ - (double)(MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
-         double d6 = (double)(-MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
-         double d7 = (double)(-MathHelper.sin(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
-         double d8 = (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
-         float f2 = MathHelper.sqrt((float)(d6 * d6 + d7 * d7 + d8 * d8));
-         d6 /= (double)f2;
-         d7 /= (double)f2;
-         d8 /= (double)f2;
-         d6 *= 1.5;
-         d7 *= 1.5;
-         d8 *= 1.5;
-         d7 += d2;
-         double d9 = 0.03F;
-         double d10 = 0.25;
-         double d11 = 0.99F;
-         double d12 = d3;
-         double d13 = d4;
-         double d14 = d5;
-         double d15 = d6;
-         double d16 = d7;
-         double d17 = d8;
-         double d18 = d11;
-         double d19 = d10;
-         double d20 = d9;
-         BlockHitResult blockHitResult = null;
-         boolean flag3 = false;
-         boolean flag4 = false;
-         int n = 0;
+         double launchX = this.startX - (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
+         double launchY = this.startY + (double)MinecraftInstance.client.player.getEyeHeight(MinecraftInstance.client.player.getPose()) - 0.1F;
+         double launchZ = this.startZ - (double)(MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
+         double initialVelocityX = (double)(-MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
+         double initialVelocityY = (double)(-MathHelper.sin(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
+         double initialVelocityZ = (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
+         float directionLength = MathHelper.sqrt((float)(initialVelocityX * initialVelocityX + initialVelocityY * initialVelocityY + initialVelocityZ * initialVelocityZ));
+         initialVelocityX /= (double)directionLength;
+         initialVelocityY /= (double)directionLength;
+         initialVelocityZ /= (double)directionLength;
+         initialVelocityX *= 1.5;
+         initialVelocityY *= 1.5;
+         initialVelocityZ *= 1.5;
+         initialVelocityY += inheritedVelocityY;
+         double gravity = 0.03F;
+         double collisionRadius = 0.25;
+         double airDrag = 0.99F;
+         double simulatedX = launchX;
+         double simulatedY = launchY;
+         double simulatedZ = launchZ;
+         double simulatedVelocityX = initialVelocityX;
+         double simulatedVelocityY = initialVelocityY;
+         double simulatedVelocityZ = initialVelocityZ;
+         double simulatedAirDrag = airDrag;
+         double simulatedRadius = collisionRadius;
+         double simulatedGravity = gravity;
+         BlockHitResult collisionResult = null;
+         boolean collisionDetected = false;
+         boolean hitEntity = false;
+         int ticks = 0;
 
-         while (!flag3 && d13 > -60.0) {
-            n++;
-            Vec3d vec3d = new Vec3d(d12, d13, d14);
-            Vec3d vec3d2 = new Vec3d(d12 + d15, d13 + d16, d14 + d17);
-            BlockHitResult blockHitResult2 = MinecraftInstance.client
+         while (!collisionDetected && simulatedY > -60.0) {
+            ticks++;
+            Vec3d segmentStart = new Vec3d(simulatedX, simulatedY, simulatedZ);
+            Vec3d segmentEnd = new Vec3d(simulatedX + simulatedVelocityX, simulatedY + simulatedVelocityY, simulatedZ + simulatedVelocityZ);
+            BlockHitResult blockTrace = MinecraftInstance.client
                .world
-               .raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.ANY, MinecraftInstance.client.player));
-            if (blockHitResult2 != null && blockHitResult2.getType() == Type.BLOCK) {
-               flag3 = true;
-               blockHitResult = blockHitResult2;
-               vec3d2 = blockHitResult2.getPos();
+               .raycast(new RaycastContext(segmentStart, segmentEnd, ShapeType.COLLIDER, FluidHandling.ANY, MinecraftInstance.client.player));
+            if (blockTrace != null && blockTrace.getType() == Type.BLOCK) {
+               collisionDetected = true;
+               collisionResult = blockTrace;
+               segmentEnd = blockTrace.getPos();
             }
 
-            Box box = new Box(d12 - d19, d13 - d19, d14 - d19, d12 + d19, d13 + d19, d14 + d19);
+            Box projectileBounds = new Box(simulatedX - simulatedRadius, simulatedY - simulatedRadius, simulatedZ - simulatedRadius, simulatedX + simulatedRadius, simulatedY + simulatedRadius, simulatedZ + simulatedRadius);
 
-            for (Entity entity : MinecraftInstance.client.world.getOtherEntities(null, box.expand(d15, d16, d17).expand(1.0, 1.0, 1.0))) {
+            for (Entity entity : MinecraftInstance.client.world.getOtherEntities(null, projectileBounds.expand(simulatedVelocityX, simulatedVelocityY, simulatedVelocityZ).expand(1.0, 1.0, 1.0))) {
                if (entity.canHit() && entity != MinecraftInstance.client.player) {
-                  Box box2 = entity.getBoundingBox().expand(d19, d19, d19);
-                  Optional optional = box2.raycast(vec3d, vec3d2);
-                  if (optional.isPresent()) {
-                     flag4 = true;
-                     flag3 = true;
-                     blockHitResult = new BlockHitResult((Vec3d)optional.get(), null, BlockPos.ORIGIN, false);
+                  Box expandedEntityBounds = entity.getBoundingBox().expand(simulatedRadius, simulatedRadius, simulatedRadius);
+                  Optional entityIntersection = expandedEntityBounds.raycast(segmentStart, segmentEnd);
+                  if (entityIntersection.isPresent()) {
+                     hitEntity = true;
+                     collisionDetected = true;
+                     collisionResult = new BlockHitResult((Vec3d)entityIntersection.get(), null, BlockPos.ORIGIN, false);
                   }
                }
             }
 
-            d12 += d15;
-            d13 += d16;
-            d14 += d17;
-            BlockPos blockPos = new BlockPos((int)Math.floor(d12), (int)Math.floor(d13), (int)Math.floor(d14));
-            BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos);
-            if (blockState.isOf(Blocks.WATER)) {
-               d15 *= 0.6;
-               d16 *= 0.6;
-               d17 *= 0.6;
+            simulatedX += simulatedVelocityX;
+            simulatedY += simulatedVelocityY;
+            simulatedZ += simulatedVelocityZ;
+            BlockPos tickBlockPos = new BlockPos((int)Math.floor(simulatedX), (int)Math.floor(simulatedY), (int)Math.floor(simulatedZ));
+            BlockState tickBlockState = MinecraftInstance.client.world.getBlockState(tickBlockPos);
+            if (tickBlockState.isOf(Blocks.WATER)) {
+               simulatedVelocityX *= 0.6;
+               simulatedVelocityY *= 0.6;
+               simulatedVelocityZ *= 0.6;
             } else {
-               d15 *= d18;
-               d16 *= d18;
-               d17 *= d18;
+               simulatedVelocityX *= simulatedAirDrag;
+               simulatedVelocityY *= simulatedAirDrag;
+               simulatedVelocityZ *= simulatedAirDrag;
             }
 
-            d16 -= d20;
+            simulatedVelocityY -= simulatedGravity;
          }
 
-         ConfigurableHolder.ProjectileSimulationResult projectileSimulationResult = new ConfigurableHolder.ProjectileSimulationResult(
-            d12, d13, d14, flag4, flag3, blockHitResult, n
+         ConfigurableHolder.ProjectileSimulationResult simulationResult = new ConfigurableHolder.ProjectileSimulationResult(
+            simulatedX, simulatedY, simulatedZ, hitEntity, collisionDetected, collisionResult, ticks
          );
-         if (!projectileSimulationResult.hasHitBlock()) {
-            if (flag) {
-               String steps = String.format(
+         if (!simulationResult.hasHitBlock()) {
+            if (debug) {
+               String noLandingMessage = String.format(
                   "§7[assess] yaw=%.0f pitch=%.0f → §cNO LANDING§7 endPos=(%.0f, %.0f, %.0f) ticks=%d",
                   rotation.yaw,
                   rotation.pitch,
-                  projectileSimulationResult.getEndX(),
-                  projectileSimulationResult.getEndY(),
-                  projectileSimulationResult.getEndZ(),
-                  projectileSimulationResult.getSteps()
+                  simulationResult.getEndX(),
+                  simulationResult.getEndY(),
+                  simulationResult.getEndZ(),
+                  simulationResult.getSteps()
                );
-               Object[] objs = new Object[0];
-               if (steps != null && MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                  String str5 = steps;
+               Object[] noLandingArguments = new Object[0];
+               if (noLandingMessage != null && MinecraftClient.getInstance().inGameHud != null) {
+                  ChatHud noLandingChatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
+                  MutableText noLandingPrefixText = Text.empty().append(ChatUtil.chatPrefix);
+                  String noLandingText = noLandingMessage;
 
-                  for (Object obj : objs) {
-                     String str6;
-                     String str7;
-                     String str8;
-                     if (obj != null) {
-                        String str9 = "\\{}";
-                        str8 = obj.toString();
-                        str7 = str9;
-                        str6 = str5;
+                  for (Object noLandingArgument : noLandingArguments) {
+                     String noLandingTemplate;
+                     String noLandingPattern;
+                     String noLandingReplacement;
+                     if (noLandingArgument != null) {
+                        String noLandingPlaceholderPattern = "\\{}";
+                        noLandingReplacement = noLandingArgument.toString();
+                        noLandingPattern = noLandingPlaceholderPattern;
+                        noLandingTemplate = noLandingText;
                      } else {
-                        str8 = "null";
-                        str7 = "\\{}";
-                        str6 = str5;
+                        noLandingReplacement = "null";
+                        noLandingPattern = "\\{}";
+                        noLandingTemplate = noLandingText;
                      }
 
-                     str5 = str6.replaceFirst(str7, str8);
+                     noLandingText = noLandingTemplate.replaceFirst(noLandingPattern, noLandingReplacement);
                   }
 
-                  chatHud.addMessage(mutableText.append(Text.literal(str5)));
+                  noLandingChatHud.addMessage(noLandingPrefixText.append(Text.literal(noLandingText)));
                }
             }
 
             return 0.05;
          } else {
-            BlockHitResult hitResult = projectileSimulationResult.getHitResult();
+            BlockHitResult hitResult = simulationResult.getHitResult();
             if (hitResult instanceof BlockHitResult) {
-               BlockPos blockPos2 = hitResult.getBlockPos();
-               BlockPos blockPos3 = blockPos2.offset(hitResult.getSide());
+               BlockPos collidedBlockPos = hitResult.getBlockPos();
+               BlockPos adjacentBlockPos = collidedBlockPos.offset(hitResult.getSide());
                Direction side = hitResult.getSide();
-               double d21;
+               double landingScore;
                if (side == Direction.UP) {
-                  d21 = this.getBounceFactor(blockPos3) * this.getTimeFactor((double)projectileSimulationResult.steps);
+                  landingScore = this.getBounceFactor(adjacentBlockPos) * this.getTimeFactor((double)simulationResult.steps);
                } else {
-                  double surfaceFactor = this.getSurfaceFactor(blockPos2, blockPos3);
-                  d21 = surfaceFactor * this.getTimeFactor((double)projectileSimulationResult.steps);
+                  double surfaceFactor = this.getSurfaceFactor(collidedBlockPos, adjacentBlockPos);
+                  landingScore = surfaceFactor * this.getTimeFactor((double)simulationResult.steps);
                }
 
-               if (flag) {
-                  Object[] objs5 = new Object[]{rotation.yaw, rotation.pitch, null, null, null, null, null, null};
-                  String str10;
-                  Object[] objs6;
-                  Object[] objs7;
-                  byte b;
-                  String str11;
+               if (debug) {
+                  Object[] landingFormatArguments = new Object[]{rotation.yaw, rotation.pitch, null, null, null, null, null, null};
+                  String landingFormatTemplate;
+                  Object[] formattedLandingArguments;
+                  Object[] sideFormatArguments;
+                  byte sideArgumentIndex;
+                  String sideLabel;
                   if (side != Direction.UP) {
-                     byte b2 = 2;
-                     String str12 = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
-                     str11 = side.name();
-                     b = b2;
-                     objs7 = objs5;
-                     objs6 = objs5;
-                     str10 = str12;
+                     byte nonTopSideArgumentIndex = 2;
+                     String nonTopFormatTemplate = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
+                     sideLabel = side.name();
+                     sideArgumentIndex = nonTopSideArgumentIndex;
+                     sideFormatArguments = landingFormatArguments;
+                     formattedLandingArguments = landingFormatArguments;
+                     landingFormatTemplate = nonTopFormatTemplate;
                   } else {
-                     str11 = "TOP";
-                     b = 2;
-                     objs7 = objs5;
-                     objs6 = objs5;
-                     str10 = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
+                     sideLabel = "TOP";
+                     sideArgumentIndex = 2;
+                     sideFormatArguments = landingFormatArguments;
+                     formattedLandingArguments = landingFormatArguments;
+                     landingFormatTemplate = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
                   }
 
-                  objs7[b] = str11;
-                  objs6[3] = blockPos3.getX();
-                  objs6[4] = blockPos3.getY();
-                  objs6[5] = blockPos3.getZ();
-                  objs6[6] = projectileSimulationResult.getSteps();
-                  objs6[7] = d21;
-                  String str13 = String.format(str10, objs6);
-                  Object[] objs10 = new Object[0];
-                  if (str13 != null && MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                     String str18 = str13;
+                  sideFormatArguments[sideArgumentIndex] = sideLabel;
+                  formattedLandingArguments[3] = adjacentBlockPos.getX();
+                  formattedLandingArguments[4] = adjacentBlockPos.getY();
+                  formattedLandingArguments[5] = adjacentBlockPos.getZ();
+                  formattedLandingArguments[6] = simulationResult.getSteps();
+                  formattedLandingArguments[7] = landingScore;
+                  String landingMessage = String.format(landingFormatTemplate, formattedLandingArguments);
+                  Object[] landingChatArguments = new Object[0];
+                  if (landingMessage != null && MinecraftClient.getInstance().inGameHud != null) {
+                     ChatHud landingChatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
+                     MutableText landingPrefixText = Text.empty().append(ChatUtil.chatPrefix);
+                     String landingText = landingMessage;
 
-                     for (Object obj2 : objs10) {
-                        String str19;
-                        String str20;
-                        String str21;
-                        if (obj2 != null) {
-                           String str22 = "\\{}";
-                           str21 = obj2.toString();
-                           str20 = str22;
-                           str19 = str18;
+                     for (Object landingArgument : landingChatArguments) {
+                        String landingTemplate;
+                        String landingPattern;
+                        String landingReplacement;
+                        if (landingArgument != null) {
+                           String landingPlaceholderPattern = "\\{}";
+                           landingReplacement = landingArgument.toString();
+                           landingPattern = landingPlaceholderPattern;
+                           landingTemplate = landingText;
                         } else {
-                           str21 = "null";
-                           str20 = "\\{}";
-                           str19 = str18;
+                           landingReplacement = "null";
+                           landingPattern = "\\{}";
+                           landingTemplate = landingText;
                         }
 
-                        str18 = str19.replaceFirst(str20, str21);
+                        landingText = landingTemplate.replaceFirst(landingPattern, landingReplacement);
                      }
 
-                     chatHud3.addMessage(mutableText2.append(Text.literal(str18)));
+                     landingChatHud.addMessage(landingPrefixText.append(Text.literal(landingText)));
                   }
                }
 
-               return d21;
+               return landingScore;
             } else {
-               if (flag) {
-                  String str23 = String.format("§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d", rotation.yaw, rotation.pitch, projectileSimulationResult.getSteps());
-                  Object[] objs14 = new Object[0];
-                  if (str23 != null && MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                     String str28 = str23;
+               if (debug) {
+                  String entityMessage = String.format("§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d", rotation.yaw, rotation.pitch, simulationResult.getSteps());
+                  Object[] entityChatArguments = new Object[0];
+                  if (entityMessage != null && MinecraftClient.getInstance().inGameHud != null) {
+                     ChatHud entityChatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
+                     MutableText entityPrefixText = Text.empty().append(ChatUtil.chatPrefix);
+                     String entityText = entityMessage;
 
-                     for (Object obj3 : objs14) {
-                        String str29;
-                        String str30;
-                        String str31;
-                        if (obj3 != null) {
-                           String str32 = "\\{}";
-                           str31 = obj3.toString();
-                           str30 = str32;
-                           str29 = str28;
+                     for (Object entityArgument : entityChatArguments) {
+                        String entityTemplate;
+                        String entityPattern;
+                        String entityReplacement;
+                        if (entityArgument != null) {
+                           String entityPlaceholderPattern = "\\{}";
+                           entityReplacement = entityArgument.toString();
+                           entityPattern = entityPlaceholderPattern;
+                           entityTemplate = entityText;
                         } else {
-                           str31 = "null";
-                           str30 = "\\{}";
-                           str29 = str28;
+                           entityReplacement = "null";
+                           entityPattern = "\\{}";
+                           entityTemplate = entityText;
                         }
 
-                        str28 = str29.replaceFirst(str30, str31);
+                        entityText = entityTemplate.replaceFirst(entityPattern, entityReplacement);
                      }
 
-                     chatHud5.addMessage(mutableText3.append(Text.literal(str28)));
+                     entityChatHud.addMessage(entityPrefixText.append(Text.literal(entityText)));
                   }
                }
 
-               return 0.05 * this.getTimeFactor((double)projectileSimulationResult.steps);
+               return 0.05 * this.getTimeFactor((double)simulationResult.steps);
             }
          }
       }
 
-      public double evaluateQuiet(Rotation rotation, double d) {
-         return this.evaluate(rotation, d, false);
+      public double evaluateQuiet(Rotation rotation, double inheritedVelocityY) {
+         return this.evaluate(rotation, inheritedVelocityY, false);
       }
 
-      public double getTimeFactor(double d) {
-         double d2 = d / 1000.0;
-         return (d2 + 3.0) / (d2 + 2.0) / 1.5;
+      public double getTimeFactor(double ticks) {
+         double normalizedTicks = ticks / 1000.0;
+         return (normalizedTicks + 3.0) / (normalizedTicks + 2.0) / 1.5;
       }
 
-      public LandingAssessor(double d, double d2, double d3, double d4, double d5) {
-         this.startX = d;
-         this.startY = d2;
-         this.startZ = d3;
-         this.minVelocityY = d4;
-         this.maxVelocityY = d5;
+      public LandingAssessor(double startX, double startY, double startZ, double minVelocityY, double maxVelocityY) {
+         this.startX = startX;
+         this.startY = startY;
+         this.startZ = startZ;
+         this.minVelocityY = minVelocityY;
+         this.maxVelocityY = maxVelocityY;
       }
 
-      public double getSurfaceFactor(BlockPos blockPos, BlockPos blockPos2) {
-         if (MinecraftInstance.client.world.getBlockState(blockPos).isSolidBlock(MinecraftInstance.client.world, blockPos)
-            && MinecraftInstance.client.world.getBlockState(blockPos.up()).isAir()) {
+      public double getSurfaceFactor(BlockPos hitBlockPos, BlockPos adjacentBlockPos) {
+         if (MinecraftInstance.client.world.getBlockState(hitBlockPos).isSolidBlock(MinecraftInstance.client.world, hitBlockPos)
+            && MinecraftInstance.client.world.getBlockState(hitBlockPos.up()).isAir()) {
             return 0.85;
-         } else if (MinecraftInstance.client.world.getBlockState(blockPos).isSolidBlock(MinecraftInstance.client.world, blockPos)) {
-            for (int i = 1; i <= 5; i++) {
-               BlockPos blockPos3 = blockPos.up(i);
-               if (MinecraftInstance.client.world.getBlockState(blockPos3).isAir()) {
+         } else if (MinecraftInstance.client.world.getBlockState(hitBlockPos).isSolidBlock(MinecraftInstance.client.world, hitBlockPos)) {
+            for (int aboveOffset = 1; aboveOffset <= 5; aboveOffset++) {
+               BlockPos abovePos = hitBlockPos.up(aboveOffset);
+               if (MinecraftInstance.client.world.getBlockState(abovePos).isAir()) {
                   return 0.75;
                }
             }
 
             return 0.6;
          } else {
-            for (int j = 0; j >= -5; j--) {
-               BlockPos blockPos4 = blockPos2.add(0, j, 0);
-               if (MinecraftInstance.client.world.getBlockState(blockPos4).isSolidBlock(MinecraftInstance.client.world, blockPos4)) {
-                  return j == 0 ? 0.3 : 0.7;
+            for (int belowOffset = 0; belowOffset >= -5; belowOffset--) {
+               BlockPos belowPos = adjacentBlockPos.add(0, belowOffset, 0);
+               if (MinecraftInstance.client.world.getBlockState(belowPos).isSolidBlock(MinecraftInstance.client.world, belowPos)) {
+                  return belowOffset == 0 ? 0.3 : 0.7;
                }
             }
 
-            for (int k = -1; k <= 1; k++) {
-               for (int l = -1; l <= 1; l++) {
-                  if (k != 0 || l != 0) {
-                     for (int m = -1; m <= 2; m++) {
-                        BlockPos blockPos5 = blockPos2.add(k, m, l);
-                        if (MinecraftInstance.client.world.getBlockState(blockPos5).isSolidBlock(MinecraftInstance.client.world, blockPos5)) {
+            for (int offsetX = -1; offsetX <= 1; offsetX++) {
+               for (int offsetZ = -1; offsetZ <= 1; offsetZ++) {
+                  if (offsetX != 0 || offsetZ != 0) {
+                     for (int offsetY = -1; offsetY <= 2; offsetY++) {
+                        BlockPos neighborPos = adjacentBlockPos.add(offsetX, offsetY, offsetZ);
+                        if (MinecraftInstance.client.world.getBlockState(neighborPos).isSolidBlock(MinecraftInstance.client.world, neighborPos)) {
                            return 0.55;
                         }
                      }
@@ -349,19 +349,19 @@ public class ConfigurableHolder {
       }
 
       public double evaluateRotationGrid(Rotation rotation) {
-         double d = 0.0;
-         int n = 0;
+         double totalScore = 0.0;
+         int sampleCount = 0;
 
-         for (int i = 0; i <= 3; i++) {
-            double d2 = (double)i / 3.0;
+         for (int velocitySample = 0; velocitySample <= 3; velocitySample++) {
+            double velocityFraction = (double)velocitySample / 3.0;
 
-            for (int j = -1; j <= 1; j++) {
-               for (int k = -1; k <= 1; k++) {
-                  Rotation rotation2 = new Rotation(rotation.yaw + (float)j * 0.5F, rotation.pitch + (float)k * 0.5F);
-                  double maxVelocityY = this.maxVelocityY;
-                  double minVelocityY = this.minVelocityY;
-                  d += this.evaluateQuiet(rotation2, minVelocityY + (maxVelocityY - minVelocityY) * d2);
-                  n++;
+            for (int yawSample = -1; yawSample <= 1; yawSample++) {
+               for (int pitchSample = -1; pitchSample <= 1; pitchSample++) {
+                  Rotation sampleRotation = new Rotation(rotation.yaw + (float)yawSample * 0.5F, rotation.pitch + (float)pitchSample * 0.5F);
+                  double maximumYVelocity = this.maxVelocityY;
+                  double minimumYVelocity = this.minVelocityY;
+                  totalScore += this.evaluateQuiet(sampleRotation, minimumYVelocity + (maximumYVelocity - minimumYVelocity) * velocityFraction);
+                  sampleCount++;
                }
             }
 
@@ -370,7 +370,7 @@ public class ConfigurableHolder {
             }
          }
 
-         return d / (double)n;
+         return totalScore / (double)sampleCount;
       }
    }
 

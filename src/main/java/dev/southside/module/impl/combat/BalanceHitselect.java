@@ -34,9 +34,9 @@ public class BalanceHitselect extends Module {
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.fmv$1 == EventPhase.POST && this.holdingPackets) {
+      if (attackEntityEvent.phase == EventPhase.POST && this.holdingPackets) {
          if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.debug.getValue()) {
-            this.sendChatPrefix(24451319280204L, "§4[BHS] Release | Attack", new Object[0]);
+            this.sendChatPrefix("§4[BHS] Release | Attack", new Object[0]);
          }
 
          this.packetQueue.flush();
@@ -46,7 +46,7 @@ public class BalanceHitselect extends Module {
 
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.fdx$0 == EventPhase.PRE) {
+      if (clientTickPostEvent.phase == EventPhase.PRE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.player.isAlive() && !Module.minecraftClient.player.isDead()) {
             PlayerEntity playerEntity = findNearestPlayer();
             if (playerEntity != null) {
@@ -61,7 +61,7 @@ public class BalanceHitselect extends Module {
                   Class<Teams> clazz = Teams.class;
                   Class clazz2 = clazz;
                   Class clazz3 = clazz2;
-                  if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                  if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                      flag = false;
                   } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                      int teamColorValue = entity.getTeamColorValue();
@@ -94,7 +94,7 @@ public class BalanceHitselect extends Module {
                   if (flag5) {
                      if (!this.holdingPackets) {
                         if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.debug.getValue()) {
-                           this.sendChatPrefix(24451319280204L, String.format("§2[BHS] Cache | Distance: %s", d3), new Object[0]);
+                           this.sendChatPrefix(String.format("§2[BHS] Cache | Distance: %s", d3), new Object[0]);
                         }
 
                         this.holdingPackets = true;
@@ -111,7 +111,7 @@ public class BalanceHitselect extends Module {
                      }
 
                      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.debug.getValue()) {
-                        this.sendChatPrefix(24451319280204L, String.format("§4[BHS] Release | %s | Distance: %s", str, d3), new Object[0]);
+                        this.sendChatPrefix(String.format("§4[BHS] Release | %s | Distance: %s", str, d3), new Object[0]);
                      }
 
                      this.packetQueue.flush();
@@ -120,7 +120,7 @@ public class BalanceHitselect extends Module {
 
                   if (this.holdingPackets && System.currentTimeMillis() - this.hitselectStartTime >= 750L) {
                      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.debug.getValue()) {
-                        this.sendChatPrefix(24451319280204L, "§4[BHS] Release | Timeout", new Object[0]);
+                        this.sendChatPrefix("§4[BHS] Release | Timeout", new Object[0]);
                      }
 
                      this.packetQueue.flush();
@@ -133,7 +133,7 @@ public class BalanceHitselect extends Module {
 
             if (this.holdingPackets) {
                if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.debug.getValue()) {
-                  this.sendChatPrefix(24451319280204L, "§4[BHS] Release | No Player", new Object[0]);
+                  this.sendChatPrefix("§4[BHS] Release | No Player", new Object[0]);
                }
 
                this.packetQueue.flush();

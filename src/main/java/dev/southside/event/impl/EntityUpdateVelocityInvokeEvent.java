@@ -4,20 +4,20 @@ import lombok.Generated;
 
 public class EntityUpdateVelocityInvokeEvent {
    public static Object unusedPlaceholder = new Object[0][9];
-   public float velocityScale;
+   public float yaw;
 
    @Generated
-   public float getVelocityScale() {
-      return this.velocityScale;
+   public float getYaw() {
+      return this.yaw;
    }
 
    @Generated
-   public void setVelocityScale(float f) {
-      this.velocityScale = f;
+   public void setYaw(float yaw) {
+      this.yaw = yaw;
    }
 
    @Generated
-   public EntityUpdateVelocityInvokeEvent(float f) {
-      this.velocityScale = f;
+   public EntityUpdateVelocityInvokeEvent(float yaw) {
+      this.yaw = yaw;
    }
 }

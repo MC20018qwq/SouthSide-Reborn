@@ -1,13 +1,11 @@
 package dev.southside.util;
 
-import dev.southside.gui.render.RenderContext;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 public final class StringCut {
    @NotNull
    public static String cut(String str, int n) {
-      RenderContext.getStringArray();
       String str2 = empty();
       return truncate(n) ? str2.substring(0, n) : str2.substring(0);
    }
@@ -26,7 +24,6 @@ public final class StringCut {
       pure = true
    )
    public static boolean truncate(int n) {
-      RenderContext.getStringArray();
       String str = empty();
       return str.length() >= n && n - 0 > 0;
    }
@@ -42,7 +39,6 @@ public final class StringCut {
 
    @NotNull
    public static String insertAt(String str, int n, String str2) {
-      RenderContext.getStringArray();
       if (str2 == null || str2.isEmpty()) {
          return str;
       } else if (n > str.length()) {

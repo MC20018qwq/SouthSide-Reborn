@@ -14,15 +14,15 @@ public class ConfigReloadScheduler {
    public static int autoSaveIntervalSeconds;
 
    public static void scheduledSave() {
-      for (ModuleDescriptor moduleDescriptor : trackedModules) {
-         moduleDescriptor.configurable.save();
+      for (ModuleDescriptor module : trackedModules) {
+         module.configurable.save();
       }
    }
 
    public static void saveConfigs() {
-      for (ModuleDescriptor moduleDescriptor : trackedModules) {
-         if (moduleDescriptor.configurable.supportsConfigPersistence()) {
-            moduleDescriptor.configurable.saveSingleConfig();
+      for (ModuleDescriptor module : trackedModules) {
+         if (module.configurable.supportsConfigPersistence()) {
+            module.configurable.saveSingleConfig();
          }
       }
 
@@ -30,18 +30,18 @@ public class ConfigReloadScheduler {
       KeybindManager.instance.refresh();
    }
 
-   public static void setAutoSaveIntervalSeconds(int n) {
-      autoSaveIntervalSeconds = n;
+   public static void setAutoSaveIntervalSeconds(int seconds) {
+      autoSaveIntervalSeconds = seconds;
    }
 
-   public static boolean isFavoriteModule(ModuleDescriptor moduleDescriptor) {
-      return ConfigProfile.favoriteModuleNames.contains(moduleDescriptor.name);
+   public static boolean isFavoriteModule(ModuleDescriptor module) {
+      return ConfigProfile.favoriteModuleNames.contains(module.name);
    }
 
    public static void reloadConfigs() {
-      for (ModuleDescriptor moduleDescriptor : trackedModules) {
-         if (moduleDescriptor.configurable.supportsConfigPersistence()) {
-            moduleDescriptor.configurable.reloadSelf();
+      for (ModuleDescriptor module : trackedModules) {
+         if (module.configurable.supportsConfigPersistence()) {
+            module.configurable.reloadSelf();
          }
       }
 
@@ -54,10 +54,10 @@ public class ConfigReloadScheduler {
    }
 
    public static void reorderConfigs() {
-      ArrayList<ModuleDescriptor> moduleDescriptors = new ArrayList<>(trackedModules);
-      trackedModules = moduleDescriptors.stream().filter(ConfigReloadScheduler::isFavoriteModule).sorted().collect(Collectors.toList());
-      moduleDescriptors.removeAll(trackedModules);
-      trackedModules.addAll(moduleDescriptors.stream().sorted().collect(Collectors.toList()));
+      ArrayList<ModuleDescriptor> remainingModules = new ArrayList<>(trackedModules);
+      trackedModules = remainingModules.stream().filter(ConfigReloadScheduler::isFavoriteModule).sorted().collect(Collectors.toList());
+      remainingModules.removeAll(trackedModules);
+      trackedModules.addAll(remainingModules.stream().sorted().collect(Collectors.toList()));
       ConfigProfile.getInstance().save();
    }
 }

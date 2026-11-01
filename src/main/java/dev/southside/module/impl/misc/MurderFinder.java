@@ -75,7 +75,7 @@ public class MurderFinder extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<MurderFinder> clazz = MurderFinder.class;
       Class clazz2 = clazz;
-      return ((MurderFinder)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
+      return ((MurderFinder)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()
          && murdererEntities.contains(entity);
    }
 

@@ -15,11 +15,11 @@ import org.joml.Matrix4fStack;
 import org.lwjgl.system.MemoryUtil;
 
 public class MeshBuilder {
-   public final GlMeshBuffer glRenderer;
+   public final GlMeshBuffer renderer;
    public MatrixStack matrixStack;
    public final VertexFormat vertexFormat;
-   public final DrawMode vertexFormatDrawMode;
-   public final int vertexSize;
+   public final DrawMode drawMode;
+   public final int vertexStride;
    public final int firstVertexCount;
    public ByteBuffer vertexData;
    public long vertexDataAddress;
@@ -36,8 +36,8 @@ public class MeshBuilder {
       return this.vertexCount++;
    }
 
-   public MeshBuilder color(int n) {
-      return this.color(new Color(n));
+   public MeshBuilder color(int rgb) {
+      return this.color(new Color(rgb));
    }
 
    public void flush() {
@@ -48,11 +48,11 @@ public class MeshBuilder {
       }
 
       if (this.worldSpace) {
-         Vec3d pos = MinecraftInstance.client.gameRenderer.getCamera().getPos();
-         modelViewStack.translate(0.0F, (float)(-pos.y), 0.0F);
+         Vec3d cameraPosition = MinecraftInstance.client.gameRenderer.getCamera().getPos();
+         modelViewStack.translate(0.0F, (float)(-cameraPosition.y), 0.0F);
       }
 
-      this.glRenderer.draw(this.indexCount);
+      this.renderer.draw(this.indexCount);
       modelViewStack.popMatrix();
    }
 
@@ -60,15 +60,15 @@ public class MeshBuilder {
       this.ensureCapacity(3, 3);
    }
 
-   public void addQuad(int n, int n2, int n3, int n4) {
+   public void addQuad(int vertex1, int vertex2, int vertex3, int vertex4) {
       this.ensureQuadCapacity();
-      long l = this.indexDataAddress + (long)this.indexCount * 4L;
-      MemoryUtil.memPutInt(l, n);
-      MemoryUtil.memPutInt(l + 4L, n2);
-      MemoryUtil.memPutInt(l + 8L, n3);
-      MemoryUtil.memPutInt(l + 12L, n3);
-      MemoryUtil.memPutInt(l + 16L, n4);
-      MemoryUtil.memPutInt(l + 20L, n);
+      long indexWriteAddress = this.indexDataAddress + (long)this.indexCount * 4L;
+      MemoryUtil.memPutInt(indexWriteAddress, vertex1);
+      MemoryUtil.memPutInt(indexWriteAddress + 4L, vertex2);
+      MemoryUtil.memPutInt(indexWriteAddress + 8L, vertex3);
+      MemoryUtil.memPutInt(indexWriteAddress + 12L, vertex3);
+      MemoryUtil.memPutInt(indexWriteAddress + 16L, vertex4);
+      MemoryUtil.memPutInt(indexWriteAddress + 20L, vertex1);
       this.indexCount += 6;
    }
 
@@ -77,44 +77,44 @@ public class MeshBuilder {
    }
 
    public GlProgram getShader() {
-      return this.glRenderer.getShader();
+      return this.renderer.getShader();
    }
 
-   public void ensureCapacity(int n, int n2) {
-      if ((this.vertexCount + n) * this.vertexSize >= this.vertexData.capacity()) {
+   public void ensureCapacity(int additionalVertices, int additionalIndices) {
+      if ((this.vertexCount + additionalVertices) * this.vertexStride >= this.vertexData.capacity()) {
          int vertexDataSize = this.getVertexDataSize();
-         int n3 = this.vertexData.capacity() * 2;
-         ByteBuffer byteBuffer = MemoryUtil.memAlloc(n3);
-         MemoryUtil.memCopy(MemoryUtil.memAddress0(this.vertexData), MemoryUtil.memAddress0(byteBuffer), (long)vertexDataSize);
-         this.vertexData = byteBuffer;
+         int newVertexCapacity = this.vertexData.capacity() * 2;
+         ByteBuffer newVertexData = MemoryUtil.memAlloc(newVertexCapacity);
+         MemoryUtil.memCopy(MemoryUtil.memAddress0(this.vertexData), MemoryUtil.memAddress0(newVertexData), (long)vertexDataSize);
+         this.vertexData = newVertexData;
          this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
          this.vertexWritePointer = this.vertexDataAddress + (long)vertexDataSize;
       }
 
-      if ((this.indexCount + n2) * 4 >= this.indexData.capacity()) {
-         int n4 = this.indexData.capacity() * 2;
-         ByteBuffer byteBuffer2 = MemoryUtil.memAlloc(n4);
-         MemoryUtil.memCopy(MemoryUtil.memAddress0(this.indexData), MemoryUtil.memAddress0(byteBuffer2), (long)this.indexCount * 4L);
+      if ((this.indexCount + additionalIndices) * 4 >= this.indexData.capacity()) {
+         int newIndexCapacity = this.indexData.capacity() * 2;
+         ByteBuffer newIndexData = MemoryUtil.memAlloc(newIndexCapacity);
+         MemoryUtil.memCopy(MemoryUtil.memAddress0(this.indexData), MemoryUtil.memAddress0(newIndexData), (long)this.indexCount * 4L);
          MemoryUtil.memFree(this.indexData);
-         this.indexData = byteBuffer2;
+         this.indexData = newIndexData;
          this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       }
    }
 
-   public MeshBuilder addVertex(double d, double d2, double d3) {
-      return this.addVertex((float)d, (float)d2, (float)d3);
+   public MeshBuilder addVertex(double x, double y, double z) {
+      return this.addVertex((float)x, (float)y, (float)z);
    }
 
-   public MeshBuilder(GlProgram glProgram, VertexFormat vertexFormat, DrawMode drawMode) {
-      this.glRenderer = new GlMeshBuffer(vertexFormat, drawMode);
-      this.glRenderer.setShader(glProgram);
+   public MeshBuilder(GlProgram shader, VertexFormat vertexFormat, DrawMode drawMode) {
+      this.renderer = new GlMeshBuffer(vertexFormat, drawMode);
+      this.renderer.setShader(shader);
       this.vertexFormat = vertexFormat;
-      this.vertexFormatDrawMode = drawMode;
+      this.drawMode = drawMode;
       this.indexData = MemoryUtil.memAlloc(2048);
       this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       this.vertexData = MemoryUtil.memAlloc(1024);
       this.vertexWritePointer = this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
-      this.vertexSize = vertexFormat.getVertexSizeByte();
+      this.vertexStride = vertexFormat.getVertexSizeByte();
       this.firstVertexCount = drawMode.firstVertexCount;
    }
 
@@ -126,23 +126,23 @@ public class MeshBuilder {
       this.worldSpace = false;
    }
 
-   public MeshBuilder(GlMeshBuffer glMeshBuffer) {
-      this.glRenderer = glMeshBuffer;
-      this.vertexFormat = glMeshBuffer.vertexFormat;
-      this.vertexFormatDrawMode = glMeshBuffer.vertexFormatDrawMode;
+   public MeshBuilder(GlMeshBuffer renderer) {
+      this.renderer = renderer;
+      this.vertexFormat = renderer.vertexFormat;
+      this.drawMode = renderer.drawMode;
       this.indexData = MemoryUtil.memAlloc(2048);
       this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       this.vertexData = MemoryUtil.memAlloc(1024);
       this.vertexWritePointer = this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
-      this.vertexSize = this.vertexFormat.getVertexSizeByte();
-      this.firstVertexCount = this.vertexFormatDrawMode.firstVertexCount;
+      this.vertexStride = this.vertexFormat.getVertexSizeByte();
+      this.firstVertexCount = this.drawMode.firstVertexCount;
    }
 
-   public void addLine(int n, int n2) {
+   public void addLine(int vertex1, int vertex2) {
       this.ensureLineCapacity();
-      long l = this.indexDataAddress + (long)this.indexCount * 4L;
-      MemoryUtil.memPutInt(l, n);
-      MemoryUtil.memPutInt(l + 4L, n2);
+      long indexWriteAddress = this.indexDataAddress + (long)this.indexCount * 4L;
+      MemoryUtil.memPutInt(indexWriteAddress, vertex1);
+      MemoryUtil.memPutInt(indexWriteAddress + 4L, vertex2);
       this.indexCount += 2;
    }
 
@@ -162,8 +162,8 @@ public class MeshBuilder {
       }
    }
 
-   public MeshBuilder setMatrixStack(MatrixStack matrixStack) {
-      this.matrixStack = matrixStack;
+   public MeshBuilder setMatrixStack(MatrixStack matrices) {
+      this.matrixStack = matrices;
       return this;
    }
 
@@ -176,12 +176,12 @@ public class MeshBuilder {
       return (int)(this.vertexWritePointer - this.vertexDataAddress);
    }
 
-   public MeshBuilder addVertex(float f, float f2) {
-      return this.addVertex(f, f2, 0.0F);
+   public MeshBuilder addVertex(float x, float y) {
+      return this.addVertex(x, y, 0.0F);
    }
 
-   public MeshBuilder color(float f, float f2, float f3, float f4) {
-      return this.color((int)f * 255, (int)f2 * 255, (int)f3 * 255, (int)f4 * 255);
+   public MeshBuilder color(float red, float green, float blue, float alpha) {
+      return this.color((int)red * 255, (int)green * 255, (int)blue * 255, (int)alpha * 255);
    }
 
    public void end() {
@@ -189,17 +189,17 @@ public class MeshBuilder {
          throw new IllegalStateException("Mesh.end() called while not building.");
       } else {
          this.building = false;
-         this.glRenderer.setIndexData(this.getIndexBuffer(), IndexType.INT);
-         this.glRenderer.setVertexData(this.getVertexBuffer());
+         this.renderer.setIndexData(this.getIndexBuffer(), IndexType.INT);
+         this.renderer.setVertexData(this.getVertexBuffer());
       }
    }
 
-   public MeshBuilder color(Color color2) {
-      return this.color(color2.getRed(), color2.getGreen(), color2.getBlue(), color2.getAlpha());
+   public MeshBuilder color(Color color) {
+      return this.color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
    }
 
-   public MeshBuilder addVertex(double d, double d2) {
-      return this.addVertex(d, d2, 0.0);
+   public MeshBuilder addVertex(double x, double y) {
+      return this.addVertex(x, y, 0.0);
    }
 
    @Generated
@@ -221,28 +221,28 @@ public class MeshBuilder {
       this.ensureCapacity(4, 6);
    }
 
-   public MeshBuilder color(int n, int n2, int n3, int n4) {
-      long vertexWritePointer = this.vertexWritePointer;
-      MemoryUtil.memPutByte(vertexWritePointer, (byte)n);
-      MemoryUtil.memPutByte(vertexWritePointer + 1L, (byte)n2);
-      MemoryUtil.memPutByte(vertexWritePointer + 2L, (byte)n3);
-      MemoryUtil.memPutByte(vertexWritePointer + 3L, (byte)n4);
+   public MeshBuilder color(int red, int green, int blue, int alpha) {
+      long writeAddress = this.vertexWritePointer;
+      MemoryUtil.memPutByte(writeAddress, (byte)red);
+      MemoryUtil.memPutByte(writeAddress + 1L, (byte)green);
+      MemoryUtil.memPutByte(writeAddress + 2L, (byte)blue);
+      MemoryUtil.memPutByte(writeAddress + 3L, (byte)alpha);
       this.vertexWritePointer += 4L;
       return this;
    }
 
-   public MeshBuilder addVertex(float f, float f2, float f3) {
-      long vertexWritePointer = this.vertexWritePointer;
+   public MeshBuilder addVertex(float x, float y, float z) {
+      long writeAddress = this.vertexWritePointer;
       if (this.worldSpace) {
-         float f4 = (float)((double)f - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getX());
-         float f5 = (float)((double)f3 - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getZ());
-         MemoryUtil.memPutFloat(vertexWritePointer, f4);
-         MemoryUtil.memPutFloat(vertexWritePointer + 4L, f2);
-         MemoryUtil.memPutFloat(vertexWritePointer + 8L, f5);
+         float cameraRelativeX = (float)((double)x - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getX());
+         float cameraRelativeZ = (float)((double)z - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getZ());
+         MemoryUtil.memPutFloat(writeAddress, cameraRelativeX);
+         MemoryUtil.memPutFloat(writeAddress + 4L, y);
+         MemoryUtil.memPutFloat(writeAddress + 8L, cameraRelativeZ);
       } else {
-         MemoryUtil.memPutFloat(vertexWritePointer, f);
-         MemoryUtil.memPutFloat(vertexWritePointer + 4L, f2);
-         MemoryUtil.memPutFloat(vertexWritePointer + 8L, f3);
+         MemoryUtil.memPutFloat(writeAddress, x);
+         MemoryUtil.memPutFloat(writeAddress + 4L, y);
+         MemoryUtil.memPutFloat(writeAddress + 8L, z);
       }
 
       this.vertexWritePointer += 12L;
@@ -257,12 +257,12 @@ public class MeshBuilder {
       this.flush();
    }
 
-   public void addTriangle(int n, int n2, int n3) {
+   public void addTriangle(int vertex1, int vertex2, int vertex3) {
       this.ensureTriangleCapacity();
-      long l = this.indexDataAddress + (long)this.indexCount * 4L;
-      MemoryUtil.memPutInt(l, n);
-      MemoryUtil.memPutInt(l + 4L, n2);
-      MemoryUtil.memPutInt(l + 8L, n3);
+      long indexWriteAddress = this.indexDataAddress + (long)this.indexCount * 4L;
+      MemoryUtil.memPutInt(indexWriteAddress, vertex1);
+      MemoryUtil.memPutInt(indexWriteAddress + 4L, vertex2);
+      MemoryUtil.memPutInt(indexWriteAddress + 8L, vertex3);
       this.indexCount += 3;
    }
 }

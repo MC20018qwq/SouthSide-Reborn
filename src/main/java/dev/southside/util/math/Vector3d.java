@@ -5,18 +5,18 @@ public class Vector3d {
    public final double y;
    public final double z;
 
-   public Vector3d multiply(double d) {
-      return new Vector3d(this.x * d, this.y * d, this.z * d);
+   public Vector3d multiply(double factor) {
+      return new Vector3d(this.x * factor, this.y * factor, this.z * factor);
    }
 
-   public double length() {
+   public double getX() {
       return this.x;
    }
 
-   public Vector3d(double d, double d2, double d3) {
-      this.x = d;
-      this.y = d2;
-      this.z = d3;
+   public Vector3d(double x, double y, double z) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
    }
 
    public double getZ() {
@@ -28,31 +28,31 @@ public class Vector3d {
    }
 
    @Override
-   public boolean equals(Object obj) {
-      if (!(obj instanceof Vector3d vector3d)) {
+   public boolean equals(Object candidate) {
+      if (!(candidate instanceof Vector3d other)) {
          return false;
       } else {
-         return Math.floor(this.x) == Math.floor(vector3d.x) && Math.floor(this.y) == Math.floor(vector3d.y) && Math.floor(this.z) == Math.floor(vector3d.z);
+         return Math.floor(this.x) == Math.floor(other.x) && Math.floor(this.y) == Math.floor(other.y) && Math.floor(this.z) == Math.floor(other.z);
       }
    }
 
-   public double getX() {
+   public double length() {
       return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
    }
 
-   public Vector3d add(double d, double d2, double d3) {
-      return new Vector3d(this.x + d, this.y + d2, this.z + d3);
+   public Vector3d add(double deltaX, double deltaY, double deltaZ) {
+      return new Vector3d(this.x + deltaX, this.y + deltaY, this.z + deltaZ);
    }
 
-   public Vector3d add(Vector3d vector3d) {
-      return this.add(vector3d.x, vector3d.y, vector3d.z);
+   public Vector3d add(Vector3d other) {
+      return this.add(other.x, other.y, other.z);
    }
 
-   public Vector3d subtract(Vector3d vector3d) {
-      return this.add(-vector3d.x, -vector3d.y, -vector3d.z);
+   public Vector3d subtract(Vector3d other) {
+      return this.add(-other.x, -other.y, -other.z);
    }
 
-   public Vector3d subtract(double d, double d2, double d3) {
-      return this.add(-d, -d2, -d3);
+   public Vector3d subtract(double deltaX, double deltaY, double deltaZ) {
+      return this.add(-deltaX, -deltaY, -deltaZ);
    }
 }

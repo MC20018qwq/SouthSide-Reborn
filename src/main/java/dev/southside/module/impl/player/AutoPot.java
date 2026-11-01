@@ -80,7 +80,7 @@ public class AutoPot extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
       Class clazz2 = clazz;
-      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       if (invManager != null && invManager.isEnabled()) {
          if (invManager.switchSword.getValue()) {
             hashSet.add(invManager.swordSlot.getValue().intValue() - 1);

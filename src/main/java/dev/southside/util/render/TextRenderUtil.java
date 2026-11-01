@@ -3,65 +3,59 @@ package dev.southside.util.render;
 import dev.southside.gui.render.MinecraftRenderer;
 import dev.southside.render.ModelView;
 import dev.southside.util.ClientPlatform;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 public class TextRenderUtil {
    public static final Pattern formatCodePattern = Pattern.compile("(?i)§[0-9a-f]");
    public static boolean outlinedRendering = false;
-   public static final Map map = new HashMap(13);
 
-   public static void drawString(String str, float f, float f2, int n, TextRenderUtil.TextShadowType textShadowType, float f3) {
+   public static void drawString(String text, float x, float y, int argb, TextRenderUtil.TextShadowType shadowType, float scale) {
       ModelView.ModelViewStack.pushMatrix();
-      ModelView.ModelViewStack.scale(f3, f3, 1.0F);
-      switch (textShadowType) {
+      ModelView.ModelViewStack.scale(scale, scale, 1.0F);
+      switch (shadowType) {
          case NONE:
-            ClientPlatform.getRenderer().qy(str, f * (1.0F / f3), f2 * (1.0F / f3), n, false);
+            ClientPlatform.getRenderer().drawString(text, x * (1.0F / scale), y * (1.0F / scale), argb, false);
             break;
          case SHADOW:
-            ClientPlatform.getRenderer().qy(str, f * (1.0F / f3), f2 * (1.0F / f3), n, true);
+            ClientPlatform.getRenderer().drawString(text, x * (1.0F / scale), y * (1.0F / scale), argb, true);
             break;
          case FULL:
-            drawStringOutlined(str, f * (1.0F / f3), f2 * (1.0F / f3), n, 255);
+            drawStringOutlined(text, x * (1.0F / scale), y * (1.0F / scale), argb, 255);
       }
 
       ModelView.ModelViewStack.popMatrix();
    }
 
-   public static float getTextWidth(String str) {
-      return (float)ClientPlatform.getRenderer().qy(str);
+   public static float getTextWidth(String text) {
+      return (float)ClientPlatform.getRenderer().getTextWidth(text);
    }
 
    public static boolean isOutlinedRendering() {
       return outlinedRendering;
    }
 
-   public static int drawStringOutlined(String str, float f, float f2, int n, int n2) {
-      String str2 = formatCodePattern.matcher(str).replaceAll("§r");
+   public static int drawStringOutlined(String text, float x, float y, int argb, int outlineAlpha) {
+      String outlineText = formatCodePattern.matcher(text).replaceAll("§r");
       outlinedRendering = true;
-      int n3 = 0;
-      if (n2 / 4 > 3) {
-         for (int i = -2; i <= 2; i++) {
-            for (int j = -2; j <= 2; j++) {
-               if (i * i != j * j) {
-                  float f3 = (float)n3;
+      int renderResult = 0;
+      if (outlineAlpha / 4 > 3) {
+         for (int offsetX = -2; offsetX <= 2; offsetX++) {
+            for (int offsetY = -2; offsetY <= 2; offsetY++) {
+               if (offsetX * offsetX != offsetY * offsetY) {
+                  float previousResult = (float)renderResult;
                   MinecraftRenderer renderer = ClientPlatform.getRenderer();
-                  float f4 = (float)i / 2.0F + f;
-                  float f5 = (float)j / 2.0F + f2;
-                  int n4 = n2 / 4 << 24;
-                  int n5 = n4;
-                  float f6 = f5;
-                  float f7 = f4;
-                  n3 = (int)(f3 + renderer.qy(str2, f7, f6, n5, false));
+                  float outlineX = (float)offsetX / 2.0F + x;
+                  float outlineY = (float)offsetY / 2.0F + y;
+                  int outlineArgb = outlineAlpha / 4 << 24;
+                  renderResult = (int)(previousResult + renderer.drawString(outlineText, outlineX, outlineY, outlineArgb, false));
                }
             }
          }
       }
 
-      n3 += (int)ClientPlatform.getRenderer().qy(str, f, f2, n, false);
+      renderResult += (int)ClientPlatform.getRenderer().drawString(text, x, y, argb, false);
       outlinedRendering = false;
-      return n3;
+      return renderResult;
    }
 
    public static enum TextShadowType {
@@ -72,20 +66,20 @@ public class TextRenderUtil {
       public static final TextRenderUtil.TextShadowType[] VALUES = allValues();
       public static int intValue = 89;
 
-      public static TextRenderUtil.TextShadowType fromName(String str) {
-         return Enum.valueOf(TextRenderUtil.TextShadowType.class, str);
+      public static TextRenderUtil.TextShadowType fromName(String name) {
+         return Enum.valueOf(TextRenderUtil.TextShadowType.class, name);
       }
 
-      public static void setIntValue(int n) {
-         intValue = n;
+      public static void setIntValue(int value) {
+         intValue = value;
       }
 
       public static TextRenderUtil.TextShadowType[] allValues() {
          return new TextRenderUtil.TextShadowType[]{NONE, SHADOW, FULL};
       }
 
-      public static TextRenderUtil.TextShadowType fromOrdinal(int n) {
-         return values()[n];
+      public static TextRenderUtil.TextShadowType fromOrdinal(int ordinal) {
+         return values()[ordinal];
       }
    }
 }

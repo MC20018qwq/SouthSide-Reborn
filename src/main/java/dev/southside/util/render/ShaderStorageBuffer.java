@@ -5,30 +5,30 @@ import org.lwjgl.opengl.GL45C;
 public class ShaderStorageBuffer implements AutoCloseable {
    public int bufferId;
 
-   public void uploadSubData(long l, long l2, long l3) {
+   public void uploadSubData(long offset, long size, long dataAddress) {
       if (this.supportsDirectStateAccess()) {
-         GL45C.nglNamedBufferSubData(this.getId(), l, l2, l3);
+         GL45C.nglNamedBufferSubData(this.getId(), offset, size, dataAddress);
       } else {
          GL45C.glBindBuffer(37074, this.getId());
-         GL45C.nglBufferSubData(37074, l, l2, l3);
+         GL45C.nglBufferSubData(37074, offset, size, dataAddress);
       }
    }
 
-   public void bindRange(int n, long l, long l2) {
-      GL45C.glBindBufferRange(37074, n, this.getId(), l, l2);
+   public void bindRange(int bindingIndex, long offset, long size) {
+      GL45C.glBindBufferRange(37074, bindingIndex, this.getId(), offset, size);
    }
 
-   public void allocate(long l) {
+   public void allocate(long size) {
       if (this.supportsDirectStateAccess()) {
-         GL45C.glNamedBufferData(this.getId(), l, 35048);
+         GL45C.glNamedBufferData(this.getId(), size, 35048);
       } else {
          GL45C.glBindBuffer(37074, this.getId());
-         GL45C.nglBufferData(37074, l, 0L, 35048);
+         GL45C.nglBufferData(37074, size, 0L, 35048);
       }
    }
 
-   public void bindBase(int n) {
-      GL45C.glBindBufferBase(37074, n, this.getId());
+   public void bindBase(int bindingIndex) {
+      GL45C.glBindBufferBase(37074, bindingIndex, this.getId());
    }
 
    @Override
@@ -42,9 +42,9 @@ public class ShaderStorageBuffer implements AutoCloseable {
 
    public final int getId() {
       if (this.bufferId == 0) {
-         int n = !this.supportsDirectStateAccess() ? GL45C.glGenBuffers() : GL45C.glCreateBuffers();
+         int newBufferId = !this.supportsDirectStateAccess() ? GL45C.glGenBuffers() : GL45C.glCreateBuffers();
 
-         this.bufferId = n;
+         this.bufferId = newBufferId;
       }
 
       return this.bufferId;

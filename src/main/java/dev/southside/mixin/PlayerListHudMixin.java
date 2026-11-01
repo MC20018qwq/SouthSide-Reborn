@@ -61,7 +61,7 @@ public abstract class PlayerListHudMixin {
                Class clazz2 = clazz;
                Class clazz3 = clazz2;
                boolean flag3;
-               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                   flag3 = false;
                } else if (entity instanceof PlayerEntity playerEntity2) {
                   if (playerEntity2.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -144,7 +144,7 @@ public abstract class PlayerListHudMixin {
                   Class<Teams> clazz4 = Teams.class;
                   Class clazz5 = clazz4;
                   Class clazz6 = clazz5;
-                  if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                  if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                      flag9 = false;
                   } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                      int teamColorValue = entity2.getTeamColorValue();

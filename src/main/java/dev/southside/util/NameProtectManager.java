@@ -38,12 +38,12 @@ public class NameProtectManager implements MinecraftInstance {
       Class<HUD> clazz = HUD.class;
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      HUD hud = (HUD)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      HUD hud = (HUD)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NameProtect> clazz3 = NameProtect.class;
       moduleManager2 = moduleManager;
       Class clazz4 = clazz3;
-      NameProtect nameProtect = (NameProtect)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz4, var1)).findFirst().orElseThrow();
+      NameProtect nameProtect = (NameProtect)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz4, var1)).findFirst().orElseThrow();
       String serverReplaceTo = hud.serverReplaceTo.getValue();
       boolean enabled = nameProtect.isEnabled();
       String name = nameProtect.name.getValue();

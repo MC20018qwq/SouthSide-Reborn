@@ -4,7 +4,7 @@ import dev.southside.gui.render.SvgIcon;
 
 public interface TextureCache {
    TextureCache instance = RenderServiceProvider.instance.getTextureCache();
-   int INT_VALUE = 7;
+   int DEFAULT_IMAGE_FLAGS = 7;
 
    boolean loadPngTexture(long nvgContext, PngTexture pngTexture);
 

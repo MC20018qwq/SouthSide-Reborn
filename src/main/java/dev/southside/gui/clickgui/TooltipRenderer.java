@@ -18,152 +18,152 @@ public class TooltipRenderer {
    public static final NanoVGRenderer instance = NanoVGRenderer.instance;
 
    public static int renderTooltip(
-      long l,
-      int n,
-      int n2,
-      @NotNull String str,
-      @Nullable String str2,
-      @NotNull Supplier<Animation> supplier,
-      @NotNull Consumer<Animation> consumer,
-      @Nullable SvgIcon svgIcon,
-      boolean flag,
-      @NotNull TooltipRenderer.HorizontalAlignment horizontalAlignment,
+      long context,
+      int anchorX,
+      int anchorY,
+      @NotNull String text,
+      @Nullable String secondaryText,
+      @NotNull Supplier<Animation> animationGetter,
+      @NotNull Consumer<Animation> animationSetter,
+      @Nullable SvgIcon icon,
+      boolean visible,
+      @NotNull TooltipRenderer.HorizontalAlignment alignment,
       @NotNull RenderContext renderContext
    ) {
-      Object obj = (Animation)supplier.get();
-      EaseOutQuadAnimation easeOutQuadAnimation = null;
-      if (((Animation)obj).getEndValue() != 1.0F && flag) {
-         float f = 0.0F;
-         easeOutQuadAnimation = new EaseOutQuadAnimation(150, ((Animation)obj).advance(f), 1.0F, false);
-      } else if (((Animation)obj).getEndValue() != 0.0F && !flag) {
-         float f2 = 0.0F;
-         easeOutQuadAnimation = new EaseOutQuadAnimation(150, ((Animation)obj).advance(f2), 0.0F, false);
+      Animation animation = (Animation)animationGetter.get();
+      EaseOutQuadAnimation replacementAnimation = null;
+      if (animation.getEndValue() != 1.0F && visible) {
+         float openingElapsedIncrement = 0.0F;
+         replacementAnimation = new EaseOutQuadAnimation(150, animation.advance(openingElapsedIncrement), 1.0F, false);
+      } else if (animation.getEndValue() != 0.0F && !visible) {
+         float closingElapsedIncrement = 0.0F;
+         replacementAnimation = new EaseOutQuadAnimation(150, animation.advance(closingElapsedIncrement), 0.0F, false);
       }
 
-      if (easeOutQuadAnimation != null) {
-         obj = easeOutQuadAnimation;
-         consumer.accept(easeOutQuadAnimation);
+      if (replacementAnimation != null) {
+         animation = replacementAnimation;
+         animationSetter.accept(replacementAnimation);
       }
 
-      if (!flag && ((Animation)obj).isFinished()) {
+      if (!visible && animation.isFinished()) {
          return -1;
       } else {
-         float[] wrappedTextBoxBounds = instance.getWrappedTextBoxBounds(l, str, 400.0F, 16.0F, 1.0F, FontRegistry.defaultFont);
-         float[] fs = new float[0];
-         float f3;
-         float f4;
-         if (str2 == null) {
-            f3 = wrappedTextBoxBounds[3] - wrappedTextBoxBounds[1];
-            f4 = wrappedTextBoxBounds[2] - wrappedTextBoxBounds[0];
+         float[] primaryBounds = instance.getWrappedTextBoxBounds(context, text, 400.0F, 16.0F, 1.0F, FontRegistry.defaultFont);
+         float[] secondaryBounds = null;
+         float textHeight;
+         float textWidth;
+         if (secondaryText == null) {
+            textHeight = primaryBounds[3] - primaryBounds[1];
+            textWidth = primaryBounds[2] - primaryBounds[0];
          } else {
-            fs = instance.getWrappedTextBoxBounds(l, str2, 400.0F, 16.0F, 1.0F, FontRegistry.defaultFont);
-            f3 = wrappedTextBoxBounds[3] - wrappedTextBoxBounds[1] + (fs[3] - fs[1]);
-            f4 = Math.max(wrappedTextBoxBounds[2] - wrappedTextBoxBounds[0], fs[2] - fs[0]);
+            secondaryBounds = instance.getWrappedTextBoxBounds(context, secondaryText, 400.0F, 16.0F, 1.0F, FontRegistry.defaultFont);
+            textHeight = primaryBounds[3] - primaryBounds[1] + (secondaryBounds[3] - secondaryBounds[1]);
+            textWidth = Math.max(primaryBounds[2] - primaryBounds[0], secondaryBounds[2] - secondaryBounds[0]);
          }
 
-         NanoVGRenderer nanoVGRenderer = instance;
-         float currentValue = ((Animation)obj).getCurrentValue();
-         float f5 = currentValue;
-         nanoVGRenderer.setAlpha(l, f5);
-         switch (horizontalAlignment) {
+         NanoVGRenderer renderer = instance;
+         float workingValue = animation.getCurrentValue();
+         float alpha = workingValue;
+         renderer.setAlpha(context, alpha);
+         switch (alignment) {
             case MIDDLE:
-               instance.translate(l, -(f4 / 2.0F + 34.0F), 0.0F);
+               instance.translate(context, -(textWidth / 2.0F + 34.0F), 0.0F);
                break;
             case RIGHT:
-               instance.translate(l, -(f4 + 68.0F), 0.0F);
+               instance.translate(context, -(textWidth + 68.0F), 0.0F);
          }
 
-         int n3;
-         if (str2 != null) {
-            n3 = (int)(91.0F + (f3 - 32.0F));
+         int tooltipHeight;
+         if (secondaryText != null) {
+            tooltipHeight = (int)(91.0F + (textHeight - 32.0F));
             instance.drawRoundedRect(
-               l, (float)n - 1.0F, (float)n2 - 42.0F - 47.0F - (f3 - 32.0F), f4 + 70.0F, (float)n3, -14539994, 8.0F
+               context, (float)anchorX - 1.0F, (float)anchorY - 42.0F - 47.0F - (textHeight - 32.0F), textWidth + 70.0F, (float)tooltipHeight, -14539994, 8.0F
             );
             instance.drawRoundedRect(
-               l,
-               (float)n - 1.0F,
-               (float)n2 - 42.0F - 47.0F - (f3 - 32.0F),
-               f4 + 70.0F,
-               (float)n3,
+               context,
+               (float)anchorX - 1.0F,
+               (float)anchorY - 42.0F - 47.0F - (textHeight - 32.0F),
+               textWidth + 70.0F,
+               (float)tooltipHeight,
                ColorUtil.packArgb(204, 204, 204, 25),
                8.0F
             );
             instance.drawRoundedRect(
-               l, (float)n, (float)n2 - 42.0F - 46.0F - (f3 - 32.0F), f4 + 68.0F, (float)n3 - 2.0F, -14539994, 8.0F
+               context, (float)anchorX, (float)anchorY - 42.0F - 46.0F - (textHeight - 32.0F), textWidth + 68.0F, (float)tooltipHeight - 2.0F, -14539994, 8.0F
             );
             instance.drawSvgIconTinted(
-               l, SvgIcons.alv, (float)(n + 16), (float)n2 - 30.0F - (fs[3] - fs[1] - 16.0F), 20.0F, 20.0F, ColorUtil.fromRgb(223, 51, 39)
+               context, SvgIcons.alv, (float)(anchorX + 16), (float)anchorY - 30.0F - (secondaryBounds[3] - secondaryBounds[1] - 16.0F), 20.0F, 20.0F, ColorUtil.fromRgb(223, 51, 39)
             );
-            nanoVGRenderer = instance;
-            currentValue = (float)(n + 52);
-            float f6 = (float)n2 - 19.0F - (fs[3] - fs[1] - 16.0F);
-            int n4 = ColorUtil.fromRgb(223, 51, 39);
-            Font defaultFont = FontRegistry.defaultFont;
-            float f7 = 1.0F;
-            float f8 = 16.0F;
-            int n5 = n4;
-            float f9 = 400.0F;
-            float f10 = f6;
-            float f11 = currentValue;
-            nanoVGRenderer.drawText(l, str2, f11, f10, f9, n5, f8, f7, defaultFont);
+            renderer = instance;
+            workingValue = (float)(anchorX + 52);
+            float secondaryY = (float)anchorY - 19.0F - (secondaryBounds[3] - secondaryBounds[1] - 16.0F);
+            int secondaryColor = ColorUtil.fromRgb(223, 51, 39);
+            Font secondaryFont = FontRegistry.defaultFont;
+            float lineHeightMultiplier = 1.0F;
+            float fontSize = 16.0F;
+            int textColor = secondaryColor;
+            float wrapWidth = 400.0F;
+            float textY = secondaryY;
+            float textX = workingValue;
+            renderer.drawText(context, secondaryText, textX, textY, wrapWidth, textColor, fontSize, lineHeightMultiplier, secondaryFont);
             instance.drawLine(
-               l,
-               (float)n + 16.0F,
-               (float)n2 - 42.0F - 47.0F - (f3 - 32.0F) + (91.0F + (f3 - 32.0F)) / 2.0F,
-               (float)n + f4 + 68.0F - 16.0F,
-               (float)n2 - 42.0F - 47.0F - (f3 - 32.0F) + (91.0F + (f3 - 32.0F)) / 2.0F,
+               context,
+               (float)anchorX + 16.0F,
+               (float)anchorY - 42.0F - 47.0F - (textHeight - 32.0F) + (91.0F + (textHeight - 32.0F)) / 2.0F,
+               (float)anchorX + textWidth + 68.0F - 16.0F,
+               (float)anchorY - 42.0F - 47.0F - (textHeight - 32.0F) + (91.0F + (textHeight - 32.0F)) / 2.0F,
                1.0F,
                ColorUtil.packArgb(204, 204, 204, 25)
             );
-            instance.drawSvgIconTinted(l, SvgIcons.errorIcon, (float)(n + 16), (float)n2 - 14.0F - 45.0F - (f3 - 16.0F), 20.0F, 20.0F, -855638017);
+            instance.drawSvgIconTinted(context, SvgIcons.errorIcon, (float)(anchorX + 16), (float)anchorY - 14.0F - 45.0F - (textHeight - 16.0F), 20.0F, 20.0F, -855638017);
             instance.drawText(
-               l, str, (float)(n + 52), (float)n2 - 3.0F - 45.0F - (f3 - 16.0F), 400.0F, -855638017, 16.0F, 1.0F, FontRegistry.defaultFont
+               context, text, (float)(anchorX + 52), (float)anchorY - 3.0F - 45.0F - (textHeight - 16.0F), 400.0F, -855638017, 16.0F, 1.0F, FontRegistry.defaultFont
             );
          } else {
-            n3 = (int)(46.0F + (f3 - 16.0F));
+            tooltipHeight = (int)(46.0F + (textHeight - 16.0F));
             instance.drawRoundedRect(
-               l, (float)n - 1.0F, (float)n2 - 42.0F - 1.0F - (f3 - 16.0F), f4 + 70.0F, (float)n3, -14539994, 8.0F
+               context, (float)anchorX - 1.0F, (float)anchorY - 42.0F - 1.0F - (textHeight - 16.0F), textWidth + 70.0F, (float)tooltipHeight, -14539994, 8.0F
             );
             instance.drawRoundedRect(
-               l,
-               (float)n - 1.0F,
-               (float)n2 - 42.0F - 1.0F - (f3 - 16.0F),
-               f4 + 70.0F,
-               (float)n3,
+               context,
+               (float)anchorX - 1.0F,
+               (float)anchorY - 42.0F - 1.0F - (textHeight - 16.0F),
+               textWidth + 70.0F,
+               (float)tooltipHeight,
                ColorUtil.packArgb(204, 204, 204, 25),
                8.0F
             );
             instance.drawRoundedRect(
-               l, (float)n, (float)n2 - 42.0F - (f3 - 16.0F), f4 + 68.0F, (float)n3 - 2.0F, -14539994, 8.0F
+               context, (float)anchorX, (float)anchorY - 42.0F - (textHeight - 16.0F), textWidth + 68.0F, (float)tooltipHeight - 2.0F, -14539994, 8.0F
             );
-            NanoVGRenderer nanoVGRenderer2;
-            long l4;
-            SvgIcon svgIcon2;
-            if (svgIcon != null) {
-               NanoVGRenderer nanoVGRenderer3 = instance;
-               svgIcon2 = svgIcon;
-               l4 = l;
-               nanoVGRenderer2 = nanoVGRenderer3;
+            NanoVGRenderer iconRenderer;
+            long iconContext;
+            SvgIcon selectedIcon;
+            if (icon != null) {
+               NanoVGRenderer rendererSnapshot = instance;
+               selectedIcon = icon;
+               iconContext = context;
+               iconRenderer = rendererSnapshot;
             } else {
-               svgIcon2 = SvgIcons.errorIcon;
-               l4 = l;
-               nanoVGRenderer2 = instance;
+               selectedIcon = SvgIcons.errorIcon;
+               iconContext = context;
+               iconRenderer = instance;
             }
 
-            nanoVGRenderer2.drawSvgIconTinted(l4, svgIcon2, (float)(n + 16), (float)n2 - 30.0F - (f3 - 16.0F), 20.0F, 20.0F, -855638017);
-            instance.drawText(l, str, (float)(n + 52), (float)(n2 - 19) - (f3 - 16.0F), 400.0F, -855638017, 16.0F, 1.0F, FontRegistry.defaultFont);
+            iconRenderer.drawSvgIconTinted(iconContext, selectedIcon, (float)(anchorX + 16), (float)anchorY - 30.0F - (textHeight - 16.0F), 20.0F, 20.0F, -855638017);
+            instance.drawText(context, text, (float)(anchorX + 52), (float)(anchorY - 19) - (textHeight - 16.0F), 400.0F, -855638017, 16.0F, 1.0F, FontRegistry.defaultFont);
          }
 
-         switch (horizontalAlignment) {
+         switch (alignment) {
             case MIDDLE:
-               instance.translate(l, f4 / 2.0F + 34.0F, 0.0F);
+               instance.translate(context, textWidth / 2.0F + 34.0F, 0.0F);
                break;
             case RIGHT:
-               instance.translate(l, f4 + 68.0F, 0.0F);
+               instance.translate(context, textWidth + 68.0F, 0.0F);
          }
 
-         instance.setAlpha(l, 1.0F);
-         return n3;
+         instance.setAlpha(context, 1.0F);
+         return tooltipHeight;
       }
    }
 
@@ -172,12 +172,9 @@ public class TooltipRenderer {
       MIDDLE,
       RIGHT;
 
-      static {
-         values();
-      }
 
-      public static TooltipRenderer.HorizontalAlignment byName(String str) {
-         return Enum.valueOf(TooltipRenderer.HorizontalAlignment.class, str);
+      public static TooltipRenderer.HorizontalAlignment byName(String name) {
+         return Enum.valueOf(TooltipRenderer.HorizontalAlignment.class, name);
       }
    }
 }

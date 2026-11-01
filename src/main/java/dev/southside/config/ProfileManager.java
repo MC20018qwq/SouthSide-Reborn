@@ -19,57 +19,57 @@ public class ProfileManager {
       return new ArrayList<>(profiles);
    }
 
-   public static void renameProfile(String str, String str2) {
+   public static void renameProfile(String currentName, String newName) {
       try {
-         File file = new File(profilesDirectory, str2);
-         FileUtils.moveDirectory(getProfileDirectory(str), file);
-         if (((String)ConfigProfile.currentProfile.getValue()).equals(str)) {
-            ConfigProfile.currentProfile.setValue(str2);
+         File destinationDirectory = new File(profilesDirectory, newName);
+         FileUtils.moveDirectory(getProfileDirectory(currentName), destinationDirectory);
+         if (((String)ConfigProfile.currentProfile.getValue()).equals(currentName)) {
+            ConfigProfile.currentProfile.setValue(newName);
          }
 
-         profiles.remove(str);
-         profiles.add(str2);
+         profiles.remove(currentName);
+         profiles.add(newName);
       } catch (IOException ioException) {
          logger.error("Failed to rename profile");
       }
    }
 
-   public static void deleteProfile(String str) {
-      if (str.equals(getCurrentProfile())) {
+   public static void deleteProfile(String profileName) {
+      if (profileName.equals(getCurrentProfile())) {
          if (profiles.size() == 1) {
             logger.error("Cannot delete only profile!");
             return;
          }
 
-         loadProfile(profiles.stream().filter(var1x -> isDifferentName(str, var1x)).findFirst().get());
+         loadProfile(profiles.stream().filter(candidateName -> isDifferentName(profileName, candidateName)).findFirst().get());
       }
 
       try {
-         FileUtils.deleteDirectory(getProfileDirectory(str));
-         profiles.remove(str);
+         FileUtils.deleteDirectory(getProfileDirectory(profileName));
+         profiles.remove(profileName);
       } catch (IOException ioException) {
          logger.error("Failed to delete profile");
       }
    }
 
-   public static File getProfileFile(String str) {
-      return new File(getCurrentProfileDirectory(), str);
+   public static File getProfileFile(String fileName) {
+      return new File(getCurrentProfileDirectory(), fileName);
    }
 
    public static File getCurrentProfileDirectory() {
       return getProfileDirectory(getCurrentProfile());
    }
 
-   public static void setState(int n) {
-      state = n;
+   public static void setState(int newState) {
+      state = newState;
    }
 
-   public static boolean isDifferentName(String str, String str2) {
-      return !str2.equals(str);
+   public static boolean isDifferentName(String excludedName, String candidateName) {
+      return !candidateName.equals(excludedName);
    }
 
-   public static boolean containsProfile(String str) {
-      return profiles.contains(str);
+   public static boolean containsProfile(String profileName) {
+      return profiles.contains(profileName);
    }
 
    public static String getCurrentProfile() {
@@ -82,9 +82,9 @@ public class ProfileManager {
          return null;
       } else {
          if (profiles == null) {
-            String[] strs = profilesDirectory.list(ProfileManager::isDirectory);
-            if (strs != null) {
-               profiles = new ArrayList<>(Arrays.asList(strs));
+            String[] listedNames = profilesDirectory.list(ProfileManager::isDirectory);
+            if (listedNames != null) {
+               profiles = new ArrayList<>(Arrays.asList(listedNames));
             }
          }
 
@@ -96,26 +96,26 @@ public class ProfileManager {
       }
    }
 
-   public static boolean isDirectory(File file, String str) {
-      return file.isDirectory();
+   public static boolean isDirectory(File directory, String entryName) {
+      return directory.isDirectory();
    }
 
-   public static File getProfileDirectory(String str) {
-      return new File(profilesDirectory, str);
+   public static File getProfileDirectory(String profileName) {
+      return new File(profilesDirectory, profileName);
    }
 
-   public static void createProfile(String str) {
-      File file = new File(profilesDirectory, str);
-      if (!file.exists() && !file.mkdir()) {
+   public static void createProfile(String profileName) {
+      File profileDirectory = new File(profilesDirectory, profileName);
+      if (!profileDirectory.exists() && !profileDirectory.mkdir()) {
          logger.fatal("Could not create profile folder");
       } else {
-         profiles.add(str);
+         profiles.add(profileName);
       }
    }
 
-   public static void loadProfile(String str) {
+   public static void loadProfile(String profileName) {
       ConfigReloadScheduler.scheduledSave();
-      ConfigProfile.currentProfile.setValue(str);
+      ConfigProfile.currentProfile.setValue(profileName);
       ConfigProfile.getInstance().save();
       ConfigReloadScheduler.reloadConfigs();
    }

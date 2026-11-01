@@ -25,7 +25,7 @@ public class FakeplayerCommand extends Command {
          }
 
          this.fakePlayer = null;
-         this.sendChatPrefix(24451319280204L, "Fake player removed.", new Object[0]);
+         this.sendChatPrefix("Fake player removed.", new Object[0]);
          return 1;
       } else if (client.player != null && client.world != null) {
          this.fakePlayer = new FakePlayerEntity(client.player, "fakeplayer", 20.0F, true);
@@ -33,10 +33,10 @@ public class FakeplayerCommand extends Command {
          this.fakePlayer.targeted = true;
          this.fakePlayer.spawn();
          this.fakePlayer.setVelocity(0.0, 0.0, 0.0);
-         this.sendChatPrefix(24451319280204L, "Spawned fake player 'fakeplayer'.", new Object[0]);
+         this.sendChatPrefix("Spawned fake player 'fakeplayer'.", new Object[0]);
          return 1;
       } else {
-         this.sendChatErrorPlaceholder(36677624575760L, "You must be in a world to use this command.", new Object[0]);
+         this.sendChatErrorPlaceholder("You must be in a world to use this command.", new Object[0]);
          return 1;
       }
    }

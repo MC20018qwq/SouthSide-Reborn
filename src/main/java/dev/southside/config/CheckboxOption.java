@@ -25,152 +25,94 @@ public class CheckboxOption extends Option {
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      boolean flag = false;
+      boolean checked = false;
 
       try {
-         flag = (Boolean)this.readFieldValue();
+         checked = (Boolean)this.readFieldValue();
          if (this.checkAnimation == null) {
-            float f = !flag ? 0.0F : 1.0F;
+            float initialProgress = !checked ? 0.0F : 1.0F;
 
-            this.checkAnimation = new InstantAnimation(f);
+            this.checkAnimation = new InstantAnimation(initialProgress);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
 
-      boolean flag2 = renderContext.isMouseOverDirect((float)n, (float)(n2 + 4), 24.0F, 24.0F);
-      boolean flag3 = renderContext.isClickReady() && flag2;
+      boolean hovered = renderContext.isMouseOverDirect((float)x, (float)(y + 4), 24.0F, 24.0F);
+      boolean clicked = renderContext.isClickReady() && hovered;
 
-      if (flag3 && this.isConditionMet()) {
-         boolean flag4 = !flag;
+      if (clicked && this.isConditionMet()) {
+         boolean newChecked = !checked;
 
-         flag = flag4;
+         checked = newChecked;
 
          try {
-            Boolean booleanValue = flag;
-            this.writeFieldValue(booleanValue);
+            Boolean boxedChecked = checked;
+            this.writeFieldValue(boxedChecked);
          } catch (IllegalAccessException illegalAccessException2) {
             PrintStream err = System.err;
-            String str = String.valueOf(this.field);
-            String str2 = String.valueOf(this);
-            err.println("failed to write config value: class=" + str2 + " fieldWatching=" + str + " valueWrite=" + flag4);
+            String fieldDescription = String.valueOf(this.field);
+            String optionDescription = String.valueOf(this);
+            err.println("failed to write config value: class=" + optionDescription + " fieldWatching=" + fieldDescription + " valueWrite=" + newChecked);
             illegalAccessException2.printStackTrace();
          }
       }
 
-      if (flag == this.checkAnimation.isReversed()) {
-         float f2;
-         float f3;
-         boolean flag5;
-         if (flag) {
-            float f4 = 1.0F;
-            float f5 = 0.0F;
-            flag5 = false;
-            f3 = f4;
-            f2 = f5;
+      if (checked == this.checkAnimation.isReversed()) {
+         float animationStart;
+         float animationEnd;
+         boolean reversed;
+         if (checked) {
+            float checkedAnimationEnd = 1.0F;
+            float checkedAnimationStart = 0.0F;
+            reversed = false;
+            animationEnd = checkedAnimationEnd;
+            animationStart = checkedAnimationStart;
          } else {
-            flag5 = true;
-            f3 = 1.0F;
-            f2 = 0.0F;
+            reversed = true;
+            animationEnd = 1.0F;
+            animationStart = 0.0F;
          }
 
-         byte b3 = 100;
-         this.checkAnimation = new EaseInOutQuadAnimation(b3, f2, f3, flag5);
+         byte animationMillis = 100;
+         this.checkAnimation = new EaseInOutQuadAnimation(animationMillis, animationStart, animationEnd, reversed);
       }
 
-      float f6;
-      NanoVGRenderer nanoVGRenderer;
-      long l4;
-      float f7;
-      float f8;
-      float f9;
-      float f10;
-      AnimatedPalette animatedPalette;
-      boolean flag6;
-      boolean flag7;
-      label73: {
-         f6 = this.checkAnimation.getCurrentValue();
-         instance.drawTextLeftTop(l, this.displayName, (float)(n + 32), (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
-         float f11 = (float)n;
-         float f12 = (float)(n2 + 4);
-         AnimatedPalette checkboxPalette = this.checkboxPalette;
-         NanoVGRenderer nanoVGRenderer2;
-         long l5;
-         float f13;
-         float f14;
-         float f15;
-         float f16;
-         AnimatedPalette animatedPalette2;
-         boolean flag8;
-         if (!flag2) {
-            flag8 = flag2;
-            animatedPalette2 = this.checkboxPalette;
-            f16 = 24.0F;
-            f15 = 24.0F;
-            f14 = f12;
-            f13 = f11;
-            l5 = l;
-            nanoVGRenderer2 = instance;
-         } else {
-            if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
-               flag7 = true;
-               flag6 = flag2;
-               animatedPalette = checkboxPalette;
-               f10 = 24.0F;
-               f9 = 24.0F;
-               f8 = f12;
-               f7 = f11;
-               l4 = l;
-               nanoVGRenderer = instance;
-               break label73;
-            }
-
-            flag8 = flag2;
-            animatedPalette2 = checkboxPalette;
-            f16 = 24.0F;
-            f15 = 24.0F;
-            f14 = f12;
-            f13 = f11;
-            l5 = l;
-            nanoVGRenderer2 = instance;
-         }
-
-         flag7 = false;
-         flag6 = flag8;
-         animatedPalette = animatedPalette2;
-         f10 = f16;
-         f9 = f15;
-         f8 = f14;
-         f7 = f13;
-         l4 = l5;
-         nanoVGRenderer = nanoVGRenderer2;
+      float checkOpacity = this.checkAnimation.getCurrentValue();
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)(x + 32), (float)(y + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
+      float drawX = (float)x;
+      float drawY = (float)(y + 4);
+      AnimatedPalette backgroundPalette = this.checkboxPalette;
+      boolean pressed = false;
+      if (!hovered) {
+         backgroundPalette = this.checkboxPalette;
+      } else {
+         pressed = ClientPlatform.getMouseInput().isLeftButtonDown();
       }
 
-      int stateColor = animatedPalette.getStateColor(flag6, flag7);
-      float f17 = 6.0F;
-      int n3 = stateColor;
-      nanoVGRenderer.drawRoundedRect(l4, f7, f8, f9, f10, n3, f17);
-      instance.drawRoundedOutline(l, (float)n, (float)(n2 + 4), 23.5F, 23.5F, -11972772, 6.0F, 1.0F);
-      instance.drawRoundedRect(l, (float)n, (float)(n2 + 4), 24.0F, 24.0F, ColorUtil.packAlphaRgb(-15112193, (int)(f6 * 255.0F)), 6.0F);
-      instance.drawSvgIconTinted(l, SvgIcons.checkboxCheckIcon, (float)n, (float)(n2 + 4), 24.0F, 24.0F, new Color(1.0F, 1.0F, 1.0F, f6).getRGB());
-      if (flag && flag2) {
-         instance.drawRoundedOutline(l, (float)(n - 1), (float)(n2 + 3), 24.0F, 24.0F, -15445300, 6.0F, 2.0F);
+      int stateColor = backgroundPalette.getStateColor(hovered, pressed);
+      renderer.drawRoundedRect(nvgContext, drawX, drawY, 24.0F, 24.0F, stateColor, 6.0F);
+      renderer.drawRoundedOutline(nvgContext, (float)x, (float)(y + 4), 23.5F, 23.5F, -11972772, 6.0F, 1.0F);
+      renderer.drawRoundedRect(nvgContext, (float)x, (float)(y + 4), 24.0F, 24.0F, ColorUtil.packAlphaRgb(-15112193, (int)(checkOpacity * 255.0F)), 6.0F);
+      renderer.drawSvgIconTinted(nvgContext, SvgIcons.checkboxCheckIcon, (float)x, (float)(y + 4), 24.0F, 24.0F, new Color(1.0F, 1.0F, 1.0F, checkOpacity).getRGB());
+      if (checked && hovered) {
+         renderer.drawRoundedOutline(nvgContext, (float)(x - 1), (float)(y + 3), 24.0F, 24.0F, -15445300, 6.0F, 2.0F);
       }
 
-      instance.setAlpha(l, 1.0F);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
    @Override
-   public float getContentOffsetX(int n) {
-      return (float)(n + 32);
+   public float getContentOffsetX(int x) {
+      return (float)(x + 32);
    }
 
-   public CheckboxOption(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
-      super(field, obj, str, str2, str3, str4, n);
+   public CheckboxOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn) {
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
    }
 }

@@ -16,7 +16,7 @@ import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryUtil;
 
 public final class TextureCacheImpl implements TextureCache {
-   public static final int INT_VALUE = 7;
+   public static final int DEFAULT_IMAGE_FLAGS = 7;
    public final Map<String, NvgTexture> bitmapCache = new HashMap<>();
    public final Map<String, NvgTexture> svgCache = new HashMap<>();
 

@@ -109,7 +109,7 @@ public final class NotificationManager {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.fqf$0 == EventPhase.PRE) {
+      if (clientRenderEvent.phase == EventPhase.PRE) {
          this.frameDelta = this.frameDelta + ScreenManager.getFrameDelta();
       } else if (this.notifications.isEmpty()) {
          this.frameDelta = 0.0F;

@@ -19,28 +19,18 @@ public class KeybindOption extends Option implements FocusableOption {
    public final boolean[] mouseButtons = new boolean[8];
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
       this.context = renderContext;
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
       Keybind keybind = this.getKeybind();
       String displayName = keybind.getDisplayName();
-      IconButton keybindBox = this.keybindBox;
-      IconButton iconButton;
-      boolean flag;
-      if (this.isConditionMet()) {
-         flag = false;
-         iconButton = keybindBox;
-      } else {
-         flag = true;
-         iconButton = keybindBox;
-      }
-
-      iconButton.setWidgetDisabled(flag);
+      IconButton inputButton = this.keybindBox;
+      inputButton.setWidgetDisabled(!this.isConditionMet());
       if (this.keybindBox.isSelected()) {
          renderContext.pushFullScreenRegion();
          if (displayName.equals("")) {
@@ -52,22 +42,22 @@ public class KeybindOption extends Option implements FocusableOption {
             this.applyKeybind(keybind);
             this.recording = true;
 
-            for (int i = 0; i < this.mouseButtons.length; i++) {
-               boolean[] mouseButtons = this.mouseButtons;
-               boolean[] flags;
-               int n3;
-               boolean flag2;
-               if (GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), i) != 1) {
-                  flag2 = false;
-                  n3 = i;
-                  flags = mouseButtons;
+            for (int buttonIndex = 0; buttonIndex < this.mouseButtons.length; buttonIndex++) {
+               boolean[] buttonStates = this.mouseButtons;
+               boolean[] targetStates;
+               int targetIndex;
+               boolean pressed;
+               if (GLFW.glfwGetMouseButton(MinecraftUtil.getWindowHandle(), buttonIndex) != 1) {
+                  pressed = false;
+                  targetIndex = buttonIndex;
+                  targetStates = buttonStates;
                } else {
-                  flag2 = true;
-                  n3 = i;
-                  flags = mouseButtons;
+                  pressed = true;
+                  targetIndex = buttonIndex;
+                  targetStates = buttonStates;
                }
 
-               flags[n3] = flag2;
+               targetStates[targetIndex] = pressed;
             }
          } else if (keybind.getKeyCount() != 0 && !keybind.isHeld()) {
             this.keybindBox.setSelected(false);
@@ -83,61 +73,47 @@ public class KeybindOption extends Option implements FocusableOption {
       }
 
       this.keybindBox.setText(displayName);
-      IconButton iconButton3;
-      long l2;
-      int n4;
-      short s;
-      if (this.layoutColumn != 1) {
-         IconButton keybindBox2 = this.keybindBox;
-         s = 736;
-         n4 = n;
-         l2 = l;
-         iconButton3 = keybindBox2;
-      } else {
-         s = 224;
-         n4 = n;
-         l2 = l;
-         iconButton3 = this.keybindBox;
-      }
-
-      iconButton3.draw(l2, (float)(n4 + s), (float)n2, renderContext);
-      instance.setAlpha(l, 1.0F);
+      boolean wideLayout = this.layoutColumn != 1;
+      IconButton inputWidget = this.keybindBox;
+      int horizontalOffset = wideLayout ? 736 : 224;
+      inputWidget.draw(nvgContext, (float)(x + horizontalOffset), (float)y, renderContext);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
    @Override
-   public void onKeyPressed(int n) {
+   public void onKeyPressed(int keyCode) {
       if (this.keybindBox.isSelected()) {
          Keybind keybind = this.getKeybind();
-         if (n == 256) {
+         if (keyCode == 256) {
             keybind.clearKeys();
             this.keybindBox.setSelected(false);
             ClickGuiScreen.instance.guiKeysEnabled = true;
             this.recording = false;
             this.context.clearRegions();
          } else {
-            keybind.addKeyOnce(n);
+            keybind.addKeyOnce(keyCode);
          }
 
          this.applyKeybind(keybind);
       }
    }
 
-   public KeybindOption(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
-      super(field, obj, str, str2, str3, str4, n);
+   public KeybindOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn) {
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
       this.keybindBox = new IconButton(256, 32, "", SvgIcons.keybindIcon, null, 3, ColorPalette.secondary);
       this.keybindBox.setHighlightSelection(true);
    }
 
    public Keybind getKeybind() {
-      Keybind keybind = new Keybind();
+      Keybind resolvedKeybind = new Keybind();
 
       try {
          this.field.setAccessible(true);
-         keybind = (Keybind)this.readFieldValue();
+         resolvedKeybind = (Keybind)this.readFieldValue();
       } catch (IllegalAccessException illegalAccessException) {
       }
 
-      return keybind;
+      return resolvedKeybind;
    }
 
    @Override
@@ -160,15 +136,15 @@ public class KeybindOption extends Option implements FocusableOption {
    public void pollMouseButtons(Keybind keybind) {
       long windowHandle = MinecraftUtil.getWindowHandle();
 
-      for (int i = 2; i < this.mouseButtons.length; i++) {
-         boolean flag = GLFW.glfwGetMouseButton(windowHandle, i) == 1;
+      for (int buttonIndex = 2; buttonIndex < this.mouseButtons.length; buttonIndex++) {
+         boolean pressed = GLFW.glfwGetMouseButton(windowHandle, buttonIndex) == 1;
 
-         if (flag && !this.mouseButtons[i]) {
-            keybind.addKey(i, true);
+         if (pressed && !this.mouseButtons[buttonIndex]) {
+            keybind.addKey(buttonIndex, true);
             this.applyKeybind(keybind);
          }
 
-         this.mouseButtons[i] = flag;
+         this.mouseButtons[buttonIndex] = pressed;
       }
    }
 }

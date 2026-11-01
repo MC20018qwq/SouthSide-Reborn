@@ -154,7 +154,7 @@ public class BedwarsHelper extends Module {
                            Class<Teams> clazz = Teams.class;
                            Class clazz2 = clazz;
                            Class clazz3 = clazz2;
-                           if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                               flag = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue = entity.getTeamColorValue();
@@ -227,7 +227,7 @@ public class BedwarsHelper extends Module {
                            Class<Teams> clazz4 = Teams.class;
                            Class clazz5 = clazz4;
                            Class clazz6 = clazz5;
-                           if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                               flag3 = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue3 = entity2.getTeamColorValue();

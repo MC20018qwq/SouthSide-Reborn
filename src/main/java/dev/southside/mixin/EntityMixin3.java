@@ -40,7 +40,7 @@ public abstract class EntityMixin3 {
    private EntityChangeListener changeListener;
 
    @Shadow
-   protected static Vec3d movementInputToVelocity(Vec3d vec3d, float f, float f2) {
+   protected static Vec3d movementInputToVelocity(Vec3d movementInput, float speed, float yaw) {
       return null;
    }
 
@@ -73,7 +73,7 @@ public abstract class EntityMixin3 {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HitBox> clazz = HitBox.class;
       Class clazz2 = clazz;
-      HitBox hitBox = (HitBox)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HitBox hitBox = (HitBox)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (hitBox.isEnabled()
          && MinecraftClient.getInstance() != null
          && MinecraftClient.getInstance().player != null
@@ -119,7 +119,7 @@ public abstract class EntityMixin3 {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoPush> clazz = NoPush.class;
       Class clazz2 = clazz;
-      if (((NoPush)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+      if (((NoPush)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
          args.set(0, 0.0);
          args.set(2, 0.0);
       }
@@ -165,14 +165,14 @@ public abstract class EntityMixin3 {
          target = "Lnet/minecraft/entity/Entity;movementInputToVelocity(Lnet/minecraft/util/math/Vec3d;FF)Lnet/minecraft/util/math/Vec3d;"
       )
    )
-   public Vec3d redirectUpdateVelocity(Vec3d vec3d, float f, float f2) {
+   public Vec3d redirectUpdateVelocity(Vec3d movementInput, float speed, float yaw) {
       if ((Entity)(Object)this == MinecraftClient.getInstance().player) {
-         EntityUpdateVelocityInvokeEvent entityUpdateVelocityInvokeEvent = (EntityUpdateVelocityInvokeEvent)Southside.INSTANCE
+         EntityUpdateVelocityInvokeEvent event = (EntityUpdateVelocityInvokeEvent)Southside.INSTANCE
             .getEventBus()
-            .dispatch(new EntityUpdateVelocityInvokeEvent(f2));
-         return movementInputToVelocity(vec3d, f, entityUpdateVelocityInvokeEvent.getVelocityScale());
+            .dispatch(new EntityUpdateVelocityInvokeEvent(yaw));
+         return movementInputToVelocity(movementInput, speed, event.getYaw());
       } else {
-         return movementInputToVelocity(vec3d, f, f2);
+         return movementInputToVelocity(movementInput, speed, yaw);
       }
    }
 

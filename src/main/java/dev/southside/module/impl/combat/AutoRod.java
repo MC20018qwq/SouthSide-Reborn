@@ -109,7 +109,7 @@ public class AutoRod extends Module {
                Class<Scaffold> clazz = Scaffold.class;
                ModuleManager moduleManager2 = moduleManager;
                Class clazz2 = clazz;
-               if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   long l = System.currentTimeMillis();
                   if (this.rodThrown) {
                      if (this.livingEntity != null
@@ -289,7 +289,7 @@ public class AutoRod extends Module {
                                                 Class clazz5 = clazz4;
                                                 if (!moduleManager3.modules
                                                    .stream()
-                                                   .filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x))
+                                                   .filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x))
                                                    .findFirst()
                                                    .orElseThrow()
                                                    .isEnabled()) {
@@ -334,7 +334,7 @@ public class AutoRod extends Module {
                                              boolean flag9;
                                              if (!moduleManager4.modules
                                                 .stream()
-                                                .filter(var1x -> ModuleManager.isInstanceOfClass(clazz8, var1x))
+                                                .filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x))
                                                 .findFirst()
                                                 .orElseThrow()
                                                 .isEnabled()) {
@@ -528,9 +528,9 @@ public class AutoRod extends Module {
                         Class<StrafeFix> clazz9 = StrafeFix.class;
                         ModuleManager moduleManager5 = moduleManager;
                         Class clazz10 = clazz9;
-                        RotationUtil.ddr$3 = ((StrafeFix)moduleManager5.modules
+                        RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager5.modules
                               .stream()
-                              .filter(var1x -> ModuleManager.isInstanceOfClass(clazz10, var1x))
+                              .filter(var1x -> ModuleManager.hasExactClass(clazz10, var1x))
                               .findFirst()
                               .orElseThrow())
                            .resolveMoveFixMode();

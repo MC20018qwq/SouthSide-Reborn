@@ -23,7 +23,7 @@ public abstract class LightmapTextureManagerMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<FullBright> clazz = FullBright.class;
       Class clazz2 = clazz;
-      if (((FullBright)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled2()) {
+      if (((FullBright)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled2()) {
          args.set(0, 114514.0F);
       }
    }

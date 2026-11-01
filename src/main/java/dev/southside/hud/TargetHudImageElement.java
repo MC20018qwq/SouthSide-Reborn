@@ -60,7 +60,7 @@ public class TargetHudImageElement extends HudElement {
 
       public void drawHeadClipped(ScissorStack scissorStack, float f, float f2, float f3, float f4, float f5, float f6, float f7, long l) {
          Rect rect = scissorStack.pushScissor(
-            l, f - 5.0F * f2, 123779087867067L, f3 + 1.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
+            l, f - 5.0F * f2, f3 + 1.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
          this.drawHeadImage(l, f4, f5, f6, f7);
          scissorStack.removeScissor(l, rect);
@@ -90,7 +90,7 @@ public class TargetHudImageElement extends HudElement {
             if (this.abstractClientPlayerEntity == KillAura.entity) {
                this.highlightAnimation.setTarget(1.0F);
                this.highlightAnimation.setValue(1.0F);
-               Rect rect = instance2.pushScissor(l, f2 + healthAnimation, 123779087867067L, f4, f5 - healthAnimation, 62.5F * f);
+               Rect rect = instance2.pushScissor(l, f2 + healthAnimation, f4, f5 - healthAnimation, 62.5F * f);
                instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
@@ -103,7 +103,7 @@ public class TargetHudImageElement extends HudElement {
                );
                instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, FontRegistry.interRegular);
                instance2.removeScissor(l, rect);
-               Rect rect2 = instance2.pushScissor(l, f2, 123779087867067L, f4, healthAnimation, 62.5F * f);
+               Rect rect2 = instance2.pushScissor(l, f2, f4, healthAnimation, 62.5F * f);
                instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(255, 255, 255, 200).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
@@ -118,7 +118,7 @@ public class TargetHudImageElement extends HudElement {
                instance2.removeScissor(l, rect2);
             } else {
                this.highlightAnimation.setTarget(0.0F);
-               Rect rect3 = instance2.pushScissor(l, f2 + healthAnimation, 123779087867067L, f4, f5 - healthAnimation, 62.5F * f);
+               Rect rect3 = instance2.pushScissor(l, f2 + healthAnimation, f4, f5 - healthAnimation, 62.5F * f);
                instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
@@ -131,7 +131,7 @@ public class TargetHudImageElement extends HudElement {
                );
                instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, FontRegistry.interRegular);
                instance2.removeScissor(l, rect3);
-               Rect rect4 = instance2.pushScissor(l, f2, 123779087867067L, f4, healthAnimation, 62.5F * f);
+               Rect rect4 = instance2.pushScissor(l, f2, f4, healthAnimation, 62.5F * f);
                instance.drawRoundedRect(
                   l,
                   f2,

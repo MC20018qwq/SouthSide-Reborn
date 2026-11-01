@@ -11,35 +11,35 @@ import org.lwjgl.system.MemoryUtil;
 
 public class ByteBufferLoader {
    @SneakyThrows
-   public static ByteBuffer readByteBuffer(ReadableByteChannel readableByteChannel) throws IOException {
-      ByteBuffer byteBuffer = null;
+   public static ByteBuffer readByteBuffer(ReadableByteChannel channel) throws IOException {
+      ByteBuffer buffer = null;
 
       try {
-         if (readableByteChannel instanceof SeekableByteChannel seekableByteChannel) {
-            SeekableByteChannel seekableByteChannel2 = seekableByteChannel;
-            long l = seekableByteChannel.size() - seekableByteChannel.position() + 1L;
-            byteBuffer = MemoryUtil.memAlloc((int)Math.min(l, 2147483647L));
+         if (channel instanceof SeekableByteChannel seekableByteChannel) {
+            SeekableByteChannel readChannel = seekableByteChannel;
+            long requestedCapacity = seekableByteChannel.size() - seekableByteChannel.position() + 1L;
+            buffer = MemoryUtil.memAlloc((int)Math.min(requestedCapacity, 2147483647L));
 
-            while (seekableByteChannel2.read(byteBuffer) > 0) {
+            while (readChannel.read(buffer) > 0) {
             }
          } else {
-            byteBuffer = MemoryUtil.memAlloc(4096);
+            buffer = MemoryUtil.memAlloc(4096);
 
-            while (readableByteChannel.read(byteBuffer) != -1) {
-               if (!byteBuffer.hasRemaining()) {
-                  long l2 = (long)byteBuffer.capacity();
-                  if (l2 == 2147483647L) {
+            while (channel.read(buffer) != -1) {
+               if (!buffer.hasRemaining()) {
+                  long capacity = (long)buffer.capacity();
+                  if (capacity == 2147483647L) {
                      break;
                   }
 
-                  byteBuffer = MemoryUtil.memRealloc(byteBuffer, (int)Math.min(l2 + (l2 >> 1), 2147483647L));
+                  buffer = MemoryUtil.memRealloc(buffer, (int)Math.min(capacity + (capacity >> 1), 2147483647L));
                }
             }
          }
 
-         return byteBuffer;
+         return buffer;
       } catch (Throwable throwable) {
-         MemoryUtil.memFree(byteBuffer);
+         MemoryUtil.memFree(buffer);
          throw throwable;
       }
    }

@@ -158,7 +158,7 @@ public class AutoCrystal extends Module {
                            double d24 = d23;
                            double d25 = Math.min(d2, d);
                            boolean flag3;
-                           if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d2, entity3)) {
+                           if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d2, entity3)) {
                               flag3 = true;
                            } else {
                               label205: {
@@ -170,7 +170,7 @@ public class AutoCrystal extends Module {
                                           }
 
                                           n += b2;
-                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
+                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                              flag3 = true;
                                              break label205;
                                           }
@@ -182,7 +182,7 @@ public class AutoCrystal extends Module {
                                           }
 
                                           n3 += b6;
-                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
+                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                              flag3 = true;
                                              break label205;
                                           }
@@ -195,7 +195,7 @@ public class AutoCrystal extends Module {
                                        }
 
                                        n2 += b4;
-                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
+                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                           flag3 = true;
                                           break label205;
                                        }
@@ -207,7 +207,7 @@ public class AutoCrystal extends Module {
                                        }
 
                                        n3 += b6;
-                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
+                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d2, new BlockPos(n, n2, n3), d3, entity3)) {
                                           flag3 = true;
                                           break label205;
                                        }
@@ -237,7 +237,7 @@ public class AutoCrystal extends Module {
                      MoveFixMode moveFixMode = MoveFixMode.Silent;
                      int n4 = keyIndex;
                      RotationUtil.rotationCandidates.add(new Pair<>(rotation2, n4));
-                     RotationUtil.ddr$3 = moveFixMode;
+                     RotationUtil.currentMoveFixMode = moveFixMode;
                      PlayerInteractEntityC2SPacket playerInteractEntityC2SPacket = PlayerInteractEntityC2SPacket.attack(entity, Module.minecraftClient.player.isSneaking());
                      if (PacketDispatcher.client.getNetworkHandler() != null) {
                         PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInteractEntityC2SPacket, null);

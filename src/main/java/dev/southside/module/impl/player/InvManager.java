@@ -130,7 +130,7 @@ public class InvManager extends Module {
       Class<Scaffold> clazz = Scaffold.class;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+      if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
          && !this.noMove.getValue()) {
          blockSprintWhileManaging = true;
       }
@@ -644,14 +644,14 @@ public class InvManager extends Module {
    @EventTarget
    public void onUpdate(UpdateEvent updateEvent) {
       if (!(Module.minecraftClient.currentScreen instanceof ClickGuiScreen) && !this.areHotbarSlotsUnique()) {
-         this.sendChatInfo(60676290860426L, "[Inv]配置错误请检查", new Object[0]);
+         this.sendChatInfo("[Inv]配置错误请检查", new Object[0]);
          this.toggle();
       } else {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<AutoBucket> clazz = AutoBucket.class;
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         AutoBucket autoBucket = (AutoBucket)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         AutoBucket autoBucket = (AutoBucket)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
          StealerB.getObfuscatedState();
          boolean flag;
          if (!autoBucket.mlgRotationPending && !autoBucket.bucketThrown) {
@@ -721,7 +721,7 @@ public class InvManager extends Module {
                moduleManager2 = moduleManager;
                Class clazz4 = clazz3;
                Class clazz5 = clazz4;
-               if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()
+               if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()
                   && (this.inventoryOnly.getValue() ? Module.minecraftClient.currentScreen instanceof InventoryScreen : !flag4)) {
                   if (Module.minecraftClient.currentScreen instanceof HandledScreen handledScreen
                      && handledScreen.getScreenHandler().syncId != Module.minecraftClient.player.playerScreenHandler.syncId) {

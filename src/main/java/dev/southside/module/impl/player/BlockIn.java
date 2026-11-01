@@ -170,7 +170,7 @@ public class BlockIn extends Module {
             if (rotation != null) {
                MoveFixMode moveFixMode = MoveFixMode.Strict;
                RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
-               RotationUtil.ddr$3 = moveFixMode;
+               RotationUtil.currentMoveFixMode = moveFixMode;
             }
          }
       }
@@ -266,7 +266,7 @@ public class BlockIn extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<StrafeFix> clazz = StrafeFix.class;
          Class clazz2 = clazz;
-         RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
+         RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow())
             .resolveMoveFixMode();
       } else if (this.placeTimer.hasPassed(this.delay.getValue().longValue())) {
          if (this.direction == null) {
@@ -484,7 +484,7 @@ public class BlockIn extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<StrafeFix> clazz = StrafeFix.class;
          Class clazz2 = clazz;
-         RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
+         RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow())
             .resolveMoveFixMode();
       } else if (this.placeTimer.hasPassed(this.delay.getValue().longValue())) {
          while (!this.columnsToFill.isEmpty()) {
@@ -524,7 +524,7 @@ public class BlockIn extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<StrafeFix> clazz = StrafeFix.class;
             Class clazz2 = clazz;
-            RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow())
+            RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow())
                .resolveMoveFixMode();
          } else if (this.placeTimer.hasPassed(this.delay.getValue().longValue())) {
             if (this.direction == null) {
@@ -613,7 +613,7 @@ public class BlockIn extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<StrafeFix> clazz = StrafeFix.class;
       Class clazz2 = clazz;
-      RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+      RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
          .resolveMoveFixMode();
    }
 
@@ -668,12 +668,9 @@ public class BlockIn extends Module {
       PLACE_HEAD,
       DONE;
 
-      public static BlockIn.BlockInState parseState(String str) {
-         return Enum.valueOf(BlockIn.BlockInState.class, str);
+      public static BlockIn.BlockInState parseState(String name) {
+         return Enum.valueOf(BlockIn.BlockInState.class, name);
       }
 
-      static {
-         values();
-      }
    }
 }

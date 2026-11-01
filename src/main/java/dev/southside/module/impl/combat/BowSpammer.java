@@ -359,7 +359,7 @@ public class BowSpammer extends Module {
             Class<NoSlowTest> clazz = NoSlowTest.class;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                if (this.state != BowSpammer.BowSpamState.IDLE) {
                   this.resetState();
                }
@@ -531,7 +531,7 @@ public class BowSpammer extends Module {
                      Class<Teams> clazz = Teams.class;
                      Class clazz2 = clazz;
                      Class clazz3 = clazz2;
-                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                         flag6 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity3.getTeamColorValue();
@@ -567,7 +567,7 @@ public class BowSpammer extends Module {
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity4 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -662,9 +662,6 @@ public class BowSpammer extends Module {
       AIMING,
       FIRING;
 
-      static {
-         values();
-      }
    }
 
    public static enum RangedWeaponType {
@@ -672,8 +669,5 @@ public class BowSpammer extends Module {
       BOW,
       CROSSBOW;
 
-      static {
-         values();
-      }
    }
 }

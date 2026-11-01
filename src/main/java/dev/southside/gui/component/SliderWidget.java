@@ -4,8 +4,6 @@ import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
 import dev.southside.gui.widget.GuiWidget;
 import dev.southside.util.ClientPlatform;
-import java.util.HashMap;
-import java.util.Map;
 
 public class SliderWidget extends GuiWidget {
    public static final int INT_VALUE = 1;
@@ -18,7 +16,6 @@ public class SliderWidget extends GuiWidget {
    public boolean dragging = false;
    public final int orientation;
    public boolean mouseWasDown = false;
-   public static Map CRYPTO_CONSTANTS;
 
    public SliderWidget(int length, float minValue, float maxValue, float value, int orientation) {
       super(orientation == 2 ? length : 8, orientation == 2 ? 8 : length, false);
@@ -77,9 +74,6 @@ public class SliderWidget extends GuiWidget {
       return this.progress * (this.maxValue - this.minValue) + this.minValue;
    }
 
-   static {
-      clinit$body();
-   }
 
    public static float subtract(float f, float f2) {
       return f - f2;
@@ -137,7 +131,4 @@ public class SliderWidget extends GuiWidget {
       return this.dragging;
    }
 
-   private static void clinit$body() {
-      CRYPTO_CONSTANTS = new HashMap(13);
-   }
 }

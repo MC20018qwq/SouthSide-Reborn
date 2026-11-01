@@ -2,40 +2,38 @@ package dev.southside.util.text;
 
 import dev.southside.gui.render.Font;
 import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.gui.render.RenderContext;
 import java.util.ArrayList;
 
 @Deprecated
 public final class TextWrapper {
    @Deprecated
-   public static ArrayList<String> wrapText(long l, String str, float f, float f2, Font font) {
-      ArrayList<String> strings = new ArrayList<>();
-      String str2 = str + " ";
-      RenderContext.getStringArray();
-      int n = 0;
+   public static ArrayList<String> wrapText(long context, String text, float maxWidth, float fontSize, Font font) {
+      ArrayList<String> lines = new ArrayList<>();
+      String textWithTrailingSpace = text + " ";
+      int lastSpaceIndex = 0;
 
-      for (int i = str2.indexOf(" "); i >= 0; i = str2.indexOf(" ", i + 1)) {
-         String str3 = str2.substring(0, i);
-         float textWidth = NanoVGRenderer.instance.getTextWidth(l, str3, f2, font);
-         if (!(textWidth < f)) {
-            strings.add(str2.substring(0, n) + " ");
-            strings.addAll(wrapText(l, str2.substring(n + 1), f, f2, font));
+      for (int spaceIndex = textWithTrailingSpace.indexOf(" "); spaceIndex >= 0; spaceIndex = textWithTrailingSpace.indexOf(" ", spaceIndex + 1)) {
+         String candidateLine = textWithTrailingSpace.substring(0, spaceIndex);
+         float textWidth = NanoVGRenderer.instance.getTextWidth(context, candidateLine, fontSize, font);
+         if (!(textWidth < maxWidth)) {
+            lines.add(textWithTrailingSpace.substring(0, lastSpaceIndex) + " ");
+            lines.addAll(wrapText(context, textWithTrailingSpace.substring(lastSpaceIndex + 1), maxWidth, fontSize, font));
             break;
          }
 
-         n = i;
+         lastSpaceIndex = spaceIndex;
       }
 
-      if (strings.size() == 0) {
-         strings.add(str2);
+      if (lines.size() == 0) {
+         lines.add(textWithTrailingSpace);
       }
 
-      String str4 = strings.get(strings.size() - 1);
-      if (str4.length() != 0) {
-         strings.remove(strings.size() - 1);
-         strings.add(str4.substring(0, str4.length() - 1));
+      String lastLine = lines.get(lines.size() - 1);
+      if (lastLine.length() != 0) {
+         lines.remove(lines.size() - 1);
+         lines.add(lastLine.substring(0, lastLine.length() - 1));
       }
 
-      return strings;
+      return lines;
    }
 }

@@ -12,19 +12,19 @@ import net.minecraft.text.Text;
 
 public class StickersCommand extends Command {
    public int disableSticker(CommandContext commandContext) throws CommandSyntaxException {
-      Southside.INSTANCE.getStickerManager().avm();
+      Southside.INSTANCE.getStickerManager().clearSelection();
       this.sendMessage("§7Sticker disabled");
       return 1;
    }
 
    public int listStickers(CommandContext commandContext) throws CommandSyntaxException {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
-      List<String> strings = stickerManager.avg3();
+      List<String> strings = stickerManager.getStickerNames();
       if (strings.isEmpty()) {
          this.sendMessage("§cNo stickers found. Place .png/.gif files in Southside-nextgen/stickers/");
       } else {
          this.sendMessage("§eAvailable stickers (" + strings.size() + "):");
-         String str = stickerManager.avh();
+         String str = stickerManager.getSelectedStickerName();
 
          for (String str2 : strings) {
             if (str2.equals(str)) {
@@ -39,8 +39,8 @@ public class StickersCommand extends Command {
    }
 
    public int reloadStickers(CommandContext commandContext) throws CommandSyntaxException {
-      Southside.INSTANCE.getStickerManager().avh2();
-      List list = Southside.INSTANCE.getStickerManager().avg3();
+      Southside.INSTANCE.getStickerManager().reload();
+      List list = Southside.INSTANCE.getStickerManager().getStickerNames();
       this.sendMessage("§aReloaded! Found " + list.size() + " sticker(s)");
       return 1;
    }
@@ -48,9 +48,9 @@ public class StickersCommand extends Command {
    public int useSticker(CommandContext commandContext) throws CommandSyntaxException {
       String str = ((String)commandContext.getArgument("name", String.class)).trim();
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
-      List list2 = stickerManager.avg3();
+      List list2 = stickerManager.getStickerNames();
       if (list2.contains(str)) {
-         stickerManager.avl(str);
+         stickerManager.selectSticker(str);
          this.sendMessage("§aSticker set to: §f" + str);
       } else {
          this.sendMessage("§cSticker not found: §f" + str);

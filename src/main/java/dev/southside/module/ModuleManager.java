@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.southside.Southside;
 import dev.southside.config.Configurable;
-import dev.southside.event.IEventBus;
 import dev.southside.hud.ArrayListHud;
 import dev.southside.module.impl.client.Account;
 import dev.southside.module.impl.client.ClientSettings;
@@ -149,167 +148,157 @@ public class ModuleManager {
    public List<Module> modules = new ArrayList<>();
 
    @SneakyThrows
-   public void init(Object obj) {
-      if (obj != null) {
-         boolean flag = obj instanceof Long;
-      }
+   public void init() {
+      Southside.INSTANCE.getEventBus().subscribe(this);
+      this.registerModule(new dev.southside.module.impl.client.ArrayList());
+      this.registerModule(new ClientSettings());
+      this.registerModule(new Notification());
+      this.registerModule(new Watermark());
+      this.registerModule(new Targets());
+      this.registerModule(new Renders());
+      this.registerModule(new TabGUI());
+      this.registerModule(new Account());
+      this.registerModule(new SuperKnockBack());
+      this.registerModule(new KBController());
+      this.registerModule(new AutoKnockBack());
+      this.registerModule(new BowAimAssist());
+      this.registerModule(new BowSpammer());
+      this.registerModule(new AntiFireball());
+      this.registerModule(new AutoClicker());
+      this.registerModule(new AutoCrystal());
+      this.registerModule(new TimerRange());
+      this.registerModule(new TriggerBot());
+      this.registerModule(new BedAura());
+      this.registerModule(new Criticals());
+      this.registerModule(new BackTrack());
+      this.registerModule(new Velocity());
+      this.registerModule(new KillAura());
+      this.registerModule(new AutoSoup());
+      this.registerModule(new AutoPot());
+      this.registerModule(new AutoRod());
+      this.registerModule(new HitBox());
+      this.registerModule(new DiscordPresence());
+      this.registerModule(new GodItemDetector());
+      this.registerModule(new HackerDetector());
+      this.registerModule(new AutoPixelParty());
+      this.registerModule(new MatchingBypass());
+      this.registerModule(new ServerCrasher());
+      this.registerModule(new FuckOffHand());
+      this.registerModule(new MurderFinder());
+      this.registerModule(new AntiExploit());
+      this.registerModule(new ClientSpoof());
+      this.registerModule(new BundleDupe());
+      this.registerModule(new ChatBypass());
+      this.registerModule(new AutoReply());
+      this.registerModule(new Disabler());
+      this.registerModule(new AutoPlay());
+      this.registerModule(new AntiStaff());
+      this.registerModule(new FakeLag());
+      this.registerModule(new AntiBot());
+      this.registerModule(new Teams());
+      this.registerModule(new MCF());
+      this.registerModule(new MineGame());
+      this.registerModule(new BlockHunter());
+      this.registerModule(new InventoryMove());
+      this.registerModule(new NoJumpDelay());
+      this.registerModule(new KeepSprint());
+      this.registerModule(new StrafeFix());
+      this.registerModule(new LongJump());
+      this.registerModule(new FastWeb());
+      this.registerModule(new Flight());
+      this.registerModule(new Spider());
+      this.registerModule(new NoSlow());
+      this.registerModule(new NoSlowTest());
+      this.registerModule(new NoPush());
+      this.registerModule(new Sprint());
+      this.registerModule(new Speed());
+      this.registerModule(new Timer());
+      this.registerModule(new GrimFly());
+      this.registerModule(new HealthBypass());
+      this.registerModule(new AutoOffhand());
+      this.registerModule(new InvManager());
+      this.registerModule(new AutoBucket());
+      this.registerModule(new GhostHand());
+      this.registerModule(new AutoTotem());
+      this.registerModule(new Stealer2());
+      this.registerModule(new AutoTrap());
+      this.registerModule(new AntiVoid());
+      this.registerModule(new AutoTool());
+      this.registerModule(new KeyPearl());
+      this.registerModule(new AntiWeb());
+      this.registerModule(new NoFall());
+      this.registerModule(new Blink());
+      this.registerModule(new Stuck());
+      this.registerModule(new Eagle());
+      this.registerModule(new BlockIn());
+      this.registerModule(new LightningTracker());
+      this.registerModule(new AntiLiquid());
+      this.registerModule(new ChestWreck());
+      this.registerModule(new ChestAura());
+      this.registerModule(new FastPlace());
+      this.registerModule(new Scaffold());
+      this.registerModule(new EntityEditor());
+      this.registerModule(new LineBreakFormattor());
+      this.registerModule(new PlayerAppearance());
+      this.registerModule(new PotionEffects());
+      this.registerModule(new ItemHighlight());
+      this.registerModule(new Trajectories());
+      this.registerModule(new NameProtect());
+      this.registerModule(new ItemPhysics());
+      this.registerModule(new ScoreBoard());
+      this.registerModule(new FullBright());
+      this.registerModule(new OldHitting());
+      this.registerModule(new KillEffect());
+      this.registerModule(new CriticalParticle());
+      this.registerModule(new WorldManager());
+      this.registerModule(new TargetHUD());
+      this.registerModule(new Chatting());
+      this.registerModule(new ChestESP());
+      this.registerModule(new IronESP());
+      this.registerModule(new CustomFOV());
+      this.registerModule(new NoRender());
+      this.registerModule(new ViewClip());
+      this.registerModule(new Detector());
+      this.registerModule(new NameTags());
+      this.registerModule(new ItemTag());
+      this.registerModule(new Item2D());
+      this.registerModule(new ItemHud());
+      this.registerModule(new BedShow());
+      this.registerModule(new Compass());
+      this.registerModule(new ESP2D());
+      this.registerModule(new Theme());
+      this.registerModule(new Glow());
+      this.registerModule(new HUD());
+      this.registerModule(new TNTips());
+      this.registerModule(new FakerVSBin());
+      this.registerModule(new InventoryHUD());
+      Iterator<Module> initializingModules = this.modules.iterator();
 
-      Object obj2 = keySeed;
-      boolean flag2 = obj2 instanceof Number;
-      Southside southside = Southside.INSTANCE;
-      IEventBus eventBus = southside.getEventBus();
-      eventBus.subscribe(this);
-      register(this, new dev.southside.module.impl.client.ArrayList());
-      register(this, new ClientSettings());
-      register(this, new Notification());
-      register(this, new Watermark());
-      register(this, new Targets());
-      register(this, new Renders());
-      register(this, new TabGUI());
-      register(this, new Account());
-      register(this, new SuperKnockBack());
-      register(this, new KBController());
-      register(this, new AutoKnockBack());
-      register(this, new BowAimAssist());
-      register(this, new BowSpammer());
-      register(this, new AntiFireball());
-      register(this, new AutoClicker());
-      register(this, new AutoCrystal());
-      register(this, new TimerRange());
-      register(this, new TriggerBot());
-      register(this, new BedAura());
-      register(this, new Criticals());
-      register(this, new BackTrack());
-      register(this, new Velocity());
-      register(this, new KillAura());
-      register(this, new AutoSoup());
-      register(this, new AutoPot());
-      register(this, new AutoRod());
-      register(this, new HitBox());
-      register(this, new DiscordPresence());
-      register(this, new GodItemDetector());
-      register(this, new HackerDetector());
-      register(this, new AutoPixelParty());
-      register(this, new MatchingBypass());
-      register(this, new ServerCrasher());
-      register(this, new FuckOffHand());
-      register(this, new MurderFinder());
-      register(this, new AntiExploit());
-      register(this, new ClientSpoof());
-      register(this, new BundleDupe());
-      register(this, new ChatBypass());
-      register(this, new AutoReply());
-      register(this, new Disabler());
-      register(this, new AutoPlay());
-      register(this, new AntiStaff());
-      register(this, new FakeLag());
-      register(this, new AntiBot());
-      register(this, new Teams());
-      register(this, new MCF());
-      register(this, new MineGame());
-      register(this, new BlockHunter());
-      register(this, new InventoryMove());
-      register(this, new NoJumpDelay());
-      register(this, new KeepSprint());
-      register(this, new StrafeFix());
-      register(this, new LongJump());
-      register(this, new FastWeb());
-      register(this, new Flight());
-      register(this, new Spider());
-      register(this, new NoSlow());
-      register(this, new NoSlowTest());
-      register(this, new NoPush());
-      register(this, new Sprint());
-      register(this, new Speed());
-      register(this, new Timer());
-      register(this, new GrimFly());
-      register(this, new HealthBypass());
-      register(this, new AutoOffhand());
-      register(this, new InvManager());
-      register(this, new AutoBucket());
-      register(this, new GhostHand());
-      register(this, new AutoTotem());
-      register(this, new Stealer2());
-      register(this, new AutoTrap());
-      register(this, new AntiVoid());
-      register(this, new AutoTool());
-      register(this, new KeyPearl());
-      register(this, new AntiWeb());
-      register(this, new NoFall());
-      register(this, new Blink());
-      register(this, new Stuck());
-      register(this, new Eagle());
-      register(this, new BlockIn());
-      register(this, new LightningTracker());
-      register(this, new AntiLiquid());
-      register(this, new ChestWreck());
-      register(this, new ChestAura());
-      register(this, new FastPlace());
-      register(this, new Scaffold());
-      register(this, new EntityEditor());
-      register(this, new LineBreakFormattor());
-      register(this, new PlayerAppearance());
-      register(this, new PotionEffects());
-      register(this, new ItemHighlight());
-      register(this, new Trajectories());
-      register(this, new NameProtect());
-      register(this, new ItemPhysics());
-      register(this, new ScoreBoard());
-      register(this, new FullBright());
-      register(this, new OldHitting());
-      register(this, new KillEffect());
-      register(this, new CriticalParticle());
-      register(this, new WorldManager());
-      register(this, new TargetHUD());
-      register(this, new Chatting());
-      register(this, new ChestESP());
-      register(this, new IronESP());
-      register(this, new CustomFOV());
-      register(this, new NoRender());
-      register(this, new ViewClip());
-      register(this, new Detector());
-      register(this, new NameTags());
-      register(this, new ItemTag());
-      register(this, new Item2D());
-      register(this, new ItemHud());
-      register(this, new BedShow());
-      register(this, new Compass());
-      register(this, new ESP2D());
-      register(this, new Theme());
-      register(this, new Glow());
-      register(this, new HUD());
-      register(this, new TNTips());
-      register(this, new FakerVSBin());
-      register(this, new InventoryHUD());
-      Object obj3 = iterator(this);
-
-      while (hasNext(obj3)) {
-         Object obj4 = next(obj3);
-         moduleCall$sf(obj4, null);
-         boolean flag3 = ((Module)obj4).isEnabledByDefault();
-         if (flag3) {
-            moduleCall$sh(obj4, null, 56342872440412L, true);
+      while (initializingModules.hasNext()) {
+         Module module = initializingModules.next();
+         module.attachToDescriptor();
+         boolean enabledByDefault = module.isEnabledByDefault();
+         if (enabledByDefault) {
+            module.setEnabled(true);
          }
       }
 
-      ModuleManager moduleManager = this;
-      Object[] objs3 = new Object[]{37165307103083L};
-      moduleManager.loadFromFile();
-      Object obj5 = iterator(this);
+      this.loadFromFile();
+      Iterator<Module> configuredModules = this.modules.iterator();
 
-      while (hasNext(obj5)) {
-         Object obj6 = next(obj5);
-         moduleCall$sg(obj6, null, 61779652137887L);
-         moduleCall$cjf(obj6, null, 16963854564335L);
+      while (configuredModules.hasNext()) {
+         Module module = configuredModules.next();
+         module.queueConfigReload();
+         module.runCallbackAndRebuildOptions();
       }
    }
 
-   public static void loadModuleFromJson(JsonObject jsonObject, Module module) {
-      module.deserialize(jsonObject);
+   public static void loadModuleFromJson(JsonObject configuration, Module module) {
+      module.deserialize(configuration);
    }
 
-   public static boolean isInstanceOfClass(Class clazz, Module module) {
-      return module.getClass().equals(clazz);
+   public static boolean hasExactClass(Class moduleClass, Module module) {
+      return module.getClass().equals(moduleClass);
    }
 
    @SneakyThrows
@@ -318,20 +307,20 @@ public class ModuleManager {
          MODULES_FILE.createNewFile();
       }
 
-      JsonObject jsonObject = new JsonObject();
+      JsonObject moduleConfigurations = new JsonObject();
 
       for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-         JsonObject jsonObject2 = module.serialize();
-         jsonObject.add(module.descriptor.name, jsonObject2);
+         JsonObject moduleConfiguration = module.serialize();
+         moduleConfigurations.add(module.descriptor.name, moduleConfiguration);
       }
 
-      PrintWriter printWriter = new PrintWriter(new FileWriter(MODULES_FILE));
-      printWriter.println(Southside.GSON.toJson((JsonElement)jsonObject));
-      printWriter.close();
+      PrintWriter writer = new PrintWriter(new FileWriter(MODULES_FILE));
+      writer.println(Southside.GSON.toJson((JsonElement)moduleConfigurations));
+      writer.close();
    }
 
-   public static boolean matchesName(String str, Module module) {
-      return module.getName().equalsIgnoreCase(str);
+   public static boolean matchesName(String name, Module module) {
+      return module.getName().equalsIgnoreCase(name);
    }
 
    public String getArrayListLabelGradient(Module module) {
@@ -348,7 +337,6 @@ public class ModuleManager {
    }
 
    static {
-      Object[][] objs = new Object[126][9];
       setFirstLaunch(false);
    }
 
@@ -356,10 +344,10 @@ public class ModuleManager {
       return module.getCategory() == category;
    }
 
-   public static void loadFromJsonElement(JsonElement jsonElement, Module module) {
-      JsonObject asJsonObject = jsonElement.getAsJsonObject();
-      if (asJsonObject.has(module.descriptor.name)) {
-         module.load(asJsonObject);
+   public static void loadFromJsonElement(JsonElement configurationData, Module module) {
+      JsonObject moduleConfigurations = configurationData.getAsJsonObject();
+      if (moduleConfigurations.has(module.descriptor.name)) {
+         module.load(moduleConfigurations);
       }
    }
 
@@ -369,22 +357,22 @@ public class ModuleManager {
          this.saveToFile();
       }
 
-      JsonElement jsonElement = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
-      if (!(jsonElement instanceof JsonNull)) {
-         JsonObject asJsonObject = jsonElement.getAsJsonObject();
-         this.modules.forEach(var1 -> loadModuleFromJson(asJsonObject, var1));
+      JsonElement configurationData = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
+      if (!(configurationData instanceof JsonNull)) {
+         JsonObject moduleConfigurations = configurationData.getAsJsonObject();
+         this.modules.forEach(module -> loadModuleFromJson(moduleConfigurations, module));
          this.saveToFile();
       }
    }
 
-   public void registerModule(Module module2) {
-      String str = module2.getName();
-      String str2 = str;
-      if (this.modules.stream().filter(var1x -> matchesName(str2, var1x)).findFirst().orElse(null) != null) {
-         Southside.LOGGER.warn("Duplicate module: {}", module2.getName());
+   public void registerModule(Module module) {
+      String moduleName = module.getName();
+      String capturedModuleName = moduleName;
+      if (this.modules.stream().filter(existingModule -> matchesName(capturedModuleName, existingModule)).findFirst().orElse(null) != null) {
+         Southside.LOGGER.warn("Duplicate module: {}", module.getName());
       }
 
-      this.modules.add(module2);
+      this.modules.add(module);
    }
 
    public String getArrayListLabelPlain(Module module) {
@@ -403,56 +391,20 @@ public class ModuleManager {
       return firstLaunch;
    }
 
-   public static void setFirstLaunch(boolean flag) {
-      firstLaunch = flag;
+   public static void setFirstLaunch(boolean firstLaunchValue) {
+      firstLaunch = firstLaunchValue;
    }
 
    public static boolean needsSmartReset() {
-      boolean flag = isFirstLaunch();
-      return !flag;
+      boolean firstLaunch = isFirstLaunch();
+      return !firstLaunch;
    }
 
    @SneakyThrows
    public void loadModulesFromFile(List<Module> modules) throws IOException {
-      JsonElement jsonElement = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
-      if (!(jsonElement instanceof JsonNull)) {
-         modules.forEach(var1x -> loadFromJsonElement(jsonElement, var1x));
+      JsonElement configurationData = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
+      if (!(configurationData instanceof JsonNull)) {
+         modules.forEach(module -> loadFromJsonElement(configurationData, module));
       }
-   }
-
-   private static void register(Object obj, Object obj2) throws Throwable {
-      ((ModuleManager)obj).registerModule((Module)obj2);
-   }
-
-   private static Object iterator(Object obj) throws Throwable {
-      ModuleManager moduleManager = (ModuleManager)obj;
-      List modules = moduleManager.modules;
-      return modules.iterator();
-   }
-
-   private static boolean hasNext(Object obj) throws Throwable {
-      return ((Iterator)obj).hasNext();
-   }
-
-   private static Object next(Object obj) throws Throwable {
-      return (Module)((Iterator)obj).next();
-   }
-
-   private static void moduleCall$sf(Object obj, String str, Object... objs) throws Throwable {
-      Object[] objs2 = new Object[]{objs};
-      ((Module)obj).attachToDescriptor();
-   }
-
-   private static void moduleCall$sh(Object obj, String str, Object... objs) throws Throwable {
-      Module module = (Module)obj;
-      module.setEnabled((Boolean)objs[1]);
-   }
-
-   private static void moduleCall$sg(Object obj, String str, Object... objs) throws Throwable {
-      ((Module)obj).queueConfigReload();
-   }
-
-   private static void moduleCall$cjf(Object obj, String str, Object... objs) throws Throwable {
-      ((Module)obj).runCallbackAndRebuildOptions();
    }
 }

@@ -14,38 +14,18 @@ public class StringOption extends Option {
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      ScissorStack instance = ScissorStack.instance;
-      float f = (float)n;
-      float f2 = (float)n2;
-      ScissorStack scissorStack;
-      long l2;
-      float f3;
-      float f4;
-      float f5;
-      if (this.layoutColumn != 1) {
-         float f6 = f2;
-         float f7 = f;
-         f5 = 992.0F;
-         f4 = f6;
-         f3 = f7;
-         l2 = l;
-         scissorStack = instance;
-      } else {
-         f5 = 480.0F;
-         f4 = f2;
-         f3 = f;
-         l2 = l;
-         scissorStack = instance;
-      }
-
-      float f8 = 32.0F;
-      Rect rect = scissorStack.pushScissor(l2, f3, 123779087867067L, f4, f5, f8);
-      NanoVGRenderer.instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 24.0F, FontRegistry.defaultFont);
-      instance.removeScissor(l, rect);
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      ScissorStack scissorStack = ScissorStack.instance;
+      float scissorX = (float)x;
+      float scissorY = (float)y;
+      boolean wideLayout = this.layoutColumn != 1;
+      float scissorWidth = wideLayout ? 992.0F : 480.0F;
+      Rect clipRect = scissorStack.pushScissor(nvgContext, scissorX, scissorY, scissorWidth, 32.0F);
+      NanoVGRenderer.instance.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 17), this.textColor, 24.0F, FontRegistry.defaultFont);
+      scissorStack.removeScissor(nvgContext, clipRect);
    }
 
-   public StringOption(Field field, Object obj, String str, String str2, String str3, int n) {
-      super(field, obj, str, "", str2, str3, n);
+   public StringOption(Field field, Object boundObject, String displayName, String groupName, String categoryName, int layoutColumn) {
+      super(field, boundObject, displayName, "", groupName, categoryName, layoutColumn);
    }
 }

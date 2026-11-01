@@ -10,8 +10,8 @@ public abstract class Animation {
    public float elapsed = 0.0F;
    public static String debugString;
 
-   public float advance(float f) {
-      this.elapsed += f;
+   public float advance(float elapsedIncrement) {
+      this.elapsed += elapsedIncrement;
       return this.elapsed >= this.duration ? this.from + this.range : this.applyEasing(this.elapsed / this.duration) * this.range + this.from;
    }
 
@@ -27,17 +27,17 @@ public abstract class Animation {
       return debugString;
    }
 
-   public Animation(float f, float f2, float f3, boolean flag) {
-      this.duration = f;
-      if (flag) {
-         float f4 = f2;
-         f2 = f3;
-         f3 = f4;
+   public Animation(float duration, float startValue, float endValue, boolean reversed) {
+      this.duration = duration;
+      if (reversed) {
+         float originalStartValue = startValue;
+         startValue = endValue;
+         endValue = originalStartValue;
       }
 
-      this.from = f2;
-      this.range = f3 - f2;
-      this.reversed = flag;
+      this.from = startValue;
+      this.range = endValue - startValue;
+      this.reversed = reversed;
    }
 
    public boolean isFinished() {
@@ -48,13 +48,13 @@ public abstract class Animation {
       return this.from;
    }
 
-   public abstract float applyEasing(float f);
+   public abstract float applyEasing(float progress);
 
    public float getEndValue() {
       return this.from + this.range;
    }
 
-   public static void setDebugString(String str) {
-      debugString = str;
+   public static void setDebugString(String debugValue) {
+      debugString = debugValue;
    }
 }

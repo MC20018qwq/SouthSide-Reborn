@@ -225,7 +225,7 @@ public class ClientPlayNetworkHandlerMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<ChatBypass> clazz = ChatBypass.class;
       Class clazz2 = clazz;
-      return ((ChatBypass)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
+      return ((ChatBypass)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
          ? ChatBypass.bypassFilter(str)
          : str;
    }

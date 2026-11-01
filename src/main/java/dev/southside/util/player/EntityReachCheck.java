@@ -6,22 +6,22 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 public class EntityReachCheck {
-   public static double distanceToBox(PlayerEntity playerEntity, Entity entity) {
-      Vec3d eyePos = playerEntity.getEyePos();
-      Box boundingBox = entity.getBoundingBox();
-      double d = eyePos.x;
-      double d2 = eyePos.y;
-      double d3 = eyePos.z;
-      double minX = boundingBox.minX;
-      double minY = boundingBox.minY;
-      double minZ = boundingBox.minZ;
-      double maxX = boundingBox.maxX;
-      double maxY = boundingBox.maxY;
-      double maxZ = boundingBox.maxZ;
-      double d4 = Math.max(minX, Math.min(d, maxX));
-      double d5 = Math.max(minY, Math.min(d2, maxY));
-      double d6 = Math.max(minZ, Math.min(d3, maxZ));
-      Vec3d vec3d2 = new Vec3d(d4, d5, d6);
-      return eyePos.distanceTo(vec3d2);
+   public static double distanceToBox(PlayerEntity player, Entity target) {
+      Vec3d eyePos = player.getEyePos();
+      Box targetBounds = target.getBoundingBox();
+      double eyeX = eyePos.x;
+      double eyeY = eyePos.y;
+      double eyeZ = eyePos.z;
+      double minX = targetBounds.minX;
+      double minY = targetBounds.minY;
+      double minZ = targetBounds.minZ;
+      double maxX = targetBounds.maxX;
+      double maxY = targetBounds.maxY;
+      double maxZ = targetBounds.maxZ;
+      double closestX = Math.max(minX, Math.min(eyeX, maxX));
+      double closestY = Math.max(minY, Math.min(eyeY, maxY));
+      double closestZ = Math.max(minZ, Math.min(eyeZ, maxZ));
+      Vec3d closestPoint = new Vec3d(closestX, closestY, closestZ);
+      return eyePos.distanceTo(closestPoint);
    }
 }

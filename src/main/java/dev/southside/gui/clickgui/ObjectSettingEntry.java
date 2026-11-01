@@ -18,101 +18,44 @@ public class ObjectSettingEntry extends Option {
    public final AnimatedPalette palette;
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      byte b;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      byte entryHeight;
       if (this.description.equals("")) {
-         b = 64;
+         entryHeight = 64;
       } else {
-         b = 96;
+         entryHeight = 96;
       }
 
-      boolean flag = renderContext.isMouseOverDirect((float)(n - 16), (float)n2, 1024.0F, (float)b) && this.isConditionMet();
+      boolean hoveredAndEnabled = renderContext.isMouseOverDirect((float)(x - 16), (float)y, 1024.0F, (float)entryHeight) && this.isConditionMet();
 
-      boolean flag2 = flag && renderContext.isClickReady();
+      boolean clicked = hoveredAndEnabled && renderContext.isClickReady();
 
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      NanoVGRenderer nanoVGRenderer;
-      long l2;
-      float f;
-      float f2;
-      float f3;
-      float f4;
-      AnimatedPalette animatedPalette;
-      boolean flag3;
-      boolean flag4;
-      label44: {
-         float f5 = (float)(n - 16);
-         float f6 = (float)n2;
-         float f7 = (float)b;
-         AnimatedPalette palette = this.palette;
-         NanoVGRenderer nanoVGRenderer2;
-         long l3;
-         float f8;
-         float f9;
-         float f10;
-         float f11;
-         AnimatedPalette animatedPalette2;
-         boolean flag5;
-         if (!flag) {
-            flag5 = flag;
-            animatedPalette2 = this.palette;
-            f11 = f7;
-            f10 = 1024.0F;
-            f9 = f6;
-            f8 = f5;
-            l3 = l;
-            nanoVGRenderer2 = instance;
-         } else {
-            if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
-               flag4 = true;
-               flag3 = flag;
-               animatedPalette = palette;
-               f4 = f7;
-               f3 = 1024.0F;
-               f2 = f6;
-               f = f5;
-               l2 = l;
-               nanoVGRenderer = instance;
-               break label44;
-            }
-
-            flag5 = flag;
-            animatedPalette2 = palette;
-            f11 = f7;
-            f10 = 1024.0F;
-            f9 = f6;
-            f8 = f5;
-            l3 = l;
-            nanoVGRenderer2 = instance;
-         }
-
-         flag4 = false;
-         flag3 = flag5;
-         animatedPalette = animatedPalette2;
-         f4 = f11;
-         f3 = f10;
-         f2 = f9;
-         f = f8;
-         l2 = l3;
-         nanoVGRenderer = nanoVGRenderer2;
+      float drawX = (float)(x - 16);
+      float drawY = (float)y;
+      float drawHeight = (float)entryHeight;
+      AnimatedPalette backgroundPalette = this.palette;
+      boolean pressed = false;
+      if (!hoveredAndEnabled) {
+         backgroundPalette = this.palette;
+      } else {
+         pressed = ClientPlatform.getMouseInput().isLeftButtonDown();
       }
 
-      int stateColor = animatedPalette.getStateColor(flag3, flag4);
-      float f12 = 20.0F;
-      int n3 = stateColor;
-      nanoVGRenderer.drawRoundedRect(l2, f, f2, f3, f4, n3, f12);
-      instance.drawTextLeftTop(l, this.description, (float)(n + 10), (float)(n2 + 32), -436207617, 24.0F, FontRegistry.defaultFont);
+      int stateColor = backgroundPalette.getStateColor(hoveredAndEnabled, pressed);
+      renderer.drawRoundedRect(nvgContext, drawX, drawY, 1024.0F, drawHeight, stateColor, 20.0F);
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)(x + 10), (float)(y + 32), -436207617, 24.0F, FontRegistry.defaultFont);
       if (!this.description.equals("")) {
-         instance.drawTextLeftTop(l, this.description, (float)(n + 10), (float)(n2 + 70), -436207617, 14.0F, FontRegistry.defaultFont);
+         renderer.drawTextLeftTop(nvgContext, this.description, (float)(x + 10), (float)(y + 70), -436207617, 14.0F, FontRegistry.defaultFont);
       }
 
       SvgIcon settingsIcon = SvgIcons.settingsIcon;
-      float f13 = (float)n + 981.0F;
-      float f14 = (float)n2;
+      float f13 = (float)x + 981.0F;
+      float f14 = (float)y;
       NanoVGRenderer nanoVGRenderer3;
       long l4;
       SvgIcon svgIcon;
@@ -126,23 +69,23 @@ public class ObjectSettingEntry extends Option {
          f16 = f18;
          f15 = f19;
          svgIcon = settingsIcon;
-         l4 = l;
-         nanoVGRenderer3 = instance;
+         l4 = nvgContext;
+         nanoVGRenderer3 = renderer;
       } else {
          f17 = 20.0F;
          f16 = f14;
          f15 = f13;
          svgIcon = settingsIcon;
-         l4 = l;
-         nanoVGRenderer3 = instance;
+         l4 = nvgContext;
+         nanoVGRenderer3 = renderer;
       }
 
       nanoVGRenderer3.drawSvgIcon(l4, svgIcon, f15, f16 + f17, 13.0F, 22.0F);
-      if (flag2) {
+      if (clicked) {
          ClickGuiScreen.instance.openPage(this.targetPage);
       }
 
-      instance.setAlpha(l, 1.0F);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
    public ObjectSettingEntry(Field field, Object obj, String str, String str2, String str3, String str4, ModuleSettings moduleSettings) {

@@ -26,107 +26,107 @@ import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 public class RaytraceUtil implements MinecraftInstance {
-   public static boolean all(World world, PlayerEntity playerEntity, Rotation rotation, Direction direction, BlockPos blockPos, boolean flag) {
+   public static boolean raycastMatchesBlock(World world, PlayerEntity player, Rotation rotation, Direction targetFace, BlockPos targetPos, boolean requireFace) {
       BlockRaycastUtil.getAnchorMarker();
-      Vec3d cameraPosVec = playerEntity.getCameraPosVec(1.0F);
+      Vec3d origin = player.getCameraPosVec(1.0F);
       float pitch = rotation.getPitch();
       float yaw = rotation.getYaw();
-      float f = (float)Math.toRadians((double)(-yaw - 180.0F));
-      float f2 = (float)Math.toRadians((double)(-pitch));
-      float f3 = MathHelper.cos(f2) * MathHelper.sin(f);
-      float f4 = MathHelper.sin(f2);
-      float f5 = MathHelper.cos(f2) * MathHelper.cos(f);
-      Vec3d vec3d = new Vec3d((double)f3, (double)f4, (double)f5).normalize();
-      Vec3d vec3d2 = cameraPosVec.add(vec3d.multiply(4.5));
-      BlockHitResult blockHitResult = world.raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, playerEntity));
-      if (blockHitResult == null || blockHitResult.getType() != Type.BLOCK) {
+      float shiftedYawRadians = (float)Math.toRadians((double)(-yaw - 180.0F));
+      float negativePitchRadians = (float)Math.toRadians((double)(-pitch));
+      float directionX = MathHelper.cos(negativePitchRadians) * MathHelper.sin(shiftedYawRadians);
+      float directionY = MathHelper.sin(negativePitchRadians);
+      float directionZ = MathHelper.cos(negativePitchRadians) * MathHelper.cos(shiftedYawRadians);
+      Vec3d rayDirection = new Vec3d((double)directionX, (double)directionY, (double)directionZ).normalize();
+      Vec3d end = origin.add(rayDirection.multiply(4.5));
+      BlockHitResult hit = world.raycast(new RaycastContext(origin, end, ShapeType.OUTLINE, FluidHandling.NONE, player));
+      if (hit == null || hit.getType() != Type.BLOCK) {
          return false;
-      } else if (!blockHitResult.getBlockPos().equals(blockPos)) {
+      } else if (!hit.getBlockPos().equals(targetPos)) {
          return false;
       } else {
-         return (!flag || blockHitResult.getSide().equals(direction));
+         return (!requireFace || hit.getSide().equals(targetFace));
       }
    }
 
-   public static HitResult raycastFromRotation(Rotation rotation, double d, float f, Entity entity, boolean flag, float f2, float f3) {
+   public static HitResult raycastFromRotation(Rotation rotation, double maxDistance, float extraMargin, Entity viewEntity, boolean ignoreBlockLimit, float predictionFactor, float tickDelta) {
       BlockRaycastUtil.getAnchorMarker();
-      if (entity != null && client.world != null) {
+      if (viewEntity != null && client.world != null) {
          float pitch = rotation.getPitch();
          float yaw = rotation.getYaw();
-         Vec3d cameraPosVec = entity.getCameraPosVec(f3);
-         float f4 = yaw * (float) (Math.PI / 180.0);
-         float f5 = -pitch * (float) (Math.PI / 180.0);
-         float f6 = MathHelper.cos(f5);
-         float f7 = MathHelper.sin(f5);
-         float f8 = MathHelper.cos(f4);
-         float f9 = MathHelper.sin(f4);
-         Vec3d vec3d = new Vec3d((double)(f7 * f8), (double)(-f9), (double)(f6 * f8));
-         Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-         HitResult hitResult = entity.getWorld().raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, entity));
-         double d2 = d;
-         Vec3d cameraPosVec2 = entity.getCameraPosVec(f3);
-         if (hitResult != null && hitResult.getType() == Type.BLOCK && !flag) {
-            d2 = hitResult.getPos().distanceTo(cameraPosVec2);
+         Vec3d blockTraceOrigin = viewEntity.getCameraPosVec(tickDelta);
+         float yawRadians = yaw * (float) (Math.PI / 180.0);
+         float negativePitchRadians = -pitch * (float) (Math.PI / 180.0);
+         float pitchCos = MathHelper.cos(negativePitchRadians);
+         float pitchSin = MathHelper.sin(negativePitchRadians);
+         float yawCos = MathHelper.cos(yawRadians);
+         float yawSin = MathHelper.sin(yawRadians);
+         Vec3d blockTraceDirection = new Vec3d((double)(pitchSin * yawCos), (double)(-yawSin), (double)(pitchCos * yawCos));
+         Vec3d blockTraceEnd = blockTraceOrigin.add(blockTraceDirection.x * maxDistance, blockTraceDirection.y * maxDistance, blockTraceDirection.z * maxDistance);
+         HitResult hitResult = viewEntity.getWorld().raycast(new RaycastContext(blockTraceOrigin, blockTraceEnd, ShapeType.OUTLINE, FluidHandling.NONE, viewEntity));
+         double entityDistanceLimit = maxDistance;
+         Vec3d entityTraceOrigin = viewEntity.getCameraPosVec(tickDelta);
+         if (hitResult != null && hitResult.getType() == Type.BLOCK && !ignoreBlockLimit) {
+            entityDistanceLimit = hitResult.getPos().distanceTo(entityTraceOrigin);
          }
 
-         float yaw2 = rotation.getYaw();
-         float pitch2 = rotation.getPitch();
-         float f10 = yaw2 * (float) (Math.PI / 180.0);
-         float f11 = -pitch2 * (float) (Math.PI / 180.0);
-         float f12 = MathHelper.cos(f11);
-         float f13 = MathHelper.sin(f11);
-         float f14 = MathHelper.cos(f10);
-         float f15 = MathHelper.sin(f10);
-         Vec3d vec3d3 = new Vec3d((double)(f13 * f14), (double)(-f15), (double)(f12 * f14));
-         Vec3d vec3d4 = cameraPosVec2.add(vec3d3.x * d, vec3d3.y * d, vec3d3.z * d);
-         Entity entity3 = null;
-         Vec3d vec3d5 = null;
+         float entityYaw = rotation.getYaw();
+         float entityPitch = rotation.getPitch();
+         float entityYawRadians = entityYaw * (float) (Math.PI / 180.0);
+         float negativeEntityPitchRadians = -entityPitch * (float) (Math.PI / 180.0);
+         float entityPitchCos = MathHelper.cos(negativeEntityPitchRadians);
+         float entityPitchSin = MathHelper.sin(negativeEntityPitchRadians);
+         float entityYawCos = MathHelper.cos(entityYawRadians);
+         float entityYawSin = MathHelper.sin(entityYawRadians);
+         Vec3d entityTraceDirection = new Vec3d((double)(entityPitchSin * entityYawCos), (double)(-entityYawSin), (double)(entityPitchCos * entityYawCos));
+         Vec3d entityTraceEnd = entityTraceOrigin.add(entityTraceDirection.x * maxDistance, entityTraceDirection.y * maxDistance, entityTraceDirection.z * maxDistance);
+         Entity selectedEntity = null;
+         Vec3d selectedPoint = null;
          List<Entity> entities = client.world
             .getOtherEntities(
-               entity,
-               entity.getBoundingBox().stretch(vec3d3.x * d, vec3d3.y * d, vec3d3.z * d).expand(1.0),
+               viewEntity,
+               viewEntity.getBoundingBox().stretch(entityTraceDirection.x * maxDistance, entityTraceDirection.y * maxDistance, entityTraceDirection.z * maxDistance).expand(1.0),
                EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.and(Entity::canHit)
             );
-         double d3 = d2;
+         double selectedDistance = entityDistanceLimit;
 
-         for (Entity entity4 : entities) {
-            if (!entity4.getUuid().equals(client.player.getUuid())) {
-               float f17 = entity4.getTargetingMargin() + f;
-               Box box = entity4.getBoundingBox().expand((double)f17);
-               if (f2 != 0.0F) {
-                  box = box.offset(
-                     (entity4.getX() - entity4.prevX) * (double)f2, (entity4.getY() - entity4.prevY) * (double)f2, (entity4.getZ() - entity4.prevZ) * (double)f2
+         for (Entity candidate : entities) {
+            if (!candidate.getUuid().equals(client.player.getUuid())) {
+               float expandedMargin = candidate.getTargetingMargin() + extraMargin;
+               Box candidateBounds = candidate.getBoundingBox().expand((double)expandedMargin);
+               if (predictionFactor != 0.0F) {
+                  candidateBounds = candidateBounds.offset(
+                     (candidate.getX() - candidate.prevX) * (double)predictionFactor, (candidate.getY() - candidate.prevY) * (double)predictionFactor, (candidate.getZ() - candidate.prevZ) * (double)predictionFactor
                   );
                }
 
-               Optional optional = box.raycast(cameraPosVec2, vec3d4);
-               BlockHitResult blockHitResult = null;
-               if (optional.isPresent()) {
-                  Vec3d vec3d6 = (Vec3d)optional.get();
-                  blockHitResult = new BlockHitResult(vec3d6, Direction.getFacing(vec3d3.x, vec3d3.y, vec3d3.z), BlockPos.ofFloored(vec3d6), false);
+               Optional intersection = candidateBounds.raycast(entityTraceOrigin, entityTraceEnd);
+               BlockHitResult candidateHit = null;
+               if (intersection.isPresent()) {
+                  Vec3d intersectionPoint = (Vec3d)intersection.get();
+                  candidateHit = new BlockHitResult(intersectionPoint, Direction.getFacing(entityTraceDirection.x, entityTraceDirection.y, entityTraceDirection.z), BlockPos.ofFloored(intersectionPoint), false);
                }
 
-               if (box.contains(cameraPosVec2)) {
-                  if (d3 >= 0.0) {
-                     entity3 = entity4;
-                     Vec3d vec3d7 = blockHitResult == null ? cameraPosVec2 : blockHitResult.getPos();
+               if (candidateBounds.contains(entityTraceOrigin)) {
+                  if (selectedDistance >= 0.0) {
+                     selectedEntity = candidate;
+                     Vec3d insideHitPoint = candidateHit == null ? entityTraceOrigin : candidateHit.getPos();
 
-                     vec3d5 = vec3d7;
-                     d3 = 0.0;
+                     selectedPoint = insideHitPoint;
+                     selectedDistance = 0.0;
                   }
-               } else if (blockHitResult != null) {
-                  double d4 = cameraPosVec2.distanceTo(blockHitResult.getPos());
-                  if (d4 < d3 || d3 == 0.0) {
-                     entity3 = entity4;
-                     vec3d5 = blockHitResult.getPos();
-                     d3 = d4;
+               } else if (candidateHit != null) {
+                  double candidateDistance = entityTraceOrigin.distanceTo(candidateHit.getPos());
+                  if (candidateDistance < selectedDistance || selectedDistance == 0.0) {
+                     selectedEntity = candidate;
+                     selectedPoint = candidateHit.getPos();
+                     selectedDistance = candidateDistance;
                   }
                }
             }
          }
 
-         if (entity3 != null && (d3 < d2 || hitResult == null)) {
-            hitResult = new EntityHitResult(entity3, vec3d5);
+         if (selectedEntity != null && (selectedDistance < entityDistanceLimit || hitResult == null)) {
+            hitResult = new EntityHitResult(selectedEntity, selectedPoint);
          }
 
          return (HitResult)hitResult;
@@ -135,141 +135,141 @@ public class RaytraceUtil implements MinecraftInstance {
       }
    }
 
-   public static BlockHitResult raycastBlockFromRotation(double d, Rotation rotation, BlockPos blockPos, BlockState blockState) {
+   public static BlockHitResult raycastBlockFromRotation(double maxDistance, Rotation rotation, BlockPos position, BlockState blockState) {
       Entity cameraEntity = client.cameraEntity;
       if (cameraEntity == null) {
          return null;
       } else {
          Vec3d eyePos = cameraEntity.getEyePos();
-         float f = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
-         float f2 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
+         float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+         float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
          Rotation.getMarker();
-         float f3 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
-         float f4 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
-         Vec3d vec3d = new Vec3d((double)(f2 * f3), (double)(-f4), (double)(f * f3));
-         Vec3d vec3d2 = eyePos.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-         return client.world.raycastBlock(eyePos, vec3d2, blockPos, blockState.getOutlineShape(client.world, blockPos, ShapeContext.of(client.player)), blockState);
+         float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
+         float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
+         Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));
+         Vec3d end = eyePos.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
+         return client.world.raycastBlock(eyePos, end, position, blockState.getOutlineShape(client.world, position, ShapeContext.of(client.player)), blockState);
       }
    }
 
-   public static boolean isAttackableTarget(Entity entity, Entity entity2) {
-      return entity2 != entity && EntityPredicates.EXCEPT_SPECTATOR.test(entity2) && entity2.canHit();
+   public static boolean isAttackableTarget(Entity excludedEntity, Entity candidate) {
+      return candidate != excludedEntity && EntityPredicates.EXCEPT_SPECTATOR.test(candidate) && candidate.canHit();
    }
 
-   public static HitResult raycastEntitiesFromPlayer(Rotation rotation, double d) {
-      float f = 0.0F;
-      return all(rotation, d, f, client.player);
+   public static HitResult raycastEntitiesFromPlayer(Rotation rotation, double maxDistance) {
+      float extraMargin = 0.0F;
+      return raycastEntitiesOrBlock(rotation, maxDistance, extraMargin, client.player);
    }
 
-   public static boolean hasLineOfSight(Entity entity, Entity entity2, Rotation rotation, double d, double d2) {
+   public static boolean hasLineOfSight(Entity sourceEntity, Entity target, Rotation rotation, double maxDistance, double fallbackDistance) {
       BlockRaycastUtil.getAnchorMarker();
-      Vec3d eyePos = entity.getEyePos();
-      float f = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
-      float f2 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
+      Vec3d eyePos = sourceEntity.getEyePos();
+      float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+      float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
       Rotation.getMarker();
-      float f3 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
-      float f4 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
-      Vec3d vec3d = new Vec3d((double)(f2 * f3), (double)(-f4), (double)(f * f3));
-      double d3 = d * d;
-      double d4 = d2 * d2;
-      Vec3d vec3d2 = eyePos.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-      Box box = entity.getBoundingBox().stretch(vec3d.multiply(d)).expand(1.0, 1.0, 1.0);
-      EntityHitResult entityHitResult = ProjectileUtil.raycast(entity, eyePos, vec3d2, box, var1x -> isSpecificEntityHittable(entity2, var1x), d3);
-      if (entityHitResult == null) {
+      float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
+      float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
+      Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));
+      double maxDistanceSquared = maxDistance * maxDistance;
+      double fallbackDistanceSquared = fallbackDistance * fallbackDistance;
+      Vec3d end = eyePos.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
+      Box searchBounds = sourceEntity.getBoundingBox().stretch(rayDirection.multiply(maxDistance)).expand(1.0, 1.0, 1.0);
+      EntityHitResult hit = ProjectileUtil.raycast(sourceEntity, eyePos, end, searchBounds, candidate -> isSpecificEntityHittable(target, candidate), maxDistanceSquared);
+      if (hit == null) {
          return false;
       } else {
-         double d5 = eyePos.squaredDistanceTo(entityHitResult.getPos());
-         if (d5 <= d3) {
-            Vec3d pos = entityHitResult.getPos();
-            boolean flag = client.world.raycast(new RaycastContext(eyePos, pos, ShapeType.OUTLINE, FluidHandling.NONE, client.player)).getType() == Type.MISS;
+         double hitDistanceSquared = eyePos.squaredDistanceTo(hit.getPos());
+         if (hitDistanceSquared <= maxDistanceSquared) {
+            Vec3d hitPoint = hit.getPos();
+            boolean unobstructed = client.world.raycast(new RaycastContext(eyePos, hitPoint, ShapeType.OUTLINE, FluidHandling.NONE, client.player)).getType() == Type.MISS;
 
-            if (flag) {
+            if (unobstructed) {
                return true;
             }
          }
 
-         return d5 <= d4;
+         return hitDistanceSquared <= fallbackDistanceSquared;
       }
    }
 
-   public static HitResult raycastFromYawPitch(double d, float f, float f2) {
+   public static HitResult raycastFromYawPitch(double maxDistance, float yaw, float pitch) {
       if (client.player != null && client.world != null) {
-         Vec3d cameraPosVec = client.player.getCameraPosVec(1.0F);
-         Rotation rotation = new Rotation(f, f2);
-         float f3 = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f4 = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f5 = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
-         float f6 = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
-         Vec3d vec3d = new Vec3d((double)(f4 * f5), (double)f6, (double)(f3 * f5));
-         Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-         return client.world.raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, client.player));
+         Vec3d origin = client.player.getCameraPosVec(1.0F);
+         Rotation rotation = new Rotation(yaw, pitch);
+         float shiftedYawCos = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float shiftedYawSin = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float negativePitchCos = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
+         float pitchSin = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
+         Vec3d rayDirection = new Vec3d((double)(shiftedYawSin * negativePitchCos), (double)pitchSin, (double)(shiftedYawCos * negativePitchCos));
+         Vec3d end = origin.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
+         return client.world.raycast(new RaycastContext(origin, end, ShapeType.OUTLINE, FluidHandling.NONE, client.player));
       } else {
          return null;
       }
    }
 
-   public static BlockHitResult raycastBlock(Vec3d vec3d, Vec3d vec3d2) {
-      BlockHitResult blockHitResult = client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.ANY, client.player));
-      return blockHitResult != null && blockHitResult.getType() == Type.BLOCK ? blockHitResult : null;
+   public static BlockHitResult raycastBlock(Vec3d origin, Vec3d end) {
+      BlockHitResult hit = client.world.raycast(new RaycastContext(origin, end, ShapeType.COLLIDER, FluidHandling.ANY, client.player));
+      return hit != null && hit.getType() == Type.BLOCK ? hit : null;
    }
 
-   public static HitResult all(Rotation rotation, double d, float f, Entity entity) {
-      if (entity != null && client.world != null) {
+   public static HitResult raycastEntitiesOrBlock(Rotation rotation, double maxDistance, float extraMargin, Entity viewEntity) {
+      if (viewEntity != null && client.world != null) {
          float tickDelta = client.getRenderTickCounter().getTickDelta(false);
-         Vec3d cameraPosVec = entity.getCameraPosVec(tickDelta);
-         float f2 = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f3 = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float f4 = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
-         float f5 = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
-         Vec3d vec3d = new Vec3d((double)(f3 * f4), (double)f5, (double)(f2 * f4));
-         Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-         double d2 = d + (double)f;
-         Box box = new Box(cameraPosVec.x - d2, cameraPosVec.y - d2, cameraPosVec.z - d2, cameraPosVec.x + d2, cameraPosVec.y + d2, cameraPosVec.z + d2);
-         List<Entity> entities = client.world.getEntitiesByClass(Entity.class, box, var1x -> isAttackableTarget(entity, var1x));
-         Entity entity2 = null;
-         Vec3d vec3d3 = null;
-         double d3 = d * d;
+         Vec3d origin = viewEntity.getCameraPosVec(tickDelta);
+         float shiftedYawCos = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float shiftedYawSin = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
+         float negativePitchCos = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
+         float pitchSin = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
+         Vec3d rayDirection = new Vec3d((double)(shiftedYawSin * negativePitchCos), (double)pitchSin, (double)(shiftedYawCos * negativePitchCos));
+         Vec3d end = origin.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
+         double searchRadius = maxDistance + (double)extraMargin;
+         Box searchBounds = new Box(origin.x - searchRadius, origin.y - searchRadius, origin.z - searchRadius, origin.x + searchRadius, origin.y + searchRadius, origin.z + searchRadius);
+         List<Entity> entities = client.world.getEntitiesByClass(Entity.class, searchBounds, filteredEntity -> isAttackableTarget(viewEntity, filteredEntity));
+         Entity selectedEntity = null;
+         Vec3d selectedPoint = null;
+         double selectedDistanceSquared = maxDistance * maxDistance;
 
-         for (Entity entity3 : entities) {
-            Box box2 = entity3.getBoundingBox().expand((double)f);
-            Optional optional = box2.raycast(cameraPosVec, vec3d2);
-            if (optional.isPresent()) {
-               Vec3d vec3d4 = (Vec3d)optional.get();
-               double d4 = cameraPosVec.squaredDistanceTo(vec3d4);
-               if (d4 < d3) {
-                  d3 = d4;
-                  entity2 = entity3;
-                  vec3d3 = vec3d4;
+         for (Entity candidate : entities) {
+            Box candidateBounds = candidate.getBoundingBox().expand((double)extraMargin);
+            Optional intersection = candidateBounds.raycast(origin, end);
+            if (intersection.isPresent()) {
+               Vec3d hitPoint = (Vec3d)intersection.get();
+               double candidateDistanceSquared = origin.squaredDistanceTo(hitPoint);
+               if (candidateDistanceSquared < selectedDistanceSquared) {
+                  selectedDistanceSquared = candidateDistanceSquared;
+                  selectedEntity = candidate;
+                  selectedPoint = hitPoint;
                }
             }
          }
 
-         return (HitResult)(entity2 != null
-            ? new EntityHitResult(entity2, vec3d3)
-            : client.world.raycast(new RaycastContext(cameraPosVec, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, entity)));
+         return (HitResult)(selectedEntity != null
+            ? new EntityHitResult(selectedEntity, selectedPoint)
+            : client.world.raycast(new RaycastContext(origin, end, ShapeType.OUTLINE, FluidHandling.NONE, viewEntity)));
       } else {
          return null;
       }
    }
 
-   public static boolean isSpecificEntityHittable(Entity entity, Entity entity2) {
-      return !entity2.isSpectator() && entity2.canHit() && entity2 == entity;
+   public static boolean isSpecificEntityHittable(Entity target, Entity candidate) {
+      return !candidate.isSpectator() && candidate.canHit() && candidate == target;
    }
 
-   public static Vec3d getRotationVector(float f, float f2) {
-      float f3 = f * (float) (Math.PI / 180.0);
-      float f4 = -f2 * (float) (Math.PI / 180.0);
-      float f5 = MathHelper.cos(f4);
-      float f6 = MathHelper.sin(f4);
-      float f7 = MathHelper.cos(f3);
-      float f8 = MathHelper.sin(f3);
-      return new Vec3d((double)(f6 * f7), (double)(-f8), (double)(f5 * f7));
+   public static Vec3d getRotationVector(float pitch, float yaw) {
+      float pitchRadians = pitch * (float) (Math.PI / 180.0);
+      float negativeYawRadians = -yaw * (float) (Math.PI / 180.0);
+      float yawCos = MathHelper.cos(negativeYawRadians);
+      float yawSin = MathHelper.sin(negativeYawRadians);
+      float pitchCos = MathHelper.cos(pitchRadians);
+      float pitchSin = MathHelper.sin(pitchRadians);
+      return new Vec3d((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
    }
 
-   public static boolean raycastHitsBlockFace(Vec3d vec3d, Vec3d vec3d2, BlockPos blockPos, Direction direction, Double doubleValue) {
-      BlockHitResult blockHitResult = client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.OUTLINE, FluidHandling.NONE, client.player));
-      if (blockHitResult.getType() == Type.BLOCK && (direction == null || blockHitResult.getSide() == direction)) {
-         return doubleValue != null && blockHitResult.getPos().squaredDistanceTo(vec3d) > doubleValue * doubleValue ? false : blockHitResult.getBlockPos().equals(blockPos);
+   public static boolean raycastHitsBlockFace(Vec3d origin, Vec3d end, BlockPos position, Direction face, Double maxDistance) {
+      BlockHitResult hit = client.world.raycast(new RaycastContext(origin, end, ShapeType.OUTLINE, FluidHandling.NONE, client.player));
+      if (hit.getType() == Type.BLOCK && (face == null || hit.getSide() == face)) {
+         return maxDistance != null && hit.getPos().squaredDistanceTo(origin) > maxDistance * maxDistance ? false : hit.getBlockPos().equals(position);
       } else {
          return false;
       }

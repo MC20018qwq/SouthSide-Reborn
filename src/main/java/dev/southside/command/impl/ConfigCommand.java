@@ -24,7 +24,7 @@ public class ConfigCommand extends Command {
          Southside.INSTANCE.getConfigManager().deleteConfig(argument);
          this.sendChatGrayPlaceholder("成功删除参数 " + argument + ".", new Object[0]);
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder(36677624575760L, "Error: " + exception, new Object[0]);
+         this.sendChatErrorPlaceholder("Error: " + exception, new Object[0]);
       }
 
       return 1;
@@ -37,7 +37,7 @@ public class ConfigCommand extends Command {
          Southside.INSTANCE.getConfigManager().saveConfig(argument);
          this.sendChatGrayPlaceholder("成功保存参数 " + argument + ".", new Object[0]);
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder(36677624575760L, "Error: " + exception, new Object[0]);
+         this.sendChatErrorPlaceholder("Error: " + exception, new Object[0]);
       }
 
       return 1;
@@ -52,7 +52,7 @@ public class ConfigCommand extends Command {
          Southside.INSTANCE.getConfigManager().loadConfig(argument);
          this.sendChatGrayPlaceholder("成功加载参数 " + argument + ".", new Object[0]);
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder(36677624575760L, "Error: " + exception, new Object[0]);
+         this.sendChatErrorPlaceholder("Error: " + exception, new Object[0]);
       }
 
       return 1;
@@ -68,10 +68,10 @@ public class ConfigCommand extends Command {
 
    public int listConfigs(CommandContext commandContext) throws CommandSyntaxException {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
-      this.sendChatPrefix(24451319280204L, "------Configs------", new Object[0]);
+      this.sendChatPrefix("------Configs------", new Object[0]);
 
       for (ConfigFile configFile : Southside.INSTANCE.getConfigManager().configs) {
-         this.sendChatInfo(60676290860426L, Formatting.RED + configFile.name, new Object[0]);
+         this.sendChatInfo(Formatting.RED + configFile.name, new Object[0]);
       }
 
       return 1;

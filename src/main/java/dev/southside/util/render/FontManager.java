@@ -6,10 +6,10 @@ import org.lwjgl.nanovg.NanoVG;
 
 public class FontManager implements NanoVg {
    @Override
-   public void init(long l) {
+   public void init(long context) {
       for (Font font : FontRegistry.fonts) {
          try {
-            this.initFont(l, font);
+            this.initFont(context, font);
          } catch (Exception exception) {
             exception.printStackTrace();
             throw new RuntimeException("Could not initialize fonts");
@@ -18,13 +18,13 @@ public class FontManager implements NanoVg {
    }
 
    @Override
-   public void initFont(long l, Font font2) {
-      if (!font2.isInitialized()) {
-         font2.setHandle(NanoVG.nvgCreateFontMem(l, font2.getName(), font2.getData(), false));
-         if (font2.getHandle() == -1) {
-            throw new RuntimeException("Failed to initialize font " + font2.getName());
+   public void initFont(long context, Font font) {
+      if (!font.isInitialized()) {
+         font.setHandle(NanoVG.nvgCreateFontMem(context, font.getName(), font.getData(), false));
+         if (font.getHandle() == -1) {
+            throw new RuntimeException("Failed to initialize font " + font.getName());
          } else {
-            font2.setInitialized(true);
+            font.setInitialized(true);
          }
       }
    }

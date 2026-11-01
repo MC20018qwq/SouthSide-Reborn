@@ -743,7 +743,7 @@ public class TextInputWidget extends GuiWidget {
             nanoVGRenderer.drawRoundedOutline(l3, f8, f9, f10, f11, n2, cornerRadius, padding);
          }
 
-         Rect rect = instance.pushScissor(nvgContext, f3, 123779087867067L, y, (float)this.width, (float)this.height);
+         Rect rect = instance.pushScissor(nvgContext, f3, y, (float)this.width, (float)this.height);
          super.updateMouseState(f3, y, renderContext);
          if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
             boolean password = this.hovered;
@@ -1022,7 +1022,7 @@ public class TextInputWidget extends GuiWidget {
    public static class TextInputFocusTracker {
       @EventTarget
       public void onClientRender(ClientRenderEvent clientRenderEvent) {
-         if (clientRenderEvent.fqf$0 == EventPhase.PRE) {
+         if (clientRenderEvent.phase == EventPhase.PRE) {
             TextInputWidget.anyInputFocused = false;
          }
       }

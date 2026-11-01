@@ -82,7 +82,7 @@ public class NameTags extends Module {
          }
 
          nanoVGRenderer.drawRoundedRect(l, f5, f6, f4 - f5, f7 - f6, new Color(34, 35, 38, 191).getRGB(), f8);
-         Rect rect = scissorStack.pushScissor(l, f5, 123779087867067L, f7 - 4.0F, (f4 - f5) * f9, 4.0F);
+         Rect rect = scissorStack.pushScissor(l, f5, f7 - 4.0F, (f4 - f5) * f9, 4.0F);
          nanoVGRenderer.drawRoundedRectVarying(l, f5, f6, f4 - f5, f7 - f6, Color.WHITE.getRGB(), 0.0F, 0.0F, f8, f8);
          scissorStack.removeScissor(l, rect);
          float f10 = 30.0F;
@@ -157,7 +157,7 @@ public class NameTags extends Module {
          int n6 = new Color(255, 255, 255, 255).getRGB();
          int n7 = new Color(0, 0, 0, 255).getRGB();
          Rect rect2 = scissorStack.pushScissor(
-            l, f25 + (f24 - f25) * f29, 123779087867067L, f26, f24 - f25 - (f24 - f25) * f29, f27 - f26
+            l, f25 + (f24 - f25) * f29, f26, f24 - f25 - (f24 - f25) * f29, f27 - f26
          );
          nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, f27 - f26, new Color(34, 35, 38, 191).getRGB(), f28);
          nanoVGRenderer.drawTextCenteredTop(l, str, f25 + 9.0F, f26 + f31, n6, 18.0F, FontRegistry.interSemiBold);
@@ -171,7 +171,7 @@ public class NameTags extends Module {
             FontRegistry.interRegular
          );
          scissorStack.removeScissor(l, rect2);
-         Rect rect3 = scissorStack.pushScissor(l, f25, 123779087867067L, f26, (f24 - f25) * f29, f27 - f26);
+         Rect rect3 = scissorStack.pushScissor(l, f25, f26, (f24 - f25) * f29, f27 - f26);
          nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, f27 - f26, new Color(255, 255, 255, 127).getRGB(), f28);
          nanoVGRenderer.drawTextCenteredTop(l, str, f25 + 9.0F, f26 + f31, n7, 18.0F, FontRegistry.interSemiBold);
          nanoVGRenderer.drawTextCenteredTop(
@@ -343,7 +343,7 @@ public class NameTags extends Module {
                      Class<Teams> clazz = Teams.class;
                      Class clazz2 = clazz;
                      Class clazz3 = clazz2;
-                     if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                         flag5 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity.getTeamColorValue();
@@ -379,7 +379,7 @@ public class NameTags extends Module {
          Class clazz5 = clazz4;
          Class clazz6 = clazz5;
          boolean flag7;
-         if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
             flag7 = false;
          } else if (entity2 instanceof PlayerEntity playerEntity2) {
             if (playerEntity2.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -435,7 +435,7 @@ public class NameTags extends Module {
          Class<HackerDetector> clazz7 = HackerDetector.class;
          ModuleManager moduleManager5 = moduleManager3;
          Class clazz8 = clazz7;
-         boolean flag12 = ((HackerDetector)moduleManager5.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz8, var1x)).findFirst().orElseThrow())
+         boolean flag12 = ((HackerDetector)moduleManager5.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x)).findFirst().orElseThrow())
             .isFlaggedHacker(livingEntity);
          Entity entity3 = livingEntity;
          godItemDetector = GodItemDetector.getInstance();

@@ -43,7 +43,7 @@ public class PacketDispatcher implements MinecraftInstance {
    public static void switchRotationAndUseItem(Rotation rotation) {
       if (client.interactionManager != null) {
          Rotation currentRotation = RotationUtil.currentRotation;
-         Rotation rotation2 = new Rotation(currentRotation.yaw, currentRotation.pitch, currentRotation.vec3d, currentRotation.vec3d2);
+         Rotation rotation2 = new Rotation(currentRotation.yaw, currentRotation.pitch, currentRotation.targetPosition, currentRotation.sourcePosition);
          RotationUtil.currentRotation = rotation;
          client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
          RotationUtil.currentRotation = rotation2;

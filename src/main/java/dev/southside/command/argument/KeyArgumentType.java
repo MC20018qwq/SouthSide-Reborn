@@ -30,28 +30,28 @@ public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
       return EXAMPLES;
    }
 
-   public KeyArgumentType.KeyInput parse(StringReader stringReader) throws CommandSyntaxException {
-      String str = stringReader.canRead() ? stringReader.readString() : "";
+   public KeyArgumentType.KeyInput parse(StringReader reader) throws CommandSyntaxException {
+      String input = reader.canRead() ? reader.readString() : "";
 
-      if (str.equalsIgnoreCase("none")) {
+      if (input.equalsIgnoreCase("none")) {
          return new KeyArgumentType.KeyInput(-1, "none");
       } else {
          try {
-            MethodHandle methodHandle = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + str.toUpperCase(Locale.ENGLISH), int.class);
-            int n = (int)methodHandle.invoke();
-            return new KeyArgumentType.KeyInput(n, InputUtil.fromKeyCode(n, 0).getLocalizedText().getString());
+            MethodHandle keyGetter = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + input.toUpperCase(Locale.ENGLISH), int.class);
+            int keyCode = (int)keyGetter.invoke();
+            return new KeyArgumentType.KeyInput(keyCode, InputUtil.fromKeyCode(keyCode, 0).getLocalizedText().getString());
          } catch (Throwable throwable) {
-            throw INVALID_KEY.createWithContext(stringReader, str);
+            throw INVALID_KEY.createWithContext(reader, input);
          }
       }
    }
 
-   public static KeyArgumentType.KeyInput getKey(CommandContext<?> commandContext, String str) {
-      return commandContext.getArgument(str, KeyArgumentType.KeyInput.class);
+   public static KeyArgumentType.KeyInput getKey(CommandContext<?> commandContext, String argumentName) {
+      return commandContext.getArgument(argumentName, KeyArgumentType.KeyInput.class);
    }
 
-   public static Message createInvalidKeyMessage(Object obj) {
-      return Text.literal("Invalid key: " + obj);
+   public static Message createInvalidKeyMessage(Object input) {
+      return Text.literal("Invalid key: " + input);
    }
 
    public static KeyArgumentType create() {

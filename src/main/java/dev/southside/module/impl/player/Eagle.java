@@ -58,7 +58,7 @@ public class Eagle extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Scaffold> clazz = Scaffold.class;
       Class clazz2 = clazz;
-      Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (scaffold == null || !scaffold.eagle.getValue() || !scaffold.isEnabled()) {
          if (this.shouldSneak) {
             keyboardInputTickEvent.setSneak(true);

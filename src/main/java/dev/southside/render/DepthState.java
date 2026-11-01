@@ -12,28 +12,28 @@ public class DepthState {
    public static void beginDepthPrepass() {
       GlStateManager._depthMask(true);
       GlStateManager._clearDepth(1.0);
-      GL11C.glClear(256);
+      GL11C.glClear(GL11C.GL_DEPTH_BUFFER_BIT);
       GlStateManager._enableDepthTest();
-      GlStateManager._depthFunc(519);
+      GlStateManager._depthFunc(GL11C.GL_ALWAYS);
       GlStateManager._colorMask(false, false, false, false);
    }
 
    public static void resetDepthState() {
       GlStateManager._clearDepth(1.0);
-      GL11C.glClear(256);
-      GlStateManager._depthFunc(515);
+      GL11C.glClear(GL11C.GL_DEPTH_BUFFER_BIT);
+      GlStateManager._depthFunc(GL11C.GL_LEQUAL);
       GlStateManager._depthMask(false);
    }
 
    public static void setDepthFuncLequal() {
-      GL11C.glDepthFunc(515);
+      GL11C.glDepthFunc(GL11C.GL_LEQUAL);
    }
 
-   public static void setDepthFuncGreater() {
-      GL11C.glDepthFunc(517);
+   public static void setDepthFuncNotEqual() {
+      GL11C.glDepthFunc(GL11C.GL_NOTEQUAL);
    }
 
-   public static void setDepthFuncAlways() {
-      GL11C.glDepthFunc(514);
+   public static void setDepthFuncEqual() {
+      GL11C.glDepthFunc(GL11C.GL_EQUAL);
    }
 }

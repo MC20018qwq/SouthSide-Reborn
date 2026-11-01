@@ -4,11 +4,8 @@ public enum EventPhase {
    PRE,
    POST;
 
-   public static EventPhase fromName(String str) {
-      return Enum.valueOf(EventPhase.class, str);
+   public static EventPhase fromName(String name) {
+      return Enum.valueOf(EventPhase.class, name);
    }
 
-   static {
-      values();
-   }
 }

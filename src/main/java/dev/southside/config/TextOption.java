@@ -15,36 +15,20 @@ public class TextOption extends Option implements FocusableOption {
    public final boolean multiline;
    public final TextInputWidget textField;
 
-   public TextOption(Field field, Object obj, String str, String str2, String str3, String str4, int n, String str5, boolean flag, boolean flag2) {
-      super(field, obj, str, str2, str3, str4, n);
-      this.isPassword = flag;
-      this.multiline = flag2;
-      short s;
-      if (n != 1) {
-         s = 640;
-      } else {
-         s = 256;
-      }
-
-      short s2;
-      byte b;
-      if (!flag2) {
-         b = 32;
-         s2 = s;
-      } else {
-         b = 64;
-         s2 = s;
-      }
-
-      float f = 12.0F;
-      SvgIcon akq = SvgIcons.akq;
-      this.textField = new TextInputWidget(s2, b, str5, flag2, flag, akq, f);
+   public TextOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn, String placeholder, boolean password, boolean multiline) {
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
+      this.isPassword = password;
+      this.multiline = multiline;
+      int inputWidth = layoutColumn != 1 ? 640 : 256;
+      int inputHeight = multiline ? 64 : 32;
+      SvgIcon inputIcon = SvgIcons.akq;
+      this.textField = new TextInputWidget(inputWidth, inputHeight, placeholder, multiline, password, inputIcon, 12.0F);
    }
 
    @Override
-   public void onMouseReleased(double d, double d2, int n) {
+   public void onMouseReleased(double mouseX, double mouseY, int button) {
       if (this.isConditionMet()) {
-         this.textField.onClick(n);
+         this.textField.onClick(button);
 
          try {
             this.writeFieldValue(this.textField.getText());
@@ -54,9 +38,9 @@ public class TextOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void onMouseDragged(double d, double d2, int n) {
+   public void onMouseDragged(double mouseX, double mouseY, int button) {
       if (this.isConditionMet()) {
-         this.textField.onMouseReleased(n);
+         this.textField.onMouseReleased(button);
 
          try {
             this.writeFieldValue(this.textField.getText());
@@ -81,9 +65,9 @@ public class TextOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void onCharTyped(int n) {
+   public void onCharTyped(int character) {
       if (this.isConditionMet()) {
-         this.textField.charTyped(n);
+         this.textField.charTyped(character);
 
          try {
             this.writeFieldValue(this.textField.getText());
@@ -93,42 +77,31 @@ public class TextOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      TextInputWidget textField = this.textField;
-      TextInputWidget textInputWidget;
-      boolean flag;
-      if (this.isConditionMet()) {
-         TextInputWidget textInputWidget2 = textField;
-         flag = false;
-         textInputWidget = textInputWidget2;
-      } else {
-         flag = true;
-         textInputWidget = textField;
-      }
-
-      textInputWidget.setWidgetDisabled(flag);
-      instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
+      TextInputWidget fieldWidget = this.textField;
+      fieldWidget.setWidgetDisabled(!this.isConditionMet());
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 16), this.textColor, 14.0F, FontRegistry.defaultFont);
 
       try {
          String fieldValue = (String)this.readFieldValue();
-         TextInputWidget textInputWidget3;
-         String str;
+         TextInputWidget valueWidget;
+         String displayedText;
          if (fieldValue != null) {
-            TextInputWidget textField2 = this.textField;
-            str = fieldValue;
-            textInputWidget3 = textField2;
+            TextInputWidget nonNullValueWidget = this.textField;
+            displayedText = fieldValue;
+            valueWidget = nonNullValueWidget;
          } else {
-            TextInputWidget textField3 = this.textField;
-            str = "";
-            textInputWidget3 = textField3;
+            TextInputWidget emptyValueWidget = this.textField;
+            displayedText = "";
+            valueWidget = emptyValueWidget;
          }
 
-         textInputWidget3.setText(str);
+         valueWidget.setText(displayedText);
       } catch (IllegalAccessException illegalAccessException) {
       }
 
@@ -138,61 +111,47 @@ public class TextOption extends Option implements FocusableOption {
          this.textField.setHeight(64);
       }
 
-      TextInputWidget textInputWidget4;
-      long l2;
-      int n3;
-      short s;
-      if (this.layoutColumn != 1) {
-         TextInputWidget textField4 = this.textField;
-         s = 352;
-         n3 = n;
-         l2 = l;
-         textInputWidget4 = textField4;
-      } else {
-         s = 224;
-         n3 = n;
-         l2 = l;
-         textInputWidget4 = this.textField;
-      }
-
-      textInputWidget4.draw(l2, (float)(n3 + s), (float)n2, renderContext);
+      boolean wideLayout = this.layoutColumn != 1;
+      TextInputWidget inputWidget = this.textField;
+      int horizontalOffset = wideLayout ? 352 : 224;
+      inputWidget.draw(nvgContext, (float)(x + horizontalOffset), (float)y, renderContext);
       if (this.isPassword) {
-         SvgIcon svgIcon = this.textField.isPassword() ? SvgIcons.hiddenIcon : SvgIcons.all;
+         SvgIcon visibilityIcon = this.textField.isPassword() ? SvgIcons.hiddenIcon : SvgIcons.all;
 
-         boolean flag2 = renderContext.isMouseOverDirect((float)(n + 967), (float)(n2 + 7), 18.0F, 18.0F) && this.isConditionMet();
+         boolean visibilityHovered = renderContext.isMouseOverDirect((float)(x + 967), (float)(y + 7), 18.0F, 18.0F) && this.isConditionMet();
 
-         int n4 = flag2 ? -1 : ThemeColors.INT_VALUE26;
+         int iconColor = visibilityHovered ? -1 : ThemeColors.INT_VALUE26;
 
-         if (flag2 && renderContext.isClickReady()) {
-            textField = this.textField;
-            TextInputWidget textInputWidget5;
-            boolean flag3;
+         if (visibilityHovered && renderContext.isClickReady()) {
+            fieldWidget = this.textField;
+            TextInputWidget passwordWidget;
+            boolean passwordEnabled;
             if (this.textField.isPassword()) {
-               TextInputWidget textInputWidget6 = textField;
-               flag3 = false;
-               textInputWidget5 = textInputWidget6;
+               TextInputWidget passwordWidgetAlias = fieldWidget;
+               passwordEnabled = false;
+               passwordWidget = passwordWidgetAlias;
             } else {
-               flag3 = true;
-               textInputWidget5 = textField;
+               passwordEnabled = true;
+               passwordWidget = fieldWidget;
             }
 
-            textInputWidget5.setPassword(flag3);
+            passwordWidget.setPassword(passwordEnabled);
          }
 
-         if (flag2 && ClientPlatform.getMouseInput().isLeftButtonDown()) {
-            instance.setAlpha(l, 0.5F);
+         if (visibilityHovered && ClientPlatform.getMouseInput().isLeftButtonDown()) {
+            renderer.setAlpha(nvgContext, 0.5F);
          }
 
-         instance.drawSvgIconTinted(l, svgIcon, (float)(n + 967), (float)(n2 + 7), 18.0F, 18.0F, n4);
+         renderer.drawSvgIconTinted(nvgContext, visibilityIcon, (float)(x + 967), (float)(y + 7), 18.0F, 18.0F, iconColor);
       }
 
-      instance.setAlpha(l, 1.0F);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
    @Override
-   public void onKeyPressed(int n) {
+   public void onKeyPressed(int keyCode) {
       if (this.isConditionMet()) {
-         this.textField.keyPressed(n);
+         this.textField.keyPressed(keyCode);
 
          try {
             this.writeFieldValue(this.textField.getText());

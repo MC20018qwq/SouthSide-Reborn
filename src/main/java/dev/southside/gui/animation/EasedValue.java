@@ -13,14 +13,14 @@ public class EasedValue {
    public boolean finished;
 
    @Generated
-   public void setLastUpdateTime(long l) {
-      this.lastUpdateTime = l;
+   public void setLastUpdateTime(long lastUpdateTimeMillis) {
+      this.lastUpdateTime = lastUpdateTimeMillis;
    }
 
-   public EasedValue(Easing easing, long l) {
+   public EasedValue(Easing easing, long durationMillis) {
       this.easing = easing;
       this.startTime = System.currentTimeMillis();
-      this.duration = l;
+      this.duration = durationMillis;
    }
 
    @Generated
@@ -29,8 +29,8 @@ public class EasedValue {
    }
 
    @Generated
-   public void setDuration(long l) {
-      this.duration = l;
+   public void setDuration(long durationMillis) {
+      this.duration = durationMillis;
    }
 
    @Generated
@@ -49,8 +49,8 @@ public class EasedValue {
    }
 
    @Generated
-   public void setCurrentValue(double d) {
-      this.currentValue = d;
+   public void setCurrentValue(double currentValue) {
+      this.currentValue = currentValue;
    }
 
    @Generated
@@ -59,8 +59,8 @@ public class EasedValue {
    }
 
    @Generated
-   public void setTargetValue(double d) {
-      this.targetValue = d;
+   public void setTargetValue(double targetValue) {
+      this.targetValue = targetValue;
    }
 
    @Generated
@@ -79,33 +79,33 @@ public class EasedValue {
    }
 
    @Generated
-   public void setStartTime(long l) {
-      this.startTime = l;
+   public void setStartTime(long startTimeMillis) {
+      this.startTime = startTimeMillis;
    }
 
-   public double getValueAnimated(double d) {
+   public double getValueAnimated(double targetValue) {
       this.lastUpdateTime = System.currentTimeMillis();
-      if (this.targetValue != d) {
+      if (this.targetValue != targetValue) {
          if (!Double.isNaN(this.targetValue)) {
             this.restart();
          }
 
-         this.targetValue = d;
+         this.targetValue = targetValue;
       } else {
-         boolean flag = (this.lastUpdateTime - this.duration > this.startTime);
+         boolean durationElapsed = (this.lastUpdateTime - this.duration > this.startTime);
 
-         this.finished = flag;
+         this.finished = durationElapsed;
          if (this.finished) {
-            this.currentValue = d;
+            this.currentValue = targetValue;
             return this.currentValue;
          }
       }
 
-      double d2 = this.easing.getFunction().apply(this.getProgress());
-      if (this.currentValue > d) {
-         this.currentValue = this.startValue - (this.startValue - d) * d2;
+      double easedProgress = this.easing.getFunction().apply(this.getProgress());
+      if (this.currentValue > targetValue) {
+         this.currentValue = this.startValue - (this.startValue - targetValue) * easedProgress;
       } else {
-         this.currentValue = this.startValue + (d - this.startValue) * d2;
+         this.currentValue = this.startValue + (targetValue - this.startValue) * easedProgress;
       }
 
       return this.currentValue;
@@ -117,8 +117,8 @@ public class EasedValue {
    }
 
    @Generated
-   public void setFinished(boolean flag) {
-      this.finished = flag;
+   public void setFinished(boolean finished) {
+      this.finished = finished;
    }
 
    @Generated
@@ -127,8 +127,8 @@ public class EasedValue {
    }
 
    @Generated
-   public void setStartValue(double d) {
-      this.startValue = d;
+   public void setStartValue(double startValue) {
+      this.startValue = startValue;
    }
 
    @Generated

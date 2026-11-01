@@ -62,7 +62,7 @@ public class ServerCrasher extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<ServerCrasher> clazz = ServerCrasher.class;
             Class clazz2 = clazz;
-            ServerCrasher serverCrasher = (ServerCrasher)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            ServerCrasher serverCrasher = (ServerCrasher)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
             boolean flag2 = false;
             serverCrasher.setEnabled(flag2);
          }

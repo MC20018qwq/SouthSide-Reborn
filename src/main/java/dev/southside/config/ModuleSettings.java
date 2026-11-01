@@ -8,8 +8,8 @@ public class ModuleSettings {
    public final ModuleDescriptor owner;
    public final LinkedHashMap<String, OptionGroupList> groups = new LinkedHashMap<>();
 
-   public ModuleSettings(String str, ModuleDescriptor moduleDescriptor) {
-      this.name = str;
-      this.owner = moduleDescriptor;
+   public ModuleSettings(String name, ModuleDescriptor owner) {
+      this.name = name;
+      this.owner = owner;
    }
 }

@@ -331,9 +331,9 @@ public class BowAimAssist extends Module {
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                   Class<StrafeFix> clazz = StrafeFix.class;
                   Class clazz2 = clazz;
-                  RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules
+                  RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules
                         .stream()
-                        .filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x))
+                        .filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x))
                         .findFirst()
                         .orElseThrow())
                      .resolveMoveFixMode();
@@ -366,9 +366,9 @@ public class BowAimAssist extends Module {
                         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                         Class<StrafeFix> clazz3 = StrafeFix.class;
                         Class clazz4 = clazz3;
-                        RotationUtil.ddr$3 = ((StrafeFix)moduleManager3.modules
+                        RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager3.modules
                               .stream()
-                              .filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x))
+                              .filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x))
                               .findFirst()
                               .orElseThrow())
                            .resolveMoveFixMode();
@@ -380,9 +380,9 @@ public class BowAimAssist extends Module {
                      ModuleManager moduleManager5 = Southside.INSTANCE.getModuleManager();
                      Class<StrafeFix> clazz5 = StrafeFix.class;
                      Class clazz6 = clazz5;
-                     RotationUtil.ddr$3 = ((StrafeFix)moduleManager5.modules
+                     RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager5.modules
                            .stream()
-                           .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
+                           .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
                            .findFirst()
                            .orElseThrow())
                         .resolveMoveFixMode();
@@ -447,7 +447,7 @@ public class BowAimAssist extends Module {
                      Class<Teams> clazz = Teams.class;
                      Class clazz2 = clazz;
                      Class clazz3 = clazz2;
-                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                         flag6 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity3.getTeamColorValue();
@@ -483,7 +483,7 @@ public class BowAimAssist extends Module {
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity4 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {

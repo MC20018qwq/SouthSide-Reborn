@@ -26,20 +26,20 @@ public class ForgeConfigReader implements ConfigSource {
    public final Pattern listPattern = Pattern.compile("S:(?<name>\\S+)\\s<");
    public final Pattern sectionPattern = Pattern.compile("(?<name>\\S+)\\s\\Q{");
 
-   public ForgeConfigReader(String str) {
-      this.filePath = str;
-      this.fileExists = new File(str).exists();
+   public ForgeConfigReader(String filePath) {
+      this.filePath = filePath;
+      this.fileExists = new File(filePath).exists();
    }
 
    @NotNull
-   public String stripQuotes(@NotNull String str) {
-      return str.contains("\"") ? str.replaceAll("\"", "").replaceAll(" ", "") : str;
+   public String stripQuotes(@NotNull String text) {
+      return text.contains("\"") ? text.replaceAll("\"", "").replaceAll(" ", "") : text;
    }
 
    @Nullable
    @Override
-   public Object readFieldValue(Field field, @NotNull short s, @Nullable String str, @Nullable String str2, String str3) {
-      int[] intValueArrayForge = IniConfigSource.getIntValueArrayForge();
+   public Object readFieldValue(Field field, @NotNull short guard, @Nullable String key, @Nullable String section, String fallbackSection) {
+      int[] markerArray = IniConfigSource.getIntValueArrayForge();
       if (!this.fileExists) {
          return null;
       } else {
@@ -48,25 +48,25 @@ public class ForgeConfigReader implements ConfigSource {
          }
 
          if (field.isAnnotationPresent(ConfigFieldName.class)) {
-            ConfigFieldName annotation = field.getAnnotation(ConfigFieldName.class);
-            str = annotation.key();
-            str2 = annotation.description();
+            ConfigFieldName fieldName = field.getAnnotation(ConfigFieldName.class);
+            key = fieldName.key();
+            section = fieldName.description();
          }
 
-         str = this.stripQuotes(str);
-         if (str2 == null) {
-            if (str3 != null) {
-               str2 = this.stripQuotes(str3);
-               if (s < 0) {
-                  return ((HashMap)this.values).getOrDefault(str, null);
+         key = this.stripQuotes(key);
+         if (section == null) {
+            if (fallbackSection != null) {
+               section = this.stripQuotes(fallbackSection);
+               if (guard < 0) {
+                  return ((HashMap)this.values).getOrDefault(key, null);
                }
             }
          } else {
-            str2 = this.stripQuotes(str2);
+            section = this.stripQuotes(section);
          }
 
-         Object obj = this.values.getOrDefault(str2, new HashMap<>());
-         return ((HashMap)obj).getOrDefault(str, null);
+         Object sectionValues = this.values.getOrDefault(section, new HashMap<>());
+         return ((HashMap)sectionValues).getOrDefault(key, null);
       }
    }
 
@@ -78,7 +78,7 @@ public class ForgeConfigReader implements ConfigSource {
       }
 
       try (BufferedReader bufferedReader = new BufferedReader(new FileReader(this.filePath))) {
-         String str = null;
+         String section = null;
 
          while (true) {
             String line = bufferedReader.readLine();
@@ -86,65 +86,65 @@ public class ForgeConfigReader implements ConfigSource {
                break;
             }
 
-            Matcher matcher = this.sectionPattern.matcher(line);
-            boolean flag = matcher.find();
-            if (flag) {
-               String str2 = matcher.group("name");
-               str = str2;
-               if (!this.values.containsKey(str2)) {
-                  this.values.put(str2, new HashMap<>());
+            Matcher sectionMatcher = this.sectionPattern.matcher(line);
+            boolean sectionMatched = sectionMatcher.find();
+            if (sectionMatched) {
+               String matchedSection = sectionMatcher.group("name");
+               section = matchedSection;
+               if (!this.values.containsKey(matchedSection)) {
+                  this.values.put(matchedSection, new HashMap<>());
                }
             }
 
-            if (str != null) {
+            if (section != null) {
                if (line.contains("\"")) {
-                  String str3 = line.replaceAll("\"", "");
-                  String str4 = " ";
-                  line = str3.replaceAll(str4, "");
+                  String withoutQuotes = line.replaceAll("\"", "");
+                  String spacePattern = " ";
+                  line = withoutQuotes.replaceAll(spacePattern, "");
                }
 
-               Matcher matcher2 = this.booleanPattern.matcher(line);
-               if (matcher2.find()) {
-                  this.values.get(str).put(matcher2.group("name"), Boolean.parseBoolean(matcher2.group("value")));
+               Matcher booleanMatcher = this.booleanPattern.matcher(line);
+               if (booleanMatcher.find()) {
+                  this.values.get(section).put(booleanMatcher.group("name"), Boolean.parseBoolean(booleanMatcher.group("value")));
                } else {
-                  Matcher matcher3 = this.intPattern.matcher(line);
-                  if (matcher3.find()) {
-                     this.values.get(str).put(matcher3.group("name"), Integer.parseInt(matcher3.group("value")));
+                  Matcher integerMatcher = this.intPattern.matcher(line);
+                  if (integerMatcher.find()) {
+                     this.values.get(section).put(integerMatcher.group("name"), Integer.parseInt(integerMatcher.group("value")));
                   } else {
-                     Matcher matcher4 = this.doublePattern.matcher(line);
-                     if (matcher4.find()) {
-                        this.values.get(str).put(matcher4.group("name"), Double.parseDouble(matcher4.group("value")));
+                     Matcher doubleMatcher = this.doublePattern.matcher(line);
+                     if (doubleMatcher.find()) {
+                        this.values.get(section).put(doubleMatcher.group("name"), Double.parseDouble(doubleMatcher.group("value")));
                      } else {
-                        Matcher matcher5 = this.pattern.matcher(line.trim());
-                        if (matcher5.matches()) {
+                        Matcher stringMatcher = this.pattern.matcher(line.trim());
+                        if (stringMatcher.matches()) {
                            if (line.contains(".")) {
                               try {
-                                 this.values.get(str).put(matcher5.group("name"), Float.parseFloat(matcher5.group("value")));
+                                 this.values.get(section).put(stringMatcher.group("name"), Float.parseFloat(stringMatcher.group("value")));
                               } catch (Exception exception) {
-                                 this.values.get(str).put(matcher5.group("name"), matcher5.group("value"));
+                                 this.values.get(section).put(stringMatcher.group("name"), stringMatcher.group("value"));
                               }
                            }
 
-                           this.values.get(str).put(matcher5.group("name"), matcher5.group("value"));
+                           this.values.get(section).put(stringMatcher.group("name"), stringMatcher.group("value"));
                         } else {
-                           Matcher matcher6 = this.listPattern.matcher(line.trim());
-                           if (matcher6.matches()) {
-                              String str6 = matcher6.group("name");
-                              ArrayList arrayList = new ArrayList();
+                           Matcher listMatcher = this.listPattern.matcher(line.trim());
+                           if (listMatcher.matches()) {
+                              String listName = listMatcher.group("name");
+                              ArrayList listValues = new ArrayList();
 
                               while (true) {
                                  line = bufferedReader.readLine();
                                  if (line != null) {
-                                    boolean flag2 = line.contains(">");
-                                    if (!flag2) {
-                                       arrayList.add(line.trim());
+                                    boolean listEnd = line.contains(">");
+                                    if (!listEnd) {
+                                       listValues.add(line.trim());
                                        continue;
                                     }
                                  }
 
-                                 String[] strs = new String[arrayList.size()];
-                                 arrayList.toArray(strs);
-                                 this.values.get(str).put(str6, strs);
+                                 String[] listArray = new String[listValues.size()];
+                                 listValues.toArray(listArray);
+                                 this.values.get(section).put(listName, listArray);
                                  break;
                               }
                            }

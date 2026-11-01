@@ -110,7 +110,7 @@ public class FakeLag extends Module {
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
          boolean flag2;
-         if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             flag2 = false;
          } else if (entity instanceof PlayerEntity playerEntity2) {
             if (playerEntity2.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -170,7 +170,7 @@ public class FakeLag extends Module {
                Class<Teams> clazz4 = Teams.class;
                ModuleManager moduleManager3 = moduleManager;
                Class clazz5 = clazz4;
-               Teams teams = (Teams)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow();
+               Teams teams = (Teams)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow();
                FriendManager friendManager = Southside.INSTANCE != null ? Southside.INSTANCE.getFriendManager() : null;
 
                if (teams != null && teams.isEnabled()) {
@@ -186,7 +186,7 @@ public class FakeLag extends Module {
                      moduleManager2 = moduleManager;
                      clazz2 = clazz6;
                      Class clazz7 = clazz2;
-                     if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz7, var1x)).findFirst().orElseThrow().isEnabled()) {
+                     if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz7, var1x)).findFirst().orElseThrow().isEnabled()) {
                         flag6 = false;
                      } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                         int teamColorValue = entity2.getTeamColorValue();
@@ -295,13 +295,13 @@ public class FakeLag extends Module {
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      if (moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+      if (moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
          moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Scaffold> clazz4 = Scaffold.class;
          moduleManager2 = moduleManager;
          clazz2 = clazz4;
          Class clazz5 = clazz2;
-         if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz5, var1)).findFirst().orElseThrow().isEnabled()) {
+         if (!moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz5, var1)).findFirst().orElseThrow().isEnabled()) {
             if (this.otherClientPlayerEntity != null && this.entity != null) {
                return this.entity.distanceTo(this.otherClientPlayerEntity) < this.entity.distanceTo(Module.minecraftClient.player);
             }
@@ -310,12 +310,12 @@ public class FakeLag extends Module {
             Class<Blink> clazz6 = Blink.class;
             moduleManager2 = moduleManager;
             Class clazz7 = clazz6;
-            Blink blink = (Blink)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz7, var1)).findFirst().orElseThrow();
+            Blink blink = (Blink)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz7, var1)).findFirst().orElseThrow();
             moduleManager = Southside.INSTANCE.getModuleManager();
             Class<Scaffold> clazz8 = Scaffold.class;
             moduleManager2 = moduleManager;
             Class clazz9 = clazz8;
-            Scaffold scaffold = (Scaffold)moduleManager2.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz9, var1)).findFirst().orElseThrow();
+            Scaffold scaffold = (Scaffold)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz9, var1)).findFirst().orElseThrow();
             return (blink != null && blink.isEnabled() || scaffold != null && scaffold.isEnabled());
          }
       }
@@ -364,14 +364,14 @@ public class FakeLag extends Module {
          Class<Blink> clazz = Blink.class;
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         Blink blink = (Blink)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         Blink blink = (Blink)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
          if (blink == null || !blink.isEnabled()) {
             moduleManager = Southside.INSTANCE.getModuleManager();
             Class<Scaffold> clazz3 = Scaffold.class;
             moduleManager2 = moduleManager;
             Class clazz4 = clazz3;
             Class clazz5 = clazz4;
-            if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()) {
                if (this.blinkLagActive) {
                   this.stopBlinkLag();
                }
@@ -505,7 +505,7 @@ public class FakeLag extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Blink> clazz = Blink.class;
          Class clazz2 = clazz;
-         if (!((Blink)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()) {
+         if (!((Blink)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled()) {
             return true;
          }
       }

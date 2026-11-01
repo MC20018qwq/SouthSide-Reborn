@@ -17,9 +17,7 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -161,7 +159,6 @@ public class RelayServer {
       public boolean handshakeFailed = false;
       public final List<InterceptedGame> games = new ArrayList<>();
       public static int unspecifiedGameFlag;
-      public static Map map;
       public static long LONG_VALUE;
 
       public void shutdownGamesOnPool(List list, long l, TimeUnit timeUnit, CompletableFuture completableFuture) {
@@ -335,7 +332,6 @@ public class RelayServer {
 
       private static void clinit$body() {
          afk$k();
-         map = new HashMap(13);
          LONG_VALUE = 1000L;
          atomicInteger = new AtomicInteger(0);
       }

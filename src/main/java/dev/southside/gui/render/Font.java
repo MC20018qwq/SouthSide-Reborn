@@ -5,19 +5,19 @@ import java.nio.ByteBuffer;
 import lombok.Generated;
 
 public class Font {
-   public final String setPath;
+   public final String path;
    public final String name;
    public boolean initialized = false;
    public int handle = -1;
-   public ByteBuffer byteBuffer = null;
+   public ByteBuffer fontData = null;
 
    @Generated
    public int getHandle() {
       return this.handle;
    }
 
-   public void setInitialized(boolean flag) {
-      this.initialized = flag;
+   public void setInitialized(boolean initialized) {
+      this.initialized = initialized;
    }
 
    public boolean isInitialized() {
@@ -25,24 +25,24 @@ public class Font {
    }
 
    public String getPath() {
-      return this.setPath;
+      return this.path;
    }
 
    @Generated
-   public void setHandle(int n) {
-      this.handle = n;
+   public void setHandle(int handle) {
+      this.handle = handle;
    }
 
    public ByteBuffer getData() {
-      return this.byteBuffer;
+      return this.fontData;
    }
 
-   public Font(String str, String str2) {
-      this.name = str;
-      this.setPath = str2;
+   public Font(String name, String path) {
+      this.name = name;
+      this.path = path;
 
       try {
-         this.byteBuffer = ByteBufferLoader.readStream(Font.class.getResourceAsStream(str2)).flip();
+         this.fontData = ByteBufferLoader.readStream(Font.class.getResourceAsStream(path)).flip();
       } catch (Exception exception) {
          exception.printStackTrace();
       }
@@ -52,7 +52,7 @@ public class Font {
       return this.name;
    }
 
-   public void setData(ByteBuffer byteBuffer) {
-      this.byteBuffer = byteBuffer;
+   public void setData(ByteBuffer fontData) {
+      this.fontData = fontData;
    }
 }

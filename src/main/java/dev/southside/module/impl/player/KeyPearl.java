@@ -97,7 +97,7 @@ public class KeyPearl extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<KeyPearl> clazz = KeyPearl.class;
       Class clazz2 = clazz;
-      KeyPearl keyPearl = (KeyPearl)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      KeyPearl keyPearl = (KeyPearl)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       return (keyPearl != null && keyPearl.isEnabled() && (keyPearl.isPearlKeyHeld || keyPearl.pearlKeyPressed || keyPearl.pearlKeyReleased));
    }
 

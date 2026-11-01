@@ -7,10 +7,10 @@ import net.minecraft.entity.Entity;
 public class AttackEntityEvent extends Event {
    public static Object unusedPlaceholder = new Object[0][9];
    public Entity entity;
-   public EventPhase fmv$1;
+   public EventPhase phase;
 
-   public AttackEntityEvent(Entity entity, EventPhase eventPhase) {
+   public AttackEntityEvent(Entity entity, EventPhase phase) {
       this.entity = entity;
-      this.fmv$1 = eventPhase;
+      this.phase = phase;
    }
 }

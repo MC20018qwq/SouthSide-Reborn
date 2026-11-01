@@ -67,7 +67,7 @@ public class KBController extends Module {
       priority = 200
    )
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.fmv$1 == EventPhase.PRE && Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
+      if (attackEntityEvent.phase == EventPhase.PRE && Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          if (this.attackPending) {
             this.attackPending = false;
          } else if (attackEntityEvent.entity != null && attackEntityEvent.entity.isAlive()) {

@@ -54,11 +54,11 @@ public class TestCommand extends Command {
    public int startProgressBar(int n, @Nullable String str) {
       ProgressBarRenderer progressBarRenderer = Southside.INSTANCE.getProgressBarRenderer();
       if (progressBarRenderer == null) {
-         this.sendChatErrorPlaceholder(36677624575760L, "Progress bar overlay is not ready yet.", new Object[0]);
+         this.sendChatErrorPlaceholder("Progress bar overlay is not ready yet.", new Object[0]);
          return 1;
       } else {
          ProgressBarRenderer.NotificationHandle notificationHandle = progressBarRenderer.createTask(n, str);
-         this.sendChatPrefix(24451319280204L, "Displaying demo progress bar (" + n + " steps).", new Object[0]);
+         this.sendChatPrefix("Displaying demo progress bar (" + n + " steps).", new Object[0]);
          CompletableFuture.runAsync(() -> runProgressBar(n, notificationHandle));
          return 1;
       }

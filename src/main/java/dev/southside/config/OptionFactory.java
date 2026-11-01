@@ -27,8 +27,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public class OptionFactory {
-   public static File getProfileFile(String str) {
-      return ProfileManager.getProfileFile(str);
+   public static File getProfileFile(String profileName) {
+      return ProfileManager.getProfileFile(profileName);
    }
 
    public static Option registerOption(ModuleSettings moduleSettings, Setting setting) {
@@ -54,14 +54,14 @@ public class OptionFactory {
       return fields;
    }
 
-   public static Annotation findAnnotationOnFieldAttributes(FieldAttributes fieldAttributes, Class clazz) {
-      Annotation annotation = fieldAttributes.getAnnotation(clazz);
-      if (annotation != null) {
-         return annotation;
+   public static Annotation findAnnotationOnFieldAttributes(FieldAttributes fieldAttributes, Class annotationType) {
+      Annotation directAnnotation = fieldAttributes.getAnnotation(annotationType);
+      if (directAnnotation != null) {
+         return directAnnotation;
       } else {
-         for (Annotation annotation2 : fieldAttributes.getAnnotations()) {
-            if (annotation2.annotationType().isAnnotationPresent(clazz)) {
-               return annotation2.annotationType().getAnnotation(clazz);
+         for (Annotation fieldAnnotation : fieldAttributes.getAnnotations()) {
+            if (fieldAnnotation.annotationType().isAnnotationPresent(annotationType)) {
+               return fieldAnnotation.annotationType().getAnnotation(annotationType);
             }
          }
 
@@ -69,14 +69,14 @@ public class OptionFactory {
       }
    }
 
-   public static Annotation findAnnotationOnMethod(Method method, Class clazz) {
+   public static Annotation findAnnotationOnMethod(Method method, Class annotationType) {
       OneColor.getConfigurableArray();
-      if (method.isAnnotationPresent(clazz)) {
-         return method.getAnnotation(clazz);
+      if (method.isAnnotationPresent(annotationType)) {
+         return method.getAnnotation(annotationType);
       } else {
-         for (Annotation annotation : method.getDeclaredAnnotations()) {
-            if (annotation.annotationType().isAnnotationPresent(clazz)) {
-               return annotation.annotationType().getAnnotation(clazz);
+         for (Annotation declaredAnnotation : method.getDeclaredAnnotations()) {
+            if (declaredAnnotation.annotationType().isAnnotationPresent(annotationType)) {
+               return declaredAnnotation.annotationType().getAnnotation(annotationType);
             }
          }
 
@@ -88,36 +88,36 @@ public class OptionFactory {
       return createOptionForSetting(setting, setting.category(), setting.group());
    }
 
-   public static void setFieldValue(Field field, Object obj, Object obj2) {
+   public static void setFieldValue(Field field, Object value, Object receiver) {
       try {
          field.setAccessible(true);
-         field.set(obj2, obj);
+         field.set(receiver, value);
       } catch (Exception exception) {
       }
    }
 
-   public static void validateFieldType(String str, Field field, Class... clazzs) {
+   public static void validateFieldType(String annotationName, Field field, Class... allowedTypes) {
       OneColor.getConfigurableArray();
 
-      for (Class clazz : clazzs) {
-         if (clazz.isAssignableFrom(field.getType())) {
+      for (Class allowedType : allowedTypes) {
+         if (allowedType.isAssignableFrom(field.getType())) {
             return;
          }
       }
 
-      String str2 = field.getName();
-      String name = field.getDeclaringClass().getName();
-      String str3 = Arrays.toString((Object[])clazzs);
-      String str4 = String.valueOf(field.getType());
+      String fieldName = field.getName();
+      String declaringClassName = field.getDeclaringClass().getName();
+      String expectedTypes = Arrays.toString((Object[])allowedTypes);
+      String actualType = String.valueOf(field.getType());
       throw new ZkmException(
-         "Field " + str2 + " in config " + name + " is annotated as a " + str + ", but is not of valid type, expected " + str3 + " (found " + str4 + ")"
+         "Field " + fieldName + " in config " + declaringClassName + " is annotated as a " + annotationName + ", but is not of valid type, expected " + expectedTypes + " (found " + actualType + ")"
       );
    }
 
-   public static Object getFieldValue(Field field, Object obj) {
+   public static Object getFieldValue(Field field, Object receiver) {
       try {
          field.setAccessible(true);
-         return field.get(obj);
+         return field.get(receiver);
       } catch (Exception exception) {
          return null;
       }
@@ -224,14 +224,14 @@ public class OptionFactory {
       }
    }
 
-   public static Annotation findAnnotation(Class clazz, Class clazz2) {
+   public static Annotation findAnnotation(Class type, Class annotationType) {
       OneColor.getConfigurableArray();
-      if (clazz.isAnnotationPresent(clazz2)) {
-         return clazz.getAnnotation(clazz2);
+      if (type.isAnnotationPresent(annotationType)) {
+         return type.getAnnotation(annotationType);
       } else {
-         for (Annotation annotation : clazz.getDeclaredAnnotations()) {
-            if (annotation.annotationType().isAnnotationPresent(clazz2)) {
-               return annotation.annotationType().getAnnotation(clazz2);
+         for (Annotation declaredAnnotation : type.getDeclaredAnnotations()) {
+            if (declaredAnnotation.annotationType().isAnnotationPresent(annotationType)) {
+               return declaredAnnotation.annotationType().getAnnotation(annotationType);
             }
          }
 
@@ -243,30 +243,30 @@ public class OptionFactory {
       return ProfileManager.getCurrentProfileDirectory();
    }
 
-   public static OptionGroup getOrCreateOptionGroup(ModuleSettings moduleSettings, String str, String str2) {
-      if (!moduleSettings.groups.containsKey(str)) {
-         moduleSettings.groups.put(str, new OptionGroupList());
+   public static OptionGroup getOrCreateOptionGroup(ModuleSettings moduleSettings, String listKey, String groupTitle) {
+      if (!moduleSettings.groups.containsKey(listKey)) {
+         moduleSettings.groups.put(listKey, new OptionGroupList());
       }
 
-      OptionGroupList optionGroupList = moduleSettings.groups.get(str);
-      OptionGroup optionGroup = optionGroupList.groups.stream().filter(var1x -> isOptionGroupNamed(str2, var1x)).findFirst().orElse(null);
-      if (optionGroupList.groups.size() == 0 || optionGroup == null) {
-         ArrayList groups = optionGroupList.groups;
-         optionGroup = new OptionGroup(str2, str);
-         groups.add(optionGroup);
+      OptionGroupList groupList = moduleSettings.groups.get(listKey);
+      OptionGroup matchingGroup = groupList.groups.stream().filter(candidate -> isOptionGroupNamed(groupTitle, candidate)).findFirst().orElse(null);
+      if (groupList.groups.size() == 0 || matchingGroup == null) {
+         ArrayList groups = groupList.groups;
+         matchingGroup = new OptionGroup(groupTitle, listKey);
+         groups.add(matchingGroup);
       }
 
-      return optionGroup;
+      return matchingGroup;
    }
 
-   public static Annotation findAnnotationOnField(Field field, Class clazz) {
+   public static Annotation findAnnotationOnField(Field field, Class annotationType) {
       OneColor.getConfigurableArray();
-      if (field.isAnnotationPresent(clazz)) {
-         return field.getAnnotation(clazz);
+      if (field.isAnnotationPresent(annotationType)) {
+         return field.getAnnotation(annotationType);
       } else {
-         for (Annotation annotation : field.getDeclaredAnnotations()) {
-            if (annotation.annotationType().isAnnotationPresent(clazz)) {
-               return annotation.annotationType().getAnnotation(clazz);
+         for (Annotation declaredAnnotation : field.getDeclaredAnnotations()) {
+            if (declaredAnnotation.annotationType().isAnnotationPresent(annotationType)) {
+               return declaredAnnotation.annotationType().getAnnotation(annotationType);
             }
          }
 
@@ -278,7 +278,7 @@ public class OptionFactory {
       return ProfileManager.getCurrentProfile();
    }
 
-   public static boolean isOptionGroupNamed(String str, OptionGroup optionGroup) {
-      return optionGroup.getTitle().equals(str);
+   public static boolean isOptionGroupNamed(String title, OptionGroup optionGroup) {
+      return optionGroup.getTitle().equals(title);
    }
 }

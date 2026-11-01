@@ -99,7 +99,7 @@ public class TargetFilter {
                            Class<Teams> clazz = Teams.class;
                            Class clazz2 = clazz;
                            Class clazz3 = clazz2;
-                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag6 = false;
                            } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                               int teamColorValue = entity4.getTeamColorValue();
@@ -138,7 +138,7 @@ public class TargetFilter {
                         Class clazz5 = clazz4;
                         Class clazz6 = clazz5;
                         boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                            flag8 = false;
                         } else if (entity5 instanceof PlayerEntity playerEntity) {
                            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {

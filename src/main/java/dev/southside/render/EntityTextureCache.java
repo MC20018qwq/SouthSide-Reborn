@@ -15,41 +15,41 @@ public class EntityTextureCache {
    public static LivingEntity targetEntity;
    public static int textureHandle = -1;
 
-   public static void drawEntityTexture(long l, Identifier identifier, float f, float f2, float f3, float f4, float f5) {
+   public static void drawEntityTexture(long context, Identifier textureId, float x, float y, float width, float height, float cornerRadius) {
       MinecraftClient minecraftClient = MinecraftClient.getInstance();
-      if (identifier != null && minecraftClient.getTextureManager().getTexture(identifier) != null) {
-         int glId = minecraftClient.getTextureManager().getTexture(identifier).getGlId();
+      if (textureId != null && minecraftClient.getTextureManager().getTexture(textureId) != null) {
+         int glTextureId = minecraftClient.getTextureManager().getTexture(textureId).getGlId();
          if (textureHandle == -1) {
-            textureHandle = NanoVGGL2.nvglCreateImageFromHandle(l, glId, (int)f3, -((int)f4), 0);
+            textureHandle = NanoVGGL2.nvglCreateImageFromHandle(context, glTextureId, (int)width, -((int)height), 0);
          } else {
-            float f6 = f5 - 1.0F;
-            int n = textureHandle;
-            NanoVG.nvgImageSize(l, n, new int[]{(int)f3}, new int[]{-((int)f4)});
-            NVGPaint nvgPaint = NVGPaint.calloc();
-            float f7 = 8.0F;
-            float f8 = f2 - f4 / 4.0F * f7 / 2.0F + 0.1F;
-            float f9 = f3 * f7;
-            float f10 = f4 * f7;
-            NanoVG.nvgImagePattern(l, f - f3 / 4.0F * f7 / 2.0F, f8, f9, f10, 0.0F, n, 1.0F, nvgPaint);
-            NanoVG.nvgBeginPath(l);
-            NanoVG.nvgRoundedRect(l, f, f2, f3, f4, f6);
-            NanoVG.nvgFillPaint(l, nvgPaint);
-            NanoVG.nvgFill(l);
-            NanoVG.nvgClosePath(l);
-            NanoVG.nvgImagePattern(l, f - f3 * 3.25F * f7 / 2.0F, f8, f9, f10, 0.0F, n, 1.0F, nvgPaint);
-            NanoVG.nvgBeginPath(l);
-            NanoVG.nvgRoundedRect(l, f, f2 - 0.1F, f3, f4, f6);
-            NanoVG.nvgFillPaint(l, nvgPaint);
-            NanoVG.nvgFill(l);
-            NanoVG.nvgClosePath(l);
-            nvgPaint.free();
+            float effectiveRadius = cornerRadius - 1.0F;
+            int imageHandle = textureHandle;
+            NanoVG.nvgImageSize(context, imageHandle, new int[]{(int)width}, new int[]{-((int)height)});
+            NVGPaint paint = NVGPaint.calloc();
+            float textureScale = 8.0F;
+            float patternY = y - height / 4.0F * textureScale / 2.0F + 0.1F;
+            float patternWidth = width * textureScale;
+            float patternHeight = height * textureScale;
+            NanoVG.nvgImagePattern(context, x - width / 4.0F * textureScale / 2.0F, patternY, patternWidth, patternHeight, 0.0F, imageHandle, 1.0F, paint);
+            NanoVG.nvgBeginPath(context);
+            NanoVG.nvgRoundedRect(context, x, y, width, height, effectiveRadius);
+            NanoVG.nvgFillPaint(context, paint);
+            NanoVG.nvgFill(context);
+            NanoVG.nvgClosePath(context);
+            NanoVG.nvgImagePattern(context, x - width * 3.25F * textureScale / 2.0F, patternY, patternWidth, patternHeight, 0.0F, imageHandle, 1.0F, paint);
+            NanoVG.nvgBeginPath(context);
+            NanoVG.nvgRoundedRect(context, x, y - 0.1F, width, height, effectiveRadius);
+            NanoVG.nvgFillPaint(context, paint);
+            NanoVG.nvgFill(context);
+            NanoVG.nvgClosePath(context);
+            paint.free();
          }
       }
    }
 
    @Generated
-   public static void setTargetEntity(LivingEntity livingEntity) {
-      targetEntity = livingEntity;
+   public static void setTargetEntity(LivingEntity entity) {
+      targetEntity = entity;
    }
 
    @Generated
@@ -70,7 +70,7 @@ public class EntityTextureCache {
    }
 
    @Generated
-   public static LivingEntity setTargetEntity() {
+   public static LivingEntity getTargetEntity() {
       return targetEntity;
    }
 }

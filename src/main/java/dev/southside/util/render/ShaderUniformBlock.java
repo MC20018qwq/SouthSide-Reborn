@@ -18,15 +18,15 @@ public class ShaderUniformBlock {
       return this.program;
    }
 
-   public ShaderUniformBlock(GlProgram glProgram, String str) {
-      this.program = glProgram;
-      this.blockIndex = GL45C.glGetUniformBlockIndex(glProgram.getUniform(), str);
+   public ShaderUniformBlock(GlProgram program, String name) {
+      this.program = program;
+      this.blockIndex = GL45C.glGetUniformBlockIndex(program.getProgramId(), name);
    }
 
    public void noop() {
    }
 
    public void bind() {
-      GL45C.glUniformBlockBinding(this.program.getUniform(), this.blockIndex, 0);
+      GL45C.glUniformBlockBinding(this.program.getProgramId(), this.blockIndex, 0);
    }
 }

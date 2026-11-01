@@ -12,15 +12,8 @@ public class HudManager {
    public static final ConcurrentHashMap<HudSetting, HudElement> elements = new ConcurrentHashMap<>();
    public static final ArrayList<Option> options = new ArrayList<>();
    public static boolean renderingDisabled = false;
-   public static String[] stringArray;
 
-   public static void setStringArray(String[] strs) {
-      stringArray = strs;
-   }
 
-   public static String[] getStringArray() {
-      return stringArray;
-   }
 
    public static void rebuildHudElements() {
 
@@ -54,7 +47,4 @@ public class HudManager {
       }
    }
 
-   static {
-      setStringArray(null);
-   }
 }

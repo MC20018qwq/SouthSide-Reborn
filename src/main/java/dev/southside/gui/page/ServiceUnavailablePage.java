@@ -13,8 +13,6 @@ import dev.southside.netease.NelScreen;
 import dev.southside.netease.NelServerLauncher;
 import dev.southside.proxy.RelayServer;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import wtf.southside.WebsocketClient;
@@ -23,8 +21,6 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
    public final MenuButton retryButton;
    public static CompletableFuture<Void> completableFuture;
    public final AbstractMenuPage targetPage;
-   public static Map INTERCEPT_HOOKS;
-   public static Map VERIFY_HOOKS;
 
    public static void connectTransport() {
       if (completableFuture == null || completableFuture.isDone()) {
@@ -290,13 +286,5 @@ public class ServiceUnavailablePage extends AbstractMenuPage {
       }
    }
 
-   static {
-      clinit$body();
-   }
 
-   private static void clinit$body() {
-      INTERCEPT_HOOKS = new HashMap(13);
-      VERIFY_HOOKS = new HashMap(13);
-
-   }
 }

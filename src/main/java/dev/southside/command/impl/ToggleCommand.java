@@ -29,7 +29,7 @@ public class ToggleCommand extends Command {
    public int toggleModule(CommandContext commandContext) throws CommandSyntaxException {
       Module argument = (Module)commandContext.getArgument("module", Module.class);
       if (argument == null) {
-         this.sendChatPrefix(24451319280204L, "Module '" + argument.getName() + "' not found.", new Object[0]);
+         this.sendChatPrefix("Module '" + argument.getName() + "' not found.", new Object[0]);
          return 1;
       } else {
          Module module2;
@@ -55,7 +55,7 @@ public class ToggleCommand extends Command {
             str = displayName;
          }
 
-         this.sendChatPrefix(24451319280204L, str + " is " + str2, new Object[0]);
+         this.sendChatPrefix(str + " is " + str2, new Object[0]);
          return 1;
       }
    }

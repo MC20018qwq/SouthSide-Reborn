@@ -208,11 +208,11 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    private void initializeManagers() {
       this.moduleManager = new ModuleManager();
-      Objects.requireNonNull(this.moduleManager).init(25836187916517L);
+      Objects.requireNonNull(this.moduleManager).init();
       this.configManager = new ConfigManager();
       Objects.requireNonNull(this.configManager).refreshConfigList();
       this.commandManager = new CommandManager();
-      Objects.requireNonNull(this.commandManager).findCommand(39971904249615L);
+      Objects.requireNonNull(this.commandManager).init();
       this.friendManager = new FriendManager();
    }
 
@@ -248,7 +248,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       }
 
       NAME = "Southside";
-      new SvgIcon(88077871408317L, "logo.svg");
+      new SvgIcon("logo.svg");
       VERSION = "2.3.3";
       LOGGER = LogManager.getLogger("Southside");
       DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen");

@@ -216,7 +216,7 @@ public class DiscordPresence extends Module {
 
    @EventTarget
    public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.fdx$0 == EventPhase.POST) {
+      if (clientTickPostEvent.phase == EventPhase.POST) {
          boolean flag = false;
          if (this.badgeSwapTicks < 200 && !this.forceRefresh) {
             this.badgeSwapTicks++;

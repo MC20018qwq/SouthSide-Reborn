@@ -131,7 +131,7 @@ public abstract class InGameHudMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoRender> clazz = NoRender.class;
       Class clazz2 = clazz;
-      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (noRender.isEnabled() && noRender.vanillaEffects.getValue()) {
          callbackInfo.cancel();
       }
@@ -146,7 +146,7 @@ public abstract class InGameHudMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HUD> clazz = HUD.class;
       Class clazz2 = clazz;
-      HUD hud = (HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HUD hud = (HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       PlayerEntity cameraPlayer = this.getCameraPlayer();
       if (cameraPlayer != null) {
          int n = drawContext.getScaledWindowWidth() / 2;
@@ -221,7 +221,7 @@ public abstract class InGameHudMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HUD> clazz = HUD.class;
       Class clazz2 = clazz;
-      HUD hud = (HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      HUD hud = (HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (hud.isEnabled() && hud.hotbar.getValue()) {
          this.k(renderTickCounter.getTickDelta(false), drawContext, renderTickCounter);
          callbackInfo.cancel();
@@ -282,7 +282,7 @@ public abstract class InGameHudMixin {
          Class<HUD> clazz = HUD.class;
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).hotbar.getValue()) {
+         if (((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).hotbar.getValue()) {
             n8 -= 4;
          }
 
@@ -317,7 +317,7 @@ public abstract class InGameHudMixin {
          Class<HUD> clazz3 = HUD.class;
          moduleManager2 = moduleManager;
          Class clazz4 = clazz3;
-         if (((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).hotbar.getValue()) {
+         if (((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).hotbar.getValue()) {
             n4 -= 4;
          }
 
@@ -370,7 +370,7 @@ public abstract class InGameHudMixin {
             Class<HUD> clazz5 = HUD.class;
             moduleManager2 = moduleManager;
             Class clazz6 = clazz5;
-            if (((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow()).hotbar.getValue()) {
+            if (((HUD)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow()).hotbar.getValue()) {
                n9 -= 4;
             }
 
@@ -400,7 +400,7 @@ public abstract class InGameHudMixin {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<ScoreBoard> clazz = ScoreBoard.class;
          Class clazz2 = clazz;
-         if (((ScoreBoard)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         if (((ScoreBoard)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             callbackInfo.cancel();
          }
       }
@@ -411,7 +411,7 @@ public abstract class InGameHudMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HUD> clazz = HUD.class;
       Class clazz2 = clazz;
-      boolean hotbar = ((HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).hotbar.getValue();
+      boolean hotbar = ((HUD)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).hotbar.getValue();
       int nextLevelExperience = this.client.player.getNextLevelExperience();
       if (nextLevelExperience > 0) {
          Profilers.get().push("expBar");

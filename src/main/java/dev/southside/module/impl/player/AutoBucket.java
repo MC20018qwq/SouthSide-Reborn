@@ -77,7 +77,7 @@ public class AutoBucket extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<KillAura> clazz = KillAura.class;
             Class clazz2 = clazz;
-            KillAura killAura = (KillAura)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            KillAura killAura = (KillAura)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
             return killAura.getKeyIndex() - 1;
          }
       }
@@ -259,7 +259,7 @@ public class AutoBucket extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<LongJump> clazz = LongJump.class;
             Class clazz2 = clazz;
-            if (!((LongJump)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+            if (!((LongJump)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                if (!Module.minecraftClient.player.isUsingItem() && Module.minecraftClient.currentScreen == null) {
                   boolean flag;
                   label311: {
@@ -334,7 +334,7 @@ public class AutoBucket extends Module {
                                  if (d
                                     <= ((KillAura)moduleManager3.modules
                                           .stream()
-                                          .filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x))
+                                          .filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x))
                                           .findFirst()
                                           .orElseThrow())
                                        .range
@@ -350,7 +350,7 @@ public class AutoBucket extends Module {
 
                            Class<Velocity> clazz5 = Velocity.class;
                            Class clazz6 = clazz5;
-                           boolean flag6 = ((Velocity)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow())
+                           boolean flag6 = ((Velocity)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow())
                                  .isEnabled()
                               && Velocity.velocityHeld;
 

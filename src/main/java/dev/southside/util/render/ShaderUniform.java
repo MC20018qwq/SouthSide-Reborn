@@ -23,30 +23,30 @@ public class ShaderUniform {
    public final GlProgram program;
    public final String name;
    public final int location;
-   public Runnable runnable;
+   public Runnable pendingSetter;
    public final FloatBuffer matrix3Buffer = MemoryUtil.memAllocFloat(9);
    public final FloatBuffer matrix4Buffer = MemoryUtil.memAllocFloat(16);
 
-   public void setFloat(float f) {
+   public void setFloat(float value) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform1f(this.program.getUniform(), this.location, f);
+         GL45C.glProgramUniform1f(this.program.getProgramId(), this.location, value);
       } else {
          this.program.bind();
-         GL45C.glUniform1f(this.location, f);
+         GL45C.glUniform1f(this.location, value);
       }
    }
 
-   public void setUniform3v(float[] fs) {
+   public void setUniform3v(float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform3fv(this.program.getUniform(), this.location, fs);
+         GL45C.glProgramUniform3fv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform3fv(this.location, fs);
+         GL45C.glUniform3fv(this.location, values);
       }
    }
 
-   public void queueInt2v(int[] ns) {
-      this.runnable = () -> this.setUniform2v(ns);
+   public void queueInt2v(int[] values) {
+      this.pendingSetter = () -> this.setUniform2v(values);
    }
 
    @Generated
@@ -54,34 +54,34 @@ public class ShaderUniform {
       return this.program;
    }
 
-   public void setUniformMatrix2(boolean flag, float[] fs) {
+   public void setMatrix2fvArray(boolean transpose, float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix2fv(this.program.getUniform(), this.location, flag, fs);
+         GL45C.glProgramUniformMatrix2fv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix2fv(this.location, flag, fs);
+         GL45C.glUniformMatrix2fv(this.location, transpose, values);
       }
    }
 
-   public void queueMatrix3fvArray(float[] fs, boolean flag) {
-      this.runnable = () -> this.setMatrix3fvArray(flag, fs);
+   public void queueMatrix3fvArray(float[] values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix3fvArray(transpose, values);
    }
 
-   public void setUniform2v(double[] ds) {
+   public void setUniform2v(double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform2dv(this.program.getUniform(), this.location, ds);
+         GL45C.glProgramUniform2dv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform2dv(this.location, ds);
+         GL45C.glUniform2dv(this.location, values);
       }
    }
 
-   public void queueDouble3v(double[] ds) {
-      this.runnable = () -> this.setUniform3v(ds);
+   public void queueDouble3v(double[] values) {
+      this.pendingSetter = () -> this.setUniform3v(values);
    }
 
-   public void setVector3i(Vector3ic vector3ic) {
-      this.queueInt3(vector3ic.x(), vector3ic.y(), vector3ic.z());
+   public void setVector3i(Vector3ic vector) {
+      this.queueInt3(vector.x(), vector.y(), vector.z());
    }
 
    @Generated
@@ -94,33 +94,33 @@ public class ShaderUniform {
       return this.name;
    }
 
-   public void setVector4f(Vector4fc vector4fc) {
-      this.queueFloat4(vector4fc.x(), vector4fc.y(), vector4fc.z(), vector4fc.w());
+   public void setVector4f(Vector4fc vector) {
+      this.queueFloat4(vector.x(), vector.y(), vector.z(), vector.w());
    }
 
-   public void queueInt4v(int[] ns) {
-      this.runnable = () -> this.setUniform4v(ns);
+   public void queueInt4v(int[] values) {
+      this.pendingSetter = () -> this.setUniform4v(values);
    }
 
-   public void setDouble(double d) {
+   public void setDouble(double value) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform1d(this.program.getUniform(), this.location, d);
+         GL45C.glProgramUniform1d(this.program.getProgramId(), this.location, value);
       } else {
          this.program.bind();
-         GL45C.glUniform1d(this.location, d);
+         GL45C.glUniform1d(this.location, value);
       }
    }
 
-   public void queueInt2(int n, int n2) {
-      this.runnable = () -> this.setInt2(n, n2);
+   public void queueInt2(int x, int y) {
+      this.pendingSetter = () -> this.setInt2(x, y);
    }
 
-   public void setUniformMatrix2(boolean flag, double[] ds) {
+   public void setMatrix2dvArray(boolean transpose, double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix2dv(this.program.getUniform(), this.location, flag, ds);
+         GL45C.glProgramUniformMatrix2dv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix2dv(this.location, flag, ds);
+         GL45C.glUniformMatrix2dv(this.location, transpose, values);
       }
    }
 
@@ -128,26 +128,26 @@ public class ShaderUniform {
       this.queueFloat4((float)color.getRed() / 255.0F, (float)color.getGreen() / 255.0F, (float)color.getBlue() / 255.0F, (float)color.getAlpha() / 255.0F);
    }
 
-   public void setMatrix3Transposed(Matrix3fc matrix3fc) {
-      matrix3fc.getTransposed(this.matrix3Buffer);
+   public void setMatrix3Transposed(Matrix3fc matrix) {
+      matrix.getTransposed(this.matrix3Buffer);
       this.queueMatrix3fvBuffer(this.matrix3Buffer, true);
    }
 
-   public void setVector4d(Vector4dc vector4dc) {
-      this.queueDouble4(vector4dc.x(), vector4dc.y(), vector4dc.z(), vector4dc.w());
+   public void setVector4d(Vector4dc vector) {
+      this.queueDouble4(vector.x(), vector.y(), vector.z(), vector.w());
    }
 
-   public void setFloat3(float f, float f2, float f3) {
+   public void setFloat3(float x, float y, float z) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform3f(this.program.getUniform(), this.location, f, f2, f3);
+         GL45C.glProgramUniform3f(this.program.getProgramId(), this.location, x, y, z);
       } else {
          this.program.bind();
-         GL45C.glUniform3f(this.location, f, f2, f3);
+         GL45C.glUniform3f(this.location, x, y, z);
       }
    }
 
-   public void setVector2d(Vector2dc vector2dc) {
-      this.queueDouble2(vector2dc.x(), vector2dc.y());
+   public void setVector2d(Vector2dc vector) {
+      this.queueDouble2(vector.x(), vector.y());
    }
 
    @Generated
@@ -155,166 +155,166 @@ public class ShaderUniform {
       return this.matrix3Buffer;
    }
 
-   public void queueMatrix4dvBuffer(DoubleBuffer doubleBuffer, boolean flag) {
-      this.runnable = () -> this.setUniformMatrix2(flag, doubleBuffer);
+   public void queueMatrix2dvBuffer(DoubleBuffer values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix2dvBuffer(transpose, values);
    }
 
-   public void setUniform3v(int[] ns) {
+   public void setUniform3v(int[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform3iv(this.program.getUniform(), this.location, ns);
+         GL45C.glProgramUniform3iv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform3iv(this.location, ns);
+         GL45C.glUniform3iv(this.location, values);
       }
    }
 
-   public ShaderUniform(GlProgram glProgram, String str) {
-      this.program = glProgram;
-      this.name = str;
-      this.location = GL45C.glGetUniformLocation(glProgram.getUniform(), str);
+   public ShaderUniform(GlProgram program, String name) {
+      this.program = program;
+      this.name = name;
+      this.location = GL45C.glGetUniformLocation(program.getProgramId(), name);
    }
 
-   public void setMatrix3dvArray(boolean flag, double[] ds) {
+   public void setMatrix3dvArray(boolean transpose, double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix3dv(this.program.getUniform(), this.location, flag, ds);
+         GL45C.glProgramUniformMatrix3dv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix3dv(this.location, flag, ds);
+         GL45C.glUniformMatrix3dv(this.location, transpose, values);
       }
    }
 
-   public void setMatrix4dvArray(boolean flag, double[] ds) {
+   public void setMatrix4dvArray(boolean transpose, double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix4dv(this.program.getUniform(), this.location, flag, ds);
+         GL45C.glProgramUniformMatrix4dv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix4dv(this.location, flag, ds);
+         GL45C.glUniformMatrix4dv(this.location, transpose, values);
       }
    }
 
-   public void setUniformMatrix2(DoubleBuffer doubleBuffer, boolean flag) {
-      this.runnable = () -> this.setMatrix4dvBuffer(flag, doubleBuffer);
+   public void queueMatrix4dvBuffer(DoubleBuffer values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix4dvBuffer(transpose, values);
    }
 
-   public void setMatrix4Buffer(Matrix4fc matrix4fc) {
-      matrix4fc.get(this.matrix4Buffer);
-      this.setUniformMatrix2(this.matrix4Buffer, false);
+   public void setMatrix4Buffer(Matrix4fc matrix) {
+      matrix.get(this.matrix4Buffer);
+      this.queueMatrix4fvBuffer(this.matrix4Buffer, false);
    }
 
-   public void setUniform1v(float[] fs) {
+   public void setUniform1v(float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform1fv(this.program.getUniform(), this.location, fs);
+         GL45C.glProgramUniform1fv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform1fv(this.location, fs);
+         GL45C.glUniform1fv(this.location, values);
       }
    }
 
-   public void queueFloat4(float f, float f2, float f3, float f4) {
-      this.runnable = () -> this.setFloat4(f, f2, f3, f4);
+   public void queueFloat4(float x, float y, float z, float w) {
+      this.pendingSetter = () -> this.setFloat4(x, y, z, w);
    }
 
-   public void queueDouble2(double d, double d2) {
-      this.runnable = () -> this.setDouble2(d, d2);
+   public void queueDouble2(double x, double y) {
+      this.pendingSetter = () -> this.setDouble2(x, y);
    }
 
-   public void queueMatrix4dvArray(double[] ds, boolean flag) {
-      this.runnable = () -> this.setUniformMatrix2(flag, ds);
+   public void queueMatrix2dvArray(double[] values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix2dvArray(transpose, values);
    }
 
-   public void setUniform3v(double[] ds) {
+   public void setUniform3v(double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform3dv(this.program.getUniform(), this.location, ds);
+         GL45C.glProgramUniform3dv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform3dv(this.location, ds);
+         GL45C.glUniform3dv(this.location, values);
       }
    }
 
-   public void queueDouble(double d) {
-      this.runnable = () -> this.setDouble(d);
+   public void queueDouble(double value) {
+      this.pendingSetter = () -> this.setDouble(value);
    }
 
    @Generated
    public Runnable getPendingSetter() {
-      return this.runnable;
+      return this.pendingSetter;
    }
 
-   public void setVector2i(Vector2ic vector2ic) {
-      this.queueInt2(vector2ic.x(), vector2ic.y());
+   public void setVector2i(Vector2ic vector) {
+      this.queueInt2(vector.x(), vector.y());
    }
 
-   public void setMatrix3dvBuffer(boolean flag, DoubleBuffer doubleBuffer) {
+   public void setMatrix3dvBuffer(boolean transpose, DoubleBuffer values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix3dv(this.program.getUniform(), this.location, flag, doubleBuffer);
+         GL45C.glProgramUniformMatrix3dv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix3dv(this.location, flag, doubleBuffer);
+         GL45C.glUniformMatrix3dv(this.location, transpose, values);
       }
    }
 
-   public void queueFloat(float f) {
-      this.runnable = () -> this.setFloat(f);
+   public void queueFloat(float value) {
+      this.pendingSetter = () -> this.setFloat(value);
    }
 
-   public void queueMatrix4fvBuffer(FloatBuffer floatBuffer, boolean flag) {
-      this.runnable = () -> this.setUniformMatrix2(flag, floatBuffer);
+   public void queueMatrix2fvBuffer(FloatBuffer values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix2fvBuffer(transpose, values);
    }
 
-   public void setDouble2(double d, double d2) {
+   public void setDouble2(double x, double y) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform2d(this.program.getUniform(), this.location, d, d2);
+         GL45C.glProgramUniform2d(this.program.getProgramId(), this.location, x, y);
       } else {
          this.program.bind();
-         GL45C.glUniform2d(this.location, d, d2);
+         GL45C.glUniform2d(this.location, x, y);
       }
    }
 
-   public void queueInt(int n) {
-      this.runnable = () -> this.setInt(n);
+   public void queueInt(int value) {
+      this.pendingSetter = () -> this.setInt(value);
    }
 
-   public void setMatrix4fvBuffer(boolean flag, FloatBuffer floatBuffer) {
+   public void setMatrix4fvBuffer(boolean transpose, FloatBuffer values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix4fv(this.program.getUniform(), this.location, flag, floatBuffer);
+         GL45C.glProgramUniformMatrix4fv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix4fv(this.location, flag, floatBuffer);
+         GL45C.glUniformMatrix4fv(this.location, transpose, values);
       }
    }
 
-   public void queueDouble4(double d, double d2, double d3, double d4) {
-      this.runnable = () -> this.setDouble4(d, d2, d3, d4);
+   public void queueDouble4(double x, double y, double z, double w) {
+      this.pendingSetter = () -> this.setDouble4(x, y, z, w);
    }
 
-   public void queueInt3(int n, int n2, int n3) {
-      this.runnable = () -> this.setInt3(n, n2, n3);
+   public void queueInt3(int x, int y, int z) {
+      this.pendingSetter = () -> this.setInt3(x, y, z);
    }
 
-   public void queueInt4(int n, int n2, int n3, int n4) {
-      this.runnable = () -> this.setInt4(n, n2, n3, n4);
+   public void queueInt4(int x, int y, int z, int w) {
+      this.pendingSetter = () -> this.setInt4(x, y, z, w);
    }
 
-   public void setDouble3(double d, double d2, double d3) {
+   public void setDouble3(double x, double y, double z) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform3d(this.program.getUniform(), this.location, d, d2, d3);
+         GL45C.glProgramUniform3d(this.program.getProgramId(), this.location, x, y, z);
       } else {
          this.program.bind();
-         GL45C.glUniform3d(this.location, d, d2, d3);
+         GL45C.glUniform3d(this.location, x, y, z);
       }
    }
 
-   public void setMatrix3Buffer(Matrix3fc matrix3fc) {
-      matrix3fc.get(this.matrix3Buffer);
+   public void setMatrix3Buffer(Matrix3fc matrix) {
+      matrix.get(this.matrix3Buffer);
       this.queueMatrix3fvBuffer(this.matrix3Buffer, false);
    }
 
-   public void setUniform2v(float[] fs) {
+   public void setUniform2v(float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform2fv(this.program.getUniform(), this.location, fs);
+         GL45C.glProgramUniform2fv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform2fv(this.location, fs);
+         GL45C.glUniform2fv(this.location, values);
       }
    }
 
@@ -322,86 +322,86 @@ public class ShaderUniform {
       return false;
    }
 
-   public void setUniformMatrix2(boolean flag, DoubleBuffer doubleBuffer) {
+   public void setMatrix2dvBuffer(boolean transpose, DoubleBuffer values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix2dv(this.program.getUniform(), this.location, flag, doubleBuffer);
+         GL45C.glProgramUniformMatrix2dv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix2dv(this.location, flag, doubleBuffer);
+         GL45C.glUniformMatrix2dv(this.location, transpose, values);
       }
    }
 
-   public void setUniformMatrix2(FloatBuffer floatBuffer, boolean flag) {
-      this.runnable = () -> this.setMatrix4fvBuffer(flag, floatBuffer);
+   public void queueMatrix4fvBuffer(FloatBuffer values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix4fvBuffer(transpose, values);
    }
 
-   public void queueMatrix3fvBuffer(FloatBuffer floatBuffer, boolean flag) {
-      this.runnable = () -> this.setMatrix3fvBuffer(flag, floatBuffer);
+   public void queueMatrix3fvBuffer(FloatBuffer values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix3fvBuffer(transpose, values);
    }
 
-   public void setVector4i(Vector4ic vector4ic) {
-      this.queueInt4(vector4ic.x(), vector4ic.y(), vector4ic.z(), vector4ic.w());
+   public void setVector4i(Vector4ic vector) {
+      this.queueInt4(vector.x(), vector.y(), vector.z(), vector.w());
    }
 
-   public void setInt(int n) {
+   public void setInt(int value) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform1i(this.program.getUniform(), this.location, n);
+         GL45C.glProgramUniform1i(this.program.getProgramId(), this.location, value);
       } else {
          this.program.bind();
-         GL45C.glUniform1i(this.location, n);
+         GL45C.glUniform1i(this.location, value);
       }
    }
 
-   public void setMatrix3fvBuffer(boolean flag, FloatBuffer floatBuffer) {
+   public void setMatrix3fvBuffer(boolean transpose, FloatBuffer values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix3fv(this.program.getUniform(), this.location, flag, floatBuffer);
+         GL45C.glProgramUniformMatrix3fv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix3fv(this.location, flag, floatBuffer);
+         GL45C.glUniformMatrix3fv(this.location, transpose, values);
       }
    }
 
-   public void queueFloat1v(float[] fs) {
-      this.runnable = () -> this.setUniform1v(fs);
+   public void queueFloat1v(float[] values) {
+      this.pendingSetter = () -> this.setUniform1v(values);
    }
 
-   public void queueFloat3(float f, float f2, float f3) {
-      this.runnable = () -> this.setFloat3(f, f2, f3);
+   public void queueFloat3(float x, float y, float z) {
+      this.pendingSetter = () -> this.setFloat3(x, y, z);
    }
 
-   public void queueInt1v(int[] ns) {
-      this.runnable = () -> this.setUniform1v(ns);
+   public void queueInt1v(int[] values) {
+      this.pendingSetter = () -> this.setUniform1v(values);
    }
 
-   public void setInt2(int n, int n2) {
+   public void setInt2(int x, int y) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform2i(this.program.getUniform(), this.location, n, n2);
+         GL45C.glProgramUniform2i(this.program.getProgramId(), this.location, x, y);
       } else {
          this.program.bind();
-         GL45C.glUniform2i(this.location, n, n2);
+         GL45C.glUniform2i(this.location, x, y);
       }
    }
 
-   public void setUniform1v(int[] ns) {
+   public void setUniform1v(int[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform1iv(this.program.getUniform(), this.location, ns);
+         GL45C.glProgramUniform1iv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform1iv(this.location, ns);
+         GL45C.glUniform1iv(this.location, values);
       }
    }
 
-   public void setUniform4v(int[] ns) {
+   public void setUniform4v(int[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform4iv(this.program.getUniform(), this.location, ns);
+         GL45C.glProgramUniform4iv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform4iv(this.location, ns);
+         GL45C.glUniform4iv(this.location, values);
       }
    }
 
-   public void queueFloat2v(float[] fs) {
-      this.runnable = () -> this.setUniform2v(fs);
+   public void queueFloat2v(float[] values) {
+      this.pendingSetter = () -> this.setUniform2v(values);
    }
 
    @Generated
@@ -409,196 +409,196 @@ public class ShaderUniform {
       return this.matrix4Buffer;
    }
 
-   public void queueFloat1vMatrix(float[] fs, boolean flag) {
-      this.runnable = () -> this.setUniformMatrix2(flag, fs);
+   public void queueMatrix2fvArray(float[] values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix2fvArray(transpose, values);
    }
 
-   public void setUniformMatrix2(double[] ds, boolean flag) {
-      this.runnable = () -> this.setMatrix4dvArray(flag, ds);
+   public void queueMatrix4dvArray(double[] values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix4dvArray(transpose, values);
    }
 
-   public void setUniformMatrix2(float[] fs, boolean flag) {
-      this.runnable = () -> this.setMatrix4fvArray(flag, fs);
+   public void queueMatrix4fvArray(float[] values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix4fvArray(transpose, values);
    }
 
-   public void queueFloat2(float f, float f2) {
-      this.runnable = () -> this.setFloat2(f, f2);
+   public void queueFloat2(float x, float y) {
+      this.pendingSetter = () -> this.setFloat2(x, y);
    }
 
-   public void setUniform1v(double[] ds) {
+   public void setUniform1v(double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform1dv(this.program.getUniform(), this.location, ds);
+         GL45C.glProgramUniform1dv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform1dv(this.location, ds);
+         GL45C.glUniform1dv(this.location, values);
       }
    }
 
-   public void queueMatrix3dvBuffer(DoubleBuffer doubleBuffer, boolean flag) {
-      this.runnable = () -> this.setMatrix3dvBuffer(flag, doubleBuffer);
+   public void queueMatrix3dvBuffer(DoubleBuffer values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix3dvBuffer(transpose, values);
    }
 
-   public void setDouble4(double d, double d2, double d3, double d4) {
+   public void setDouble4(double x, double y, double z, double w) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform4d(this.program.getUniform(), this.location, d, d2, d3, d4);
+         GL45C.glProgramUniform4d(this.program.getProgramId(), this.location, x, y, z, w);
       } else {
          this.program.bind();
-         GL45C.glUniform4d(this.location, d, d2, d3, d4);
+         GL45C.glUniform4d(this.location, x, y, z, w);
       }
    }
 
-   public void queueDouble2v(double[] ds) {
-      this.runnable = () -> this.setUniform2v(ds);
+   public void queueDouble2v(double[] values) {
+      this.pendingSetter = () -> this.setUniform2v(values);
    }
 
-   public void setMatrix3fvArray(boolean flag, float[] fs) {
+   public void setMatrix3fvArray(boolean transpose, float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix3fv(this.program.getUniform(), this.location, flag, fs);
+         GL45C.glProgramUniformMatrix3fv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix3fv(this.location, flag, fs);
+         GL45C.glUniformMatrix3fv(this.location, transpose, values);
       }
    }
 
-   public void queueInt3v(int[] ns) {
-      this.runnable = () -> this.setUniform3v(ns);
+   public void queueInt3v(int[] values) {
+      this.pendingSetter = () -> this.setUniform3v(values);
    }
 
-   public void setFloat4(float f, float f2, float f3, float f4) {
+   public void setFloat4(float x, float y, float z, float w) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform4f(this.program.getUniform(), this.location, f, f2, f3, f4);
+         GL45C.glProgramUniform4f(this.program.getProgramId(), this.location, x, y, z, w);
       } else {
          this.program.bind();
-         GL45C.glUniform4f(this.location, f, f2, f3, f4);
+         GL45C.glUniform4f(this.location, x, y, z, w);
       }
    }
 
-   public void setMatrix4dvBuffer(boolean flag, DoubleBuffer doubleBuffer) {
+   public void setMatrix4dvBuffer(boolean transpose, DoubleBuffer values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix4dv(this.program.getUniform(), this.location, flag, doubleBuffer);
+         GL45C.glProgramUniformMatrix4dv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix4dv(this.location, flag, doubleBuffer);
+         GL45C.glUniformMatrix4dv(this.location, transpose, values);
       }
    }
 
-   public void setUniform4v(double[] ds) {
+   public void setUniform4v(double[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform4dv(this.program.getUniform(), this.location, ds);
+         GL45C.glProgramUniform4dv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform4dv(this.location, ds);
+         GL45C.glUniform4dv(this.location, values);
       }
    }
 
-   public void setUniform2v(int[] ns) {
+   public void setUniform2v(int[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform2iv(this.program.getUniform(), this.location, ns);
+         GL45C.glProgramUniform2iv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform2iv(this.location, ns);
+         GL45C.glUniform2iv(this.location, values);
       }
    }
 
    public void flushPending() {
-      if (this.runnable != null) {
-         this.runnable.run();
-         this.runnable = null;
+      if (this.pendingSetter != null) {
+         this.pendingSetter.run();
+         this.pendingSetter = null;
       }
    }
 
-   public void setMatrix4fvArray(boolean flag, float[] fs) {
+   public void setMatrix4fvArray(boolean transpose, float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix4fv(this.program.getUniform(), this.location, flag, fs);
+         GL45C.glProgramUniformMatrix4fv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix4fv(this.location, flag, fs);
+         GL45C.glUniformMatrix4fv(this.location, transpose, values);
       }
    }
 
-   public void setVector2f(Vector2fc vector2fc) {
-      this.queueFloat2(vector2fc.x(), vector2fc.y());
+   public void setVector2f(Vector2fc vector) {
+      this.queueFloat2(vector.x(), vector.y());
    }
 
-   public void setUniform4v(float[] fs) {
+   public void setUniform4v(float[] values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform4fv(this.program.getUniform(), this.location, fs);
+         GL45C.glProgramUniform4fv(this.program.getProgramId(), this.location, values);
       } else {
          this.program.bind();
-         GL45C.glUniform4fv(this.location, fs);
+         GL45C.glUniform4fv(this.location, values);
       }
    }
 
-   public void setVector3f(Vector3fc vector3fc) {
-      this.queueFloat3(vector3fc.x(), vector3fc.y(), vector3fc.z());
+   public void setVector3f(Vector3fc vector) {
+      this.queueFloat3(vector.x(), vector.y(), vector.z());
    }
 
-   public void queueDouble3(double d, double d2, double d3) {
-      this.runnable = () -> this.setDouble3(d, d2, d3);
+   public void queueDouble3(double x, double y, double z) {
+      this.pendingSetter = () -> this.setDouble3(x, y, z);
    }
 
-   public void setFloat2(float f, float f2) {
+   public void setFloat2(float x, float y) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform2f(this.program.getUniform(), this.location, f, f2);
+         GL45C.glProgramUniform2f(this.program.getProgramId(), this.location, x, y);
       } else {
          this.program.bind();
-         GL45C.glUniform2f(this.location, f, f2);
+         GL45C.glUniform2f(this.location, x, y);
       }
    }
 
-   public void setMatrix4dvArrayDv(double[] ds, boolean flag) {
-      this.runnable = () -> this.setMatrix3dvArray(flag, ds);
+   public void queueMatrix3dvArray(double[] values, boolean transpose) {
+      this.pendingSetter = () -> this.setMatrix3dvArray(transpose, values);
    }
 
-   public void setInt3(int n, int n2, int n3) {
+   public void setInt3(int x, int y, int z) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform3i(this.program.getUniform(), this.location, n, n2, n3);
+         GL45C.glProgramUniform3i(this.program.getProgramId(), this.location, x, y, z);
       } else {
          this.program.bind();
-         GL45C.glUniform3i(this.location, n, n2, n3);
+         GL45C.glUniform3i(this.location, x, y, z);
       }
    }
 
-   public void setInt4(int n, int n2, int n3, int n4) {
+   public void setInt4(int x, int y, int z, int w) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniform4i(this.program.getUniform(), this.location, n, n2, n3, n4);
+         GL45C.glProgramUniform4i(this.program.getProgramId(), this.location, x, y, z, w);
       } else {
          this.program.bind();
-         GL45C.glUniform4i(this.location, n, n2, n3, n4);
+         GL45C.glUniform4i(this.location, x, y, z, w);
       }
    }
 
-   public void queueFloat4v(float[] fs) {
-      this.runnable = () -> this.setUniform4v(fs);
+   public void queueFloat4v(float[] values) {
+      this.pendingSetter = () -> this.setUniform4v(values);
    }
 
-   public void queueDouble4v(double[] ds) {
-      this.runnable = () -> this.setUniform4v(ds);
+   public void queueDouble4v(double[] values) {
+      this.pendingSetter = () -> this.setUniform4v(values);
    }
 
-   public void setUniformMatrix2(boolean flag, FloatBuffer floatBuffer) {
+   public void setMatrix2fvBuffer(boolean transpose, FloatBuffer values) {
       if (this.useProgramUniforms()) {
-         GL45C.glProgramUniformMatrix2fv(this.program.getUniform(), this.location, flag, floatBuffer);
+         GL45C.glProgramUniformMatrix2fv(this.program.getProgramId(), this.location, transpose, values);
       } else {
          this.program.bind();
-         GL45C.glUniformMatrix2fv(this.location, flag, floatBuffer);
+         GL45C.glUniformMatrix2fv(this.location, transpose, values);
       }
    }
 
-   public void queueDouble1v(double[] ds) {
-      this.runnable = () -> this.setUniform1v(ds);
+   public void queueDouble1v(double[] values) {
+      this.pendingSetter = () -> this.setUniform1v(values);
    }
 
-   public void setVector3d(Vector3dc vector3dc) {
-      this.queueDouble3(vector3dc.x(), vector3dc.y(), vector3dc.z());
+   public void setVector3d(Vector3dc vector) {
+      this.queueDouble3(vector.x(), vector.y(), vector.z());
    }
 
-   public void queueFloat3v(float[] fs) {
-      this.runnable = () -> this.setUniform3v(fs);
+   public void queueFloat3v(float[] values) {
+      this.pendingSetter = () -> this.setUniform3v(values);
    }
 
-   public void setMatrix4Transposed(Matrix4fc matrix4fc) {
-      matrix4fc.getTransposed(this.matrix4Buffer);
-      this.setUniformMatrix2(this.matrix4Buffer, true);
+   public void setMatrix4Transposed(Matrix4fc matrix) {
+      matrix.getTransposed(this.matrix4Buffer);
+      this.queueMatrix4fvBuffer(this.matrix4Buffer, true);
    }
 }

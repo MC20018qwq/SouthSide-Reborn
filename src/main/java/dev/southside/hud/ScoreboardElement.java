@@ -291,7 +291,7 @@ public class ScoreboardElement extends HudElement {
             ModuleManager moduleManager = southside.getModuleManager();
             Class<ScoreBoard> clazz = ScoreBoard.class;
             Class clazz2 = clazz;
-            return (ScoreBoard)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            return (ScoreBoard)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
          } catch (NoSuchElementException noSuchElementException) {
             return null;
          }

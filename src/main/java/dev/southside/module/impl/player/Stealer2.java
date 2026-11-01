@@ -491,9 +491,9 @@ public class Stealer2 extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<InvManager> clazz = InvManager.class;
             Class clazz2 = clazz;
-            InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+            InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
             if (!invManager.areHotbarSlotsUnique()) {
-               this.sendChatInfo(60676290860426L, "Inv 配置错误..", new Object[0]);
+               this.sendChatInfo("Inv 配置错误..", new Object[0]);
                return false;
             }
 
@@ -1049,8 +1049,8 @@ public class Stealer2 extends Module {
                         if (saveIntervalTimer.hasElapsed(this.nextClickDelay)) {
                            if (this.instant.getValue() && InventoryUtil.isInventoryFull(Module.minecraftClient.player.getInventory())) {
                               Module.minecraftClient.player.closeHandledScreen();
-                              this.sendChatCaution(104986827456796L, "The inventory is full while instant stealing.", new Object[0]);
-                              this.sendChatCaution(104986827456796L, "Please clean your inventory and reopen the chest", new Object[0]);
+                              this.sendChatCaution("The inventory is full while instant stealing.", new Object[0]);
+                              this.sendChatCaution("Please clean your inventory and reopen the chest", new Object[0]);
                               return;
                            }
 
@@ -1180,8 +1180,8 @@ public class Stealer2 extends Module {
                            if (saveIntervalTimer.hasElapsed(this.nextClickDelay)) {
                               if (this.instant.getValue() && InventoryUtil.isInventoryFull(Module.minecraftClient.player.getInventory())) {
                                  Module.minecraftClient.player.closeHandledScreen();
-                                 this.sendChatCaution(104986827456796L, "The inventory is full while instant stealing.", new Object[0]);
-                                 this.sendChatCaution(104986827456796L, "Please clean your inventory and reopen the chest", new Object[0]);
+                                 this.sendChatCaution("The inventory is full while instant stealing.", new Object[0]);
+                                 this.sendChatCaution("Please clean your inventory and reopen the chest", new Object[0]);
                                  break;
                               }
 
@@ -1359,7 +1359,7 @@ public class Stealer2 extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
       Class clazz2 = clazz;
-      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (invManager == null) {
          return false;
       } else {
@@ -2893,7 +2893,7 @@ public class Stealer2 extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<InvManager> clazz = InvManager.class;
             Class clazz2 = clazz;
-            InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+            InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
             ModeSetting offhandItems = invManager.offhandItems;
             ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
             String str = "Golden Apple";
@@ -3221,7 +3221,7 @@ public class Stealer2 extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
       Class clazz2 = clazz;
-      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (invManager == null) {
          return false;
       } else {

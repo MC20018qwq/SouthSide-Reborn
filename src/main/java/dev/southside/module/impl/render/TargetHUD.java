@@ -320,7 +320,7 @@ public class TargetHUD extends Module {
 
       public void layoutSimpleTargets(ScissorStack scissorStack, float f, float f2, float f3, long l) {
          NoRender.getConfigurables();
-         Rect rect = scissorStack.pushScissor(l, f - 5.0F, 123779087867067L, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
+         Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
          float f4 = 0.0F;
          ArrayList arrayList = new ArrayList<>(TargetHUD.this.simpleTargets.values());
 
@@ -391,7 +391,7 @@ public class TargetHUD extends Module {
       public void layoutBlockRateTargets(ScissorStack scissorStack, float f, float f2, float f3, NanoVGRenderer nanoVGRenderer, long l) {
          NoRender.getConfigurables();
          Rect rect = scissorStack.pushScissor(
-            l, f - 5.0F * f2, 123779087867067L, f3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
+            l, f - 5.0F * f2, f3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
          float f4 = 0.0F;
          float f5 = -50.0F * f2;
@@ -453,7 +453,7 @@ public class TargetHUD extends Module {
 
       public void layoutImageTargets(ScissorStack scissorStack, float f, float f2, float f3, long l) {
          NoRender.getConfigurables();
-         Rect rect = scissorStack.pushScissor(l, f - 5.0F, 123779087867067L, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
+         Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
          float f4 = 0.0F;
          ArrayList arrayList = new ArrayList<>(TargetHUD.this.imageTargets.values());
 

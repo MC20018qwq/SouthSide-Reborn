@@ -8,7 +8,6 @@ import dev.southside.setting.NumberSetting;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.render.WorldToScreen;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -141,7 +140,6 @@ public class ItemTag extends Module {
       public double sumZ;
       public int sampleCount;
       public final Map<String, ItemTag.ItemTagEntry> entries = new LinkedHashMap<>();
-      public static Map ITEM_TAG_COLORS;
 
       public List<ItemTag.ItemTagLine> buildLines() {
          ArrayList<ItemTag.ItemTagLine> itemTagLines = new ArrayList<>();
@@ -173,9 +171,6 @@ public class ItemTag extends Module {
          itemTagEntry.addCount(count);
       }
 
-      static {
-         clinit$body();
-      }
 
       private DroppedItemGroup() {
       }
@@ -235,9 +230,6 @@ public class ItemTag extends Module {
          }
       }
 
-      private static void clinit$body() {
-         ITEM_TAG_COLORS = new HashMap(13);
-      }
    }
 
    public static class ItemTagEntry {

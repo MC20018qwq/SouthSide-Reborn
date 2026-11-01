@@ -14,15 +14,15 @@ import javax.crypto.spec.IvParameterSpec;
 public class ColorUtil {
    public static Pattern formatCodePattern;
    public static long LONG_VALUE;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
+   public static long[] encryptedIntConstants;
+   public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
 
-   public static Color scaleRgb(Color color, float f) {
+   public static Color scaleRgb(Color color, float rgbFactor) {
       return new Color(
-         Math.max((int)((float)color.getRed() * f), 0),
-         Math.max((int)((float)color.getGreen() * f), 0),
-         Math.max((int)((float)color.getBlue() * f), 0),
+         Math.max((int)((float)color.getRed() * rgbFactor), 0),
+         Math.max((int)((float)color.getGreen() * rgbFactor), 0),
+         Math.max((int)((float)color.getBlue() * rgbFactor), 0),
          color.getAlpha()
       );
    }
@@ -31,56 +31,56 @@ public class ColorUtil {
       clinit$body();
    }
 
-   public static int extractChannel(int n, int n2, long l) {
-      long l2 = 77733338795661L ^ l;
-      return n >> n2 & decryptInt(6910, 7339465436437221413L ^ l2);
+   public static int extractChannel(int packedValue, int shift, long decryptionKey) {
+      long constantKey = 77733338795661L ^ decryptionKey;
+      return packedValue >> shift & decryptInt(6910, 7339465436437221413L ^ constantKey);
    }
 
-   public static Color fromHsb(float[] fs) {
-      float f;
-      float f2;
-      float f3;
-      if (fs[1] == 0.0F) {
-         f3 = 1.0F;
-         f2 = f3;
-         f = f3;
+   public static Color fromHsl(float[] hsl) {
+      float red;
+      float green;
+      float blue;
+      if (hsl[1] == 0.0F) {
+         blue = 1.0F;
+         green = blue;
+         red = blue;
       } else {
-         float f4 = (double)fs[2] < 0.5 ? fs[2] * (1.0F + fs[1]) : fs[2] + fs[1] - fs[2] * fs[1];
+         float upperComponent = (double)hsl[2] < 0.5 ? hsl[2] * (1.0F + hsl[1]) : hsl[2] + hsl[1] - hsl[2] * hsl[1];
 
-         float f5 = 2.0F * fs[2] - f4;
-         f = hueToRgb(f5, f4, fs[0] + 0.33333334F);
-         f2 = hueToRgb(f5, f4, fs[0]);
-         f3 = hueToRgb(f5, f4, fs[0] - 0.33333334F);
+         float lowerComponent = 2.0F * hsl[2] - upperComponent;
+         red = hueToRgb(lowerComponent, upperComponent, hsl[0] + 0.33333334F);
+         green = hueToRgb(lowerComponent, upperComponent, hsl[0]);
+         blue = hueToRgb(lowerComponent, upperComponent, hsl[0] - 0.33333334F);
       }
 
-      f *= 255.0F;
-      f2 *= 255.0F;
-      f3 *= 255.0F;
-      return new Color((int)f, (int)f2, (int)f3);
+      red *= 255.0F;
+      green *= 255.0F;
+      blue *= 255.0F;
+      return new Color((int)red, (int)green, (int)blue);
    }
 
-   public static float lerpFloat(float f, float f2, double d) {
-      return lerpDouble((double)f, (double)f2, (double)((float)d)).floatValue();
+   public static float lerpFloat(float start, float end, double progress) {
+      return lerpDouble((double)start, (double)end, (double)((float)progress)).floatValue();
    }
 
-   public static Double lerpDouble(double d, double d2, double d3) {
-      return d + (d2 - d) * d3;
+   public static Double lerpDouble(double start, double end, double progress) {
+      return start + (end - start) * progress;
    }
 
-   public static Color mixRgbUnclamped(Color color, Color color2, float f) {
+   public static Color mixRgbUnclamped(Color startColor, Color endColor, float progress) {
       return new Color(
-         color.getRed() + (int)((float)(color2.getRed() - color.getRed()) * f),
-         color.getGreen() + (int)((float)(color2.getGreen() - color.getGreen()) * f),
-         color.getBlue() + (int)((float)(color2.getBlue() - color.getBlue()) * f),
-         color.getAlpha() + (int)((float)(color2.getAlpha() - color.getAlpha()) * f)
+         startColor.getRed() + (int)((float)(endColor.getRed() - startColor.getRed()) * progress),
+         startColor.getGreen() + (int)((float)(endColor.getGreen() - startColor.getGreen()) * progress),
+         startColor.getBlue() + (int)((float)(endColor.getBlue() - startColor.getBlue()) * progress),
+         startColor.getAlpha() + (int)((float)(endColor.getAlpha() - startColor.getAlpha()) * progress)
       );
    }
 
-   public static int withAlphaInt(int n, int n2) {
-      int n3 = n >> 16 & 0xFF;
-      int n4 = n >> 8 & 0xFF;
-      int n5 = n & 0xFF;
-      return (n2 & 0xFF) << 24 | (n3 & 0xFF) << 16 | (n4 & 0xFF) << 8 | n5 & 0xFF;
+   public static int withAlphaInt(int rgb, int alpha) {
+      int red = rgb >> 16 & 0xFF;
+      int green = rgb >> 8 & 0xFF;
+      int blue = rgb & 0xFF;
+      return (alpha & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF;
    }
 
    public static int invertArgbInt(int n, long l) {
@@ -105,107 +105,107 @@ public class ColorUtil {
       return toArgb((int)(f * 255.0F), (int)(f2 * 255.0F), (int)(f3 * 255.0F), (int)(f4 * 255.0F), l3);
    }
 
-   public static int blendRgb(int n, int n2, float f) {
-      float f2 = Math.min(1.0F, Math.max(0.0F, f));
-      Color color = new Color(n);
-      Color color2 = new Color(n2);
-      return mixRgb(color, color2, f2).getRGB();
+   public static int blendRgb(int startRgb, int endRgb, float progress) {
+      float clampedProgress = Math.min(1.0F, Math.max(0.0F, progress));
+      Color startColor = new Color(startRgb);
+      Color endColor = new Color(endRgb);
+      return mixRgb(startColor, endColor, clampedProgress).getRGB();
    }
 
-   public static Color invertArgb(Color color, long l) {
-      long l2 = 77733338795661L ^ l;
-      long l3 = l2 ^ 64094393906588L;
-      return new Color(invertArgbInt(color.getRGB(), l3));
+   public static Color invertArgb(Color color, long decryptionKey) {
+      long constantKey = 77733338795661L ^ decryptionKey;
+      long inversionKey = constantKey ^ 64094393906588L;
+      return new Color(invertArgbInt(color.getRGB(), inversionKey));
    }
 
-   public static Color scaleAlpha(Color color, float f) {
-      float f2 = Math.min(1.0F, Math.max(0.0F, f));
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), (int)((float)color.getAlpha() * f2));
+   public static Color scaleAlpha(Color color, float alphaFactor) {
+      float clampedFactor = Math.min(1.0F, Math.max(0.0F, alphaFactor));
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), (int)((float)color.getAlpha() * clampedFactor));
    }
 
-   public static int withAlphaFactor(int n, float f) {
-      Color color = new Color(n);
-      return scaleAlpha(color, f).getRGB();
+   public static int withAlphaFactor(int rgb, float alphaFactor) {
+      Color baseColor = new Color(rgb);
+      return scaleAlpha(baseColor, alphaFactor).getRGB();
    }
 
-   public static Color withAlpha2(Color color, int n) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), n);
+   public static Color withAlpha2(Color color, int alpha) {
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
    }
 
-   public static int lerpInt(int n, int n2, double d) {
-      return lerpDouble((double)n, (double)n2, (double)((float)d)).intValue();
+   public static int lerpInt(int start, int end, double progress) {
+      return lerpDouble((double)start, (double)end, (double)((float)progress)).intValue();
    }
 
-   public static Color mixRgb(Color color, Color color2, float f) {
-      float f2 = Math.min(1.0F, Math.max(0.0F, f));
+   public static Color mixRgb(Color startColor, Color endColor, float progress) {
+      float clampedProgress = Math.min(1.0F, Math.max(0.0F, progress));
       return new Color(
-         lerpInt(color.getRed(), color2.getRed(), (double)f2),
-         lerpInt(color.getGreen(), color2.getGreen(), (double)f2),
-         lerpInt(color.getBlue(), color2.getBlue(), (double)f2),
-         lerpInt(color.getAlpha(), color2.getAlpha(), (double)f2)
+         lerpInt(startColor.getRed(), endColor.getRed(), (double)clampedProgress),
+         lerpInt(startColor.getGreen(), endColor.getGreen(), (double)clampedProgress),
+         lerpInt(startColor.getBlue(), endColor.getBlue(), (double)clampedProgress),
+         lerpInt(startColor.getAlpha(), endColor.getAlpha(), (double)clampedProgress)
       );
    }
 
-   public static int mixRgbInt(Color color, Color color2, float f) {
-      float f2 = Math.min(1.0F, Math.max(0.0F, f));
-      return mixRgb(color, color2, f2).getRGB();
+   public static int mixRgbInt(Color startColor, Color endColor, float progress) {
+      float clampedProgress = Math.min(1.0F, Math.max(0.0F, progress));
+      return mixRgb(startColor, endColor, clampedProgress).getRGB();
    }
 
-   public static Color grayWithAlpha(int n, float f) {
-      float f2 = Math.min(1.0F, Math.max(0.0F, f));
-      return new Color(n, n, n, (int)(255.0F * f2));
+   public static Color grayWithAlpha(int gray, float alphaFraction) {
+      float clampedAlpha = Math.min(1.0F, Math.max(0.0F, alphaFraction));
+      return new Color(gray, gray, gray, (int)(255.0F * clampedAlpha));
    }
 
-   public static Color mixRgbToColor(Color color, Color color2, float f) {
-      return new Color(mixRgbInt(color, color2, 255.0F * f / 255.0F));
+   public static Color mixRgbToColor(Color startColor, Color endColor, float progress) {
+      return new Color(mixRgbInt(startColor, endColor, 255.0F * progress / 255.0F));
    }
 
-   public static Color withAlphaFraction(Color color, float f) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(f * 255.0F));
+   public static Color withAlphaFraction(Color color, float alphaFraction) {
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(alphaFraction * 255.0F));
    }
 
-   public static Color rainbowColor(long l, int n, float f, float f2) {
-      Color color = new Color(Color.HSBtoRGB(((float)l + (float)n * -3000000.0F) / 2.0F / 1.0E9F, f, f2));
+   public static Color rainbowColor(long timeValue, int phaseIndex, float saturation, float brightness) {
+      Color rainbow = new Color(Color.HSBtoRGB(((float)timeValue + (float)phaseIndex * -3000000.0F) / 2.0F / 1.0E9F, saturation, brightness));
       return new Color(
-         (float)color.getRed() / 255.0F * 1.0F,
-         (float)color.getGreen() / 255.0F * 1.0F,
-         (float)color.getBlue() / 255.0F * 1.0F,
-         (float)color.getAlpha() / 255.0F
+         (float)rainbow.getRed() / 255.0F * 1.0F,
+         (float)rainbow.getGreen() / 255.0F * 1.0F,
+         (float)rainbow.getBlue() / 255.0F * 1.0F,
+         (float)rainbow.getAlpha() / 255.0F
       );
    }
 
-   public static float hueToRgb(float f, float f2, float f3) {
-      float f4 = f3;
-      if (f3 < 0.0F) {
-         f4 = f3 + 1.0F;
+   public static float hueToRgb(float lowerComponent, float upperComponent, float hue) {
+      float wrappedHue = hue;
+      if (hue < 0.0F) {
+         wrappedHue = hue + 1.0F;
       }
 
-      if (f4 > 1.0F) {
-         f4--;
+      if (wrappedHue > 1.0F) {
+         wrappedHue--;
       }
 
-      if (f4 < 0.16666667F) {
-         return f + (f2 - f) * 6.0F * f4;
-      } else if (f4 < 0.5F) {
-         return f2;
+      if (wrappedHue < 0.16666667F) {
+         return lowerComponent + (upperComponent - lowerComponent) * 6.0F * wrappedHue;
+      } else if (wrappedHue < 0.5F) {
+         return upperComponent;
       } else {
-         return f4 < 0.6666667F ? f + (f2 - f) * (0.6666667F - f4) * 6.0F : f;
+         return wrappedHue < 0.6666667F ? lowerComponent + (upperComponent - lowerComponent) * (0.6666667F - wrappedHue) * 6.0F : lowerComponent;
       }
    }
 
-   public static String stripFormatCodes(String str) {
-      return formatCodePattern.matcher(str).replaceAll("");
+   public static String stripFormatCodes(String text) {
+      return formatCodePattern.matcher(text).replaceAll("");
    }
 
    public static Color[] rotateHuePair(Color color) {
-      Color[] colors = new Color[2];
-      float[] fs = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
-      float f = 0.083333336F;
-      float f2 = fs[0] + f;
-      colors[0] = new Color(Color.HSBtoRGB(f2, fs[1], fs[2]));
-      float f3 = fs[0] - f;
-      colors[1] = new Color(Color.HSBtoRGB(f3, fs[1], fs[2]));
-      return colors;
+      Color[] huePair = new Color[2];
+      float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
+      float hueOffset = 0.083333336F;
+      float positiveHue = hsb[0] + hueOffset;
+      huePair[0] = new Color(Color.HSBtoRGB(positiveHue, hsb[1], hsb[2]));
+      float negativeHue = hsb[0] - hueOffset;
+      huePair[1] = new Color(Color.HSBtoRGB(negativeHue, hsb[1], hsb[2]));
+      return huePair;
    }
 
    public static Color toArgbFloat(BufferedImage bufferedImage, int n, int n2) {
@@ -228,58 +228,58 @@ public class ColorUtil {
       return new Color(Color.HSBtoRGB((float)Math.random(), (float)(0.5 + Math.random() / 2.0), (float)(0.5 + Math.random() / 2.0)));
    }
 
-   public static int decryptInt(int n, long l) {
-      int n2 = n ^ (int)(l & 32767L) ^ 11107;
-      if (INTEGER_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
+   public static int decryptInt(int encodedIndex, long decryptionKey) {
+      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 11107;
+      if (decodedIntConstants[constantIndex] == null) {
+         byte[] keyBytes = new byte[]{
+            (byte)((int)(decryptionKey >>> 56)),
+            (byte)((int)(decryptionKey >>> 48)),
+            (byte)((int)(decryptionKey >>> 40)),
+            (byte)((int)(decryptionKey >>> 32)),
+            (byte)((int)(decryptionKey >>> 24)),
+            (byte)((int)(decryptionKey >>> 16)),
+            (byte)((int)(decryptionKey >>> 8)),
+            (byte)((int)decryptionKey)
          };
-         long l2 = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l2 >>> 56)),
-            (byte)((int)(l2 >>> 48)),
-            (byte)((int)(l2 >>> 40)),
-            (byte)((int)(l2 >>> 32)),
-            (byte)((int)(l2 >>> 24)),
-            (byte)((int)(l2 >>> 16)),
-            (byte)((int)(l2 >>> 8)),
-            (byte)((int)l2)
+         long encryptedBlock = encryptedIntConstants[constantIndex];
+         byte[] encryptedBytes = new byte[]{
+            (byte)((int)(encryptedBlock >>> 56)),
+            (byte)((int)(encryptedBlock >>> 48)),
+            (byte)((int)(encryptedBlock >>> 40)),
+            (byte)((int)(encryptedBlock >>> 32)),
+            (byte)((int)(encryptedBlock >>> 24)),
+            (byte)((int)(encryptedBlock >>> 16)),
+            (byte)((int)(encryptedBlock >>> 8)),
+            (byte)((int)encryptedBlock)
          };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache.get(longValue);
+         Long threadId = Thread.currentThread().threadId();
+         Object[] cipherContext = cipherCache.get(threadId);
 
-         byte[] bs3;
+         byte[] decryptedBytes;
          try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(longValue, objs);
+            if (cipherContext == null) {
+               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
+               cipherCache.put(threadId, cipherContext);
             }
 
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
+            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
+            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
+            Cipher cipher = (Cipher)cipherContext[0];
+            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
+            decryptedBytes = cipher.doFinal(encryptedBytes);
          } catch (Exception exception) {
             throw new RuntimeException("southside/tm/Co", exception);
          }
 
-         int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-         INTEGER_ARRAY[n2] = n3;
+         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
+         decodedIntConstants[constantIndex] = decodedValue;
       }
 
-      return INTEGER_ARRAY[n2];
+      return decodedIntConstants[constantIndex];
    }
 
-   public static Color withAlpha(Color color, int n) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), n);
+   public static Color withAlpha(Color color, int alpha) {
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
    }
 
    public static int toArgb(int n, int n2, int n3, int n4, long l) {
@@ -290,13 +290,13 @@ public class ColorUtil {
          | n & decryptInt(6910, 7339541490086044800L ^ l2);
    }
 
-   public static Color gray(int n) {
-      return grayWithAlpha(n, 1.0F);
+   public static Color gray(int gray) {
+      return grayWithAlpha(gray, 1.0F);
    }
 
    private static void clinit$body() {
       cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
+      encryptedIntConstants = new long[]{
          -6908883949870845550L,
          -1276059647788628614L,
          6025132213776059218L,
@@ -326,7 +326,7 @@ public class ColorUtil {
          -276305959726143642L,
          -5532157380986873635L
       };
-      INTEGER_ARRAY = new Integer[28];
+      decodedIntConstants = new Integer[28];
       formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
       LONG_VALUE = System.currentTimeMillis();
    }

@@ -27,10 +27,8 @@ import dev.southside.util.MinecraftInstance;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -53,8 +51,6 @@ public class AccountDetailsPage extends AbstractMenuPage {
    public final List<ServerRole> roles = new ArrayList<>();
    public Future<RelayServer.RelayConnection> completableFuture;
    public AccountDetailsPage.RoleTabBar roleTabBar;
-   public static Map INTERCEPT_HOOKS;
-   public static Map VERIFY_HOOKS;
 
    @Override
    public void onKeyPressed(int n) {
@@ -115,9 +111,6 @@ public class AccountDetailsPage extends AbstractMenuPage {
       this.nameField.onMouseReleased(n);
    }
 
-   static {
-      clinit$body();
-   }
 
    @Override
    public boolean requiresConnection() {
@@ -493,11 +486,6 @@ public class AccountDetailsPage extends AbstractMenuPage {
       NelScreen.instance.notifications.setPendingTask(relayConnectionFuture, "Fetching roles..");
    }
 
-   private static void clinit$body() {
-      INTERCEPT_HOOKS = new HashMap(13);
-      VERIFY_HOOKS = new HashMap(13);
-
-   }
 
    public static class RoleTab extends GuiWidget {
       public final ServerRole role;

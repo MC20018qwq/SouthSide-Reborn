@@ -32,7 +32,7 @@ public class GotoCommand extends Command {
 
    public void printUsage() {
       String str = "Usage: .goto <x> <y> <z>";
-      this.sendChatPrefix(24451319280204L, str, new Object[0]);
+      this.sendChatPrefix(str, new Object[0]);
    }
 
    public int onGotoCommand(CommandContext commandContext) throws CommandSyntaxException {

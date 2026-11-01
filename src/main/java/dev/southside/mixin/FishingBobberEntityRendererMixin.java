@@ -23,7 +23,7 @@ public class FishingBobberEntityRendererMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoRender> clazz = NoRender.class;
       Class clazz2 = clazz;
-      if (((NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).fishingHook.getValue()) {
+      if (((NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).fishingHook.getValue()) {
          callbackInfo.cancel();
       }
    }

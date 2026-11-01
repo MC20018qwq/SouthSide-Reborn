@@ -1,12 +1,12 @@
 package dev.southside.gui.animation;
 
 public class EaseInOutQuartAnimation extends Animation {
-   public EaseInOutQuartAnimation(int n, float f, float f2, boolean flag) {
-      super((float)n, f, f2, flag);
+   public EaseInOutQuartAnimation(int duration, float startValue, float endValue, boolean reversed) {
+      super((float)duration, startValue, endValue, reversed);
    }
 
    @Override
-   public float applyEasing(float f) {
-      return (double)f < 0.5 ? 8.0F * f * f * f * f : (float)(1.0 - Math.pow((double)(-2.0F * f + 2.0F), 4.0) / 2.0);
+   public float applyEasing(float progress) {
+      return (double)progress < 0.5 ? 8.0F * progress * progress * progress * progress : (float)(1.0 - Math.pow((double)(-2.0F * progress + 2.0F), 4.0) / 2.0);
    }
 }

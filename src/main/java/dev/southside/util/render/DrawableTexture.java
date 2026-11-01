@@ -8,11 +8,11 @@ public class DrawableTexture {
    public final Object resource;
    public final DrawableTexture.TextureType type;
 
-   public void draw(long l, float f, float f2, float f3, float f4, int n) {
+   public void draw(long context, float x, float y, float width, float height, int argb) {
       if (this.type == DrawableTexture.TextureType.SVG) {
-         NanoVGRenderer.instance.drawSvgIconTinted(l, this.asSvg(), f, f2, f3, f4, n);
+         NanoVGRenderer.instance.drawSvgIconTinted(context, this.asSvg(), x, y, width, height, argb);
       } else if (this.type == DrawableTexture.TextureType.IMAGE) {
-         NanoVGRenderer.instance.drawImageTinted(l, this.asImage(), f, f2, f3, f4, n);
+         NanoVGRenderer.instance.drawImageTinted(context, this.asImage(), x, y, width, height, argb);
       }
    }
 
@@ -29,32 +29,32 @@ public class DrawableTexture {
       return (PngTexture)this.resource;
    }
 
-   public void drawScaled(long l, float f, float f2, float f3, float f4, int n, float f5) {
+   public void drawScaled(long context, float x, float y, float width, float height, int argb, float scale) {
       if (this.type == DrawableTexture.TextureType.SVG) {
-         NanoVGRenderer.instance.drawSvgIconTinted(l, this.asSvg(), f, f2, f3, f4, n, f5);
+         NanoVGRenderer.instance.drawSvgIconTinted(context, this.asSvg(), x, y, width, height, argb, scale);
       } else if (this.type == DrawableTexture.TextureType.IMAGE) {
-         NanoVGRenderer.instance.drawImageTinted(l, this.asImage(), f, f2, f3, f4, n);
+         NanoVGRenderer.instance.drawImageTinted(context, this.asImage(), x, y, width, height, argb);
       }
    }
 
-   public void drawUncolored(long l, float f, float f2, float f3, float f4) {
+   public void drawUncolored(long context, float x, float y, float width, float height) {
       if (this.type == DrawableTexture.TextureType.SVG) {
-         NanoVGRenderer.instance.drawSvgIcon(l, this.asSvg(), f, f2, f3, f4);
+         NanoVGRenderer.instance.drawSvgIcon(context, this.asSvg(), x, y, width, height);
       } else if (this.type == DrawableTexture.TextureType.IMAGE) {
-         NanoVGRenderer.instance.drawImage(l, this.asImage(), f, f2, f3, f4);
+         NanoVGRenderer.instance.drawImage(context, this.asImage(), x, y, width, height);
       }
    }
 
-   public DrawableTexture(String str) {
-      Object obj;
-      if (!str.endsWith(".svg")) {
-         obj = new PngTexture(str);
+   public DrawableTexture(String resourcePath) {
+      Object resource;
+      if (!resourcePath.endsWith(".svg")) {
+         resource = new PngTexture(resourcePath);
       } else {
-         obj = new SvgIcon(129713534122580L, str);
+         resource = new SvgIcon(resourcePath);
       }
 
-      this.resource = obj;
-      DrawableTexture.TextureType textureType = !str.endsWith(".svg") ? DrawableTexture.TextureType.IMAGE : DrawableTexture.TextureType.SVG;
+      this.resource = resource;
+      DrawableTexture.TextureType textureType = !resourcePath.endsWith(".svg") ? DrawableTexture.TextureType.IMAGE : DrawableTexture.TextureType.SVG;
 
       this.type = textureType;
    }
@@ -72,8 +72,8 @@ public class DrawableTexture {
 
       public static final DrawableTexture.TextureType[] values = values();
 
-      public static DrawableTexture.TextureType fromName(String str) {
-         return Enum.valueOf(DrawableTexture.TextureType.class, str);
+      public static DrawableTexture.TextureType fromName(String name) {
+         return Enum.valueOf(DrawableTexture.TextureType.class, name);
       }
    }
 }

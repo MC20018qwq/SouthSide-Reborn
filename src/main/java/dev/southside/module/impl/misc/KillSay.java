@@ -123,7 +123,7 @@ public class KillSay extends Module {
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.fmv$1 == EventPhase.POST) {
+      if (attackEntityEvent.phase == EventPhase.POST) {
          if (attackEntityEvent.entity != null && attackEntityEvent.entity instanceof PlayerEntity) {
             if (attackEntityEvent.entity != Module.minecraftClient.player) {
                Entity entity = attackEntityEvent.entity;
@@ -132,7 +132,7 @@ public class KillSay extends Module {
                Class clazz2 = clazz;
                Class clazz3 = clazz2;
                boolean flag;
-               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                   flag = false;
                } else if (entity instanceof PlayerEntity playerEntity) {
                   if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -272,7 +272,7 @@ public class KillSay extends Module {
          Class clazz2 = clazz;
          Class clazz3 = clazz2;
          boolean flag;
-         if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+         if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
             flag = false;
          } else if (entity instanceof PlayerEntity playerEntity) {
             if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {

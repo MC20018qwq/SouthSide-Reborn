@@ -8,52 +8,52 @@ public class BlockVec {
    public double y;
    public double z;
 
-   public BlockVec subtract(BlockVec blockVec) {
-      return new BlockVec(blockVec.x - this.x, blockVec.y - this.y, blockVec.z - this.z);
+   public BlockVec subtractFrom(BlockVec other) {
+      return new BlockVec(other.x - this.x, other.y - this.y, other.z - this.z);
    }
 
-   public double distanceSquared(BlockVec blockVec) {
-      double d = blockVec.x - this.x;
-      double d2 = blockVec.y - this.y;
-      double d3 = blockVec.z - this.z;
-      return d * d + d2 * d2 + d3 * d3;
+   public double distanceSquared(BlockVec other) {
+      double deltaX = other.x - this.x;
+      double deltaY = other.y - this.y;
+      double deltaZ = other.z - this.z;
+      return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
    }
 
-   public BlockVec(double d, double d2, double d3) {
-      if (d == -0.0) {
-         d = 0.0;
+   public BlockVec(double x, double y, double z) {
+      if (x == -0.0) {
+         x = 0.0;
       }
 
-      if (d2 == -0.0) {
-         d2 = 0.0;
+      if (y == -0.0) {
+         y = 0.0;
       }
 
-      if (d3 == -0.0) {
-         d3 = 0.0;
+      if (z == -0.0) {
+         z = 0.0;
       }
 
-      this.x = d;
-      this.y = d2;
-      this.z = d3;
+      this.x = x;
+      this.y = y;
+      this.z = z;
    }
 
-   public BlockVec add(long l, double d, double d2, double d3) {
-      return new BlockVec(this.x + d, this.y + d2, this.z + d3);
+   public BlockVec add(long unusedKey, double deltaX, double deltaY, double deltaZ) {
+      return new BlockVec(this.x + deltaX, this.y + deltaY, this.z + deltaZ);
    }
 
-   public double dot(BlockVec blockVec) {
-      return this.x * blockVec.x + this.y * blockVec.y + this.z * blockVec.z;
+   public double dot(BlockVec other) {
+      return this.x * other.x + this.y * other.y + this.z * other.z;
    }
 
-   public BlockVec intersectYPlane(BlockVec blockVec, double d) {
-      double d2 = blockVec.x - this.x;
-      double d3 = blockVec.y - this.y;
-      double d4 = blockVec.z - this.z;
-      if (d3 * d3 < 1.0E-7F) {
+   public BlockVec intersectYPlane(BlockVec segmentEnd, double planeY) {
+      double deltaX = segmentEnd.x - this.x;
+      double deltaY = segmentEnd.y - this.y;
+      double deltaZ = segmentEnd.z - this.z;
+      if (deltaY * deltaY < 1.0E-7F) {
          return null;
       } else {
-         double d5 = (d - this.y) / d3;
-         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, this.z + d4 * d5) : null;
+         double segmentFraction = (planeY - this.y) / deltaY;
+         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new BlockVec(this.x + deltaX * segmentFraction, this.y + deltaY * segmentFraction, this.z + deltaZ * segmentFraction) : null;
       }
    }
 
@@ -61,73 +61,73 @@ public class BlockVec {
       return (double)((float)Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z));
    }
 
-   public BlockVec intersectZPlane(BlockVec blockVec, double d) {
-      double d2 = blockVec.x - this.x;
-      double d3 = blockVec.y - this.y;
-      double d4 = blockVec.z - this.z;
-      if (d4 * d4 < 1.0E-7F) {
+   public BlockVec intersectZPlane(BlockVec segmentEnd, double planeZ) {
+      double deltaX = segmentEnd.x - this.x;
+      double deltaY = segmentEnd.y - this.y;
+      double deltaZ = segmentEnd.z - this.z;
+      if (deltaZ * deltaZ < 1.0E-7F) {
          return null;
       } else {
-         double d5 = (d - this.z) / d4;
-         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, this.z + d4 * d5) : null;
+         double segmentFraction = (planeZ - this.z) / deltaZ;
+         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new BlockVec(this.x + deltaX * segmentFraction, this.y + deltaY * segmentFraction, this.z + deltaZ * segmentFraction) : null;
       }
    }
 
-   public void set(Vec3d vec3d) {
-      this.x = vec3d.getX();
-      this.y = vec3d.getY();
-      this.z = vec3d.getZ();
+   public void set(Vec3d vector) {
+      this.x = vector.getX();
+      this.y = vector.getY();
+      this.z = vector.getZ();
    }
 
-   public BlockVec addVec(BlockVec blockVec) {
-      return this.add(46254884420315L, blockVec.x, blockVec.y, blockVec.z);
+   public BlockVec add(BlockVec other) {
+      return this.add(46254884420315L, other.x, other.y, other.z);
    }
 
-   public BlockVec multiply(double d, double d2, double d3) {
-      return new BlockVec(this.x * d, this.y * d2, this.z * d3);
+   public BlockVec multiply(double xFactor, double yFactor, double zFactor) {
+      return new BlockVec(this.x * xFactor, this.y * yFactor, this.z * zFactor);
    }
 
    @Override
    public String toString() {
-      double d = this.z;
-      double d2 = this.y;
-      double d3 = this.x;
-      return "(" + d3 + ", " + d2 + ", " + d + ")";
+      double z = this.z;
+      double y = this.y;
+      double x = this.x;
+      return "(" + x + ", " + y + ", " + z + ")";
    }
 
-   public BlockVec subtract(double d, double d2, double d3) {
-      return this.add(35559193216848L, -d, -d2, -d3);
+   public BlockVec subtract(double deltaX, double deltaY, double deltaZ) {
+      return this.add(35559193216848L, -deltaX, -deltaY, -deltaZ);
    }
 
-   public BlockVec intersectXPlane(BlockVec blockVec, double d) {
-      double d2 = blockVec.x - this.x;
-      double d3 = blockVec.y - this.y;
-      double d4 = blockVec.z - this.z;
-      if (d2 * d2 < 1.0E-7F) {
+   public BlockVec intersectXPlane(BlockVec segmentEnd, double planeX) {
+      double deltaX = segmentEnd.x - this.x;
+      double deltaY = segmentEnd.y - this.y;
+      double deltaZ = segmentEnd.z - this.z;
+      if (deltaX * deltaX < 1.0E-7F) {
          return null;
       } else {
-         double d5 = (d - this.x) / d2;
-         return d5 >= 0.0 && d5 <= 1.0 ? new BlockVec(this.x + d2 * d5, this.y + d3 * d5, this.z + d4 * d5) : null;
+         double segmentFraction = (planeX - this.x) / deltaX;
+         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new BlockVec(this.x + deltaX * segmentFraction, this.y + deltaY * segmentFraction, this.z + deltaZ * segmentFraction) : null;
       }
    }
 
-   public BlockVec length(BlockVec blockVec) {
-      return new BlockVec(this.y * blockVec.z - this.z * blockVec.y, this.z * blockVec.x - this.x * blockVec.z, this.x * blockVec.y - this.y * blockVec.x);
+   public BlockVec cross(BlockVec other) {
+      return new BlockVec(this.y * other.z - this.z * other.y, this.z * other.x - this.x * other.z, this.x * other.y - this.y * other.x);
    }
 
-   public static BlockVec fromBlockPos(BlockPos blockPos) {
-      return new BlockVec((double)blockPos.getX(), (double)blockPos.getY(), (double)blockPos.getZ());
+   public static BlockVec fromBlockPos(BlockPos position) {
+      return new BlockVec((double)position.getX(), (double)position.getY(), (double)position.getZ());
    }
 
    public BlockVec flattenY() {
       return new BlockVec(this.x, 0.0, this.z);
    }
 
-   public BlockVec negate(BlockVec blockVec) {
-      return this.subtract(blockVec.x, blockVec.y, blockVec.z);
+   public BlockVec subtract(BlockVec other) {
+      return this.subtract(other.x, other.y, other.z);
    }
 
-   public BlockVec scale(double d) {
-      return this.multiply(d, d, d);
+   public BlockVec scale(double factor) {
+      return this.multiply(factor, factor, factor);
    }
 }

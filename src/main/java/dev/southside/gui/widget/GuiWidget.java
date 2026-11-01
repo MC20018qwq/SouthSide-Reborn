@@ -70,7 +70,7 @@ public class GuiWidget {
    }
 
    public GuiWidget(int width, int height, boolean hoverEffectsEnabled) {
-      this(width, height, ColorPalette.colorPalette, hoverEffectsEnabled, 12.0F);
+      this(width, height, ColorPalette.transparent, hoverEffectsEnabled, 12.0F);
    }
 
    public void setHoverOffset(int offsetX, int offsetY) {

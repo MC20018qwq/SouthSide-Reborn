@@ -14,7 +14,7 @@ public class CriticalParticle extends Module {
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.fmv$1 == EventPhase.POST) {
+      if (attackEntityEvent.phase == EventPhase.POST) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
             if (attackEntityEvent.entity != null) {
                int n = this.multiplier.getValue().intValue();

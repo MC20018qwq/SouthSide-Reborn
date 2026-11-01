@@ -16,8 +16,8 @@ public class FontRegistry {
    public static final Font jelloMedium = registerFont("jello-medium", "/assets/southside/fonts/ui/jellomedium.ttf");
    public static final Font jelloRegular = registerFont("jello-regular", "/assets/southside/fonts/ui/jelloregular.ttf");
 
-   public static Font registerFont(String str, String str2) {
-      Font font = new Font(str, str2);
+   public static Font registerFont(String name, String path) {
+      Font font = new Font(name, path);
       fonts.add(font);
       return font;
    }

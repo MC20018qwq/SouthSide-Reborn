@@ -39,7 +39,7 @@ public interface KeyedLogger {
       }
    }
 
-   default void sendChatErrorPlaceholder(long l, String str, Object... objs) {
+   default void sendChatErrorPlaceholder(String str, Object... objs) {
       if (str != null && MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -67,7 +67,7 @@ public interface KeyedLogger {
       }
    }
 
-   default void sendChatPrefix(long l, String str, Object... objs) {
+   default void sendChatPrefix(String str, Object... objs) {
       if (str != null && MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -115,7 +115,7 @@ public interface KeyedLogger {
       }
    }
 
-   default void sendChatInfo(long l, String str, Object... objs) {
+   default void sendChatInfo(String str, Object... objs) {
       if (str != null && MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -143,7 +143,7 @@ public interface KeyedLogger {
       }
    }
 
-   default void sendChatCaution(long l, String str, Object... objs) {
+   default void sendChatCaution(String str, Object... objs) {
       if (str != null && MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);

@@ -32,7 +32,7 @@ public class MCF extends Module {
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
             if ((
-                  !moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
+                  !moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
                      || KillAura.entity == null
                )
                && Module.minecraftClient.crosshairTarget != null
@@ -43,10 +43,10 @@ public class MCF extends Module {
                FriendManager friendManager = Southside.INSTANCE.getFriendManager();
                if (friendManager.friends.contains(str)) {
                   friendManager.toggleFriend(str);
-                  this.sendChatPrefix(24451319280204L, "Removed " + str + " from friends", new Object[0]);
+                  this.sendChatPrefix("Removed " + str + " from friends", new Object[0]);
                } else {
                   friendManager.addFriend(str);
-                  this.sendChatPrefix(24451319280204L, "Added " + str + " to friends", new Object[0]);
+                  this.sendChatPrefix("Added " + str + " to friends", new Object[0]);
                }
             }
 

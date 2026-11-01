@@ -64,7 +64,7 @@ public class ArrayListHud extends HudElement {
          d2 = d4;
       }
 
-      return this.gradient.getColorAt2(d2);
+      return this.gradient.getInterpolatedArgb(d2);
    }
 
    public static void drawVanillaEntry(DrawContext drawContext, AtomicInteger atomicInteger, ArrayListHud.ModuleEntry moduleEntry) {
@@ -174,7 +174,7 @@ public class ArrayListHud extends HudElement {
             ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
             AtomicInteger atomicInteger;
-            if (((Watermark)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+            if (((Watermark)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                atomicInteger = new AtomicInteger(22);
             } else {
                atomicInteger = new AtomicInteger(2);
@@ -289,9 +289,9 @@ public class ArrayListHud extends HudElement {
          l,
          switch (((HudPosition)this.positionSetting.getValue()).anchor) {
             case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> scissorStack.pushScissor(
-            l, f2, 123779087867067L, 0.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
+            l, f2, 0.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
-            default -> scissorStack.pushScissor(l, 0.0F, 123779087867067L, 0.0F, f2 + this.getContentWidth(f, flag), (float)WindowUtil.getScaledHeight());
+            default -> scissorStack.pushScissor(l, 0.0F, 0.0F, f2 + this.getContentWidth(f, flag), (float)WindowUtil.getScaledHeight());
          }
       );
    }

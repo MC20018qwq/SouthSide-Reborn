@@ -1,34 +1,32 @@
 package dev.southside.util.search;
 
 import dev.southside.config.ClientPreferences;
-import dev.southside.gui.render.RenderContext;
 import java.util.Locale;
 import org.apache.commons.lang3.StringUtils;
 
 public class FuzzySearch {
-   public static boolean matches(String str, String str2, int n) {
-      RenderContext.getStringArray();
-      String str3 = str.toLowerCase(Locale.ENGLISH);
-      String str4 = str2.toLowerCase(Locale.ENGLISH);
-      if (str3.length() <= n) {
-         return str3.contains(str4);
+   public static boolean matches(String text, String query, int maxEditDistance) {
+      String normalizedText = text.toLowerCase(Locale.ENGLISH);
+      String normalizedQuery = query.toLowerCase(Locale.ENGLISH);
+      if (normalizedText.length() <= maxEditDistance) {
+         return normalizedText.contains(normalizedQuery);
       } else {
-         boolean flag = false;
+         boolean tokenMatched = false;
 
-         for (String str5 : StringUtils.split(str3)) {
-            boolean flag2 = (str5.contains(str4) || StringUtils.getLevenshteinDistance(str5, str4) <= n);
+         for (String token : StringUtils.split(normalizedText)) {
+            boolean matchesToken = (token.contains(normalizedQuery) || StringUtils.getLevenshteinDistance(token, normalizedQuery) <= maxEditDistance);
 
-            flag = flag2;
-            if (flag2) {
+            tokenMatched = matchesToken;
+            if (matchesToken) {
                break;
             }
          }
 
-         return (flag || str3.contains(str4) || StringUtils.getLevenshteinDistance(str3, str4) <= n);
+         return (tokenMatched || normalizedText.contains(normalizedQuery) || StringUtils.getLevenshteinDistance(normalizedText, normalizedQuery) <= maxEditDistance);
       }
    }
 
-   public static boolean if_(String str, String str2) {
-      return matches(str, str2, ClientPreferences.instance.searchDistance.getValue().intValue());
+   public static boolean matches(String text, String query) {
+      return matches(text, query, ClientPreferences.instance.searchDistance.getValue().intValue());
    }
 }

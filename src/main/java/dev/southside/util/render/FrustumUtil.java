@@ -20,8 +20,8 @@ public final class FrustumUtil {
    }
 
    public static boolean isEntityVisible(Entity entity) {
-      Vec3d pos = MinecraftInstance.client.cameraEntity.getPos();
-      return (isBoxVisible(entity.getBoundingBox()) || entity.shouldRender(pos.x, pos.y, pos.z));
+      Vec3d cameraPosition = MinecraftInstance.client.cameraEntity.getPos();
+      return (isBoxVisible(entity.getBoundingBox()) || entity.shouldRender(cameraPosition.x, cameraPosition.y, cameraPosition.z));
    }
 
    public static boolean isBoxVisible(Box box) {
@@ -31,11 +31,11 @@ public final class FrustumUtil {
       return frustum.isVisible(box);
    }
 
-   public static Vec3d getCameraRelativePosition(float f, float f2, float f3, float f4, float f5, float f6) {
+   public static Vec3d getCameraRelativePosition(float startX, float startY, float startZ, float endX, float endY, float endZ) {
       float tickDelta = MinecraftInstance.client.getRenderTickCounter().getTickDelta(false);
-      double x = (double)(f + (f4 - f) * tickDelta) - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getX();
-      double y = (double)(f2 + (f5 - f2) * tickDelta) - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getY();
-      double z = (double)(f3 + (f6 - f3) * tickDelta) - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getZ();
-      return new Vec3d(x, y, z);
+      double relativeX = (double)(startX + (endX - startX) * tickDelta) - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getX();
+      double relativeY = (double)(startY + (endY - startY) * tickDelta) - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getY();
+      double relativeZ = (double)(startZ + (endZ - startZ) * tickDelta) - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getZ();
+      return new Vec3d(relativeX, relativeY, relativeZ);
    }
 }

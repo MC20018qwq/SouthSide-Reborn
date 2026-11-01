@@ -5,13 +5,11 @@ import net.minecraft.client.network.ClientPlayerEntity;
 public class ClientConnectionInfoImpl implements ClientConnectionInfo {
    @Override
    public boolean isOnServer(long l) {
-      Object[] objs = new Object[0];
       if (l >= 0L) {
          if (MinecraftUtil.getWorld() == null) {
             return false;
          }
 
-         Object[] objs2 = new Object[0];
       }
 
       return !MinecraftUtil.getClient().isInSingleplayer();

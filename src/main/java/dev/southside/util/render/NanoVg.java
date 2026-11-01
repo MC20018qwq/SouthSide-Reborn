@@ -5,7 +5,7 @@ import dev.southside.gui.render.Font;
 public interface NanoVg {
    NanoVg fontManager = RenderServiceProvider.instance.getFontManager();
 
-   void initFont(long l, Font font);
+   void initFont(long context, Font font);
 
-   void init(long l);
+   void init(long context);
 }

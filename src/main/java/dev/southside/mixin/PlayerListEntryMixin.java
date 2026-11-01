@@ -49,7 +49,7 @@ public abstract class PlayerListEntryMixin {
          Class clazz2 = clazz;
          PlayerAppearance playerAppearance = (PlayerAppearance)moduleManager.modules
             .stream()
-            .filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x))
+            .filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x))
             .findFirst()
             .orElseThrow();
          if (playerAppearance.isEnabled()) {

@@ -25,8 +25,8 @@ public abstract class TextListHudElement extends BackgroundHudElement {
    public transient List<String> entries;
    public ColorSetting textColor;
    public ModeSetting textType;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
+   public static long[] encryptedIntConstants;
+   public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
 
    public void drawText(String str, float f, float f2, float f3) {
@@ -105,54 +105,54 @@ public abstract class TextListHudElement extends BackgroundHudElement {
       return this.entries == null ? 0.0F : (float)(this.entries.size() * 12 - 4) * f;
    }
 
-   public static int decryptInt2(int n, long l) {
-      int n2 = n ^ (int)(l & 32767L) ^ 10716;
-      if (INTEGER_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
+   public static int decryptInt2(int encodedIndex, long decryptionKey) {
+      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 10716;
+      if (decodedIntConstants[constantIndex] == null) {
+         byte[] keyBytes = new byte[]{
+            (byte)((int)(decryptionKey >>> 56)),
+            (byte)((int)(decryptionKey >>> 48)),
+            (byte)((int)(decryptionKey >>> 40)),
+            (byte)((int)(decryptionKey >>> 32)),
+            (byte)((int)(decryptionKey >>> 24)),
+            (byte)((int)(decryptionKey >>> 16)),
+            (byte)((int)(decryptionKey >>> 8)),
+            (byte)((int)decryptionKey)
          };
-         long l2 = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l2 >>> 56)),
-            (byte)((int)(l2 >>> 48)),
-            (byte)((int)(l2 >>> 40)),
-            (byte)((int)(l2 >>> 32)),
-            (byte)((int)(l2 >>> 24)),
-            (byte)((int)(l2 >>> 16)),
-            (byte)((int)(l2 >>> 8)),
-            (byte)((int)l2)
+         long encryptedBlock = encryptedIntConstants[constantIndex];
+         byte[] encryptedBytes = new byte[]{
+            (byte)((int)(encryptedBlock >>> 56)),
+            (byte)((int)(encryptedBlock >>> 48)),
+            (byte)((int)(encryptedBlock >>> 40)),
+            (byte)((int)(encryptedBlock >>> 32)),
+            (byte)((int)(encryptedBlock >>> 24)),
+            (byte)((int)(encryptedBlock >>> 16)),
+            (byte)((int)(encryptedBlock >>> 8)),
+            (byte)((int)encryptedBlock)
          };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache.get(longValue);
+         Long threadId = Thread.currentThread().threadId();
+         Object[] cipherContext = cipherCache.get(threadId);
 
-         byte[] bs3;
+         byte[] decryptedBytes;
          try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(longValue, objs);
+            if (cipherContext == null) {
+               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
+               cipherCache.put(threadId, cipherContext);
             }
 
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
+            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
+            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
+            Cipher cipher = (Cipher)cipherContext[0];
+            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
+            decryptedBytes = cipher.doFinal(encryptedBytes);
          } catch (Exception exception) {
             throw new RuntimeException("southside/tm/fT", exception);
          }
 
-         int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-         INTEGER_ARRAY[n2] = n3;
+         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
+         decodedIntConstants[constantIndex] = decodedValue;
       }
 
-      return INTEGER_ARRAY[n2];
+      return decodedIntConstants[constantIndex];
    }
 
    public TextListHudElement(long l) {
@@ -163,7 +163,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
    }
 
    public float measureTextWidth(String str, float f) {
-      return (float)ClientPlatform.getRenderer().qy(str) * f;
+      return (float)ClientPlatform.getRenderer().getTextWidth(str) * f;
    }
 
    @Override
@@ -194,8 +194,8 @@ public abstract class TextListHudElement extends BackgroundHudElement {
 
    private static void clinit$body() {
       cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{8309588662272456582L, -4052172730129239378L, 6451184769928097442L};
-      INTEGER_ARRAY = new Integer[3];
+      encryptedIntConstants = new long[]{8309588662272456582L, -4052172730129239378L, 6451184769928097442L};
+      decodedIntConstants = new Integer[3];
    }
 
    public class HudListRefresher {

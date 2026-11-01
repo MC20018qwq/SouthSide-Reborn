@@ -244,7 +244,7 @@ public class GodItemDetector extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<GodItemDetector> clazz = GodItemDetector.class;
          Class clazz2 = clazz;
-         return (GodItemDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         return (GodItemDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       } catch (Exception exception) {
          return null;
       }

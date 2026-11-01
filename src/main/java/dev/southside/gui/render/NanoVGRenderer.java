@@ -181,29 +181,26 @@ public interface NanoVGRenderer {
       DIAGONAL_DOWN,
       DIAGONAL_UP;
 
-      static {
-         values();
+
+      public static NanoVGRenderer.GradientDirection byName(String name) {
+         return Enum.valueOf(NanoVGRenderer.GradientDirection.class, name);
       }
 
-      public static NanoVGRenderer.GradientDirection byName(String str) {
-         return Enum.valueOf(NanoVGRenderer.GradientDirection.class, str);
-      }
-
-      public static float[] getGradientLine(float f, float f2, float f3, float f4, @NotNull NanoVGRenderer.GradientDirection gradientDirection) {
-         switch (gradientDirection) {
+      public static float[] getGradientLine(float x, float y, float width, float height, @NotNull NanoVGRenderer.GradientDirection direction) {
+         switch (direction) {
             case DOWN:
             default:
-               return new float[]{f, f2, f, f2 + f4};
+               return new float[]{x, y, x, y + height};
             case UP:
-               return new float[]{f, f2 + f4, f, f2};
+               return new float[]{x, y + height, x, y};
             case LEFT:
-               return new float[]{f + f3, f2, f, f2};
+               return new float[]{x + width, y, x, y};
             case RIGHT:
-               return new float[]{f, f2, f + f3, f2};
+               return new float[]{x, y, x + width, y};
             case DIAGONAL_DOWN:
-               return new float[]{f, f2, f + f3, f2 + f4};
+               return new float[]{x, y, x + width, y + height};
             case DIAGONAL_UP:
-               return new float[]{f, f2 + f4, f + f3, f2};
+               return new float[]{x, y + height, x + width, y};
          }
       }
    }

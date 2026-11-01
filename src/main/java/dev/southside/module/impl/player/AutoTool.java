@@ -410,7 +410,7 @@ public class AutoTool extends Module {
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
-         if (attackEntityEvent.fmv$1 == EventPhase.PRE) {
+         if (attackEntityEvent.phase == EventPhase.PRE) {
             if (this.shieldBreak.getValue() && attackEntityEvent.entity instanceof PlayerEntity playerEntity && this.isShieldBlocking(playerEntity) && this.getBestAxeSlot() != -1) {
                this.currentToolSlot = this.getBestAxeSlot();
             }

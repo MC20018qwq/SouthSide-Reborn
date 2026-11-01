@@ -71,10 +71,9 @@ public class Stealer extends Module {
    public long nextLootDelayMs;
    public final int[] intValueArray;
    public int bestWeaponSlot;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
+   public static long[] encryptedIntConstants;
+   public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
-   public static Map integerCache;
 
    @Override
    public void onEnable() {
@@ -1137,54 +1136,54 @@ public class Stealer extends Module {
       this.containerOpenFlag = false;
    }
 
-   public static int decryptInt(int n, long l) {
-      int n2 = n ^ (int)(l & 32767L) ^ 29577;
-      if (INTEGER_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
+   public static int decryptInt(int encodedIndex, long decryptionKey) {
+      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 29577;
+      if (decodedIntConstants[constantIndex] == null) {
+         byte[] keyBytes = new byte[]{
+            (byte)((int)(decryptionKey >>> 56)),
+            (byte)((int)(decryptionKey >>> 48)),
+            (byte)((int)(decryptionKey >>> 40)),
+            (byte)((int)(decryptionKey >>> 32)),
+            (byte)((int)(decryptionKey >>> 24)),
+            (byte)((int)(decryptionKey >>> 16)),
+            (byte)((int)(decryptionKey >>> 8)),
+            (byte)((int)decryptionKey)
          };
-         long l2 = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l2 >>> 56)),
-            (byte)((int)(l2 >>> 48)),
-            (byte)((int)(l2 >>> 40)),
-            (byte)((int)(l2 >>> 32)),
-            (byte)((int)(l2 >>> 24)),
-            (byte)((int)(l2 >>> 16)),
-            (byte)((int)(l2 >>> 8)),
-            (byte)((int)l2)
+         long encryptedBlock = encryptedIntConstants[constantIndex];
+         byte[] encryptedBytes = new byte[]{
+            (byte)((int)(encryptedBlock >>> 56)),
+            (byte)((int)(encryptedBlock >>> 48)),
+            (byte)((int)(encryptedBlock >>> 40)),
+            (byte)((int)(encryptedBlock >>> 32)),
+            (byte)((int)(encryptedBlock >>> 24)),
+            (byte)((int)(encryptedBlock >>> 16)),
+            (byte)((int)(encryptedBlock >>> 8)),
+            (byte)((int)encryptedBlock)
          };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache.get(longValue);
+         Long threadId = Thread.currentThread().threadId();
+         Object[] cipherContext = cipherCache.get(threadId);
 
-         byte[] bs3;
+         byte[] decryptedBytes;
          try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(longValue, objs);
+            if (cipherContext == null) {
+               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
+               cipherCache.put(threadId, cipherContext);
             }
 
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
+            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
+            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
+            Cipher cipher = (Cipher)cipherContext[0];
+            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
+            decryptedBytes = cipher.doFinal(encryptedBytes);
          } catch (Exception exception) {
             throw new RuntimeException("dev/southside/Vq", exception);
          }
 
-         int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-         INTEGER_ARRAY[n2] = n3;
+         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
+         decodedIntConstants[constantIndex] = decodedValue;
       }
 
-      return INTEGER_ARRAY[n2];
+      return decodedIntConstants[constantIndex];
    }
 
    public boolean isWantedItem(ItemStack itemStack) {
@@ -1223,7 +1222,7 @@ public class Stealer extends Module {
 
    private static void clinit$body() {
       cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
+      encryptedIntConstants = new long[]{
          1546357220953285684L,
          -1837402009907127473L,
          6748270396736578145L,
@@ -1235,8 +1234,7 @@ public class Stealer extends Module {
          -4860423056900907476L,
          -7877810803590104595L
       };
-      INTEGER_ARRAY = new Integer[10];
-      integerCache = new HashMap(13);
+      decodedIntConstants = new Integer[10];
 
    }
 }

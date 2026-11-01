@@ -146,7 +146,7 @@ public class ShaderRegistry {
 
          GlProgram glProgram = new GlProgram(n);
          if (flag) {
-            glProgram.getUniformBlock("MatrixBlock");
+            glProgram.bindUniformBlock("MatrixBlock");
          }
 
          if (shaderProgramInitializer != null) {

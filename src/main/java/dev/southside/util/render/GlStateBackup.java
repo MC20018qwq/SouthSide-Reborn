@@ -23,17 +23,17 @@ public class GlStateBackup {
    public boolean depthTestEnabled;
    public boolean stencilTestEnabled;
    public boolean scissorTestEnabled;
-   public boolean sampleShadingEnabled;
+   public boolean primitiveRestartEnabled;
    public boolean depthWriteEnabled;
 
    @Generated
-   public void setBlendSrcAlpha(int[] ns) {
-      this.blendSrcAlpha = ns;
+   public void setBlendSrcAlpha(int[] blendSrcAlpha) {
+      this.blendSrcAlpha = blendSrcAlpha;
    }
 
    @Generated
-   public void setBlendSrcRgb(int[] ns) {
-      this.blendSrcRgb = ns;
+   public void setBlendSrcRgb(int[] blendSrcRgb) {
+      this.blendSrcRgb = blendSrcRgb;
    }
 
    @Generated
@@ -47,13 +47,13 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setStencilTestEnabled(boolean flag) {
-      this.stencilTestEnabled = flag;
+   public void setStencilTestEnabled(boolean stencilTestEnabled) {
+      this.stencilTestEnabled = stencilTestEnabled;
    }
 
    @Generated
-   public boolean isSampleShadingEnabled() {
-      return this.sampleShadingEnabled;
+   public boolean isPrimitiveRestartEnabled() {
+      return this.primitiveRestartEnabled;
    }
 
    @Generated
@@ -72,8 +72,8 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setScissorTestEnabled(boolean flag) {
-      this.scissorTestEnabled = flag;
+   public void setScissorTestEnabled(boolean scissorTestEnabled) {
+      this.scissorTestEnabled = scissorTestEnabled;
    }
 
    @Generated
@@ -82,8 +82,8 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setViewport(int[] ns) {
-      this.viewport = ns;
+   public void setViewport(int[] viewport) {
+      this.viewport = viewport;
    }
 
    @Generated
@@ -92,18 +92,18 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setArrayBufferBinding(int[] ns) {
-      this.arrayBufferBinding = ns;
+   public void setArrayBufferBinding(int[] arrayBufferBinding) {
+      this.arrayBufferBinding = arrayBufferBinding;
    }
 
    @Generated
-   public void setBlendEnabled(boolean flag) {
-      this.blendEnabled = flag;
+   public void setBlendEnabled(boolean blendEnabled) {
+      this.blendEnabled = blendEnabled;
    }
 
    @Generated
-   public void setCurrentProgram(int[] ns) {
-      this.currentProgram = ns;
+   public void setCurrentProgram(int[] currentProgram) {
+      this.currentProgram = currentProgram;
    }
 
    @Generated
@@ -117,13 +117,13 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setBlendDstRgb(int[] ns) {
-      this.blendDstRgb = ns;
+   public void setBlendDstRgb(int[] blendDstRgb) {
+      this.blendDstRgb = blendDstRgb;
    }
 
    @Generated
-   public void setBlendEquationAlpha(int[] ns) {
-      this.blendEquationAlpha = ns;
+   public void setBlendEquationAlpha(int[] blendEquationAlpha) {
+      this.blendEquationAlpha = blendEquationAlpha;
    }
 
    @Generated
@@ -137,13 +137,13 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setDepthTestEnabled(boolean flag) {
-      this.depthTestEnabled = flag;
+   public void setDepthTestEnabled(boolean depthTestEnabled) {
+      this.depthTestEnabled = depthTestEnabled;
    }
 
    @Generated
-   public void setBlendEquationRgb(int[] ns) {
-      this.blendEquationRgb = ns;
+   public void setBlendEquationRgb(int[] blendEquationRgb) {
+      this.blendEquationRgb = blendEquationRgb;
    }
 
    @Generated
@@ -152,13 +152,13 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setSampleShadingEnabled(boolean flag) {
-      this.sampleShadingEnabled = flag;
+   public void setPrimitiveRestartEnabled(boolean primitiveRestartEnabled) {
+      this.primitiveRestartEnabled = primitiveRestartEnabled;
    }
 
    @Generated
-   public void setActiveTexture(int[] ns) {
-      this.activeTexture = ns;
+   public void setActiveTexture(int[] activeTexture) {
+      this.activeTexture = activeTexture;
    }
 
    @Generated
@@ -177,8 +177,8 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setDepthWriteEnabled(boolean flag) {
-      this.depthWriteEnabled = flag;
+   public void setDepthWriteEnabled(boolean depthWriteEnabled) {
+      this.depthWriteEnabled = depthWriteEnabled;
    }
 
    @Generated
@@ -187,8 +187,8 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setSamplerBinding(int[] ns) {
-      this.samplerBinding = ns;
+   public void setSamplerBinding(int[] samplerBinding) {
+      this.samplerBinding = samplerBinding;
    }
 
    @Generated
@@ -202,8 +202,8 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setCullFaceEnabled(boolean flag) {
-      this.cullFaceEnabled = flag;
+   public void setCullFaceEnabled(boolean cullFaceEnabled) {
+      this.cullFaceEnabled = cullFaceEnabled;
    }
 
    @Generated
@@ -222,27 +222,27 @@ public class GlStateBackup {
    }
 
    @Generated
-   public void setScissorBox(int[] ns) {
-      this.scissorBox = ns;
+   public void setScissorBox(int[] scissorBox) {
+      this.scissorBox = scissorBox;
    }
 
    @Generated
-   public void setTextureBinding(int[] ns) {
-      this.textureBinding = ns;
+   public void setTextureBinding(int[] textureBinding) {
+      this.textureBinding = textureBinding;
    }
 
    @Generated
-   public void setBlendDstAlpha(int[] ns) {
-      this.blendDstAlpha = ns;
+   public void setBlendDstAlpha(int[] blendDstAlpha) {
+      this.blendDstAlpha = blendDstAlpha;
    }
 
    @Generated
-   public void setPolygonMode(int[] ns) {
-      this.polygonMode = ns;
+   public void setPolygonMode(int[] polygonMode) {
+      this.polygonMode = polygonMode;
    }
 
    @Generated
-   public void setVertexArrayBinding(int[] ns) {
-      this.vertexArrayBinding = ns;
+   public void setVertexArrayBinding(int[] vertexArrayBinding) {
+      this.vertexArrayBinding = vertexArrayBinding;
    }
 }

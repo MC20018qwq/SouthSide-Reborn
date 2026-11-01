@@ -4,20 +4,20 @@ import dev.southside.util.ElapsedTimer;
 
 public class AnimatedFloat {
    public final ElapsedTimer timer;
-   public final float duration;
+   public final float progressPerSecond;
    public float startValue;
    public float delta;
    public float targetValue;
    public boolean frozen;
    public float frozenValue;
-   public static int durationMs;
+   public static int guardState;
 
-   public void setTarget(float f) {
-      if (this.targetValue != f) {
+   public void setTarget(float targetValue) {
+      if (this.targetValue != targetValue) {
          this.startValue = this.getValue();
          this.timer.reset();
-         this.delta = f - this.startValue;
-         this.targetValue = f;
+         this.delta = targetValue - this.startValue;
+         this.targetValue = targetValue;
       }
    }
 
@@ -27,53 +27,53 @@ public class AnimatedFloat {
       this.frozen = true;
    }
 
-   public static int getDurationMs() {
-      return durationMs;
+   public static int getGuardState() {
+      return guardState;
    }
 
-   public static float cubicBezierEase(float f) {
-      float f2 = 1.0F - f;
-      float f3 = 0.0F;
-      float f4 = 0.01F;
-      float f5 = 0.0F;
-      float f6 = 1.0F;
-      float f7 = f2 * f2;
-      float f8 = f7 * f2;
-      float f9 = -f3 * f8 + 3.0F * f3 * f7 - 3.0F * f3 * f2 + f3;
-      float f10 = 3.0F * f4 * f8 - 6.0F * f4 * f7 + 3.0F * f4 * f2;
-      float f11 = -3.0F * f5 * f8 + 3.0F * f5 * f7;
-      float f12 = f6 * f8;
-      return 1.0F - (f9 + f10 + f11 + f12);
+   public static float cubicBezierEase(float progress) {
+      float reversedProgress = 1.0F - progress;
+      float curveStart = 0.0F;
+      float firstControlValue = 0.01F;
+      float secondControlValue = 0.0F;
+      float curveEnd = 1.0F;
+      float reversedProgressSquared = reversedProgress * reversedProgress;
+      float reversedProgressCubed = reversedProgressSquared * reversedProgress;
+      float startContribution = -curveStart * reversedProgressCubed + 3.0F * curveStart * reversedProgressSquared - 3.0F * curveStart * reversedProgress + curveStart;
+      float firstControlContribution = 3.0F * firstControlValue * reversedProgressCubed - 6.0F * firstControlValue * reversedProgressSquared + 3.0F * firstControlValue * reversedProgress;
+      float secondControlContribution = -3.0F * secondControlValue * reversedProgressCubed + 3.0F * secondControlValue * reversedProgressSquared;
+      float endContribution = curveEnd * reversedProgressCubed;
+      return 1.0F - (startContribution + firstControlContribution + secondControlContribution + endContribution);
    }
 
-   public static void initDefaults() {
-      durationMs = 21;
+   public static void initializeGuardState() {
+      guardState = 21;
    }
 
    public float getValue() {
       if (this.frozen) {
          return this.frozenValue;
       } else {
-         long elapsed = this.timer.getElapsed();
-         return this.startValue + this.delta * cubicBezierEase(Math.min((float)elapsed / 1000.0F * this.duration, 1.0F));
+         long elapsedMillis = this.timer.getElapsed();
+         return this.startValue + this.delta * cubicBezierEase(Math.min((float)elapsedMillis / 1000.0F * this.progressPerSecond, 1.0F));
       }
    }
 
    public static int getObfuscationGuard() {
-      int durationMs = getDurationMs();
-      return durationMs == 0 ? 91 : 0;
+      int guardState = getGuardState();
+      return guardState == 0 ? 91 : 0;
    }
 
-   public AnimatedFloat(float f, float f2) {
-      this.duration = f;
+   public AnimatedFloat(float progressPerSecond, float initialValue) {
+      this.progressPerSecond = progressPerSecond;
       this.timer = new ElapsedTimer();
-      this.setTarget(f2);
-      this.setValue(f2);
+      this.setTarget(initialValue);
+      this.setValue(initialValue);
    }
 
-   public void setValue(float f) {
+   public void setValue(float startValue) {
       this.timer.reset();
-      this.startValue = f;
+      this.startValue = startValue;
       this.delta = this.targetValue - this.startValue;
    }
 
@@ -83,7 +83,7 @@ public class AnimatedFloat {
 
    private static void clinit$body() {
       if (getObfuscationGuard() == 0) {
-         initDefaults();
+         initializeGuardState();
       }
    }
 }

@@ -79,7 +79,7 @@ public class EntityEditor extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<EntityEditor> clazz = EntityEditor.class;
          Class clazz2 = clazz;
-         return (EntityEditor)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         return (EntityEditor)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       } catch (Exception exception) {
          return null;
       }

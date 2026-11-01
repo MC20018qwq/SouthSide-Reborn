@@ -126,7 +126,7 @@ public class WatermarkElement extends HudElement {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Watermark> clazz = Watermark.class;
          Class clazz2 = clazz;
-         this.watermarkModule = (Watermark)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+         this.watermarkModule = (Watermark)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       }
 
       if (client.getNetworkHandler() != null) {
@@ -426,8 +426,8 @@ public class WatermarkElement extends HudElement {
                   FontRenderer2 fontRenderer22 = defaultFont2;
                   int rgb = color3.getRGB();
                   int n5 = (rgb & 16579836) >> 2 | rgb & 0xFF000000;
-                  fontRenderer22.ala$k(str7, f21 + 0.5F, f20 + 0.5F, f14, new Color(n5));
-                  fontRenderer22.ala$k(str7, f21, f20, f14, color3);
+                  fontRenderer22.drawTextTopLeft(str7, f21 + 0.5F, f20 + 0.5F, f14, new Color(n5));
+                  fontRenderer22.drawTextTopLeft(str7, f21, f20, f14, color3);
                   this.panelWidth = f15 * 2.0F + textWidth2;
                   this.panelHeight = FontManager.defaultFont.getFontHeight(f13) + f15 * 2.0F;
             }

@@ -7,10 +7,10 @@ public class Vec2f {
    public float x;
    public float y;
 
-   public Vec2f scale(float f) {
-      float f2 = this.x * f;
-      float f3 = this.y * f;
-      return new Vec2f(f2, f3);
+   public Vec2f scale(float factor) {
+      float scaledX = this.x * factor;
+      float scaledY = this.y * factor;
+      return new Vec2f(scaledX, scaledY);
    }
 
    public Vec2f negate() {
@@ -21,25 +21,25 @@ public class Vec2f {
       return (float)Math.sqrt((double)this.lengthSquared());
    }
 
-   public float dot(Vec2f vec2f) {
-      return this.x * vec2f.x + this.y * vec2f.y;
+   public float dot(Vec2f other) {
+      return this.x * other.x + this.y * other.y;
    }
 
-   public Vec2f subtract(Vec2f vec2f) {
-      return this.add(vec2f.negate());
+   public Vec2f subtract(Vec2f other) {
+      return this.add(other.negate());
    }
 
    public float lengthSquared() {
       return this.x * this.x + this.y * this.y;
    }
 
-   public Vec2f lerp(Vec2f vec2f, float f) {
-      return this.scale(1.0F - f).add(vec2f.scale(f));
+   public Vec2f lerp(Vec2f target, float amount) {
+      return this.scale(1.0F - amount).add(target.scale(amount));
    }
 
-   public void writeToFloatBuffer(FloatBuffer floatBuffer) {
-      floatBuffer.put(this.x).put(this.y);
-      floatBuffer.flip();
+   public void writeToFloatBuffer(FloatBuffer buffer) {
+      buffer.put(this.x).put(this.y);
+      buffer.flip();
    }
 
    @Generated
@@ -47,15 +47,15 @@ public class Vec2f {
       return this.y;
    }
 
-   public Vec2f add(Vec2f vec2f) {
-      float f = this.x + vec2f.x;
-      float f2 = this.y + vec2f.y;
-      return new Vec2f(f, f2);
+   public Vec2f add(Vec2f other) {
+      float sumX = this.x + other.x;
+      float sumY = this.y + other.y;
+      return new Vec2f(sumX, sumY);
    }
 
    public Vec2f normalize() {
-      float f = this.length();
-      return this.divide(f);
+      float magnitude = this.length();
+      return this.divide(magnitude);
    }
 
    public Vec2f() {
@@ -63,13 +63,13 @@ public class Vec2f {
       this.y = 0.0F;
    }
 
-   public Vec2f divide(float f) {
-      return this.scale(1.0F / f);
+   public Vec2f divide(float divisor) {
+      return this.scale(1.0F / divisor);
    }
 
-   public Vec2f(float f, float f2) {
-      this.x = f;
-      this.y = f2;
+   public Vec2f(float x, float y) {
+      this.x = x;
+      this.y = y;
    }
 
    @Generated
@@ -77,6 +77,6 @@ public class Vec2f {
       return this.x;
    }
 
-   public static void writeToFloatBuffer(String[] strs) {
+   public static void writeToFloatBuffer(String[] unusedStrings) {
    }
 }

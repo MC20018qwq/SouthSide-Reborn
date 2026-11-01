@@ -12,45 +12,45 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.Direction.Axis;
 
 public class Line {
-   public final Vec3d vec3d;
-   public final Vec3d vec3d2;
+   public final Vec3d origin;
+   public final Vec3d direction;
 
-   public Vec3d intersectBox(Box box, Direction direction) {
-      double d = getAxisComponent(this.vec3d, direction.getAxis());
-      double d2 = getAxisComponent(this.vec3d2, direction.getAxis());
-      Double doubleValue = this.solveParameter(getBoxFaceValue(box, direction), d, d2);
-      if (doubleValue == null) {
+   public Vec3d intersectBox(Box box, Direction face) {
+      double originComponent = getAxisComponent(this.origin, face.getAxis());
+      double directionComponent = getAxisComponent(this.direction, face.getAxis());
+      Double parameter = this.solveParameter(getBoxFaceValue(box, face), originComponent, directionComponent);
+      if (parameter == null) {
          return null;
       } else {
-         Vec3d vec3d = Vec3d.of(direction.getVector()).multiply(doubleValue);
-         Vec3d vec3d2 = this.vec3d.add(this.vec3d2.normalize().multiply(doubleValue));
-         return combineNonZero(vec3d, vec3d2);
+         Vec3d faceVector = Vec3d.of(face.getVector()).multiply(parameter);
+         Vec3d pointOnNormalizedDirection = this.origin.add(this.direction.normalize().multiply(parameter));
+         return combineNonZero(faceVector, pointOnNormalizedDirection);
       }
    }
 
-   public static boolean isNotNull(Vec3d vec3d) {
-      return vec3d != null;
+   public static boolean isNotNull(Vec3d point) {
+      return point != null;
    }
 
-   public Vec3d getPointAt(double d) {
-      return this.vec3d.add(this.vec3d2.multiply(d));
+   public Vec3d getPointAt(double parameter) {
+      return this.origin.add(this.direction.multiply(parameter));
    }
 
-   public Line.LineIntersection intersect(Line line) {
-      double[] intersectionParameters = this.getIntersectionParameters(line);
-      return intersectionParameters == null ? null : new Line.LineIntersection(this.getPointAt(intersectionParameters[0]), line.getPointAt(intersectionParameters[1]));
+   public Line.LineIntersection intersect(Line other) {
+      double[] intersectionParameters = this.getIntersectionParameters(other);
+      return intersectionParameters == null ? null : new Line.LineIntersection(this.getPointAt(intersectionParameters[0]), other.getPointAt(intersectionParameters[1]));
    }
 
-   public static double deviationFromAverage(double d, double[] ds) {
-      return Math.abs(ds[1] - d);
+   public static double deviationFromAverage(double averageDirectionComponent, double[] axisPair) {
+      return Math.abs(axisPair[1] - averageDirectionComponent);
    }
 
-   public Vec3d getPointAlong(double d) {
-      return this.getPointAt(d);
+   public Vec3d getPointAlong(double parameter) {
+      return this.getPointAt(parameter);
    }
 
-   public static double getBoxFaceValue(Box box, Direction direction) {
-      return switch (direction) {
+   public static double getBoxFaceValue(Box box, Direction face) {
+      return switch (face) {
          case DOWN -> box.minY;
          case UP -> box.maxY;
          case NORTH -> box.minZ;
@@ -62,137 +62,137 @@ public class Line {
 
    @Override
    public String toString() {
-      return "Line(position=" + this.vec3d + ", direction=" + this.vec3d2 + ")";
+      return "Line(position=" + this.origin + ", direction=" + this.direction + ")";
    }
 
-   public static double getParameter(double[] ds) {
-      return ds[1];
+   public static double getDirectionComponent(double[] axisPair) {
+      return axisPair[1];
    }
 
-   public Line(Vec3d vec3d, Vec3d vec3d2) {
-      this.vec3d = vec3d;
-      this.vec3d2 = vec3d2;
+   public Line(Vec3d origin, Vec3d direction) {
+      this.origin = origin;
+      this.direction = direction;
    }
 
-   public static boolean hasNonZeroDirection(double[] ds) {
-      return !MathHelper.approximatelyEquals(ds[1], 0.0);
+   public static boolean hasNonZeroDirection(double[] axisPair) {
+      return !MathHelper.approximatelyEquals(axisPair[1], 0.0);
    }
 
-   public double projectParameter(Vec3d vec3d) {
-      Vec3d vec3d2 = vec3d.subtract(this.vec3d);
-      double[][] ds = new double[][]{{vec3d2.x, this.vec3d2.x}, {vec3d2.y, this.vec3d2.y}, {vec3d2.z, this.vec3d2.z}};
-      List<double[]> dArrays = Arrays.stream(ds).filter(Line::hasNonZeroDirection).collect(Collectors.toList());
-      double d = dArrays.stream().mapToDouble(Line::getParameter).average().orElse(0.0);
-      double[] ds2 = dArrays.stream().min(Comparator.comparingDouble(var2 -> deviationFromAverage(d, var2))).orElse(dArrays.get(0));
-      return ds2[0] / ds2[1];
+   public double projectParameter(Vec3d point) {
+      Vec3d offset = point.subtract(this.origin);
+      double[][] axisPairs = new double[][]{{offset.x, this.direction.x}, {offset.y, this.direction.y}, {offset.z, this.direction.z}};
+      List<double[]> usableAxisPairs = Arrays.stream(axisPairs).filter(Line::hasNonZeroDirection).collect(Collectors.toList());
+      double averageDirectionComponent = usableAxisPairs.stream().mapToDouble(Line::getDirectionComponent).average().orElse(0.0);
+      double[] selectedAxisPair = usableAxisPairs.stream().min(Comparator.comparingDouble(axisPair -> deviationFromAverage(averageDirectionComponent, axisPair))).orElse(usableAxisPairs.get(0));
+      return selectedAxisPair[0] / selectedAxisPair[1];
    }
 
    public Vec3d intersectBoxNearest(Box box) {
       return Arrays.stream(Direction.values())
-         .map(var2 -> this.intersectBox(box, var2))
+         .map(face -> this.intersectBox(box, face))
          .filter(Line::isNotNull)
-         .min(Comparator.comparingDouble(this::squaredDistanceTo))
+         .min(Comparator.comparingDouble(this::squaredDistanceToOrigin))
          .orElse(null);
    }
 
-   public static Line fromPoints(Vec3d vec3d, Vec3d vec3d2, boolean flag) {
-      Vec3d vec3d3 = vec3d2.subtract(vec3d);
-      Vec3d vec3d4 = flag ? vec3d3.normalize() : vec3d3;
+   public static Line fromPoints(Vec3d start, Vec3d end, boolean normalizeDirection) {
+      Vec3d delta = end.subtract(start);
+      Vec3d direction = normalizeDirection ? delta.normalize() : delta;
 
-      return new Line(vec3d, vec3d4);
+      return new Line(start, direction);
    }
 
-   public double[] getIntersectionParameters(Line line) {
-      Double lineParameter = this.getLineParameter(line);
-      Double lineParameter2 = line.getLineParameter(this);
-      return lineParameter != null && lineParameter2 != null ? new double[]{lineParameter, lineParameter2} : null;
+   public double[] getIntersectionParameters(Line other) {
+      Double thisParameter = this.getLineParameter(other);
+      Double otherParameter = other.getLineParameter(this);
+      return thisParameter != null && otherParameter != null ? new double[]{thisParameter, otherParameter} : null;
    }
 
-   public static double getAxisComponent(Vec3d vec3d, Axis axis) {
-      return axis.choose(vec3d.x, vec3d.y, vec3d.z);
+   public static double getAxisComponent(Vec3d vector, Axis axis) {
+      return axis.choose(vector.x, vector.y, vector.z);
    }
 
-   public static Vec3d combineNonZero(Vec3d vec3d, Vec3d vec3d2) {
-      double d = vec3d.x == 0.0 ? vec3d2.x : vec3d.x;
+   public static Vec3d combineNonZero(Vec3d primary, Vec3d fallback) {
+      double x = primary.x == 0.0 ? fallback.x : primary.x;
 
-      double d2 = vec3d.y == 0.0 ? vec3d2.y : vec3d.y;
+      double y = primary.y == 0.0 ? fallback.y : primary.y;
 
-      double d3 = vec3d.z == 0.0 ? vec3d2.z : vec3d.z;
+      double z = primary.z == 0.0 ? fallback.z : primary.z;
 
-      return new Vec3d(d, d2, d3);
+      return new Vec3d(x, y, z);
    }
 
-   public Double getLineParameter(Line line) {
-      double d = line.vec3d.x;
-      double d2 = line.vec3d.y;
-      double d3 = line.vec3d.z;
-      double d4 = line.vec3d2.x;
-      double d5 = line.vec3d2.y;
-      double d6 = line.vec3d2.z;
-      double d7 = this.vec3d.x;
-      double d8 = this.vec3d.y;
-      double d9 = this.vec3d.z;
-      double d10 = this.vec3d2.x;
-      double d11 = this.vec3d2.y;
-      double d12 = this.vec3d2.z;
-      double d13 = (d5 * d5 + d4 * d4) * d12 * d12
-         + (-2.0 * d5 * d6 * d11 - 2.0 * d4 * d6 * d10) * d12
-         + (d6 * d6 + d4 * d4) * d11 * d11
-         - 2.0 * d4 * d5 * d10 * d11
-         + (d6 * d6 + d5 * d5) * d10 * d10;
-      if (MathHelper.approximatelyEquals(d13, 0.0)) {
+   public Double getLineParameter(Line other) {
+      double otherOriginX = other.origin.x;
+      double otherOriginY = other.origin.y;
+      double otherOriginZ = other.origin.z;
+      double otherDirectionX = other.direction.x;
+      double otherDirectionY = other.direction.y;
+      double otherDirectionZ = other.direction.z;
+      double originX = this.origin.x;
+      double originY = this.origin.y;
+      double originZ = this.origin.z;
+      double directionX = this.direction.x;
+      double directionY = this.direction.y;
+      double directionZ = this.direction.z;
+      double denominator = (otherDirectionY * otherDirectionY + otherDirectionX * otherDirectionX) * directionZ * directionZ
+         + (-2.0 * otherDirectionY * otherDirectionZ * directionY - 2.0 * otherDirectionX * otherDirectionZ * directionX) * directionZ
+         + (otherDirectionZ * otherDirectionZ + otherDirectionX * otherDirectionX) * directionY * directionY
+         - 2.0 * otherDirectionX * otherDirectionY * directionX * directionY
+         + (otherDirectionZ * otherDirectionZ + otherDirectionY * otherDirectionY) * directionX * directionX;
+      if (MathHelper.approximatelyEquals(denominator, 0.0)) {
          return null;
       } else {
-         double d14 = -(
-               ((d5 * d5 + d4 * d4) * d12 - d5 * d6 * d11 - d4 * d6 * d10) * d9
-                  + (-d5 * d6 * d12 + (d6 * d6 + d4 * d4) * d11 - d4 * d5 * d10) * d8
-                  + (-d4 * d6 * d12 - d4 * d5 * d11 + (d6 * d6 + d5 * d5) * d10) * d7
-                  + ((-d5 * d5 - d4 * d4) * d12 + d5 * d6 * d11 + d4 * d6 * d10) * d3
-                  + (d5 * d6 * d12 + (-d6 * d6 - d4 * d4) * d11 + d4 * d5 * d10) * d2
-                  + (d4 * d6 * d12 + d4 * d5 * d11 + (-d6 * d6 - d5 * d5) * d10) * d
+         double parameter = -(
+               ((otherDirectionY * otherDirectionY + otherDirectionX * otherDirectionX) * directionZ - otherDirectionY * otherDirectionZ * directionY - otherDirectionX * otherDirectionZ * directionX) * originZ
+                  + (-otherDirectionY * otherDirectionZ * directionZ + (otherDirectionZ * otherDirectionZ + otherDirectionX * otherDirectionX) * directionY - otherDirectionX * otherDirectionY * directionX) * originY
+                  + (-otherDirectionX * otherDirectionZ * directionZ - otherDirectionX * otherDirectionY * directionY + (otherDirectionZ * otherDirectionZ + otherDirectionY * otherDirectionY) * directionX) * originX
+                  + ((-otherDirectionY * otherDirectionY - otherDirectionX * otherDirectionX) * directionZ + otherDirectionY * otherDirectionZ * directionY + otherDirectionX * otherDirectionZ * directionX) * otherOriginZ
+                  + (otherDirectionY * otherDirectionZ * directionZ + (-otherDirectionZ * otherDirectionZ - otherDirectionX * otherDirectionX) * directionY + otherDirectionX * otherDirectionY * directionX) * otherOriginY
+                  + (otherDirectionX * otherDirectionZ * directionZ + otherDirectionX * otherDirectionY * directionY + (-otherDirectionZ * otherDirectionZ - otherDirectionY * otherDirectionY) * directionX) * otherOriginX
             )
-            / d13;
-         return d14;
+            / denominator;
+         return parameter;
       }
    }
 
-   public Vec3d projectOntoPlane(Vec3d vec3d) {
-      Plane plane = new Plane(vec3d, this.vec3d2);
-      Vec3d vec3d2 = plane.intersectWithLine(this);
-      return vec3d2 != null ? vec3d2 : vec3d;
+   public Vec3d projectPoint(Vec3d point) {
+      Plane perpendicularPlane = new Plane(point, this.direction);
+      Vec3d projection = perpendicularPlane.intersectWithLine(this);
+      return projection != null ? projection : point;
    }
 
-   public Double solveParameter(double d, double d2, double d3) {
-      if (MathHelper.approximatelyEquals(d3, 0.0)) {
+   public Double solveParameter(double planeCoordinate, double originComponent, double directionComponent) {
+      if (MathHelper.approximatelyEquals(directionComponent, 0.0)) {
          return null;
       } else {
-         double d4 = (d - d2) / d3;
-         Double doubleValue;
-         if (d4 > 0.0) {
-            doubleValue = d4;
+         double parameter = (planeCoordinate - originComponent) / directionComponent;
+         Double positiveParameter;
+         if (parameter > 0.0) {
+            positiveParameter = parameter;
          } else {
-            doubleValue = null;
+            positiveParameter = null;
          }
 
-         return doubleValue;
+         return positiveParameter;
       }
    }
 
-   public double squaredDistanceTo(Vec3d vec3d) {
-      return this.vec3d.squaredDistanceTo(vec3d);
+   public double squaredDistanceToOrigin(Vec3d point) {
+      return this.origin.squaredDistanceTo(point);
    }
 
-   public double fn$k(Vec3d vec3d) {
-      return this.projectOntoPlane(vec3d).squaredDistanceTo(vec3d);
+   public double squaredDistanceToLine(Vec3d point) {
+      return this.projectPoint(point).squaredDistanceTo(point);
    }
 
    public static class LineIntersection {
       public final Vec3d firstPoint;
       public final Vec3d secondPoint;
 
-      public LineIntersection(Vec3d vec3d, Vec3d vec3d2) {
-         this.firstPoint = vec3d;
-         this.secondPoint = vec3d2;
+      public LineIntersection(Vec3d firstPoint, Vec3d secondPoint) {
+         this.firstPoint = firstPoint;
+         this.secondPoint = secondPoint;
       }
    }
 }

@@ -143,7 +143,7 @@ public class KillAura extends Module {
                   Class clazz2 = clazz;
                   KBController kbController = (KBController)moduleManager2.modules
                      .stream()
-                     .filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x))
+                     .filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x))
                      .findFirst()
                      .orElseThrow();
                   if (kbController.hasActiveRotation()) {
@@ -163,7 +163,7 @@ public class KillAura extends Module {
                               Class<AutoRod> clazz3 = AutoRod.class;
                               ModuleManager moduleManager3 = moduleManager;
                               Class clazz4 = clazz3;
-                              if (((AutoRod)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).rodThrown
+                              if (((AutoRod)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).rodThrown
                                  )
                                {
                                  break label98;
@@ -180,7 +180,7 @@ public class KillAura extends Module {
                               Class clazz6 = clazz5;
                               AutoTool autoTool = (AutoTool)moduleManager4.modules
                                  .stream()
-                                 .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
+                                 .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
                                  .findFirst()
                                  .orElseThrow();
                               if (autoTool.isEnabled()) {
@@ -231,7 +231,7 @@ public class KillAura extends Module {
                                  Class clazz9 = clazz8;
                                  if (moduleManager4.modules
                                        .stream()
-                                       .filter(var1x -> ModuleManager.isInstanceOfClass(clazz9, var1x))
+                                       .filter(var1x -> ModuleManager.hasExactClass(clazz9, var1x))
                                        .findFirst()
                                        .orElseThrow()
                                        .isEnabled()
@@ -433,7 +433,7 @@ public class KillAura extends Module {
                                        double d26 = d25;
                                        double d27 = Math.min(d4, d3);
                                        boolean flag5;
-                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d4, entity7)) {
+                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d4, entity7)) {
                                           flag5 = true;
                                        } else {
                                           label268: {
@@ -445,7 +445,7 @@ public class KillAura extends Module {
                                                       }
 
                                                       n += b2;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                      if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                          flag5 = true;
                                                          break label268;
                                                       }
@@ -457,7 +457,7 @@ public class KillAura extends Module {
                                                       }
 
                                                       n3 += b6;
-                                                      if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                      if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                          flag5 = true;
                                                          break label268;
                                                       }
@@ -470,7 +470,7 @@ public class KillAura extends Module {
                                                    }
 
                                                    n2 += b4;
-                                                   if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                   if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                       flag5 = true;
                                                       break label268;
                                                    }
@@ -482,7 +482,7 @@ public class KillAura extends Module {
                                                    }
 
                                                    n3 += b6;
-                                                   if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
+                                                   if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
                                                       flag5 = true;
                                                       break label268;
                                                    }
@@ -563,7 +563,7 @@ public class KillAura extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<OldHitting> clazz = OldHitting.class;
       Class clazz2 = clazz;
-      boolean flag = !((OldHitting)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled();
+      boolean flag = !((OldHitting)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled();
 
       return flag;
    }
@@ -627,7 +627,7 @@ public class KillAura extends Module {
                               Class<Teams> clazz = Teams.class;
                               Class clazz2 = clazz;
                               Class clazz3 = clazz2;
-                              if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
                                  flag6 = false;
                               } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
                                  int teamColorValue = entity5.getTeamColorValue();
@@ -666,7 +666,7 @@ public class KillAura extends Module {
                            Class clazz5 = clazz4;
                            Class clazz6 = clazz5;
                            boolean flag8;
-                           if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                           if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                               flag8 = false;
                            } else if (entity6 instanceof PlayerEntity playerEntity) {
                               if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -838,7 +838,7 @@ public class KillAura extends Module {
                            double d24 = d23;
                            double d25 = Math.min(d2, d);
                            boolean flag14;
-                           if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity8)) {
+                           if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity8)) {
                               flag14 = true;
                            } else {
                               label387: {
@@ -850,7 +850,7 @@ public class KillAura extends Module {
                                           }
 
                                           n += b2;
-                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
+                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                              flag14 = true;
                                              break label387;
                                           }
@@ -862,7 +862,7 @@ public class KillAura extends Module {
                                           }
 
                                           n3 += b6;
-                                          if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
+                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                              flag14 = true;
                                              break label387;
                                           }
@@ -875,7 +875,7 @@ public class KillAura extends Module {
                                        }
 
                                        n2 += b4;
-                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
+                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                           flag14 = true;
                                           break label387;
                                        }
@@ -887,7 +887,7 @@ public class KillAura extends Module {
                                        }
 
                                        n3 += b6;
-                                       if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
+                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
                                           flag14 = true;
                                           break label387;
                                        }
@@ -1075,7 +1075,7 @@ public class KillAura extends Module {
                   double d24 = d23;
                   double d25 = Math.min(d2, d);
                   boolean flag2;
-                  if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
+                  if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
                      flag2 = true;
                   } else {
                      label210: {
@@ -1087,7 +1087,7 @@ public class KillAura extends Module {
                                  }
 
                                  n += b2;
-                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label210;
                                  }
@@ -1099,7 +1099,7 @@ public class KillAura extends Module {
                                  }
 
                                  n3 += b6;
-                                 if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                     flag2 = true;
                                     break label210;
                                  }
@@ -1112,7 +1112,7 @@ public class KillAura extends Module {
                               }
 
                               n2 += b4;
-                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label210;
                               }
@@ -1124,7 +1124,7 @@ public class KillAura extends Module {
                               }
 
                               n3 += b6;
-                              if (BlockRaycastUtil.canSeeBlock(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
+                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
                                  flag2 = true;
                                  break label210;
                               }
@@ -1190,7 +1190,7 @@ public class KillAura extends Module {
       Class<Scaffold> clazz = Scaffold.class;
       Class clazz2 = clazz;
       Class clazz3 = clazz2;
-      return (moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() || NoSlowTest.holding);
+      return (moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() || NoSlowTest.holding);
    }
 
    public Boolean shouldUseCustomMark2() {

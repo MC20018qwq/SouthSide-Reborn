@@ -25,7 +25,7 @@ public class ParticleManagerMixin {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NoRender> clazz = NoRender.class;
       Class clazz2 = clazz;
-      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
       if (noRender.isEnabled()) {
          if (noRender.explosions.getValue() && particle instanceof ExplosionLargeParticle) {
             callbackInfo.cancel();

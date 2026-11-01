@@ -204,7 +204,7 @@ public class QuickbarManager extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<AutoOffhand> clazz = AutoOffhand.class;
             Class clazz2 = clazz;
-            this.autoOffhand = (AutoOffhand)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            this.autoOffhand = (AutoOffhand)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
          } catch (Exception exception) {
          }
       }

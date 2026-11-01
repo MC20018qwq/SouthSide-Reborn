@@ -133,12 +133,12 @@ public abstract class GameRendererMixin {
       Class<NoRender> clazz = NoRender.class;
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
          moduleManager = Southside.INSTANCE.getModuleManager();
          Class<NoRender> clazz3 = NoRender.class;
          moduleManager2 = moduleManager;
          Class clazz4 = clazz3;
-         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).nausea.getValue()) {
+         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).nausea.getValue()) {
             return 0.0F;
          }
       }
@@ -252,12 +252,12 @@ public abstract class GameRendererMixin {
       Class<NoRender> clazz = NoRender.class;
       ModuleManager moduleManager2 = moduleManager;
       Class clazz2 = clazz;
-      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
          moduleManager = Southside.INSTANCE.getModuleManager();
          Class<NoRender> clazz3 = NoRender.class;
          moduleManager2 = moduleManager;
          Class clazz4 = clazz3;
-         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).hurtCam.getValue()) {
+         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).hurtCam.getValue()) {
             callbackInfo.cancel();
          }
       }

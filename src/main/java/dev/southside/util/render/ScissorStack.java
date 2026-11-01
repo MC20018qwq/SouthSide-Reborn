@@ -3,13 +3,13 @@ package dev.southside.util.render;
 public interface ScissorStack {
    ScissorStack instance = RenderServiceProvider.instance.getScissorStack();
 
-   void pop(long l);
+   void pop(long nvgContext);
 
    void push();
 
-   void reset(long l);
+   void reset(long nvgContext);
 
-   void removeScissor(long l, Rect rect);
+   void removeScissor(long nvgContext, Rect scissor);
 
-   Rect pushScissor(long l, float f, long l2, float f2, float f3, float f4);
+   Rect pushScissor(long nvgContext, float x, float y, float width, float height);
 }

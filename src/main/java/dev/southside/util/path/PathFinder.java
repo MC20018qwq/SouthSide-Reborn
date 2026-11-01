@@ -316,11 +316,11 @@ public class PathFinder {
                   Class<StrafeFix> clazz = StrafeFix.class;
                   Class clazz2 = clazz;
                   Class clazz3 = clazz2;
-                  if (moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+                  if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                      Rotation rotation = new Rotation(f, minecraftClient.player.getPitch());
                      MoveFixMode moveFixMode = MoveFixMode.Strict;
                      RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
-                     RotationUtil.ddr$3 = moveFixMode;
+                     RotationUtil.currentMoveFixMode = moveFixMode;
                   } else {
                      minecraftClient.player.setYaw(f);
                   }

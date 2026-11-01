@@ -7,85 +7,48 @@ import dev.southside.gui.render.RenderContext;
 import dev.southside.gui.widget.IconButton;
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 public class ButtonOption extends Option {
    public final IconButton button;
-   public static Map<Object, Object[]> map;
 
    public static void noop() {
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      IconButton button = this.button;
-      IconButton iconButton;
-      boolean flag;
-      if (this.isConditionMet()) {
-         flag = false;
-         iconButton = button;
-      } else {
-         flag = true;
-         iconButton = button;
-      }
-
-      iconButton.setWidgetDisabled(flag);
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      IconButton buttonWidget = this.button;
+      buttonWidget.setWidgetDisabled(!this.isConditionMet());
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
-      IconButton iconButton3;
-      long l2;
-      int n3;
-      short s;
-      if (this.layoutColumn != 1) {
-         IconButton button2 = this.button;
-         s = 736;
-         n3 = n;
-         l2 = l;
-         iconButton3 = button2;
-      } else {
-         s = 352;
-         n3 = n;
-         l2 = l;
-         iconButton3 = this.button;
-      }
-
-      iconButton3.draw(l2, (float)(n3 + s), (float)n2, renderContext);
-      instance.setAlpha(l, 1.0F);
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
+      boolean wideLayout = this.layoutColumn != 1;
+      IconButton drawButton = this.button;
+      int horizontalOffset = wideLayout ? 736 : 352;
+      drawButton.draw(nvgContext, (float)(x + horizontalOffset), (float)y, renderContext);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
-   public ButtonOption(Runnable runnable, Object obj, String str, String str2, String str3, String str4, int n, String str5) {
-      super(null, obj, str, str2, str3, str4, n);
-      short s;
-      if (n != 1) {
-         s = 256;
-      } else {
-         s = 128;
-      }
-
-      ColorPalette primary = ColorPalette.primary;
-      byte b = 32;
-      this.button = new IconButton(s, b, str5, primary);
-      this.button.setClickAction(runnable);
+   public ButtonOption(Runnable onClick, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn, String buttonText) {
+      super(null, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
+      int buttonWidth = layoutColumn != 1 ? 256 : 128;
+      ColorPalette palette = ColorPalette.primary;
+      this.button = new IconButton(buttonWidth, 32, buttonText, palette);
+      this.button.setClickAction(onClick);
    }
 
-   static {
-      clinit$body();
-   }
 
-   public static void invokeMethod(Method method2, Object obj) {
+   public static void invokeMethod(Method method, Object receiver) {
       try {
-         method2.invoke(obj);
+         method.invoke(receiver);
       } catch (Exception exception) {
          if (exception.getMessage() != null && exception.getMessage().contains("wrong number of arguments")) {
-            String name = method2.getDeclaringClass().getName();
-            String str = Arrays.toString((Object[])method2.getGenericParameterTypes());
-            String str2 = method2.getName();
-            throw new IllegalArgumentException("Button method " + name + "." + str2 + "(" + str + ") must take no arguments!");
+            String declaringClassName = method.getDeclaringClass().getName();
+            String parameterTypes = Arrays.toString((Object[])method.getGenericParameterTypes());
+            String methodName = method.getName();
+            throw new IllegalArgumentException("Button method " + declaringClassName + "." + methodName + "(" + parameterTypes + ") must take no arguments!");
          }
 
          exception.printStackTrace();
@@ -97,7 +60,4 @@ public class ButtonOption extends Option {
       return 32;
    }
 
-   private static void clinit$body() {
-      map = new HashMap<>(13);
-   }
 }

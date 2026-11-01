@@ -287,7 +287,7 @@ public class LongJump extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<StrafeFix> clazz = StrafeFix.class;
             Class clazz2 = clazz;
-            RotationUtil.ddr$3 = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+            RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
                .resolveMoveFixMode();
          }
       }

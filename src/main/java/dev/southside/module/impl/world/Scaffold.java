@@ -193,7 +193,6 @@ public class Scaffold extends Module {
    public int placeCount = 0;
    public int slowUpTellyTick = 0;
    public static int[] intValueArray;
-   public static final Map<Object, Object[]> decodeCipherCache = new HashMap<>(13);
 
    public boolean canReplaceAt(BlockPos blockPos) {
       BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
@@ -1137,7 +1136,7 @@ public class Scaffold extends Module {
             MoveFixMode moveFixMode = MoveFixMode.Silent;
             int n3 = keyIndex;
             RotationUtil.rotationCandidates.add(new Pair<>(targetRotation2, n3));
-            RotationUtil.ddr$3 = moveFixMode;
+            RotationUtil.currentMoveFixMode = moveFixMode;
             if (this.currentTarget != null) {
                if (Module.minecraftClient.player.isSpectator()) {
                   this.setEnabled(false);
@@ -1735,12 +1734,12 @@ public class Scaffold extends Module {
       float f19 = f15 + Math.max(0.0F, (f17 - f18) / 2.0F);
       float f20 = f8 + f9 / 2.0F + f10;
       float f21 = f8 + f9 / 2.0F + f10;
-      Rect rect = scissorStack.pushScissor(l, f14 + f13 * f11, 123779087867067L, f8, f13 - f13 * f11, f9);
+      Rect rect = scissorStack.pushScissor(l, f14 + f13 * f11, f8, f13 - f13 * f11, f9);
       nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, f9, n2, f12);
       nanoVGRenderer.drawTextLeftTop(l, str, f19, f20, new Color(220, 220, 220).getRGB(), f, FontRegistry.interRegular);
       nanoVGRenderer.drawTextLeftTop(l, str2, f19 + textWidth + f3, f21, blockCountColorOld, f2, FontRegistry.interSemiBold);
       scissorStack.removeScissor(l, rect);
-      Rect rect2 = scissorStack.pushScissor(l, f14, 123779087867067L, f8, f13 * f11, f9);
+      Rect rect2 = scissorStack.pushScissor(l, f14, f8, f13 * f11, f9);
       nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, f9, n3, f12);
       nanoVGRenderer.drawTextLeftTop(l, str, f19, f20, new Color(0, 0, 0, 204).getRGB(), f, FontRegistry.interRegular);
       nanoVGRenderer.drawTextLeftTop(l, str2, f19 + textWidth + f3, f21, blockCountColor, f2, FontRegistry.interSemiBold);

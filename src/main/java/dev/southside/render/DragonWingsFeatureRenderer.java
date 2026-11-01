@@ -22,56 +22,56 @@ import net.minecraft.util.math.RotationAxis;
 
 public class DragonWingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
    public final WingModel wingsModel = new WingModel();
-   public static final Identifier identifier = Identifier.of(Southside.NAME.toLowerCase(), "textures/wings/wings.png");
+   public static final Identifier WINGS_TEXTURE = Identifier.of(Southside.NAME.toLowerCase(), "textures/wings/wings.png");
 
-   public void renderWingsModel(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n) {
-      Color color = Color.getHSBColor((float)(System.currentTimeMillis() % 1000L) / 1000.0F, 0.8F, 1.0F);
-      VertexConsumer vertexConsumer = vertexConsumerProvider.getBuffer(RenderLayer.getEntityCutoutNoCull(identifier));
-      float f = (float)(System.currentTimeMillis() % 1000L) / 1000.0F * (float) Math.PI * 2.0F;
-      this.wingsModel.applyWingAnimation(f);
-      matrixStack.push();
-      this.wingsModel.render(matrixStack, vertexConsumer, n, OverlayTexture.DEFAULT_UV, color.getRGB());
-      matrixStack.pop();
-      matrixStack.push();
-      matrixStack.scale(-1.0F, 1.0F, 1.0F);
-      this.wingsModel.render(matrixStack, vertexConsumer, n, OverlayTexture.DEFAULT_UV, color.getRGB());
-      matrixStack.pop();
+   public void renderWingsModel(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+      Color wingColor = Color.getHSBColor((float)(System.currentTimeMillis() % 1000L) / 1000.0F, 0.8F, 1.0F);
+      VertexConsumer vertices = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WINGS_TEXTURE));
+      float animationPhase = (float)(System.currentTimeMillis() % 1000L) / 1000.0F * (float) Math.PI * 2.0F;
+      this.wingsModel.applyWingAnimation(animationPhase);
+      matrices.push();
+      this.wingsModel.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV, wingColor.getRGB());
+      matrices.pop();
+      matrices.push();
+      matrices.scale(-1.0F, 1.0F, 1.0F);
+      this.wingsModel.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV, wingColor.getRGB());
+      matrices.pop();
    }
 
    @Override
-   public void render(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, PlayerEntityRenderState playerEntityRenderState, float f, float f2) {
-      this.renderWings(matrixStack, vertexConsumerProvider, n, playerEntityRenderState, f, f2);
+   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
+      this.renderWings(matrices, vertexConsumers, light, state, yawDegrees, pitch);
    }
 
-   public DragonWingsFeatureRenderer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> featureRendererContext) {
-      super(featureRendererContext);
+   public DragonWingsFeatureRenderer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
+      super(context);
    }
 
-   public void renderWings(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, PlayerEntityRenderState playerEntityRenderState, float f, float f2) {
+   public void renderWings(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<PlayerAppearance> clazz = PlayerAppearance.class;
-      Class clazz2 = clazz;
-      PlayerAppearance playerAppearance = (PlayerAppearance)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
-      if (playerAppearance.dragonWings.getValue() && playerAppearance.isEnabled() && !playerEntityRenderState.invisible && playerEntityRenderState.id == MinecraftClient.getInstance().player.getId()) {
-         matrixStack.push();
-         this.getContextModel().body.rotate(matrixStack);
-         matrixStack.translate(0.0, 0.1F, 0.125);
-         float f3 = 1.2F;
-         matrixStack.scale(f3, f3, f3);
-         this.renderWingsModel(matrixStack, vertexConsumerProvider, n);
-         matrixStack.pop();
+      Class<PlayerAppearance> appearanceClass = PlayerAppearance.class;
+      Class filterClass = appearanceClass;
+      PlayerAppearance appearance = (PlayerAppearance)moduleManager.modules.stream().filter(module -> ModuleManager.hasExactClass(filterClass, module)).findFirst().orElseThrow();
+      if (appearance.dragonWings.getValue() && appearance.isEnabled() && !state.invisible && state.id == MinecraftClient.getInstance().player.getId()) {
+         matrices.push();
+         this.getContextModel().body.rotate(matrices);
+         matrices.translate(0.0, 0.1F, 0.125);
+         float modelScale = 1.2F;
+         matrices.scale(modelScale, modelScale, modelScale);
+         this.renderWingsModel(matrices, vertexConsumers, light);
+         matrices.pop();
       }
    }
 
-   public void applyWingTransform(MatrixStack matrixStack, PlayerEntity playerEntity, float f) {
-      double d = 1.4;
-      float f2 = MathHelper.lerpAngleDegrees(f, playerEntity.prevBodyYaw, playerEntity.bodyYaw);
-      matrixStack.scale((float)(-d), (float)(-d), (float)d);
-      matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F + f2));
-      matrixStack.translate(0.0, -1.25 / d, 0.0);
-      matrixStack.translate(0.0, 0.0, 0.2 / d);
-      if (playerEntity.isInSneakingPose()) {
-         matrixStack.translate(0.0, 0.125 / d, 0.0);
+   public void applyWingTransform(MatrixStack matrices, PlayerEntity player, float tickDelta) {
+      double modelScale = 1.4;
+      float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, player.prevBodyYaw, player.bodyYaw);
+      matrices.scale((float)(-modelScale), (float)(-modelScale), (float)modelScale);
+      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F + bodyYaw));
+      matrices.translate(0.0, -1.25 / modelScale, 0.0);
+      matrices.translate(0.0, 0.0, 0.2 / modelScale);
+      if (player.isInSneakingPose()) {
+         matrices.translate(0.0, 0.125 / modelScale, 0.0);
       }
    }
 }

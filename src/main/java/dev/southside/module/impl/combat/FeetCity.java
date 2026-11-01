@@ -241,7 +241,7 @@ public class FeetCity extends Module {
                                  Class<Teams> clazz = Teams.class;
                                  Class clazz2 = clazz;
                                  Class clazz3 = clazz2;
-                                 if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()
+                                 if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()
                                     )
                                   {
                                     flag6 = false;
@@ -282,7 +282,7 @@ public class FeetCity extends Module {
                               Class clazz5 = clazz4;
                               Class clazz6 = clazz5;
                               boolean flag8;
-                              if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
                                  flag8 = false;
                               } else if (entity4 instanceof PlayerEntity playerEntity3) {
                                  if (playerEntity3.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {

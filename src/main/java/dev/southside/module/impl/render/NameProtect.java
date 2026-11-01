@@ -20,7 +20,7 @@ public class NameProtect extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NameProtect> clazz = NameProtect.class;
       Class clazz2 = clazz;
-      NameProtect nameProtect = (NameProtect)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      NameProtect nameProtect = (NameProtect)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       return nameProtect.isEnabled() && nameProtect.protectIRC.getValue();
    }
 

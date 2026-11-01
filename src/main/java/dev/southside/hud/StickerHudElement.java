@@ -11,7 +11,7 @@ public class StickerHudElement extends HudElement {
    public float getContentHeight(float f, boolean flag) {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
       if (stickerManager != null) {
-         StickerManager.StickerRenderInfo stickerRenderInfo = stickerManager.avg();
+         StickerManager.StickerRenderInfo stickerRenderInfo = stickerManager.getSelectedRenderInfo();
          if (stickerRenderInfo != null) {
             return (float)stickerRenderInfo.getHeight() * f;
          }
@@ -24,7 +24,7 @@ public class StickerHudElement extends HudElement {
    public float getContentWidth(float f, boolean flag) {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
       if (stickerManager != null) {
-         StickerManager.StickerRenderInfo stickerRenderInfo = stickerManager.avg();
+         StickerManager.StickerRenderInfo stickerRenderInfo = stickerManager.getSelectedRenderInfo();
          if (stickerRenderInfo != null) {
             return (float)stickerRenderInfo.getWidth() * f;
          }
@@ -37,7 +37,7 @@ public class StickerHudElement extends HudElement {
    public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
       if (stickerManager != null) {
-         StickerManager.StickerRenderInfo stickerRenderInfo = stickerManager.avg();
+         StickerManager.StickerRenderInfo stickerRenderInfo = stickerManager.getSelectedRenderInfo();
          if (stickerRenderInfo == null) {
             if (flag) {
                drawContext.fill((int)f, (int)f2, (int)(f + 64.0F * f3), (int)(f2 + 64.0F * f3), 1090519039);

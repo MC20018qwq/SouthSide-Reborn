@@ -26,8 +26,6 @@ import dev.southside.util.player.MovementPredictor;
 import dev.southside.util.player.RotationUtil;
 import dev.southside.util.player.VoidUtil;
 import java.awt.Color;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import lombok.SneakyThrows;
 import net.minecraft.block.BlockState;
@@ -77,7 +75,7 @@ public class AntiVoid extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Scaffold> clazz = Scaffold.class;
          Class clazz2 = clazz;
-         ((Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
+         ((Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
          this.scaffoldActivated = false;
       }
 
@@ -85,7 +83,7 @@ public class AntiVoid extends Module {
          ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
          Class<Stuck> clazz3 = Stuck.class;
          Class clazz4 = clazz3;
-         ((Stuck)moduleManager3.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz4, var1)).findFirst().orElseThrow()).setEnabled(false);
+         ((Stuck)moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz4, var1)).findFirst().orElseThrow()).setEnabled(false);
          this.stuckActivated = false;
       }
 
@@ -105,7 +103,7 @@ public class AntiVoid extends Module {
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<Scaffold> clazz = Scaffold.class;
                Class clazz2 = clazz;
-               ((Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+               ((Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
                   .setEnabled(false);
                this.scaffoldActivated = false;
             }
@@ -114,7 +112,7 @@ public class AntiVoid extends Module {
                ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                Class<Stuck> clazz3 = Stuck.class;
                Class clazz4 = clazz3;
-               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
                   .setEnabled(false);
                this.stuckActivated = false;
             }
@@ -339,7 +337,7 @@ public class AntiVoid extends Module {
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<Scaffold> clazz = Scaffold.class;
                Class clazz2 = clazz;
-               Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow();
+               Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
                if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && scaffold.countBlockItemsInMainInventory() > 0) {
                   if (!scaffold.isEnabled()) {
                      scaffold.setEnabled(true);
@@ -355,7 +353,7 @@ public class AntiVoid extends Module {
                ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
                Class<Stuck> clazz3 = Stuck.class;
                Class clazz4 = clazz3;
-               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
                   .setEnabled(false);
                this.stuckActivated = false;
             }
@@ -377,7 +375,7 @@ public class AntiVoid extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Stuck> clazz = Stuck.class;
          Class clazz2 = clazz;
-         ((Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
+         ((Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
          this.stuckActivated = false;
       }
    }
@@ -406,7 +404,7 @@ public class AntiVoid extends Module {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Stuck> clazz = Stuck.class;
       Class clazz2 = clazz;
-      Stuck stuck = (Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+      Stuck stuck = (Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
       if (!stuck.isEnabled()) {
          stuck.setEnabled(true);
          this.stuckActivated = true;
@@ -469,8 +467,6 @@ public class AntiVoid extends Module {
       public boolean hasResult;
       public int evaluationCount;
       public static String[] STRING_ARRAY;
-      public static Map dp4;
-      public static Map dq2;
 
       public static float clampPitch(float f) {
          return MathHelper.clamp(f, -89.9F, 89.9F);
@@ -496,7 +492,7 @@ public class AntiVoid extends Module {
             label66: {
                Rotation rotation3;
                label72: {
-                  rotation2 = new Rotation(rotation.yaw, rotation.pitch, rotation.vec3d, rotation.vec3d2);
+                  rotation2 = new Rotation(rotation.yaw, rotation.pitch, rotation.targetPosition, rotation.sourcePosition);
                   String marker = Rotation.getMarker();
                   float f;
                   int n = (f = rotation2.pitch - 90.0F) == 0.0F ? 0 : (f < 0.0F ? -1 : 1);
@@ -753,7 +749,7 @@ public class AntiVoid extends Module {
                      n4++;
                      if (d8 > d2) {
                         d2 = d8;
-                        rotation = new Rotation(rotation3.yaw, rotation3.pitch, rotation3.vec3d, rotation3.vec3d2);
+                        rotation = new Rotation(rotation3.yaw, rotation3.pitch, rotation3.targetPosition, rotation3.sourcePosition);
                      }
 
                      if (d2 >= 0.85) {
@@ -843,7 +839,7 @@ public class AntiVoid extends Module {
                               n8++;
                               if (d10 > d2) {
                                  d2 = d10;
-                                 rotation = new Rotation(rotation4.yaw, rotation4.pitch, rotation4.vec3d, rotation4.vec3d2);
+                                 rotation = new Rotation(rotation4.yaw, rotation4.pitch, rotation4.targetPosition, rotation4.sourcePosition);
                               }
 
                               if (d2 >= 0.95) {
@@ -1137,8 +1133,6 @@ public class AntiVoid extends Module {
             "§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s",
             "\n  §7#%d§f yaw=%.0f pitch=%.0f score=%.3f"
          };
-         dp4 = new HashMap(13);
-         dq2 = new HashMap(13);
 
       }
    }

@@ -30,7 +30,7 @@ public class StickerArgumentType implements ArgumentType<String> {
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-      return CommandSource.suggestMatching(Southside.INSTANCE.getStickerManager().avg3(), suggestionsBuilder);
+      return CommandSource.suggestMatching(Southside.INSTANCE.getStickerManager().getStickerNames(), suggestionsBuilder);
    }
 
    private StickerArgumentType() {

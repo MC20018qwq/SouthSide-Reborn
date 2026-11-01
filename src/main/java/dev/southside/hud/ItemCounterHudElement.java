@@ -5,9 +5,7 @@ import dev.southside.setting.BooleanSetting;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.render.MatrixStackWrapper;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.BlockItem;
@@ -24,7 +22,6 @@ public class ItemCounterHudElement extends HudElement {
    public final BooleanSetting scaffoldBlocks = new BooleanSetting("Scaffold Blocks", true);
    public final BooleanSetting godItems = new BooleanSetting("God Items", false);
    public final BooleanSetting hideZeroCount = new BooleanSetting("Hide Zero Count", false);
-   public static Map entryFactoryMap;
 
    public List<ItemCounterHudElement.ItemCountEntry> buildEntryList(boolean flag) {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
@@ -304,17 +301,11 @@ public class ItemCounterHudElement extends HudElement {
       }
    }
 
-   static {
-      clinit$body();
-   }
 
    public float getRowListHeight(List<ItemCounterHudElement.ItemCountEntry> itemCountEntries) {
       return itemCountEntries.isEmpty() ? 0.0F : 10.0F + (float)(20 * itemCountEntries.size());
    }
 
-   private static void clinit$body() {
-      entryFactoryMap = new HashMap(13);
-   }
 
    public static record ItemCountEntry(ItemStack itemStack, String displayName, int count) {
 

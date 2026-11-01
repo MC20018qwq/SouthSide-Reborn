@@ -7,8 +7,6 @@ import dev.southside.setting.BooleanSetting;
 import dev.southside.setting.ColorSetting;
 import dev.southside.setting.ModeSetting;
 import java.awt.Color;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.entity.Entity;
@@ -38,7 +36,6 @@ public class Glow extends Module {
    public final BooleanSetting itemsGlow = new BooleanSetting("Items Glow", false);
    public final BooleanSetting godItems = new BooleanSetting("God Items", true);
    public final BooleanSetting bedwarsItems = new BooleanSetting("Bedwars Items", false);
-   public static Map TEAM_COMPARE_MODES;
 
    @Nullable
    public Color getSpecialItemColor(ItemStack itemStack) {
@@ -158,9 +155,6 @@ public class Glow extends Module {
       return flag;
    }
 
-   static {
-      clinit$body();
-   }
 
    public int getTeamColorValue(Entity entity) {
       Team scoreboardTeam = entity.getScoreboardTeam();
@@ -344,9 +338,6 @@ public class Glow extends Module {
       return flag;
    }
 
-   private static void clinit$body() {
-      TEAM_COMPARE_MODES = new HashMap(13);
-   }
 
    public static enum GlowColorMode {
       TEAMS,

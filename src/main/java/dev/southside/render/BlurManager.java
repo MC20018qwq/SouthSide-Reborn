@@ -16,7 +16,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class BlurManager implements BlurRenderer {
-   public static final Identifier identifier = Identifier.of("southside:blur");
+   public static final Identifier BLUR_SHADER_ID = Identifier.of("southside:blur");
    public static final float FLOAT_VALUE = 60.0F;
    public static final float FLOAT_VALUE2 = 0.25F;
    public static final float FLOAT_VALUE3 = 0.01F;
@@ -35,34 +35,34 @@ public class BlurManager implements BlurRenderer {
    public long lastFrameNanos = Long.MIN_VALUE;
    public long nextLogMillis;
 
-   public float getFrameDeltaSeconds(long l) {
+   public float getFrameDeltaSeconds(long nowNanos) {
       if (this.lastFrameNanos == Long.MIN_VALUE) {
-         this.lastFrameNanos = l;
+         this.lastFrameNanos = nowNanos;
          return 0.0F;
       } else {
-         long lastFrameNanos = l - this.lastFrameNanos;
-         this.lastFrameNanos = l;
-         return lastFrameNanos <= 0L ? 0.0F : Math.min(0.25F, (float)lastFrameNanos / 1.0E9F);
+         long elapsedNanos = nowNanos - this.lastFrameNanos;
+         this.lastFrameNanos = nowNanos;
+         return elapsedNanos <= 0L ? 0.0F : Math.min(0.25F, (float)elapsedNanos / 1.0E9F);
       }
    }
 
-   public void logThrottled(String str, Exception exception) {
-      long l = System.currentTimeMillis();
-      if (l >= this.nextLogMillis) {
-         this.logger.error(str, (Throwable)exception);
-         this.nextLogMillis = l + 3000L;
+   public void logThrottled(String message, Exception exception) {
+      long nowMillis = System.currentTimeMillis();
+      if (nowMillis >= this.nextLogMillis) {
+         this.logger.error(message, (Throwable)exception);
+         this.nextLogMillis = nowMillis + 3000L;
       }
    }
 
-   public float approachValue(float f, float f2, float f3) {
-      if (f3 <= 0.0F || f == f2) {
-         return f;
+   public float approachValue(float currentValue, float targetValue, float maxStep) {
+      if (maxStep <= 0.0F || currentValue == targetValue) {
+         return currentValue;
       } else {
-         return f < f2 ? Math.min(f2, f + f3) : Math.max(f2, f - f3);
+         return currentValue < targetValue ? Math.min(targetValue, currentValue + maxStep) : Math.max(targetValue, currentValue - maxStep);
       }
    }
 
-   public void disableBlurShader(String str) {
+   public void disableBlurShader(String reason) {
       if (this.isBlurActive()) {
          try {
             ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeClearPostProcessor();
@@ -70,20 +70,20 @@ public class BlurManager implements BlurRenderer {
             this.appliedRadius = -1.0F;
             this.appliedSampleRate = -1.0F;
             this.lastFrameNanos = Long.MIN_VALUE;
-            this.logger.info("Blur shader disabled ({})", str);
+            this.logger.info("Blur shader disabled ({})", reason);
          } catch (Exception exception) {
-            this.logThrottled("Error disabling blur shader (" + str + ")", exception);
+            this.logThrottled("Error disabling blur shader (" + reason + ")", exception);
          }
       }
    }
 
    @EventTarget
-   public void onSetScreen(SetScreenEvent setScreenEvent) {
-      this.setBlurScreen(setScreenEvent.screen);
+   public void onSetScreen(SetScreenEvent event) {
+      this.setBlurScreen(event.screen);
    }
 
    @Override
-   public void setBlurScreen(Object obj) {
+   public void setBlurScreen(Object screen) {
       if (MinecraftUtil.getWorld() == null) {
          this.blurRequested = false;
          this.currentRadius = 0.0F;
@@ -93,81 +93,69 @@ public class BlurManager implements BlurRenderer {
          this.lastFrameNanos = Long.MIN_VALUE;
          this.disableBlurShader("world not ready");
       } else {
-         boolean flag;
-         boolean flag2;
-         label45: {
-            this.appliedRadius = -1.0F;
-            this.appliedSampleRate = -1.0F;
-            flag = ClientPreferences.getInstance().enableBlur.getValue();
-            if (flag && obj instanceof BlurScreen blurScreen && blurScreen.shouldBlur()) {
-               flag2 = true;
-               break label45;
-            }
-
-            flag2 = false;
-         }
-
-         this.blurRequested = flag2;
+         this.appliedRadius = -1.0F;
+         this.appliedSampleRate = -1.0F;
+         boolean blurEnabled = ClientPreferences.getInstance().enableBlur.getValue();
+         this.blurRequested = blurEnabled && screen instanceof BlurScreen blurScreen && blurScreen.shouldBlur();
          if (this.blurRequested) {
             if (!this.hasPostProcessor()) {
                try {
-                  this.logger.info("Attempting to load blur shader: {}", identifier);
-                  ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeSetPostProcessor(identifier);
+                  this.logger.info("Attempting to load blur shader: {}", BLUR_SHADER_ID);
+                  ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeSetPostProcessor(BLUR_SHADER_ID);
                   this.postEffectProcessor = null;
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;
                   this.lastFrameNanos = Long.MIN_VALUE;
-                  boolean blurActive = this.isBlurActive();
-                  if (blurActive) {
+                  if (this.isBlurActive()) {
                      this.logger.info("Blur shader loaded successfully");
                   } else {
                      this.logger.warn("Blur shader failed to load - no active OneConfig blur detected");
                   }
                } catch (Exception exception) {
-                  this.logThrottled("Failed to load blur shader: " + identifier, exception);
+                  this.logThrottled("Failed to load blur shader: " + BLUR_SHADER_ID, exception);
                   this.disableBlurShader("failed to load");
                }
             }
          } else {
-            if (!flag) {
+            if (!blurEnabled) {
                this.logger.info("Blur preference disabled, fading out");
             }
          }
       }
    }
 
-   public void applyBlurUniforms(float f, float f2) {
+   public void applyBlurUniforms(float radius, float sampleRate) {
       if (this.isBlurActive()) {
          try {
-            PostEffectProcessor postEffectProcessor = this.postEffectProcessor;
-            if (postEffectProcessor == null) {
-               postEffectProcessor = MinecraftUtil.getClient().getShaderLoader().loadPostEffect(identifier, DefaultFramebufferSet.MAIN_ONLY);
-               this.postEffectProcessor = postEffectProcessor;
+            PostEffectProcessor processor = this.postEffectProcessor;
+            if (processor == null) {
+               processor = MinecraftUtil.getClient().getShaderLoader().loadPostEffect(BLUR_SHADER_ID, DefaultFramebufferSet.MAIN_ONLY);
+               this.postEffectProcessor = processor;
             }
 
-            if (postEffectProcessor != null) {
-               postEffectProcessor.setUniforms("Radius", f);
-               postEffectProcessor.setUniforms("SampleRate", f2);
-               postEffectProcessor.setUniforms("DualSampleEnabled", 0.0F);
-               this.appliedRadius = f;
-               this.appliedSampleRate = f2;
+            if (processor != null) {
+               processor.setUniforms("Radius", radius);
+               processor.setUniforms("SampleRate", sampleRate);
+               processor.setUniforms("DualSampleEnabled", 0.0F);
+               this.appliedRadius = radius;
+               this.appliedSampleRate = sampleRate;
             }
          } catch (Exception exception) {
             this.postEffectProcessor = null;
-            this.logThrottled("Failed to update blur uniforms: radius=" + f + ", sampleRate=" + f2, exception);
+            this.logThrottled("Failed to update blur uniforms: radius=" + radius + ", sampleRate=" + sampleRate, exception);
          }
       }
    }
 
    public boolean isBlurActive() {
       Identifier postProcessorId = MinecraftUtil.getClient().gameRenderer.getPostProcessorId();
-      return postProcessorId != null && postProcessorId.equals(identifier);
+      return postProcessorId != null && postProcessorId.equals(BLUR_SHADER_ID);
    }
 
    @EventTarget
-   public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.fqf$0 == EventPhase.PRE) {
-         long l = System.nanoTime();
+   public void onClientRender(ClientRenderEvent event) {
+      if (event.phase == EventPhase.PRE) {
+         long nowNanos = System.nanoTime();
          if (MinecraftUtil.getWorld() == null) {
             this.blurRequested = false;
             this.currentRadius = 0.0F;
@@ -177,15 +165,15 @@ public class BlurManager implements BlurRenderer {
             this.lastFrameNanos = Long.MIN_VALUE;
             this.disableBlurShader("world not ready");
          } else if (this.blurRequested || !(this.currentRadius <= 0.01F) || this.isBlurActive()) {
-            ClientPreferences clientPreferences = ClientPreferences.getInstance();
-            float f = Math.max(0.0F, clientPreferences.blurMaxRadius.getValue().floatValue());
-            float f2 = Math.max(0.005F, clientPreferences.blurFadeStep.getValue().floatValue()) * 60.0F;
-            float f3 = Math.max(1.0F, clientPreferences.blurSampleRate.getValue().floatValue());
-            float f4 = this.blurRequested ? f : 0.0F;
+            ClientPreferences preferences = ClientPreferences.getInstance();
+            float maxRadius = Math.max(0.0F, preferences.blurMaxRadius.getValue().floatValue());
+            float radiusPerSecond = Math.max(0.005F, preferences.blurFadeStep.getValue().floatValue()) * 60.0F;
+            float sampleRate = Math.max(1.0F, preferences.blurSampleRate.getValue().floatValue());
+            float targetRadius = this.blurRequested ? maxRadius : 0.0F;
 
-            float f5 = this.getFrameDeltaSeconds(l);
-            float f6 = f2 * f5;
-            this.currentRadius = this.approachValue(this.currentRadius, f4, f6);
+            float deltaSeconds = this.getFrameDeltaSeconds(nowNanos);
+            float maxRadiusStep = radiusPerSecond * deltaSeconds;
+            this.currentRadius = this.approachValue(this.currentRadius, targetRadius, maxRadiusStep);
             if (this.currentRadius <= 0.01F) {
                this.currentRadius = 0.0F;
                if (!this.blurRequested) {
@@ -195,23 +183,21 @@ public class BlurManager implements BlurRenderer {
                   this.disableBlurShader("fade finished");
                }
             } else {
-               label49:
                if (this.isBlurActive()) {
-                  float f7 = Math.max(this.currentRadius, 0.01F);
-                  boolean flag = Math.abs(f7 - this.appliedRadius) < 0.01F;
+                  float radius = Math.max(this.currentRadius, 0.01F);
+                  boolean radiusWithinTolerance = Math.abs(radius - this.appliedRadius) < 0.01F;
 
-                  boolean flag2 = Math.abs(f3 - this.appliedSampleRate) < 0.01F;
+                  boolean sampleRateWithinTolerance = Math.abs(sampleRate - this.appliedSampleRate) < 0.01F;
 
-                  if (!flag || !flag2) {
-                     this.applyBlurUniforms(f7, f3);
+                  if (!radiusWithinTolerance || !sampleRateWithinTolerance) {
+                     this.applyBlurUniforms(radius, sampleRate);
                   }
                } else if (!this.hasPostProcessor()) {
                   try {
-                     ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeSetPostProcessor(identifier);
+                     ((GameRendererAccessor)MinecraftUtil.getClient().gameRenderer).invokeSetPostProcessor(BLUR_SHADER_ID);
                      this.postEffectProcessor = null;
                      this.appliedRadius = -1.0F;
                      this.appliedSampleRate = -1.0F;
-                     break label49;
                   } catch (Exception exception) {
                      this.logThrottled("Failed to re-load blur shader during fade update", exception);
                   }

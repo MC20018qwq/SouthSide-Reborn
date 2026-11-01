@@ -29,7 +29,7 @@ public class LightningTracker extends Module {
          double y = entitySpawnS2CPacket.getY();
          double z = entitySpawnS2CPacket.getZ();
          String str = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x, y, z);
-         this.sendChatCaution(104986827456796L, str, new Object[0]);
+         this.sendChatCaution(str, new Object[0]);
          double d = 10.0;
          Notification.NotificationType notificationType = Notification.NotificationType.WARN;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
@@ -54,7 +54,7 @@ public class LightningTracker extends Module {
          double y2 = playSoundS2CPacket.getY();
          double z2 = playSoundS2CPacket.getZ();
          String str3 = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x2, y2, z2);
-         this.sendChatCaution(104986827456796L, str3, new Object[0]);
+         this.sendChatCaution(str3, new Object[0]);
          double d2 = 10.0;
          Notification.NotificationType notificationType4 = Notification.NotificationType.WARN;
          if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {

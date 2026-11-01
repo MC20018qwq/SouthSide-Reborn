@@ -12,8 +12,8 @@ public class KeybindManager {
    public static final KeybindManager instance = new KeybindManager();
    public final ConcurrentHashMap<Entry<Field, Object>, Keybind> bindings = new ConcurrentHashMap<>();
 
-   public void register(Field field, Object obj, Keybind keybind) {
-      this.bindings.put(new KeybindManager.FieldEntry(this, field, obj), keybind);
+   public void register(Field field, Object receiver, Keybind keybind) {
+      this.bindings.put(new KeybindManager.FieldEntry(this, field, receiver), keybind);
    }
 
    @EventTarget
@@ -28,10 +28,10 @@ public class KeybindManager {
    }
 
    public void refresh() {
-      for (Entry entry : this.bindings.keySet()) {
-         if (entry.getValue() != null) {
+      for (Entry binding : this.bindings.keySet()) {
+         if (binding.getValue() != null) {
             try {
-               this.bindings.put(entry, (Keybind)((Field)entry.getKey()).get(entry.getValue()));
+               this.bindings.put(binding, (Keybind)((Field)binding.getKey()).get(binding.getValue()));
             } catch (IllegalAccessException illegalAccessException) {
             }
          }
@@ -61,13 +61,13 @@ public class KeybindManager {
       }
 
       @Override
-      public Object setValue(Object obj) {
+      public Object setValue(Object unusedValue) {
          return null;
       }
 
-      FieldEntry(KeybindManager keybindManager, Field field, Object obj) {
+      FieldEntry(KeybindManager unusedManager, Field field, Object receiver) {
          this.field = field;
-         this.owner = obj;
+         this.owner = receiver;
       }
 
       public Field getKey() {

@@ -26,18 +26,18 @@ public class IniConfigSource implements ConfigSource {
       return intValueArray;
    }
 
-   public IniConfigSource(String str) {
-      this.filePath = str;
-      this.fileExists = new File(str).exists();
+   public IniConfigSource(String filePath) {
+      this.filePath = filePath;
+      this.fileExists = new File(filePath).exists();
    }
 
    @NotNull
-   public String normalizeKey(@NotNull String str) {
-      return str.toLowerCase().replace(" ", "_");
+   public String normalizeKey(@NotNull String key) {
+      return key.toLowerCase().replace(" ", "_");
    }
 
-   public static void setIntValueArrayForge(int[] ns) {
-      intValueArray = ns;
+   public static void setIntValueArrayForge(int[] values) {
+      intValueArray = values;
    }
 
    @SneakyThrows
@@ -48,8 +48,8 @@ public class IniConfigSource implements ConfigSource {
       }
 
       try (BufferedReader bufferedReader = new BufferedReader(new FileReader(this.filePath))) {
-         String str = null;
-         String str2 = null;
+         String category = null;
+         String subcategory = null;
 
          while (true) {
             String line = bufferedReader.readLine();
@@ -57,49 +57,49 @@ public class IniConfigSource implements ConfigSource {
                break;
             }
 
-            Matcher matcher = sectionPattern.matcher(line);
-            boolean flag = matcher.find();
-            if (flag) {
-               str = matcher.group("category");
-               str2 = matcher.group("subcategory");
-               if (!this.valuesByCategory.containsKey(str)) {
-                  this.valuesByCategory.put(str, new HashMap<>());
+            Matcher sectionMatcher = sectionPattern.matcher(line);
+            boolean sectionMatched = sectionMatcher.find();
+            if (sectionMatched) {
+               category = sectionMatcher.group("category");
+               subcategory = sectionMatcher.group("subcategory");
+               if (!this.valuesByCategory.containsKey(category)) {
+                  this.valuesByCategory.put(category, new HashMap<>());
                }
 
-               boolean flag2 = this.valuesByCategory.get(str).containsKey(str2);
-               if (!flag2) {
-                  this.valuesByCategory.get(str).put(str2, new HashMap<>());
+               boolean subcategoryExists = this.valuesByCategory.get(category).containsKey(subcategory);
+               if (!subcategoryExists) {
+                  this.valuesByCategory.get(category).put(subcategory, new HashMap<>());
                }
-            } else if (str != null) {
-               HashMap hashMap = this.valuesByCategory.get(str).get(str2);
-               Matcher matcher2 = booleanPattern.matcher(line);
-               if (matcher2.find()) {
-                  hashMap.put(matcher2.group("name"), Boolean.parseBoolean(matcher2.group("value")));
+            } else if (category != null) {
+               HashMap sectionValues = this.valuesByCategory.get(category).get(subcategory);
+               Matcher booleanMatcher = booleanPattern.matcher(line);
+               if (booleanMatcher.find()) {
+                  sectionValues.put(booleanMatcher.group("name"), Boolean.parseBoolean(booleanMatcher.group("value")));
                } else {
-                  Matcher matcher3 = numberPattern.matcher(line);
-                  if (matcher3.find()) {
-                     String str3 = matcher3.group("value");
-                     if (str3.contains(".")) {
-                        hashMap.put(matcher3.group("name"), Float.parseFloat(str3));
+                  Matcher numberMatcher = numberPattern.matcher(line);
+                  if (numberMatcher.find()) {
+                     String numberText = numberMatcher.group("value");
+                     if (numberText.contains(".")) {
+                        sectionValues.put(numberMatcher.group("name"), Float.parseFloat(numberText));
                      } else {
-                        hashMap.put(matcher3.group("name"), Integer.parseInt(str3));
+                        sectionValues.put(numberMatcher.group("name"), Integer.parseInt(numberText));
                      }
                   } else {
-                     Matcher matcher4 = colorPattern.matcher(line);
-                     if (matcher4.find()) {
-                        String[] strs = matcher4.group("value").split(",");
-                        int[] ns = new int[4];
+                     Matcher colorMatcher = colorPattern.matcher(line);
+                     if (colorMatcher.find()) {
+                        String[] channelTexts = colorMatcher.group("value").split(",");
+                        int[] channels = new int[4];
 
-                        for (int i = 0; i < 4; i++) {
-                           ns[i] = Integer.parseInt(strs[i]);
+                        for (int channelIndex = 0; channelIndex < 4; channelIndex++) {
+                           channels[channelIndex] = Integer.parseInt(channelTexts[channelIndex]);
                         }
 
-                        hashMap.put(matcher4.group("name"), new OneColor(ns[0], ns[1], ns[2], ns[3]));
+                        sectionValues.put(colorMatcher.group("name"), new OneColor(channels[0], channels[1], channels[2], channels[3]));
                      }
 
-                     Matcher matcher5 = stringPattern.matcher(line);
-                     if (matcher5.find()) {
-                        Object obj = hashMap.put(matcher5.group("name"), matcher5.group("value"));
+                     Matcher stringMatcher = stringPattern.matcher(line);
+                     if (stringMatcher.find()) {
+                        Object previousValue = sectionValues.put(stringMatcher.group("name"), stringMatcher.group("value"));
                      }
                   }
                }
@@ -111,7 +111,7 @@ public class IniConfigSource implements ConfigSource {
    }
 
    @Override
-   public Object readFieldValue(Field field, @NotNull short s, @NotNull String str, @NotNull String str2, String str3) {
+   public Object readFieldValue(Field field, @NotNull short guard, @NotNull String name, @NotNull String category, String subcategory) {
       if (!this.fileExists) {
          return null;
       } else {
@@ -120,16 +120,16 @@ public class IniConfigSource implements ConfigSource {
          }
 
          if (field.isAnnotationPresent(ConfigPath.class)) {
-            ConfigPath annotation = field.getAnnotation(ConfigPath.class);
-            str = annotation.name();
-            str2 = annotation.category();
-            str3 = annotation.subcategory();
+            ConfigPath configPath = field.getAnnotation(ConfigPath.class);
+            name = configPath.name();
+            category = configPath.category();
+            subcategory = configPath.subcategory();
          }
 
-         str = this.normalizeKey(str);
-         str2 = this.normalizeKey(str2);
-         str3 = this.normalizeKey(str3);
-         return this.valuesByCategory.getOrDefault(str2, new HashMap<>()).getOrDefault(str3, new HashMap<>()).getOrDefault(str, null);
+         name = this.normalizeKey(name);
+         category = this.normalizeKey(category);
+         subcategory = this.normalizeKey(subcategory);
+         return this.valuesByCategory.getOrDefault(category, new HashMap<>()).getOrDefault(subcategory, new HashMap<>()).getOrDefault(name, null);
       }
    }
 }

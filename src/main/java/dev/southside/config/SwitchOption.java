@@ -17,185 +17,128 @@ public class SwitchOption extends Option {
    public AnimatedPalette switchPalette;
    public Animation toggleAnimation;
 
-   public SwitchOption(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
-      super(field, obj, str, str2, str3, str4, n);
+   public SwitchOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn) {
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
    }
 
    @Override
-   public float getContentOffsetX(int n) {
-      return (float)(n + 50);
+   public float getContentOffsetX(int x) {
+      return (float)(x + 50);
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      boolean flag = false;
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
+      boolean checked = false;
 
       try {
-         flag = (Boolean)this.readFieldValue();
+         checked = (Boolean)this.readFieldValue();
          if (this.toggleAnimation == null) {
-            float f = !flag ? 0.0F : 1.0F;
+            float initialProgress = !checked ? 0.0F : 1.0F;
 
-            this.toggleAnimation = new InstantAnimation(f);
-            ColorPalette colorPalette = !flag ? ColorPalette.secondary : ColorPalette.primary;
+            this.toggleAnimation = new InstantAnimation(initialProgress);
+            ColorPalette initialPalette = !checked ? ColorPalette.secondary : ColorPalette.primary;
 
-            this.switchPalette = new AnimatedPalette(colorPalette);
+            this.switchPalette = new AnimatedPalette(initialPalette);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
 
-      float currentValue = this.toggleAnimation.getCurrentValue();
-      int n3 = n + 3 + (int)(currentValue * 18.0F);
-      boolean flag2 = renderContext.isMouseOverDirect((float)n, (float)n2, 42.0F, 32.0F);
+      float toggleProgress = this.toggleAnimation.getCurrentValue();
+      int knobX = x + 3 + (int)(toggleProgress * 18.0F);
+      boolean hovered = renderContext.isMouseOverDirect((float)x, (float)y, 42.0F, 32.0F);
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
-      NanoVGRenderer nanoVGRenderer;
-      long l4;
-      float f2;
-      float f3;
-      float f4;
-      float f5;
-      AnimatedPalette animatedPalette;
-      boolean flag3;
-      boolean flag4;
-      label91: {
-         float f6 = (float)n;
-         float f7 = (float)(n2 + 4);
-         AnimatedPalette switchPalette = this.switchPalette;
-         NanoVGRenderer nanoVGRenderer2;
-         long l5;
-         float f8;
-         float f9;
-         float f10;
-         float f11;
-         AnimatedPalette animatedPalette2;
-         boolean flag5;
-         if (!flag2) {
-            flag5 = flag2;
-            animatedPalette2 = this.switchPalette;
-            f11 = 24.0F;
-            f10 = 42.0F;
-            f9 = f7;
-            f8 = f6;
-            l5 = l;
-            nanoVGRenderer2 = instance;
-         } else {
-            if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
-               flag4 = true;
-               flag3 = flag2;
-               animatedPalette = switchPalette;
-               f5 = 24.0F;
-               f4 = 42.0F;
-               f3 = f7;
-               f2 = f6;
-               l4 = l;
-               nanoVGRenderer = instance;
-               break label91;
-            }
-
-            flag5 = flag2;
-            animatedPalette2 = switchPalette;
-            f11 = 24.0F;
-            f10 = 42.0F;
-            f9 = f7;
-            f8 = f6;
-            l5 = l;
-            nanoVGRenderer2 = instance;
-         }
-
-         flag4 = false;
-         flag3 = flag5;
-         animatedPalette = animatedPalette2;
-         f5 = f11;
-         f4 = f10;
-         f3 = f9;
-         f2 = f8;
-         l4 = l5;
-         nanoVGRenderer = nanoVGRenderer2;
+      float drawX = (float)x;
+      float drawY = (float)(y + 4);
+      AnimatedPalette backgroundPalette = this.switchPalette;
+      boolean pressed = false;
+      if (!hovered) {
+         backgroundPalette = this.switchPalette;
+      } else {
+         pressed = ClientPlatform.getMouseInput().isLeftButtonDown();
       }
 
-      int stateColor = animatedPalette.getStateColor(flag3, flag4);
-      float f12 = 12.0F;
-      int n4 = stateColor;
-      nanoVGRenderer.drawRoundedRect(l4, f2, f3, f4, f5, n4, f12);
-      instance.drawRoundedRect(l, (float)n3, (float)(n2 + 7), 18.0F, 18.0F, -1, 9.0F);
-      instance.drawTextLeftTop(l, this.displayName, (float)(n + 50), (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
-      if (renderContext.isHoveredDirect((float)n, (float)n2, 42.0F, 32.0F) && this.isConditionMet()) {
-         boolean flag6 = !flag;
+      int stateColor = backgroundPalette.getStateColor(hovered, pressed);
+      renderer.drawRoundedRect(nvgContext, drawX, drawY, 42.0F, 24.0F, stateColor, 12.0F);
+      renderer.drawRoundedRect(nvgContext, (float)knobX, (float)(y + 7), 18.0F, 18.0F, -1, 9.0F);
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)(x + 50), (float)(y + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
+      if (renderContext.isHoveredDirect((float)x, (float)y, 42.0F, 32.0F) && this.isConditionMet()) {
+         boolean newChecked = !checked;
 
-         flag = flag6;
+         checked = newChecked;
 
          try {
-            Boolean booleanValue = flag;
-            this.writeFieldValue(booleanValue);
+            Boolean boxedChecked = checked;
+            this.writeFieldValue(boxedChecked);
          } catch (IllegalAccessException illegalAccessException2) {
             PrintStream err = System.err;
-            String str = String.valueOf(this.field);
-            String str2 = String.valueOf(this);
-            err.println("failed to write config value: class=" + str2 + " fieldWatching=" + str + " valueWrite=" + flag6);
+            String fieldDescription = String.valueOf(this.field);
+            String optionDescription = String.valueOf(this);
+            err.println("failed to write config value: class=" + optionDescription + " fieldWatching=" + fieldDescription + " valueWrite=" + newChecked);
             illegalAccessException2.printStackTrace();
          }
       }
 
-      if (flag == this.toggleAnimation.isReversed()) {
+      if (checked == this.toggleAnimation.isReversed()) {
          if (ClientPreferences.instance.toggleSwitchBounce.getValue()) {
-            short s;
-            float f13;
-            float f14;
-            boolean flag7;
-            if (flag) {
-               float f15 = 1.0F;
-               float f16 = 0.0F;
-               short s2 = 200;
-               flag7 = false;
-               f14 = f15;
-               f13 = f16;
-               s = s2;
+            short bounceDurationMillis;
+            float bounceStart;
+            float bounceEnd;
+            boolean bounceReversed;
+            if (checked) {
+               float checkedBounceEnd = 1.0F;
+               float checkedBounceStart = 0.0F;
+               short checkedBounceDuration = 200;
+               bounceReversed = false;
+               bounceEnd = checkedBounceEnd;
+               bounceStart = checkedBounceStart;
+               bounceDurationMillis = checkedBounceDuration;
             } else {
-               flag7 = true;
-               f14 = 1.0F;
-               f13 = 0.0F;
-               s = 200;
+               bounceReversed = true;
+               bounceEnd = 1.0F;
+               bounceStart = 0.0F;
+               bounceDurationMillis = 200;
             }
 
-            this.toggleAnimation = new EaseOutBackAnimation(s, f13, f14, flag7);
+            this.toggleAnimation = new EaseOutBackAnimation(bounceDurationMillis, bounceStart, bounceEnd, bounceReversed);
          } else {
-            float f17;
-            float f18;
-            boolean flag8;
-            if (flag) {
-               float f19 = 1.0F;
-               float f20 = 0.0F;
-               flag8 = false;
-               f18 = f19;
-               f17 = f20;
+            float quadStart;
+            float quadEnd;
+            boolean quadReversed;
+            if (checked) {
+               float checkedQuadEnd = 1.0F;
+               float checkedQuadStart = 0.0F;
+               quadReversed = false;
+               quadEnd = checkedQuadEnd;
+               quadStart = checkedQuadStart;
             } else {
-               flag8 = true;
-               f18 = 1.0F;
-               f17 = 0.0F;
+               quadReversed = true;
+               quadEnd = 1.0F;
+               quadStart = 0.0F;
             }
 
-            short s5 = 150;
-            this.toggleAnimation = new EaseInOutQuadAnimation(s5, f17, f18, flag8);
+            short quadDurationMillis = 150;
+            this.toggleAnimation = new EaseInOutQuadAnimation(quadDurationMillis, quadStart, quadEnd, quadReversed);
          }
 
-         AnimatedPalette animatedPalette3;
-         ColorPalette colorPalette2;
-         if (!flag) {
-            AnimatedPalette switchPalette2 = this.switchPalette;
-            colorPalette2 = ColorPalette.secondary;
-            animatedPalette3 = switchPalette2;
+         AnimatedPalette paletteToUpdate;
+         ColorPalette nextPalette;
+         if (!checked) {
+            AnimatedPalette inactivePalette = this.switchPalette;
+            nextPalette = ColorPalette.secondary;
+            paletteToUpdate = inactivePalette;
          } else {
-            colorPalette2 = ColorPalette.primary;
-            animatedPalette3 = this.switchPalette;
+            nextPalette = ColorPalette.primary;
+            paletteToUpdate = this.switchPalette;
          }
 
-         animatedPalette3.setPalette(colorPalette2);
+         paletteToUpdate.setPalette(nextPalette);
       }
 
-      instance.setAlpha(l, 1.0F);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
    @Override

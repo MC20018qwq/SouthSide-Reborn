@@ -42,7 +42,7 @@ public class AntiFireball extends Module {
          Class<LongJump> clazz = LongJump.class;
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (!((LongJump)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
+         if (!((LongJump)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
             && motionEvent.getPhase() == EventPhase.PRE) {
             Stream<Entity> entityStream = StreamSupport.stream(Module.minecraftClient.world.getEntities().spliterator(), true);
             Optional optional = entityStream.filter(this::isNearbyThreatFireball).map(AntiFireball::toFireball).findFirst();
@@ -50,7 +50,7 @@ public class AntiFireball extends Module {
             Class<Velocity> clazz3 = Velocity.class;
             moduleManager2 = moduleManager;
             Class clazz4 = clazz3;
-            boolean flag = ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+            boolean flag = ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
                .isEnabled();
             if (optional.isEmpty()) {
                if (flag && this.velocitySuppressed) {
@@ -58,7 +58,7 @@ public class AntiFireball extends Module {
                   Class<Velocity> clazz5 = Velocity.class;
                   moduleManager2 = moduleManager;
                   Class clazz6 = clazz5;
-                  ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow())
+                  ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow())
                      .setEnabled(false);
                   this.velocitySuppressed = false;
                }
@@ -72,7 +72,7 @@ public class AntiFireball extends Module {
                   Class<Velocity> clazz7 = Velocity.class;
                   moduleManager2 = moduleManager;
                   Class clazz8 = clazz7;
-                  ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz8, var1x)).findFirst().orElseThrow())
+                  ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x)).findFirst().orElseThrow())
                      .setEnabled(true);
                   this.velocitySuppressed = true;
                }

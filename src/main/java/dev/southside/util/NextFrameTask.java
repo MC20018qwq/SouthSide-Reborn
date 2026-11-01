@@ -11,7 +11,7 @@ public class NextFrameTask {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.fqf$0 == EventPhase.PRE) {
+      if (clientRenderEvent.phase == EventPhase.PRE) {
          if (this.framesRemaining < 1) {
             this.runnable.run();
             EventManager.instance.unregister(this);

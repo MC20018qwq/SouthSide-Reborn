@@ -47,15 +47,15 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    public boolean framePendingClose = false;
    public float globalAlpha = 1.0F;
    public static int cipherSeed;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Integer[] INTEGER_ARRAY;
+   public static long[] encryptedIntConstants;
+   public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
-   public static long[] LONG_VALUE_ARRAY2;
-   public static Long[] LONG_ARRAY;
+   public static long[] encryptedLongConstants;
+   public static Long[] decodedLongConstants;
    public static Map<Object, Object[]> cipherCache2;
 
    @Override
-   public void beginFrame(boolean flag, LongConsumer longConsumer) {
+   public void beginFrame(boolean useScaledCoordinates, LongConsumer drawCallback) {
       this.nvgFrameActive = true;
       if (this.nvgContext == -1L) {
          this.nvgContext = NanoVGGL3.nvgCreate(1);
@@ -65,25 +65,24 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       }
 
       try {
-         ClientPlatform.getRenderer().runTask(() -> this.renderFrame(flag, longConsumer));
+         ClientPlatform.getRenderer().runTask(() -> this.renderFrame(useScaledCoordinates, drawCallback));
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
       if (readbackRegion != null) {
-         int n = readbackRegion[2] * readbackRegion[3];
-         readbackPixels = new int[n];
-         ByteBuffer byteBuffer = BufferUtils.createByteBuffer(readbackRegion[2] * readbackRegion[3] * 4);
-         GL11C.glReadPixels(readbackRegion[0], readbackRegion[1], readbackRegion[2], readbackRegion[3], 6408, 5121, byteBuffer);
+         int pixelCount = readbackRegion[2] * readbackRegion[3];
+         readbackPixels = new int[pixelCount];
+         ByteBuffer pixelBuffer = BufferUtils.createByteBuffer(readbackRegion[2] * readbackRegion[3] * 4);
+         GL11C.glReadPixels(readbackRegion[0], readbackRegion[1], readbackRegion[2], readbackRegion[3], 6408, 5121, pixelBuffer);
 
-         for (int i = 0; i < n; i++) {
-            int[] ns = readbackPixels;
-            byte b = byteBuffer.get();
-            byte b2;
-            byte b3 = b2 = byteBuffer.get();
-            byte b4 = byteBuffer.get();
-            byte b5 = b;
-            ns[i] = ColorUtil.packArgbClamped(b5, b4, b3, b2);
+         for (int pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
+            int[] pixels = readbackPixels;
+            byte red = pixelBuffer.get();
+            byte green = pixelBuffer.get();
+            byte blue = pixelBuffer.get();
+            byte alpha = pixelBuffer.get();
+            pixels[pixelIndex] = ColorUtil.packArgbMasked(red, green, blue, alpha);
          }
 
          readbackRegion = null;
@@ -134,156 +133,155 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void beginFrameScaled(long l, float f, LongConsumer longConsumer) {
+   public void beginFrameScaled(long constantKey, float pixelRatio, LongConsumer drawCallback) {
       this.nvgFrameActive = true;
-      if (this.nvgContext == decodeLong(1153, 2830515156241032888L ^ l)) {
+      if (this.nvgContext == decodeLong(1153, 2830515156241032888L ^ constantKey)) {
          this.nvgContext = NanoVGGL3.nvgCreate(1);
-         if (this.nvgContext == decodeLong(13681, 7675498264376448841L ^ l)) {
+         if (this.nvgContext == decodeLong(13681, 7675498264376448841L ^ constantKey)) {
             throw new RuntimeException("Failed to create nvg context");
          }
       }
 
       try {
-         ClientPlatform.getRenderer().runTask(() -> this.renderFrame(f, longConsumer));
+         ClientPlatform.getRenderer().runTask(() -> this.renderFrame(pixelRatio, drawCallback));
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
       if (readbackRegion != null) {
-         int n = readbackRegion[2] * readbackRegion[3];
-         readbackPixels = new int[n];
-         ByteBuffer byteBuffer = BufferUtils.createByteBuffer(readbackRegion[2] * readbackRegion[3] * 4);
+         int pixelCount = readbackRegion[2] * readbackRegion[3];
+         readbackPixels = new int[pixelCount];
+         ByteBuffer pixelBuffer = BufferUtils.createByteBuffer(readbackRegion[2] * readbackRegion[3] * 4);
          GL11C.glReadPixels(
             readbackRegion[0],
             readbackRegion[1],
             readbackRegion[2],
             readbackRegion[3],
-            decodeIntConstant(7726, 7063059392601600701L ^ l),
-            decodeIntConstant(8067, 327855980542243587L ^ l),
-            byteBuffer
+            decodeIntConstant(7726, 7063059392601600701L ^ constantKey),
+            decodeIntConstant(8067, 327855980542243587L ^ constantKey),
+            pixelBuffer
          );
 
-         for (int i = 0; i < n; i++) {
-            int[] ns = readbackPixels;
-            byte b = byteBuffer.get();
-            byte b2;
-            byte b3 = b2 = byteBuffer.get();
-            byte b4 = byteBuffer.get();
-            byte b5 = b;
-            ns[i] = ColorUtil.packArgbClamped(b5, b4, b3, b2);
+         for (int pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
+            int[] pixels = readbackPixels;
+            byte red = pixelBuffer.get();
+            byte green = pixelBuffer.get();
+            byte blue = pixelBuffer.get();
+            byte alpha = pixelBuffer.get();
+            pixels[pixelIndex] = ColorUtil.packArgbMasked(red, green, blue, alpha);
          }
 
          readbackRegion = null;
       }
    }
 
-   public void renderFrame(boolean flag, LongConsumer longConsumer) {
-      GlStateStackEntry glStateStackEntry = new GlStateStackEntry();
-      GL45.glGetIntegerv(34016, glStateStackEntry.state.getActiveTexture());
-      GL45.glActiveTexture(33984);
-      GL45.glGetIntegerv(35725, glStateStackEntry.state.getCurrentProgram());
-      GL45.glGetIntegerv(32873, glStateStackEntry.state.getTextureBinding());
-      if (glStateStackEntry.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
-         GL45.glGetIntegerv(35097, glStateStackEntry.state.getSamplerBinding());
+   public void renderFrame(boolean useScaledCoordinates, LongConsumer drawCallback) {
+      GlStateStackEntry savedState = new GlStateStackEntry(GlStateStack.GL_VERSION);
+      GL45.glGetIntegerv(GL45.GL_ACTIVE_TEXTURE, savedState.state.getActiveTexture());
+      GL45.glActiveTexture(GL45.GL_TEXTURE0);
+      GL45.glGetIntegerv(GL45.GL_CURRENT_PROGRAM, savedState.state.getCurrentProgram());
+      GL45.glGetIntegerv(GL45.GL_TEXTURE_BINDING_2D, savedState.state.getTextureBinding());
+      if (savedState.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
+         GL45.glGetIntegerv(GL45.GL_SAMPLER_BINDING, savedState.state.getSamplerBinding());
       }
 
-      GL45.glGetIntegerv(34964, glStateStackEntry.state.getArrayBufferBinding());
-      GL45.glGetIntegerv(34229, glStateStackEntry.state.getVertexArrayBinding());
-      if (glStateStackEntry.glVersion >= 200) {
-         GL45.glGetIntegerv(2880, glStateStackEntry.state.getPolygonMode());
+      GL45.glGetIntegerv(GL45.GL_ARRAY_BUFFER_BINDING, savedState.state.getArrayBufferBinding());
+      GL45.glGetIntegerv(GL45.GL_VERTEX_ARRAY_BINDING, savedState.state.getVertexArrayBinding());
+      if (savedState.glVersion >= 200) {
+         GL45.glGetIntegerv(GL45.GL_POLYGON_MODE, savedState.state.getPolygonMode());
       }
 
-      GL45.glGetIntegerv(2978, glStateStackEntry.state.getViewport());
-      GL45.glGetIntegerv(3088, glStateStackEntry.state.getScissorBox());
-      GL45.glGetIntegerv(32969, glStateStackEntry.state.getBlendSrcRgb());
-      GL45.glGetIntegerv(32968, glStateStackEntry.state.getBlendDstRgb());
-      GL45.glGetIntegerv(32971, glStateStackEntry.state.getBlendSrcAlpha());
-      GL45.glGetIntegerv(32970, glStateStackEntry.state.getBlendDstAlpha());
-      GL45.glGetIntegerv(32777, glStateStackEntry.state.getBlendEquationRgb());
-      GL45.glGetIntegerv(34877, glStateStackEntry.state.getBlendEquationAlpha());
-      glStateStackEntry.state.setBlendEnabled(GL45.glIsEnabled(3042));
-      glStateStackEntry.state.setCullFaceEnabled(GL45.glIsEnabled(2884));
-      glStateStackEntry.state.setDepthTestEnabled(GL45.glIsEnabled(2929));
-      glStateStackEntry.state.setStencilTestEnabled(GL45.glIsEnabled(2960));
-      glStateStackEntry.state.setScissorTestEnabled(GL45.glIsEnabled(3089));
-      if (glStateStackEntry.glVersion >= 310) {
-         glStateStackEntry.state.setSampleShadingEnabled(GL45.glIsEnabled(36765));
+      GL45.glGetIntegerv(GL45.GL_VIEWPORT, savedState.state.getViewport());
+      GL45.glGetIntegerv(GL45.GL_SCISSOR_BOX, savedState.state.getScissorBox());
+      GL45.glGetIntegerv(GL45.GL_BLEND_SRC_RGB, savedState.state.getBlendSrcRgb());
+      GL45.glGetIntegerv(GL45.GL_BLEND_DST_RGB, savedState.state.getBlendDstRgb());
+      GL45.glGetIntegerv(GL45.GL_BLEND_SRC_ALPHA, savedState.state.getBlendSrcAlpha());
+      GL45.glGetIntegerv(GL45.GL_BLEND_DST_ALPHA, savedState.state.getBlendDstAlpha());
+      GL45.glGetIntegerv(GL45.GL_BLEND_EQUATION_RGB, savedState.state.getBlendEquationRgb());
+      GL45.glGetIntegerv(GL45.GL_BLEND_EQUATION_ALPHA, savedState.state.getBlendEquationAlpha());
+      savedState.state.setBlendEnabled(GL45.glIsEnabled(GL45.GL_BLEND));
+      savedState.state.setCullFaceEnabled(GL45.glIsEnabled(GL45.GL_CULL_FACE));
+      savedState.state.setDepthTestEnabled(GL45.glIsEnabled(GL45.GL_DEPTH_TEST));
+      savedState.state.setStencilTestEnabled(GL45.glIsEnabled(GL45.GL_STENCIL_TEST));
+      savedState.state.setScissorTestEnabled(GL45.glIsEnabled(GL45.GL_SCISSOR_TEST));
+      if (savedState.glVersion >= 310) {
+         savedState.state.setPrimitiveRestartEnabled(GL45.glIsEnabled(GL45.GL_PRIMITIVE_RESTART));
       }
 
-      glStateStackEntry.state.setDepthWriteEnabled(GL45.glGetBoolean(2930));
-      GlStateStack.stack.add(glStateStackEntry);
+      savedState.state.setDepthWriteEnabled(GL45.glGetBoolean(GL45.GL_DEPTH_WRITEMASK));
+      GlStateStack.stack.add(savedState);
       NanoVG.nvgSave(NanoVgCleanup.nvgContextHandle);
-      if (flag) {
+      if (useScaledCoordinates) {
          NanoVG.nvgBeginFrame(this.nvgContext, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight(), WindowUtil.getScaleFactor());
       } else {
          NanoVG.nvgBeginFrame(this.nvgContext, (float)WindowUtil.getFramebufferWidth(), (float)WindowUtil.getFramebufferHeight(), 1.0F);
       }
 
-      longConsumer.accept(this.nvgContext);
+      drawCallback.accept(this.nvgContext);
       NanoVG.nvgEndFrame(NanoVgCleanup.nvgContextHandle);
       NanoVG.nvgRestore(NanoVgCleanup.nvgContextHandle);
       if (GlStateStack.stack.isEmpty()) {
          throw new IllegalStateException("No state to restore.");
       } else {
-         GlStateStackEntry glStateStackEntry2 = GlStateStack.stack.pop();
-         GL45.glUseProgram(glStateStackEntry2.state.getCurrentProgram()[0]);
-         GL45.glBindTexture(3553, glStateStackEntry2.state.getTextureBinding()[0]);
-         if (glStateStackEntry2.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
-            GL45.glBindSampler(0, glStateStackEntry2.state.getSamplerBinding()[0]);
+         GlStateStackEntry stateToRestore = GlStateStack.stack.pop();
+         GL45.glUseProgram(stateToRestore.state.getCurrentProgram()[0]);
+         GL45.glBindTexture(GL45.GL_TEXTURE_2D, stateToRestore.state.getTextureBinding()[0]);
+         if (stateToRestore.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
+            GL45.glBindSampler(0, stateToRestore.state.getSamplerBinding()[0]);
          }
 
-         GL45.glActiveTexture(glStateStackEntry2.state.getActiveTexture()[0]);
-         GL45.glBindVertexArray(glStateStackEntry2.state.getVertexArrayBinding()[0]);
-         GL45.glBindBuffer(34962, glStateStackEntry2.state.getArrayBufferBinding()[0]);
-         GL45.glBlendEquationSeparate(glStateStackEntry2.state.getBlendEquationRgb()[0], glStateStackEntry2.state.getBlendEquationAlpha()[0]);
+         GL45.glActiveTexture(stateToRestore.state.getActiveTexture()[0]);
+         GL45.glBindVertexArray(stateToRestore.state.getVertexArrayBinding()[0]);
+         GL45.glBindBuffer(GL45.GL_ARRAY_BUFFER, stateToRestore.state.getArrayBufferBinding()[0]);
+         GL45.glBlendEquationSeparate(stateToRestore.state.getBlendEquationRgb()[0], stateToRestore.state.getBlendEquationAlpha()[0]);
          GL45.glBlendFuncSeparate(
-            glStateStackEntry2.state.getBlendSrcRgb()[0], glStateStackEntry2.state.getBlendDstRgb()[0], glStateStackEntry2.state.getBlendSrcAlpha()[0], glStateStackEntry2.state.getBlendDstAlpha()[0]
+            stateToRestore.state.getBlendSrcRgb()[0], stateToRestore.state.getBlendDstRgb()[0], stateToRestore.state.getBlendSrcAlpha()[0], stateToRestore.state.getBlendDstAlpha()[0]
          );
-         if (glStateStackEntry2.state.isBlendEnabled()) {
-            GL45.glEnable(3042);
+         if (stateToRestore.state.isBlendEnabled()) {
+            GL45.glEnable(GL45.GL_BLEND);
          } else {
-            GL45.glDisable(3042);
+            GL45.glDisable(GL45.GL_BLEND);
          }
 
-         if (glStateStackEntry2.state.isCullFaceEnabled()) {
-            GL45.glEnable(2884);
+         if (stateToRestore.state.isCullFaceEnabled()) {
+            GL45.glEnable(GL45.GL_CULL_FACE);
          } else {
-            GL45.glDisable(2884);
+            GL45.glDisable(GL45.GL_CULL_FACE);
          }
 
-         if (glStateStackEntry2.state.isDepthTestEnabled()) {
-            GL45.glEnable(2929);
+         if (stateToRestore.state.isDepthTestEnabled()) {
+            GL45.glEnable(GL45.GL_DEPTH_TEST);
          } else {
-            GL45.glDisable(2929);
+            GL45.glDisable(GL45.GL_DEPTH_TEST);
          }
 
-         if (glStateStackEntry2.state.isStencilTestEnabled()) {
-            GL45.glEnable(2960);
+         if (stateToRestore.state.isStencilTestEnabled()) {
+            GL45.glEnable(GL45.GL_STENCIL_TEST);
          } else {
-            GL45.glDisable(2960);
+            GL45.glDisable(GL45.GL_STENCIL_TEST);
          }
 
-         if (glStateStackEntry2.state.isScissorTestEnabled()) {
-            GL45.glEnable(3089);
+         if (stateToRestore.state.isScissorTestEnabled()) {
+            GL45.glEnable(GL45.GL_SCISSOR_TEST);
          } else {
-            GL45.glDisable(3089);
+            GL45.glDisable(GL45.GL_SCISSOR_TEST);
          }
 
-         if (glStateStackEntry2.glVersion >= 310) {
-            if (glStateStackEntry2.state.isSampleShadingEnabled()) {
-               GL45.glEnable(36765);
+         if (stateToRestore.glVersion >= 310) {
+            if (stateToRestore.state.isPrimitiveRestartEnabled()) {
+               GL45.glEnable(GL45.GL_PRIMITIVE_RESTART);
             } else {
-               GL45.glDisable(36765);
+               GL45.glDisable(GL45.GL_PRIMITIVE_RESTART);
             }
          }
 
-         if (glStateStackEntry2.glVersion >= 200) {
-            GL45.glPolygonMode(1032, glStateStackEntry2.state.getPolygonMode()[0]);
+         if (stateToRestore.glVersion >= 200) {
+            GL45.glPolygonMode(GL45.GL_FRONT_AND_BACK, stateToRestore.state.getPolygonMode()[0]);
          }
 
-         GL45.glViewport(glStateStackEntry2.state.getViewport()[0], glStateStackEntry2.state.getViewport()[1], glStateStackEntry2.state.getViewport()[2], glStateStackEntry2.state.getViewport()[3]);
-         GL45.glScissor(glStateStackEntry2.state.getScissorBox()[0], glStateStackEntry2.state.getScissorBox()[1], glStateStackEntry2.state.getScissorBox()[2], glStateStackEntry2.state.getScissorBox()[3]);
-         GL45.glDepthMask(glStateStackEntry2.state.isDepthWriteEnabled());
+         GL45.glViewport(stateToRestore.state.getViewport()[0], stateToRestore.state.getViewport()[1], stateToRestore.state.getViewport()[2], stateToRestore.state.getViewport()[3]);
+         GL45.glScissor(stateToRestore.state.getScissorBox()[0], stateToRestore.state.getScissorBox()[1], stateToRestore.state.getScissorBox()[2], stateToRestore.state.getScissorBox()[3]);
+         GL45.glDepthMask(stateToRestore.state.isDepthWriteEnabled());
       }
    }
 
@@ -395,54 +393,54 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       NanoVG.nvgRotate(context, (float)Math.toRadians(angleDegrees));
    }
 
-   public static int decodeIntConstant(int n, long l) {
-      int n2 = n ^ (int)(l & 32767L) ^ 26346;
-      if (INTEGER_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
+   public static int decodeIntConstant(int encodedIndex, long decryptionKey) {
+      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 26346;
+      if (decodedIntConstants[constantIndex] == null) {
+         byte[] keyBytes = new byte[]{
+            (byte)((int)(decryptionKey >>> 56)),
+            (byte)((int)(decryptionKey >>> 48)),
+            (byte)((int)(decryptionKey >>> 40)),
+            (byte)((int)(decryptionKey >>> 32)),
+            (byte)((int)(decryptionKey >>> 24)),
+            (byte)((int)(decryptionKey >>> 16)),
+            (byte)((int)(decryptionKey >>> 8)),
+            (byte)((int)decryptionKey)
          };
-         long l2 = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l2 >>> 56)),
-            (byte)((int)(l2 >>> 48)),
-            (byte)((int)(l2 >>> 40)),
-            (byte)((int)(l2 >>> 32)),
-            (byte)((int)(l2 >>> 24)),
-            (byte)((int)(l2 >>> 16)),
-            (byte)((int)(l2 >>> 8)),
-            (byte)((int)l2)
+         long encryptedBlock = encryptedIntConstants[constantIndex];
+         byte[] encryptedBytes = new byte[]{
+            (byte)((int)(encryptedBlock >>> 56)),
+            (byte)((int)(encryptedBlock >>> 48)),
+            (byte)((int)(encryptedBlock >>> 40)),
+            (byte)((int)(encryptedBlock >>> 32)),
+            (byte)((int)(encryptedBlock >>> 24)),
+            (byte)((int)(encryptedBlock >>> 16)),
+            (byte)((int)(encryptedBlock >>> 8)),
+            (byte)((int)encryptedBlock)
          };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache.get(longValue);
+         Long threadId = Thread.currentThread().threadId();
+         Object[] cipherContext = cipherCache.get(threadId);
 
-         byte[] bs3;
+         byte[] decryptedBytes;
          try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(longValue, objs);
+            if (cipherContext == null) {
+               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
+               cipherCache.put(threadId, cipherContext);
             }
 
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
+            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
+            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
+            Cipher cipher = (Cipher)cipherContext[0];
+            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
+            decryptedBytes = cipher.doFinal(encryptedBytes);
          } catch (Exception exception) {
             throw new RuntimeException("southside/tm/fB", exception);
          }
 
-         int n3 = (bs3[4] & 255) << 24 | (bs3[5] & 255) << 16 | (bs3[6] & 255) << 8 | bs3[7] & 255;
-         INTEGER_ARRAY[n2] = n3;
+         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
+         decodedIntConstants[constantIndex] = decodedValue;
       }
 
-      return INTEGER_ARRAY[n2];
+      return decodedIntConstants[constantIndex];
    }
 
    @Override
@@ -622,108 +620,108 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       cipherSeed = n;
    }
 
-   public void renderFrame(float f, LongConsumer longConsumer) {
-      GlStateStackEntry glStateStackEntry = new GlStateStackEntry();
-      GL45.glGetIntegerv(34016, glStateStackEntry.state.getActiveTexture());
-      GL45.glActiveTexture(33984);
-      GL45.glGetIntegerv(35725, glStateStackEntry.state.getCurrentProgram());
-      GL45.glGetIntegerv(32873, glStateStackEntry.state.getTextureBinding());
-      if (glStateStackEntry.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
-         GL45.glGetIntegerv(35097, glStateStackEntry.state.getSamplerBinding());
+   public void renderFrame(float pixelRatio, LongConsumer drawCallback) {
+      GlStateStackEntry savedState = new GlStateStackEntry(GlStateStack.GL_VERSION);
+      GL45.glGetIntegerv(GL45.GL_ACTIVE_TEXTURE, savedState.state.getActiveTexture());
+      GL45.glActiveTexture(GL45.GL_TEXTURE0);
+      GL45.glGetIntegerv(GL45.GL_CURRENT_PROGRAM, savedState.state.getCurrentProgram());
+      GL45.glGetIntegerv(GL45.GL_TEXTURE_BINDING_2D, savedState.state.getTextureBinding());
+      if (savedState.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
+         GL45.glGetIntegerv(GL45.GL_SAMPLER_BINDING, savedState.state.getSamplerBinding());
       }
 
-      GL45.glGetIntegerv(34964, glStateStackEntry.state.getArrayBufferBinding());
-      GL45.glGetIntegerv(34229, glStateStackEntry.state.getVertexArrayBinding());
-      if (glStateStackEntry.glVersion >= 200) {
-         GL45.glGetIntegerv(2880, glStateStackEntry.state.getPolygonMode());
+      GL45.glGetIntegerv(GL45.GL_ARRAY_BUFFER_BINDING, savedState.state.getArrayBufferBinding());
+      GL45.glGetIntegerv(GL45.GL_VERTEX_ARRAY_BINDING, savedState.state.getVertexArrayBinding());
+      if (savedState.glVersion >= 200) {
+         GL45.glGetIntegerv(GL45.GL_POLYGON_MODE, savedState.state.getPolygonMode());
       }
 
-      GL45.glGetIntegerv(2978, glStateStackEntry.state.getViewport());
-      GL45.glGetIntegerv(3088, glStateStackEntry.state.getScissorBox());
-      GL45.glGetIntegerv(32969, glStateStackEntry.state.getBlendSrcRgb());
-      GL45.glGetIntegerv(32968, glStateStackEntry.state.getBlendDstRgb());
-      GL45.glGetIntegerv(32971, glStateStackEntry.state.getBlendSrcAlpha());
-      GL45.glGetIntegerv(32970, glStateStackEntry.state.getBlendDstAlpha());
-      GL45.glGetIntegerv(32777, glStateStackEntry.state.getBlendEquationRgb());
-      GL45.glGetIntegerv(34877, glStateStackEntry.state.getBlendEquationAlpha());
-      glStateStackEntry.state.setBlendEnabled(GL45.glIsEnabled(3042));
-      glStateStackEntry.state.setCullFaceEnabled(GL45.glIsEnabled(2884));
-      glStateStackEntry.state.setDepthTestEnabled(GL45.glIsEnabled(2929));
-      glStateStackEntry.state.setStencilTestEnabled(GL45.glIsEnabled(2960));
-      glStateStackEntry.state.setScissorTestEnabled(GL45.glIsEnabled(3089));
-      if (glStateStackEntry.glVersion >= 310) {
-         glStateStackEntry.state.setSampleShadingEnabled(GL45.glIsEnabled(36765));
+      GL45.glGetIntegerv(GL45.GL_VIEWPORT, savedState.state.getViewport());
+      GL45.glGetIntegerv(GL45.GL_SCISSOR_BOX, savedState.state.getScissorBox());
+      GL45.glGetIntegerv(GL45.GL_BLEND_SRC_RGB, savedState.state.getBlendSrcRgb());
+      GL45.glGetIntegerv(GL45.GL_BLEND_DST_RGB, savedState.state.getBlendDstRgb());
+      GL45.glGetIntegerv(GL45.GL_BLEND_SRC_ALPHA, savedState.state.getBlendSrcAlpha());
+      GL45.glGetIntegerv(GL45.GL_BLEND_DST_ALPHA, savedState.state.getBlendDstAlpha());
+      GL45.glGetIntegerv(GL45.GL_BLEND_EQUATION_RGB, savedState.state.getBlendEquationRgb());
+      GL45.glGetIntegerv(GL45.GL_BLEND_EQUATION_ALPHA, savedState.state.getBlendEquationAlpha());
+      savedState.state.setBlendEnabled(GL45.glIsEnabled(GL45.GL_BLEND));
+      savedState.state.setCullFaceEnabled(GL45.glIsEnabled(GL45.GL_CULL_FACE));
+      savedState.state.setDepthTestEnabled(GL45.glIsEnabled(GL45.GL_DEPTH_TEST));
+      savedState.state.setStencilTestEnabled(GL45.glIsEnabled(GL45.GL_STENCIL_TEST));
+      savedState.state.setScissorTestEnabled(GL45.glIsEnabled(GL45.GL_SCISSOR_TEST));
+      if (savedState.glVersion >= 310) {
+         savedState.state.setPrimitiveRestartEnabled(GL45.glIsEnabled(GL45.GL_PRIMITIVE_RESTART));
       }
 
-      glStateStackEntry.state.setDepthWriteEnabled(GL45.glGetBoolean(2930));
-      GlStateStack.stack.add(glStateStackEntry);
+      savedState.state.setDepthWriteEnabled(GL45.glGetBoolean(GL45.GL_DEPTH_WRITEMASK));
+      GlStateStack.stack.add(savedState);
       NanoVG.nvgSave(NanoVgCleanup.nvgContextHandle);
-      NanoVG.nvgBeginFrame(this.nvgContext, (float)WindowUtil.getFramebufferWidth() / f, (float)WindowUtil.getFramebufferHeight() / f, f);
-      longConsumer.accept(this.nvgContext);
+      NanoVG.nvgBeginFrame(this.nvgContext, (float)WindowUtil.getFramebufferWidth() / pixelRatio, (float)WindowUtil.getFramebufferHeight() / pixelRatio, pixelRatio);
+      drawCallback.accept(this.nvgContext);
       NanoVG.nvgEndFrame(NanoVgCleanup.nvgContextHandle);
       NanoVG.nvgRestore(NanoVgCleanup.nvgContextHandle);
       if (GlStateStack.stack.isEmpty()) {
          throw new IllegalStateException("No state to restore.");
       } else {
-         GlStateStackEntry glStateStackEntry2 = GlStateStack.stack.pop();
-         GL45.glUseProgram(glStateStackEntry2.state.getCurrentProgram()[0]);
-         GL45.glBindTexture(3553, glStateStackEntry2.state.getTextureBinding()[0]);
-         if (glStateStackEntry2.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
-            GL45.glBindSampler(0, glStateStackEntry2.state.getSamplerBinding()[0]);
+         GlStateStackEntry stateToRestore = GlStateStack.stack.pop();
+         GL45.glUseProgram(stateToRestore.state.getCurrentProgram()[0]);
+         GL45.glBindTexture(GL45.GL_TEXTURE_2D, stateToRestore.state.getTextureBinding()[0]);
+         if (stateToRestore.glVersion >= 330 || GL.getCapabilities().GL_ARB_sampler_objects) {
+            GL45.glBindSampler(0, stateToRestore.state.getSamplerBinding()[0]);
          }
 
-         GL45.glActiveTexture(glStateStackEntry2.state.getActiveTexture()[0]);
-         GL45.glBindVertexArray(glStateStackEntry2.state.getVertexArrayBinding()[0]);
-         GL45.glBindBuffer(34962, glStateStackEntry2.state.getArrayBufferBinding()[0]);
-         GL45.glBlendEquationSeparate(glStateStackEntry2.state.getBlendEquationRgb()[0], glStateStackEntry2.state.getBlendEquationAlpha()[0]);
+         GL45.glActiveTexture(stateToRestore.state.getActiveTexture()[0]);
+         GL45.glBindVertexArray(stateToRestore.state.getVertexArrayBinding()[0]);
+         GL45.glBindBuffer(GL45.GL_ARRAY_BUFFER, stateToRestore.state.getArrayBufferBinding()[0]);
+         GL45.glBlendEquationSeparate(stateToRestore.state.getBlendEquationRgb()[0], stateToRestore.state.getBlendEquationAlpha()[0]);
          GL45.glBlendFuncSeparate(
-            glStateStackEntry2.state.getBlendSrcRgb()[0], glStateStackEntry2.state.getBlendDstRgb()[0], glStateStackEntry2.state.getBlendSrcAlpha()[0], glStateStackEntry2.state.getBlendDstAlpha()[0]
+            stateToRestore.state.getBlendSrcRgb()[0], stateToRestore.state.getBlendDstRgb()[0], stateToRestore.state.getBlendSrcAlpha()[0], stateToRestore.state.getBlendDstAlpha()[0]
          );
-         if (glStateStackEntry2.state.isBlendEnabled()) {
-            GL45.glEnable(3042);
+         if (stateToRestore.state.isBlendEnabled()) {
+            GL45.glEnable(GL45.GL_BLEND);
          } else {
-            GL45.glDisable(3042);
+            GL45.glDisable(GL45.GL_BLEND);
          }
 
-         if (glStateStackEntry2.state.isCullFaceEnabled()) {
-            GL45.glEnable(2884);
+         if (stateToRestore.state.isCullFaceEnabled()) {
+            GL45.glEnable(GL45.GL_CULL_FACE);
          } else {
-            GL45.glDisable(2884);
+            GL45.glDisable(GL45.GL_CULL_FACE);
          }
 
-         if (glStateStackEntry2.state.isDepthTestEnabled()) {
-            GL45.glEnable(2929);
+         if (stateToRestore.state.isDepthTestEnabled()) {
+            GL45.glEnable(GL45.GL_DEPTH_TEST);
          } else {
-            GL45.glDisable(2929);
+            GL45.glDisable(GL45.GL_DEPTH_TEST);
          }
 
-         if (glStateStackEntry2.state.isStencilTestEnabled()) {
-            GL45.glEnable(2960);
+         if (stateToRestore.state.isStencilTestEnabled()) {
+            GL45.glEnable(GL45.GL_STENCIL_TEST);
          } else {
-            GL45.glDisable(2960);
+            GL45.glDisable(GL45.GL_STENCIL_TEST);
          }
 
-         if (glStateStackEntry2.state.isScissorTestEnabled()) {
-            GL45.glEnable(3089);
+         if (stateToRestore.state.isScissorTestEnabled()) {
+            GL45.glEnable(GL45.GL_SCISSOR_TEST);
          } else {
-            GL45.glDisable(3089);
+            GL45.glDisable(GL45.GL_SCISSOR_TEST);
          }
 
-         if (glStateStackEntry2.glVersion >= 310) {
-            if (glStateStackEntry2.state.isSampleShadingEnabled()) {
-               GL45.glEnable(36765);
+         if (stateToRestore.glVersion >= 310) {
+            if (stateToRestore.state.isPrimitiveRestartEnabled()) {
+               GL45.glEnable(GL45.GL_PRIMITIVE_RESTART);
             } else {
-               GL45.glDisable(36765);
+               GL45.glDisable(GL45.GL_PRIMITIVE_RESTART);
             }
          }
 
-         if (glStateStackEntry2.glVersion >= 200) {
-            GL45.glPolygonMode(1032, glStateStackEntry2.state.getPolygonMode()[0]);
+         if (stateToRestore.glVersion >= 200) {
+            GL45.glPolygonMode(GL45.GL_FRONT_AND_BACK, stateToRestore.state.getPolygonMode()[0]);
          }
 
-         GL45.glViewport(glStateStackEntry2.state.getViewport()[0], glStateStackEntry2.state.getViewport()[1], glStateStackEntry2.state.getViewport()[2], glStateStackEntry2.state.getViewport()[3]);
-         GL45.glScissor(glStateStackEntry2.state.getScissorBox()[0], glStateStackEntry2.state.getScissorBox()[1], glStateStackEntry2.state.getScissorBox()[2], glStateStackEntry2.state.getScissorBox()[3]);
-         GL45.glDepthMask(glStateStackEntry2.state.isDepthWriteEnabled());
+         GL45.glViewport(stateToRestore.state.getViewport()[0], stateToRestore.state.getViewport()[1], stateToRestore.state.getViewport()[2], stateToRestore.state.getViewport()[3]);
+         GL45.glScissor(stateToRestore.state.getScissorBox()[0], stateToRestore.state.getScissorBox()[1], stateToRestore.state.getScissorBox()[2], stateToRestore.state.getScissorBox()[3]);
+         GL45.glDepthMask(stateToRestore.state.isDepthWriteEnabled());
       }
    }
 
@@ -961,61 +959,61 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       this.drawImage(context, resourcePath, x, y, width, height, IOUtil.class);
    }
 
-   public static long decodeLong(int n, long l) {
-      int n2 = n ^ (int)(l & 32767L) ^ 26705;
-      if (LONG_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
+   public static long decodeLong(int encodedIndex, long decryptionKey) {
+      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 26705;
+      if (decodedLongConstants[constantIndex] == null) {
+         byte[] keyBytes = new byte[]{
+            (byte)((int)(decryptionKey >>> 56)),
+            (byte)((int)(decryptionKey >>> 48)),
+            (byte)((int)(decryptionKey >>> 40)),
+            (byte)((int)(decryptionKey >>> 32)),
+            (byte)((int)(decryptionKey >>> 24)),
+            (byte)((int)(decryptionKey >>> 16)),
+            (byte)((int)(decryptionKey >>> 8)),
+            (byte)((int)decryptionKey)
          };
-         long l2 = LONG_VALUE_ARRAY2[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l2 >>> 56)),
-            (byte)((int)(l2 >>> 48)),
-            (byte)((int)(l2 >>> 40)),
-            (byte)((int)(l2 >>> 32)),
-            (byte)((int)(l2 >>> 24)),
-            (byte)((int)(l2 >>> 16)),
-            (byte)((int)(l2 >>> 8)),
-            (byte)((int)l2)
+         long encryptedBlock = encryptedLongConstants[constantIndex];
+         byte[] encryptedBytes = new byte[]{
+            (byte)((int)(encryptedBlock >>> 56)),
+            (byte)((int)(encryptedBlock >>> 48)),
+            (byte)((int)(encryptedBlock >>> 40)),
+            (byte)((int)(encryptedBlock >>> 32)),
+            (byte)((int)(encryptedBlock >>> 24)),
+            (byte)((int)(encryptedBlock >>> 16)),
+            (byte)((int)(encryptedBlock >>> 8)),
+            (byte)((int)encryptedBlock)
          };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache2.get(longValue);
+         Long threadId = Thread.currentThread().threadId();
+         Object[] cipherContext = cipherCache2.get(threadId);
 
-         byte[] bs3;
+         byte[] decryptedBytes;
          try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache2.put(longValue, objs);
+            if (cipherContext == null) {
+               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
+               cipherCache2.put(threadId, cipherContext);
             }
 
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
+            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
+            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
+            Cipher cipher = (Cipher)cipherContext[0];
+            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
+            decryptedBytes = cipher.doFinal(encryptedBytes);
          } catch (Exception exception) {
             throw new RuntimeException("southside/tm/fB", exception);
          }
 
-         long l3 = ((long)bs3[0] & 255L) << 56
-            | ((long)bs3[1] & 255L) << 48
-            | ((long)bs3[2] & 255L) << 40
-            | ((long)bs3[3] & 255L) << 32
-            | ((long)bs3[4] & 255L) << 24
-            | ((long)bs3[5] & 255L) << 16
-            | ((long)bs3[6] & 255L) << 8
-            | (long)bs3[7] & 255L;
-         LONG_ARRAY[n2] = l3;
+         long decodedValue = ((long)decryptedBytes[0] & 255L) << 56
+            | ((long)decryptedBytes[1] & 255L) << 48
+            | ((long)decryptedBytes[2] & 255L) << 40
+            | ((long)decryptedBytes[3] & 255L) << 32
+            | ((long)decryptedBytes[4] & 255L) << 24
+            | ((long)decryptedBytes[5] & 255L) << 16
+            | ((long)decryptedBytes[6] & 255L) << 8
+            | (long)decryptedBytes[7] & 255L;
+         decodedLongConstants[constantIndex] = decodedValue;
       }
 
-      return LONG_ARRAY[n2];
+      return decodedLongConstants[constantIndex];
    }
 
    @Override
@@ -1297,7 +1295,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    private static void clinit$body() {
       cipherSeed = 0;
       cipherCache = new HashMap<>(13);
-      LONG_VALUE_ARRAY = new long[]{
+      encryptedIntConstants = new long[]{
          586037490547575063L,
          -1570269507961354785L,
          -6489237797572905956L,
@@ -1316,10 +1314,10 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
          -2242539285286391315L,
          -1233965946377525802L
       };
-      INTEGER_ARRAY = new Integer[17];
+      decodedIntConstants = new Integer[17];
       cipherCache2 = new HashMap<>(13);
-      LONG_VALUE_ARRAY2 = new long[]{8802965589451461060L, 1181786347286823615L};
-      LONG_ARRAY = new Long[2];
+      encryptedLongConstants = new long[]{8802965589451461060L, 1181786347286823615L};
+      decodedLongConstants = new Long[2];
       readbackRegion = null;
       readbackPixels = new int[]{0};
    }
@@ -1330,7 +1328,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
 
       @EventTarget
       public void onClientRenderEvent2(ClientRenderEvent2 clientRenderEvent2) {
-         if (clientRenderEvent2.fst$0 == EventPhase.POST && NanoVGRendererImpl.this.nvgFrameActive) {
+         if (clientRenderEvent2.phase == EventPhase.POST && NanoVGRendererImpl.this.nvgFrameActive) {
             if (NanoVGRendererImpl.this.framePendingClose) {
                NanoVGRendererImpl.this.nvgFrameActive = false;
                NanoVGRendererImpl.this.framePendingClose = false;

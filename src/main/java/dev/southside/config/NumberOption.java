@@ -13,54 +13,44 @@ public class NumberOption extends Option implements FocusableOption {
    public final int layoutMode;
 
    @Override
-   public void onCharTyped(int n) {
-      this.slider.charTyped(n);
+   public void onCharTyped(int character) {
+      this.slider.charTyped(character);
    }
 
-   public void submitValue(float f) {
+   public void submitValue(float value) {
       try {
          if (this.isFloat) {
-            Float floatValue = f;
-            this.writeFieldValue(floatValue);
+            Float boxedFloat = value;
+            this.writeFieldValue(boxedFloat);
          } else {
-            Integer integer = Math.round(f);
-            this.writeFieldValue(integer);
+            Integer roundedInteger = Math.round(value);
+            this.writeFieldValue(roundedInteger);
          }
       } catch (IllegalAccessException illegalAccessException) {
       }
    }
 
    @Override
-   public void onKeyPressed(int n) {
-      this.slider.keyPressed(n);
+   public void onKeyPressed(int keyCode) {
+      this.slider.keyPressed(keyCode);
    }
 
    @Override
-   public void renderWidget(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      float f = 0.0F;
-      NumberInputWidget slider = this.slider;
-      NumberInputWidget numberInputWidget;
-      boolean flag;
-      if (this.isConditionMet()) {
-         flag = false;
-         numberInputWidget = slider;
-      } else {
-         flag = true;
-         numberInputWidget = slider;
-      }
-
-      numberInputWidget.setWidgetDisabled(flag);
+   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
+      float value = 0.0F;
+      NumberInputWidget numberWidget = this.slider;
+      numberWidget.setWidgetDisabled(!this.isConditionMet());
       if (!this.isConditionMet()) {
-         instance.setAlpha(l, 0.5F);
+         renderer.setAlpha(nvgContext, 0.5F);
       }
 
       if (this.slider.isSelected() || this.slider.isStepperPressed()) {
-         f = this.slider.getValue();
+         value = this.slider.getValue();
       }
 
       if (this.slider.isSelected() || this.slider.isStepperPressed()) {
-         this.submitValue(f);
+         this.submitValue(value);
       }
 
       if (!this.slider.isSelected()) {
@@ -70,24 +60,24 @@ public class NumberOption extends Option implements FocusableOption {
 
             try {
                if (fieldValue instanceof LazilyParsedNumber lazilyParsedNumber) {
-                  f = lazilyParsedNumber.floatValue();
+                  value = lazilyParsedNumber.floatValue();
                } else {
-                  boolean flag2 = fieldValue instanceof Double;
-                  if (flag2) {
+                  boolean doubleValuePresent = fieldValue instanceof Double;
+                  if (doubleValuePresent) {
                      Double doubleValue = (Double)fieldValue;
-                     f = doubleValue.floatValue();
+                     value = doubleValue.floatValue();
                   } else {
-                     boolean flag3 = fieldValue instanceof Integer;
-                     if (flag3) {
-                        Integer integer = (Integer)fieldValue;
-                        f = integer.floatValue();
+                     boolean integerValuePresent = fieldValue instanceof Integer;
+                     if (integerValuePresent) {
+                        Integer integerValue = (Integer)fieldValue;
+                        value = integerValue.floatValue();
                      } else {
-                        boolean isFloat = this.isFloat;
-                        if (isFloat) {
-                           f = (Float)fieldValue;
+                        boolean floatMode = this.isFloat;
+                        if (floatMode) {
+                           value = (Float)fieldValue;
                         } else {
-                           int n3 = (Integer)fieldValue;
-                           f = (float)n3;
+                           int integralValue = (Integer)fieldValue;
+                           value = (float)integralValue;
                         }
                      }
                   }
@@ -100,29 +90,15 @@ public class NumberOption extends Option implements FocusableOption {
       }
 
       if (!this.slider.isSelected()) {
-         this.slider.setValueText(f);
+         this.slider.setValueText(value);
       }
 
-      instance.drawTextLeftTop(l, this.displayName, (float)n, (float)(n2 + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
-      NumberInputWidget numberInputWidget3;
-      long l2;
-      int n4;
-      short s;
-      if (this.layoutMode != 1) {
-         NumberInputWidget slider2 = this.slider;
-         s = 892;
-         n4 = n;
-         l2 = l;
-         numberInputWidget3 = slider2;
-      } else {
-         s = 396;
-         n4 = n;
-         l2 = l;
-         numberInputWidget3 = this.slider;
-      }
-
-      numberInputWidget3.draw(l2, (float)(n4 + s), (float)n2, renderContext);
-      instance.setAlpha(l, 1.0F);
+      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 17), this.textColor, 14.0F, FontRegistry.defaultFont);
+      boolean wideLayout = this.layoutMode != 1;
+      NumberInputWidget inputWidget = this.slider;
+      int horizontalOffset = wideLayout ? 892 : 396;
+      inputWidget.draw(nvgContext, (float)(x + horizontalOffset), (float)y, renderContext);
+      renderer.setAlpha(nvgContext, 1.0F);
    }
 
    @Override
@@ -130,10 +106,10 @@ public class NumberOption extends Option implements FocusableOption {
       return super.isTooltipHoveredLong() && !this.slider.isSelected();
    }
 
-   public NumberOption(Field field, Object obj, String str, String str2, String str3, String str4, float f, float f2, int n, int n2) {
-      super(field, obj, str, str2, str3, str4, n2);
-      this.slider = new NumberInputWidget(84, 32, 0.0F, f, f2, (float)n);
-      this.layoutMode = n2;
+   public NumberOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, float minimum, float maximum, int step, int layoutColumn) {
+      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
+      this.slider = new NumberInputWidget(84, 32, 0.0F, minimum, maximum, (float)step);
+      this.layoutMode = layoutColumn;
    }
 
    @Override

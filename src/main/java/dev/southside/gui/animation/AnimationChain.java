@@ -6,11 +6,11 @@ public class AnimationChain extends Animation {
    public float lastValue;
 
    @Override
-   public float advance(float f) {
+   public float advance(float elapsedIncrement) {
       if (this.currentIndex >= this.animations.length) {
          return this.lastValue;
       } else {
-         this.lastValue = this.animations[this.currentIndex].advance(f);
+         this.lastValue = this.animations[this.currentIndex].advance(elapsedIncrement);
          if (this.animations[this.currentIndex].isFinished()) {
             this.currentIndex++;
          }
@@ -24,13 +24,13 @@ public class AnimationChain extends Animation {
       return this.currentIndex >= this.animations.length;
    }
 
-   public AnimationChain(long l, Animation... animations) {
+   public AnimationChain(Animation... animations) {
       super(1.0F, 0.0F, 0.0F, false);
       this.animations = animations;
    }
 
    @Override
-   public float applyEasing(float f) {
+   public float applyEasing(float progress) {
       return 0.0F;
    }
 }

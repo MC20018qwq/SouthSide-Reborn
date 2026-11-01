@@ -17,8 +17,8 @@ public class PlayerInputState {
       return this.left;
    }
 
-   public static PlayerInputState fromKeyboardEvent(KeyboardInputTickEvent keyboardInputTickEvent) {
-      return new PlayerInputState(keyboardInputTickEvent.isForward(), keyboardInputTickEvent.isBackward(), keyboardInputTickEvent.isLeft(), keyboardInputTickEvent.isRight(), keyboardInputTickEvent.isSneak(), keyboardInputTickEvent.isJump());
+   public static PlayerInputState fromKeyboardEvent(KeyboardInputTickEvent event) {
+      return new PlayerInputState(event.isForward(), event.isBackward(), event.isLeft(), event.isRight(), event.isSneak(), event.isJump());
    }
 
    @Generated
@@ -27,13 +27,13 @@ public class PlayerInputState {
    }
 
    @Generated
-   public void setForward(boolean flag) {
-      this.forward = flag;
+   public void setForward(boolean forward) {
+      this.forward = forward;
    }
 
    @Generated
-   public void setBackward(boolean flag) {
-      this.backward = flag;
+   public void setBackward(boolean backward) {
+      this.backward = backward;
    }
 
    @Generated
@@ -42,13 +42,13 @@ public class PlayerInputState {
    }
 
    @Generated
-   public void setSneak(boolean flag) {
-      this.sneak = flag;
+   public void setSneak(boolean sneak) {
+      this.sneak = sneak;
    }
 
    @Generated
-   public void setRight(boolean flag) {
-      this.right = flag;
+   public void setRight(boolean right) {
+      this.right = right;
    }
 
    @Generated
@@ -57,8 +57,8 @@ public class PlayerInputState {
    }
 
    @Generated
-   public void setLeft(boolean flag) {
-      this.left = flag;
+   public void setLeft(boolean left) {
+      this.left = left;
    }
 
    @Generated
@@ -83,17 +83,17 @@ public class PlayerInputState {
    }
 
    @Generated
-   public PlayerInputState(boolean flag, boolean flag2, boolean flag3, boolean flag4, boolean flag5, boolean flag6) {
-      this.forward = flag;
-      this.backward = flag2;
-      this.left = flag3;
-      this.right = flag4;
-      this.sneak = flag5;
-      this.jump = flag6;
+   public PlayerInputState(boolean forward, boolean backward, boolean left, boolean right, boolean sneak, boolean jump) {
+      this.forward = forward;
+      this.backward = backward;
+      this.left = left;
+      this.right = right;
+      this.sneak = sneak;
+      this.jump = jump;
    }
 
    @Generated
-   public void setJump(boolean flag) {
-      this.jump = flag;
+   public void setJump(boolean jump) {
+      this.jump = jump;
    }
 }

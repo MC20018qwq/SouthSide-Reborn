@@ -6,70 +6,69 @@ import java.util.concurrent.ThreadLocalRandom;
 public class MathUtil {
    public static final SecureRandom secureRandom = new SecureRandom();
 
-   public static double randomDouble(double d, double d2) {
-      return ThreadLocalRandom.current().nextDouble() * (d2 - d) + d;
+   public static double randomDouble(double minimum, double maximum) {
+      return ThreadLocalRandom.current().nextDouble() * (maximum - minimum) + minimum;
    }
 
-   public static float wrapAngle(float f) {
-      float f2 = f % 360.0F;
-      if (f2 >= 180.0F) {
-         f2 -= 360.0F;
+   public static float wrapAngle(float angleDegrees) {
+      float wrapped = angleDegrees % 360.0F;
+      if (wrapped >= 180.0F) {
+         wrapped -= 360.0F;
       }
 
-      if (f2 < -180.0F) {
-         f2 += 360.0F;
+      if (wrapped < -180.0F) {
+         wrapped += 360.0F;
       }
 
-      return f2;
+      return wrapped;
    }
 
-   public static float clampAngle(float f, float f2, float f3) {
-      float f4 = f % 360.0F;
-      if (f4 >= 180.0F) {
-         f4 -= 360.0F;
+   public static float clampAngle(float angleDegrees, float minimum, float maximum) {
+      float wrapped = angleDegrees % 360.0F;
+      if (wrapped >= 180.0F) {
+         wrapped -= 360.0F;
       }
 
-      if (f4 < -180.0F) {
-         f4 += 360.0F;
+      if (wrapped < -180.0F) {
+         wrapped += 360.0F;
       }
 
-      return Math.max(f2, Math.min(f3, f4));
+      return Math.max(minimum, Math.min(maximum, wrapped));
    }
 
-   public static boolean approxEquals(double d, float f) {
-      double d2 = (double)f;
-      double d3 = d2;
-      return Math.abs(d - d3) < 1.0E-4;
+   public static boolean approxEquals(double value, float expected) {
+      double expectedDouble = (double)expected;
+      return Math.abs(value - expectedDouble) < 1.0E-4;
    }
 
-   public static double wrapAngleDouble(double d) {
-      double d2 = d % 360.0;
-      if (d2 >= 180.0) {
-         d2 -= 360.0;
+   public static double wrapAngleDouble(double angleDegrees) {
+      double wrapped = angleDegrees % 360.0;
+      if (wrapped >= 180.0) {
+         wrapped -= 360.0;
       }
 
-      if (d2 < -180.0) {
-         d2 += 360.0;
+      if (wrapped < -180.0) {
+         wrapped += 360.0;
       }
 
-      return d2;
+      return wrapped;
    }
 
-   public static int randomInt(int n, int n2) {
-      return (int)(Math.random() * (double)(n2 - n) + (double)n);
+   public static int randomInt(int minimum, int maximum) {
+      return (int)(Math.random() * (double)(maximum - minimum) + (double)minimum);
    }
 
-   public static double cosOfAngleDifference(float f, float f2) {
-      double d = Math.toRadians((double)f);
-      double d2 = Math.toRadians((double)f2);
-      double d3 = Math.cos(d);
-      double d4 = Math.sin(d);
-      double d5 = Math.cos(d2);
-      double d6 = Math.sin(d2);
-      return d3 * d5 + d4 * d6;
+   public static double cosOfAngleDifference(float firstAngleDegrees, float secondAngleDegrees) {
+      double firstRadians = Math.toRadians((double)firstAngleDegrees);
+      double secondRadians = Math.toRadians((double)secondAngleDegrees);
+      double firstCos = Math.cos(firstRadians);
+      double firstSin = Math.sin(firstRadians);
+      double secondCos = Math.cos(secondRadians);
+      double secondSin = Math.sin(secondRadians);
+      return firstCos * secondCos + firstSin * secondSin;
    }
 
-   public static int clampInt(int n, int n2, int n3) {
-      return Math.min(Math.max(n, n2), n3);
+   public static int clampInt(int value, int minimum, int maximum) {
+      return Math.min(Math.max(value, minimum), maximum);
    }
 }

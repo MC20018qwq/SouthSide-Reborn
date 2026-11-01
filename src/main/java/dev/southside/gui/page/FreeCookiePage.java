@@ -17,8 +17,6 @@ import dev.southside.module.impl.client.Notification;
 import dev.southside.netease.NelScreen;
 import dev.southside.proxy.RelayServer;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +28,6 @@ public class FreeCookiePage extends AbstractMenuPage {
    public final MenuButton toNelButton = new MenuButton(100, 35, "ToNEL", ColorPalette.primary, 88569440906121L);
    public final TextInputWidget accountField = new TextInputWidget(300, 50, "Account", false, false);
    public final TextInputWidget passwordField = new TextInputWidget(300, 50, "Password", false, false);
-   public static Map INTERCEPT_HOOKS;
 
    public void onCredentialsFetched(CompletableFuture completableFuture, Account.AccountCredentials accountCredentials) {
       currentAccount = accountCredentials;
@@ -84,9 +81,6 @@ public class FreeCookiePage extends AbstractMenuPage {
       }
    }
 
-   static {
-      clinit$body();
-   }
 
    @Override
    public boolean requiresConnection() {
@@ -105,7 +99,7 @@ public class FreeCookiePage extends AbstractMenuPage {
          } else {
             Class<Account> clazz = Account.class;
             Class clazz2 = clazz;
-            return (Account)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+            return (Account)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
          }
       }
    }
@@ -261,7 +255,4 @@ public class FreeCookiePage extends AbstractMenuPage {
       this.notifyError(this.passwordField.getText());
    }
 
-   private static void clinit$body() {
-      INTERCEPT_HOOKS = new HashMap(13);
-   }
 }

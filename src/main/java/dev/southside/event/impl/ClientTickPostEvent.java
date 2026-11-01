@@ -5,20 +5,20 @@ import lombok.Generated;
 
 public class ClientTickPostEvent {
    public static Object unusedPlaceholder = new Object[0][9];
-   public EventPhase fdx$0;
+   public EventPhase phase;
 
    @Generated
-   public void setPhase(EventPhase eventPhase) {
-      this.fdx$0 = eventPhase;
+   public void setPhase(EventPhase phase) {
+      this.phase = phase;
    }
 
    @Generated
-   public ClientTickPostEvent(EventPhase eventPhase) {
-      this.fdx$0 = eventPhase;
+   public ClientTickPostEvent(EventPhase phase) {
+      this.phase = phase;
    }
 
    @Generated
    public EventPhase getPhase() {
-      return this.fdx$0;
+      return this.phase;
    }
 }

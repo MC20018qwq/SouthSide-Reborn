@@ -3,10 +3,10 @@ package dev.southside.util.render;
 import java.io.InputStream;
 
 public class FontAssetLoader {
-   public static InputStream openFontStream(String str) {
+   public static InputStream openFontStream(String fileName) {
       try {
-         String str2 = "/assets/southside/fonts/ui/" + str;
-         return FontAssetLoader.class.getResourceAsStream(str2);
+         String resourcePath = "/assets/southside/fonts/ui/" + fileName;
+         return FontAssetLoader.class.getResourceAsStream(resourcePath);
       } catch (Exception exception) {
          return null;
       }

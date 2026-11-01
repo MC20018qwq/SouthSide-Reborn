@@ -55,7 +55,7 @@ public class PotionEffectsElement extends HudElement {
    public void renderEffects(float f, ScissorStack scissorStack, float f2, float f3, boolean flag, Collection collection, long l) {
       float f4 = 0.0F;
       float f5 = 150.0F * f;
-      Rect rect = scissorStack.pushScissor(l, f2, 123779087867067L, f3, f5, this.listHeight.getValue());
+      Rect rect = scissorStack.pushScissor(l, f2, f3, f5, this.listHeight.getValue());
       if (!flag) {
          int n = collection.size();
 
@@ -137,7 +137,7 @@ public class PotionEffectsElement extends HudElement {
                if (MinecraftInstance.client.player.getStatusEffects().size() == 1) {
                   float f7 = 5.0F * f3;
                   ScissorStack instance2 = ScissorStack.instance;
-                  Rect rect = instance2.pushScissor(l, f + f5, 123779087867067L, f4 + f3, 150.0F * f3 - f5, f6);
+                  Rect rect = instance2.pushScissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
                   instance.drawRoundedRectVarying(
                      l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(0, 0, 0, 77).getRGB(), f7, f7, f7, f7
                   );
@@ -160,7 +160,7 @@ public class PotionEffectsElement extends HudElement {
                      FontRegistry.interRegular
                   );
                   instance2.removeScissor(l, rect);
-                  Rect rect2 = instance2.pushScissor(l, f, 123779087867067L, f4 + f3, f5, f6);
+                  Rect rect2 = instance2.pushScissor(l, f, f4 + f3, f5, f6);
                   instance.drawRoundedRectVarying(
                      l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(255, 255, 255, 135).getRGB(), f7, f7, f7, f7
                   );
@@ -186,7 +186,7 @@ public class PotionEffectsElement extends HudElement {
                } else if (!(f4 + f6 >= f2 + 35.5F * f3 * (float)MinecraftInstance.client.player.getStatusEffects().size())
                   && !(f4 <= f2 + 35.5F * f3)) {
                   ScissorStack instance3 = ScissorStack.instance;
-                  Rect rect3 = instance3.pushScissor(l, f + f5, 123779087867067L, f4 + f3, 150.0F * f3 - f5, f6);
+                  Rect rect3 = instance3.pushScissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
                   instance.drawRect(l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(0, 0, 0, 77).getRGB());
                   instance.drawTextLeftTop(
                      l,
@@ -207,7 +207,7 @@ public class PotionEffectsElement extends HudElement {
                      FontRegistry.interRegular
                   );
                   instance3.removeScissor(l, rect3);
-                  Rect rect4 = instance3.pushScissor(l, f, 123779087867067L, f4 + f3, f5, f6);
+                  Rect rect4 = instance3.pushScissor(l, f, f4 + f3, f5, f6);
                   instance.drawRect(l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(255, 255, 255, 135).getRGB());
                   instance.drawTextLeftTop(
                      l,
@@ -233,7 +233,7 @@ public class PotionEffectsElement extends HudElement {
                   boolean flag = f4 + f6 <= f2 + 35.5F * f3 * (float)MinecraftInstance.client.player.getStatusEffects().size();
 
                   ScissorStack instance4 = ScissorStack.instance;
-                  Rect rect5 = instance4.pushScissor(l, f + f5, 123779087867067L, f4 + f3, 150.0F * f3 - f5, f6);
+                  Rect rect5 = instance4.pushScissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
                   float f9 = f4 + f3;
                   float f10 = 150.0F * f3;
                   float f11 = 36.5F * f3;
@@ -392,7 +392,7 @@ public class PotionEffectsElement extends HudElement {
                      FontRegistry.interRegular
                   );
                   instance4.removeScissor(l, rect5);
-                  Rect rect6 = instance4.pushScissor(l, f, 123779087867067L, f4 + f3, f5, f6);
+                  Rect rect6 = instance4.pushScissor(l, f, f4 + f3, f5, f6);
                   f9 = f4 + f3;
                   f10 = 150.0F * f3;
                   f11 = 36.5F * f3;

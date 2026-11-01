@@ -26,7 +26,7 @@ public class Stuck extends Module {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          Class<Scaffold> clazz = Scaffold.class;
          Class clazz2 = clazz;
-         Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.isInstanceOfClass(clazz2, var1)).findFirst().orElseThrow();
+         Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
          if (scaffold.isEnabled()) {
             scaffold.setEnabled(false);
          }

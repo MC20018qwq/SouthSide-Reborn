@@ -57,10 +57,9 @@ public class Account extends Module {
                   }
                }
 
-               Object[] objs = new Object[]{"没有玩家信息", 98240409650106L};
                String str3 = "没有玩家信息";
                if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(60676290860426L, str3, new Object[0]);
+                  this.sendChatInfo(str3, new Object[0]);
                }
 
                return;
@@ -116,7 +115,7 @@ public class Account extends Module {
                   } catch (Exception exception2) {
                      String message = "SHA256计算失败: " + exception2.getMessage();
                      if (account.debug.getValue() && Module.minecraftClient.player != null) {
-                        account.sendChatInfo(60676290860426L, message, new Object[0]);
+                        account.sendChatInfo(message, new Object[0]);
                      }
 
                      str17 = "";
@@ -154,7 +153,7 @@ public class Account extends Module {
                   } catch (Exception exception3) {
                      String message2 = "SHA256计算失败: " + exception3.getMessage();
                      if (account.debug.getValue() && Module.minecraftClient.player != null) {
-                        account.sendChatInfo(60676290860426L, message2, new Object[0]);
+                        account.sendChatInfo(message2, new Object[0]);
                      }
 
                      str24 = "";
@@ -169,7 +168,7 @@ public class Account extends Module {
             } catch (Exception exception4) {
                String message3 = "生成Token时发生异常: " + exception4.getMessage();
                if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(60676290860426L, message3, new Object[0]);
+                  this.sendChatInfo(message3, new Object[0]);
                }
 
                str7 = "";
@@ -182,24 +181,24 @@ public class Account extends Module {
          String str30 = "生成的Token: " + str7;
          String str31 = str30;
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, str31, new Object[0]);
+            this.sendChatInfo(str31, new Object[0]);
          }
 
          String str32 = "https://freecookies.fisproxy.org/api/v2/freecookie/heypassed?token=" + str7 + "&ircuser=" + str4;
          String str33 = "请求URL: " + str32;
          str31 = str33;
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, str31, new Object[0]);
+            this.sendChatInfo(str31, new Object[0]);
          }
 
          HttpRequestFactory.createGet(str32)
             .setUserAgent("Minecraft-Southside-Client")
             .executeWithResponseMapper(var3 -> this.handleHttpResponse(consumer, consumer2, var3));
       } catch (Exception exception5) {
-         this.sendChatInfo(60676290860426L, "未知错误", new Object[0]);
+         this.sendChatInfo("未知错误", new Object[0]);
          String message4 = "异常信息: " + exception5.getMessage();
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, message4, new Object[0]);
+            this.sendChatInfo(message4, new Object[0]);
          }
 
          exception5.printStackTrace();
@@ -273,13 +272,13 @@ public class Account extends Module {
                String str = "HTTP响应: " + statusCode;
                String str2 = str;
                if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(60676290860426L, str2, new Object[0]);
+                  this.sendChatInfo(str2, new Object[0]);
                }
 
                String str3 = "原始响应: " + stringBuilder;
                str2 = str3;
                if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(60676290860426L, str2, new Object[0]);
+                  this.sendChatInfo(str2, new Object[0]);
                }
 
                JsonObject jsonObject;
@@ -289,7 +288,7 @@ public class Account extends Module {
                   String message = "JSON解析失败: " + exception.getMessage();
                   str2 = message;
                   if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                     this.sendChatInfo(60676290860426L, str2, new Object[0]);
+                     this.sendChatInfo(str2, new Object[0]);
                   }
 
                   String str4 = "服务器错误: " + statusCode;
@@ -308,11 +307,11 @@ public class Account extends Module {
                }
 
                if (!jsonObject.has("code")) {
-                  this.sendChatInfo(60676290860426L, "响应缺少code字段", new Object[0]);
+                  this.sendChatInfo("响应缺少code字段", new Object[0]);
                   String str6 = "完整响应: " + jsonObject;
                   str2 = str6;
                   if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                     this.sendChatInfo(60676290860426L, str2, new Object[0]);
+                     this.sendChatInfo(str2, new Object[0]);
                   }
 
                   String str7 = "响应缺少code字段";
@@ -333,7 +332,7 @@ public class Account extends Module {
                String str8 = "响应code: " + asInt;
                str2 = str8;
                if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(60676290860426L, str2, new Object[0]);
+                  this.sendChatInfo(str2, new Object[0]);
                }
 
                if (asInt == 0) {
@@ -358,11 +357,11 @@ public class Account extends Module {
                      }
                   }
 
-                  this.sendChatInfo(60676290860426L, "响应缺少账号或密码字段", new Object[0]);
+                  this.sendChatInfo("响应缺少账号或密码字段", new Object[0]);
                   String str10 = "完整响应: " + jsonObject;
                   str2 = str10;
                   if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                     this.sendChatInfo(60676290860426L, str2, new Object[0]);
+                     this.sendChatInfo(str2, new Object[0]);
                   }
 
                   String str11 = "响应缺少账号或密码字段";
@@ -398,10 +397,10 @@ public class Account extends Module {
             stringBuilder.append(line);
          }
       } catch (Exception exception2) {
-         this.sendChatInfo(60676290860426L, "未知错误", new Object[0]);
+         this.sendChatInfo("未知错误", new Object[0]);
          String message2 = "异常信息: " + exception2.getMessage();
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, message2, new Object[0]);
+            this.sendChatInfo(message2, new Object[0]);
          }
 
          exception2.printStackTrace();
@@ -443,10 +442,9 @@ public class Account extends Module {
          }
       }
 
-      Object[] objs = new Object[]{"正在发送请求...", 98240409650106L};
       String str = "正在发送请求...";
       if (this.debug.getValue() && Module.minecraftClient.player != null) {
-         this.sendChatInfo(60676290860426L, str, new Object[0]);
+         this.sendChatInfo(str, new Object[0]);
       }
 
       this.startFetchThread(this::onCredentialsReceived, Account::notifyFreeCookie);
@@ -490,7 +488,7 @@ public class Account extends Module {
          String message = "系统命令打开URL失败: " + exception.getMessage();
          String str3 = message;
          if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(60676290860426L, str3, new Object[0]);
+            this.sendChatInfo(str3, new Object[0]);
          }
 
          try {
@@ -500,7 +498,7 @@ public class Account extends Module {
             String message2 = "Desktop打开URL也失败: " + exception2.getMessage();
             str3 = message2;
             if (this.debug.getValue() && Module.minecraftClient.player != null) {
-               this.sendChatInfo(60676290860426L, str3, new Object[0]);
+               this.sendChatInfo(str3, new Object[0]);
             }
 
             return false;
@@ -512,7 +510,7 @@ public class Account extends Module {
       String str = accountCredentials.account();
       String str2 = accountCredentials.password();
       String str3 = "https://freecookies.fisproxy.org/heypassed.html#" + str + ":" + str2;
-      this.sendChatInfo(60676290860426L, "浏览器打开此链接查看您获取的账号: " + str3, new Object[0]);
+      this.sendChatInfo("浏览器打开此链接查看您获取的账号: " + str3, new Object[0]);
       boolean flag = this.openUrl(str3);
       if (flag) {
          Notification.NotificationType notificationType = Notification.NotificationType.INFO;

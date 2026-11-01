@@ -19,9 +19,7 @@ import dev.southside.util.MinecraftInstance;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.jetbrains.annotations.NotNull;
@@ -34,7 +32,6 @@ public class AccountListPage extends AbstractMenuPage {
    public CompletableFuture<Void> pendingRequest;
    public final List<AccountListPage.AccountRow> rows;
    public static String obfuscationKey;
-   public static Map INTERCEPT_HOOKS;
    public static long LONG_VALUE;
 
    @Override
@@ -111,7 +108,7 @@ public class AccountListPage extends AbstractMenuPage {
          this.rows.clear();
 
          for (RemoteAccount accountRowIterator : this.accounts) {
-            this.rows.add(new AccountListPage.AccountRow(936, 60, ColorPalette.colorPalette, accountRowIterator));
+            this.rows.add(new AccountListPage.AccountRow(936, 60, ColorPalette.transparent, accountRowIterator));
          }
 
          this.rowsDirty = false;
@@ -159,15 +156,14 @@ public class AccountListPage extends AbstractMenuPage {
 
    private static void clinit$body() {
       obfuscationKey = "QcHPTb";
-      INTERCEPT_HOOKS = new HashMap(13);
       LONG_VALUE = 5L;
    }
 
    public class AccountRow extends GuiWidget {
       public final RemoteAccount account;
       public float hoverProgress = 0.0F;
-      public final MenuButton loadButton = new MenuButton(45, 45, "▶", ColorPalette.colorPalette, 88569440906121L);
-      public final MenuButton deleteButton = new MenuButton(45, 45, "×", ColorPalette.colorPalette, 88569440906121L);
+      public final MenuButton loadButton = new MenuButton(45, 45, "▶", ColorPalette.transparent, 88569440906121L);
+      public final MenuButton deleteButton = new MenuButton(45, 45, "×", ColorPalette.transparent, 88569440906121L);
 
       public void onProfileLoaded(CompletableFuture completableFuture, RemoteAccount remoteAccount, String str) {
          completableFuture.complete(null);
@@ -200,11 +196,11 @@ public class AccountListPage extends AbstractMenuPage {
          this.deleteButton.setCornerRadius(22.5F);
          this.loadButton.setFontSize(18.0F);
          this.deleteButton.setFontSize(18.0F);
-         ColorPalette colorPalette2 = new ColorPalette(-14539994, -13552840, 30997326182528L, -13157563);
+         ColorPalette colorPalette2 = new ColorPalette(-14539994, -13552840, -13157563);
          this.loadButton.setPalette(colorPalette2);
          this.deleteButton.setPalette(colorPalette2);
          this.account = remoteAccount;
-         this.setPalette(new ColorPalette(-14539994, -14013392, 30997326182528L, -13552840));
+         this.setPalette(new ColorPalette(-14539994, -14013392, -13552840));
          this.loadButton.setAction(() -> this.loadAccount(remoteAccount));
          this.deleteButton.setAction(this::deleteAccount);
       }

@@ -133,7 +133,7 @@ public class AutoKnockBack extends Module {
                                  Class clazz3 = clazz2;
                                  if (!moduleManager.modules
                                     .stream()
-                                    .filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x))
+                                    .filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x))
                                     .findFirst()
                                     .orElseThrow()
                                     .isEnabled()) {
@@ -175,7 +175,7 @@ public class AutoKnockBack extends Module {
                               Class clazz5 = clazz4;
                               Class clazz6 = clazz5;
                               boolean flag8;
-                              if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
+                              if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
                                  flag8 = false;
                               } else if (entity5 instanceof PlayerEntity playerEntity3) {
                                  if (playerEntity3.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
@@ -314,7 +314,7 @@ public class AutoKnockBack extends Module {
                                        Class clazz3 = clazz2;
                                        if (!moduleManager.modules
                                           .stream()
-                                          .filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x))
+                                          .filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x))
                                           .findFirst()
                                           .orElseThrow()
                                           .isEnabled()) {
@@ -358,7 +358,7 @@ public class AutoKnockBack extends Module {
                                     boolean flag8;
                                     if (!moduleManager3.modules
                                        .stream()
-                                       .filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x))
+                                       .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
                                        .findFirst()
                                        .orElseThrow()
                                        .isEnabled()) {
@@ -449,7 +449,7 @@ public class AutoKnockBack extends Module {
          Class<Scaffold> clazz = Scaffold.class;
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
-         if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
+         if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
             && Module.minecraftClient.currentScreen == null
             && !Module.minecraftClient.options.attackKey.isPressed()) {
             if (BowSpammer.active) {
@@ -537,7 +537,7 @@ public class AutoKnockBack extends Module {
                Class<StrafeFix> clazz3 = StrafeFix.class;
                ModuleManager moduleManager3 = moduleManager;
                Class clazz4 = clazz3;
-               RotationUtil.ddr$3 = ((StrafeFix)moduleManager3.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow())
+               RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
                   .resolveMoveFixMode();
                this.throwQueued = true;
             }

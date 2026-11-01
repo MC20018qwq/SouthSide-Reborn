@@ -143,7 +143,7 @@ public class ChestWreck extends Module {
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<KillAura> clazz = KillAura.class;
                Class clazz2 = clazz;
-               if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   break label152;
                }
             }
@@ -153,12 +153,12 @@ public class ChestWreck extends Module {
                Class<Scaffold> clazz3 = Scaffold.class;
                ModuleManager moduleManager4 = moduleManager3;
                Class clazz4 = clazz3;
-               if (!((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (!((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   moduleManager3 = Southside.INSTANCE.getModuleManager();
                   Class<Blink> clazz5 = Blink.class;
                   moduleManager4 = moduleManager3;
                   Class clazz6 = clazz5;
-                  if (!((Blink)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow()).isEnabled()
+                  if (!((Blink)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow()).isEnabled()
                      && Module.minecraftClient.player.hurtTime == 0) {
                      if (this.placingPending && Module.minecraftClient.player.lastSneaking) {
                         if (!(
@@ -318,9 +318,9 @@ public class ChestWreck extends Module {
                                  Class<StrafeFix> clazz7 = StrafeFix.class;
                                  ModuleManager moduleManager5 = moduleManager3;
                                  Class clazz8 = clazz7;
-                                 RotationUtil.ddr$3 = ((StrafeFix)moduleManager5.modules
+                                 RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager5.modules
                                        .stream()
-                                       .filter(var1x -> ModuleManager.isInstanceOfClass(clazz8, var1x))
+                                       .filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x))
                                        .findFirst()
                                        .orElseThrow())
                                     .resolveMoveFixMode();

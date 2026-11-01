@@ -34,45 +34,45 @@ public class ConfigSaveHandler {
    }
 
    @SneakyThrows
-   public void onClientInit(Object obj) {
-      if (obj != null) {
-         boolean flag = obj instanceof Long;
+   public void onClientInit(Object initializationToken) {
+      if (initializationToken != null) {
+         boolean longToken = initializationToken instanceof Long;
       }
 
-      boolean flag2 = ModuleManager.needsSmartReset();
+      boolean smartResetRequired = ModuleManager.needsSmartReset();
       if (!initialized) {
          ConfigProfile configProfile = ConfigProfile.getInstance();
-         if (flag2 && configProfile == null) {
+         if (smartResetRequired && configProfile == null) {
             ConfigProfile.getInstance();
          }
 
          ClientPreferences clientPreferences = ClientPreferences.getInstance();
-         if (flag2 && clientPreferences == null) {
+         if (smartResetRequired && clientPreferences == null) {
             ClientPreferences.getInstance();
          }
 
-         HashMap<ModuleDescriptor, Object> valueMap = (HashMap<ModuleDescriptor, Object>)(HashMap)ModuleGeneratorRegistry.factories;
+         HashMap<ModuleDescriptor, Object> moduleFactories = (HashMap<ModuleDescriptor, Object>)(HashMap)ModuleGeneratorRegistry.factories;
 
-         for (Entry entry : valueMap.entrySet()) {
+         for (Entry factoryEntry : moduleFactories.entrySet()) {
             List trackedModules = ConfigReloadScheduler.trackedModules;
-            trackedModules.add((ModuleDescriptor)entry.getKey());
-            if (!flag2) {
+            trackedModules.add((ModuleDescriptor)factoryEntry.getKey());
+            if (!smartResetRequired) {
                finish();
                return;
             }
          }
 
-         NotificationManager instance = NotificationManager.instance;
-         instance.getClass();
-         EventManager instance2 = EventManager.instance;
-         NotificationManager instance3 = NotificationManager.instance;
-         register(instance2, instance3);
+         NotificationManager notificationManager = NotificationManager.instance;
+         notificationManager.getClass();
+         EventManager eventManager = EventManager.instance;
+         NotificationManager notificationListener = NotificationManager.instance;
+         register(eventManager, notificationListener);
          ScreenManager.getFrameDelta();
 
          try {
-            EventManager instance4 = EventManager.instance;
+            EventManager blurEventManager = EventManager.instance;
             BlurRenderer blurManager = BlurRenderer.blurManager;
-            register(instance4, blurManager);
+            register(blurEventManager, blurManager);
          } catch (Exception exception) {
             exception.printStackTrace();
          }
@@ -82,21 +82,21 @@ public class ConfigSaveHandler {
    }
 
    @EventTarget
-   public void onEventgq(Event_gq event_gq) {
+   public void onEventgq(Event_gq event) {
       ConfigReloadScheduler.scheduledSave();
    }
 
-   private static void register(Object obj, Object obj2) throws Throwable {
-      ((EventManager)obj).register(obj2);
+   private static void register(Object eventManager, Object listener) throws Throwable {
+      ((EventManager)eventManager).register(listener);
    }
 
    private static void finish() throws Throwable {
-      EventManager instance = EventManager.instance;
+      EventManager hudEventManager = EventManager.instance;
       HudManager hudManager = new HudManager();
-      register(instance, hudManager);
-      EventManager instance2 = EventManager.instance;
-      KeybindManager instance3 = KeybindManager.instance;
-      register(instance2, instance3);
+      register(hudEventManager, hudManager);
+      EventManager keybindEventManager = EventManager.instance;
+      KeybindManager keybindManager = KeybindManager.instance;
+      register(keybindEventManager, keybindManager);
       ConfigReloadScheduler.reorderConfigs();
       initialized = true;
    }

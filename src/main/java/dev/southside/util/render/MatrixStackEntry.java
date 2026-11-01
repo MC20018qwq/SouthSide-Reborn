@@ -3,13 +3,13 @@ package dev.southside.util.render;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-public record MatrixStackEntry(Matrix4f matrix4f, Matrix3f matrix3f) {
+public record MatrixStackEntry(Matrix4f modelMatrix, Matrix3f normalMatrix) {
 
    public Matrix4f getModelMatrix() {
-      return this.matrix4f;
+      return this.modelMatrix;
    }
 
    public Matrix3f getNormalMatrix() {
-      return this.matrix3f;
+      return this.normalMatrix;
    }
 }

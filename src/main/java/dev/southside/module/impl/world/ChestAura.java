@@ -77,7 +77,7 @@ public class ChestAura extends Module {
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<KillAura> clazz = KillAura.class;
                Class clazz2 = clazz;
-               if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   return;
                }
             }
@@ -87,12 +87,12 @@ public class ChestAura extends Module {
                Class<Scaffold> clazz3 = Scaffold.class;
                ModuleManager moduleManager4 = moduleManager3;
                Class clazz4 = clazz3;
-               if (!((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (!((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   moduleManager3 = Southside.INSTANCE.getModuleManager();
                   Class<Blink> clazz5 = Blink.class;
                   moduleManager4 = moduleManager3;
                   Class clazz6 = clazz5;
-                  if (!((Blink)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz6, var1x)).findFirst().orElseThrow()).isEnabled()
+                  if (!((Blink)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow()).isEnabled()
                      && Module.minecraftClient.player.hurtTime == 0) {
                      if (!(Module.minecraftClient.player.fallDistance > 3.0F) && !NoSlowTest.holding) {
                         if (Module.minecraftClient.currentScreen == null && !InventoryUtil.isInventoryFull(Module.minecraftClient.player.getInventory())) {
@@ -133,7 +133,7 @@ public class ChestAura extends Module {
                               Class<Stealer2> clazz7 = Stealer2.class;
                               moduleManager4 = moduleManager3;
                               Class clazz8 = clazz7;
-                              if (!((Stealer2)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz8, var1x)).findFirst().orElseThrow())
+                              if (!((Stealer2)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x)).findFirst().orElseThrow())
                                  .isEnabled()) {
                                  return;
                               }
@@ -142,7 +142,7 @@ public class ChestAura extends Module {
                               Class<Scaffold> clazz9 = Scaffold.class;
                               moduleManager4 = moduleManager3;
                               Class clazz10 = clazz9;
-                              if (((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz10, var1x)).findFirst().orElseThrow())
+                              if (((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz10, var1x)).findFirst().orElseThrow())
                                  .isEnabled()) {
                                  return;
                               }
@@ -250,12 +250,12 @@ public class ChestAura extends Module {
             Class<Stealer2> clazz = Stealer2.class;
             ModuleManager moduleManager2 = moduleManager;
             Class clazz2 = clazz;
-            if (((Stealer2)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+            if (((Stealer2)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                moduleManager = Southside.INSTANCE.getModuleManager();
                Class<Scaffold> clazz3 = Scaffold.class;
                moduleManager2 = moduleManager;
                Class clazz4 = clazz3;
-               if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
+               if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   BlockHitResult blockHitResult = BlockRaycastUtil.raycast(
                      RotationUtil.getCurrentRotation().yaw, RotationUtil.getCurrentRotation().pitch, this::isNonContainerBlockState
                   );

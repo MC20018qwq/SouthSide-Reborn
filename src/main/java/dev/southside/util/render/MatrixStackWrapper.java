@@ -5,9 +5,7 @@ import dev.southside.render.ModelView;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -16,65 +14,61 @@ import org.joml.Quaternionfc;
 public final class MatrixStackWrapper {
    public final Deque<MatrixStackEntry> matrixStack;
    public static final MatrixStackWrapper instance = new MatrixStackWrapper();
-   public static final Map<Object, Object[]> threadCipherCache = new HashMap<>(13);
 
-   public void rotateByQuaternion(Quaternionfc quaternionfc) throws Throwable {
-      MatrixStackEntry last = this.matrixStack.getLast();
-      last.getModelMatrix().rotate(quaternionfc);
+   public void rotateByQuaternion(Quaternionfc quaternion) throws Throwable {
+      MatrixStackEntry entry = this.matrixStack.getLast();
+      entry.getModelMatrix().rotate(quaternion);
    }
 
-   public void hp() {
-      this.applyToModelView();
-   }
 
    public MatrixStackWrapper() {
-      ArrayDeque<MatrixStackEntry> matrixStackEntries = new ArrayDeque<>();
-      matrixStackEntries.add(new MatrixStackEntry(new Matrix4f().identity(), new Matrix3f().identity()));
-      this.matrixStack = matrixStackEntries;
+      ArrayDeque<MatrixStackEntry> entries = new ArrayDeque<>();
+      entries.add(new MatrixStackEntry(new Matrix4f().identity(), new Matrix3f().identity()));
+      this.matrixStack = entries;
    }
 
-   public void scale(float f, float f2, float f3) {
-      if (f != 1.0F || f2 != 1.0F || f3 != 1.0F) {
-         MatrixStackEntry last = this.matrixStack.getLast();
-         last.getModelMatrix().scale(f, f2, f3);
-         if (f != f2 || f2 != f3) {
-            float f4 = 1.0F / f;
-            float f5 = 1.0F / f2;
-            float f6 = 1.0F / f3;
-            float f7 = (float)Math.cbrt((double)(f4 * f5 * f6));
-            Matrix3f matrix3f = new Matrix3f();
-            matrix3f.m00 = f7 * f4;
-            matrix3f.m11 = f7 * f5;
-            matrix3f.m22 = f7 * f6;
-            last.getNormalMatrix().mul(matrix3f);
-         } else if (f < 0.0F) {
-            last.getNormalMatrix().negateX().negateY().negateZ();
+   public void scale(float scaleX, float scaleY, float scaleZ) {
+      if (scaleX != 1.0F || scaleY != 1.0F || scaleZ != 1.0F) {
+         MatrixStackEntry entry = this.matrixStack.getLast();
+         entry.getModelMatrix().scale(scaleX, scaleY, scaleZ);
+         if (scaleX != scaleY || scaleY != scaleZ) {
+            float inverseScaleX = 1.0F / scaleX;
+            float inverseScaleY = 1.0F / scaleY;
+            float inverseScaleZ = 1.0F / scaleZ;
+            float inverseVolumeRoot = (float)Math.cbrt((double)(inverseScaleX * inverseScaleY * inverseScaleZ));
+            Matrix3f normalTransform = new Matrix3f();
+            normalTransform.m00 = inverseVolumeRoot * inverseScaleX;
+            normalTransform.m11 = inverseVolumeRoot * inverseScaleY;
+            normalTransform.m22 = inverseVolumeRoot * inverseScaleZ;
+            entry.getNormalMatrix().mul(normalTransform);
+         } else if (scaleX < 0.0F) {
+            entry.getNormalMatrix().negateX().negateY().negateZ();
          }
       }
    }
 
-   public final Object runWithMatrix(Callable callable) {
+   public final Object runWithMatrix(Callable action) {
       ModelView.ModelViewStack.pushMatrix();
-      this.hp();
-      Object obj = null;
+      this.applyToModelView();
+      Object result = null;
 
       try {
-         obj = callable.call();
+         result = action.call();
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
       ModelView.ModelViewStack.popMatrix();
-      return obj;
+      return result;
    }
 
    public void pop() {
       this.matrixStack.removeLast();
    }
 
-   public void translate(float f, float f2, float f3) {
-      if (f != 0.0F || f2 != 0.0F || f3 != 0.0F) {
-         this.matrixStack.getLast().getModelMatrix().translate(f, f2, f3);
+   public void translate(float x, float y, float z) {
+      if (x != 0.0F || y != 0.0F || z != 0.0F) {
+         this.matrixStack.getLast().getModelMatrix().translate(x, y, z);
       }
    }
 
@@ -82,19 +76,19 @@ public final class MatrixStackWrapper {
       RenderSystem.getModelViewStack().mul(this.matrixStack.getLast().getModelMatrix());
    }
 
-   public Object runWithMatrixAndModelView(Callable callable) {
+   public Object runWithMatrixAndModelView(Callable action) {
       ModelView.ModelViewStack.pushMatrix();
       this.applyToModelView();
-      Object obj = null;
+      Object result = null;
 
       try {
-         obj = callable.call();
+         result = action.call();
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
       ModelView.ModelViewStack.popMatrix();
-      return obj;
+      return result;
    }
 
    public boolean isRoot() {
@@ -102,15 +96,15 @@ public final class MatrixStackWrapper {
    }
 
    public MatrixStackWrapper copy() {
-      ArrayDeque<MatrixStackEntry> matrixStackEntries = new ArrayDeque<>();
-      matrixStackEntries.add(
+      ArrayDeque<MatrixStackEntry> entries = new ArrayDeque<>();
+      entries.add(
          new MatrixStackEntry(new Matrix4f().set(this.matrixStack.getLast().getModelMatrix()), new Matrix3f().set(this.matrixStack.getLast().getNormalMatrix()))
       );
-      return new MatrixStackWrapper(matrixStackEntries);
+      return new MatrixStackWrapper(entries);
    }
 
-   private MatrixStackWrapper(Deque<MatrixStackEntry> matrixStackEntries) {
-      this.matrixStack = matrixStackEntries;
+   private MatrixStackWrapper(Deque<MatrixStackEntry> entries) {
+      this.matrixStack = entries;
    }
 
    public void push() {
@@ -122,26 +116,26 @@ public final class MatrixStackWrapper {
          );
    }
 
-   public Object runOnModelViewStack(Callable callable) {
+   public Object runOnModelViewStack(Callable action) {
       ModelView.ModelViewStack.pushMatrix();
-      Object obj = null;
+      Object result = null;
 
       try {
-         obj = callable.call();
+         result = action.call();
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
       ModelView.ModelViewStack.popMatrix();
-      return obj;
+      return result;
    }
 
-   public void scaleDouble(double d, double d2, double d3) {
-      this.scale((float)d, (float)d2, (float)d3);
+   public void scaleDouble(double scaleX, double scaleY, double scaleZ) {
+      this.scale((float)scaleX, (float)scaleY, (float)scaleZ);
    }
 
-   public final void translateDouble(double d, double d2, double d3) {
-      this.translate((float)d, (float)d2, (float)d3);
+   public final void translateDouble(double x, double y, double z) {
+      this.translate((float)x, (float)y, (float)z);
    }
 
    public MatrixStackEntry peek() {
@@ -156,18 +150,18 @@ public final class MatrixStackWrapper {
          return scopeStack.isEmpty() ? new MatrixStackWrapper() : scopeStack.get(scopeStack.size() - 1);
       }
 
-      public Object withMatrixStack(MatrixStackWrapper matrixStackWrapper, Callable callable) {
-         scopeStack.add(matrixStackWrapper);
-         Object obj = null;
+      public Object withMatrixStack(MatrixStackWrapper matrices, Callable action) {
+         scopeStack.add(matrices);
+         Object result = null;
 
          try {
-            obj = callable.call();
+            result = action.call();
          } catch (Exception exception) {
             exception.printStackTrace();
          }
 
          scopeStack.remove(scopeStack.size() - 1);
-         return obj;
+         return result;
       }
    }
 }

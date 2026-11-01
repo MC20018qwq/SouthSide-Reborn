@@ -28,9 +28,9 @@ public final class NotificationPopup {
    public final Callable<Float> progress;
    public final Runnable clickAction;
    public final RenderContext bounds = new RenderContext();
-   public final AnimatedPalette backgroundPaint = new AnimatedPalette(new ColorPalette(-15395305, -14539994, 30997326182528L, -15921649));
-   public final AnimatedPalette accentPaint = new AnimatedPalette(new ColorPalette(-855638017, -1, 30997326182528L, -1));
-   public final AnimatedPalette subtitlePaint = new AnimatedPalette(new ColorPalette(-1711276033, -436207617, 30997326182528L, -436207617));
+   public final AnimatedPalette backgroundPaint = new AnimatedPalette(new ColorPalette(-15395305, -14539994, -15921649));
+   public final AnimatedPalette accentPaint = new AnimatedPalette(new ColorPalette(-855638017, -1, -1));
+   public final AnimatedPalette subtitlePaint = new AnimatedPalette(new ColorPalette(-1711276033, -436207617, -436207617));
    public boolean hovered = false;
 
    public float drawNotification(long l, float f, float f2, float f3) {
@@ -175,7 +175,7 @@ public final class NotificationPopup {
          try {
             ScissorStack instance2 = ScissorStack.instance;
             float f14 = InterpolationUtil.clamp01(this.progress.call());
-            Rect rect = instance2.pushScissor(l, f4 + 314.0F * f14, 123779087867067L, f7 + popupHeight - 5.0F, 314.0F * (1.0F - f14), 5.0F);
+            Rect rect = instance2.pushScissor(l, f4 + 314.0F * f14, f7 + popupHeight - 5.0F, 314.0F * (1.0F - f14), 5.0F);
             NanoVGRenderer nanoVGRenderer;
             long l3;
             float f15;
@@ -258,7 +258,7 @@ public final class NotificationPopup {
             float f34 = f22 - f23;
             float f35 = 5.0F;
             float f36 = f34;
-            Rect rect2 = scissorStack.pushScissor(l4, f20, 123779087867067L, f21, f36, f35);
+            Rect rect2 = scissorStack.pushScissor(l4, f20, f21, f36, f35);
             NanoVGRenderer nanoVGRenderer2;
             long l6;
             float f37;
@@ -347,8 +347,7 @@ public final class NotificationPopup {
 
       animations3[b] = instantAnimation;
       animations2[2] = new EaseInOutQuadAnimation(250, 330.0F, 0.0F, false);
-      long l = 38235336048345L;
-      this.progressAnimation = new AnimationChain(l, animations2);
+      this.progressAnimation = new AnimationChain(animations2);
       this.progress = callable;
       this.clickAction = runnable;
    }

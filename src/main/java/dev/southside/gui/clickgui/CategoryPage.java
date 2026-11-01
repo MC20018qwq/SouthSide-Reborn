@@ -44,21 +44,21 @@ public class CategoryPage extends GuiPage {
          ArrayList<OptionGroup> optionGroups = new ArrayList<>();
 
          for (Entry entry : this.category.groups.entrySet()) {
-            if (FuzzySearch.if_((String)entry.getKey(), ClickGuiScreen.instance.getSearchText())) {
+            if (FuzzySearch.matches((String)entry.getKey(), ClickGuiScreen.instance.getSearchText())) {
                optionGroups.addAll(((OptionGroupList)entry.getValue()).groups);
             } else {
                for (OptionGroup optionGroup : ((OptionGroupList)entry.getValue()).groups) {
                   String title = optionGroup.getTitle();
                   String searchText = ClickGuiScreen.instance.getSearchText();
                   String str = title;
-                  if (FuzzySearch.if_(str, searchText)) {
+                  if (FuzzySearch.matches(str, searchText)) {
                      optionGroups.add(optionGroup);
                   } else {
                      for (Option option : optionGroup.options) {
                         title = option.displayName;
                         String searchText2 = ClickGuiScreen.instance.getSearchText();
                         String str2 = title;
-                        if (FuzzySearch.if_(str2, searchText2)) {
+                        if (FuzzySearch.matches(str2, searchText2)) {
                            optionGroups.add(optionGroup);
                            break;
                         }
@@ -128,7 +128,7 @@ public class CategoryPage extends GuiPage {
          instance.reset(l);
 
          for (OptionGroup optionGroup2 : optionGroups) {
-            optionGroup2.updateVisibleEntryBounds(l, n + 30, renderContext);
+            optionGroup2.renderOptionOverlays(l, n + 30, renderContext);
          }
 
          instance.pop(l);
@@ -175,7 +175,7 @@ public class CategoryPage extends GuiPage {
             if (flag2) {
                String text = iconButton.getText();
                String searchText = ClickGuiScreen.instance.getSearchText();
-               boolean flag3 = FuzzySearch.if_(text, searchText);
+               boolean flag3 = FuzzySearch.matches(text, searchText);
                boolean selected = iconButton.isSelected();
                iconButton.setSelected(flag3);
                iconButton.draw(l, (float)n3, (float)(n2 + 16 + b), renderContext);

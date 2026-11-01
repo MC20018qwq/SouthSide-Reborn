@@ -9,66 +9,66 @@ public class Vec3 {
       return this.x;
    }
 
-   public Vec3 subtract(Vec3 vec3) {
-      return this.add(-vec3.x, -vec3.y, -vec3.z);
+   public Vec3 subtract(Vec3 other) {
+      return this.add(-other.x, -other.y, -other.z);
    }
 
    public double getZ() {
       return this.z;
    }
 
-   public Vec3 add(double d, double d2, double d3) {
-      return new Vec3(this.x + d, this.y + d2, this.z + d3);
+   public Vec3 add(double deltaX, double deltaY, double deltaZ) {
+      return new Vec3(this.x + deltaX, this.y + deltaY, this.z + deltaZ);
    }
 
    public double length() {
       return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
    }
 
-   public Vec3 scale(double d) {
-      return new Vec3(this.x * d, this.y * d, this.z * d);
+   public Vec3 scale(double factor) {
+      return new Vec3(this.x * factor, this.y * factor, this.z * factor);
    }
 
-   public Vec3 subtract(double d, double d2, double d3) {
-      return this.add(-d, -d2, -d3);
+   public Vec3 subtract(double deltaX, double deltaY, double deltaZ) {
+      return this.add(-deltaX, -deltaY, -deltaZ);
    }
 
    @Override
-   public boolean equals(Object obj) {
-      if (!(obj instanceof Vec3 vec3)) {
+   public boolean equals(Object candidate) {
+      if (!(candidate instanceof Vec3 other)) {
          return false;
       } else {
-         return Math.floor(this.x) == Math.floor(vec3.x) && Math.floor(this.y) == Math.floor(vec3.y) && Math.floor(this.z) == Math.floor(vec3.z);
+         return Math.floor(this.x) == Math.floor(other.x) && Math.floor(this.y) == Math.floor(other.y) && Math.floor(this.z) == Math.floor(other.z);
       }
    }
 
-   public Vec3 add(Vec3 vec3) {
-      return this.add(vec3.x, vec3.y, vec3.z);
+   public Vec3 add(Vec3 other) {
+      return this.add(other.x, other.y, other.z);
    }
 
-   public void setX(double d) {
-      this.x = d;
+   public void setX(double x) {
+      this.x = x;
    }
 
-   public double distanceTo(Vec3 vec3) {
-      return Math.sqrt(Math.pow(vec3.x - this.x, 2.0) + Math.pow(vec3.y - this.y, 2.0) + Math.pow(vec3.z - this.z, 2.0));
+   public double distanceTo(Vec3 other) {
+      return Math.sqrt(Math.pow(other.x - this.x, 2.0) + Math.pow(other.y - this.y, 2.0) + Math.pow(other.z - this.z, 2.0));
    }
 
-   public Vec3(double d, double d2, double d3) {
-      this.x = d;
-      this.y = d2;
-      this.z = d3;
+   public Vec3(double x, double y, double z) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
    }
 
    public double getY() {
       return this.y;
    }
 
-   public void setY(double d) {
-      this.y = d;
+   public void setY(double y) {
+      this.y = y;
    }
 
-   public void setZ(double d) {
-      this.z = d;
+   public void setZ(double z) {
+      this.z = z;
    }
 }

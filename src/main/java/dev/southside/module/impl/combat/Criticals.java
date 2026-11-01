@@ -34,7 +34,7 @@ public class Criticals extends Module {
       ModeSetting modeSetting2 = modeSetting;
       ModeSetting modeSetting3 = modeSetting2;
       String str = "Stuck";
-      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && attackEntityEvent.fmv$1 == EventPhase.PRE) {
+      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && attackEntityEvent.phase == EventPhase.PRE) {
          this.attackCounter++;
          if (this.attackCounter % 2 == 0) {
             this.fakeCritReady = true;
@@ -45,7 +45,7 @@ public class Criticals extends Module {
       modeSetting3 = modeSetting2;
       str = "Switch";
       if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str)) {
-         if (attackEntityEvent.fmv$1 == EventPhase.PRE) {
+         if (attackEntityEvent.phase == EventPhase.PRE) {
             this.previousSlot = -1;
             PlayerScreenHandler playerScreenHandler = Module.minecraftClient.player.playerScreenHandler;
             ScreenHandler screenHandler = playerScreenHandler;
@@ -102,7 +102,7 @@ public class Criticals extends Module {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
             Class<KillAura> clazz = KillAura.class;
             Class clazz2 = clazz;
-            if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz2, var1x)).findFirst().orElseThrow())
+            if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
                .canAttackThroughRaycast(KillAura.entity)) {
                if (Module.minecraftClient.player.fallDistance > 0.0F && !this.fakeCritReady && Module.minecraftClient.player.getVelocity().y < 0.05) {
                   boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);

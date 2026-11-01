@@ -13,8 +13,8 @@ public final class TimerUtil {
    public long lastTime = -1L;
    public long nanoMark;
    public static int decryptStack;
-   public static long[] LONG_VALUE_ARRAY;
-   public static Long[] LONG_ARRAY;
+   public static long[] encryptedLongConstants;
+   public static Long[] decodedLongConstants;
    public static Map<Object, Object[]> cipherCache;
 
    public boolean hasElapsed(long l) {
@@ -31,61 +31,61 @@ public final class TimerUtil {
       return (double)(this.nanoMillis(l3) - this.nanoMark) >= d;
    }
 
-   public static long decryptLong(int n, long l) {
-      int n2 = n ^ (int)(l & 32767L) ^ 19313;
-      if (LONG_ARRAY[n2] == null) {
-         byte[] bs = new byte[]{
-            (byte)((int)(l >>> 56)),
-            (byte)((int)(l >>> 48)),
-            (byte)((int)(l >>> 40)),
-            (byte)((int)(l >>> 32)),
-            (byte)((int)(l >>> 24)),
-            (byte)((int)(l >>> 16)),
-            (byte)((int)(l >>> 8)),
-            (byte)((int)l)
+   public static long decryptLong(int encodedIndex, long decryptionKey) {
+      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 19313;
+      if (decodedLongConstants[constantIndex] == null) {
+         byte[] keyBytes = new byte[]{
+            (byte)((int)(decryptionKey >>> 56)),
+            (byte)((int)(decryptionKey >>> 48)),
+            (byte)((int)(decryptionKey >>> 40)),
+            (byte)((int)(decryptionKey >>> 32)),
+            (byte)((int)(decryptionKey >>> 24)),
+            (byte)((int)(decryptionKey >>> 16)),
+            (byte)((int)(decryptionKey >>> 8)),
+            (byte)((int)decryptionKey)
          };
-         long l2 = LONG_VALUE_ARRAY[n2];
-         byte[] bs2 = new byte[]{
-            (byte)((int)(l2 >>> 56)),
-            (byte)((int)(l2 >>> 48)),
-            (byte)((int)(l2 >>> 40)),
-            (byte)((int)(l2 >>> 32)),
-            (byte)((int)(l2 >>> 24)),
-            (byte)((int)(l2 >>> 16)),
-            (byte)((int)(l2 >>> 8)),
-            (byte)((int)l2)
+         long encryptedBlock = encryptedLongConstants[constantIndex];
+         byte[] encryptedBytes = new byte[]{
+            (byte)((int)(encryptedBlock >>> 56)),
+            (byte)((int)(encryptedBlock >>> 48)),
+            (byte)((int)(encryptedBlock >>> 40)),
+            (byte)((int)(encryptedBlock >>> 32)),
+            (byte)((int)(encryptedBlock >>> 24)),
+            (byte)((int)(encryptedBlock >>> 16)),
+            (byte)((int)(encryptedBlock >>> 8)),
+            (byte)((int)encryptedBlock)
          };
-         Long longValue = Thread.currentThread().threadId();
-         Object[] objs = cipherCache.get(longValue);
+         Long threadId = Thread.currentThread().threadId();
+         Object[] cipherContext = cipherCache.get(threadId);
 
-         byte[] bs3;
+         byte[] decryptedBytes;
          try {
-            if (objs == null) {
-               objs = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(longValue, objs);
+            if (cipherContext == null) {
+               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
+               cipherCache.put(threadId, cipherContext);
             }
 
-            DESKeySpec desKeySpec = new DESKeySpec(bs);
-            SecretKey secretKey = ((SecretKeyFactory)objs[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)objs[0];
-            cipher.init(2, secretKey, (IvParameterSpec)objs[2]);
-            bs3 = cipher.doFinal(bs2);
+            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
+            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
+            Cipher cipher = (Cipher)cipherContext[0];
+            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
+            decryptedBytes = cipher.doFinal(encryptedBytes);
          } catch (Exception exception) {
             throw new RuntimeException("dev/southside/y1", exception);
          }
 
-         long l3 = ((long)bs3[0] & 255L) << 56
-            | ((long)bs3[1] & 255L) << 48
-            | ((long)bs3[2] & 255L) << 40
-            | ((long)bs3[3] & 255L) << 32
-            | ((long)bs3[4] & 255L) << 24
-            | ((long)bs3[5] & 255L) << 16
-            | ((long)bs3[6] & 255L) << 8
-            | (long)bs3[7] & 255L;
-         LONG_ARRAY[n2] = l3;
+         long decodedValue = ((long)decryptedBytes[0] & 255L) << 56
+            | ((long)decryptedBytes[1] & 255L) << 48
+            | ((long)decryptedBytes[2] & 255L) << 40
+            | ((long)decryptedBytes[3] & 255L) << 32
+            | ((long)decryptedBytes[4] & 255L) << 24
+            | ((long)decryptedBytes[5] & 255L) << 16
+            | ((long)decryptedBytes[6] & 255L) << 8
+            | (long)decryptedBytes[7] & 255L;
+         decodedLongConstants[constantIndex] = decodedValue;
       }
 
-      return LONG_ARRAY[n2];
+      return decodedLongConstants[constantIndex];
    }
 
    @Generated
@@ -136,7 +136,7 @@ public final class TimerUtil {
    private static void clinit$body() {
       cipherCache = new HashMap<>(13);
       resetDecryptState();
-      LONG_VALUE_ARRAY = new long[]{-6706356951719315489L, -4657598222867657067L};
-      LONG_ARRAY = new Long[2];
+      encryptedLongConstants = new long[]{-6706356951719315489L, -4657598222867657067L};
+      decodedLongConstants = new Long[2];
    }
 }

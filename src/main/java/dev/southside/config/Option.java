@@ -36,14 +36,14 @@ public abstract class Option {
    public int textColor;
    public final Map<String, Supplier<Boolean>> visibilityConditions;
    public final List<Runnable> changeListeners;
-   public final List<Supplier<Boolean>> showConditions;
+   public final List<Supplier<Boolean>> hideConditions;
    public Animation animation;
    public float hoverTime;
    public static int[] intValueArray = null;
 
    public boolean isConditionMet() {
-      for (Supplier supplier : this.visibilityConditions.values()) {
-         if (!(Boolean)supplier.get()) {
+      for (Supplier condition : this.visibilityConditions.values()) {
+         if (!(Boolean)condition.get()) {
             return false;
          }
       }
@@ -57,38 +57,38 @@ public abstract class Option {
    }
 
    @SneakyThrows
-   public void writeFieldValue(Object obj) throws IllegalAccessException {
+   public void writeFieldValue(Object value) throws IllegalAccessException {
       if (this.field != null) {
-         if (!obj.equals(this.field.get(this.boundObject))) {
-            this.field.set(this.boundObject, obj);
+         if (!value.equals(this.field.get(this.boundObject))) {
+            this.field.set(this.boundObject, value);
             this.fireChangeListeners();
          }
       }
    }
 
-   public void onCharTyped(int n) {
+   public void onCharTyped(int character) {
    }
 
    public abstract int getHeight();
 
-   public void putCondition(String str, Supplier supplier) {
-      this.visibilityConditions.put(str, supplier);
+   public void putCondition(String description, Supplier condition) {
+      this.visibilityConditions.put(description, condition);
    }
 
    public Object getBoundObject() {
       return this.boundObject;
    }
 
-   public void setBoundObject(Object obj) {
-      this.boundObject = obj;
+   public void setBoundObject(Object boundObject) {
+      this.boundObject = boundObject;
    }
 
-   public void addShowCondition(Supplier supplier) {
-      this.showConditions.add(supplier);
+   public void addHideCondition(Supplier condition) {
+      this.hideConditions.add(condition);
    }
 
-   public void addChangeListener(Runnable runnable) {
-      this.changeListeners.add(runnable);
+   public void addChangeListener(Runnable listener) {
+      this.changeListeners.add(listener);
    }
 
    public boolean isTooltipHoveredLong() {
@@ -96,8 +96,8 @@ public abstract class Option {
    }
 
    public boolean isHidden() {
-      for (Supplier supplier : this.showConditions) {
-         if ((Boolean)supplier.get()) {
+      for (Supplier condition : this.hideConditions) {
+         if ((Boolean)condition.get()) {
             return true;
          }
       }
@@ -108,63 +108,63 @@ public abstract class Option {
    public void onFocusLost() {
    }
 
-   public void onKeyPressed(int n) {
+   public void onKeyPressed(int keyCode) {
    }
 
    public void setHoverAnimation(Animation animation) {
       this.animation = animation;
    }
 
-   public float getContentOffsetX(int n) {
-      return (float)n;
+   public float getContentOffsetX(int x) {
+      return (float)x;
    }
 
    public void fireChangeListeners() {
-      for (Runnable runnable : this.changeListeners) {
-         runnable.run();
+      for (Runnable listener : this.changeListeners) {
+         listener.run();
       }
    }
 
-   public void onMouseDragged(double d, double d2, int n) {
+   public void onMouseDragged(double mouseX, double mouseY, int button) {
    }
 
-   public void renderOverlay(long l, int n, int n2, RenderContext renderContext) {
-      this.renderTooltip(l, n, n2, renderContext);
+   public void renderOverlay(long context, int x, int y, RenderContext renderContext) {
+      this.renderTooltip(context, x, y, renderContext);
    }
 
    public static int[] getStateArray() {
       return intValueArray;
    }
 
-   public void onMouseReleased(double d, double d2, int n) {
+   public void onMouseReleased(double mouseX, double mouseY, int button) {
    }
 
-   public Option(Field field, Object obj, String str, String str2, String str3, String str4, int n) {
+   public Option(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn) {
       super();
-      this.hoverPalette = new AnimatedPalette(new ColorPalette(-436207617, -1, 107184271998019L, -436207617));
+      this.hoverPalette = new AnimatedPalette(new ColorPalette(-436207617, -1, -436207617));
       this.textColor = -436207617;
       this.visibilityConditions = new HashMap<>();
       this.changeListeners = new ArrayList<>();
-      this.showConditions = new ArrayList<>();
+      this.hideConditions = new ArrayList<>();
       this.animation = new InstantAnimation(0.0F);
       this.hoverTime = 0.0F;
       this.field = field;
-      this.boundObject = obj;
-      this.displayName = str;
-      this.tooltipText = ColorUtil.stripFormatCodes(str2);
-      this.groupName = str3;
-      this.categoryName = str4;
-      this.layoutColumn = n;
+      this.boundObject = boundObject;
+      this.displayName = displayName;
+      this.tooltipText = ColorUtil.stripFormatCodes(tooltipText);
+      this.groupName = groupName;
+      this.categoryName = categoryName;
+      this.layoutColumn = layoutColumn;
       if (field != null) {
          field.setAccessible(true);
       }
 
-      if (obj instanceof Setting) {
-         ((Setting)obj).option = this;
+      if (boundObject instanceof Setting) {
+         ((Setting)boundObject).option = this;
       }
    }
 
-   public abstract void renderWidget(long l, int n, int n2, RenderContext renderContext);
+   public abstract void renderWidget(long context, int x, int y, RenderContext renderContext);
 
    public Animation getHoverAnimation() {
       return this.animation;
@@ -174,117 +174,77 @@ public abstract class Option {
       return this.field;
    }
 
-   public void renderTooltip(long l, int n, int n2, RenderContext renderContext) {
+   public void renderTooltip(long context, int x, int y, RenderContext renderContext) {
       if (!this.tooltipText.trim().isEmpty() || !this.visibilityConditions.isEmpty()) {
-         boolean flag = renderContext.isMouseOverDirect(
-            this.getContentOffsetX(n),
-            (float)n2,
-            NanoVGRenderer.instance.getTextWidth(l, this.displayName, 14.0F, FontRegistry.defaultFont),
+         boolean hovered = renderContext.isMouseOverDirect(
+            this.getContentOffsetX(x),
+            (float)y,
+            NanoVGRenderer.instance.getTextWidth(context, this.displayName, 14.0F, FontRegistry.defaultFont),
             32.0F
          );
-         this.textColor = this.hoverPalette.getStateColor(flag, false);
-         if (flag) {
+         this.textColor = this.hoverPalette.getStateColor(hovered, false);
+         if (hovered) {
             this.hoverTime = this.hoverTime + ScreenManager.getFrameDelta();
          } else {
             this.hoverTime = 0.0F;
          }
 
-         String str = null;
-         int n3 = 0;
-         ArrayList<String> strings = new ArrayList<>();
+         String disabledReason = null;
+         int anonymousConditionCount = 0;
+         ArrayList<String> failedDescriptions = new ArrayList<>();
          if (!this.visibilityConditions.isEmpty()) {
-            for (Entry entry : this.visibilityConditions.entrySet()) {
-               String stringIterator = (String)entry.getKey();
-               Supplier supplier = (Supplier)entry.getValue();
-               if (stringIterator.startsWith("unknown-")) {
-                  n3++;
-               } else if (!(Boolean)supplier.get()) {
-                  strings.add(stringIterator);
+            for (Entry dependency : this.visibilityConditions.entrySet()) {
+               String description = (String)dependency.getKey();
+               Supplier condition = (Supplier)dependency.getValue();
+               if (description.startsWith("unknown-")) {
+                  anonymousConditionCount++;
+               } else if (!(Boolean)condition.get()) {
+                  failedDescriptions.add(description);
                }
             }
          }
 
-         if (!strings.isEmpty() || n3 != 0) {
-            boolean empty = strings.isEmpty();
-            StringBuilder stringBuilder = new StringBuilder("Option disabled by ");
+         if (!failedDescriptions.isEmpty() || anonymousConditionCount != 0) {
+            boolean noNamedReasons = failedDescriptions.isEmpty();
+            StringBuilder reasonBuilder = new StringBuilder("Option disabled by ");
 
-            for (String str2 : strings) {
-               stringBuilder.append("\"").append(str2).append("\", ");
+            for (String failedDescription : failedDescriptions) {
+               reasonBuilder.append("\"").append(failedDescription).append("\", ");
             }
 
-            stringBuilder = new StringBuilder(stringBuilder.substring(0, stringBuilder.length() - 2));
-            if (n3 != 0) {
-               if (empty) {
-                  stringBuilder.append(" and ");
+            reasonBuilder = new StringBuilder(reasonBuilder.substring(0, reasonBuilder.length() - 2));
+            if (anonymousConditionCount != 0) {
+               if (noNamedReasons) {
+                  reasonBuilder.append(" and ");
                }
 
-               StringBuilder stringBuilder2 = stringBuilder.append(n3).append(" other option");
-               StringBuilder stringBuilder3;
-               String str3;
-               if (n3 != 1) {
-                  str3 = "s";
-                  stringBuilder3 = stringBuilder2;
-               } else {
-                  str3 = "";
-                  stringBuilder3 = stringBuilder2;
-               }
-
-               stringBuilder3.append(str3);
+               StringBuilder countBuilder = reasonBuilder.append(anonymousConditionCount).append(" other option");
+               countBuilder.append(anonymousConditionCount != 1 ? "s" : "");
             }
 
-            stringBuilder.append(".");
-            str = stringBuilder.toString();
+            reasonBuilder.append(".");
+            disabledReason = reasonBuilder.toString();
          }
 
          if (!this.tooltipText.trim().isEmpty()) {
             String tooltipText = this.tooltipText;
-            Supplier supplier2 = this::getHoverAnimation;
-            Consumer<Animation> consumer = this::setHoverAnimation;
-            boolean tooltipHoveredLong = this.isTooltipHoveredLong();
-            long l2;
-            int n4;
-            int n5;
-            String str4;
-            String str5;
-            Supplier supplier3;
-            Consumer consumer2;
-            Object obj;
-            boolean flag2;
-            TooltipRenderer.HorizontalAlignment horizontalAlignment;
+            Supplier animationGetter = this::getHoverAnimation;
+            Consumer<Animation> animationSetter = this::setHoverAnimation;
+            boolean visible = this.isTooltipHoveredLong();
+            TooltipRenderer.HorizontalAlignment alignment;
             if (!((float)WindowUtil.getFramebufferWidth() / 2.0F < renderContext.getMouseX())) {
-               boolean flag3 = tooltipHoveredLong;
-               Object obj2 = null;
-               Consumer consumer3 = consumer;
-               horizontalAlignment = TooltipRenderer.HorizontalAlignment.LEFT;
-               flag2 = flag3;
-               obj = obj2;
-               consumer2 = consumer3;
-               supplier3 = supplier2;
-               str5 = str;
-               str4 = tooltipText;
-               n5 = n2;
-               n4 = n;
-               l2 = l;
+               alignment = TooltipRenderer.HorizontalAlignment.LEFT;
             } else {
-               horizontalAlignment = TooltipRenderer.HorizontalAlignment.RIGHT;
-               flag2 = tooltipHoveredLong;
-               obj = null;
-               consumer2 = consumer;
-               supplier3 = supplier2;
-               str5 = str;
-               str4 = tooltipText;
-               n5 = n2;
-               n4 = n;
-               l2 = l;
+               alignment = TooltipRenderer.HorizontalAlignment.RIGHT;
             }
 
-            TooltipRenderer.renderTooltip(l2, n4, n5, str4, str5, supplier3, consumer2, (SvgIcon)obj, flag2, horizontalAlignment, renderContext);
+            TooltipRenderer.renderTooltip(context, x, y, tooltipText, disabledReason, animationGetter, animationSetter, null, visible, alignment, renderContext);
          }
       }
    }
 
    @Deprecated
-   public void addAnonymousCondition(Supplier supplier) {
-      this.visibilityConditions.put("unknown-" + UUID.randomUUID(), supplier);
+   public void addAnonymousCondition(Supplier condition) {
+      this.visibilityConditions.put("unknown-" + UUID.randomUUID(), condition);
    }
 }

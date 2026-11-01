@@ -26,83 +26,83 @@ public class CategorySidebar {
    public int layoutCursor;
    public static String[] categoryNames = null;
 
-   public void selectCategory(IconButton iconButton, boolean flag) {
-      if (!iconButton.equals(this.tabs.get(this.selectedIndex))) {
+   public void selectCategory(IconButton tab, boolean immediate) {
+      if (!tab.equals(this.tabs.get(this.selectedIndex))) {
          this.tabs.get(this.selectedIndex).setPalette(ColorPalette.outline);
-         if (flag) {
-            this.selectionAnimation = new InstantAnimation(iconButton.drawY - (float)this.panelY);
+         if (immediate) {
+            this.selectionAnimation = new InstantAnimation(tab.drawY - (float)this.panelY);
          } else {
             this.selectionAnimation = new EaseOutExpoAnimation(
-               300, this.tabs.get(this.selectedIndex).drawY - (float)this.panelY, iconButton.drawY - (float)this.panelY, false
+               300, this.tabs.get(this.selectedIndex).drawY - (float)this.panelY, tab.drawY - (float)this.panelY, false
             );
          }
 
          this.selectionSizeAnimation = new InstantAnimation(36.0F);
-         this.selectedIndex = this.tabs.indexOf(iconButton);
+         this.selectedIndex = this.tabs.indexOf(tab);
       }
    }
 
-   public int nextLayoutY(int n) {
-      this.layoutCursor = n + 36;
+   public int nextLayoutY(int previousY) {
+      this.layoutCursor = previousY + 36;
       return this.layoutCursor;
    }
 
-   public void selectCategoryByName(String str) {
-      this.selectCategoryByName(str, false);
+   public void selectCategoryByName(String categoryName) {
+      this.selectCategoryByName(categoryName, false);
    }
 
    public CategorySidebar() {
       this.tabs.get(0).setTargetPage(new CreditsPage());
 
-      for (int iconButtonIterator = 1; iconButtonIterator <= 7; iconButtonIterator++) {
-         int n = iconButtonIterator - 1;
-         this.tabs.get(iconButtonIterator).setTargetPage(new ModuleCategoryPage(n));
+      for (int tabIndex = 1; tabIndex <= 7; tabIndex++) {
+         int categoryIndex = tabIndex - 1;
+         this.tabs.get(tabIndex).setTargetPage(new ModuleCategoryPage(categoryIndex));
       }
 
       this.tabs.get(8).setTargetPage(new CategoryPage(ClientPreferences.getInstance().descriptor.settings, true));
       this.editHudButton.setClickAction(CategorySidebar::openHudEditor);
       this.closeButton.setClickAction(ScreenManager::closeCurrentScreen);
 
-      for (IconButton iconButton : this.tabs) {
-         if (!iconButton.hasAction()) {
-            iconButton.setWidgetDisabled(true);
+      for (IconButton tab : this.tabs) {
+         if (!tab.hasAction()) {
+            tab.setWidgetDisabled(true);
          }
       }
    }
 
-   public void selectCategoryByName(String str, boolean flag) {
-      for (IconButton iconButton : this.tabs) {
-         if (iconButton.getText().equalsIgnoreCase(str)) {
-            this.selectCategory(iconButton, flag);
+   public void selectCategoryByName(String categoryName, boolean immediate) {
+      for (IconButton tab : this.tabs) {
+         if (tab.getText().equalsIgnoreCase(categoryName)) {
+            this.selectCategory(tab, immediate);
             return;
          }
       }
    }
 
-   public void selectCategoryImmediate(IconButton iconButton) {
-      this.selectCategory(iconButton, false);
+   public void selectCategoryAnimated(IconButton tab) {
+      this.selectCategory(tab, false);
    }
 
    public static void openHudEditor() {
       ScreenManager.openScreen(new HudEditorScreen());
    }
 
-   public void renderSidebar(long l, int n, int n2, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      this.panelY = n2;
+   public void renderSidebar(long nvgContext, int panelX, int panelY, RenderContext renderContext) {
+      NanoVGRenderer renderer = NanoVGRenderer.instance;
+      this.panelY = panelY;
 
-      for (IconButton iconButton : this.tabs) {
-         if (iconButton.wasClicked()) {
-            this.selectCategory(iconButton, false);
+      for (IconButton tab : this.tabs) {
+         if (tab.wasClicked()) {
+            this.selectCategory(tab, false);
             break;
          }
       }
 
       if (this.selectionAnimation != null) {
-         float f = (float)(n + 16);
-         float f2 = (float)n2 + this.selectionAnimation.getCurrentValue() - (this.selectionSizeAnimation.getCurrentValue() - 36.0F) / 2.0F;
-         float f3 = 0.0F;
-         instance.drawRoundedRect(l, f, f2, 192.0F, this.selectionSizeAnimation.advance(f3), -15445300, 12.0F);
+         float selectionX = (float)(panelX + 16);
+         float selectionY = (float)panelY + this.selectionAnimation.getCurrentValue() - (this.selectionSizeAnimation.getCurrentValue() - 36.0F) / 2.0F;
+         float elapsedIncrement = 0.0F;
+         renderer.drawRoundedRect(nvgContext, selectionX, selectionY, 192.0F, this.selectionSizeAnimation.advance(elapsedIncrement), -15445300, 12.0F);
          if (this.selectionAnimation.isFinished() && this.selectionSizeAnimation.isFinished()) {
             this.selectionAnimation = null;
             this.selectionSizeAnimation = null;
@@ -110,27 +110,27 @@ public class CategorySidebar {
          }
       }
 
-      this.layoutCursor = n2 + 44;
-      this.tabs.get(0).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      instance.drawTextLeftTop(
-         l, "MOD CONFIG", (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
+      this.layoutCursor = panelY + 44;
+      this.tabs.get(0).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      renderer.drawTextLeftTop(
+         nvgContext, "MOD CONFIG", (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
       );
       this.layoutCursor -= 26;
-      this.tabs.get(1).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(2).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(3).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(4).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(5).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(6).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      this.tabs.get(7).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
-      instance.drawTextLeftTop(
-         l, "PERSONALIZATION", (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
+      this.tabs.get(1).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(2).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(3).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(4).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(5).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(6).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(7).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      renderer.drawTextLeftTop(
+         nvgContext, "PERSONALIZATION", (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
       );
       this.layoutCursor -= 26;
-      this.tabs.get(8).draw(l, (float)(n + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
+      this.tabs.get(8).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       this.layoutCursor = 0;
-      this.editHudButton.draw(l, (float)(n + 16), (float)(n2 + 704), renderContext);
-      this.closeButton.draw(l, (float)(n + 16), (float)(n2 + 748), renderContext);
+      this.editHudButton.draw(nvgContext, (float)(panelX + 16), (float)(panelY + 704), renderContext);
+      this.closeButton.draw(nvgContext, (float)(panelX + 16), (float)(panelY + 748), renderContext);
    }
 
    public static String[] getCategoryNames() {

@@ -5,17 +5,17 @@ import org.lwjgl.opengl.GL30;
 
 public final class GlStateStack {
    public static GlStateStack instance = new GlStateStack();
-   public static final int INT_VALUE;
+   public static final int GL_VERSION;
    public static final Stack<GlStateStackEntry> stack = new Stack<>();
 
    private GlStateStack() {
    }
 
    static {
-      int[] ns = new int[1];
-      int[] ns2 = new int[1];
-      GL30.glGetIntegerv(33307, ns);
-      GL30.glGetIntegerv(33308, ns2);
-      INT_VALUE = ns[0] * 100 + ns2[0] * 10;
+      int[] majorVersion = new int[1];
+      int[] minorVersion = new int[1];
+      GL30.glGetIntegerv(GL30.GL_MAJOR_VERSION, majorVersion);
+      GL30.glGetIntegerv(GL30.GL_MINOR_VERSION, minorVersion);
+      GL_VERSION = majorVersion[0] * 100 + minorVersion[0] * 10;
    }
 }

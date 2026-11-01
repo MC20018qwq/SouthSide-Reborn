@@ -277,7 +277,7 @@ public class AutoOffhand extends Module {
             Class<Scaffold> clazz = Scaffold.class;
             Class clazz2 = clazz;
             Class clazz3 = clazz2;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.isInstanceOfClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
+            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
                this.sprintBlocked = true;
             }
 
