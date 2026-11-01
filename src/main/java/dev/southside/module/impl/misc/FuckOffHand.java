@@ -1,8 +1,8 @@
 package dev.southside.module.impl.misc;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.InteractItemEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -71,8 +71,8 @@ public class FuckOffHand extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase().equals(EventPhase.PRE)) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState().equals(Stage.PRE)) {
          if (this.pendingSwapBack) {
             this.pendingSwapBack = false;
             if (Module.minecraftClient.player != null && !this.isThrowableProjectile(Module.minecraftClient.player.getOffHandStack())) {

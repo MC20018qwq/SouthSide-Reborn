@@ -2,7 +2,7 @@ package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.gui.ComponentScreen;
 import dev.southside.hud.NotificationManager;
@@ -91,7 +91,7 @@ public class MurderFinder extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
          for (Entity entity : Module.minecraftClient.world.getEntities()) {
             boolean flag;

@@ -1,7 +1,7 @@
 package dev.southside.render;
 
 import dev.southside.config.ClientPreferences;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent;
 import dev.southside.event.impl.SetScreenEvent;
@@ -154,7 +154,7 @@ public class BlurManager implements BlurRenderer {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent event) {
-      if (event.phase == EventPhase.PRE) {
+      if (event.phase == Stage.PRE) {
          long nowNanos = System.nanoTime();
          if (MinecraftUtil.getWorld() == null) {
             this.blurRequested = false;

@@ -14,7 +14,7 @@ import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Pair;
 import dev.southside.util.TimerUtil;
 import dev.southside.util.combat.TargetFilter;
@@ -54,12 +54,12 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class AutoRod extends Module {
-   public final NumberSetting delay = new NumberSetting("Delay", 500, 100, 1000, 10);
-   public final NumberSetting minRange = new NumberSetting("MinRange", 3.5, 3, 20, 0.1);
-   public final NumberSetting maxRange = new NumberSetting("MaxRange", 12, 3, 20, 0.1);
-   public final NumberSetting fov = new NumberSetting("Fov", 180.0F, 0.0F, 180.0F, 1.0F);
-   public final NumberSetting predictTicks = new NumberSetting("Predict Ticks", 2, 0, 5, 1);
-   public final NumberSetting keepTime = new NumberSetting("KeepTime", 500, 100, 2000, 10);
+   public final Slider delay = new Slider("Delay", 500, 100, 1000, 10);
+   public final Slider minRange = new Slider("MinRange", 3.5, 3, 20, 0.1);
+   public final Slider maxRange = new Slider("MaxRange", 12, 3, 20, 0.1);
+   public final Slider fov = new Slider("Fov", 180.0F, 0.0F, 180.0F, 1.0F);
+   public final Slider predictTicks = new Slider("Predict Ticks", 2, 0, 5, 1);
+   public final Slider keepTime = new Slider("KeepTime", 500, 100, 2000, 10);
    public static final double DOUBLE_VALUE = 1.5;
    public static final double DOUBLE_VALUE2 = 0.03;
    public Rotation targetRotation;
@@ -94,7 +94,7 @@ public class AutoRod extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
+   public void initPostRunnable() {
       this.linkMinMax(this.minRange, this.maxRange);
    }
 

@@ -1,16 +1,16 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.InventoryUtil;
 import dev.southside.util.ItemUtil;
@@ -86,21 +86,21 @@ public class Stealer2 extends Module {
    public static TimerUtil saveIntervalTimer;
    public static TimerUtil multiStackTimer;
    public static TimerUtil closeDelayTimer;
-   public final BooleanSetting useSwap = new BooleanSetting("Use Swap", false);
-   public final BooleanSetting silentlyStealing = new BooleanSetting("Silently Stealing", false);
-   public final BooleanSetting instant = new BooleanSetting("Instant", false);
-   public final BooleanSetting smart = new BooleanSetting("Smart", false);
-   public final BooleanSetting doubleClick = new BooleanSetting("DoubleClick", false);
-   public final BooleanSetting doubleClickHalf = new BooleanSetting("DoubleClickHalf", false);
-   public final BooleanSetting invManage = new BooleanSetting("InvManage", false);
-   public final BooleanSetting invManagerBoost = new BooleanSetting("InvManager Boost", false);
-   public final NumberSetting startDelay = new NumberSetting("Start Delay", 350, 0, 600, 1);
-   public final NumberSetting closeDelay = new NumberSetting("Close Delay", 350, 0, 600, 1);
-   public final NumberSetting minDelay = new NumberSetting("Min Delay", 80, 0, 200, 1);
-   public final NumberSetting maxDelay = new NumberSetting("Max Delay", 100, 0, 200, 1);
-   public final NumberSetting multiStackDelay = new NumberSetting("Multi Stack Delay", 130, 0, 200, 1);
-   public final BooleanSetting enderChest = new BooleanSetting("Ender Chest", false);
-   public final BooleanSetting autoDisable = new BooleanSetting("Auto Disable", false);
+   public final Switch useSwap = new Switch("Use Swap", false);
+   public final Switch silentlyStealing = new Switch("Silently Stealing", false);
+   public final Switch instant = new Switch("Instant", false);
+   public final Switch smart = new Switch("Smart", false);
+   public final Switch doubleClick = new Switch("DoubleClick", false);
+   public final Switch doubleClickHalf = new Switch("DoubleClickHalf", false);
+   public final Switch invManage = new Switch("InvManage", false);
+   public final Switch invManagerBoost = new Switch("InvManager Boost", false);
+   public final Slider startDelay = new Slider("Start Delay", 350, 0, 600, 1);
+   public final Slider closeDelay = new Slider("Close Delay", 350, 0, 600, 1);
+   public final Slider minDelay = new Slider("Min Delay", 80, 0, 200, 1);
+   public final Slider maxDelay = new Slider("Max Delay", 100, 0, 200, 1);
+   public final Slider multiStackDelay = new Slider("Multi Stack Delay", 130, 0, 200, 1);
+   public final Switch enderChest = new Switch("Ender Chest", false);
+   public final Switch autoDisable = new Switch("Auto Disable", false);
    public long nextClickDelay = 0L;
    public Screen screen;
    public static final double DOUBLE_VALUE = 4.5;
@@ -141,8 +141,8 @@ public class Stealer2 extends Module {
       } else if (itemStack.getItem() instanceof CrossbowItem) {
          return StealerItemUtil.getCrossbowScore(itemStack);
       } else if (itemStack.getItem() instanceof BowItem) {
-         ModeSetting bowPriority = invManager.bowPriority;
-         ModeSetting modeSetting = bowPriority;
+         Dropdown bowPriority = invManager.bowPriority;
+         Dropdown modeSetting = bowPriority;
          String str = "Power Bow";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             float f;
@@ -234,7 +234,7 @@ public class Stealer2 extends Module {
          return OptionalInt.empty();
       } else {
          if (invManager.switchGoldenApple.getValue()) {
-            ModeSetting offhandItems = invManager.offhandItems;
+            Dropdown offhandItems = invManager.offhandItems;
             String str = "Golden Apple";
             if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str) && itemStack.getItem() == Items.GOLDEN_APPLE) {
                int settingInt = this.getSettingInt(invManager.goldenAppleSlot);
@@ -245,7 +245,7 @@ public class Stealer2 extends Module {
          }
 
          if (invManager.switchBlock.getValue()) {
-            ModeSetting offhandItems2 = invManager.offhandItems;
+            Dropdown offhandItems2 = invManager.offhandItems;
             String str2 = "Block";
             if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)
                && itemStack.getItem() instanceof BlockItem blockItem
@@ -279,7 +279,7 @@ public class Stealer2 extends Module {
          }
 
          if (invManager.switchRod.getValue()) {
-            ModeSetting offhandItems3 = invManager.offhandItems;
+            Dropdown offhandItems3 = invManager.offhandItems;
             String str3 = "Fishing Rod";
             if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3) && itemStack.getItem() instanceof FishingRodItem) {
                int settingInt6 = this.getSettingInt(invManager.rodSlot);
@@ -318,7 +318,7 @@ public class Stealer2 extends Module {
          }
 
          if (InvManager.booleanSetting.getValue() && invManager.switchEggsSnowballs.getValue()) {
-            ModeSetting offhandItems4 = invManager.offhandItems;
+            Dropdown offhandItems4 = invManager.offhandItems;
             String str4 = "Projectile";
             if (!offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4) && (itemStack.getItem() == Items.EGG || itemStack.getItem() == Items.SNOWBALL)) {
                int settingInt11 = this.getSettingInt(invManager.eggsSnowballsSlot);
@@ -474,7 +474,7 @@ public class Stealer2 extends Module {
       return slotOperation.targetSlotId == slot.id;
    }
 
-   public int getSettingInt(NumberSetting numberSetting) {
+   public int getSettingInt(Slider numberSetting) {
       if (numberSetting == null) {
          return -1;
       } else {
@@ -498,7 +498,7 @@ public class Stealer2 extends Module {
             }
 
             if (invManager.switchGoldenApple.getValue()) {
-               ModeSetting offhandItems = invManager.offhandItems;
+               Dropdown offhandItems = invManager.offhandItems;
                String str = "Golden Apple";
                if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                   this.addSwapOperationForItem(list, (int)(invManager.goldenAppleSlot.getValue().floatValue() - 1.0F), Items.GOLDEN_APPLE);
@@ -539,7 +539,7 @@ public class Stealer2 extends Module {
                      }
                   }
 
-                  ModeSetting offhandItems2 = invManager.offhandItems;
+                  Dropdown offhandItems2 = invManager.offhandItems;
                   String str2 = "Block";
                   if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                      this.addSwapOperationForStack(list, n, bestBlockStack);
@@ -590,7 +590,7 @@ public class Stealer2 extends Module {
             }
 
             if (invManager.switchRod.getValue()) {
-               ModeSetting offhandItems3 = invManager.offhandItems;
+               Dropdown offhandItems3 = invManager.offhandItems;
                String str3 = "Fishing Rod";
                if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                   int n5 = (int)(invManager.rodSlot.getValue().floatValue() - 1.0F);
@@ -615,7 +615,7 @@ public class Stealer2 extends Module {
             }
 
             if (InvManager.booleanSetting.getValue() && invManager.switchEggsSnowballs.getValue()) {
-               ModeSetting offhandItems4 = invManager.offhandItems;
+               Dropdown offhandItems4 = invManager.offhandItems;
                String str4 = "Projectile";
                if (!offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4)) {
                   int n6 = (int)(invManager.eggsSnowballsSlot.getValue().floatValue() - 1.0F);
@@ -705,7 +705,7 @@ public class Stealer2 extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
+   public void initPostRunnable() {
       this.linkMinMax(this.minDelay, this.maxDelay);
    }
 
@@ -1010,7 +1010,7 @@ public class Stealer2 extends Module {
       priority = 1
    )
    public void onMotion(MotionEvent motionEvent) {
-      if (!motionEvent.getPhase().equals(EventPhase.POST)) {
+      if (!motionEvent.getPhase().equals(Stage.POST)) {
          if (this.autoDisable.getValue() && Module.minecraftClient.world != null) {
             if (!Module.minecraftClient.player.isAlive()) {
                this.setEnabled(false);
@@ -2894,7 +2894,7 @@ public class Stealer2 extends Module {
             Class<InvManager> clazz = InvManager.class;
             Class clazz2 = clazz;
             InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-            ModeSetting offhandItems = invManager.offhandItems;
+            Dropdown offhandItems = invManager.offhandItems;
             ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
             String str = "Golden Apple";
             if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {

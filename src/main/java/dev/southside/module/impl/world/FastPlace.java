@@ -4,13 +4,13 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 
 public class FastPlace extends Module {
-   public NumberSetting speed = new NumberSetting("Speed", 1, 0, 6, 1);
+   public Slider speed = new Slider("Speed", 1, 0, 6, 1);
 
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {

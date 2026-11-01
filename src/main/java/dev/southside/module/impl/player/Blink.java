@@ -3,14 +3,14 @@ package dev.southside.module.impl.player;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.player.FakePlayerEntity;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.network.PacketWrapper;
@@ -47,14 +47,14 @@ import net.minecraft.world.RaycastContext.ShapeType;
 public class Blink extends Module {
    public LinkedList<List<Packet<?>>> linkedList = new LinkedList<>();
    public FakePlayerEntity fakePlayer;
-   public final NumberSetting maxPackets = new NumberSetting("Max Packets", 1, 1, 200, 1);
-   public static final BooleanSetting booleanSetting = new BooleanSetting("Slow Release", false);
-   public final BooleanSetting ignoreKeepAlive = new BooleanSetting("Ignore KeepAlive", false);
-   public final BooleanSetting antiAim = new BooleanSetting("Anti Aim", true);
-   public final BooleanSetting arrow = new BooleanSetting("Arrow", true);
-   public final BooleanSetting projectile = new BooleanSetting("Projectile", true);
-   public final BooleanSetting TNT = new BooleanSetting("TNT", true);
-   public final BooleanSetting player = new BooleanSetting("Player", true);
+   public final Slider maxPackets = new Slider("Max Packets", 1, 1, 200, 1);
+   public static final Switch booleanSetting = new Switch("Slow Release", false);
+   public final Switch ignoreKeepAlive = new Switch("Ignore KeepAlive", false);
+   public final Switch antiAim = new Switch("Anti Aim", true);
+   public final Switch arrow = new Switch("Arrow", true);
+   public final Switch projectile = new Switch("Projectile", true);
+   public final Switch TNT = new Switch("TNT", true);
+   public final Switch player = new Switch("Player", true);
    public int ticks;
    public List<Vec3d> positionHistory = new ArrayList<>();
 
@@ -245,7 +245,7 @@ public class Blink extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       this.ticks++;
       this.linkedList.add(new ArrayList<>());
       if (Module.minecraftClient.player != null) {

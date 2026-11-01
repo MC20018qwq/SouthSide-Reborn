@@ -1,9 +1,9 @@
 package dev.southside.hud;
 
 import dev.southside.data.OneColor;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.setting.TextSetting;
 import dev.southside.util.render.MatrixStackWrapper;
 import dev.southside.util.render.TextRenderUtil;
@@ -11,10 +11,10 @@ import java.util.List;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class HudTextElement extends TextListHudElement {
-   public BooleanSetting showBrackets = new BooleanSetting("Brackets", false);
+   public Switch showBrackets = new Switch("Brackets", false);
    public ColorSetting bracketsColor = new ColorSetting("Brackets Color", new OneColor(-1));
    public TextSetting titleSetting = new TextSetting("Title", "", false, false, "", 1, "");
-   public ModeSetting titleLocation;
+   public Dropdown titleLocation;
 
    @Override
    public float getContentWidth(float f, boolean flag) {
@@ -107,7 +107,7 @@ public abstract class HudTextElement extends TextListHudElement {
       String[] strs = new String[]{"Left", "Right"};
       Integer integer = 0;
       String str2 = "";
-      this.titleLocation = new ModeSetting("Title Location", strs, str2, 1, integer);
+      this.titleLocation = new Dropdown("Title Location", strs, str2, 1, integer);
       this.titleSetting.setValue(str);
    }
 

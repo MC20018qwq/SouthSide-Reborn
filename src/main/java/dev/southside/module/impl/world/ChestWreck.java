@@ -10,14 +10,14 @@ import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.player.Blink;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.Pair;
 import dev.southside.util.RandomUtil;
 import dev.southside.util.TimerUtil;
 import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.player.RaytraceUtil;
 import dev.southside.util.player.RotationUtil;
 import dev.southside.world.ChestTracker;
@@ -64,10 +64,10 @@ public class ChestWreck extends Module {
       Blocks.TNT,
       Blocks.REDSTONE_TORCH
    );
-   public final NumberSetting range = new NumberSetting("Range", 4.0, 1.0, 8.0, 0.1);
-   public final NumberSetting minDelay = new NumberSetting("Min Delay", 50, 0, 1000, 10);
-   public final NumberSetting maxDelay = new NumberSetting("Max Delay", 150, 0, 1000, 10);
-   public final BooleanSetting blockAllOpened = new BooleanSetting("Block All Opened", false);
+   public final Slider range = new Slider("Range", 4.0, 1.0, 8.0, 0.1);
+   public final Slider minDelay = new Slider("Min Delay", 50, 0, 1000, 10);
+   public final Slider maxDelay = new Slider("Max Delay", 150, 0, 1000, 10);
+   public final Switch blockAllOpened = new Switch("Block All Opened", false);
    public final TimerUtil delayTimer = new TimerUtil();
    public ChestWreck.BlockPlacementSlot placementSlot;
    public boolean previousSneakState;
@@ -198,7 +198,7 @@ public class ChestWreck extends Module {
                         this.placementSlot = null;
                         ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
                         ItemStack itemStack = offHandStack;
-                        TimerSpeed.getMarker();
+                        MinecraftTickTimerUtils.getMarker();
                         Item item = itemStack.getItem();
                         boolean flag = item instanceof BlockItem;
 
@@ -209,7 +209,7 @@ public class ChestWreck extends Module {
                         if (this.placementSlot == null) {
                            ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
                            itemStack = mainHandStack;
-                           TimerSpeed.getMarker();
+                           MinecraftTickTimerUtils.getMarker();
                            item = itemStack.getItem();
                            boolean flag2 = item instanceof BlockItem;
 
@@ -222,7 +222,7 @@ public class ChestWreck extends Module {
                            for (int i = 0; i <= 8; i++) {
                               ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
                               itemStack = stack;
-                              TimerSpeed.getMarker();
+                              MinecraftTickTimerUtils.getMarker();
                               item = itemStack.getItem();
                               boolean flag3 = item instanceof BlockItem;
 

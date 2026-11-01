@@ -5,8 +5,8 @@ import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.mixin.InGameHudAccessor;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ScoreBoard;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.render.MatrixStackWrapper;
 import java.util.NoSuchElementException;
 import net.minecraft.client.font.TextRenderer;
@@ -24,13 +24,13 @@ import net.minecraft.text.Text;
 
 public class ScoreboardElement extends HudElement {
    public static final Text text = Text.literal(": ");
-   public final BooleanSetting noScore = new BooleanSetting("No Score", true);
+   public final Switch noScore = new Switch("No Score", true);
 
    public boolean isVanillaStyle() {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreBoard scoreBoardModule = this.getScoreBoardModule();
       if (scoreBoardModule != null) {
-         ModeSetting style = scoreBoardModule.style;
+         Dropdown style = scoreBoardModule.style;
          String str = "Vanilla";
          if (style.options[style.getValue()].equalsIgnoreCase(str)) {
             return true;
@@ -231,7 +231,7 @@ public class ScoreboardElement extends HudElement {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreBoard scoreBoardModule = this.getScoreBoardModule();
       if (scoreBoardModule != null) {
-         ModeSetting style = scoreBoardModule.style;
+         Dropdown style = scoreBoardModule.style;
          String str = "Simple";
          if (style.options[style.getValue()].equalsIgnoreCase(str)) {
             return true;

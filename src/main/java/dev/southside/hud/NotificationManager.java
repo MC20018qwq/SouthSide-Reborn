@@ -1,10 +1,10 @@
 package dev.southside.hud;
 
 import dev.southside.config.ClientPreferences;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.gui.ScreenManager;
 import dev.southside.gui.animation.Animation;
 import dev.southside.gui.animation.InstantAnimation;
@@ -109,7 +109,7 @@ public final class NotificationManager {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.phase == EventPhase.PRE) {
+      if (clientRenderEvent.phase == Stage.PRE) {
          this.frameDelta = this.frameDelta + ScreenManager.getFrameDelta();
       } else if (this.notifications.isEmpty()) {
          this.frameDelta = 0.0F;
@@ -128,9 +128,9 @@ public final class NotificationManager {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if ((Boolean)ClientPreferences.configLoaded.getValue()
-         && clientTickPostEvent.getPhase() == EventPhase.PRE
+         && clientTickPostEvent.getState() == Stage.PRE
          && !(ClientPlatform.getScreenManager().getScreen() instanceof ClickGuiScreen)
          && ClientPlatform.getConnectionInfo().hasPlayer()
          && MinecraftUtil.getClient().player.age > 20) {

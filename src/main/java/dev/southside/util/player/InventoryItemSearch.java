@@ -1,13 +1,13 @@
 package dev.southside.util.player;
 
 import dev.southside.util.MinecraftInstance;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
 public class InventoryItemSearch {
    public static int findSlotWithItem(int n, int n2, int n3, Item item) {
-      TimerSpeed.getMarker();
+      MinecraftTickTimerUtils.getMarker();
       int n4 = n;
 
       while (n4 < n3) {

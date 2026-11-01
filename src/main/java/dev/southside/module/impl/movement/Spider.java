@@ -4,12 +4,12 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.misc.FreecamBridge;
 import net.minecraft.util.math.MathHelper;
 
 public class Spider extends Module {
-   public ModeSetting mode = new ModeSetting("Mode", "Test", "Test");
+   public Dropdown mode = new Dropdown("Mode", "Test", "Test");
    public boolean wallClimbing = false;
 
    public Spider() {
@@ -20,7 +20,7 @@ public class Spider extends Module {
    public void onMotion(MotionEvent motionEvent) {
       NoSlowTest.getRotationContext();
       this.setInfoText(this.mode.getCurrentValue());
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Test";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player.horizontalCollision) {

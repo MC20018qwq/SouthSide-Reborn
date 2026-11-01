@@ -1,8 +1,8 @@
 package dev.southside.util;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import net.minecraft.block.BedBlock;
 import net.minecraft.client.MinecraftClient;
@@ -32,8 +32,8 @@ public class OwnBedTracker {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          if (minecraftClient.player != null && minecraftClient.world != null) {
             if (this.blockPos == null) {
                boolean flag = false;

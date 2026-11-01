@@ -1,30 +1,30 @@
 package dev.southside.module.impl.movement;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
-import dev.southside.hud.ProgressBarRenderer;
+import dev.southside.event.events.TickEvent;
+import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
-import dev.southside.util.misc.TimerSpeed;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 
 public class Timer extends Module {
-   public NumberSetting timerSpeed = new NumberSetting("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
-   public NumberSetting ticks = new NumberSetting("Ticks", 8, 1, 20, 1);
-   public BooleanSetting progressBar = new BooleanSetting("ProgressBar", true);
-   public BooleanSetting autoHide = new BooleanSetting("Auto Hide", false);
-   public float accumulatedBoost = 0.0F;
-   public ProgressBarRenderer.NotificationHandle progressNotification;
+   public Slider timerSpeed = new Slider("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
+   public Slider ticks = new Slider("Ticks", 8, 1, 20, 1);
+   public Switch showText = new Switch("ProgressBar", true);
+   public Switch autoHide = new Switch("Auto Hide", false);
+   public float balance = 0.0F;
+   public ProgressBarOverlay.ProgressHandle progressHandle;
 
-   public void dismissNotification() {
-      if (this.progressNotification != null) {
-         this.progressNotification.dismiss();
-         this.progressNotification = null;
+   public void cancelProgressBar() {
+      if (this.progressHandle != null) {
+         this.progressHandle.cancel();
+         this.progressHandle = null;
       }
    }
 
@@ -33,84 +33,86 @@ public class Timer extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.autoHide.getName(), this::shouldHideProgressBar);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.autoHide.getLabel(), this::shouldHideAutoHideOption);
    }
 
    @Override
    public void onDisable() {
-      this.accumulatedBoost = 0.0F;
-      TimerSpeed.setSpeed(1.0F);
-      this.dismissNotification();
+      this.balance = 0.0F;
+      MinecraftTickTimerUtils.setMultiplier(1.0F);
+      this.cancelProgressBar();
       super.onDisable();
    }
 
-   public Boolean shouldHideProgressBar() {
-      boolean flag = !this.progressBar.getValue();
-
-      return flag;
+   public Boolean shouldHideAutoHideOption() {
+      return !this.showText.getValue();
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
+   public void onTick(TickEvent event) {
+      if (MinecraftClient.getInstance() == null
+         || MinecraftClient.getInstance().player == null
+         || MinecraftClient.getInstance().world == null) {
+         this.balance = 0.0F;
+         MinecraftTickTimerUtils.setMultiplier(1.0F);
+         return;
+      }
 
-      if (flag) {
-         this.accumulatedBoost = 0.0F;
-         TimerSpeed.setSpeed(1.0F);
-      } else {
-         if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
-            boolean flag2 = (Module.minecraftClient.options.forwardKey.isPressed()
-               || Module.minecraftClient.options.backKey.isPressed()
-               || Module.minecraftClient.options.leftKey.isPressed()
-               || Module.minecraftClient.options.rightKey.isPressed());
+      if (event.getState() == Stage.PRE) {
+         boolean isMoving = Module.minecraftClient.options.forwardKey.isPressed()
+            || Module.minecraftClient.options.backKey.isPressed()
+            || Module.minecraftClient.options.leftKey.isPressed()
+            || Module.minecraftClient.options.rightKey.isPressed();
+         boolean onGround = Module.minecraftClient.player.isOnGround();
 
-            boolean onGround = Module.minecraftClient.player.isOnGround();
-            if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 3) == 1 && this.accumulatedBoost > 0.1F) {
-               float f = this.timerSpeed.getValue().floatValue();
-               if (this.accumulatedBoost >= f - 1.0F) {
-                  TimerSpeed.setSpeed(f);
-                  this.accumulatedBoost -= f - 1.0F;
-               } else {
-                  TimerSpeed.setSpeed(1.0F);
-               }
-            } else if (!((double)this.accumulatedBoost < this.ticks.getValue().doubleValue())) {
-               TimerSpeed.setSpeed(1.0F);
+         if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_4) == GLFW.GLFW_PRESS
+            && this.balance > 0.1F) {
+            float timer = this.timerSpeed.getValue().floatValue();
+            if (this.balance >= timer - 1.0F) {
+               MinecraftTickTimerUtils.setMultiplier(timer);
+               this.balance -= timer - 1.0F;
             } else {
-               float f2 = !flag2 && onGround ? 0.8F : 0.96F;
-
-               TimerSpeed.setSpeed(f2);
-               this.accumulatedBoost += 1.0F - f2;
+               MinecraftTickTimerUtils.setMultiplier(1.0F);
             }
-
-            this.accumulatedBoost = (float)Math.max(0.0, Math.min((double)this.accumulatedBoost, this.ticks.getValue().doubleValue()));
+         } else if (this.balance < this.ticks.getValue().doubleValue()) {
+            float chargingMultiplier = !isMoving && onGround ? 0.8F : 0.96F;
+            MinecraftTickTimerUtils.setMultiplier(chargingMultiplier);
+            this.balance += 1.0F - chargingMultiplier;
+         } else {
+            MinecraftTickTimerUtils.setMultiplier(1.0F);
          }
 
-         this.updateProgressBar();
+         this.balance = (float)Math.max(0.0, Math.min(this.balance, this.ticks.getValue().doubleValue()));
       }
+
+      this.updateProgressBar();
    }
 
    public void updateProgressBar() {
-      if (!this.progressBar.getValue()) {
-         this.dismissNotification();
-      } else {
-         float f = (float)((double)this.accumulatedBoost / this.ticks.getValue().doubleValue());
-         f = Math.max(0.0F, Math.min(1.0F, f));
-         int n = Math.round(f * 100.0F);
-         if (this.autoHide.getValue() && n >= 100) {
-            this.dismissNotification();
-         } else {
-            ProgressBarRenderer progressBarRenderer = Southside.INSTANCE.getProgressBarRenderer();
-            if (progressBarRenderer != null) {
-               int n2 = Math.max(1, this.ticks.getValue().intValue() * 1000);
-               if (this.progressNotification == null || !this.progressNotification.isActive()) {
-                  this.progressNotification = progressBarRenderer.createTask(n2, "Timer");
-               }
-
-               this.progressNotification.setProgress((int)(f * (float)n2));
-            }
-         }
+      if (!this.showText.getValue()) {
+         this.cancelProgressBar();
+         return;
       }
+
+      float ratio = (float)(this.balance / this.ticks.getValue().doubleValue());
+      ratio = Math.max(0.0F, Math.min(1.0F, ratio));
+      int percent = Math.round(ratio * 100.0F);
+      if (this.autoHide.getValue() && percent >= 100) {
+         this.cancelProgressBar();
+         return;
+      }
+
+      ProgressBarOverlay overlay = Southside.INSTANCE.getProgressBarOverlay();
+      if (overlay == null) {
+         return;
+      }
+
+      int totalSteps = Math.max(1, this.ticks.getValue().intValue() * 1000);
+      if (this.progressHandle == null || !this.progressHandle.isActive()) {
+         this.progressHandle = overlay.show(totalSteps, "Timer");
+      }
+      this.progressHandle.update((int)(ratio * totalSteps));
    }
 }

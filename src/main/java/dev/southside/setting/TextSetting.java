@@ -1,8 +1,10 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import org.jetbrains.annotations.NotNull;
 
-public class TextSetting extends Setting<String> {
+public class TextSetting extends Option<String> {
    public final String placeholder;
    public final boolean password;
    public final boolean multiline;

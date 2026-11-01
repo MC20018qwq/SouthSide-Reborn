@@ -2,11 +2,11 @@ package dev.southside.module.impl.client;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 
 public class Renders extends Module {
    public static Renders renders;
-   public final BooleanSetting MSAA = new BooleanSetting("MSAA", "抗锯齿。", true);
+   public final Switch MSAA = new Switch("MSAA", "抗锯齿。", true);
 
    @Override
    public void onEnable() {

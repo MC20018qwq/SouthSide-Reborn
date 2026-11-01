@@ -1,9 +1,11 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import dev.southside.data.OneColor;
 import org.jetbrains.annotations.NotNull;
 
-public class ColorSetting extends Setting<OneColor> {
+public class ColorSetting extends Option<OneColor> {
    public final String description;
    public final boolean alphaEnabled;
    public final int columnSpan;

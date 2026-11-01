@@ -4,13 +4,13 @@ import dev.southside.gui.ScreenManager;
 import dev.southside.gui.animation.Animation;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.DrawableTexture;
 import dev.southside.util.render.SvgIcons;
 
 public class Notification extends Module {
    public static Notification notification;
-   public final NumberSetting keepTime = new NumberSetting("Keep Time", 1, 0, 5, 0.1);
+   public final Slider keepTime = new Slider("Keep Time", 1, 0, 5, 0.1);
    public static final DrawableTexture iconEnabled = new DrawableTexture(SvgIcons.enabledIcon);
    public static final DrawableTexture iconDisabled = new DrawableTexture(SvgIcons.disabledIcon);
    public static final DrawableTexture iconInfo = new DrawableTexture(SvgIcons.errorIcon);

@@ -2,14 +2,14 @@ package dev.southside.module.impl.movement;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.player.MoveFixMode;
 import net.minecraft.client.MinecraftClient;
 
 public class StrafeFix extends Module {
-   public ModeSetting mode = new ModeSetting("Mode", "Silent", "Silent", "Strict", "Off");
-   public BooleanSetting targetStrafe = new BooleanSetting("Target Strafe", false);
+   public Dropdown mode = new Dropdown("Mode", "Silent", "Silent", "Strict", "Off");
+   public Switch targetStrafe = new Switch("Target Strafe", false);
 
    public StrafeFix() {
       super(Category.Movement, "StrafeFix", "MOVEFIX ", true);

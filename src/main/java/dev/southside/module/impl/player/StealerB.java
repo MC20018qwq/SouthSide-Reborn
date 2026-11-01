@@ -1,14 +1,14 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.ItemUtil;
 import dev.southside.util.MinecraftInstance;
@@ -77,13 +77,13 @@ import net.minecraft.world.EmptyBlockView;
 import org.jetbrains.annotations.NotNull;
 
 public class StealerB extends Module {
-   public final NumberSetting startDelay;
-   public final NumberSetting closeDelay;
-   public final NumberSetting minDelay;
-   public final NumberSetting maxDelay;
-   public final BooleanSetting mergeSameStacks;
-   public final BooleanSetting enderChest;
-   public final BooleanSetting autoDisable;
+   public final Slider startDelay;
+   public final Slider closeDelay;
+   public final Slider minDelay;
+   public final Slider maxDelay;
+   public final Switch mergeSameStacks;
+   public final Switch enderChest;
+   public final Switch autoDisable;
    public final TimerUtil closeTimer;
    public final TimerUtil of;
    public long nextClickDelay;
@@ -133,7 +133,7 @@ public class StealerB extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
+   public void initPostRunnable() {
       this.linkMinMax(this.minDelay, this.maxDelay);
    }
 
@@ -155,21 +155,21 @@ public class StealerB extends Module {
    public StealerB(long l) {
       super(Category.Player, "StealerB", "打不过zen");
       l = 85448833651903L ^ l;
-      this.startDelay = new NumberSetting(
+      this.startDelay = new Slider(
          "Start Delay", decryptIntConst(14933, 1240765355226631479L ^ l), 0, decryptIntConst(28205, 1177755523961280841L ^ l), 1
       );
-      this.closeDelay = new NumberSetting(
+      this.closeDelay = new Slider(
          "Close Delay", decryptIntConst(15069, 5911726794708192692L ^ l), 0, decryptIntConst(11479, 1459012223951117234L ^ l), 1
       );
-      this.minDelay = new NumberSetting(
+      this.minDelay = new Slider(
          "Min Delay", decryptIntConst(21061, 5453566552057406765L ^ l), 0, decryptIntConst(13513, 4650382449988666282L ^ l), 1
       );
-      this.maxDelay = new NumberSetting(
+      this.maxDelay = new Slider(
          "Max Delay", decryptIntConst(30995, 264411898024578684L ^ l), 0, decryptIntConst(29749, 3672982464485147487L ^ l), 1
       );
-      this.mergeSameStacks = new BooleanSetting("Merge Same Stacks", false);
-      this.enderChest = new BooleanSetting("Ender Chest", false);
-      this.autoDisable = new BooleanSetting("Auto Disable", false);
+      this.mergeSameStacks = new Switch("Merge Same Stacks", false);
+      this.enderChest = new Switch("Ender Chest", false);
+      this.autoDisable = new Switch("Auto Disable", false);
       this.closeTimer = new TimerUtil();
       this.of = new TimerUtil();
       this.nextClickDelay = 0L;
@@ -203,7 +203,7 @@ public class StealerB extends Module {
       priority = 1
    )
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.PRE && !this.isAutoDisableTriggered()) {
+      if (motionEvent.getPhase() == Stage.PRE && !this.isAutoDisableTriggered()) {
          ChestTracker chestTracker = Southside.INSTANCE.getChestTracker();
          Screen currentScreen = Module.minecraftClient.currentScreen;
          if (currentScreen instanceof GenericContainerScreen genericContainerScreen) {

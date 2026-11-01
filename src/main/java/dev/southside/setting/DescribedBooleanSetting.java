@@ -1,8 +1,10 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import org.jetbrains.annotations.NotNull;
 
-public class DescribedBooleanSetting extends Setting<Boolean> {
+public class DescribedBooleanSetting extends Option<Boolean> {
    public final String description;
    public final String onLabel;
    public final String offLabel;

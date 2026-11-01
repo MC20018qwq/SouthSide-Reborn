@@ -2,7 +2,7 @@ package dev.southside.gui.render;
 
 import dev.southside.data.NoticeType;
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent2;
 import dev.southside.gui.clickgui.ClickGuiScreen;
@@ -11,7 +11,7 @@ import dev.southside.util.ClientPlatform;
 import dev.southside.util.ColorUtil;
 import dev.southside.util.WindowUtil;
 import dev.southside.util.misc.IOUtil;
-import dev.southside.util.net.HttpUtil;
+import cc.polyfrost.oneconfig.utils.NetworkUtils;
 import dev.southside.util.render.FormattingColorTable;
 import dev.southside.util.render.GlStateStack;
 import dev.southside.util.render.GlStateStackEntry;
@@ -810,7 +810,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       float f9 = f5;
       float f10 = f4;
       if (renderContext.isHoveredDirect(f10, f9, f8, f7)) {
-         HttpUtil.openRickRollLink();
+         NetworkUtils.openRickRollLink();
       }
    }
 
@@ -1328,7 +1328,7 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
 
       @EventTarget
       public void onClientRenderEvent2(ClientRenderEvent2 clientRenderEvent2) {
-         if (clientRenderEvent2.phase == EventPhase.POST && NanoVGRendererImpl.this.nvgFrameActive) {
+         if (clientRenderEvent2.phase == Stage.POST && NanoVGRendererImpl.this.nvgFrameActive) {
             if (NanoVGRendererImpl.this.framePendingClose) {
                NanoVGRendererImpl.this.nvgFrameActive = false;
                NanoVGRendererImpl.this.framePendingClose = false;

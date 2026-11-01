@@ -1,15 +1,15 @@
 package dev.southside.event.impl;
 
 import dev.southside.event.Event;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import net.minecraft.entity.Entity;
 
 public class AttackEntityEvent extends Event {
    public static Object unusedPlaceholder = new Object[0][9];
    public Entity entity;
-   public EventPhase phase;
+   public Stage phase;
 
-   public AttackEntityEvent(Entity entity, EventPhase phase) {
+   public AttackEntityEvent(Entity entity, Stage phase) {
       this.entity = entity;
       this.phase = phase;
    }

@@ -4,7 +4,7 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.render.WorldToScreen;
 import dev.southside.util.world.BlockEntityIterator;
@@ -35,9 +35,9 @@ public class BedShow extends Module {
    public static final int INT_VALUE4 = 4;
    public static final int INT_VALUE5 = 4;
    public static final int INT_VALUE6 = 12;
-   public final NumberSetting searchRadius = new NumberSetting("Search Radius", 18.0F, 6.0F, 48.0F, 1.0F);
-   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.5F, 2.5F, 0.05F);
-   public final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", 0.2F, 0.0F, 1.0F, 0.05F);
+   public final Slider searchRadius = new Slider("Search Radius", 18.0F, 6.0F, 48.0F, 1.0F);
+   public final Slider scale = new Slider("Scale", 1.0F, 0.5F, 2.5F, 0.05F);
+   public final Slider backgroundAlpha = new Slider("Background Alpha", 0.2F, 0.0F, 1.0F, 0.05F);
 
    public void drawItemGrid(DrawContext drawContext, Vec2f vec2f, List list) {
       if (!list.isEmpty()) {

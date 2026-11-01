@@ -24,16 +24,16 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.NoSlowTest;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.AttackCounter;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.Pair;
 import dev.southside.util.math.RayBoxIntersection;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.network.OutboundPacketQueue;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.player.MovementUtil;
@@ -76,16 +76,16 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class Velocity extends Module {
-   public final BooleanSetting debug = new BooleanSetting("Debug", false);
-   public final BooleanSetting debugFails = new BooleanSetting("Debug Fails", false);
-   public final BooleanSetting delayHUD = new BooleanSetting("Delay HUD", false);
-   public final BooleanSetting fireballCooldown = new BooleanSetting("Fireball Cooldown", true);
-   public final BooleanSetting _19 = new BooleanSetting("1.9+", false);
-   public final BooleanSetting testMode = new BooleanSetting("Test Mode", true);
-   public final BooleanSetting delayTillGround = new BooleanSetting("Delay Till Ground", false);
-   public final NumberSetting targetMotion = new NumberSetting("Target Motion", 0.15, 0.05, 0.5, 0.05);
-   public final BooleanSetting multiTarget = new BooleanSetting("Multi Target", true);
-   public final NumberSetting releaseDistance = new NumberSetting("Release Distance", 1.6, 0.1, 3.0, 0.1);
+   public final Switch debug = new Switch("Debug", false);
+   public final Switch debugFails = new Switch("Debug Fails", false);
+   public final Switch delayHUD = new Switch("Delay HUD", false);
+   public final Switch fireballCooldown = new Switch("Fireball Cooldown", true);
+   public final Switch _19 = new Switch("1.9+", false);
+   public final Switch testMode = new Switch("Test Mode", true);
+   public final Switch delayTillGround = new Switch("Delay Till Ground", false);
+   public final Slider targetMotion = new Slider("Target Motion", 0.15, 0.05, 0.5, 0.05);
+   public final Switch multiTarget = new Switch("Multi Target", true);
+   public final Slider releaseDistance = new Slider("Release Distance", 1.6, 0.1, 3.0, 0.1);
    public static boolean velocityHeld;
    public boolean syncCompleted;
    public int fireballCooldownTicks;
@@ -308,7 +308,7 @@ public class Velocity extends Module {
                   if (this.debug.getValue()) {
                      String str = "Sync, ticks used: " + 0 + " calculated attacks: " + pendingAttackTicks + ".";
                      Object[] objs = new Object[0];
-                     TimerSpeed.getMarker();
+                     MinecraftTickTimerUtils.getMarker();
                      if (str != null && MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -357,7 +357,7 @@ public class Velocity extends Module {
                      Object[] objs7 = new Object[]{12982386259513L, str11, objs6};
                      String str12 = "1.9+ Reduced!";
                      Object[] objs8 = (Object[])objs7[2];
-                     TimerSpeed.getMarker();
+                     MinecraftTickTimerUtils.getMarker();
                      if (MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
@@ -400,7 +400,7 @@ public class Velocity extends Module {
                      Object[] objs13 = new Object[]{12982386259513L, str19, objs12};
                      String str20 = "Hit complete.";
                      Object[] objs14 = (Object[])objs13[2];
-                     TimerSpeed.getMarker();
+                     MinecraftTickTimerUtils.getMarker();
                      if (MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
@@ -532,7 +532,7 @@ public class Velocity extends Module {
                         Object[] objs19 = new Object[]{12982386259513L, str27, objs18};
                         String str28 = "Reduce.";
                         Object[] objs20 = (Object[])objs19[2];
-                        TimerSpeed.getMarker();
+                        MinecraftTickTimerUtils.getMarker();
                         if (MinecraftClient.getInstance().inGameHud != null) {
                            ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
@@ -566,7 +566,7 @@ public class Velocity extends Module {
                      Object[] objs23 = new Object[]{110596345490130L, "not sprinting.", new Object[0]};
                      String str35 = "not sprinting.";
                      Object[] objs24 = (Object[])objs23[2];
-                     TimerSpeed.getMarker();
+                     MinecraftTickTimerUtils.getMarker();
                      if (MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud9 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText8 = Text.empty().append(ChatUtil.chatPrefix);
@@ -602,7 +602,7 @@ public class Velocity extends Module {
                   String str42 = "raytrace failed. dist: "
                      + RayBoxIntersection.clampToBox(BlockRaycastUtil.eyePos, KillAura.entity.getBoundingBox()).distanceTo(BlockRaycastUtil.eyePos);
                   Object[] objs27 = new Object[0];
-                  TimerSpeed.getMarker();
+                  MinecraftTickTimerUtils.getMarker();
                   if (str42 != null && MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud11 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText10 = Text.empty().append(ChatUtil.chatPrefix);
@@ -844,7 +844,7 @@ public class Velocity extends Module {
       }
 
       if (velocityHeld && OutboundPacketQueue.holding) {
-         ModeSetting modeSetting = Criticals.modeSetting;
+         Dropdown modeSetting = Criticals.modeSetting;
          String str = "Packet";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && pendingAttackTicks <= 0 && MovementUtil.groundTicks <= 1) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -941,8 +941,8 @@ public class Velocity extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
+   public void initPostRunnable() {
+      super.initPostRunnable();
    }
 
    public Velocity() {
@@ -997,7 +997,7 @@ public class Velocity extends Module {
                      Object[] objs = new Object[]{110596345490130L, "Reset, reason: aura no target.", new Object[0]};
                      String str = "Reset, reason: aura no target.";
                      Object[] objs2 = (Object[])objs[2];
-                     TimerSpeed.getMarker();
+                     MinecraftTickTimerUtils.getMarker();
                      if (MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -1582,7 +1582,7 @@ public class Velocity extends Module {
                      if (this.debug.getValue()) {
                         String str9 = "Sync, ticks used: " + 0 + " calculated attacks: " + pendingAttackTicks + ".";
                         Object[] objs5 = new Object[0];
-                        TimerSpeed.getMarker();
+                        MinecraftTickTimerUtils.getMarker();
                         if (str9 != null && MinecraftClient.getInstance().inGameHud != null) {
                            ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                            MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
@@ -1617,7 +1617,7 @@ public class Velocity extends Module {
                   Object[] objs9 = new Object[]{110596345490130L, "Reset, reason: not desyncing.", new Object[0]};
                   String str19 = "Reset, reason: not desyncing.";
                   Object[] objs10 = (Object[])objs9[2];
-                  TimerSpeed.getMarker();
+                  MinecraftTickTimerUtils.getMarker();
                   if (MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);

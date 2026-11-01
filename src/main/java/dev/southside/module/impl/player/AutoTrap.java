@@ -13,7 +13,7 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Pair;
 import dev.southside.util.math.RayBoxIntersection;
 import dev.southside.util.math.Rotation;
@@ -49,8 +49,8 @@ import wtf.southside.UserUUIDList;
 
 public class AutoTrap extends Module {
    public final List<Item> trapItems = List.of(Items.COBWEB, Items.LAVA_BUCKET);
-   public NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 4.0, 0.01);
-   public NumberSetting lavaRetrieve = new NumberSetting("LavaRetrieve", 30, 2, 30, 1);
+   public Slider range = new Slider("Range", 3.0, 3.0, 4.0, 0.01);
+   public Slider lavaRetrieve = new Slider("LavaRetrieve", 30, 2, 30, 1);
    public final Map<BlockPos, Integer> placedLavaTicks = new HashMap<>();
    public static List<Entity> candidates = new ArrayList<>();
    public static Entity entity;

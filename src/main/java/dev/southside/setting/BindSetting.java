@@ -1,9 +1,11 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import dev.southside.module.Keybind;
 import org.jetbrains.annotations.NotNull;
 
-public class BindSetting extends Setting<Keybind> {
+public class BindSetting extends Option<Keybind> {
    public final String description;
    public final int width;
 

@@ -4,7 +4,7 @@ import dev.southside.Southside;
 import dev.southside.data.OneColor;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PlayerTickEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.event.impl.UpdateEvent;
@@ -20,10 +20,10 @@ import dev.southside.module.impl.render.OldHitting;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.AttackCounter;
 import dev.southside.util.Pair;
 import dev.southside.util.RandomUtil;
@@ -69,25 +69,25 @@ import wtf.southside.UserUUIDList;
 
 public class KillAura extends Module {
    public static KillAura killAura;
-   public NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 8.0, 0.01);
-   public NumberSetting discoverOffset = new NumberSetting("Discover Offset", 1.0, 1.0, 3.0, 0.01);
-   public NumberSetting minCPS = new NumberSetting("Min CPS", 8, 0, 20, 1);
-   public NumberSetting maxCPS = new NumberSetting("Max CPS", 10, 0, 20, 1);
-   public ModeSetting targetMode = new ModeSetting("Target Mode", "Switch", "Switch", "Single", "Multi");
-   public NumberSetting switchDelay = new NumberSetting("Switch delay", 500.0, 0.0, 1000.0, 10.0);
-   public ModeSetting rotationMode = new ModeSetting("Rotation Mode", "Normal", "Normal", "Legit", "Better", "Smart", "None");
-   public ModeSetting sortedBy = new ModeSetting("Sorted by", "Closest Distance", "Closest Distance", "Lowest Armor", "Lowest Health");
-   public BooleanSetting fixRotation = new BooleanSetting("Fix Rotation", true);
-   public BooleanSetting attackCooldown = new BooleanSetting("Attack Cooldown", false);
-   public BooleanSetting checkAutoFishRod = new BooleanSetting("Check Auto FishRod", true);
-   public BooleanSetting rayCast = new BooleanSetting("RayCast", true);
-   public BooleanSetting rotationOnlyRayCast = new BooleanSetting("Rotation Only RayCast", true);
-   public BooleanSetting noise = new BooleanSetting("Noise", false);
-   public static final BooleanSetting booleanSetting = new BooleanSetting("Keep Sprint", false);
-   public final BooleanSetting autoDisable = new BooleanSetting("Auto Disable", false);
-   public ModeSetting markMode = new ModeSetting("Mark Mode", "NurikZapen", "NurikZapen", "ThunderHack2", "Box", "None");
-   public BooleanSetting blockingAnimation = new BooleanSetting("Blocking Animation", true);
-   public final BooleanSetting healthColor = new BooleanSetting("Health Color", false);
+   public Slider range = new Slider("Range", 3.0, 3.0, 8.0, 0.01);
+   public Slider discoverOffset = new Slider("Discover Offset", 1.0, 1.0, 3.0, 0.01);
+   public Slider minCPS = new Slider("Min CPS", 8, 0, 20, 1);
+   public Slider maxCPS = new Slider("Max CPS", 10, 0, 20, 1);
+   public Dropdown targetMode = new Dropdown("Target Mode", "Switch", "Switch", "Single", "Multi");
+   public Slider switchDelay = new Slider("Switch delay", 500.0, 0.0, 1000.0, 10.0);
+   public Dropdown rotationMode = new Dropdown("Rotation Mode", "Normal", "Normal", "Legit", "Better", "Smart", "None");
+   public Dropdown sortedBy = new Dropdown("Sorted by", "Closest Distance", "Closest Distance", "Lowest Armor", "Lowest Health");
+   public Switch fixRotation = new Switch("Fix Rotation", true);
+   public Switch attackCooldown = new Switch("Attack Cooldown", false);
+   public Switch checkAutoFishRod = new Switch("Check Auto FishRod", true);
+   public Switch rayCast = new Switch("RayCast", true);
+   public Switch rotationOnlyRayCast = new Switch("Rotation Only RayCast", true);
+   public Switch noise = new Switch("Noise", false);
+   public static final Switch booleanSetting = new Switch("Keep Sprint", false);
+   public final Switch autoDisable = new Switch("Auto Disable", false);
+   public Dropdown markMode = new Dropdown("Mark Mode", "NurikZapen", "NurikZapen", "ThunderHack2", "Box", "None");
+   public Switch blockingAnimation = new Switch("Blocking Animation", true);
+   public final Switch healthColor = new Switch("Health Color", false);
    public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 10, 10, 70));
    public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 10, 10, 150));
    public static List<Entity> targetList = new ArrayList<>();
@@ -104,14 +104,14 @@ public class KillAura extends Module {
    public int targetIndex = 0;
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.switchDelay.getName(), this::shouldRayCastTarget);
-      this.addOptionVisibilitySupplier(this.blockingAnimation.getName(), KillAura::isOldHittingDisabled);
-      this.addOptionVisibilitySupplier(this.healthColor.getName(), this::shouldUseHealthColor);
-      this.addOptionVisibilitySupplier(this.sideColor.getName(), this::shouldUseCustomMark);
-      this.addOptionVisibilitySupplier(this.lineColor.getName(), this::shouldUseCustomMark2);
-      this.addOptionVisibilitySupplier(this.noise.getName(), this::shouldUseCustomRotation);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.switchDelay.getLabel(), this::shouldRayCastTarget);
+      this.hideIf(this.blockingAnimation.getLabel(), KillAura::isOldHittingDisabled);
+      this.hideIf(this.healthColor.getLabel(), this::shouldUseHealthColor);
+      this.hideIf(this.sideColor.getLabel(), this::shouldUseCustomMark);
+      this.hideIf(this.lineColor.getLabel(), this::shouldUseCustomMark2);
+      this.hideIf(this.noise.getLabel(), this::shouldUseCustomRotation);
       this.linkMinMax(this.minCPS, this.maxCPS);
    }
 
@@ -129,7 +129,7 @@ public class KillAura extends Module {
          if (!flag2) {
             if (entity != null && entity.isAlive() && Module.minecraftClient.player.canSee(entity)) {
                if (this.rayCast.getValue() && !this.canAttackThroughRaycast(entity)) {
-                  ModeSetting targetMode = this.targetMode;
+                  Dropdown targetMode = this.targetMode;
                   String str = "Multi";
                   if (!targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
                      return;
@@ -195,7 +195,7 @@ public class KillAura extends Module {
 
                                  Double doubleValue = d4;
                                  this.currentCps = doubleValue;
-                                 ModeSetting targetMode2 = this.targetMode;
+                                 Dropdown targetMode2 = this.targetMode;
                                  String str2 = "Multi";
                                  if (targetMode2.options[targetMode2.getValue()].equalsIgnoreCase(str2) && !targetRotationMap.isEmpty()) {
                                     targetRotationMap.forEach(this::attackWithRotation);
@@ -219,7 +219,7 @@ public class KillAura extends Module {
                                  wasSprinting = Module.minecraftClient.player.lastSprinting;
                               }
 
-                              ModeSetting modeSetting3 = Criticals.modeSetting;
+                              Dropdown modeSetting3 = Criticals.modeSetting;
                               String str3 = "Packet";
                               if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str3)
                                  && Velocity.pendingAttackTicks <= 0
@@ -281,7 +281,7 @@ public class KillAura extends Module {
                if (entity != null && entity.isAlive() && Module.minecraftClient.player.canSee(entity)) {
                   if (entity != null && Module.minecraftClient.player != null) {
                      Rotation rotation = null;
-                     ModeSetting targetMode = this.targetMode;
+                     Dropdown targetMode = this.targetMode;
                      String str = "Multi";
                      if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
                         if (!targetRotationMap.isEmpty()) {
@@ -552,7 +552,7 @@ public class KillAura extends Module {
    }
 
    public Boolean shouldUseHealthColor() {
-      ModeSetting markMode = this.markMode;
+      Dropdown markMode = this.markMode;
       String str = "Box";
       boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
@@ -730,7 +730,7 @@ public class KillAura extends Module {
                      .distanceTo(Module.minecraftClient.player.getEyePos())
                   <= this.range.getValue().doubleValue() + this.discoverOffset.getValue().doubleValue()) {
                targetList.add(entity2);
-               ModeSetting targetMode = this.targetMode;
+               Dropdown targetMode = this.targetMode;
                String str2 = "Multi";
                if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str2)) {
                   Rotation rotation = AimRotationUtil.toRotation(
@@ -931,7 +931,7 @@ public class KillAura extends Module {
    }
 
    public Boolean shouldUseCustomRotation() {
-      ModeSetting rotationMode = this.rotationMode;
+      Dropdown rotationMode = this.rotationMode;
       String str = "Normal";
       boolean flag = !rotationMode.options[rotationMode.getValue()].equalsIgnoreCase(str);
 
@@ -939,7 +939,7 @@ public class KillAura extends Module {
    }
 
    public Boolean shouldUseCustomMark() {
-      ModeSetting markMode = this.markMode;
+      Dropdown markMode = this.markMode;
       String str = "Box";
       boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
@@ -1194,7 +1194,7 @@ public class KillAura extends Module {
    }
 
    public Boolean shouldUseCustomMark2() {
-      ModeSetting markMode = this.markMode;
+      Dropdown markMode = this.markMode;
       String str = "Box";
       boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
 
@@ -1206,7 +1206,7 @@ public class KillAura extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          boolean flag = (Module.minecraftClient.player != null
             && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)

@@ -1,9 +1,9 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
@@ -12,9 +12,9 @@ import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.BlockBreaker;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
@@ -43,11 +43,11 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class FeetCity extends Module {
-   public final NumberSetting range;
-   public final ModeSetting mode;
-   public final BooleanSetting autoTool;
-   public final BooleanSetting swing;
-   public final NumberSetting extraDelayMs;
+   public final Slider range;
+   public final Dropdown mode;
+   public final Switch autoTool;
+   public final Switch swing;
+   public final Slider extraDelayMs;
    public int previousSlot;
    public final BlockBreaker blockBreaker;
 
@@ -91,8 +91,8 @@ public class FeetCity extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() != EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() != Stage.POST) {
          boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
          if (!flag) {
@@ -104,7 +104,7 @@ public class FeetCity extends Module {
                return;
             }
 
-            ModeSetting mode = this.mode;
+            Dropdown mode = this.mode;
             String str = "ThroughWall";
             if (!mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.canSeeBlock(target.getBlockPos())) {
                this.blockBreaker.abortBreaking();
@@ -155,11 +155,11 @@ public class FeetCity extends Module {
 
    public FeetCity() {
       super(Category.Combat, "FeetCity", "挖掘敌人脚下的方块");
-      this.range = new NumberSetting("Range", 4.0, 2.5, 6.0, 0.1);
-      this.mode = new ModeSetting("Mode", "Legit", "Legit", "ThroughWall");
-      this.autoTool = new BooleanSetting("Auto Tool", true);
-      this.swing = new BooleanSetting("Swing", true);
-      this.extraDelayMs = new NumberSetting("Extra Delay (ms)", 0.0, 0.0, 500.0, 5.0);
+      this.range = new Slider("Range", 4.0, 2.5, 6.0, 0.1);
+      this.mode = new Dropdown("Mode", "Legit", "Legit", "ThroughWall");
+      this.autoTool = new Switch("Auto Tool", true);
+      this.swing = new Switch("Swing", true);
+      this.extraDelayMs = new Slider("Extra Delay (ms)", 0.0, 0.0, 500.0, 5.0);
       this.previousSlot = -1;
       this.blockBreaker = new BlockBreaker();
    }

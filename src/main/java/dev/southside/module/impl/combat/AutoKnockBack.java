@@ -3,10 +3,10 @@ package dev.southside.module.impl.combat;
 import dev.southside.Southside;
 import net.minecraft.util.ActionResult;
 import dev.southside.config.ConfigurableHolder;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -19,8 +19,8 @@ import dev.southside.module.impl.player.KeyPearl;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Pair;
 import dev.southside.util.Stopwatch;
 import dev.southside.util.TrajectoryUtil;
@@ -52,14 +52,14 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class AutoKnockBack extends Module {
-   public NumberSetting minRange = new NumberSetting("Min Range", 3, 2, 10, 0.1F);
-   public NumberSetting maxRange = new NumberSetting("Max Range", 8, 2, 16, 0.1F);
-   public NumberSetting delay = new NumberSetting("Delay", 500, 0, 1000, 50);
-   public BooleanSetting autoSwitchOnlyMainHand = new BooleanSetting("AutoSwitch(OnlyMainHand)", true);
-   public BooleanSetting noSpecialItems = new BooleanSetting("No Special Items", true);
-   public BooleanSetting prediction = new BooleanSetting("Prediction", true);
-   public NumberSetting predictTicks = new NumberSetting("Predict Ticks", 4, 1, 10, 1);
-   public BooleanSetting wallCheck = new BooleanSetting("Wall Check", true);
+   public Slider minRange = new Slider("Min Range", 3, 2, 10, 0.1F);
+   public Slider maxRange = new Slider("Max Range", 8, 2, 16, 0.1F);
+   public Slider delay = new Slider("Delay", 500, 0, 1000, 50);
+   public Switch autoSwitchOnlyMainHand = new Switch("AutoSwitch(OnlyMainHand)", true);
+   public Switch noSpecialItems = new Switch("No Special Items", true);
+   public Switch prediction = new Switch("Prediction", true);
+   public Slider predictTicks = new Slider("Predict Ticks", 4, 1, 10, 1);
+   public Switch wallCheck = new Switch("Wall Check", true);
    public Stopwatch throwTimer = new Stopwatch();
    public LivingEntity livingEntity;
    public int previousSlot = -1;
@@ -249,8 +249,8 @@ public class AutoKnockBack extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && this.prediction.getValue()) {
             for (Entity entity : Module.minecraftClient.world.getEntities()) {
                if (entity instanceof PlayerEntity) {
@@ -723,9 +723,9 @@ public class AutoKnockBack extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
+   public void initPostRunnable() {
       this.linkMinMax(this.minRange, this.maxRange);
-      this.addOptionVisibilitySupplier(this.predictTicks.getName(), this::isWallCheckHidden);
-      this.addOptionVisibilitySupplier(this.wallCheck.getName(), this::isPredictionDisabled);
+      this.hideIf(this.predictTicks.getLabel(), this::isWallCheckHidden);
+      this.hideIf(this.wallCheck.getLabel(), this::isPredictionDisabled);
    }
 }

@@ -1,6 +1,6 @@
 package dev.southside.hud;
 
-import dev.southside.config.Option;
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.setting.HudSetting;
@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class HudManager {
    public static final ConcurrentHashMap<HudSetting, HudElement> elements = new ConcurrentHashMap<>();
-   public static final ArrayList<Option> options = new ArrayList<>();
+   public static final ArrayList<BasicOption> options = new ArrayList<>();
    public static boolean renderingDisabled = false;
 
 
@@ -23,7 +23,7 @@ public class HudManager {
             HudElement hudElement2 = hudSetting.getValue();
             hudElement2.setConfigurable(hudElement.getConfigurable());
 
-            for (Option option : options) {
+            for (BasicOption option : options) {
                if (option.getBoundObject() != null && option.getBoundObject().equals(hudElement)) {
                   option.setBoundObject(hudElement2);
                }

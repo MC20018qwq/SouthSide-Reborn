@@ -6,9 +6,9 @@ import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.render.MeshBuffers;
 import dev.southside.util.render.WorldToScreen;
@@ -57,15 +57,15 @@ import org.joml.Vector3d;
 public class Trajectories extends Module {
    public static final double DOUBLE_VALUE = Math.toRadians(10.0);
    public final List<Item> trackableItems = new ArrayList<>();
-   public final BooleanSetting otherPlayers = new BooleanSetting("Other Players", true);
-   public final BooleanSetting firedProjectiles = new BooleanSetting("Fired Projectiles", false);
-   public final BooleanSetting firedProjectilesOnlyPearl = new BooleanSetting("Fired Projectiles Only Pearl", false);
-   public final BooleanSetting pearlLandingTag = new BooleanSetting("Pearl Landing Tag", true);
-   public final NumberSetting pearlTagScale = new NumberSetting("Pearl Tag Scale", 0.8, 0.2, 2.0, 0.1);
-   public final NumberSetting pearlTagBgAlpha = new NumberSetting("Pearl Tag Bg Alpha", 0.25, 0.05, 1.0, 0.05);
-   public final BooleanSetting accurate = new BooleanSetting("Accurate", false);
-   public final BooleanSetting tntTrajectories = new BooleanSetting("Tnt", true);
-   public final NumberSetting simulationSteps = new NumberSetting("Simulation Steps", 500, 50, 5000, 1);
+   public final Switch otherPlayers = new Switch("Other Players", true);
+   public final Switch firedProjectiles = new Switch("Fired Projectiles", false);
+   public final Switch firedProjectilesOnlyPearl = new Switch("Fired Projectiles Only Pearl", false);
+   public final Switch pearlLandingTag = new Switch("Pearl Landing Tag", true);
+   public final Slider pearlTagScale = new Slider("Pearl Tag Scale", 0.8, 0.2, 2.0, 0.1);
+   public final Slider pearlTagBgAlpha = new Slider("Pearl Tag Bg Alpha", 0.25, 0.05, 1.0, 0.05);
+   public final Switch accurate = new Switch("Accurate", false);
+   public final Switch tntTrajectories = new Switch("Tnt", true);
+   public final Slider simulationSteps = new Slider("Simulation Steps", 500, 50, 5000, 1);
    public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 0, 0, 35));
    public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 0, 0, 35));
    public final TrajectorySimulator simulator = new TrajectorySimulator();
@@ -187,9 +187,9 @@ public class Trajectories extends Module {
 
    public Trajectories() {
       super(Category.Render, "Trajectories", "Projectile trajectory prediction.");
-      this.addOptionVisibilitySupplier(this.firedProjectilesOnlyPearl.getName(), this::isFiredProjectilesHidden);
-      this.addOptionVisibilitySupplier(this.pearlTagScale.getName(), this::isPearlTagVisibilityHidden);
-      this.addOptionVisibilitySupplier(this.pearlTagBgAlpha.getName(), this::isPearlTagHidden);
+      this.hideIf(this.firedProjectilesOnlyPearl.getLabel(), this::isFiredProjectilesHidden);
+      this.hideIf(this.pearlTagScale.getLabel(), this::isPearlTagVisibilityHidden);
+      this.hideIf(this.pearlTagBgAlpha.getLabel(), this::isPearlTagHidden);
    }
 
    public void createPearlLandingMarker(EnderPearlEntity enderPearlEntity) {
@@ -337,8 +337,8 @@ public class Trajectories extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
+   public void initPostRunnable() {
+      super.initPostRunnable();
       this.trackableItems.clear();
       this.trackableItems.addAll(this.collectTrackableItems());
    }

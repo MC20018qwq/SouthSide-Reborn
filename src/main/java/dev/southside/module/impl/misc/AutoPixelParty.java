@@ -1,11 +1,11 @@
 package dev.southside.module.impl.misc;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.path.PathFinder;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -26,8 +26,8 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
 
 public class AutoPixelParty extends Module {
-   public NumberSetting searchChunkRadius = new NumberSetting("Search Chunk Radius", 6, 5, 10);
-   public NumberSetting hotBarIndex = new NumberSetting("HotBar Index", 5, 1, 9, 1);
+   public Slider searchChunkRadius = new Slider("Search Chunk Radius", 6, 5, 10);
+   public Slider hotBarIndex = new Slider("HotBar Index", 5, 1, 9, 1);
    public static final int INT_VALUE = 10;
    public static final long LONG_VALUE = 8L;
    public static final long LONG_VALUE2 = 3000L;
@@ -224,8 +224,8 @@ public class AutoPixelParty extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          this.tickPathTimeout();
          if (this.minecraftClient.player != null && this.minecraftClient.world != null) {
             ItemStack itemStack = this.getHotbarStack(this.hotBarIndex.getValue().intValue() - 1);

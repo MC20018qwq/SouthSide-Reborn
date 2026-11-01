@@ -7,9 +7,9 @@ import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ElapsedTimer;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
@@ -31,14 +31,14 @@ import net.minecraft.util.ActionResult.Success;
 import net.minecraft.util.ActionResult.SwingSource;
 
 public class AutoPot extends Module {
-   public final NumberSetting health = new NumberSetting("Health", 15, 0, 20, 1);
-   public final BooleanSetting healing = new BooleanSetting("Healing", true);
-   public final BooleanSetting speed = new BooleanSetting("Speed", false);
-   public final BooleanSetting jumpBoost = new BooleanSetting("Jump Boost", false);
-   public final BooleanSetting fireResistance = new BooleanSetting("Fire Resistance", false);
-   public final BooleanSetting onlyGround = new BooleanSetting("Only Ground", true);
-   public final BooleanSetting autoRefill = new BooleanSetting("Auto Refill", false);
-   public final NumberSetting delay = new NumberSetting("Delay", 500, 100, 2000, 50);
+   public final Slider health = new Slider("Health", 15, 0, 20, 1);
+   public final Switch healing = new Switch("Healing", true);
+   public final Switch speed = new Switch("Speed", false);
+   public final Switch jumpBoost = new Switch("Jump Boost", false);
+   public final Switch fireResistance = new Switch("Fire Resistance", false);
+   public final Switch onlyGround = new Switch("Only Ground", true);
+   public final Switch autoRefill = new Switch("Auto Refill", false);
+   public final Slider delay = new Slider("Delay", 500, 100, 2000, 50);
    public final ElapsedTimer elapsedTimer = new ElapsedTimer();
    public final ElapsedTimer refillTimer = new ElapsedTimer();
    public boolean shouldThrow = false;
@@ -115,7 +115,7 @@ public class AutoPot extends Module {
          }
 
          if (invManager.switchGoldenApple.getValue()) {
-            ModeSetting offhandItems = invManager.offhandItems;
+            Dropdown offhandItems = invManager.offhandItems;
             String str = "Golden Apple";
             if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                hashSet.add(invManager.goldenAppleSlot.getValue().intValue() - 1);
@@ -123,7 +123,7 @@ public class AutoPot extends Module {
          }
 
          if (invManager.switchEggsSnowballs.getValue() && InvManager.booleanSetting.getValue()) {
-            ModeSetting offhandItems2 = invManager.offhandItems;
+            Dropdown offhandItems2 = invManager.offhandItems;
             String str2 = "Projectile";
             if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                hashSet.add(invManager.eggsSnowballsSlot.getValue().intValue() - 1);
@@ -131,7 +131,7 @@ public class AutoPot extends Module {
          }
 
          if (invManager.switchRod.getValue()) {
-            ModeSetting offhandItems3 = invManager.offhandItems;
+            Dropdown offhandItems3 = invManager.offhandItems;
             String str3 = "Fishing Rod";
             if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                hashSet.add(invManager.rodSlot.getValue().intValue() - 1);

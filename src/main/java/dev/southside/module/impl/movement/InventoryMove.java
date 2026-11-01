@@ -1,9 +1,9 @@
 package dev.southside.module.impl.movement;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SetScreenEvent;
@@ -55,7 +55,7 @@ public class InventoryMove extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.currentScreen instanceof HandledScreen) {
          this.applyPhysicalKeyStates();
       }
@@ -72,7 +72,7 @@ public class InventoryMove extends Module {
    public void onMotion(MotionEvent motionEvent) {
       if (Module.minecraftClient.currentScreen != null && !(Module.minecraftClient.currentScreen instanceof ChatScreen)) {
          boolean flag = Module.minecraftClient.currentScreen instanceof HandledScreen;
-         if (motionEvent.getPhase() == EventPhase.PRE) {
+         if (motionEvent.getPhase() == Stage.PRE) {
             if (this.inHandledScreen && !flag) {
                this.inHandledScreen = false;
                this.interceptInputPackets = false;
@@ -83,7 +83,7 @@ public class InventoryMove extends Module {
                this.screenClosing = true;
                this.interceptInputPackets = true;
             }
-         } else if (motionEvent.getPhase() == EventPhase.POST && this.screenCloseTimer.hasElapsedMillis(100L) && this.screenClosing && this.pendingScreenRestore) {
+         } else if (motionEvent.getPhase() == Stage.POST && this.screenCloseTimer.hasElapsedMillis(100L) && this.screenClosing && this.pendingScreenRestore) {
             this.screenCloseTimer.reset();
             this.pendingScreenRestore = false;
             this.screenClosing = false;

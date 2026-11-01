@@ -2,9 +2,9 @@ package dev.southside.module.impl.render;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.MathHelper;
@@ -14,15 +14,15 @@ import org.joml.Vector3f;
 
 public class OldHitting extends Module {
    public int animTick;
-   public ModeSetting mode;
-   public NumberSetting speed;
-   public NumberSetting blockedX;
-   public NumberSetting blockedY;
-   public NumberSetting blockedZ;
-   public NumberSetting mouseXOffset;
-   public NumberSetting mouseYOffset;
-   public NumberSetting mouseZOffset;
-   public BooleanSetting axeItemTransform;
+   public Dropdown mode;
+   public Slider speed;
+   public Slider blockedX;
+   public Slider blockedY;
+   public Slider blockedZ;
+   public Slider mouseXOffset;
+   public Slider mouseYOffset;
+   public Slider mouseZOffset;
+   public Switch axeItemTransform;
 
    public void rotateByAxisAngle(MatrixStack matrixStack, float f, float f2, float f3, float f4) {
       matrixStack.multiply(new Quaternionf().fromAxisAngleDeg(f2, f3, f4, f));
@@ -363,7 +363,7 @@ public class OldHitting extends Module {
 
    public OldHitting() {
       super(Category.Render, "OldHitting", "重生之我在1.8。");
-      this.mode = new ModeSetting(
+      this.mode = new Dropdown(
          "Mode",
          "Vanilla",
          "Vanilla",
@@ -393,14 +393,14 @@ public class OldHitting extends Module {
          "Ninja",
          "Down"
       );
-      this.speed = new NumberSetting("Speed", 1.0, -10, 10, 0.1);
-      this.blockedX = new NumberSetting("BlockedX", 0, -0.5, 0.5, 0.01);
-      this.blockedY = new NumberSetting("BlockedY", 0, -0.5, 0.5, 0.01);
-      this.blockedZ = new NumberSetting("BlockedZ", 0, -0.5, 0.5, 0.01);
-      this.mouseXOffset = new NumberSetting("X", 0, -0.5, 0.5, 0.01);
-      this.mouseYOffset = new NumberSetting("Y", 0, -0.5, 0.5, 0.01);
-      this.mouseZOffset = new NumberSetting("Z", 0, -0.5, 0.5, 0.01);
-      this.axeItemTransform = new BooleanSetting("Axe", false);
+      this.speed = new Slider("Speed", 1.0, -10, 10, 0.1);
+      this.blockedX = new Slider("BlockedX", 0, -0.5, 0.5, 0.01);
+      this.blockedY = new Slider("BlockedY", 0, -0.5, 0.5, 0.01);
+      this.blockedZ = new Slider("BlockedZ", 0, -0.5, 0.5, 0.01);
+      this.mouseXOffset = new Slider("X", 0, -0.5, 0.5, 0.01);
+      this.mouseYOffset = new Slider("Y", 0, -0.5, 0.5, 0.01);
+      this.mouseZOffset = new Slider("Z", 0, -0.5, 0.5, 0.01);
+      this.axeItemTransform = new Switch("Axe", false);
    }
 
    @Override

@@ -1,11 +1,11 @@
 package dev.southside.util;
 
 import dev.southside.data.TextComponent;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AddEntityEvent;
 import dev.southside.event.impl.ChannelRead0Event;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.DisconnectEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SendChatMessageEvent;
@@ -122,8 +122,8 @@ public class IrcManager implements MinecraftInstance {
 
    @EventTarget
    @SneakyThrows
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase().equals(EventPhase.PRE)) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState().equals(Stage.PRE)) {
          ConcurrentLinkedQueue<TextComponent> textComponents = UserUUIDList.pendingChatMessages;
          synchronized (textComponents) {
             while (!textComponents.isEmpty()) {

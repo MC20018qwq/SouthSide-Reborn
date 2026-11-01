@@ -1,9 +1,9 @@
 package dev.southside.hud;
 
 import dev.southside.module.impl.render.InventoryHUD;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.MatrixStackWrapper;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
@@ -11,10 +11,10 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 
 public class InventoryHudElement extends HudElement {
-   public final BooleanSetting background = new BooleanSetting("Background", true);
-   public final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", 120, 0, 255, 1);
-   public final BooleanSetting showTitle = new BooleanSetting("Show Title", true);
-   public final BooleanSetting bindToTab = new BooleanSetting("Bind to Tab", false);
+   public final Switch background = new Switch("Background", true);
+   public final Slider backgroundAlpha = new Slider("Background Alpha", 120, 0, 255, 1);
+   public final Switch showTitle = new Switch("Show Title", true);
+   public final Switch bindToTab = new Switch("Bind to Tab", false);
    public static final int INT_VALUE = 16;
    public static final int INT_VALUE2 = 2;
    public static final int INT_VALUE3 = 4;
@@ -50,7 +50,7 @@ public class InventoryHudElement extends HudElement {
    @Override
    public float getContentHeight(float f, boolean flag) {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
-      ModeSetting modeSetting = InventoryHUD.modeSetting;
+      Dropdown modeSetting = InventoryHUD.modeSetting;
       String str = "Simple";
       boolean flag2 = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
       byte b;
@@ -72,7 +72,7 @@ public class InventoryHudElement extends HudElement {
    public void drawInventoryGrid(DrawContext drawContext, float f, float f2, float f3) {
       PlayerInventory inventory = client.player.getInventory();
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
-      ModeSetting modeSetting = InventoryHUD.modeSetting;
+      Dropdown modeSetting = InventoryHUD.modeSetting;
       String str = "Simple";
       boolean flag = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
       byte b;

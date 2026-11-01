@@ -1,7 +1,7 @@
 package dev.southside.hud;
 
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.render.MatrixStackWrapper;
 import java.util.ArrayList;
@@ -14,14 +14,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 
 public class ItemCounterHudElement extends HudElement {
-   public final BooleanSetting diamond = new BooleanSetting("Diamond", true);
-   public final BooleanSetting emerald = new BooleanSetting("Emerald", true);
-   public final BooleanSetting ironIngot = new BooleanSetting("Iron Ingot", true);
-   public final BooleanSetting goldIngot = new BooleanSetting("Gold Ingot", true);
-   public final BooleanSetting mushroomStew = new BooleanSetting("Mushroom Stew", true);
-   public final BooleanSetting scaffoldBlocks = new BooleanSetting("Scaffold Blocks", true);
-   public final BooleanSetting godItems = new BooleanSetting("God Items", false);
-   public final BooleanSetting hideZeroCount = new BooleanSetting("Hide Zero Count", false);
+   public final Switch diamond = new Switch("Diamond", true);
+   public final Switch emerald = new Switch("Emerald", true);
+   public final Switch ironIngot = new Switch("Iron Ingot", true);
+   public final Switch goldIngot = new Switch("Gold Ingot", true);
+   public final Switch mushroomStew = new Switch("Mushroom Stew", true);
+   public final Switch scaffoldBlocks = new Switch("Scaffold Blocks", true);
+   public final Switch godItems = new Switch("God Items", false);
+   public final Switch hideZeroCount = new Switch("Hide Zero Count", false);
 
    public List<ItemCounterHudElement.ItemCountEntry> buildEntryList(boolean flag) {
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();

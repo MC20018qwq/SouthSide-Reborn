@@ -1,6 +1,6 @@
 package dev.southside.module.impl.movement;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.impl.GameRendererRenderEvent;
@@ -9,8 +9,8 @@ import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.network.OutboundPacketQueue;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.player.MovementUtil;
@@ -28,9 +28,9 @@ import net.minecraft.util.math.Vec3d;
 public class GrimFly extends Module {
    public int tickCounter = 0;
    public final LinkedBlockingQueue<Packet<?>> linkedBlockingQueue = new LinkedBlockingQueue<>();
-   public final ModeSetting mode;
-   public final BooleanSetting velocityHUD;
-   public final BooleanSetting selectMaxVelocity;
+   public final Dropdown mode;
+   public final Switch velocityHUD;
+   public final Switch selectMaxVelocity;
    public boolean shouldFly;
    public boolean reachedPeak;
    public double peakY;
@@ -57,7 +57,7 @@ public class GrimFly extends Module {
             }
 
             if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
-               ModeSetting mode = this.mode;
+               Dropdown mode = this.mode;
                String str = "2随意";
                if (mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.reachedPeak) {
                   PlayerPosition playerPosition = playerPositionLookS2CPacket.change();
@@ -141,15 +141,15 @@ public class GrimFly extends Module {
       String[] strs = new String[]{"1平", "2随意", "3一直"};
       Integer integer = 0;
       String str = "Mode";
-      this.mode = new ModeSetting("Mode", strs, str, 1, integer);
-      this.velocityHUD = new BooleanSetting("Velocity HUD", "Velocity HUD", true);
-      this.selectMaxVelocity = new BooleanSetting("Select Max Velocity", "Select Max Velocity", false);
+      this.mode = new Dropdown("Mode", strs, str, 1, integer);
+      this.velocityHUD = new Switch("Velocity HUD", "Velocity HUD", true);
+      this.selectMaxVelocity = new Switch("Select Max Velocity", "Select Max Velocity", false);
    }
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (Module.minecraftClient.player != null && motionEvent.getPhase() != EventPhase.POST) {
-         ModeSetting mode = this.mode;
+      if (Module.minecraftClient.player != null && motionEvent.getPhase() != Stage.POST) {
+         Dropdown mode = this.mode;
          String str = "2随意";
          boolean flag = mode.options[mode.getValue()].equalsIgnoreCase(str);
          if (flag && !this.wasSelectMaxVelocity) {

@@ -6,14 +6,14 @@ import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.setting.TextSetting;
 import java.awt.Color;
 
 public class FakerVSBin extends Module {
    public TextSetting scrollText = new TextSetting("Scroll Text", "请输入滚动文本", false, false, "在屏幕上方滚动显示的文本内容", 2, "本影片由東方紅對戰平臺傾情贊助  本影片資源僅供學習交流使用,切勿用於其他用途");
-   public NumberSetting fontSize = new NumberSetting("Font Size", 14.0F, 8.0F, 30.0F, 1.0F);
-   public NumberSetting scrollSpeed = new NumberSetting("Scroll Speed", 2.0F, 0.5F, 10.0F, 0.5F);
+   public Slider fontSize = new Slider("Font Size", 14.0F, 8.0F, 30.0F, 1.0F);
+   public Slider scrollSpeed = new Slider("Scroll Speed", 2.0F, 0.5F, 10.0F, 0.5F);
    public float scrollOffset = 0.0F;
 
    public void drawScrollingText(NanoVGRenderer nanoVGRenderer, String str, float f, int n, float f2, float f3, long l) {

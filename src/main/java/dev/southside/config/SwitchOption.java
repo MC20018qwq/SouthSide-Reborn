@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.animation.Animation;
 import dev.southside.gui.animation.EaseOutBackAnimation;
@@ -13,7 +15,7 @@ import dev.southside.util.anim.EaseInOutQuadAnimation;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
 
-public class SwitchOption extends Option {
+public class SwitchOption extends BasicOption {
    public AnimatedPalette switchPalette;
    public Animation toggleAnimation;
 

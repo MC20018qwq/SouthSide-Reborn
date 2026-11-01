@@ -1,7 +1,7 @@
 package dev.southside.gui.clickgui;
 
 import dev.southside.config.ModuleSettings;
-import dev.southside.config.Option;
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import dev.southside.config.OptionGroupList;
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.render.FontRegistry;
@@ -54,7 +54,7 @@ public class CategoryPage extends GuiPage {
                   if (FuzzySearch.matches(str, searchText)) {
                      optionGroups.add(optionGroup);
                   } else {
-                     for (Option option : optionGroup.options) {
+                     for (BasicOption option : optionGroup.options) {
                         title = option.displayName;
                         String searchText2 = ClickGuiScreen.instance.getSearchText();
                         String str2 = title;
@@ -92,8 +92,8 @@ public class CategoryPage extends GuiPage {
    public void onMouseReleased(double d, double d2, int n) {
       if (!this.category.groups.isEmpty()) {
          for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
-            for (Option option : optionGroup.options) {
-               option.onMouseDragged(d, d2, n);
+            for (BasicOption option : optionGroup.options) {
+               option.onMouseReleased(d, d2, n);
             }
          }
       }
@@ -140,7 +140,7 @@ public class CategoryPage extends GuiPage {
    public void onKeyPressed(int n) {
       if (!this.category.groups.isEmpty()) {
          for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
-            for (Option option : optionGroup.options) {
+            for (BasicOption option : optionGroup.options) {
                option.onKeyPressed(n);
             }
          }
@@ -195,8 +195,8 @@ public class CategoryPage extends GuiPage {
    public void onMouseClicked(double d, double d2, int n) {
       if (!this.category.groups.isEmpty()) {
          for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
-            for (Option option : optionGroup.options) {
-               option.onMouseReleased(d, d2, n);
+            for (BasicOption option : optionGroup.options) {
+               option.onMouseClicked(d, d2, n);
             }
          }
       }
@@ -206,7 +206,7 @@ public class CategoryPage extends GuiPage {
    public void onCharTyped(int n) {
       if (!this.category.groups.isEmpty()) {
          for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
-            for (Option option : optionGroup.options) {
+            for (BasicOption option : optionGroup.options) {
                option.onCharTyped(n);
             }
          }
@@ -219,7 +219,7 @@ public class CategoryPage extends GuiPage {
       ClickGuiScreen.instance.closeAndGetColor();
 
       for (OptionGroup optionGroup : this.getVisibleOptionGroups()) {
-         for (Option option : optionGroup.options) {
+         for (BasicOption option : optionGroup.options) {
             option.onFocusLost();
          }
       }

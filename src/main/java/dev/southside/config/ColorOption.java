@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.OneColor;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.gui.component.ColorPickerPopup;
@@ -16,7 +18,7 @@ import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 
-public class ColorOption extends Option {
+public class ColorOption extends BasicOption {
    public final GuiWidget swatchWidget = new GuiWidget(64, 32, false);
    public final boolean hasAlphaChannel;
    public ColorPickerPopup colorPickerPopup;

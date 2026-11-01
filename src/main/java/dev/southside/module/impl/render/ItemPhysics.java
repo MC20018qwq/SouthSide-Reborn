@@ -5,7 +5,7 @@ import dev.southside.event.impl.ItemEntityRenderEvent;
 import dev.southside.event.impl.ItemTransformEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.render.EntityRenderStateAccessor;
 import lombok.SneakyThrows;
 import net.minecraft.client.render.OverlayTexture;
@@ -19,7 +19,7 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.random.Random;
 
 public class ItemPhysics extends Module {
-   public final BooleanSetting randomRotation = new BooleanSetting("RandomRotation", true);
+   public final Switch randomRotation = new Switch("RandomRotation", true);
    public final Random random = Random.createLocal();
    public static final float FLOAT_VALUE = 0.0625F;
    public boolean cancelVanillaTransform;

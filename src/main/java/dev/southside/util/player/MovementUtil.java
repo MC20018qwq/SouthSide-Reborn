@@ -1,11 +1,13 @@
 package dev.southside.util.player;
 
+import dev.southside.utils.player.FallingPlayer;
+
 import dev.southside.Southside;
 import dev.southside.accessor.MutableVec3d;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SprintPacketEvent;
 import dev.southside.util.MinecraftInstance;
@@ -116,7 +118,7 @@ public class MovementUtil implements MinecraftInstance {
       if (client.player == null) {
          return false;
       } else {
-         MovementPredictor movementPredictor = new MovementPredictor(client.player);
+         FallingPlayer movementPredictor = new FallingPlayer(client.player);
 
          for (int i = 0; i < 1; i++) {
             float f = 0.91F;
@@ -347,8 +349,8 @@ public class MovementUtil implements MinecraftInstance {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase().equals(EventPhase.POST) && client.player != null) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState().equals(Stage.POST) && client.player != null) {
          lastPlayerVelocity = client.player.getVelocity();
       }
    }

@@ -1,24 +1,24 @@
 package dev.southside.module.impl.render;
 
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import java.util.ArrayList;
 import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 
 public class WorldManager extends Module {
-   public final BooleanSetting time = new BooleanSetting("Time", false);
-   public final ModeSetting timeMode = new ModeSetting("Time Mode", "Pinned", "Pinned", "Fast");
-   public NumberSetting timeValue = new NumberSetting("Time Value", 1, 0, 24, 1);
-   public NumberSetting timeSpeed = new NumberSetting("Time Speed", 2.0, 0.5, 20.0, 0.5);
-   public final BooleanSetting weather = new BooleanSetting("Weather", false);
-   public final ModeSetting weatherMode = new ModeSetting("Weather Mode", "Clear", "Clear", "Rain", "Thunder", "Snow");
+   public final Switch time = new Switch("Time", false);
+   public final Dropdown timeMode = new Dropdown("Time Mode", "Pinned", "Pinned", "Fast");
+   public Slider timeValue = new Slider("Time Value", 1, 0, 24, 1);
+   public Slider timeSpeed = new Slider("Time Speed", 2.0, 0.5, 20.0, 0.5);
+   public final Switch weather = new Switch("Weather", false);
+   public final Dropdown weatherMode = new Dropdown("Weather Mode", "Clear", "Clear", "Rain", "Thunder", "Snow");
    public long worldTime;
    public boolean shouldTickTimeOfDay;
    public long fastTime;
@@ -68,7 +68,7 @@ public class WorldManager extends Module {
 
    public Boolean isTimeValueVisible() {
       if (this.time.getValue()) {
-         ModeSetting timeMode = this.timeMode;
+         Dropdown timeMode = this.timeMode;
          String str = "Pinned";
          if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -88,7 +88,7 @@ public class WorldManager extends Module {
 
    public Boolean isTimeSpeedVisible() {
       if (this.time.getValue()) {
-         ModeSetting timeMode = this.timeMode;
+         Dropdown timeMode = this.timeMode;
          String str = "Fast";
          if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -126,7 +126,7 @@ public class WorldManager extends Module {
    public String getInfoText() {
       ArrayList arrayList = new ArrayList();
       if (this.time.getValue()) {
-         ModeSetting timeMode = this.timeMode;
+         Dropdown timeMode = this.timeMode;
          String str = "Pinned";
          ArrayList arrayList2;
          String str2;
@@ -150,12 +150,12 @@ public class WorldManager extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.timeMode.getName(), this::isTimeModeVisible);
-      this.addOptionVisibilitySupplier(this.timeValue.getName(), this::isTimeValueVisible);
-      this.addOptionVisibilitySupplier(this.timeSpeed.getName(), this::isTimeSpeedVisible);
-      this.addOptionVisibilitySupplier(this.weatherMode.getName(), this::isWeatherModeVisible);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.timeMode.getLabel(), this::isTimeModeVisible);
+      this.hideIf(this.timeValue.getLabel(), this::isTimeValueVisible);
+      this.hideIf(this.timeSpeed.getLabel(), this::isTimeSpeedVisible);
+      this.hideIf(this.weatherMode.getLabel(), this::isWeatherModeVisible);
    }
 
    @EventTarget
@@ -180,10 +180,10 @@ public class WorldManager extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null) {
          if (this.time.getValue()) {
-            ModeSetting timeMode = this.timeMode;
+            Dropdown timeMode = this.timeMode;
             String str = "Pinned";
             if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
                Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timeValue.getValue().longValue() * 1000L, false);
@@ -198,8 +198,8 @@ public class WorldManager extends Module {
          }
 
          if (this.weather.getValue()) {
-            ModeSetting weatherMode = this.weatherMode;
-            ModeSetting modeSetting2 = weatherMode;
+            Dropdown weatherMode = this.weatherMode;
+            Dropdown modeSetting2 = weatherMode;
             String str2 = "Clear";
             if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
                snowing = false;

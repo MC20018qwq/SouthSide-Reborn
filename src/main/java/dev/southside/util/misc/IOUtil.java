@@ -1,6 +1,6 @@
 package dev.southside.util.misc;
 
-import dev.southside.util.net.HttpUtil;
+import cc.polyfrost.oneconfig.utils.NetworkUtils;
 import java.awt.Image;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -115,7 +115,7 @@ public final class IOUtil {
       String str2 = str.trim();
       byte[] bs;
       if (str2.startsWith("http")) {
-         try (InputStream inputStream = HttpUtil.openConnection(str2, "OneConfig", 5000, true)) {
+         try (InputStream inputStream = NetworkUtils.openConnection(str2, "OneConfig", 5000, true)) {
             bs = IOUtils.toByteArray(inputStream);
          }
       } else {

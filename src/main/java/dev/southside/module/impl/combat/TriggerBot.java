@@ -1,11 +1,11 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.AttackCounter;
 import dev.southside.util.RandomUtil;
 import dev.southside.util.TimerUtil;
@@ -20,9 +20,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class TriggerBot extends Module {
-   public NumberSetting minCPS = new NumberSetting("Min CPS", 8, 0, 20, 1);
-   public NumberSetting maxCPS = new NumberSetting("Max CPS", 10, 0, 20, 1);
-   public final BooleanSetting attack19 = new BooleanSetting("Attack 1.9+", false);
+   public Slider minCPS = new Slider("Min CPS", 8, 0, 20, 1);
+   public Slider maxCPS = new Slider("Max CPS", 10, 0, 20, 1);
+   public final Switch attack19 = new Switch("Attack 1.9+", false);
    public static final TimerUtil attackTimer = new TimerUtil();
    public static Entity entity;
    public long attackDelay = 100L;
@@ -84,7 +84,7 @@ public class TriggerBot extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
          if (Module.minecraftClient.crosshairTarget instanceof EntityHitResult entityHitResult && entityHitResult.getType().equals(Type.ENTITY)) {
             entity = entityHitResult.getEntity();

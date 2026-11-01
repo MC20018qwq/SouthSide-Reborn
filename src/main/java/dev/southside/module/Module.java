@@ -10,7 +10,7 @@ import dev.southside.hud.NotificationManager;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.Notification;
 import dev.southside.setting.BindSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.setting.SettingCollector;
 import dev.southside.util.ClientSounds;
 import dev.southside.util.KeyedLogger;
@@ -26,7 +26,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    public BindSetting bind;
    public static MinecraftClient minecraftClient = MinecraftClient.getInstance();
    public static boolean enabled = true;
-   public Runnable toggleCallback;
+   public Runnable initPostRunnable;
    public boolean initialized = true;
    public Random random = Random.create();
    public Category category;
@@ -42,7 +42,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       return this.initialized;
    }
 
-   public static void clampMinToMax(NumberSetting numberSetting, NumberSetting numberSetting2) {
+   public static void clampMinToMax(Slider numberSetting, Slider numberSetting2) {
       if (numberSetting.getValue().floatValue() < numberSetting2.getValue().floatValue()) {
          Object obj = numberSetting2.getValue();
          Number number = (Number)obj;
@@ -61,9 +61,9 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       this(category, str, "NONE", n, flag, true);
    }
 
-   public void linkMinMax(NumberSetting numberSetting, NumberSetting numberSetting2) {
-      this.addOptionChangeListener(numberSetting.getName(), () -> clampMaxToMin(numberSetting, numberSetting2));
-      this.addOptionChangeListener(numberSetting2.getName(), () -> clampMinToMax(numberSetting2, numberSetting));
+   public void linkMinMax(Slider numberSetting, Slider numberSetting2) {
+      this.addOptionChangeListener(numberSetting.getLabel(), () -> clampMaxToMin(numberSetting, numberSetting2));
+      this.addOptionChangeListener(numberSetting2.getLabel(), () -> clampMinToMax(numberSetting2, numberSetting));
    }
 
    public void toggleFromKeybind() {
@@ -119,8 +119,8 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    }
 
    @Generated
-   public Runnable getOnToggleCallback() {
-      return this.toggleCallback;
+   public Runnable getInitPostRunnable() {
+      return this.initPostRunnable;
    }
 
    public String getNameId() {
@@ -186,9 +186,9 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       this(category, str, "NONE", n, false, true);
    }
 
-   public void runCallbackAndRebuildOptions() {
-      if (this.toggleCallback != null) {
-         this.toggleCallback.run();
+   public void initPostRunnable() {
+      if (this.initPostRunnable != null) {
+         this.initPostRunnable.run();
       }
    }
 
@@ -345,7 +345,7 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       this(category, str, "NONE", -1, flag, true);
    }
 
-   public static void clampMaxToMin(NumberSetting numberSetting, NumberSetting numberSetting2) {
+   public static void clampMaxToMin(Slider numberSetting, Slider numberSetting2) {
       if (numberSetting.getValue().floatValue() > numberSetting2.getValue().floatValue()) {
          Object obj = numberSetting2.getValue();
          Number number = (Number)obj;

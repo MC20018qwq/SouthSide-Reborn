@@ -12,9 +12,9 @@ import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.Rotation;
 import java.util.Comparator;
@@ -46,15 +46,15 @@ public class AimAssist extends Module {
    public Entity entity;
    public Rotation lastRotation;
    public boolean rotationInitialized;
-   public ModeSetting priority;
-   public NumberSetting turnSpeed;
-   public NumberSetting smoothFactor;
-   public NumberSetting range;
-   public NumberSetting FOV;
-   public BooleanSetting targetCheck;
-   public BooleanSetting teamCheck;
-   public BooleanSetting onlyPlayers;
-   public BooleanSetting fixRotation;
+   public Dropdown priority;
+   public Slider turnSpeed;
+   public Slider smoothFactor;
+   public Slider range;
+   public Slider FOV;
+   public Switch targetCheck;
+   public Switch teamCheck;
+   public Switch onlyPlayers;
+   public Switch fixRotation;
    public static long[] encryptedIntConstants;
    public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
@@ -151,21 +151,21 @@ public class AimAssist extends Module {
       super(Category.Combat, "AimAssist", "Smooth aim assistance");
       l = 110676193309714L ^ l;
       this.rotationInitialized = false;
-      this.priority = new ModeSetting("Priority", "Angle", "Angle", "Distance", "Health");
-      this.turnSpeed = new NumberSetting("Turn Speed", 5, 1, decryptConstant(21153, 2867294321257523522L ^ l), 1);
-      this.smoothFactor = new NumberSetting("Smooth Factor", 0.1, 0.01, 1, 0.01);
-      this.range = new NumberSetting("Range", 4.5, 1, decryptConstant(5738, 3235792728690322827L ^ l), 0.1);
-      this.FOV = new NumberSetting(
+      this.priority = new Dropdown("Priority", "Angle", "Angle", "Distance", "Health");
+      this.turnSpeed = new Slider("Turn Speed", 5, 1, decryptConstant(21153, 2867294321257523522L ^ l), 1);
+      this.smoothFactor = new Slider("Smooth Factor", 0.1, 0.01, 1, 0.01);
+      this.range = new Slider("Range", 4.5, 1, decryptConstant(5738, 3235792728690322827L ^ l), 0.1);
+      this.FOV = new Slider(
          "FOV",
          decryptConstant(9462, 4043109016906063634L ^ l),
          decryptConstant(22644, 1878734187418592148L ^ l),
          decryptConstant(3610, 2334764256384218616L ^ l),
          1
       );
-      this.targetCheck = new BooleanSetting("Target Check", true);
-      this.teamCheck = new BooleanSetting("Team Check", true);
-      this.onlyPlayers = new BooleanSetting("Only Players", false);
-      this.fixRotation = new BooleanSetting("Fix Rotation", true);
+      this.targetCheck = new Switch("Target Check", true);
+      this.teamCheck = new Switch("Team Check", true);
+      this.onlyPlayers = new Switch("Only Players", false);
+      this.fixRotation = new Switch("Fix Rotation", true);
    }
 
    @EventTarget

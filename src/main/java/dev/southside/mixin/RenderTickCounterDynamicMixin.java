@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.accessor.TickTimeAccessor;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import net.minecraft.client.render.RenderTickCounter.Dynamic;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +29,7 @@ public class RenderTickCounterDynamicMixin implements TickTimeAccessor {
       )}
    )
    private void onBeginRenderTickField(long l, CallbackInfoReturnable<Integer> callbackInfoReturnable) {
-      this.lastFrameDuration = this.lastFrameDuration * TimerSpeed.getSpeed();
+      this.lastFrameDuration = this.lastFrameDuration * MinecraftTickTimerUtils.getMultiplier();
    }
 
    @Override

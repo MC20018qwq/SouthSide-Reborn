@@ -3,9 +3,9 @@ package dev.southside.module.impl.render;
 import dev.southside.data.OneColor;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import java.awt.Color;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.component.type.DyedColorComponent;
@@ -24,18 +24,18 @@ import org.jetbrains.annotations.Nullable;
 
 public class Glow extends Module {
    public static final int INT_VALUE = -1;
-   public final ModeSetting mode = new ModeSetting("Mode", "Teams", "Teams", "Bedwars", "Custom");
+   public final Dropdown mode = new Dropdown("Mode", "Teams", "Teams", "Bedwars", "Custom");
    public final ColorSetting teammateColor = new ColorSetting("Teammate Color", new OneColor(0, 255, 140));
    public final ColorSetting enemyColor = new ColorSetting("Enemy Color", new OneColor(255, 70, 70));
-   public final BooleanSetting useArmorColor = new BooleanSetting("Use Armor Color", true);
+   public final Switch useArmorColor = new Switch("Use Armor Color", true);
    public final ColorSetting fallbackColor = new ColorSetting("Fallback Color", new OneColor(255, 255, 255));
    public final ColorSetting playerColor = new ColorSetting("Player Color", new OneColor(255, 255, 255));
    public final ColorSetting animalColor = new ColorSetting("Animal Color", new OneColor(0, 255, 0));
    public final ColorSetting monsterColor = new ColorSetting("Monster Color", new OneColor(255, 0, 0));
    public final ColorSetting itemColor = new ColorSetting("Item Color", new OneColor(255, 215, 0));
-   public final BooleanSetting itemsGlow = new BooleanSetting("Items Glow", false);
-   public final BooleanSetting godItems = new BooleanSetting("God Items", true);
-   public final BooleanSetting bedwarsItems = new BooleanSetting("Bedwars Items", false);
+   public final Switch itemsGlow = new Switch("Items Glow", false);
+   public final Switch godItems = new Switch("God Items", true);
+   public final Switch bedwarsItems = new Switch("Bedwars Items", false);
 
    @Nullable
    public Color getSpecialItemColor(ItemStack itemStack) {
@@ -162,19 +162,19 @@ public class Glow extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionChangeListener(this.mode.getName(), this::applyModeSetting);
-      this.addOptionVisibilitySupplier(this.teammateColor.getName(), this::isTeammateColorInactive);
-      this.addOptionVisibilitySupplier(this.enemyColor.getName(), this::isEnemyColorInactive);
-      this.addOptionVisibilitySupplier(this.useArmorColor.getName(), this::isUseArmorColorInactive);
-      this.addOptionVisibilitySupplier(this.fallbackColor.getName(), this::isFallbackColorInactive);
-      this.addOptionVisibilitySupplier(this.playerColor.getName(), this::isPlayerColorInactive);
-      this.addOptionVisibilitySupplier(this.animalColor.getName(), this::isAnimalColorInactive);
-      this.addOptionVisibilitySupplier(this.monsterColor.getName(), this::isMonsterColorInactive);
-      this.addOptionVisibilitySupplier(this.itemColor.getName(), this::isItemColorInactive);
-      this.addOptionVisibilitySupplier(this.godItems.getName(), this::isGodItemsInactive);
-      this.addOptionVisibilitySupplier(this.bedwarsItems.getName(), this::isBedwarsItemsInactive);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.addOptionChangeListener(this.mode.getLabel(), this::applyModeSetting);
+      this.hideIf(this.teammateColor.getLabel(), this::isTeammateColorInactive);
+      this.hideIf(this.enemyColor.getLabel(), this::isEnemyColorInactive);
+      this.hideIf(this.useArmorColor.getLabel(), this::isUseArmorColorInactive);
+      this.hideIf(this.fallbackColor.getLabel(), this::isFallbackColorInactive);
+      this.hideIf(this.playerColor.getLabel(), this::isPlayerColorInactive);
+      this.hideIf(this.animalColor.getLabel(), this::isAnimalColorInactive);
+      this.hideIf(this.monsterColor.getLabel(), this::isMonsterColorInactive);
+      this.hideIf(this.itemColor.getLabel(), this::isItemColorInactive);
+      this.hideIf(this.godItems.getLabel(), this::isGodItemsInactive);
+      this.hideIf(this.bedwarsItems.getLabel(), this::isBedwarsItemsInactive);
       this.setInfoText(this.mode.getCurrentValue());
    }
 
@@ -287,8 +287,8 @@ public class Glow extends Module {
    }
 
    public Glow.GlowColorMode getColorMode() {
-      ModeSetting mode = this.mode;
-      ModeSetting modeSetting = mode;
+      Dropdown mode = this.mode;
+      Dropdown modeSetting = mode;
       String str = "Bedwars";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
          return Glow.GlowColorMode.BEDWARS;

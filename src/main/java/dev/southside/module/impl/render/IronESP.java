@@ -6,9 +6,9 @@ import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.MeshBuffers;
 import dev.southside.util.render.WorldToScreen;
 import java.awt.Color;
@@ -31,10 +31,10 @@ import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.WorldChunk;
 
 public class IronESP extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 32, 16, 64, 1);
-   public final BooleanSetting boxLines = new BooleanSetting("Box Lines", true);
-   public final BooleanSetting boxSides = new BooleanSetting("Box Sides", true);
-   public final BooleanSetting tag = new BooleanSetting("Tag", true);
+   public final Slider range = new Slider("Range", 32, 16, 64, 1);
+   public final Switch boxLines = new Switch("Box Lines", true);
+   public final Switch boxSides = new Switch("Box Sides", true);
+   public final Switch tag = new Switch("Tag", true);
    public final ColorSetting lineColor = new ColorSetting("Line Color", new OneColor(255, 255, 255, 200));
    public final ColorSetting sideColor = new ColorSetting("Side Color", new OneColor(255, 255, 255, 50));
    public static final Set<Block> IRON_BLOCKS = Set.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.RAW_IRON_BLOCK, Blocks.IRON_BLOCK);

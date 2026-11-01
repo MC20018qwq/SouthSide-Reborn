@@ -1,19 +1,21 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import com.google.gson.FieldAttributes;
 import dev.southside.data.OneColor;
 import dev.southside.gui.clickgui.OptionGroup;
-import dev.southside.obf.ZkmException;
+import cc.polyfrost.oneconfig.config.core.exceptions.InvalidTypeException;
 import dev.southside.setting.BindSetting;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.BooleanSetting2;
 import dev.southside.setting.ButtonSetting;
 import dev.southside.setting.ColorSetting;
 import dev.southside.setting.DescribedBooleanSetting;
 import dev.southside.setting.EnumSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
-import dev.southside.setting.Setting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.Option;
 import dev.southside.setting.SettingValue;
 import dev.southside.setting.SliderSetting;
 import dev.southside.setting.StringSetting;
@@ -31,9 +33,9 @@ public class OptionFactory {
       return ProfileManager.getProfileFile(profileName);
    }
 
-   public static Option registerOption(ModuleSettings moduleSettings, Setting setting) {
+   public static BasicOption registerOption(ModuleSettings moduleSettings, Option setting) {
       OneColor.getConfigurableArray();
-      Option option = createOption(setting);
+      BasicOption option = createOption(setting);
       if (option == null) {
          return null;
       } else {
@@ -84,7 +86,7 @@ public class OptionFactory {
       }
    }
 
-   public static Option createOption(Setting setting) {
+   public static BasicOption createOption(Option setting) {
       return createOptionForSetting(setting, setting.category(), setting.group());
    }
 
@@ -109,7 +111,7 @@ public class OptionFactory {
       String declaringClassName = field.getDeclaringClass().getName();
       String expectedTypes = Arrays.toString((Object[])allowedTypes);
       String actualType = String.valueOf(field.getType());
-      throw new ZkmException(
+      throw new InvalidTypeException(
          "Field " + fieldName + " in config " + declaringClassName + " is annotated as a " + annotationName + ", but is not of valid type, expected " + expectedTypes + " (found " + actualType + ")"
       );
    }
@@ -123,13 +125,13 @@ public class OptionFactory {
       }
    }
 
-   public static ArrayList<Option> collectOptions(Object instance) {
-      ArrayList<Option> options = new ArrayList<>();
+   public static ArrayList<BasicOption> collectOptions(Object instance) {
+      ArrayList<BasicOption> options = new ArrayList<>();
       for (Field field : getAllFieldsIncludingSuper(instance.getClass())) {
          Object receiver = Modifier.isStatic(field.getModifiers()) ? null : instance;
          if (field.canAccess(receiver)) {
             try {
-               if (field.get(receiver) instanceof Setting setting) {
+               if (field.get(receiver) instanceof Option setting) {
                   options.add(createOption(setting));
                }
             } catch (IllegalAccessException ignored) {
@@ -139,10 +141,10 @@ public class OptionFactory {
       return options;
    }
 
-   public static Option createOptionForSetting(Setting setting, String categoryName, String groupName) {
+   public static BasicOption createOptionForSetting(Option setting, String categoryName, String groupName) {
       Field valueField;
       try {
-         valueField = Arrays.stream(Setting.class.getDeclaredFields()).filter(OptionFactory::hasSettingValueAnnotation).findFirst().orElse(null);
+         valueField = Arrays.stream(Option.class.getDeclaredFields()).filter(OptionFactory::hasSettingValueAnnotation).findFirst().orElse(null);
       } catch (Throwable throwable) {
          throw new RuntimeException(throwable);
       }
@@ -150,11 +152,11 @@ public class OptionFactory {
       valueField.setAccessible(true);
       switch (setting.widgetType()) {
          case SWITCH:
-            BooleanSetting booleanSetting = (BooleanSetting)setting;
-            return new SwitchOption(valueField, setting, booleanSetting.getName(), booleanSetting.getDescription(), categoryName, groupName, booleanSetting.getWidth());
+            Switch booleanSetting = (Switch)setting;
+            return new SwitchOption(valueField, setting, booleanSetting.getLabel(), booleanSetting.getDescription(), categoryName, groupName, booleanSetting.getWidth());
          case CHECKBOX:
             BooleanSetting2 booleanSetting2 = (BooleanSetting2)setting;
-            return new CheckboxOption(valueField, setting, booleanSetting2.getName(), booleanSetting2.getDescription(), categoryName, groupName, booleanSetting2.getWidth());
+            return new CheckboxOption(valueField, setting, booleanSetting2.getLabel(), booleanSetting2.getDescription(), categoryName, groupName, booleanSetting2.getWidth());
          case INFO:
             EnumSetting enumSetting = (EnumSetting)setting;
             return new InfoOption(valueField, setting, (String)enumSetting.getDefaultValue(), categoryName, groupName, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
@@ -164,14 +166,14 @@ public class OptionFactory {
          case COLOR:
             ColorSetting colorSetting = (ColorSetting)setting;
             return new ColorOption(
-               valueField, setting, colorSetting.getName(), colorSetting.getDescription(), categoryName, groupName, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
+               valueField, setting, colorSetting.getLabel(), colorSetting.getDescription(), categoryName, groupName, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
             );
          case DROPDOWN:
-            ModeSetting modeSetting = (ModeSetting)setting;
-            return new DropdownOption(valueField, setting, modeSetting.getName(), modeSetting.getDescription(), categoryName, groupName, modeSetting.getColumnSpan(), modeSetting.getAllOptions());
+            Dropdown modeSetting = (Dropdown)setting;
+            return new DropdownOption(valueField, setting, modeSetting.getLabel(), modeSetting.getDescription(), categoryName, groupName, modeSetting.getColumnSpan(), modeSetting.getAllOptions());
          case TEXT:
             TextSetting textSetting = (TextSetting)setting;
-            String name = textSetting.getName();
+            String name = textSetting.getLabel();
             String description = textSetting.getDescription();
             int layoutColumn = textSetting.isPassword() || textSetting.isMultiline() ? 2 : textSetting.getMaxLength();
             String placeholder = textSetting.getPlaceholder();
@@ -181,14 +183,14 @@ public class OptionFactory {
          case BUTTON:
             ButtonSetting buttonSetting = (ButtonSetting)setting;
             return new ButtonOption(
-               buttonSetting.getValue(), setting, buttonSetting.getName(), buttonSetting.getButtonLabel(), categoryName, groupName, buttonSetting.getWidth(), buttonSetting.getDescription()
+               buttonSetting.getValue(), setting, buttonSetting.getLabel(), buttonSetting.getButtonLabel(), categoryName, groupName, buttonSetting.getWidth(), buttonSetting.getDescription()
             );
          case SLIDER:
-            NumberSetting numberSetting = (NumberSetting)setting;
+            Slider numberSetting = (Slider)setting;
             return new SliderOption(
                valueField,
                setting,
-               numberSetting.getName(),
+               numberSetting.getLabel(),
                numberSetting.getSuffix(),
                categoryName,
                groupName,
@@ -201,11 +203,11 @@ public class OptionFactory {
          case NUMBER:
             SliderSetting sliderSetting = (SliderSetting)setting;
             return new NumberOption(
-               valueField, setting, sliderSetting.getName(), sliderSetting.getSuffix(), categoryName, groupName, sliderSetting.getMin(), sliderSetting.getMax(), sliderSetting.getColumnSpan(), sliderSetting.getStepSize()
+               valueField, setting, sliderSetting.getLabel(), sliderSetting.getSuffix(), categoryName, groupName, sliderSetting.getMin(), sliderSetting.getMax(), sliderSetting.getColumnSpan(), sliderSetting.getStepSize()
             );
          case KEYBIND:
             BindSetting bindSetting = (BindSetting)setting;
-            return new KeybindOption(valueField, setting, bindSetting.getName(), bindSetting.getDescription(), categoryName, groupName, bindSetting.getWidth());
+            return new KeybindOption(valueField, setting, bindSetting.getLabel(), bindSetting.getDescription(), categoryName, groupName, bindSetting.getWidth());
          case DUAL_OPTION:
             DescribedBooleanSetting describedBooleanSetting = (DescribedBooleanSetting)setting;
             return new DualOption(

@@ -1,10 +1,10 @@
 package dev.southside.module.impl.movement;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.InteractItemEvent;
 import dev.southside.event.impl.ItemUseEvent;
 import dev.southside.event.impl.PacketEvent;
@@ -14,7 +14,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.ItemUseUtil;
 import dev.southside.util.TimerUtil;
 import dev.southside.util.math.Rotation;
@@ -52,7 +52,7 @@ public class NoSlowTest extends Module {
    public boolean skipNext = false;
    public boolean swapPending = false;
    public int prevSelectedSlot = -1;
-   public final BooleanSetting bowNoSlow = new BooleanSetting("BowNoSlow", true);
+   public final Switch bowNoSlow = new Switch("BowNoSlow", true);
    public static String rotationContext = null;
 
    public void resyncHandIfNeeded() {
@@ -376,8 +376,8 @@ public class NoSlowTest extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (Module.minecraftClient.player != null && clientTickPostEvent.getPhase() != EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (Module.minecraftClient.player != null && clientTickPostEvent.getState() != Stage.POST) {
          this.skipNext = false;
          if (this.flushPending) {
             this.flushQueuedPackets();

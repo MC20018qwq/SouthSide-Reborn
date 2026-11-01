@@ -5,7 +5,7 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.network.PacketWrapper;
 import net.minecraft.entity.effect.StatusEffects;
@@ -17,7 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class AutoTotem extends Module {
-   public NumberSetting health = new NumberSetting("Health", 3, 0, 20);
+   public Slider health = new Slider("Health", 3, 0, 20);
    public int previousSlot = -1;
    public boolean swapRequested = false;
 

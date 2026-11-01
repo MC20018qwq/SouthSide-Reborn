@@ -1,7 +1,7 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.KeyboardInputTickEvent;
 import dev.southside.event.impl.MotionEvent;
@@ -9,17 +9,17 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import net.minecraft.block.AirBlock;
 import net.minecraft.util.math.BlockPos;
 
 public class Eagle extends Module {
-   public ModeSetting sneakMode = new ModeSetting("Sneak Mode", "Always", "Always", "Hold");
+   public Dropdown sneakMode = new Dropdown("Sneak Mode", "Always", "Always", "Hold");
    public boolean shouldSneak = false;
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.PRE && Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
+      if (motionEvent.getPhase() == Stage.PRE && Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
          if (!Module.minecraftClient.player.isOnGround()) {
             this.shouldSneak = false;
          } else {

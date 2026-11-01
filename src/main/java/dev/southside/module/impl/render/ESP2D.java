@@ -7,9 +7,9 @@ import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.FrustumUtil;
 import dev.southside.util.render.WorldToScreen;
 import java.awt.Color;
@@ -29,19 +29,19 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Vector4d;
 
 public class ESP2D extends Module {
-   public final BooleanSetting players = new BooleanSetting("Players", true);
-   public final BooleanSetting animals = new BooleanSetting("Animals", true);
-   public final BooleanSetting mobs = new BooleanSetting("Mobs", false);
-   public final BooleanSetting invisible = new BooleanSetting("Invisible", false);
-   public final BooleanSetting passives = new BooleanSetting("Passives", true);
-   public final BooleanSetting droppedItems = new BooleanSetting("Dropped Items", false);
-   public final BooleanSetting healthBar = new BooleanSetting("Health Bar", true);
-   public final BooleanSetting tags = new BooleanSetting("Tags", true);
-   public final BooleanSetting filled = new BooleanSetting("Filled", true);
-   public final BooleanSetting box = new BooleanSetting("Box", true);
-   public final ModeSetting boxMode = new ModeSetting("BoxMode", "Box", "Box", "Corners");
-   public final NumberSetting tagSize = new NumberSetting("Tag Size", 5.0, 1.0, 20.0, 0.1);
-   public final NumberSetting thickness = new NumberSetting("Thickness", 1.5F, 0.25F, 5.0F, 0.25F);
+   public final Switch players = new Switch("Players", true);
+   public final Switch animals = new Switch("Animals", true);
+   public final Switch mobs = new Switch("Mobs", false);
+   public final Switch invisible = new Switch("Invisible", false);
+   public final Switch passives = new Switch("Passives", true);
+   public final Switch droppedItems = new Switch("Dropped Items", false);
+   public final Switch healthBar = new Switch("Health Bar", true);
+   public final Switch tags = new Switch("Tags", true);
+   public final Switch filled = new Switch("Filled", true);
+   public final Switch box = new Switch("Box", true);
+   public final Dropdown boxMode = new Dropdown("BoxMode", "Box", "Box", "Corners");
+   public final Slider tagSize = new Slider("Tag Size", 5.0, 1.0, 20.0, 0.1);
+   public final Slider thickness = new Slider("Thickness", 1.5F, 0.25F, 5.0F, 0.25F);
    public final int outlineColor = new Color(0, 0, 0, 150).getRGB();
 
    public void renderEsp2D(GameRendererRenderEvent gameRendererRenderEvent, NanoVGRenderer nanoVGRenderer, long l) {
@@ -208,10 +208,10 @@ public class ESP2D extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.boxMode.getName(), this::isTagSizeVisible);
-      this.addOptionVisibilitySupplier(this.tagSize.getName(), this::isTagSizeEnabled);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.boxMode.getLabel(), this::isTagSizeVisible);
+      this.hideIf(this.tagSize.getLabel(), this::isTagSizeEnabled);
    }
 
    public Boolean isTagSizeEnabled() {

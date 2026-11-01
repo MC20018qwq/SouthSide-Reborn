@@ -5,7 +5,7 @@ import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,7 +15,7 @@ import net.minecraft.scoreboard.ScoreboardDisplaySlot;
 import net.minecraft.scoreboard.ScoreboardObjective;
 
 public class HealthBypass extends Module {
-   public final BooleanSetting smooth = new BooleanSetting("Smooth", false);
+   public final Switch smooth = new Switch("Smooth", false);
    public static final Map<String, AtomicInteger> nameToScore = new HashMap<>();
    public static final Map<String, Float> smoothHealth = new HashMap<>();
 

@@ -1,11 +1,11 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.impl.ClientRenderEvent;
 import dev.southside.event.impl.ClientRenderEvent2;
 import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.DisconnectEvent;
 import dev.southside.event.impl.HandleInputEventsEvent;
 import dev.southside.event.impl.PreRunTasksEvent;
@@ -21,7 +21,7 @@ import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.misc.AttackAccessor;
 import dev.southside.util.misc.StateFlags;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.network.OutboundPacketQueue;
 import dev.southside.util.network.PacketDelayQueue;
 import dev.southside.util.player.MovementUtil;
@@ -349,7 +349,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       at = {@At("TAIL")}
    )
    public void onTickTail(CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().post(new ClientTickPostEvent(EventPhase.POST));
+      Southside.INSTANCE.getEventBus().post(new TickEvent(Stage.POST));
       StateFlags.skipSlotSync = false;
       StateFlags.offhandSwapPending = false;
    }
@@ -397,7 +397,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void beforeGameRendererRender(CallbackInfo callback) {
-      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(EventPhase.PRE, this.renderTickCounter.getTickDelta(false)));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(Stage.PRE, this.renderTickCounter.getTickDelta(false)));
    }
 
    @Override
@@ -426,7 +426,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void afterFramebufferDraw(CallbackInfo callback) {
-      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(EventPhase.POST));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(Stage.POST));
    }
 
    @Inject(
@@ -492,7 +492,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void afterGameRendererRender(CallbackInfo callback) {
-      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(EventPhase.POST, this.renderTickCounter.getTickDelta(false)));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent(Stage.POST, this.renderTickCounter.getTickDelta(false)));
    }
 
    @Inject(
@@ -504,7 +504,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void beforeFramebufferDraw(CallbackInfo callback) {
-      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(EventPhase.PRE));
+      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(Stage.PRE));
    }
 
    @Override
@@ -526,8 +526,8 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       at = {@At("HEAD")}
    )
    public void onTickHead(CallbackInfo callbackInfo) {
-      TimerSpeed.setSpeed(1.0F);
-      Southside.INSTANCE.getEventBus().post(new ClientTickPostEvent(EventPhase.PRE));
+      MinecraftTickTimerUtils.setMultiplier(1.0F);
+      Southside.INSTANCE.getEventBus().post(new TickEvent(Stage.PRE));
       PacketDelayQueue.tick();
       OutboundPacketQueue.requestFlush();
    }

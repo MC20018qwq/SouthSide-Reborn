@@ -1,8 +1,10 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import org.jetbrains.annotations.NotNull;
 
-public class StringSetting extends Setting<String> {
+public class StringSetting extends Option<String> {
    public final int columnSpan;
 
    public int getColumnSpan() {

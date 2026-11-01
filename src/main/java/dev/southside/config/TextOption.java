@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
@@ -10,7 +12,7 @@ import dev.southside.util.ClientPlatform;
 import dev.southside.util.render.SvgIcons;
 import java.lang.reflect.Field;
 
-public class TextOption extends Option implements FocusableOption {
+public class TextOption extends BasicOption implements FocusableOption {
    public final boolean isPassword;
    public final boolean multiline;
    public final TextInputWidget textField;
@@ -26,7 +28,7 @@ public class TextOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void onMouseReleased(double mouseX, double mouseY, int button) {
+   public void onMouseClicked(double mouseX, double mouseY, int button) {
       if (this.isConditionMet()) {
          this.textField.onClick(button);
 
@@ -38,7 +40,7 @@ public class TextOption extends Option implements FocusableOption {
    }
 
    @Override
-   public void onMouseDragged(double mouseX, double mouseY, int button) {
+   public void onMouseReleased(double mouseX, double mouseY, int button) {
       if (this.isConditionMet()) {
          this.textField.onMouseReleased(button);
 

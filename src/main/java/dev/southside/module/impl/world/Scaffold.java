@@ -3,11 +3,11 @@ package dev.southside.module.impl.world;
 import dev.southside.Southside;
 import dev.southside.data.OneColor;
 import dev.southside.data.PlacementTarget;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.EntityUpdateVelocityInvokeEvent;
 import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.event.impl.GetFovMultiplierEvent;
@@ -22,10 +22,10 @@ import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.Pair;
@@ -33,13 +33,13 @@ import dev.southside.util.RandomUtil;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.misc.FreecamBridge;
 import dev.southside.util.misc.StateFlags;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.network.BlinkPacketQueue;
 import dev.southside.util.network.OutboundPacketQueue;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.network.PacketWrapper;
 import dev.southside.util.player.MoveFixMode;
-import dev.southside.util.player.MovementPredictor;
+import dev.southside.utils.player.FallingPlayer;
 import dev.southside.util.player.MovementUtil;
 import dev.southside.util.player.RotationUtil;
 import dev.southside.util.render.MeshBuffers;
@@ -96,39 +96,39 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class Scaffold extends Module {
-   public final ModeSetting mode = new ModeSetting("Mode", "Telly", "Telly", "Snap", "Normal");
-   public final BooleanSetting alwaysUpdateRotation = new BooleanSetting("Always Update Rotation", false);
-   public final NumberSetting placeTick = new NumberSetting("PlaceTick", 1, 1, 5, 1);
-   public final NumberSetting rotationTick = new NumberSetting("RotationTick", 1, 1, 5, 1);
-   public final BooleanSetting spoofItem = new BooleanSetting("Spoof Item", true);
-   public final BooleanSetting noSwing = new BooleanSetting("No Swing", false);
-   public final BooleanSetting eagle = new BooleanSetting("Eagle", false);
-   public final BooleanSetting snap = new BooleanSetting("Snap", false);
-   public final BooleanSetting noUptelly = new BooleanSetting("No Uptelly", true);
-   public final BooleanSetting godBridge = new BooleanSetting("GodBridge", false);
-   public final BooleanSetting heypixelUpTelly = new BooleanSetting("Heypixel UpTelly", true);
-   public final BooleanSetting safeMode = new BooleanSetting("Safe Mode", false);
-   public final BooleanSetting testOnGround = new BooleanSetting("Test OnGround", false);
-   public final BooleanSetting fixRotation = new BooleanSetting("Fix Rotation", true);
-   public final BooleanSetting slowUpTelly = new BooleanSetting("SlowUpTelly", false);
-   public final BooleanSetting blockFly = new BooleanSetting("Block Fly", false);
-   public final BooleanSetting abuseRotation = new BooleanSetting("Abuse Rotation", true);
-   public final ModeSetting blockSlotMode = new ModeSetting("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
-   public final ModeSetting jumpMode = new ModeSetting("Jump Mode", "Normal", "Parkour", "Normal", "None");
-   public final NumberSetting clutchSafeDistance = new NumberSetting("Clutch Safe Distance", 4.5, 1.0, 5.0, 0.25);
-   public final NumberSetting eagleTick = new NumberSetting("EagleTick", 1, 1, 5, 1);
-   public final NumberSetting keepEagleTick = new NumberSetting("KeepEagleTick", 1, 1, 5, 1);
-   public final BooleanSetting debug = new BooleanSetting("Debug", false);
-   public final BooleanSetting keepFoV = new BooleanSetting("Keep FoV", true);
-   public final NumberSetting fov = new NumberSetting("Fov", 1.1, 1.0, 2.1, 0.05);
-   public final BooleanSetting mark = new BooleanSetting("Mark", true);
-   public final BooleanSetting duplicateRotPlace = new BooleanSetting("DuplicateRotPlace", true);
-   public final BooleanSetting interactItemBeforePlace = new BooleanSetting("Interact Item Before Place", false);
+   public final Dropdown mode = new Dropdown("Mode", "Telly", "Telly", "Snap", "Normal");
+   public final Switch alwaysUpdateRotation = new Switch("Always Update Rotation", false);
+   public final Slider placeTick = new Slider("PlaceTick", 1, 1, 5, 1);
+   public final Slider rotationTick = new Slider("RotationTick", 1, 1, 5, 1);
+   public final Switch spoofItem = new Switch("Spoof Item", true);
+   public final Switch noSwing = new Switch("No Swing", false);
+   public final Switch eagle = new Switch("Eagle", false);
+   public final Switch snap = new Switch("Snap", false);
+   public final Switch noUptelly = new Switch("No Uptelly", true);
+   public final Switch godBridge = new Switch("GodBridge", false);
+   public final Switch heypixelUpTelly = new Switch("Heypixel UpTelly", true);
+   public final Switch safeMode = new Switch("Safe Mode", false);
+   public final Switch testOnGround = new Switch("Test OnGround", false);
+   public final Switch fixRotation = new Switch("Fix Rotation", true);
+   public final Switch slowUpTelly = new Switch("SlowUpTelly", false);
+   public final Switch blockFly = new Switch("Block Fly", false);
+   public final Switch abuseRotation = new Switch("Abuse Rotation", true);
+   public final Dropdown blockSlotMode = new Dropdown("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
+   public final Dropdown jumpMode = new Dropdown("Jump Mode", "Normal", "Parkour", "Normal", "None");
+   public final Slider clutchSafeDistance = new Slider("Clutch Safe Distance", 4.5, 1.0, 5.0, 0.25);
+   public final Slider eagleTick = new Slider("EagleTick", 1, 1, 5, 1);
+   public final Slider keepEagleTick = new Slider("KeepEagleTick", 1, 1, 5, 1);
+   public final Switch debug = new Switch("Debug", false);
+   public final Switch keepFoV = new Switch("Keep FoV", true);
+   public final Slider fov = new Slider("Fov", 1.1, 1.0, 2.1, 0.05);
+   public final Switch mark = new Switch("Mark", true);
+   public final Switch duplicateRotPlace = new Switch("DuplicateRotPlace", true);
+   public final Switch interactItemBeforePlace = new Switch("Interact Item Before Place", false);
    public final ColorSetting markSideColor = new ColorSetting("Mark Side Color", true, new OneColor(255, 255, 255, 70));
    public final ColorSetting markLineColor = new ColorSetting("Mark Line Color", true, new OneColor(255, 255, 255, 150));
-   public final BooleanSetting blockCount = new BooleanSetting("BlockCount", "BlockCount", true);
-   public final ModeSetting blockCountStyle = new ModeSetting("BlockCount Style", "Retro", "Retro", "Old");
-   public final NumberSetting blockCountYOffset = new NumberSetting("BlockCount Y Offset", 0, 0, 200, 1);
+   public final Switch blockCount = new Switch("BlockCount", "BlockCount", true);
+   public final Dropdown blockCountStyle = new Dropdown("BlockCount Style", "Retro", "Retro", "Old");
+   public final Slider blockCountYOffset = new Slider("BlockCount Y Offset", 0, 0, 200, 1);
    public static final List<Block> excludedBlocks = Arrays.asList(
       Blocks.ENCHANTING_TABLE,
       Blocks.OAK_SIGN,
@@ -219,7 +219,7 @@ public class Scaffold extends Module {
    }
 
    public int findBlockSlotMostBlocks() {
-      ModeSetting blockSlotMode = this.blockSlotMode;
+      Dropdown blockSlotMode = this.blockSlotMode;
       String str = "Most Blocks";
       if (blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
          return this.findBlockSlotMostBlocksInHotbar();
@@ -262,7 +262,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isNotTellyMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Telly";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -515,8 +515,8 @@ public class Scaffold extends Module {
             }
 
             if (flag) {
-               ModeSetting mode = this.mode;
-               ModeSetting modeSetting = mode;
+               Dropdown mode = this.mode;
+               Dropdown modeSetting = mode;
                String str = "Telly";
                if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
                   String currentValue = this.jumpMode.getCurrentValue();
@@ -595,7 +595,7 @@ public class Scaffold extends Module {
       this.blockSource = null;
       ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
       ItemStack itemStack = offHandStack;
-      TimerSpeed.getMarker();
+      MinecraftTickTimerUtils.getMarker();
       Item item = itemStack.getItem();
       boolean flag = item instanceof BlockItem;
 
@@ -604,12 +604,12 @@ public class Scaffold extends Module {
       }
 
       if (this.blockSource == null) {
-         ModeSetting blockSlotMode = this.blockSlotMode;
+         Dropdown blockSlotMode = this.blockSlotMode;
          String str = "Most Blocks";
          if (!blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
             ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
             itemStack = mainHandStack;
-            TimerSpeed.getMarker();
+            MinecraftTickTimerUtils.getMarker();
             item = itemStack.getItem();
             boolean flag2 = item instanceof BlockItem;
 
@@ -703,12 +703,12 @@ public class Scaffold extends Module {
             }
 
             this.lastTarget = placementTarget3;
-            ModeSetting mode = this.mode;
+            Dropdown mode = this.mode;
             String str2 = "Normal";
             if (mode.options[mode.getValue()].equalsIgnoreCase(str2)) {
                this.shouldPlace = true;
             } else {
-               ModeSetting mode2 = this.mode;
+               Dropdown mode2 = this.mode;
                str2 = "Snap";
                if (mode2.options[mode2.getValue()].equalsIgnoreCase(str2)) {
                   this.shouldPlace = this.isBelowHeadBlockTransparent();
@@ -728,7 +728,7 @@ public class Scaffold extends Module {
                Module.minecraftClient.player.getInventory().selectedSlot = this.blockSource.slot;
             }
 
-            MovementPredictor movementPredictor = new MovementPredictor(Module.minecraftClient.player);
+            FallingPlayer movementPredictor = new FallingPlayer(Module.minecraftClient.player);
             boolean flag8 = true;
             new Object[]{null, 1}[0] = 112447172555624L;
 
@@ -880,7 +880,7 @@ public class Scaffold extends Module {
                   Object[] objs3 = new Object[]{12982386259513L, str3, objs2};
                   String str4 = "working";
                   Object[] objs4 = (Object[])objs3[2];
-                  TimerSpeed.getMarker();
+                  MinecraftTickTimerUtils.getMarker();
                   if (MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -963,7 +963,7 @@ public class Scaffold extends Module {
                   float f12 = yaw;
                   double d6 = (double)(f12 - f11);
                   double d7 = ((d6 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
-                  ModeSetting mode3 = this.mode;
+                  Dropdown mode3 = this.mode;
                   String str11 = "Telly";
                   if (mode3.options[mode3.getValue()].equalsIgnoreCase(str11)) {
                      if (Module.minecraftClient.options.jumpKey.isPressed() && this.noUptelly.getValue()) {
@@ -1142,7 +1142,7 @@ public class Scaffold extends Module {
                   this.setEnabled(false);
                }
 
-               ModeSetting mode4 = this.mode;
+               Dropdown mode4 = this.mode;
                str2 = "Telly";
                if (!mode4.options[mode4.getValue()].equalsIgnoreCase(str2)) {
                   if (this.eagleActive) {
@@ -1466,7 +1466,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isNotNormalMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Normal";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -1474,7 +1474,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isTellyOrSnapMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Telly";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -1487,7 +1487,7 @@ public class Scaffold extends Module {
 
    @EventTarget
    public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Telly";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str) && this.eagle.getValue()) {
          KeyboardInputTickEvent keyboardInputTickEvent2;
@@ -1505,8 +1505,8 @@ public class Scaffold extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase().equals(EventPhase.POST)) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState().equals(Stage.POST)) {
          this.blockFly.getValue();
       }
    }
@@ -1639,8 +1639,8 @@ public class Scaffold extends Module {
          float f2 = (float)Module.minecraftClient.getWindow().getScaledWidth() / 2.0F;
          float f3 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F;
          float f4 = f3 + 15.0F + this.blockCountYOffset.getValue().floatValue();
-         ModeSetting blockCountStyle = this.blockCountStyle;
-         ModeSetting modeSetting = blockCountStyle;
+         Dropdown blockCountStyle = this.blockCountStyle;
+         Dropdown modeSetting = blockCountStyle;
          String str = "Old";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             String str2 = n + " Blocks";
@@ -1813,20 +1813,20 @@ public class Scaffold extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.jumpMode.getName(), this::isNotTellyMode);
-      this.addOptionVisibilitySupplier(this.placeTick.getName(), this::isTellyOrSnapMode);
-      this.addOptionVisibilitySupplier(this.heypixelUpTelly.getName(), this::isNotTellyModeSetting);
-      this.addOptionVisibilitySupplier(this.safeMode.getName(), this::isHeypixelUpTellyDisabled);
-      this.addOptionVisibilitySupplier(this.godBridge.getName(), this::isNotNormalMode);
-      this.addOptionVisibilitySupplier(this.eagleTick.getName(), this::isEagleDisabled);
-      this.addOptionVisibilitySupplier(this.keepEagleTick.getName(), this::isEagleTickHidden);
-      this.addOptionVisibilitySupplier(this.fov.getName(), this::isKeepFovDisabled);
-      this.addOptionVisibilitySupplier(this.markLineColor.getName(), this::isMarkDisabled);
-      this.addOptionVisibilitySupplier(this.markSideColor.getName(), this::isMarkHidden);
-      this.addOptionVisibilitySupplier(this.blockCountStyle.getName(), this::isBlockCountStyleHidden);
-      this.addOptionVisibilitySupplier(this.blockCountYOffset.getName(), this::isBlockCountOffsetHidden);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.jumpMode.getLabel(), this::isNotTellyMode);
+      this.hideIf(this.placeTick.getLabel(), this::isTellyOrSnapMode);
+      this.hideIf(this.heypixelUpTelly.getLabel(), this::isNotTellyModeSetting);
+      this.hideIf(this.safeMode.getLabel(), this::isHeypixelUpTellyDisabled);
+      this.hideIf(this.godBridge.getLabel(), this::isNotNormalMode);
+      this.hideIf(this.eagleTick.getLabel(), this::isEagleDisabled);
+      this.hideIf(this.keepEagleTick.getLabel(), this::isEagleTickHidden);
+      this.hideIf(this.fov.getLabel(), this::isKeepFovDisabled);
+      this.hideIf(this.markLineColor.getLabel(), this::isMarkDisabled);
+      this.hideIf(this.markSideColor.getLabel(), this::isMarkHidden);
+      this.hideIf(this.blockCountStyle.getLabel(), this::isBlockCountStyleHidden);
+      this.hideIf(this.blockCountYOffset.getLabel(), this::isBlockCountOffsetHidden);
    }
 
    public static double getSquaredDistance(BlockPos blockPos, BlockPos blockPos2) {
@@ -1834,7 +1834,7 @@ public class Scaffold extends Module {
    }
 
    public Boolean isNotTellyModeSetting() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Telly";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 

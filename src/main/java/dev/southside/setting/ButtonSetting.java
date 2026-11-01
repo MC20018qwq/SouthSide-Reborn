@@ -1,8 +1,10 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import org.jetbrains.annotations.NotNull;
 
-public class ButtonSetting extends Setting<Runnable> {
+public class ButtonSetting extends Option<Runnable> {
    public final String description;
    public final String buttonLabel;
    public final int width;

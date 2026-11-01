@@ -1,8 +1,8 @@
 package dev.southside.util.network;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.util.MinecraftInstance;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -48,8 +48,8 @@ public class CustomPayloadManager implements MinecraftInstance {
    @EventTarget(
       priority = 11451
    )
-   public static void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.phase == EventPhase.PRE && isInGame() && client.getNetworkHandler() != null) {
+   public static void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.state == Stage.PRE && isInGame() && client.getNetworkHandler() != null) {
          for (Runnable runnable : pendingTasks) {
             runnable.run();
          }

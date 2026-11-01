@@ -7,7 +7,7 @@ import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -17,7 +17,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 
 public class KeyPearl extends Module {
-   public ModeSetting keyModes = new ModeSetting("Key Modes", "Mouse3", "Mouse3", "Mouse4", "Middle");
+   public Dropdown keyModes = new Dropdown("Key Modes", "Mouse3", "Mouse3", "Mouse4", "Middle");
    public int savedHotbarSlot = -1;
    public boolean isPearlKeyHeld = false;
    public boolean pearlThrownPending;

@@ -5,14 +5,14 @@ import dev.southside.data.OneColor;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
 import dev.southside.setting.TextSetting;
 
 public class NameProtect extends Module {
    public final TextSetting name = new TextSetting("Name", "请输入文本", false, false, "", 1, "Hidden");
    public final ColorSetting color = new ColorSetting("Color", new OneColor(-10878977));
-   public final BooleanSetting protectIRC = new BooleanSetting("Protect IRC", "保护irc用户", true);
+   public final Switch protectIRC = new Switch("Protect IRC", "保护irc用户", true);
    public static final ColorSetting colorSetting = new ColorSetting("IRC Color", new OneColor(-10878977));
 
    public static boolean isIrcProtectionActive() {

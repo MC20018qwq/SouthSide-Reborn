@@ -2,11 +2,11 @@ package dev.southside.module.impl.combat;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 
 public class HitBox extends Module {
-   public NumberSetting XZExpand = new NumberSetting("XZExpand", 1.0, 0.0, 5.0, 0.01);
-   public NumberSetting YExpand = new NumberSetting("YExpand", 0.0, 0.0, 5.0, 0.01);
+   public Slider XZExpand = new Slider("XZExpand", 1.0, 0.0, 5.0, 0.01);
+   public Slider YExpand = new Slider("YExpand", 0.0, 0.0, 5.0, 0.01);
 
    public HitBox() {
       super(Category.Combat, "HitBox", "HitBox");

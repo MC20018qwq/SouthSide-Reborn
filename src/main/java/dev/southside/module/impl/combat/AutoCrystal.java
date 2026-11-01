@@ -5,7 +5,7 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Pair;
 import dev.southside.util.math.RayBoxIntersection;
 import dev.southside.util.math.Rotation;
@@ -30,7 +30,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public class AutoCrystal extends Module {
-   public NumberSetting range = new NumberSetting("Range", 3.0, 1.0, 8.0, 0.01);
+   public Slider range = new Slider("Range", 3.0, 1.0, 8.0, 0.01);
 
    @Override
    public int getKey() {

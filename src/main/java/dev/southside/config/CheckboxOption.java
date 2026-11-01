@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.animation.Animation;
 import dev.southside.gui.animation.InstantAnimation;
@@ -15,7 +17,7 @@ import java.awt.Color;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
 
-public class CheckboxOption extends Option {
+public class CheckboxOption extends BasicOption {
    public final AnimatedPalette checkboxPalette = new AnimatedPalette(ColorPalette.secondary);
    public Animation checkAnimation;
 

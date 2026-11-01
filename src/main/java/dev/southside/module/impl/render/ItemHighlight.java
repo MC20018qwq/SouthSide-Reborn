@@ -6,8 +6,8 @@ import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.MeshBuffers;
 import java.awt.Color;
 import net.minecraft.block.Block;
@@ -16,10 +16,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 
 public class ItemHighlight extends Module {
-   public final ModeSetting mode = new ModeSetting("Mode", "Both", "Sides", "Lines", "Both");
+   public final Dropdown mode = new Dropdown("Mode", "Both", "Sides", "Lines", "Both");
    public final ColorSetting colorSides = new ColorSetting("Color Sides", new OneColor(43, 248, 54, 45));
    public final ColorSetting colorLine = new ColorSetting("Color Line", new OneColor(43, 248, 54, 90));
-   public final NumberSetting radius = new NumberSetting("Radius", 32, 8, 64, 1);
+   public final Slider radius = new Slider("Radius", 32, 8, 64, 1);
 
    public ItemHighlight() {
       super(Category.Render, "ItemHighlight");

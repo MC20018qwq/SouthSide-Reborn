@@ -4,7 +4,7 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.render.WorldToScreen;
 import java.util.ArrayList;
@@ -25,9 +25,9 @@ import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 
 public class ItemTag extends Module {
-   public final NumberSetting scale = new NumberSetting("Scale", 0.8F, 0.2F, 3.0F, 0.1F);
-   public final NumberSetting mergeRadius = new NumberSetting("Merge Radius", 1.0F, 0.0F, 5.0F, 0.5F);
-   public final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", 0.15F, 0.05F, 1.0F, 0.05F);
+   public final Slider scale = new Slider("Scale", 0.8F, 0.2F, 3.0F, 0.1F);
+   public final Slider mergeRadius = new Slider("Merge Radius", 1.0F, 0.0F, 5.0F, 0.5F);
+   public final Slider backgroundAlpha = new Slider("Background Alpha", 0.15F, 0.05F, 1.0F, 0.05F);
 
    public void drawGroupTag(DrawContext drawContext, Vec2f vec2f, ItemTag.DroppedItemGroup droppedItemGroup) {
       NoRender.getConfigurables();

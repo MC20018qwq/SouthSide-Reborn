@@ -1,9 +1,9 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
@@ -12,9 +12,9 @@ import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
-import dev.southside.util.misc.TimerSpeed;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import java.util.Objects;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
@@ -29,12 +29,12 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class TimerRange extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 3.0, 3.0, 6.0, 0.02);
-   public final NumberSetting boost = new NumberSetting("Boost", 4.0, 1.0, 9.0, 0.1);
-   public final NumberSetting slowSpeed = new NumberSetting("SlowSpeed", 0.2, 0.1, 0.9, 0.02);
-   public final BooleanSetting onlyGround = new BooleanSetting("OnlyGround", true);
-   public final BooleanSetting notOnEat = new BooleanSetting("NotOnEat", true);
-   public final BooleanSetting onlyKillaura = new BooleanSetting("OnlyKillaura", true);
+   public final Slider range = new Slider("Range", 3.0, 3.0, 6.0, 0.02);
+   public final Slider boost = new Slider("Boost", 4.0, 1.0, 9.0, 0.1);
+   public final Slider slowSpeed = new Slider("SlowSpeed", 0.2, 0.1, 0.9, 0.02);
+   public final Switch onlyGround = new Switch("OnlyGround", true);
+   public final Switch notOnEat = new Switch("NotOnEat", true);
+   public final Switch onlyKillaura = new Switch("OnlyKillaura", true);
    public String phase = "out";
    public PlayerEntity playerEntity;
 
@@ -222,18 +222,18 @@ public class TimerRange extends Module {
    @Override
    public void onDisable() {
       if (Module.minecraftClient.player != null) {
-         TimerSpeed.setSpeed(1.0F);
+         MinecraftTickTimerUtils.setMultiplier(1.0F);
       }
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() != EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() != Stage.POST) {
          if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
             if (this.onlyGround.getValue() && !Module.minecraftClient.player.isOnGround()) {
-               TimerSpeed.setSpeed(1.0F);
+               MinecraftTickTimerUtils.setMultiplier(1.0F);
             } else if (this.notOnEat.getValue() && Module.minecraftClient.player.isUsingItem()) {
-               TimerSpeed.setSpeed(1.0F);
+               MinecraftTickTimerUtils.setMultiplier(1.0F);
             } else {
                if (this.onlyKillaura.getValue()) {
                   ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -241,7 +241,7 @@ public class TimerRange extends Module {
                   Class clazz2 = clazz;
                   Class clazz3 = clazz2;
                   if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-                     TimerSpeed.setSpeed(1.0F);
+                     MinecraftTickTimerUtils.setMultiplier(1.0F);
                      return;
                   }
                }
@@ -268,7 +268,7 @@ public class TimerRange extends Module {
                   f = 1.0F;
                }
 
-               TimerSpeed.setSpeed(f);
+               MinecraftTickTimerUtils.setMultiplier(f);
             }
          }
       }

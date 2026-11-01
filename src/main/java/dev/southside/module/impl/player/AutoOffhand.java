@@ -1,18 +1,18 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.KeyboardInputTickEvent;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.ItemUtil;
 import java.util.ArrayList;
@@ -32,9 +32,9 @@ import net.minecraft.screen.slot.SlotActionType;
 
 public class AutoOffhand extends Module {
    public static final List<Item> projectileItems = Arrays.asList(Items.SNOWBALL, Items.EGG);
-   public final NumberSetting minHealth = new NumberSetting("Min Health", 8.0F, 1.0F, 24.0F, 0.5F);
-   public final ModeSetting healItem = new ModeSetting("Heal Item", "Golden Apple", "Golden Apple", "Healing Potion");
-   public final BooleanSetting bedwars = new BooleanSetting("Bedwars", false);
+   public final Slider minHealth = new Slider("Min Health", 8.0F, 1.0F, 24.0F, 0.5F);
+   public final Dropdown healItem = new Dropdown("Heal Item", "Golden Apple", "Golden Apple", "Healing Potion");
+   public final Switch bedwars = new Switch("Bedwars", false);
    public int swapCooldown;
    public boolean sprintBlocked;
 
@@ -96,7 +96,7 @@ public class AutoOffhand extends Module {
    }
 
    public boolean isHealItem(ItemStack itemStack) {
-      ModeSetting healItem = this.healItem;
+      Dropdown healItem = this.healItem;
       String str = "Healing Potion";
       return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.isHealingPotion(itemStack) : this.isGoldenApple(itemStack);
    }
@@ -141,7 +141,7 @@ public class AutoOffhand extends Module {
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.PRE) {
+      if (motionEvent.getPhase() == Stage.PRE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.getNetworkHandler() != null) {
             if (!Module.minecraftClient.player.isDead()) {
                if (!(Module.minecraftClient.currentScreen instanceof InventoryScreen)) {
@@ -196,8 +196,8 @@ public class AutoOffhand extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.POST) {
          this.sprintBlocked = false;
       }
    }
@@ -214,7 +214,7 @@ public class AutoOffhand extends Module {
    }
 
    public int findHealItemSlot() {
-      ModeSetting healItem = this.healItem;
+      Dropdown healItem = this.healItem;
       String str = "Healing Potion";
       return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.findBestPotionSlot() : this.findGoldenAppleSlot();
    }

@@ -3,7 +3,7 @@ package dev.southside.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.event.impl.PlayerMoveEvent;
 import dev.southside.event.impl.PlayerTickEvent;
@@ -85,7 +85,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
 
       this.sendSprintingPacket();
       MotionEvent motionEvent = new MotionEvent(
-         this.getX(), this.getY(), this.getZ(), this.getYaw(), this.getPitch(), this.isOnGround(), this.horizontalCollision, EventPhase.PRE
+         this.getX(), this.getY(), this.getZ(), this.getYaw(), this.getPitch(), this.isOnGround(), this.horizontalCollision, Stage.PRE
       );
       Southside.INSTANCE.getEventBus().postCancellable(motionEvent);
       float f = Disabler.wrapAngleTo(motionEvent.getYaw(), this.lastYaw);
@@ -132,7 +132,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          this.lastOnGround = motionEvent.isOnGround();
          this.lastHorizontalCollision = motionEvent.isHorizontalCollision();
          this.autoJumpEnabled = this.client.options.getAutoJump().getValue();
-         motionEvent.setPhase(EventPhase.POST);
+         motionEvent.setPhase(Stage.POST);
          Southside.INSTANCE.getEventBus().postCancellable(motionEvent);
       }
    }

@@ -5,7 +5,7 @@ import dev.southside.event.impl.AddEntityEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.TextSetting;
 import dev.southside.util.ChatUtil;
 import java.util.ArrayList;
@@ -21,7 +21,7 @@ import net.minecraft.util.Formatting;
 
 public class AntiStaff extends Module {
    public final ArrayList<String> staffNameList = new ArrayList<>();
-   public final BooleanSetting autoHub = new BooleanSetting("Auto Hub", false);
+   public final Switch autoHub = new Switch("Auto Hub", false);
    public final TextSetting hubCommand = new TextSetting("Hub Command", "返回大厅的命令", false, false, "", 1, "/hub");
 
    public AntiStaff() {

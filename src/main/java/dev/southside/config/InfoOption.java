@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.NoticeType;
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
@@ -8,7 +10,7 @@ import dev.southside.util.render.Rect;
 import dev.southside.util.render.ScissorStack;
 import java.lang.reflect.Field;
 
-public class InfoOption extends Option {
+public class InfoOption extends BasicOption {
    public final NoticeType statusIcon;
 
    public InfoOption(Field field, Object boundObject, String displayName, String groupName, String categoryName, int layoutColumn, NoticeType statusIcon) {

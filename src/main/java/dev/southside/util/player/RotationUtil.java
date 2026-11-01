@@ -2,10 +2,10 @@ package dev.southside.util.player;
 
 import dev.southside.Southside;
 import dev.southside.config.Configurable;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ChannelRead0Event;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.EntityUpdateVelocityInvokeEvent;
 import dev.southside.event.impl.JumpEvent;
 import dev.southside.event.impl.MotionEvent;
@@ -634,8 +634,8 @@ public class RotationUtil implements MinecraftInstance {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent event) {
-      if (event.phase.equals(EventPhase.PRE) && currentRotation != null) {
+   public void onClientTickPost(TickEvent event) {
+      if (event.state.equals(Stage.PRE) && currentRotation != null) {
          Rotation snapshot = currentRotation;
          previousRotation = new Rotation(snapshot.yaw, snapshot.pitch, snapshot.targetPosition, snapshot.sourcePosition);
       }
@@ -1007,7 +1007,7 @@ public class RotationUtil implements MinecraftInstance {
 
    @EventTarget
    public void onMotion(MotionEvent event) {
-      if (event.getPhase().equals(EventPhase.PRE) && currentRotation != null) {
+      if (event.getPhase().equals(Stage.PRE) && currentRotation != null) {
          event.setYaw(currentRotation.getYaw());
          event.setPitch(currentRotation.getPitch());
       }

@@ -2,18 +2,18 @@ package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
 import dev.southside.data.OneColor;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.event.impl.UpdateHeldItemsEvent;
-import dev.southside.hud.ProgressBarRenderer;
+import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.BlockBreakingUtil;
 import dev.southside.util.OwnBedTracker;
 import dev.southside.util.Pair;
@@ -45,14 +45,14 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 
 public class BedAura extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 4.5, 1.0, 8.0, 0.1);
-   public final NumberSetting miningDelay = new NumberSetting("Rate", 0.2, 0.05, 3.0, 0.05);
-   public final NumberSetting FOV = new NumberSetting("FOV", 360, 30, 360, 5);
-   public final ModeSetting breakMode = new ModeSetting("Break Mode", "BreakNearBlock", "BreakNearBlock", "Full", "OnlyBed");
-   public final BooleanSetting autoTool = new BooleanSetting("Auto Tool", true);
-   public final BooleanSetting ignoreSelf = new BooleanSetting("Ignore Self", false);
-   public final BooleanSetting pauseKillAura = new BooleanSetting("Pause KillAura", true);
-   public final BooleanSetting renderBox = new BooleanSetting("Render Box", true);
+   public final Slider range = new Slider("Range", 4.5, 1.0, 8.0, 0.1);
+   public final Slider miningDelay = new Slider("Rate", 0.2, 0.05, 3.0, 0.05);
+   public final Slider FOV = new Slider("FOV", 360, 30, 360, 5);
+   public final Dropdown breakMode = new Dropdown("Break Mode", "BreakNearBlock", "BreakNearBlock", "Full", "OnlyBed");
+   public final Switch autoTool = new Switch("Auto Tool", true);
+   public final Switch ignoreSelf = new Switch("Ignore Self", false);
+   public final Switch pauseKillAura = new Switch("Pause KillAura", true);
+   public final Switch renderBox = new Switch("Render Box", true);
    public final ColorSetting bedSideColor = new ColorSetting("Bed Side Color", true, new OneColor(80, 255, 80, 60));
    public final ColorSetting bedLineColor = new ColorSetting("Bed Line Color", true, new OneColor(80, 255, 80, 170));
    public final ColorSetting currentBreakSideColor = new ColorSetting(
@@ -73,7 +73,7 @@ public class BedAura extends Module {
    public long nextMineTime;
    public int bestToolSlot;
    public int previousToolSlot = -1;
-   public ProgressBarRenderer.NotificationHandle progressHandle;
+   public ProgressBarOverlay.ProgressHandle progressHandle;
    public boolean toolSwitched;
    public List<BlockPos> path = new ArrayList<>();
    public static long LONG_VALUE = 250L;
@@ -86,8 +86,8 @@ public class BedAura extends Module {
          Module.minecraftClient.world.setBlockBreakingInfo(Module.minecraftClient.player.getId(), blockPos, -1);
       }
 
-      ModeSetting breakMode = this.breakMode;
-      ModeSetting modeSetting = breakMode;
+      Dropdown breakMode = this.breakMode;
+      Dropdown modeSetting = breakMode;
       String str = "Full";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) && !this.path.isEmpty() && this.path.getFirst().equals(blockPos)) {
          this.path.removeFirst();
@@ -428,14 +428,14 @@ public class BedAura extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.bedSideColor.getName(), this::isBedSideVisible);
-      this.addOptionVisibilitySupplier(this.bedLineColor.getName(), this::isBedLineVisible);
-      this.addOptionVisibilitySupplier(this.currentBreakSideColor.getName(), this::isCurrentBreakSideVisible);
-      this.addOptionVisibilitySupplier(this.currentBreakLineColor.getName(), this::isCurrentBreakLineVisible);
-      this.addOptionVisibilitySupplier(this.pathSideColor.getName(), this::isPathSideVisible);
-      this.addOptionVisibilitySupplier(this.pathLineColor.getName(), this::isPathLineVisible);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.bedSideColor.getLabel(), this::isBedSideVisible);
+      this.hideIf(this.bedLineColor.getLabel(), this::isBedLineVisible);
+      this.hideIf(this.currentBreakSideColor.getLabel(), this::isCurrentBreakSideVisible);
+      this.hideIf(this.currentBreakLineColor.getLabel(), this::isCurrentBreakLineVisible);
+      this.hideIf(this.pathSideColor.getLabel(), this::isPathSideVisible);
+      this.hideIf(this.pathLineColor.getLabel(), this::isPathLineVisible);
    }
 
    public Boolean isBedSideVisible() {
@@ -637,7 +637,7 @@ public class BedAura extends Module {
 
    public void dismissProgressBar() {
       if (this.progressHandle != null) {
-         this.progressHandle.dismiss();
+         this.progressHandle.cancel();
          this.progressHandle = null;
       }
    }
@@ -771,13 +771,13 @@ public class BedAura extends Module {
 
    public void updateProgressBar() {
       if (this.isBreaking && !(this.breakProgress <= 0.0F)) {
-         ProgressBarRenderer progressBarRenderer = Southside.INSTANCE.getProgressBarRenderer();
+         ProgressBarOverlay progressBarRenderer = Southside.INSTANCE.getProgressBarOverlay();
          if (progressBarRenderer != null) {
             if (this.progressHandle == null || !this.progressHandle.isActive()) {
-               this.progressHandle = progressBarRenderer.createTask(1000, "BedAura");
+               this.progressHandle = progressBarRenderer.show(1000, "BedAura");
             }
 
-            this.progressHandle.setProgress((int)(Math.min(1.0F, this.breakProgress) * 1000.0F));
+            this.progressHandle.update((int)(Math.min(1.0F, this.breakProgress) * 1000.0F));
          }
       } else {
          this.dismissProgressBar();
@@ -811,8 +811,8 @@ public class BedAura extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() != EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() != Stage.POST) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
             this.updateProgressBar();
             if (this.pauseKillAura.getValue() && KillAura.entity != null) {

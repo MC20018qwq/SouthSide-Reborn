@@ -1,8 +1,10 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import org.jetbrains.annotations.NotNull;
 
-public class SliderSetting extends Setting<Number> {
+public class SliderSetting extends Option<Number> {
    public final float min;
    public final float max;
    public final int columnSpan;

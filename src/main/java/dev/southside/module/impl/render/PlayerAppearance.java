@@ -3,7 +3,7 @@ package dev.southside.module.impl.render;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ButtonSetting;
 import java.io.File;
 import java.io.FileInputStream;
@@ -21,9 +21,9 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class PlayerAppearance extends Module {
-   public BooleanSetting clientCape = new BooleanSetting("Client Cape", true);
-   public BooleanSetting playerSkin = new BooleanSetting("Player Skin", true);
-   public BooleanSetting dragonWings = new BooleanSetting("Dragon Wings", true);
+   public Switch clientCape = new Switch("Client Cape", true);
+   public Switch playerSkin = new Switch("Player Skin", true);
+   public Switch dragonWings = new Switch("Dragon Wings", true);
    public ButtonSetting setCape = new ButtonSetting("Set Cape", "File Selector", "cnm", 1, this.getCapeFileDialogAction());
    public ButtonSetting setSkin = new ButtonSetting("Set Skin", "File Selector", "cnm", 1, this.getSkinFileDialogAction());
    public Identifier identifier;

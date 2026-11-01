@@ -1,22 +1,22 @@
 package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
 import net.minecraft.util.math.Vec3d;
 
 public class ServerCrasher extends Module {
-   public ModeSetting mode = new ModeSetting("Mode", "HighYaw", "HighYaw", "FarPosition", "InfYaw");
-   public NumberSetting yawIncrement = new NumberSetting("Yaw Increment", 1000, 100, 1000000, 100);
+   public Dropdown mode = new Dropdown("Mode", "HighYaw", "HighYaw", "FarPosition", "InfYaw");
+   public Slider yawIncrement = new Slider("Yaw Increment", 1000, 100, 1000000, 100);
    public float highYaw = 0.0F;
 
    @Override
@@ -25,8 +25,8 @@ public class ServerCrasher extends Module {
 
       if (!flag) {
          this.highYaw = Module.minecraftClient.player.getYaw();
-         ModeSetting mode = this.mode;
-         ModeSetting modeSetting = mode;
+         Dropdown mode = this.mode;
+         Dropdown modeSetting = mode;
          String str = "FarPosition";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             Vec3d vec3d = new Vec3d(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
@@ -75,8 +75,8 @@ public class ServerCrasher extends Module {
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.PRE) {
-         ModeSetting mode = this.mode;
+      if (motionEvent.getPhase() == Stage.PRE) {
+         Dropdown mode = this.mode;
          String str = "HighYaw";
          if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
             this.highYaw = this.highYaw + this.yawIncrement.getValue().floatValue();

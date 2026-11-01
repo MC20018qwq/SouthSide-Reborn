@@ -4,7 +4,7 @@ import dev.southside.hud.ArrayListHud;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.setting.HudSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 
 public class ArrayList extends Module {
    public final HudSetting hudSetting = new HudSetting("ArrayList", new ArrayListHud(0.0F, 0.0F, 1.0F));
@@ -26,27 +26,27 @@ public class ArrayList extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(((ArrayListHud)this.hudSetting.getValue()).customColorA.getName(), this::isNotCustomColorMode);
-      this.addOptionVisibilitySupplier(((ArrayListHud)this.hudSetting.getValue()).customColorB.getName(), this::isCustomColorModeB);
-      this.addOptionVisibilitySupplier(((ArrayListHud)this.hudSetting.getValue()).customSpeed.getName(), this::isCustomColorMode);
-      this.addOptionVisibilitySupplier(ArrayListHud.booleanSetting.getName(), ArrayList::isSigmaJelloMode);
-      this.addOptionVisibilitySupplier(ArrayListHud.showSuffix.getName(), ArrayList::isSigmaJelloModeB);
-      this.addOptionVisibilitySupplier(ArrayListHud.background.getName(), ArrayList::isSigmaJelloModeC);
-      this.addOptionVisibilitySupplier(ArrayListHud.roundBackground.getName(), this::isClassicMode);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(((ArrayListHud)this.hudSetting.getValue()).customColorA.getLabel(), this::isNotCustomColorMode);
+      this.hideIf(((ArrayListHud)this.hudSetting.getValue()).customColorB.getLabel(), this::isCustomColorModeB);
+      this.hideIf(((ArrayListHud)this.hudSetting.getValue()).customSpeed.getLabel(), this::isCustomColorMode);
+      this.hideIf(ArrayListHud.booleanSetting.getLabel(), ArrayList::isSigmaJelloMode);
+      this.hideIf(ArrayListHud.showSuffix.getLabel(), ArrayList::isSigmaJelloModeB);
+      this.hideIf(ArrayListHud.background.getLabel(), ArrayList::isSigmaJelloModeC);
+      this.hideIf(ArrayListHud.roundBackground.getLabel(), this::isClassicMode);
       this.addOptionChangeListener(
-         ((ArrayListHud)this.hudSetting.getValue()).customColorA.getName(), ((ArrayListHud)this.hudSetting.getValue())::updateGradient
+         ((ArrayListHud)this.hudSetting.getValue()).customColorA.getLabel(), ((ArrayListHud)this.hudSetting.getValue())::updateGradient
       );
       this.addOptionChangeListener(
-         ((ArrayListHud)this.hudSetting.getValue()).customColorB.getName(), ((ArrayListHud)this.hudSetting.getValue())::updateGradient
+         ((ArrayListHud)this.hudSetting.getValue()).customColorB.getLabel(), ((ArrayListHud)this.hudSetting.getValue())::updateGradient
       );
    }
 
    public Boolean isClassicMode() {
       this.hudSetting.getValue();
       if (ArrayListHud.background.getValue()) {
-         ModeSetting modeSetting = ArrayListHud.modeSetting;
+         Dropdown modeSetting = ArrayListHud.modeSetting;
          String str = "SigmaJello";
          if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -65,19 +65,19 @@ public class ArrayList extends Module {
    }
 
    public static Boolean isSigmaJelloMode() {
-      ModeSetting modeSetting = ArrayListHud.modeSetting;
+      Dropdown modeSetting = ArrayListHud.modeSetting;
       String str = "SigmaJello";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isSigmaJelloModeB() {
-      ModeSetting modeSetting = ArrayListHud.modeSetting;
+      Dropdown modeSetting = ArrayListHud.modeSetting;
       String str = "SigmaJello";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }
 
    public static Boolean isSigmaJelloModeC() {
-      ModeSetting modeSetting = ArrayListHud.modeSetting;
+      Dropdown modeSetting = ArrayListHud.modeSetting;
       String str = "SigmaJello";
       return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
    }

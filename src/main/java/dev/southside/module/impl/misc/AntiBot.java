@@ -4,21 +4,21 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.Entity;
 
 public class AntiBot extends Module {
-   public static final BooleanSetting booleanSetting;
-   public static final BooleanSetting checkInvisible;
-   public static final BooleanSetting checkLatestBot;
+   public static final Switch booleanSetting;
+   public static final Switch checkInvisible;
+   public static final Switch checkLatestBot;
    public static final List<Entity> latestBotList = new ArrayList<>();
 
    static {
-      booleanSetting = new BooleanSetting("Check Shop", true);
-      checkInvisible = new BooleanSetting("Check Invisible", true);
-      checkLatestBot = new BooleanSetting("Check LatestBot", true);
+      booleanSetting = new Switch("Check Shop", true);
+      checkInvisible = new Switch("Check Invisible", true);
+      checkLatestBot = new Switch("Check LatestBot", true);
    }
 
    @Override

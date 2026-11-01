@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
@@ -8,7 +10,7 @@ import dev.southside.gui.widget.IconButton;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
-public class ButtonOption extends Option {
+public class ButtonOption extends BasicOption {
    public final IconButton button;
 
    public static void noop() {

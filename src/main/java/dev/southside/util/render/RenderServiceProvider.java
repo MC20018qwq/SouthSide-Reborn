@@ -1,7 +1,7 @@
 package dev.southside.util.render;
 
 import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.util.FileDialogService;
+import cc.polyfrost.oneconfig.renderer.TinyFD;
 
 @Deprecated
 public interface RenderServiceProvider {
@@ -13,7 +13,7 @@ public interface RenderServiceProvider {
    @Deprecated
    NanoVg getFontManager();
 
-   FileDialogService getFileDialogs();
+   TinyFD getFileDialogs();
 
    @Deprecated
    TextureCache getTextureCache();

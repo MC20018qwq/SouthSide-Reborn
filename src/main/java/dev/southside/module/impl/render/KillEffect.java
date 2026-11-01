@@ -1,10 +1,10 @@
 package dev.southside.module.impl.render;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.RemoveEntityEvent;
 import dev.southside.event.impl.SetWorldEvent;
@@ -12,7 +12,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.AntiBot;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.entity.Entity;
@@ -25,14 +25,14 @@ import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
 import net.minecraft.util.math.MathHelper;
 
 public class KillEffect extends Module {
-   public final BooleanSetting all = new BooleanSetting("All", false);
-   public final BooleanSetting mobs = new BooleanSetting("Mobs", false);
+   public final Switch all = new Switch("All", false);
+   public final Switch mobs = new Switch("Mobs", false);
    public final Map<Integer, Long> attackedTimestamps = new ConcurrentHashMap<>();
    public final Map<Integer, Long> lightningTimestamps = new ConcurrentHashMap<>();
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.POST) {
          if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
             if (!this.attackedTimestamps.isEmpty()) {
                this.attackedTimestamps.forEach(this::pruneOldAttackRecords);
@@ -232,7 +232,7 @@ public class KillEffect extends Module {
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == EventPhase.POST) {
+      if (attackEntityEvent.phase == Stage.POST) {
          if (this.isValidAttackTarget(attackEntityEvent.entity)) {
             this.attackedTimestamps.put(attackEntityEvent.entity.getId(), System.currentTimeMillis());
          }
@@ -262,10 +262,10 @@ public class KillEffect extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
+   public void initPostRunnable() {
       NoRender.getConfigurables();
-      super.runCallbackAndRebuildOptions();
-      this.addOptionChangeListener(this.all.getName(), this::onSettingChanged);
+      super.initPostRunnable();
+      this.addOptionChangeListener(this.all.getLabel(), this::onSettingChanged);
       String str = !this.all.getValue() ? "Attacked" : "All";
 
       this.setInfoText(str);

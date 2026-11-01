@@ -2,9 +2,9 @@ package dev.southside.hud;
 
 import dev.southside.data.OneColor;
 import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.MatrixStackWrapper;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,15 +16,15 @@ import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class BackgroundHudElement extends HudElement {
-   public BooleanSetting background;
-   public BooleanSetting roundedCorners;
-   public BooleanSetting outlineBorder;
+   public Switch background;
+   public Switch roundedCorners;
+   public Switch outlineBorder;
    public ColorSetting backgroundColor;
    public ColorSetting borderColor;
-   public NumberSetting cornerRadius;
-   public NumberSetting borderThickness;
-   public NumberSetting xPadding;
-   public NumberSetting yPadding;
+   public Slider cornerRadius;
+   public Slider borderThickness;
+   public Slider xPadding;
+   public Slider yPadding;
    public float defaultXPad;
    public float defaultYPadding;
    public boolean defaultsCaptured;
@@ -34,7 +34,7 @@ public abstract class BackgroundHudElement extends HudElement {
 
    @Override
    public void resetPositionToDefault() {
-      NumberSetting xPadding = this.xPadding;
+      Slider xPadding = this.xPadding;
       Float defaultXPad = this.defaultXPad;
       Float floatValue = defaultXPad;
       xPadding.setValue(floatValue);
@@ -102,7 +102,7 @@ public abstract class BackgroundHudElement extends HudElement {
 
    @Override
    public void applyScaleAndResize(float f, boolean flag) {
-      NumberSetting scale = this.scale;
+      Slider scale = this.scale;
       Float floatValue = f;
       scale.setValue(floatValue);
       ((HudPosition)this.positionSetting.getValue())
@@ -228,15 +228,15 @@ public abstract class BackgroundHudElement extends HudElement {
       super(f, f2, f3);
       long l2 = 16811548224233L ^ l ^ 4671840864382L;
       HudElement.getStaticString();
-      this.background = new BooleanSetting("Background", "If the background of the HUD is enabled.", false);
-      this.roundedCorners = new BooleanSetting("Rounded corners", "If the background has rounded corners.", false);
-      this.outlineBorder = new BooleanSetting("Outline/border", "If the hud has an outline.", false);
+      this.background = new Switch("Background", "If the background of the HUD is enabled.", false);
+      this.roundedCorners = new Switch("Rounded corners", "If the background has rounded corners.", false);
+      this.outlineBorder = new Switch("Outline/border", "If the hud has an outline.", false);
       this.backgroundColor = new ColorSetting("Background color:", "The color of the background.", new OneColor(l2, "#00000000"));
       this.borderColor = new ColorSetting("Border color:", "The color of the border.", new OneColor(l2, "#00000000"));
-      this.cornerRadius = new NumberSetting("Corner radius:", 0.0F, 10.0F, "The corner radius of the background.", false, 0);
-      this.borderThickness = new NumberSetting("Border thickness:", 0.0F, 10.0F, "The thickness of the outline.", false, 0);
-      this.xPadding = new NumberSetting("X-Padding", 0.0F, 10.0F, "The horizontal padding of the HUD.", false, 0);
-      this.yPadding = new NumberSetting("Y-Padding", 0.0F, 10.0F, "The vertical padding of the HUD.", false, 0);
+      this.cornerRadius = new Slider("Corner radius:", 0.0F, 10.0F, "The corner radius of the background.", false, 0);
+      this.borderThickness = new Slider("Border thickness:", 0.0F, 10.0F, "The thickness of the outline.", false, 0);
+      this.xPadding = new Slider("X-Padding", 0.0F, 10.0F, "The horizontal padding of the HUD.", false, 0);
+      this.yPadding = new Slider("Y-Padding", 0.0F, 10.0F, "The vertical padding of the HUD.", false, 0);
       this.defaultsCaptured = false;
       this.background.setValue(Boolean.valueOf(flag));
       this.roundedCorners.setValue(Boolean.valueOf(flag2));

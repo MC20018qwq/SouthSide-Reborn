@@ -2,12 +2,12 @@ package dev.southside.module.impl.client;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 
 public class Theme extends Module {
-   public static ModeSetting modeSetting;
-   public static NumberSetting numberSetting;
+   public static Dropdown modeSetting;
+   public static Slider numberSetting;
 
    @Override
    public void onEnable() {
@@ -19,7 +19,7 @@ public class Theme extends Module {
    }
 
    static {
-      modeSetting = new ModeSetting("Color", "Sky", "Sky");
-      numberSetting = new NumberSetting("Color Speed", 18, 1, 54, 1);
+      modeSetting = new Dropdown("Color", "Sky", "Sky");
+      numberSetting = new Slider("Color Speed", 18, 1, 54, 1);
    }
 }

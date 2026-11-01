@@ -2,7 +2,7 @@ package dev.southside.gui.widget;
 
 import dev.southside.config.Configurable;
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent;
 import dev.southside.gui.render.FontRegistry;
@@ -270,8 +270,8 @@ public class TextInputWidget extends GuiWidget {
    }
 
    @NotNull
-   public String insertCharAt(int n, int n2) {
-      return this.text.substring(0, n) + n2 + this.text.substring(n);
+   public String insertCharAt(int index, int character) {
+      return this.text.substring(0, index) + (char)character + this.text.substring(index);
    }
 
    public void setPadding(float padding) {
@@ -1022,7 +1022,7 @@ public class TextInputWidget extends GuiWidget {
    public static class TextInputFocusTracker {
       @EventTarget
       public void onClientRender(ClientRenderEvent clientRenderEvent) {
-         if (clientRenderEvent.phase == EventPhase.PRE) {
+         if (clientRenderEvent.phase == Stage.PRE) {
             TextInputWidget.anyInputFocused = false;
          }
       }

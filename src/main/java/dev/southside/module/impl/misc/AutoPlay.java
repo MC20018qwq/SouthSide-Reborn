@@ -9,8 +9,8 @@ import dev.southside.hud.NotificationManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.TimerUtil;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
 import java.awt.EventQueue;
@@ -33,11 +33,11 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 
 public class AutoPlay extends Module {
-   public final BooleanSetting autoScreenShot = new BooleanSetting("AutoScreenShot", true);
-   public final BooleanSetting screenCopy = new BooleanSetting("ScreenCopy", false);
-   public final BooleanSetting autoJoin = new BooleanSetting("AutoJoin", true);
-   public final BooleanSetting auto3rdPerson = new BooleanSetting("Auto3rdPerson", true);
-   public NumberSetting nextGameDelay = new NumberSetting("NextGameDelay", 5, 0, 20, 1);
+   public final Switch autoScreenShot = new Switch("AutoScreenShot", true);
+   public final Switch screenCopy = new Switch("ScreenCopy", false);
+   public final Switch autoJoin = new Switch("AutoJoin", true);
+   public final Switch auto3rdPerson = new Switch("Auto3rdPerson", true);
+   public Slider nextGameDelay = new Slider("NextGameDelay", 5, 0, 20, 1);
    public boolean autoJoinPending = false;
    public final TimerUtil joinTimer = new TimerUtil();
    public final TimerUtil screenshotTimer = new TimerUtil();

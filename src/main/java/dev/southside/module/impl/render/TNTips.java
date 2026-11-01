@@ -1,13 +1,13 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.WorldToScreen;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,11 +22,11 @@ import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 
 public class TNTips extends Module {
-   public final BooleanSetting TNTWarning = new BooleanSetting("TNT Warning", true);
-   public final NumberSetting warningRange = new NumberSetting("Warning Range", 30.0F, 1.0F, 10.0F, 1.0F);
-   public final BooleanSetting warningSound = new BooleanSetting("Warning Sound", true);
-   public final BooleanSetting TNTCountdown = new BooleanSetting("TNT Countdown", true);
-   public final NumberSetting countdownScale = new NumberSetting("Countdown Scale", 1.5F, 0.5F, 5.0F, 0.1F);
+   public final Switch TNTWarning = new Switch("TNT Warning", true);
+   public final Slider warningRange = new Slider("Warning Range", 30.0F, 1.0F, 10.0F, 1.0F);
+   public final Switch warningSound = new Switch("Warning Sound", true);
+   public final Switch TNTCountdown = new Switch("TNT Countdown", true);
+   public final Slider countdownScale = new Slider("Countdown Scale", 1.5F, 0.5F, 5.0F, 0.1F);
    public int warningTicks = 0;
    public static final int INT_VALUE = 40;
    public final Set<Integer> warnedTntIds = new HashSet<>();
@@ -122,8 +122,8 @@ public class TNTips extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
             if (this.warningTicks > 0) {
                this.warningTicks--;
@@ -156,10 +156,10 @@ public class TNTips extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionDependsOnOption(this.warningRange.getName(), this.TNTWarning.getName());
-      this.addOptionDependsOnOption(this.warningSound.getName(), this.TNTWarning.getName());
-      this.addOptionDependsOnOption(this.countdownScale.getName(), this.TNTCountdown.getName());
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.addOptionDependsOnOption(this.warningRange.getLabel(), this.TNTWarning.getLabel());
+      this.addOptionDependsOnOption(this.warningSound.getLabel(), this.TNTWarning.getLabel());
+      this.addOptionDependsOnOption(this.countdownScale.getLabel(), this.TNTCountdown.getLabel());
    }
 }

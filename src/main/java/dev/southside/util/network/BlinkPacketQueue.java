@@ -2,7 +2,7 @@ package dev.southside.util.network;
 
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.MathUtil;
@@ -74,7 +74,7 @@ public class BlinkPacketQueue {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (MinecraftInstance.client.getNetworkHandler() == null) {
          reset();
       }

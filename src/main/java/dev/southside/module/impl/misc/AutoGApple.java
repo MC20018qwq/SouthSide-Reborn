@@ -1,8 +1,8 @@
 package dev.southside.module.impl.misc;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
@@ -83,8 +83,8 @@ public class AutoGApple extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase().equals(EventPhase.PRE) && Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState().equals(Stage.PRE) && Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
          if (this.pendingOffhandSwap) {
             this.pendingOffhandSwap = false;
             PacketDispatcher.sendPacket(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN));

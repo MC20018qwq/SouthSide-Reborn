@@ -1,18 +1,18 @@
 package dev.southside.module.impl.render;
 
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 
 public class TimerChange extends Module {
-   public final ModeSetting mode;
-   public NumberSetting timer;
-   public NumberSetting speed;
+   public final Dropdown mode;
+   public Slider timer;
+   public Slider speed;
    public long serverWorldTime;
    public boolean timeOfDayTickEnabled;
    public long fastTimeCounter;
@@ -20,14 +20,14 @@ public class TimerChange extends Module {
 
    public TimerChange() {
       super(Category.Render, "TimerChange");
-      this.mode = new ModeSetting("Mode", "Pinned", "Pinned", "Fast");
-      this.timer = new NumberSetting("Timer", 1, 0, 24, 1);
-      this.speed = new NumberSetting("Speed", 2.0, 0.5, 20.0, 0.5);
+      this.mode = new Dropdown("Mode", "Pinned", "Pinned", "Fast");
+      this.timer = new Slider("Timer", 1, 0, 24, 1);
+      this.speed = new Slider("Speed", 2.0, 0.5, 20.0, 0.5);
    }
 
    @Override
    public String getInfoText() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Pinned";
       return mode.options[mode.getValue()].equalsIgnoreCase(str) ? "Pinned" : "Fast";
    }
@@ -41,9 +41,9 @@ public class TimerChange extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null) {
-         ModeSetting mode = this.mode;
+         Dropdown mode = this.mode;
          String str = "Pinned";
          if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
             Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timer.getValue().longValue() * 1000L, false);
@@ -59,10 +59,10 @@ public class TimerChange extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.timer.getName(), this::shouldShowTimerSetting);
-      this.addOptionVisibilitySupplier(this.speed.getName(), this::shouldShowSpeedSetting);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.timer.getLabel(), this::shouldShowTimerSetting);
+      this.hideIf(this.speed.getLabel(), this::shouldShowSpeedSetting);
    }
 
    @Override
@@ -73,7 +73,7 @@ public class TimerChange extends Module {
    }
 
    public Boolean shouldShowSpeedSetting() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Fast";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -81,7 +81,7 @@ public class TimerChange extends Module {
    }
 
    public Boolean shouldShowTimerSetting() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Pinned";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 

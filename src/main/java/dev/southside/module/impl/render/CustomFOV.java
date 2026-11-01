@@ -4,10 +4,10 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.GetFovMultiplierEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 
 public class CustomFOV extends Module {
-   public final NumberSetting FOV = new NumberSetting("FOV", 90, 10, 300, 1);
+   public final Slider FOV = new Slider("FOV", 90, 10, 300, 1);
 
    @EventTarget
    public void onGetFovMultiplier(GetFovMultiplierEvent getFovMultiplierEvent) {

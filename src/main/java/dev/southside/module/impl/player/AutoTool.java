@@ -1,15 +1,15 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.UpdateHeldItemsEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.AttackCounter;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.ItemUtil;
@@ -36,13 +36,13 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 
 public class AutoTool extends Module {
-   public final BooleanSetting autoWeapon = new BooleanSetting("AutoWeapon", false);
-   public final BooleanSetting shieldBreak = new BooleanSetting("ShieldBreak", false);
-   public final BooleanSetting maceOnFall = new BooleanSetting("Mace on Fall", true);
-   public final NumberSetting maceFallDistance = new NumberSetting("Mace Fall Distance", 4, 2, 10, 1);
-   public final BooleanSetting checkGoldenAxe = new BooleanSetting("Check Golden Axe", true);
-   public final BooleanSetting spoofItem = new BooleanSetting("Spoof Item", true);
-   public final NumberSetting returnDelay = new NumberSetting("Return Delay", 2, 0, 10, 1);
+   public final Switch autoWeapon = new Switch("AutoWeapon", false);
+   public final Switch shieldBreak = new Switch("ShieldBreak", false);
+   public final Switch maceOnFall = new Switch("Mace on Fall", true);
+   public final Slider maceFallDistance = new Slider("Mace Fall Distance", 4, 2, 10, 1);
+   public final Switch checkGoldenAxe = new Switch("Check Golden Axe", true);
+   public final Switch spoofItem = new Switch("Spoof Item", true);
+   public final Slider returnDelay = new Slider("Return Delay", 2, 0, 10, 1);
    public int previousSlot = -1;
    public int currentToolSlot = -1;
    public int returnDelayTicks = 0;
@@ -167,10 +167,10 @@ public class AutoTool extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.maceOnFall.getName(), this::isAutoWeaponDisabled);
-      this.addOptionVisibilitySupplier(this.maceFallDistance.getName(), this::isMaceOnFallDisabled);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.maceOnFall.getLabel(), this::isAutoWeaponDisabled);
+      this.hideIf(this.maceFallDistance.getLabel(), this::isMaceOnFallDisabled);
    }
 
    public ItemStack getBestAxe() {
@@ -364,7 +364,7 @@ public class AutoTool extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          if (this.shieldBreak.getValue() && this.shieldBreakAttack && this.shieldBreakAttacked) {
             if (this.previousSlot != -1) {
@@ -410,7 +410,7 @@ public class AutoTool extends Module {
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
-         if (attackEntityEvent.phase == EventPhase.PRE) {
+         if (attackEntityEvent.phase == Stage.PRE) {
             if (this.shieldBreak.getValue() && attackEntityEvent.entity instanceof PlayerEntity playerEntity && this.isShieldBlocking(playerEntity) && this.getBestAxeSlot() != -1) {
                this.currentToolSlot = this.getBestAxeSlot();
             }

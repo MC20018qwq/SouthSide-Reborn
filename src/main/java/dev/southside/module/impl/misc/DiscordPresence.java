@@ -1,14 +1,14 @@
 package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.SetScreenEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.setting.TextSetting;
 import dev.southside.util.RandomUtil;
 import dev.southside.util.discord.DiscordActivity;
@@ -42,8 +42,8 @@ import net.minecraft.util.Pair;
 public class DiscordPresence extends Module {
    public final TextSetting line1Text1 = new TextSetting("Line 1 Text 1", "{player}", false, false, "First line message", 100, "{player}");
    public final TextSetting line1Text2 = new TextSetting("Line 1 Text 2", "{server}", false, false, "First line message", 100, "{server}");
-   public final NumberSetting line1UpdateDelay = new NumberSetting("Line 1 Update Delay", 200, 50, 1000);
-   public final ModeSetting line1SelectMode = new ModeSetting("Line 1 Select Mode", "Sequential", "Sequential", "Random");
+   public final Slider line1UpdateDelay = new Slider("Line 1 Update Delay", 200, 50, 1000);
+   public final Dropdown line1SelectMode = new Dropdown("Line 1 Select Mode", "Sequential", "Sequential", "Random");
    public final TextSetting line2Text1 = new TextSetting(
       "Line 2 Text 1", "Southside - {client.version}", false, false, "Second line message", 100, "Southside - {client.version}"
    );
@@ -54,8 +54,8 @@ public class DiscordPresence extends Module {
    public final TextSetting line2Text4 = new TextSetting(
       "Line 2 Text 4", "{server.player_count} Players online", false, false, "Second line message", 100, "{server.player_count} Players online"
    );
-   public final NumberSetting line2UpdateDelay = new NumberSetting("Line 2 Update Delay", 200, 50, 1000);
-   public final ModeSetting line2SelectMode = new ModeSetting("Line 2 Select Mode", "Sequential", "Sequential", "Random");
+   public final Slider line2UpdateDelay = new Slider("Line 2 Update Delay", 200, 50, 1000);
+   public final Dropdown line2SelectMode = new Dropdown("Line 2 Select Mode", "Sequential", "Sequential", "Random");
    public static final DiscordActivity activity = new DiscordActivity();
    public DiscordPresence.DiscordBadge currentBadge;
    public int badgeSwapTicks;
@@ -215,8 +215,8 @@ public class DiscordPresence extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.phase == EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.state == Stage.POST) {
          boolean flag = false;
          if (this.badgeSwapTicks < 200 && !this.forceRefresh) {
             this.badgeSwapTicks++;
@@ -237,7 +237,7 @@ public class DiscordPresence extends Module {
                   int n3 = n2 - 0 <= 0 ? 0 : 0 + RandomUtil.random.nextInt(1, n2 - 0);
 
                   int n4 = n3;
-                  ModeSetting line1SelectMode = this.line1SelectMode;
+                  Dropdown line1SelectMode = this.line1SelectMode;
                   String str = "Sequential";
                   if (line1SelectMode.options[line1SelectMode.getValue()].equalsIgnoreCase(str)) {
                      if (this.line1SequentialIndex >= this.line1Texts.size()) {
@@ -269,7 +269,7 @@ public class DiscordPresence extends Module {
                   int n7 = n6 - 0 <= 0 ? 0 : 0 + RandomUtil.random.nextInt(1, n6 - 0);
 
                   int n8 = n7;
-                  ModeSetting line2SelectMode = this.line2SelectMode;
+                  Dropdown line2SelectMode = this.line2SelectMode;
                   String str3 = "Sequential";
                   if (line2SelectMode.options[line2SelectMode.getValue()].equalsIgnoreCase(str3)) {
                      if (this.line2SequentialIndex >= this.line2Texts.size()) {

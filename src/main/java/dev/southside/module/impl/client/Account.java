@@ -10,7 +10,7 @@ import dev.southside.gui.ComponentScreen;
 import dev.southside.hud.NotificationManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ButtonSetting;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
 import dev.southside.util.http.HttpRequestFactory;
@@ -33,8 +33,8 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class Account extends Module {
-   public BooleanSetting debug = new BooleanSetting("debug", false);
-   public BooleanSetting autoGetWhenDisconnected = new BooleanSetting("AutoGetWhenDisconnected", false);
+   public Switch debug = new Switch("debug", false);
+   public Switch autoGetWhenDisconnected = new Switch("AutoGetWhenDisconnected", false);
    public ButtonSetting buttonSetting = new ButtonSetting("豁免账号", "获取", "不保证账号质量。", 2, this.getFetchRunnable());
    public boolean autoFetchTriggered = false;
 

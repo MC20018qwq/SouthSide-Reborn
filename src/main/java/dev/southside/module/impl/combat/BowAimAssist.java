@@ -1,10 +1,10 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
@@ -16,9 +16,9 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.player.RotationUtil;
@@ -49,12 +49,12 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class BowAimAssist extends Module {
-   public final NumberSetting fov = new NumberSetting("Fov", 180, 10, 360);
-   public final NumberSetting range = new NumberSetting("Range", 100, 1, 200);
-   public final ModeSetting priority = new ModeSetting("Priority", "Range", "Angle", "Range");
-   public final BooleanSetting autoRelease = new BooleanSetting("AutoRelease", true);
-   public final BooleanSetting rotationShot = new BooleanSetting("RotationShot", true);
-   public final BooleanSetting prediction = new BooleanSetting("Prediction", true);
+   public final Slider fov = new Slider("Fov", 180, 10, 360);
+   public final Slider range = new Slider("Range", 100, 1, 200);
+   public final Dropdown priority = new Dropdown("Priority", "Range", "Angle", "Range");
+   public final Switch autoRelease = new Switch("AutoRelease", true);
+   public final Switch rotationShot = new Switch("RotationShot", true);
+   public final Switch prediction = new Switch("Prediction", true);
    public LivingEntity livingEntity;
    public Vec3d vec3d;
    public int shotTicks = 0;
@@ -268,8 +268,8 @@ public class BowAimAssist extends Module {
          .filter(this::isInRange)
          .filter(Module.minecraftClient.player::canSee)
          .filter(this::isInFov);
-      ModeSetting priority = this.priority;
-      ModeSetting modeSetting = priority;
+      Dropdown priority = this.priority;
+      Dropdown modeSetting = priority;
       String str = "Range";
       if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
          stream = stream.sorted(Comparator.comparingDouble(BowAimAssist::sortKeyDistance));
@@ -295,11 +295,11 @@ public class BowAimAssist extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.autoRelease.getName(), BowAimAssist::neverRelease);
-      this.addOptionVisibilitySupplier(this.rotationShot.getName(), BowAimAssist::neverTick);
-      this.addOptionVisibilitySupplier(this.prediction.getName(), BowAimAssist::neverPredict);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.autoRelease.getLabel(), BowAimAssist::neverRelease);
+      this.hideIf(this.rotationShot.getLabel(), BowAimAssist::neverTick);
+      this.hideIf(this.prediction.getLabel(), BowAimAssist::neverPredict);
    }
 
    @EventTarget
@@ -577,8 +577,8 @@ public class BowAimAssist extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE && Module.minecraftClient.player != null) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE && Module.minecraftClient.player != null) {
          ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
          boolean flag = mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack);
 

@@ -2,10 +2,10 @@ package dev.southside.module.impl.misc;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.MinecraftClient;
@@ -23,10 +23,10 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 public class BundleDupe extends Module {
-   public final NumberSetting APDelay = new NumberSetting("AP Delay", 30, 10, 100, 1);
-   public final NumberSetting APBDelay = new NumberSetting("APB Delay", 20, 10, 100, 1);
-   public final NumberSetting packetCount = new NumberSetting("Packet Count", 20, 5, 50, 1);
-   public final BooleanSetting enableSounds = new BooleanSetting("Enable Sounds", false);
+   public final Slider APDelay = new Slider("AP Delay", 30, 10, 100, 1);
+   public final Slider APBDelay = new Slider("APB Delay", 20, 10, 100, 1);
+   public final Slider packetCount = new Slider("Packet Count", 20, 5, 50, 1);
+   public final Switch enableSounds = new Switch("Enable Sounds", false);
    public Thread thread;
    public final AtomicBoolean atomicBoolean = new AtomicBoolean(false);
    public float dupePitch = 0.8F;
@@ -241,7 +241,7 @@ public class BundleDupe extends Module {
       Object[] objs3 = new Object[]{12982386259513L, str, objs2};
       String str2 = "Bundle dupe started";
       Object[] objs4 = (Object[])objs3[2];
-      TimerSpeed.getMarker();
+      MinecraftTickTimerUtils.getMarker();
       if (MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -301,7 +301,7 @@ public class BundleDupe extends Module {
                   objs3 = new Object[]{12982386259513L, str, objs2};
                   str2 = "Duping items...";
                   objs4 = (Object[])objs3[2];
-                  TimerSpeed.getMarker();
+                  MinecraftTickTimerUtils.getMarker();
                   if (MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
@@ -380,7 +380,7 @@ public class BundleDupe extends Module {
       objs3 = new Object[]{12982386259513L, str, objs2};
       str2 = "Bundle dupe stopped";
       objs4 = (Object[])objs3[2];
-      TimerSpeed.getMarker();
+      MinecraftTickTimerUtils.getMarker();
       if (MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);

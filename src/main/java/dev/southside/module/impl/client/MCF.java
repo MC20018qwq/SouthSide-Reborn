@@ -2,7 +2,7 @@ package dev.southside.module.impl.client;
 
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.MouseButtonEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -24,7 +24,7 @@ public class MCF extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.isWindowFocused() && this.middleClickPending) {
          if (this.clickStopwatch.hasElapsed(200.0)) {
             ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();

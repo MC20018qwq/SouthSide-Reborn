@@ -1,17 +1,17 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.Teams;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.network.PacketDispatcher;
 import java.util.List;
 import java.util.Objects;
@@ -25,16 +25,16 @@ import net.minecraft.util.math.MathHelper;
 public class BalanceHitselect extends Module {
    public long hitselectStartTime;
    public boolean holdingPackets;
-   public NumberSetting startReach;
-   public NumberSetting attackReach;
-   public BooleanSetting FOVCheck;
-   public BooleanSetting distanceCheck;
-   public BooleanSetting debug;
+   public Slider startReach;
+   public Slider attackReach;
+   public Switch FOVCheck;
+   public Switch distanceCheck;
+   public Switch debug;
    public final BalanceHitselect.PacketQueue packetQueue;
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == EventPhase.POST && this.holdingPackets) {
+      if (attackEntityEvent.phase == Stage.POST && this.holdingPackets) {
          if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.debug.getValue()) {
             this.sendChatPrefix("§4[BHS] Release | Attack", new Object[0]);
          }
@@ -45,8 +45,8 @@ public class BalanceHitselect extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.phase == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.state == Stage.PRE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.player.isAlive() && !Module.minecraftClient.player.isDead()) {
             PlayerEntity playerEntity = findNearestPlayer();
             if (playerEntity != null) {
@@ -184,11 +184,11 @@ public class BalanceHitselect extends Module {
       super(Category.Combat, "Balance Hitselect", "Balance hit select with blink");
       this.hitselectStartTime = 0L;
       this.holdingPackets = false;
-      this.startReach = new NumberSetting("Start Reach", 4.0, 0.5, 10.0, 0.01);
-      this.attackReach = new NumberSetting("Attack Reach", 3.0, 1.0, 6.0, 0.01);
-      this.FOVCheck = new BooleanSetting("FOV Check", true);
-      this.distanceCheck = new BooleanSetting("Distance Check", true);
-      this.debug = new BooleanSetting("Debug", true);
+      this.startReach = new Slider("Start Reach", 4.0, 0.5, 10.0, 0.01);
+      this.attackReach = new Slider("Attack Reach", 3.0, 1.0, 6.0, 0.01);
+      this.FOVCheck = new Switch("FOV Check", true);
+      this.distanceCheck = new Switch("Distance Check", true);
+      this.debug = new Switch("Debug", true);
       this.packetQueue = new BalanceHitselect.PacketQueue(PacketDispatcher::sendImmediately);
    }
 

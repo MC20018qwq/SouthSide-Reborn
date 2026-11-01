@@ -1,9 +1,9 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.KeyboardInputTickEvent;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.event.impl.PacketEvent;
@@ -15,9 +15,9 @@ import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.movement.NoSlowTest;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.ItemUtil;
 import dev.southside.util.MinecraftInstance;
@@ -80,43 +80,43 @@ import org.apache.commons.lang3.tuple.Pair;
 
 public class InvManager extends Module {
    public static final TimerUtil clickDelay = new TimerUtil();
-   public final NumberSetting delay = new NumberSetting("Delay", 50.0F, 0.0F, 200.0F, 1.0F);
-   public final ModeSetting offhandItems = new ModeSetting("Offhand Items", "None", "Golden Apple", "Projectile", "Fishing Rod", "Block", "None");
-   public final BooleanSetting autoArmor;
-   public final BooleanSetting inventoryOnly;
-   public final BooleanSetting noMove;
-   public final BooleanSetting switchSword;
-   public final BooleanSetting switchBlock;
-   public final BooleanSetting switchPickaxe;
-   public final BooleanSetting switchAxe;
-   public final BooleanSetting switchBowOrCrossbow;
-   public final ModeSetting bowPriority;
-   public final BooleanSetting switchWaterBucket;
-   public final BooleanSetting switchEnderPearl;
-   public final BooleanSetting switchFireball;
-   public final BooleanSetting switchGoldenApple;
-   public final BooleanSetting throwItems;
-   public static final BooleanSetting booleanSetting;
-   public final BooleanSetting switchEggsSnowballs;
-   public final BooleanSetting switchRod;
-   public final BooleanSetting autoDisable;
-   public final NumberSetting swordSlot;
-   public final NumberSetting blockSlot;
-   public static final NumberSetting numberSetting;
-   public final NumberSetting pickaxeSlot;
-   public final NumberSetting axeSlot;
-   public final NumberSetting bowSlot;
-   public static final NumberSetting maxArrowSize;
-   public final NumberSetting waterBucketSlot;
-   public final NumberSetting enderPearlSlot;
-   public final NumberSetting fireballSlot;
-   public final NumberSetting goldenAppleSlot;
-   public static final NumberSetting maxWaterBucketCount;
-   public static final NumberSetting maxLavaBucketCount;
-   public static final NumberSetting maxCobwebCount;
-   public final NumberSetting eggsSnowballsSlot;
-   public static final NumberSetting maxEggsSnowballsSize;
-   public final NumberSetting rodSlot;
+   public final Slider delay = new Slider("Delay", 50.0F, 0.0F, 200.0F, 1.0F);
+   public final Dropdown offhandItems = new Dropdown("Offhand Items", "None", "Golden Apple", "Projectile", "Fishing Rod", "Block", "None");
+   public final Switch autoArmor;
+   public final Switch inventoryOnly;
+   public final Switch noMove;
+   public final Switch switchSword;
+   public final Switch switchBlock;
+   public final Switch switchPickaxe;
+   public final Switch switchAxe;
+   public final Switch switchBowOrCrossbow;
+   public final Dropdown bowPriority;
+   public final Switch switchWaterBucket;
+   public final Switch switchEnderPearl;
+   public final Switch switchFireball;
+   public final Switch switchGoldenApple;
+   public final Switch throwItems;
+   public static final Switch booleanSetting;
+   public final Switch switchEggsSnowballs;
+   public final Switch switchRod;
+   public final Switch autoDisable;
+   public final Slider swordSlot;
+   public final Slider blockSlot;
+   public static final Slider numberSetting;
+   public final Slider pickaxeSlot;
+   public final Slider axeSlot;
+   public final Slider bowSlot;
+   public static final Slider maxArrowSize;
+   public final Slider waterBucketSlot;
+   public final Slider enderPearlSlot;
+   public final Slider fireballSlot;
+   public final Slider goldenAppleSlot;
+   public static final Slider maxWaterBucketCount;
+   public static final Slider maxLavaBucketCount;
+   public static final Slider maxCobwebCount;
+   public final Slider eggsSnowballsSlot;
+   public static final Slider maxEggsSnowballsSize;
+   public final Slider rodSlot;
    public int idleTickCounter;
    public boolean hotbarGoldenApplePickupPending;
    public boolean inventoryChanged;
@@ -157,7 +157,7 @@ public class InvManager extends Module {
 
    public Boolean isEggsSnowballsSlotVisible() {
       if (this.switchEggsSnowballs.getValue() && booleanSetting.getValue()) {
-         ModeSetting offhandItems = this.offhandItems;
+         Dropdown offhandItems = this.offhandItems;
          String str = "Projectile";
          if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -225,7 +225,7 @@ public class InvManager extends Module {
 
    public Boolean isRodSlotVisible() {
       if (this.switchRod.getValue()) {
-         ModeSetting offhandItems = this.offhandItems;
+         Dropdown offhandItems = this.offhandItems;
          String str = "Fishing Rod";
          if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -244,43 +244,43 @@ public class InvManager extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
+   public void initPostRunnable() {
       StealerB.getObfuscatedState();
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.noMove.getName(), this::isInventoryOnlyHidden);
-      this.addOptionVisibilitySupplier(this.switchBlock.getName(), this::isBlockOffhandSelected);
-      this.addOptionVisibilitySupplier(this.blockSlot.getName(), this::isBlockSlotVisible);
-      this.addOptionVisibilitySupplier(numberSetting.getName(), this::isMaxBlockSizeHidden);
-      this.addOptionVisibilitySupplier(this.pickaxeSlot.getName(), this::isPickaxeSlotHidden);
-      this.addOptionVisibilitySupplier(this.axeSlot.getName(), this::isAxeSlotHidden);
-      this.addOptionVisibilitySupplier(this.bowSlot.getName(), this::isBowSlotHidden);
-      this.addOptionVisibilitySupplier(this.bowPriority.getName(), this::isCrossbowPriorityHidden);
-      this.addOptionVisibilitySupplier(maxArrowSize.getName(), this::isArrowSizeSettingHidden);
-      this.addOptionVisibilitySupplier(this.waterBucketSlot.getName(), this::isWaterBucketSlotHidden);
-      this.addOptionVisibilitySupplier(this.enderPearlSlot.getName(), this::isEnderPearlSlotHidden);
-      this.addOptionVisibilitySupplier(this.fireballSlot.getName(), this::isFireballSlotHidden);
-      this.addOptionVisibilitySupplier(this.switchGoldenApple.getName(), this::isGoldenAppleOffhandSelected);
-      this.addOptionVisibilitySupplier(this.goldenAppleSlot.getName(), this::isGoldenAppleSlotVisible);
-      this.addOptionVisibilitySupplier(maxWaterBucketCount.getName(), this::isWaterBucketLimitHidden);
-      this.addOptionVisibilitySupplier(maxLavaBucketCount.getName(), this::isLavaBucketLimitHidden);
-      this.addOptionVisibilitySupplier(maxCobwebCount.getName(), this::isArrowSizeHidden);
-      this.addOptionVisibilitySupplier(this.switchEggsSnowballs.getName(), this::isEggsSnowballsModeVisible);
-      this.addOptionVisibilitySupplier(this.eggsSnowballsSlot.getName(), this::isEggsSnowballsSlotVisible);
-      this.addOptionVisibilitySupplier(maxEggsSnowballsSize.getName(), InvManager::isEggsSnowballsToggleDisabled);
-      this.addOptionVisibilitySupplier(this.switchRod.getName(), this::isRodOffhandSelected);
-      this.addOptionVisibilitySupplier(this.rodSlot.getName(), this::isRodSlotVisible);
+      super.initPostRunnable();
+      this.hideIf(this.noMove.getLabel(), this::isInventoryOnlyHidden);
+      this.hideIf(this.switchBlock.getLabel(), this::isBlockOffhandSelected);
+      this.hideIf(this.blockSlot.getLabel(), this::isBlockSlotVisible);
+      this.hideIf(numberSetting.getLabel(), this::isMaxBlockSizeHidden);
+      this.hideIf(this.pickaxeSlot.getLabel(), this::isPickaxeSlotHidden);
+      this.hideIf(this.axeSlot.getLabel(), this::isAxeSlotHidden);
+      this.hideIf(this.bowSlot.getLabel(), this::isBowSlotHidden);
+      this.hideIf(this.bowPriority.getLabel(), this::isCrossbowPriorityHidden);
+      this.hideIf(maxArrowSize.getLabel(), this::isArrowSizeSettingHidden);
+      this.hideIf(this.waterBucketSlot.getLabel(), this::isWaterBucketSlotHidden);
+      this.hideIf(this.enderPearlSlot.getLabel(), this::isEnderPearlSlotHidden);
+      this.hideIf(this.fireballSlot.getLabel(), this::isFireballSlotHidden);
+      this.hideIf(this.switchGoldenApple.getLabel(), this::isGoldenAppleOffhandSelected);
+      this.hideIf(this.goldenAppleSlot.getLabel(), this::isGoldenAppleSlotVisible);
+      this.hideIf(maxWaterBucketCount.getLabel(), this::isWaterBucketLimitHidden);
+      this.hideIf(maxLavaBucketCount.getLabel(), this::isLavaBucketLimitHidden);
+      this.hideIf(maxCobwebCount.getLabel(), this::isArrowSizeHidden);
+      this.hideIf(this.switchEggsSnowballs.getLabel(), this::isEggsSnowballsModeVisible);
+      this.hideIf(this.eggsSnowballsSlot.getLabel(), this::isEggsSnowballsSlotVisible);
+      this.hideIf(maxEggsSnowballsSize.getLabel(), InvManager::isEggsSnowballsToggleDisabled);
+      this.hideIf(this.switchRod.getLabel(), this::isRodOffhandSelected);
+      this.hideIf(this.rodSlot.getLabel(), this::isRodSlotVisible);
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase().equals(EventPhase.POST)) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState().equals(Stage.POST)) {
          inventoryClickSent = false;
          blockSprintWhileManaging = false;
       }
    }
 
    public Boolean isGoldenAppleOffhandSelected() {
-      ModeSetting offhandItems = this.offhandItems;
+      Dropdown offhandItems = this.offhandItems;
       String str = "Golden Apple";
       return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
    }
@@ -384,34 +384,34 @@ public class InvManager extends Module {
    public InvManager() {
       super(Category.Player, "InvManager", "欣欣哥！");
       StealerB.getObfuscatedState();
-      this.autoArmor = new BooleanSetting("AutoArmor", true);
-      this.inventoryOnly = new BooleanSetting("Inventory Only", true);
-      this.noMove = new BooleanSetting("No Move", false);
-      this.switchSword = new BooleanSetting("Switch Sword", true);
-      this.switchBlock = new BooleanSetting("Switch Block", true);
-      this.switchPickaxe = new BooleanSetting("Switch Pickaxe", true);
-      this.switchAxe = new BooleanSetting("Switch Axe", true);
-      this.switchBowOrCrossbow = new BooleanSetting("Switch Bow or Crossbow", true);
-      this.bowPriority = new ModeSetting("Bow Priority", "Crossbow", "Power Bow", "Punch Bow", "Crossbow");
-      this.switchWaterBucket = new BooleanSetting("Switch Water Bucket", true);
-      this.switchEnderPearl = new BooleanSetting("Switch Ender Pearl", true);
-      this.switchFireball = new BooleanSetting("Switch Fireball", true);
-      this.switchGoldenApple = new BooleanSetting("Switch Golden Apple", true);
-      this.throwItems = new BooleanSetting("Throw Items", true);
-      this.switchEggsSnowballs = new BooleanSetting("Switch Eggs & Snowballs", false);
-      this.switchRod = new BooleanSetting("Switch Rod", false);
-      this.autoDisable = new BooleanSetting("Auto Disable", false);
-      this.swordSlot = new NumberSetting("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
-      this.blockSlot = new NumberSetting("Block Slot", 2.0F, 1.0F, 9.0F, 1.0F);
-      this.pickaxeSlot = new NumberSetting("Pickaxe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
-      this.axeSlot = new NumberSetting("Axe Slot", 4.0F, 1.0F, 9.0F, 1.0F);
-      this.bowSlot = new NumberSetting("Bow Slot", 5.0F, 1.0F, 9.0F, 1.0F);
-      this.waterBucketSlot = new NumberSetting("Water Bucket Slot", 6.0F, 1.0F, 9.0F, 1.0F);
-      this.enderPearlSlot = new NumberSetting("Ender Pearl Slot", 7.0F, 1.0F, 9.0F, 1.0F);
-      this.fireballSlot = new NumberSetting("Fireball Slot", 8.0F, 1.0F, 9.0F, 1.0F);
-      this.goldenAppleSlot = new NumberSetting("Golden Apple Slot", 9.0F, 1.0F, 9.0F, 1.0F);
-      this.eggsSnowballsSlot = new NumberSetting("Eggs & Snowballs Slot", 9.0F, 1.0F, 9.0F, 1.0F);
-      this.rodSlot = new NumberSetting("Rod Slot", 9.0F, 1.0F, 9.0F, 1.0F);
+      this.autoArmor = new Switch("AutoArmor", true);
+      this.inventoryOnly = new Switch("Inventory Only", true);
+      this.noMove = new Switch("No Move", false);
+      this.switchSword = new Switch("Switch Sword", true);
+      this.switchBlock = new Switch("Switch Block", true);
+      this.switchPickaxe = new Switch("Switch Pickaxe", true);
+      this.switchAxe = new Switch("Switch Axe", true);
+      this.switchBowOrCrossbow = new Switch("Switch Bow or Crossbow", true);
+      this.bowPriority = new Dropdown("Bow Priority", "Crossbow", "Power Bow", "Punch Bow", "Crossbow");
+      this.switchWaterBucket = new Switch("Switch Water Bucket", true);
+      this.switchEnderPearl = new Switch("Switch Ender Pearl", true);
+      this.switchFireball = new Switch("Switch Fireball", true);
+      this.switchGoldenApple = new Switch("Switch Golden Apple", true);
+      this.throwItems = new Switch("Throw Items", true);
+      this.switchEggsSnowballs = new Switch("Switch Eggs & Snowballs", false);
+      this.switchRod = new Switch("Switch Rod", false);
+      this.autoDisable = new Switch("Auto Disable", false);
+      this.swordSlot = new Slider("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
+      this.blockSlot = new Slider("Block Slot", 2.0F, 1.0F, 9.0F, 1.0F);
+      this.pickaxeSlot = new Slider("Pickaxe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
+      this.axeSlot = new Slider("Axe Slot", 4.0F, 1.0F, 9.0F, 1.0F);
+      this.bowSlot = new Slider("Bow Slot", 5.0F, 1.0F, 9.0F, 1.0F);
+      this.waterBucketSlot = new Slider("Water Bucket Slot", 6.0F, 1.0F, 9.0F, 1.0F);
+      this.enderPearlSlot = new Slider("Ender Pearl Slot", 7.0F, 1.0F, 9.0F, 1.0F);
+      this.fireballSlot = new Slider("Fireball Slot", 8.0F, 1.0F, 9.0F, 1.0F);
+      this.goldenAppleSlot = new Slider("Golden Apple Slot", 9.0F, 1.0F, 9.0F, 1.0F);
+      this.eggsSnowballsSlot = new Slider("Eggs & Snowballs Slot", 9.0F, 1.0F, 9.0F, 1.0F);
+      this.rodSlot = new Slider("Rod Slot", 9.0F, 1.0F, 9.0F, 1.0F);
       this.idleTickCounter = 0;
       this.hotbarGoldenApplePickupPending = false;
       this.inventoryChanged = false;
@@ -430,13 +430,13 @@ public class InvManager extends Module {
    }
 
    public Boolean isRodOffhandSelected() {
-      ModeSetting offhandItems = this.offhandItems;
+      Dropdown offhandItems = this.offhandItems;
       String str = "Fishing Rod";
       return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
    }
 
    public Boolean isBlockOffhandSelected() {
-      ModeSetting offhandItems = this.offhandItems;
+      Dropdown offhandItems = this.offhandItems;
       String str = "Block";
       return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
    }
@@ -454,8 +454,8 @@ public class InvManager extends Module {
       pairs.add(Pair.of(this.switchWaterBucket.getValue(), this.waterBucketSlot.getValue().floatValue()));
       pairs.add(Pair.of(this.switchEnderPearl.getValue(), this.enderPearlSlot.getValue().floatValue()));
       pairs.add(Pair.of(this.switchFireball.getValue(), this.fireballSlot.getValue().floatValue()));
-      ModeSetting offhandItems = this.offhandItems;
-      ModeSetting modeSetting = offhandItems;
+      Dropdown offhandItems = this.offhandItems;
+      Dropdown modeSetting = offhandItems;
       String str = "Golden Apple";
       if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
          pairs.add(Pair.of(this.switchGoldenApple.getValue(), this.goldenAppleSlot.getValue().floatValue()));
@@ -512,7 +512,7 @@ public class InvManager extends Module {
 
    public Boolean isBlockSlotVisible() {
       if (this.switchBlock.getValue()) {
-         ModeSetting offhandItems = this.offhandItems;
+         Dropdown offhandItems = this.offhandItems;
          String str = "Block";
          if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -629,7 +629,7 @@ public class InvManager extends Module {
       priority = 1
    )
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.PRE && this.autoDisable.getValue() && Module.minecraftClient.world != null) {
+      if (motionEvent.getPhase() == Stage.PRE && this.autoDisable.getValue() && Module.minecraftClient.world != null) {
          if (Module.minecraftClient.player != null && !Module.minecraftClient.player.isAlive()) {
             this.setEnabled(false);
             return;
@@ -1052,7 +1052,7 @@ public class InvManager extends Module {
                      this.hotbarGoldenApplePickupPending = false;
                   }
 
-                  ModeSetting offhandItems = this.offhandItems;
+                  Dropdown offhandItems = this.offhandItems;
                   String str = "Golden Apple";
                   if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
                      ItemStack itemStack15 = Module.minecraftClient.player.getInventory().offHand.get(0);
@@ -1101,7 +1101,7 @@ public class InvManager extends Module {
                         }
                      }
                   } else {
-                     ModeSetting offhandItems2 = this.offhandItems;
+                     Dropdown offhandItems2 = this.offhandItems;
                      String str2 = "Projectile";
                      if (offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
                         ItemStack itemStack18 = Module.minecraftClient.player.getInventory().offHand.get(0);
@@ -1146,7 +1146,7 @@ public class InvManager extends Module {
                            }
                         }
                      } else {
-                        ModeSetting offhandItems3 = this.offhandItems;
+                        Dropdown offhandItems3 = this.offhandItems;
                         String str3 = "Fishing Rod";
                         if (offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
                            ItemStack itemStack21 = Module.minecraftClient.player.getInventory().offHand.get(0);
@@ -1173,7 +1173,7 @@ public class InvManager extends Module {
                               this.swapToHotbarSlot(n11);
                            }
                         } else {
-                           ModeSetting offhandItems4 = this.offhandItems;
+                           Dropdown offhandItems4 = this.offhandItems;
                            String str4 = "Block";
                            if (offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4)) {
                               ItemStack itemStack23 = Module.minecraftClient.player.getInventory().offHand.get(0);
@@ -1247,7 +1247,7 @@ public class InvManager extends Module {
                   }
 
                   if (this.switchGoldenApple.getValue()) {
-                     ModeSetting offhandItems5 = this.offhandItems;
+                     Dropdown offhandItems5 = this.offhandItems;
                      String str5 = "Golden Apple";
                      if (!offhandItems5.options[offhandItems5.getValue()].equalsIgnoreCase(str5)) {
                         this.moveItemToSlot((int)(this.goldenAppleSlot.getValue().floatValue() - 1.0F), Items.GOLDEN_APPLE);
@@ -1294,7 +1294,7 @@ public class InvManager extends Module {
                            }
                         }
 
-                        ModeSetting offhandItems6 = this.offhandItems;
+                        Dropdown offhandItems6 = this.offhandItems;
                         String str6 = "Block";
                         if (!offhandItems6.options[offhandItems6.getValue()].equalsIgnoreCase(str6)) {
                            this.swapItemIntoSlot(n14, itemStack28);
@@ -1791,7 +1791,7 @@ public class InvManager extends Module {
                   }
 
                   if (this.switchRod.getValue()) {
-                     ModeSetting offhandItems7 = this.offhandItems;
+                     Dropdown offhandItems7 = this.offhandItems;
                      String str7 = "Fishing Rod";
                      if (!offhandItems7.options[offhandItems7.getValue()].equalsIgnoreCase(str7)) {
                         int n18 = (int)(this.rodSlot.getValue().floatValue() - 1.0F);
@@ -1809,7 +1809,7 @@ public class InvManager extends Module {
                   if (this.switchBowOrCrossbow.getValue()) {
                      int n19 = (int)(this.bowSlot.getValue().floatValue() - 1.0F);
                      ItemStack itemStack51 = Module.minecraftClient.player.getInventory().main.get(n19);
-                     ModeSetting bowPriority = this.bowPriority;
+                     Dropdown bowPriority = this.bowPriority;
                      String str8 = "Crossbow";
                      float f22;
                      ItemStack itemStack52;
@@ -1825,7 +1825,7 @@ public class InvManager extends Module {
                         f23 = StealerItemUtil.getCrossbowScore(itemStack52);
                         f22 = StealerItemUtil.getCrossbowScore(itemStack51);
                      } else {
-                        ModeSetting bowPriority2 = this.bowPriority;
+                        Dropdown bowPriority2 = this.bowPriority;
                         String str9 = "Power Bow";
                         if (bowPriority2.options[bowPriority2.getValue()].equalsIgnoreCase(str9)) {
                            ArrayList<ItemStack> itemStacks21 = new ArrayList<>(40);
@@ -2071,7 +2071,7 @@ public class InvManager extends Module {
                      }
 
                      if (this.switchEggsSnowballs.getValue()) {
-                        ModeSetting offhandItems8 = this.offhandItems;
+                        Dropdown offhandItems8 = this.offhandItems;
                         String str10 = "Projectile";
                         if (!offhandItems8.options[offhandItems8.getValue()].equalsIgnoreCase(str10)) {
                            int n22 = (int)(this.eggsSnowballsSlot.getValue().floatValue() - 1.0F);
@@ -2121,7 +2121,7 @@ public class InvManager extends Module {
 
    public Boolean isGoldenAppleSlotVisible() {
       if (this.switchGoldenApple.getValue()) {
-         ModeSetting offhandItems = this.offhandItems;
+         Dropdown offhandItems = this.offhandItems;
          String str = "Golden Apple";
          if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -2149,7 +2149,7 @@ public class InvManager extends Module {
 
    public Boolean isEggsSnowballsModeVisible() {
       if (booleanSetting.getValue()) {
-         ModeSetting offhandItems = this.offhandItems;
+         Dropdown offhandItems = this.offhandItems;
          String str = "Projectile";
          if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
             boolean flag = false;
@@ -2920,12 +2920,12 @@ public class InvManager extends Module {
    }
 
    static {
-      booleanSetting = new BooleanSetting("Keep Eggs & Snowballs", true);
-      numberSetting = new NumberSetting("Max Block Size", 256.0F, 64.0F, 1024.0F, 64.0F);
-      maxArrowSize = new NumberSetting("Max Arrow Size", 256.0F, 64.0F, 512.0F, 64.0F);
-      maxWaterBucketCount = new NumberSetting("Keep Water Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
-      maxLavaBucketCount = new NumberSetting("Keep Lava Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
-      maxCobwebCount = new NumberSetting("Keep Cobweb", 1.0F, 0.0F, 10.0F, 1.0F);
-      maxEggsSnowballsSize = new NumberSetting("Max Eggs & Snowballs Size", 64.0F, 16.0F, 256.0F, 16.0F);
+      booleanSetting = new Switch("Keep Eggs & Snowballs", true);
+      numberSetting = new Slider("Max Block Size", 256.0F, 64.0F, 1024.0F, 64.0F);
+      maxArrowSize = new Slider("Max Arrow Size", 256.0F, 64.0F, 512.0F, 64.0F);
+      maxWaterBucketCount = new Slider("Keep Water Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
+      maxLavaBucketCount = new Slider("Keep Lava Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
+      maxCobwebCount = new Slider("Keep Cobweb", 1.0F, 0.0F, 10.0F, 1.0F);
+      maxEggsSnowballsSize = new Slider("Max Eggs & Snowballs Size", 64.0F, 16.0F, 256.0F, 16.0F);
    }
 }

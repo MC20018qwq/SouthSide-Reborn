@@ -1,7 +1,7 @@
 package dev.southside.gui.clickgui;
 
 import dev.southside.config.ModuleSettings;
-import dev.southside.config.Option;
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.render.AnimatedPalette;
 import dev.southside.gui.render.FontRegistry;
@@ -12,7 +12,7 @@ import dev.southside.util.ClientPlatform;
 import dev.southside.util.render.SvgIcons;
 import java.lang.reflect.Field;
 
-public class ObjectSettingEntry extends Option {
+public class ObjectSettingEntry extends BasicOption {
    public final GuiPage targetPage;
    public final String description;
    public final AnimatedPalette palette;

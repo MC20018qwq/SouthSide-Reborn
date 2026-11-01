@@ -7,8 +7,8 @@ import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.MeshBuffers;
 import dev.southside.util.world.LoadedBlockEntities;
 import dev.southside.world.ChestTracker;
@@ -19,8 +19,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
 public class ChestESP extends Module {
-   public final ModeSetting mode = new ModeSetting("Mode", "Both", "Sides", "Lines", "Both");
-   public final NumberSetting range = new NumberSetting("Range", 64.0, 30.0, 256.0, 1.0);
+   public final Dropdown mode = new Dropdown("Mode", "Both", "Sides", "Lines", "Both");
+   public final Slider range = new Slider("Range", 64.0, 30.0, 256.0, 1.0);
    public final ColorSetting unOpenedColorSides = new ColorSetting("UnOpened Color Sides", new OneColor(43, 248, 54, 45));
    public final ColorSetting openedColorSides = new ColorSetting("Opened Color Sides", new OneColor(248, 48, 34, 45));
    public final ColorSetting unOpenedColorLine = new ColorSetting("UnOpened Color Line", new OneColor(43, 248, 54, 90));
@@ -29,7 +29,7 @@ public class ChestESP extends Module {
    public final ColorSetting selfStolenColorLine = new ColorSetting("Self Stolen Color Line", new OneColor(210, 80, 100, 90));
 
    public Boolean isSidesModeOpenedLine() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Sides";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -51,8 +51,8 @@ public class ChestESP extends Module {
                   boolean flag;
                   label57: {
                      box = new Box(blockEntity.getPos());
-                     ModeSetting mode = this.mode;
-                     ModeSetting modeSetting = mode;
+                     Dropdown mode = this.mode;
+                     Dropdown modeSetting = mode;
                      String str = "Lines";
                      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
                         mode = this.mode;
@@ -69,8 +69,8 @@ public class ChestESP extends Module {
 
                   boolean flag2;
                   label52: {
-                     ModeSetting mode2 = this.mode;
-                     ModeSetting modeSetting2 = mode2;
+                     Dropdown mode2 = this.mode;
+                     Dropdown modeSetting2 = mode2;
                      String str2 = "Sides";
                      if (!modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
                         mode2 = this.mode;
@@ -266,15 +266,15 @@ public class ChestESP extends Module {
    }
 
    public Boolean isSidesModeUnopenedLine() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Sides";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.unOpenedColorLine.getName(), this::isSidesModeUnopenedLine);
-      this.addOptionVisibilitySupplier(this.openedColorLine.getName(), this::isSidesModeOpenedLine);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.unOpenedColorLine.getLabel(), this::isSidesModeUnopenedLine);
+      this.hideIf(this.openedColorLine.getLabel(), this::isSidesModeOpenedLine);
    }
 }

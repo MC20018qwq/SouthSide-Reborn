@@ -8,18 +8,18 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.command.Command;
-import dev.southside.hud.ProgressBarRenderer;
+import dev.southside.render.ProgressBarOverlay;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
 public class TestCommand extends Command {
-   public static void runProgressBar(int n, ProgressBarRenderer.NotificationHandle notificationHandle) {
+   public static void runProgressBar(int n, ProgressBarOverlay.ProgressHandle notificationHandle) {
       for (int i = 1; i <= n; i++) {
          if (!notificationHandle.isActive()) {
             return;
          }
 
-         notificationHandle.setProgress(i);
+         notificationHandle.update(i);
 
          try {
             Thread.sleep(200L);
@@ -52,12 +52,12 @@ public class TestCommand extends Command {
    }
 
    public int startProgressBar(int n, @Nullable String str) {
-      ProgressBarRenderer progressBarRenderer = Southside.INSTANCE.getProgressBarRenderer();
+      ProgressBarOverlay progressBarRenderer = Southside.INSTANCE.getProgressBarOverlay();
       if (progressBarRenderer == null) {
          this.sendChatErrorPlaceholder("Progress bar overlay is not ready yet.", new Object[0]);
          return 1;
       } else {
-         ProgressBarRenderer.NotificationHandle notificationHandle = progressBarRenderer.createTask(n, str);
+         ProgressBarOverlay.ProgressHandle notificationHandle = progressBarRenderer.show(n, str);
          this.sendChatPrefix("Displaying demo progress bar (" + n + " steps).", new Object[0]);
          CompletableFuture.runAsync(() -> runProgressBar(n, notificationHandle));
          return 1;

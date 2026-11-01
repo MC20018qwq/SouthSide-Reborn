@@ -11,8 +11,8 @@ import dev.southside.render.FontManager;
 import dev.southside.render.FontRenderer2;
 import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.render.nanovg.NanoVgPainter;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.AsyncExecutor;
 import dev.southside.util.http.HttpRequestFactory;
 import dev.southside.util.render.MatrixStackWrapper;
@@ -27,8 +27,8 @@ import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 
 public class WatermarkElement extends HudElement {
-   public final ModeSetting subtitleContent;
-   public BooleanSetting backgroundGlow;
+   public final Dropdown subtitleContent;
+   public Switch backgroundGlow;
    public float targetPanelWidth;
    public float animatedPanelWidth;
    public float panelWidth;
@@ -102,8 +102,8 @@ public class WatermarkElement extends HudElement {
       String[] strs = new String[]{"None", "FPS", "Player Role name", "Playtime", "Ping", "Hitokoto", "Auto Switch"};
       Integer integer = 1;
       String str = "Choose the watermark subtitle";
-      this.subtitleContent = new ModeSetting("Subtitle Content", strs, str, 6, integer);
-      this.backgroundGlow = new BooleanSetting("Background Glow", false);
+      this.subtitleContent = new Dropdown("Subtitle Content", strs, str, 6, integer);
+      this.backgroundGlow = new Switch("Background Glow", false);
       this.targetPanelWidth = 0.0F;
       this.animatedPanelWidth = 0.0F;
       this.panelWidth = 0.0F;

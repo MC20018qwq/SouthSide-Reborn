@@ -7,7 +7,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.misc.FreecamBridge;
 import dev.southside.util.network.PacketDispatcher;
 import net.minecraft.client.MinecraftClient;
@@ -15,8 +15,8 @@ import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 
 public class Stuck extends Module {
-   public final BooleanSetting disableScaffold = new BooleanSetting("Disable Scaffold", false);
-   public final BooleanSetting infnite = new BooleanSetting("Infnite", false);
+   public final Switch disableScaffold = new Switch("Disable Scaffold", false);
+   public final Switch infnite = new Switch("Infnite", false);
 
    @Override
    public void onEnable() {

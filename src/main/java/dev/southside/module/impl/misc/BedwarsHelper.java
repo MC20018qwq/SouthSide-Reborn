@@ -1,14 +1,14 @@
 package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.AutoReport;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.OwnBedTracker;
@@ -36,9 +36,9 @@ import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 public class BedwarsHelper extends Module {
-   public final BooleanSetting debug = new BooleanSetting("Debug", false);
-   public final BooleanSetting autoINC = new BooleanSetting("AutoINC", false);
-   public final BooleanSetting antiBreakBed = new BooleanSetting("AntiBreakBed", false);
+   public final Switch debug = new Switch("Debug", false);
+   public final Switch autoINC = new Switch("AutoINC", false);
+   public final Switch antiBreakBed = new Switch("AntiBreakBed", false);
    public final Set<String> reportedIntruders = new HashSet<>();
    public final Set<String> reportedBedBreakers = new HashSet<>();
    public static final int INT_VALUE = 3;
@@ -134,8 +134,8 @@ public class BedwarsHelper extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
             boolean tracking = OwnBedTracker.instance.isTracking();
             BlockPos bedPos = OwnBedTracker.instance.getBedPos();

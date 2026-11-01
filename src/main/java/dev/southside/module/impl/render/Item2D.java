@@ -4,8 +4,8 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ItemEntityRenderEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -16,8 +16,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 public class Item2D extends Module {
-   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.3F, 3.0F, 0.1F);
-   public final BooleanSetting bobbing = new BooleanSetting("Bobbing", true);
+   public final Slider scale = new Slider("Scale", 1.0F, 0.3F, 3.0F, 0.1F);
+   public final Switch bobbing = new Switch("Bobbing", true);
 
    @EventTarget
    public void onItemEntityRender(ItemEntityRenderEvent itemEntityRenderEvent) {

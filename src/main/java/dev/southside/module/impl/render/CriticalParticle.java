@@ -1,20 +1,20 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 
 public class CriticalParticle extends Module {
-   public final ModeSetting mode = new ModeSetting("Mode", "Both", "Crit", "Enchant", "Both");
-   public final NumberSetting multiplier = new NumberSetting("Multiplier", 1, 1, 10, 1);
+   public final Dropdown mode = new Dropdown("Mode", "Both", "Crit", "Enchant", "Both");
+   public final Slider multiplier = new Slider("Multiplier", 1, 1, 10, 1);
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == EventPhase.POST) {
+      if (attackEntityEvent.phase == Stage.POST) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
             if (attackEntityEvent.entity != null) {
                int n = this.multiplier.getValue().intValue();

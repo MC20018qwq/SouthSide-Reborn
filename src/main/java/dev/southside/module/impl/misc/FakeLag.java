@@ -3,10 +3,10 @@ package dev.southside.module.impl.misc;
 import dev.southside.Southside;
 import dev.southside.data.OneColor;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.event.impl.UpdateEvent;
-import dev.southside.hud.ProgressBarRenderer;
+import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
@@ -14,9 +14,9 @@ import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.player.Blink;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.IrcManager;
 import dev.southside.util.TimerUtil;
@@ -51,15 +51,15 @@ import net.minecraft.util.math.Vec3d;
 import wtf.southside.UserUUIDList;
 
 public class FakeLag extends Module {
-   public NumberSetting startRange = new NumberSetting("StartRange", 6.0, 1.0, 8.0, 0.01);
-   public NumberSetting releaseRange = new NumberSetting("ReleaseRange", 6.0, 1.0, 8.0, 0.01);
-   public NumberSetting delay = new NumberSetting("Delay", 300, 50, 1000, 10);
-   public final BooleanSetting renderPos = new BooleanSetting("RenderPos", true);
+   public Slider startRange = new Slider("StartRange", 6.0, 1.0, 8.0, 0.01);
+   public Slider releaseRange = new Slider("ReleaseRange", 6.0, 1.0, 8.0, 0.01);
+   public Slider delay = new Slider("Delay", 300, 50, 1000, 10);
+   public final Switch renderPos = new Switch("RenderPos", true);
    public final ColorSetting boxColor = new ColorSetting("Box Color", new OneColor(64, 176, 255, 80));
-   public final BooleanSetting antiBow = new BooleanSetting("AntiBow", false);
-   public final NumberSetting antiBowRange = new NumberSetting("AntiBow Range", 30.0, 5.0, 50.0, 1.0);
-   public final BooleanSetting hitLog = new BooleanSetting("HitLog", false);
-   public final BooleanSetting progressBar = new BooleanSetting("ProgressBar", true);
+   public final Switch antiBow = new Switch("AntiBow", false);
+   public final Slider antiBowRange = new Slider("AntiBow Range", 30.0, 5.0, 50.0, 1.0);
+   public final Switch hitLog = new Switch("HitLog", false);
+   public final Switch progressBar = new Switch("ProgressBar", true);
    public final TimerUtil inputTimer = new TimerUtil();
    public OtherClientPlayerEntity otherClientPlayerEntity = null;
    public Entity entity = null;
@@ -72,7 +72,7 @@ public class FakeLag extends Module {
    public Vec3d vec3d2 = null;
    public Vec3d vec3d3 = null;
    public long lastPathPointTime = 0L;
-   public ProgressBarRenderer.NotificationHandle progressBarHandle;
+   public ProgressBarOverlay.ProgressHandle progressBarHandle;
    public static final String[] STRING_ARRAY = new String[]{
       "FakeLag",
       "StartRange",
@@ -240,20 +240,20 @@ public class FakeLag extends Module {
       } else if (!this.heldLagActive && !this.blinkLagActive) {
          this.dismissProgressBar();
       } else {
-         ProgressBarRenderer progressBarRenderer = Southside.INSTANCE.getProgressBarRenderer();
+         ProgressBarOverlay progressBarRenderer = Southside.INSTANCE.getProgressBarOverlay();
          if (progressBarRenderer != null) {
             long l = this.delay.getValue().longValue();
             if (l <= 0L) {
                this.dismissProgressBar();
             } else {
                if (this.progressBarHandle == null || !this.progressBarHandle.isActive()) {
-                  this.progressBarHandle = progressBarRenderer.createTask((int)l, "FakeLag");
+                  this.progressBarHandle = progressBarRenderer.show((int)l, "FakeLag");
                }
 
                long l2 = this.blinkLagActive ? this.lagTimer.getElapsedMillis() : this.inputTimer.getElapsedMillis();
 
                int n = (int)Math.min(l, Math.max(0L, l2));
-               this.progressBarHandle.setProgress(n);
+               this.progressBarHandle.update(n);
             }
          }
       }
@@ -357,7 +357,7 @@ public class FakeLag extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       this.updateProgressBar();
       if (this.antiBow.getValue() && Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -482,7 +482,7 @@ public class FakeLag extends Module {
 
    public void dismissProgressBar() {
       if (this.progressBarHandle != null) {
-         this.progressBarHandle.dismiss();
+         this.progressBarHandle.cancel();
          this.progressBarHandle = null;
       }
    }

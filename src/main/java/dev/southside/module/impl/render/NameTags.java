@@ -18,9 +18,9 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
 import dev.southside.render.nanovg.NanoVgPainter;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.Rect;
 import dev.southside.util.render.ScissorStack;
 import dev.southside.util.render.WorldToScreen;
@@ -44,16 +44,16 @@ import wtf.southside.UserUUIDList;
 
 public class NameTags extends Module {
    public static NameTags nameTags;
-   public final ModeSetting style;
-   public final BooleanSetting distanceScale;
-   public final BooleanSetting showGodItem;
-   public final BooleanSetting showMurder;
-   public final BooleanSetting hideVanillaName;
-   public final BooleanSetting hideMe;
-   public final BooleanSetting customScale;
-   public final BooleanSetting backgroundGlow;
-   public final BooleanSetting displayIRC;
-   public final NumberSetting scale;
+   public final Dropdown style;
+   public final Switch distanceScale;
+   public final Switch showGodItem;
+   public final Switch showMurder;
+   public final Switch hideVanillaName;
+   public final Switch hideMe;
+   public final Switch customScale;
+   public final Switch backgroundGlow;
+   public final Switch displayIRC;
+   public final Slider scale;
 
    public void drawNameTag(LivingEntity livingEntity, float f, Vec2f vec2f, NanoVGRenderer nanoVGRenderer, ScissorStack scissorStack, String str, long l) {
       double d;
@@ -236,16 +236,16 @@ public class NameTags extends Module {
       String[] strs = new String[]{"Classic", "Summer", "Retro", "Simple"};
       Integer integer = 0;
       String str = "Choose nametag style";
-      this.style = new ModeSetting("Style", strs, str, 2, integer);
-      this.distanceScale = new BooleanSetting("Distance Scale", false);
-      this.showGodItem = new BooleanSetting("Show GodItem", true);
-      this.showMurder = new BooleanSetting("Show Murder", true);
-      this.hideVanillaName = new BooleanSetting("Hide Vanilla Name", true);
-      this.hideMe = new BooleanSetting("Hide Me", true);
-      this.customScale = new BooleanSetting("Custom Scale", false);
-      this.backgroundGlow = new BooleanSetting("Background Glow", false);
-      this.displayIRC = new BooleanSetting("Display IRC", true);
-      this.scale = new NumberSetting("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
+      this.style = new Dropdown("Style", strs, str, 2, integer);
+      this.distanceScale = new Switch("Distance Scale", false);
+      this.showGodItem = new Switch("Show GodItem", true);
+      this.showMurder = new Switch("Show Murder", true);
+      this.hideVanillaName = new Switch("Hide Vanilla Name", true);
+      this.hideMe = new Switch("Hide Me", true);
+      this.customScale = new Switch("Custom Scale", false);
+      this.backgroundGlow = new Switch("Background Glow", false);
+      this.displayIRC = new Switch("Display IRC", true);
+      this.scale = new Slider("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
       nameTags = this;
    }
 
@@ -556,9 +556,9 @@ public class NameTags extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.customScale.getName(), this.distanceScale::getValue);
-      this.addOptionVisibilitySupplier(this.scale.getName(), this::isScaleSliderHidden);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.customScale.getLabel(), this.distanceScale::getValue);
+      this.hideIf(this.scale.getLabel(), this::isScaleSliderHidden);
    }
 }

@@ -1,8 +1,8 @@
 package dev.southside.util.misc;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.EntityMoveEvent;
 import dev.southside.event.impl.PlayerTickEvent;
 import java.util.Optional;
@@ -62,12 +62,12 @@ public final class FreecamBridge {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
          if (minecraftClient.player.getVelocity() != null) {
-            if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+            if (clientTickPostEvent.getState() == Stage.PRE) {
                externalOverride = false;
                releaseVelocity();
             } else {

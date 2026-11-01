@@ -1,6 +1,6 @@
 package dev.southside.gui.clickgui;
 
-import dev.southside.config.Option;
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.RenderContext;
@@ -11,10 +11,10 @@ import java.util.stream.Collectors;
 
 public class OptionGroup {
    public final String title;
-   public ArrayList<Option> options = new ArrayList<>();
+   public ArrayList<BasicOption> options = new ArrayList<>();
    public ArrayList<ObjectSettingEntry> topEntries = new ArrayList<>();
    public ArrayList<ObjectSettingEntry> bottomEntries = new ArrayList<>();
-   public List<Option> visibleOptions = new ArrayList<>();
+   public List<BasicOption> visibleOptions = new ArrayList<>();
    public int overlayCursorY;
    public final String subcategoryName;
 
@@ -88,9 +88,9 @@ public class OptionGroup {
             int optionsHeight = 16;
 
             for (int measureIndex = 0; measureIndex < this.visibleOptions.size(); measureIndex++) {
-               Option measuredOption = this.visibleOptions.get(measureIndex);
+               BasicOption measuredOption = this.visibleOptions.get(measureIndex);
                if (measureIndex + 1 < this.visibleOptions.size()) {
-                  Option measuredNextOption = this.visibleOptions.get(measureIndex + 1);
+                  BasicOption measuredNextOption = this.visibleOptions.get(measureIndex + 1);
                   if (measuredOption.layoutColumn == 1 && measuredNextOption.layoutColumn == 1) {
                      optionsHeight += Math.max(measuredOption.getHeight(), measuredNextOption.getHeight()) + 16;
                      measureIndex++;
@@ -108,10 +108,10 @@ public class OptionGroup {
          this.overlayCursorY = cursorY;
          if (this.visibleOptions.size() > 0) {
             for (int optionIndex = 0; optionIndex < this.visibleOptions.size(); optionIndex++) {
-               Option currentOption = this.visibleOptions.get(optionIndex);
+               BasicOption currentOption = this.visibleOptions.get(optionIndex);
                currentOption.renderWidget(nvgContext, x, cursorY, renderContext);
                if (optionIndex + 1 < this.visibleOptions.size()) {
-                  Option nextOption = this.visibleOptions.get(optionIndex + 1);
+                  BasicOption nextOption = this.visibleOptions.get(optionIndex + 1);
                   if (currentOption.layoutColumn == 1 && nextOption.layoutColumn == 1) {
                      nextOption.renderWidget(nvgContext, x + 512, cursorY, renderContext);
                      cursorY += Math.max(currentOption.getHeight(), nextOption.getHeight()) + 16;
@@ -137,10 +137,10 @@ public class OptionGroup {
 
    public void renderOptionOverlays(long nvgContext, int x, RenderContext renderContext) {
       for (int optionIndex = 0; optionIndex < this.visibleOptions.size(); optionIndex++) {
-         Option currentOption = this.visibleOptions.get(optionIndex);
+         BasicOption currentOption = this.visibleOptions.get(optionIndex);
          currentOption.renderOverlay(nvgContext, x, this.overlayCursorY, renderContext);
          if (optionIndex + 1 < this.visibleOptions.size()) {
-            Option nextOption = this.visibleOptions.get(optionIndex + 1);
+            BasicOption nextOption = this.visibleOptions.get(optionIndex + 1);
             if (currentOption.layoutColumn == 1 && nextOption.layoutColumn == 1) {
                int rightColumnX = x + 512;
                int rowY = this.overlayCursorY;
@@ -161,7 +161,7 @@ public class OptionGroup {
       this.subcategoryName = subcategoryName;
    }
 
-   public static boolean matchesOptionBySearch(boolean groupMatches, String query, Option option) {
+   public static boolean matchesOptionBySearch(boolean groupMatches, String query, BasicOption option) {
       if (!option.isHidden()) {
          if (groupMatches) {
             return true;

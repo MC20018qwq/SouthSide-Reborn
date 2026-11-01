@@ -3,10 +3,10 @@ package dev.southside.config;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.module.Keybind;
 import dev.southside.setting.BindSetting;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ButtonSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.setting.SliderSetting;
 import dev.southside.util.ClientPlatform;
 import dev.southside.util.DelayedTickTask;
@@ -15,26 +15,26 @@ import dev.southside.util.render.BlurRenderer;
 public class ClientPreferences extends JsonConfig {
    public static ClientPreferences instance;
    public BindSetting clickGUIKeybind;
-   public BooleanSetting enableBlur;
-   public NumberSetting blurMaxRadius;
-   public NumberSetting blurFadeStep;
-   public NumberSetting blurSampleRate;
-   public BooleanSetting useCustomGUIScale;
-   public BooleanSetting useCustomNotificationScale;
-   public NumberSetting customGUIScale;
-   public NumberSetting customNotificationScale;
-   public ModeSetting openingBehavior;
-   public BooleanSetting showOpeningPageAnimation;
-   public NumberSetting timeBeforeReset;
+   public Switch enableBlur;
+   public Slider blurMaxRadius;
+   public Slider blurFadeStep;
+   public Slider blurSampleRate;
+   public Switch useCustomGUIScale;
+   public Switch useCustomNotificationScale;
+   public Slider customGUIScale;
+   public Slider customNotificationScale;
+   public Dropdown openingBehavior;
+   public Switch showOpeningPageAnimation;
+   public Slider timeBeforeReset;
    public SliderSetting searchDistance;
-   public BooleanSetting openingAnimation;
-   public BooleanSetting closingAnimation;
-   public NumberSetting openingTime;
-   public ModeSetting openingType;
-   public BooleanSetting showPageAnimations;
-   public NumberSetting pageAnimationDuration;
-   public BooleanSetting toggleSwitchBounce;
-   public NumberSetting trackerResponseTime;
+   public Switch openingAnimation;
+   public Switch closingAnimation;
+   public Slider openingTime;
+   public Dropdown openingType;
+   public Switch showPageAnimations;
+   public Slider pageAnimationDuration;
+   public Switch toggleSwitchBounce;
+   public Slider trackerResponseTime;
    public ButtonSetting showFirstLaunchMessage;
    public static ConfigValue<Boolean> configLoaded = new ConfigValue<>("First Launch", true);
    public static transient boolean preferencesLoaded = false;
@@ -142,18 +142,18 @@ public class ClientPreferences extends JsonConfig {
       instance = this;
       JsonConfig.getElementCodec();
       this.queueConfigReload();
-      this.addOptionChangeListener(this.enableBlur.getName(), ClientPreferences::onEnableBlurChanged);
-      this.addOptionChangeListener(this.blurMaxRadius.getName(), ClientPreferences::onBlurMaxRadiusChanged);
-      this.addOptionChangeListener(this.blurFadeStep.getName(), ClientPreferences::onBlurFadeStepChanged);
-      this.addOptionChangeListener(this.blurSampleRate.getName(), ClientPreferences::onBlurSampleRateChanged);
+      this.addOptionChangeListener(this.enableBlur.getLabel(), ClientPreferences::onEnableBlurChanged);
+      this.addOptionChangeListener(this.blurMaxRadius.getLabel(), ClientPreferences::onBlurMaxRadiusChanged);
+      this.addOptionChangeListener(this.blurFadeStep.getLabel(), ClientPreferences::onBlurFadeStepChanged);
+      this.addOptionChangeListener(this.blurSampleRate.getLabel(), ClientPreferences::onBlurSampleRateChanged);
       this.bindKeybindCallback(this.clickGUIKeybind.getValue(), ClientPreferences::onClickGuiKeybindChanged);
-      this.addOptionChangeListener(this.openingTime.getName(), ClientPreferences::triggerOpeningAnimation);
-      this.addOptionDependsOnOption(this.blurMaxRadius.getName(), this.enableBlur.getName());
-      this.addOptionDependsOnOption(this.blurFadeStep.getName(), this.enableBlur.getName());
-      this.addOptionDependsOnOption(this.blurSampleRate.getName(), this.enableBlur.getName());
-      this.addOptionDependsOnOption(this.closingAnimation.getName(), this.openingAnimation.getName());
-      this.addSmartOpeningCondition(this.timeBeforeReset.getName(), this::isSmartResetEnabled);
-      this.addOptionDependsOnOption(this.pageAnimationDuration.getName(), this.showPageAnimations.getName());
+      this.addOptionChangeListener(this.openingTime.getLabel(), ClientPreferences::triggerOpeningAnimation);
+      this.addOptionDependsOnOption(this.blurMaxRadius.getLabel(), this.enableBlur.getLabel());
+      this.addOptionDependsOnOption(this.blurFadeStep.getLabel(), this.enableBlur.getLabel());
+      this.addOptionDependsOnOption(this.blurSampleRate.getLabel(), this.enableBlur.getLabel());
+      this.addOptionDependsOnOption(this.closingAnimation.getLabel(), this.openingAnimation.getLabel());
+      this.addSmartOpeningCondition(this.timeBeforeReset.getLabel(), this::isSmartResetEnabled);
+      this.addOptionDependsOnOption(this.pageAnimationDuration.getLabel(), this.showPageAnimations.getLabel());
       instance = this;
    }
 
@@ -169,7 +169,7 @@ public class ClientPreferences extends JsonConfig {
       return instance == null ? (instance = new ClientPreferences()) : instance;
    }
 
-   public static class BlurFadeStepSetting extends NumberSetting {
+   public static class BlurFadeStepSetting extends Slider {
       BlurFadeStepSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, float f3, Number number) {
          super(str, f, f2, str2, flag, f3, number);
       }
@@ -180,7 +180,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class BlurMaxRadiusSetting extends NumberSetting {
+   public static class BlurMaxRadiusSetting extends Slider {
       BlurMaxRadiusSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, float f3, Number number) {
          super(str, f, f2, str2, flag, f3, number);
       }
@@ -191,7 +191,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class BlurSampleRateSetting extends NumberSetting {
+   public static class BlurSampleRateSetting extends Slider {
       @Override
       public String group() {
          return "GUI Settings";
@@ -213,7 +213,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class ClosingAnimationSetting extends BooleanSetting {
+   public static class ClosingAnimationSetting extends Switch {
       @Override
       public String category() {
          return "Animations";
@@ -229,7 +229,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class CustomGuiScaleSetting extends NumberSetting {
+   public static class CustomGuiScaleSetting extends Slider {
       @Override
       public String group() {
          return "GUI Settings";
@@ -247,7 +247,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class CustomGuiScaleToggleSetting extends BooleanSetting {
+   public static class CustomGuiScaleToggleSetting extends Switch {
       CustomGuiScaleToggleSetting(ClientPreferences clientPreferences, String str, boolean flag) {
          super(str, flag);
       }
@@ -258,7 +258,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class CustomNotificationScaleSetting extends NumberSetting {
+   public static class CustomNotificationScaleSetting extends Slider {
       CustomNotificationScaleSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
             str,
@@ -276,7 +276,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class CustomNotificationScaleToggleSetting extends BooleanSetting {
+   public static class CustomNotificationScaleToggleSetting extends Switch {
       CustomNotificationScaleToggleSetting(ClientPreferences clientPreferences, String str, boolean flag) {
          super(str, flag);
       }
@@ -287,7 +287,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class EnableBlurSetting extends BooleanSetting {
+   public static class EnableBlurSetting extends Switch {
       EnableBlurSetting(ClientPreferences clientPreferences, String str, boolean flag) {
          super(str, flag);
       }
@@ -298,7 +298,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class OpeningAnimationSetting extends BooleanSetting {
+   public static class OpeningAnimationSetting extends Switch {
       @Override
       public String category() {
          return "Animations";
@@ -314,7 +314,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class OpeningBehaviorSetting extends ModeSetting {
+   public static class OpeningBehaviorSetting extends Dropdown {
       @Override
       public String category() {
          return "Behavior";
@@ -330,7 +330,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class OpeningTimeSetting extends NumberSetting {
+   public static class OpeningTimeSetting extends Slider {
       @Override
       public String category() {
          return "Animations";
@@ -353,7 +353,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class OpeningTypeSetting extends ModeSetting {
+   public static class OpeningTypeSetting extends Dropdown {
       @Override
       public String group() {
          return "Global";
@@ -369,7 +369,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class PageAnimationDurationSetting extends NumberSetting {
+   public static class PageAnimationDurationSetting extends Slider {
       PageAnimationDurationSetting(ClientPreferences clientPreferences, String str, float f, float f2, String str2, boolean flag, Number number) {
          super(
             str,
@@ -408,7 +408,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class ShowOpeningPageAnimationSetting extends BooleanSetting {
+   public static class ShowOpeningPageAnimationSetting extends Switch {
       @Override
       public String category() {
          return "Behavior";
@@ -424,7 +424,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class ShowPageAnimationsSetting extends BooleanSetting {
+   public static class ShowPageAnimationsSetting extends Switch {
       @Override
       public String category() {
          return "Animations";
@@ -440,7 +440,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class TimeBeforeResetSetting extends NumberSetting {
+   public static class TimeBeforeResetSetting extends Slider {
       @Override
       public String category() {
          return "Behavior";
@@ -463,7 +463,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class ToggleSwitchBounceSetting extends BooleanSetting {
+   public static class ToggleSwitchBounceSetting extends Switch {
       ToggleSwitchBounceSetting(ClientPreferences clientPreferences, String str, String str2, boolean flag) {
          super(str, str2, flag);
       }
@@ -479,7 +479,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class TrackerResponseTimeSetting extends NumberSetting {
+   public static class TrackerResponseTimeSetting extends Slider {
       @Override
       public String group() {
          return "Sliders";

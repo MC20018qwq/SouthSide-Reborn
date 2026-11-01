@@ -1,9 +1,11 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import dev.southside.data.NoticeType;
 import org.jetbrains.annotations.NotNull;
 
-public class EnumSetting extends Setting<String> {
+public class EnumSetting extends Option<String> {
    public final NoticeType statusIcon;
    public final int columnSpan;
 

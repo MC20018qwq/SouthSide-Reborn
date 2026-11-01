@@ -3,12 +3,12 @@ package dev.southside.gui.clickgui;
 import dev.southside.config.ClientPreferences;
 import dev.southside.config.FocusableOption;
 import dev.southside.config.ModuleSettings;
-import dev.southside.config.Option;
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import dev.southside.config.OptionGroupList;
 import dev.southside.data.ColorPalette;
 import dev.southside.data.OneColor;
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent;
 import dev.southside.gui.ComponentScreen;
@@ -463,7 +463,7 @@ public class ClickGuiScreen extends ComponentScreen {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (this.closing && clientRenderEvent.phase != EventPhase.PRE) {
+      if (this.closing && clientRenderEvent.phase != Stage.PRE) {
          if (ClientPlatform.getScreenManager().getScreen() != this) {
             NanoVGRenderer.instance.renderFrame(var2 -> this.onRenderTick(clientRenderEvent, var2));
             if ((double)this.currentAlpha <= 0.01) {
@@ -533,7 +533,7 @@ public class ClickGuiScreen extends ComponentScreen {
             OptionGroupList optionGroupList = categoryPage.getCategory().groups.get(categoryPage.getSelectedSubcategory());
             if (optionGroupList != null) {
                for (OptionGroup optionGroup : optionGroupList.groups) {
-                  for (Option option : optionGroup.options) {
+                  for (BasicOption option : optionGroup.options) {
                      if (option.isConditionMet()) {
                         boolean flag = option instanceof FocusableOption;
                         if (flag) {

@@ -9,8 +9,8 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.player.AutoBucket;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ContainerSlotMapper;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
@@ -37,9 +37,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class AntiLiquid extends Module {
-   public final NumberSetting range = new NumberSetting("Range", 4.0, 3.0, 5.0, 0.5);
-   public final BooleanSetting water = new BooleanSetting("Water", true);
-   public final BooleanSetting lavaSetting = new BooleanSetting("Lava", true);
+   public final Slider range = new Slider("Range", 4.0, 3.0, 5.0, 0.5);
+   public final Switch water = new Switch("Water", true);
+   public final Switch lavaSetting = new Switch("Lava", true);
    public static final int INT_VALUE = 15;
    public final Map<BlockPos, Integer> cooldowns = new HashMap<>();
    public static final Direction[] DIRECTION_ARRAY = new Direction[]{

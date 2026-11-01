@@ -2,8 +2,8 @@ package dev.southside.util.render;
 
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.render.NanoVGRendererImpl;
-import dev.southside.util.FileDialogService;
-import dev.southside.util.FileDialogServiceImpl;
+import cc.polyfrost.oneconfig.renderer.TinyFD;
+import cc.polyfrost.oneconfig.internal.renderer.TinyFDImpl;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -14,11 +14,11 @@ public class RenderServiceProviderImpl implements RenderServiceProvider {
    public NanoVGRenderer renderer;
    public ScissorStack scissorStack;
    public NanoVg fontManager;
-   public FileDialogService fileDialogs;
+   public TinyFD fileDialogs;
    public static final boolean ASSERTIONS_DISABLED;
 
    @Override
-   public FileDialogService getFileDialogs() {
+   public TinyFD getFileDialogs() {
       return this.fileDialogs;
    }
 
@@ -41,7 +41,7 @@ public class RenderServiceProviderImpl implements RenderServiceProvider {
          this.scissorStack = new ScissorStackImpl();
          this.textureCache = new TextureCacheImpl();
          this.fontManager = new FontManager();
-         this.fileDialogs = new FileDialogServiceImpl();
+         this.fileDialogs = new TinyFDImpl();
       } catch (Exception exception) {
          exception.printStackTrace();
       }

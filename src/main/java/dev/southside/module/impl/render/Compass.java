@@ -7,7 +7,7 @@ import dev.southside.event.impl.PlayerTickEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.render.SampleFramebuffer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgramKeys;
@@ -27,8 +27,8 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 public class Compass extends Module {
-   public BooleanSetting compassOnly = new BooleanSetting("Compass Only", true);
-   public BooleanSetting noPlayerOnly = new BooleanSetting("No Player Only", true);
+   public Switch compassOnly = new Switch("Compass Only", true);
+   public Switch noPlayerOnly = new Switch("No Player Only", true);
    public boolean hasCompass = false;
    public BlockPos blockPos;
    public float lerpedYaw;

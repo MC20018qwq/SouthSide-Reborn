@@ -4,7 +4,7 @@ import dev.southside.gui.animation.AnimatedFloat;
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.module.impl.render.PotionEffects;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.render.MatrixStackWrapper;
 import dev.southside.util.render.Rect;
@@ -70,7 +70,7 @@ public class PotionEffectsElement extends HudElement {
             statusEffectEntry.statusEffectInstance = statusEffectInstance;
             statusEffectEntry.slideOffset.setTarget(f4);
             statusEffectEntry.drawEntry(l, f2, f3, f);
-            ModeSetting modeSetting = PotionEffects.modeSetting;
+            Dropdown modeSetting = PotionEffects.modeSetting;
             String str = "Simple";
             float f6;
             float f7;
@@ -127,7 +127,7 @@ public class PotionEffectsElement extends HudElement {
                   .getString();
             }
 
-            ModeSetting modeSetting = PotionEffects.modeSetting;
+            Dropdown modeSetting = PotionEffects.modeSetting;
             String str2 = "Simple";
             if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str2)) {
                this.drawSimpleEntry(l, instance, f, f4, f3, str);

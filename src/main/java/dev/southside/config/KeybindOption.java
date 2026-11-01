@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.gui.render.FontRegistry;
@@ -12,7 +14,7 @@ import dev.southside.util.render.SvgIcons;
 import java.lang.reflect.Field;
 import org.lwjgl.glfw.GLFW;
 
-public class KeybindOption extends Option implements FocusableOption {
+public class KeybindOption extends BasicOption implements FocusableOption {
    public final IconButton keybindBox;
    public boolean recording = false;
    public RenderContext context;

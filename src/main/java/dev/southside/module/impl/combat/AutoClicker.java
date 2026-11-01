@@ -4,22 +4,22 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Stopwatch;
 import dev.southside.util.misc.AttackAccessor;
 import net.minecraft.item.BlockItem;
 import org.apache.commons.lang3.RandomUtils;
 
 public class AutoClicker extends Module {
-   public BooleanSetting leftClick = new BooleanSetting("Left Click", true);
-   public NumberSetting minLeftCPS = new NumberSetting("Min Left CPS", 8.0, 0.0, 20.0, 1.0);
-   public NumberSetting maxLeftCPS = new NumberSetting("Max Left CPS", 10.0, 0.0, 20.0, 1.0);
-   public BooleanSetting stopWhileBreak = new BooleanSetting("Stop While Break", true);
-   public BooleanSetting rightClick = new BooleanSetting("Right Click", true);
-   public NumberSetting minRightCPS = new NumberSetting("Min Right CPS", 8.0, 0.0, 20.0, 1.0);
-   public NumberSetting maxRightCPS = new NumberSetting("Max Right CPS", 10.0, 0.0, 20.0, 1.0);
-   public BooleanSetting onlyBlocks = new BooleanSetting("Only Blocks", true);
+   public Switch leftClick = new Switch("Left Click", true);
+   public Slider minLeftCPS = new Slider("Min Left CPS", 8.0, 0.0, 20.0, 1.0);
+   public Slider maxLeftCPS = new Slider("Max Left CPS", 10.0, 0.0, 20.0, 1.0);
+   public Switch stopWhileBreak = new Switch("Stop While Break", true);
+   public Switch rightClick = new Switch("Right Click", true);
+   public Slider minRightCPS = new Slider("Min Right CPS", 8.0, 0.0, 20.0, 1.0);
+   public Slider maxRightCPS = new Slider("Max Right CPS", 10.0, 0.0, 20.0, 1.0);
+   public Switch onlyBlocks = new Switch("Only Blocks", true);
    public final Stopwatch leftClickTimer = new Stopwatch();
    public final Stopwatch rightClickTimer = new Stopwatch();
    public long leftClickDelay;
@@ -58,8 +58,8 @@ public class AutoClicker extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
+   public void initPostRunnable() {
+      super.initPostRunnable();
       this.linkMinMax(this.minLeftCPS, this.maxLeftCPS);
       this.linkMinMax(this.minRightCPS, this.maxRightCPS);
    }

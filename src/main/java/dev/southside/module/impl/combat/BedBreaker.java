@@ -1,14 +1,14 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.BlockBreakingUtil;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
@@ -54,12 +54,12 @@ public class BedBreaker extends Module {
    public final List<Block> breakableBeds;
    public static final double DOUBLE_VALUE = 4.0;
    public static final double DOUBLE_VALUE2 = 4.0;
-   public final NumberSetting delay;
-   public final ModeSetting mode;
-   public final ModeSetting heypixelPath;
-   public final BooleanSetting prioritizeOverKillAura;
-   public BooleanSetting autoTool;
-   public BooleanSetting checkTeamsBed;
+   public final Slider delay;
+   public final Dropdown mode;
+   public final Dropdown heypixelPath;
+   public final Switch prioritizeOverKillAura;
+   public Switch autoTool;
+   public Switch checkTeamsBed;
    public static final Map<Block, DyeColor> bedColorMap = new BedBreaker.BedColorMap();
    public BedBreaker.BlockBreakCandidate currentTarget;
    public BedBreaker.BlockBreakCandidate previousTarget;
@@ -438,8 +438,8 @@ public class BedBreaker extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() != EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() != Stage.POST) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
             BlockRaycastUtil.getAnchorMarker();
             if (BlockRaycastUtil.minecraftClient.player != null) {
@@ -619,7 +619,7 @@ public class BedBreaker extends Module {
    }
 
    public boolean isHeypixelMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Heypixel";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -681,7 +681,7 @@ public class BedBreaker extends Module {
    }
 
    public boolean isInstantMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Instant";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -744,12 +744,12 @@ public class BedBreaker extends Module {
       blocks[decryptInt(17813, 2955877920642574100L ^ l)] = Blocks.RED_BED;
       blocks[decryptInt(918, 8559095711379939601L ^ l)] = Blocks.BLACK_BED;
       this.breakableBeds = new ArrayList<>(Arrays.asList(blocks));
-      this.delay = new NumberSetting("Delay", 0, 0, decryptInt(22993, 7395529070667938647L ^ l), 1);
-      this.mode = new ModeSetting("Mode", "Instant", "Instant", "Legit", "Heypixel");
-      this.heypixelPath = new ModeSetting("Heypixel Path", "Top", "Top", "Forward");
-      this.prioritizeOverKillAura = new BooleanSetting("Prioritize Over KillAura", false);
-      this.autoTool = new BooleanSetting("Auto Tool", true);
-      this.checkTeamsBed = new BooleanSetting("Check Teams Bed", true);
+      this.delay = new Slider("Delay", 0, 0, decryptInt(22993, 7395529070667938647L ^ l), 1);
+      this.mode = new Dropdown("Mode", "Instant", "Instant", "Legit", "Heypixel");
+      this.heypixelPath = new Dropdown("Heypixel Path", "Top", "Top", "Forward");
+      this.prioritizeOverKillAura = new Switch("Prioritize Over KillAura", false);
+      this.autoTool = new Switch("Auto Tool", true);
+      this.checkTeamsBed = new Switch("Check Teams Bed", true);
       this.previousSlot = -1;
    }
 
@@ -851,7 +851,7 @@ public class BedBreaker extends Module {
    }
 
    public boolean isLegitMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Legit";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }

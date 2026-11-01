@@ -1,13 +1,13 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ItemUtil;
 import dev.southside.util.TimerUtil;
 import java.util.function.Predicate;
@@ -23,13 +23,13 @@ import net.minecraft.screen.slot.SlotActionType;
 
 public class QuickbarManager extends Module {
    public static final int INT_VALUE = 5;
-   public final NumberSetting swordSlot;
-   public final NumberSetting pickaxeSlot;
-   public final NumberSetting axeSlot;
-   public final NumberSetting shearsSlot;
-   public final NumberSetting goldenAppleSlot;
-   public final NumberSetting fireballSlot;
-   public final NumberSetting swapDelayMs;
+   public final Slider swordSlot;
+   public final Slider pickaxeSlot;
+   public final Slider axeSlot;
+   public final Slider shearsSlot;
+   public final Slider goldenAppleSlot;
+   public final Slider fireballSlot;
+   public final Slider swapDelayMs;
    public final TimerUtil swapCooldown;
    public int swapSuppressTicks;
    public AutoOffhand autoOffhand;
@@ -48,7 +48,7 @@ public class QuickbarManager extends Module {
       }
    }
 
-   public int getSlotIndexFromSetting(NumberSetting numberSetting) {
+   public int getSlotIndexFromSetting(Slider numberSetting) {
       return numberSetting.getValue().intValue() - 1;
    }
 
@@ -70,7 +70,7 @@ public class QuickbarManager extends Module {
       return n;
    }
 
-   public boolean swapToBetterItem(NumberSetting numberSetting, Predicate predicate, ToDoubleFunction toDoubleFunction) {
+   public boolean swapToBetterItem(Slider numberSetting, Predicate predicate, ToDoubleFunction toDoubleFunction) {
       StealerB.getObfuscatedState();
       int slotIndexFromSetting = this.getSlotIndexFromSetting(numberSetting);
       if (!this.isHotbarIndex(slotIndexFromSetting)) {
@@ -129,7 +129,7 @@ public class QuickbarManager extends Module {
    }
 
    public boolean swapToPickaxe() {
-      NumberSetting pickaxeSlot = this.pickaxeSlot;
+      Slider pickaxeSlot = this.pickaxeSlot;
       Predicate<ItemStack> predicate = QuickbarManager::lt;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getToolMiningSpeed;
       return this.swapToBetterItem(pickaxeSlot, predicate, toDoubleFunction);
@@ -140,7 +140,7 @@ public class QuickbarManager extends Module {
    }
 
    public boolean swapToGoldenApple() {
-      NumberSetting goldenAppleSlot = this.goldenAppleSlot;
+      Slider goldenAppleSlot = this.goldenAppleSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isGoldenApple;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getStackPreferenceScore;
       return this.swapToBetterItem(goldenAppleSlot, predicate, toDoubleFunction);
@@ -156,7 +156,7 @@ public class QuickbarManager extends Module {
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.PRE) {
+      if (motionEvent.getPhase() == Stage.PRE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.getNetworkHandler() != null) {
             if (Module.minecraftClient.currentScreen == null) {
                if (!this.shouldHoldSwap()) {
@@ -180,7 +180,7 @@ public class QuickbarManager extends Module {
    }
 
    public boolean swapToShears() {
-      NumberSetting shearsSlot = this.shearsSlot;
+      Slider shearsSlot = this.shearsSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isShears;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getDurabilityScore;
       return this.swapToBetterItem(shearsSlot, predicate, toDoubleFunction);
@@ -225,7 +225,7 @@ public class QuickbarManager extends Module {
    }
 
    public boolean lt() {
-      NumberSetting axeSlot = this.axeSlot;
+      Slider axeSlot = this.axeSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isAxe;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getToolMiningSpeed;
       return this.swapToBetterItem(axeSlot, predicate, toDoubleFunction);
@@ -237,13 +237,13 @@ public class QuickbarManager extends Module {
 
    public QuickbarManager() {
       super(Category.Player, "QuickbarManager", "无需打开背包的快捷栏管理");
-      this.swordSlot = new NumberSetting("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
-      this.pickaxeSlot = new NumberSetting("Pickaxe Slot", 2.0F, 1.0F, 9.0F, 1.0F);
-      this.axeSlot = new NumberSetting("Axe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
-      this.shearsSlot = new NumberSetting("Shears Slot", 4.0F, 1.0F, 9.0F, 1.0F);
-      this.goldenAppleSlot = new NumberSetting("Golden Apple Slot", 5.0F, 1.0F, 9.0F, 1.0F);
-      this.fireballSlot = new NumberSetting("Fireball Slot", 6.0F, 1.0F, 9.0F, 1.0F);
-      this.swapDelayMs = new NumberSetting("Swap Delay (ms)", 120.0F, 0.0F, 500.0F, 10.0F);
+      this.swordSlot = new Slider("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
+      this.pickaxeSlot = new Slider("Pickaxe Slot", 2.0F, 1.0F, 9.0F, 1.0F);
+      this.axeSlot = new Slider("Axe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
+      this.shearsSlot = new Slider("Shears Slot", 4.0F, 1.0F, 9.0F, 1.0F);
+      this.goldenAppleSlot = new Slider("Golden Apple Slot", 5.0F, 1.0F, 9.0F, 1.0F);
+      this.fireballSlot = new Slider("Fireball Slot", 6.0F, 1.0F, 9.0F, 1.0F);
+      this.swapDelayMs = new Slider("Swap Delay (ms)", 120.0F, 0.0F, 500.0F, 10.0F);
       this.swapCooldown = new TimerUtil();
    }
 
@@ -258,14 +258,14 @@ public class QuickbarManager extends Module {
    }
 
    public boolean swapToFireball() {
-      NumberSetting fireballSlot = this.fireballSlot;
+      Slider fireballSlot = this.fireballSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isFireCharge;
       ToDoubleFunction<ItemStack> toDoubleFunction = QuickbarManager::getCountScore;
       return this.swapToBetterItem(fireballSlot, predicate, toDoubleFunction);
    }
 
    public boolean swapToSword() {
-      NumberSetting swordSlot = this.swordSlot;
+      Slider swordSlot = this.swordSlot;
       Predicate<ItemStack> predicate = QuickbarManager::isSword;
       ToDoubleFunction<ItemStack> toDoubleFunction = ItemUtil::getSwordAttackDamage;
       return this.swapToBetterItem(swordSlot, predicate, toDoubleFunction);

@@ -1,7 +1,7 @@
 package dev.southside.event.impl;
 
 import dev.southside.event.Event;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import lombok.Generated;
 
 public class MotionEvent extends Event {
@@ -14,7 +14,7 @@ public class MotionEvent extends Event {
    public boolean onGround;
    public boolean horizontalCollision;
    public boolean rotationModified = false;
-   public EventPhase phase;
+   public Stage phase;
    public boolean forceGroundPacket;
 
    @Generated
@@ -33,12 +33,12 @@ public class MotionEvent extends Event {
    }
 
    @Generated
-   public void setPhase(EventPhase phase) {
+   public void setPhase(Stage phase) {
       this.phase = phase;
    }
 
    @Generated
-   public EventPhase getPhase() {
+   public Stage getPhase() {
       return this.phase;
    }
 
@@ -52,7 +52,7 @@ public class MotionEvent extends Event {
       return this.yaw;
    }
 
-   public MotionEvent(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean horizontalCollision, EventPhase phase) {
+   public MotionEvent(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean horizontalCollision, Stage phase) {
       this.x = x;
       this.y = y;
       this.z = z;

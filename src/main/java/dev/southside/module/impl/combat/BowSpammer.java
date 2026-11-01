@@ -2,10 +2,10 @@ package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
 import dev.southside.data.InventorySlot;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -16,9 +16,9 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.NoSlowTest;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.InventoryUtil;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
@@ -45,11 +45,11 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class BowSpammer extends Module {
-   public final NumberSetting minRange = new NumberSetting("Min Range", 10, 1, 100, 0.1F);
-   public final NumberSetting maxRange = new NumberSetting("Max Range", 50, 1, 100, 0.1F);
-   public final BooleanSetting predictMovement = new BooleanSetting("Predict Movement", true);
-   public final NumberSetting fieldOfView = new NumberSetting("Fov", 360, 10, 360);
-   public final ModeSetting priority = new ModeSetting("Priority", "Distance", "Distance", "Health");
+   public final Slider minRange = new Slider("Min Range", 10, 1, 100, 0.1F);
+   public final Slider maxRange = new Slider("Max Range", 50, 1, 100, 0.1F);
+   public final Switch predictMovement = new Switch("Predict Movement", true);
+   public final Slider fieldOfView = new Slider("Fov", 360, 10, 360);
+   public final Dropdown priority = new Dropdown("Priority", "Distance", "Distance", "Health");
    public BowSpammer.BowSpamState state = BowSpammer.BowSpamState.IDLE;
    public BowSpammer.RangedWeaponType weaponType = BowSpammer.RangedWeaponType.NONE;
    public LivingEntity livingEntity = null;
@@ -139,7 +139,7 @@ public class BowSpammer extends Module {
    }
 
    public Comparator getTargetComparator() {
-      ModeSetting priority = this.priority;
+      Dropdown priority = this.priority;
       String str = "Health";
       return priority.options[priority.getValue()].equalsIgnoreCase(str)
          ? Comparator.comparingDouble(LivingEntity::getHealth)
@@ -217,8 +217,8 @@ public class BowSpammer extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
+   public void initPostRunnable() {
+      super.initPostRunnable();
       this.linkMinMax(this.minRange, this.maxRange);
    }
 
@@ -350,8 +350,8 @@ public class BowSpammer extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
          if (!flag) {

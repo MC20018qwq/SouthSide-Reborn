@@ -1,10 +1,10 @@
 package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.RemoveEntityEvent;
 import dev.southside.event.impl.SetWorldEvent;
@@ -123,7 +123,7 @@ public class KillSay extends Module {
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == EventPhase.POST) {
+      if (attackEntityEvent.phase == Stage.POST) {
          if (attackEntityEvent.entity != null && attackEntityEvent.entity instanceof PlayerEntity) {
             if (attackEntityEvent.entity != Module.minecraftClient.player) {
                Entity entity = attackEntityEvent.entity;
@@ -227,8 +227,8 @@ public class KillSay extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.POST) {
          if (!this.lastAttackTimes.isEmpty()) {
             long l = System.currentTimeMillis();
             this.lastAttackTimes.entrySet().removeIf(var2 -> isEntryExpired(l, var2));

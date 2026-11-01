@@ -1,7 +1,7 @@
 package dev.southside.util;
 
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent;
 
@@ -11,7 +11,7 @@ public class NextFrameTask {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.phase == EventPhase.PRE) {
+      if (clientRenderEvent.phase == Stage.PRE) {
          if (this.framesRemaining < 1) {
             this.runnable.run();
             EventManager.instance.unregister(this);

@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.impl.AttackEntityEvent;
 import dev.southside.module.impl.misc.Disabler;
 import dev.southside.util.math.Rotation;
@@ -82,7 +82,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
       cancellable = true
    )
    private void onAttackEntityHead(PlayerEntity playerEntity, Entity entity, CallbackInfo callbackInfo) {
-      AttackEntityEvent attackEntityEvent = new AttackEntityEvent(entity, EventPhase.PRE);
+      AttackEntityEvent attackEntityEvent = new AttackEntityEvent(entity, Stage.PRE);
       Southside.INSTANCE.getEventBus().postCancellable(attackEntityEvent);
       if (attackEntityEvent.isCancelled()) {
          callbackInfo.cancel();
@@ -105,7 +105,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
       at = {@At("TAIL")}
    )
    private void onAttackEntityTail(PlayerEntity playerEntity, Entity entity, CallbackInfo callbackInfo) {
-      AttackEntityEvent attackEntityEvent = new AttackEntityEvent(entity, EventPhase.POST);
+      AttackEntityEvent attackEntityEvent = new AttackEntityEvent(entity, Stage.POST);
       Southside.INSTANCE.getEventBus().postCancellable(attackEntityEvent);
    }
 

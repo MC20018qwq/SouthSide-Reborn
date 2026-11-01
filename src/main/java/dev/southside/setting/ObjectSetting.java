@@ -1,8 +1,10 @@
 package dev.southside.setting;
 
+import cc.polyfrost.oneconfig.config.options.Option;
+
 import org.jetbrains.annotations.NotNull;
 
-public class ObjectSetting extends Setting<Object> {
+public class ObjectSetting extends Option<Object> {
    public final OptionPlacement placement;
    public final String description;
 

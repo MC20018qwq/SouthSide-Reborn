@@ -2,7 +2,7 @@ package dev.southside.module.impl.misc;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -10,7 +10,7 @@ import net.minecraft.scoreboard.Team;
 import org.jetbrains.annotations.Nullable;
 
 public class Teams extends Module {
-   public static ModeSetting modeSetting;
+   public static Dropdown modeSetting;
 
    public Teams() {
       super(Category.Misc, "Teams", "队伍");
@@ -34,7 +34,7 @@ public class Teams extends Module {
    }
 
    static {
-      modeSetting = new ModeSetting("Mode", "Color", "Color", "Scoreboard");
+      modeSetting = new Dropdown("Mode", "Color", "Color", "Scoreboard");
    }
 
    public static Teams.TeamColorMode getColorMode() {

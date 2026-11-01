@@ -8,10 +8,10 @@ import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.network.OutboundPacketQueue;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.network.PacketWrapper;
@@ -46,9 +46,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 public class TP2Bed extends Module {
-   public final NumberSetting searchRadius;
-   public final BooleanSetting autoDisable;
-   public final BooleanSetting debug;
+   public final Slider searchRadius;
+   public final Switch autoDisable;
+   public final Switch debug;
    public final LinkedBlockingQueue<Packet<?>> linkedBlockingQueue;
    public boolean spectating;
    public boolean teleported;
@@ -129,15 +129,15 @@ public class TP2Bed extends Module {
    public TP2Bed(long l) {
       super(Category.Movement, "TP2Bed", "旁观结束后TP到最近的床");
       l = 104474519601421L ^ l;
-      this.searchRadius = new NumberSetting(
+      this.searchRadius = new Slider(
          "Search Radius",
          decodeInt(19795, 3235189602834406002L ^ l),
          decodeInt(12727, 7283105886649001617L ^ l),
          decodeInt(32572, 6025269678361569305L ^ l),
          1
       );
-      this.autoDisable = new BooleanSetting("Auto Disable", true);
-      this.debug = new BooleanSetting("Debug", false);
+      this.autoDisable = new Switch("Auto Disable", true);
+      this.debug = new Switch("Debug", false);
       this.linkedBlockingQueue = new LinkedBlockingQueue<>();
       this.spectating = false;
       this.teleported = false;
@@ -212,7 +212,7 @@ public class TP2Bed extends Module {
             int n3 = x;
             String str8 = "§a[TP2Bed] 已传送到床 (" + n3 + ", " + n2 + ", " + z + ")";
             Object[] objs5 = new Object[0];
-            TimerSpeed.getMarker();
+            MinecraftTickTimerUtils.getMarker();
             if (str8 != null && MinecraftClient.getInstance().inGameHud != null) {
                ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);

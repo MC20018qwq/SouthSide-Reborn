@@ -9,8 +9,8 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.StrafeFix;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.Pair;
 import dev.southside.util.TimerUtil;
 import dev.southside.util.math.Rotation;
@@ -35,8 +35,8 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 public class BlockIn extends Module {
-   public NumberSetting delay = new NumberSetting("Delay", 50.0, 0.0, 500.0, 10.0);
-   public BooleanSetting autoCenter = new BooleanSetting("AutoCenter", false);
+   public Slider delay = new Slider("Delay", 50.0, 0.0, 500.0, 10.0);
+   public Switch autoCenter = new Switch("AutoCenter", false);
    public static final double DOUBLE_VALUE = 0.15;
    public static final List<Direction> horizontalDirections = List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
    public static final Direction[] DIRECTION_ARRAY = new Direction[]{Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};

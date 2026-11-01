@@ -2,10 +2,10 @@ package dev.southside.module.impl.misc;
 
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 
 public class ClientSpoof extends Module {
-   public ModeSetting spoofMode = new ModeSetting("Spoof Mode", "Forge", "Vanilla", "Forge");
+   public Dropdown spoofMode = new Dropdown("Spoof Mode", "Forge", "Vanilla", "Forge");
 
    public String getClientBrand() {
       String currentValue = this.spoofMode.getCurrentValue();

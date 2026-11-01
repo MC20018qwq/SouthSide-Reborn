@@ -4,7 +4,7 @@ import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -18,7 +18,7 @@ import javax.crypto.spec.DESKeySpec;
 import javax.crypto.spec.IvParameterSpec;
 
 public class ChatBypass extends Module {
-   public final BooleanSetting addComma = new BooleanSetting("Add Comma", true);
+   public final Switch addComma = new Switch("Add Comma", true);
    public static long[] encryptedIntConstants;
    public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
@@ -127,8 +127,8 @@ public class ChatBypass extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
+   public void initPostRunnable() {
+      super.initPostRunnable();
    }
 
    public static String bypassFilter(String str) {

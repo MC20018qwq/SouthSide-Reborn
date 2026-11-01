@@ -11,10 +11,10 @@ import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.Watermark;
 import dev.southside.render.ColorGradients;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.WindowUtil;
 import dev.southside.util.render.MatrixStackWrapper;
 import dev.southside.util.render.ScissorStack;
@@ -31,22 +31,22 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 
 public class ArrayListHud extends HudElement {
-   public static final ModeSetting modeSetting;
+   public static final Dropdown modeSetting;
    public ArrayListRenderer entryRenderer = null;
-   public final BooleanSetting noRenderModules;
-   public final BooleanSetting onlyBoundModules;
-   public static final BooleanSetting booleanSetting;
-   public static final BooleanSetting showSuffix;
-   public static final BooleanSetting background;
-   public static final BooleanSetting roundBackground;
+   public final Switch noRenderModules;
+   public final Switch onlyBoundModules;
+   public static final Switch booleanSetting;
+   public static final Switch showSuffix;
+   public static final Switch background;
+   public static final Switch roundBackground;
    public static final String[] STRING_ARRAY;
    public static final int INT_VALUE = 3;
-   public static final ModeSetting fontMode;
-   public final ModeSetting color;
+   public static final Dropdown fontMode;
+   public final Dropdown color;
    public final ColorSetting customColorA;
    public final ColorSetting customColorB;
    public ColorGradients.ColorGradient gradient;
-   public final NumberSetting customSpeed;
+   public final Slider customSpeed;
    public CopyOnWriteArrayList<ArrayListHud.ModuleEntry> entries;
    public HashMap<Module, ArrayListHud.ModuleEntry> entryCache;
    public float scale;
@@ -185,18 +185,18 @@ public class ArrayListHud extends HudElement {
    }
 
    static {
-      modeSetting = new ModeSetting("Style", "Southside", "Southside", "SigmaJello", "大香肠");
-      booleanSetting = new BooleanSetting("Remove Shadow", false);
-      showSuffix = new BooleanSetting("Show Suffix", true);
-      background = new BooleanSetting("Background", true);
-      roundBackground = new BooleanSetting("Round Background", true);
+      modeSetting = new Dropdown("Style", "Southside", "Southside", "SigmaJello", "大香肠");
+      booleanSetting = new Switch("Remove Shadow", false);
+      showSuffix = new Switch("Show Suffix", true);
+      background = new Switch("Background", true);
+      roundBackground = new Switch("Round Background", true);
       STRING_ARRAY = new String[]{"Default", "Inter", "Jello-Light", "Vanilla"};
-      fontMode = new ModeSetting("Font", STRING_ARRAY, "Choose which font will show", STRING_ARRAY.length, 0);
+      fontMode = new Dropdown("Font", STRING_ARRAY, "Choose which font will show", STRING_ARRAY.length, 0);
    }
 
    @Override
    public float getContentWidth(float f, boolean flag) {
-      ModeSetting modeSetting2 = modeSetting;
+      Dropdown modeSetting2 = modeSetting;
       String str = "Southside";
       return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
          ? this.entryRenderer.getEntryHeight()
@@ -222,7 +222,7 @@ public class ArrayListHud extends HudElement {
 
    @Override
    public float getContentHeight(float f, boolean flag) {
-      ModeSetting modeSetting2 = modeSetting;
+      Dropdown modeSetting2 = modeSetting;
       String str = "Southside";
       return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
          ? this.entryRenderer.getVisibleListHeight()
@@ -232,16 +232,16 @@ public class ArrayListHud extends HudElement {
    public ArrayListHud(float f, float f2, float f3) {
       super(f, f2, 2, f3);
       TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
-      this.noRenderModules = new BooleanSetting("No Render Modules", true);
-      this.onlyBoundModules = new BooleanSetting("Only Bound Modules", false);
+      this.noRenderModules = new Switch("No Render Modules", true);
+      this.onlyBoundModules = new Switch("Only Bound Modules", false);
       String[] strs = new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"};
       Integer integer = 1;
       String str = "Choose which color will show in the Arraylist";
-      this.color = new ModeSetting("Color", strs, str, 5, integer);
+      this.color = new Dropdown("Color", strs, str, 5, integer);
       this.customColorA = new ColorSetting("Custom Color A", new OneColor(Color.WHITE));
       this.customColorB = new ColorSetting("Custom Color B", new OneColor(Color.WHITE));
       this.gradient = null;
-      this.customSpeed = new NumberSetting("Custom Speed", 10.0, 5.0, 20.0);
+      this.customSpeed = new Slider("Custom Speed", 10.0, 5.0, 20.0);
       this.entries = new CopyOnWriteArrayList<>();
       this.entryCache = new HashMap<>();
       this.scale = 1.0F;

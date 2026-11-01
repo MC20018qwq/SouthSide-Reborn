@@ -4,8 +4,8 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickInvokeEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ElapsedTimer;
 import dev.southside.util.ItemUtil;
 import dev.southside.util.network.PacketDispatcher;
@@ -22,10 +22,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class AutoSoup extends Module {
-   public NumberSetting health = new NumberSetting("Health", 15, 0, 20, 1);
-   public NumberSetting minDelay = new NumberSetting("Min Delay", 300, 0, 1000, 1);
-   public NumberSetting maxDelay = new NumberSetting("Max Delay", 500, 0, 1000, 1);
-   public BooleanSetting autoRefill = new BooleanSetting("Auto Refill", false);
+   public Slider health = new Slider("Health", 15, 0, 20, 1);
+   public Slider minDelay = new Slider("Min Delay", 300, 0, 1000, 1);
+   public Slider maxDelay = new Slider("Max Delay", 500, 0, 1000, 1);
+   public Switch autoRefill = new Switch("Auto Refill", false);
    public ElapsedTimer clickTimer = new ElapsedTimer();
    public ElapsedTimer refillTimer = new ElapsedTimer();
    public int soupSlot = -1;

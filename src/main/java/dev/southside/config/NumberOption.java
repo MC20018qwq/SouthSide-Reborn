@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import com.google.gson.internal.LazilyParsedNumber;
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
@@ -7,7 +9,7 @@ import dev.southside.gui.render.RenderContext;
 import dev.southside.gui.widget.NumberInputWidget;
 import java.lang.reflect.Field;
 
-public class NumberOption extends Option implements FocusableOption {
+public class NumberOption extends BasicOption implements FocusableOption {
    public final NumberInputWidget slider;
    public boolean isFloat = true;
    public final int layoutMode;

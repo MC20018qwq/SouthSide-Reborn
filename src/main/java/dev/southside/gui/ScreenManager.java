@@ -1,7 +1,7 @@
 package dev.southside.gui;
 
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientRenderEvent;
 import dev.southside.gui.clickgui.ClickGuiScreen;
@@ -31,7 +31,7 @@ public final class ScreenManager {
 
    @EventTarget
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
-      if (clientRenderEvent.phase == EventPhase.PRE) {
+      if (clientRenderEvent.phase == Stage.PRE) {
          if (lastFrameTime == -1L) {
             lastFrameTime = Util.getMeasuringTimeMs();
          } else {
@@ -39,7 +39,7 @@ public final class ScreenManager {
             frameDelta = measuringTimeMs - lastFrameTime;
             lastFrameTime = measuringTimeMs;
          }
-      } else if (clientRenderEvent.phase == EventPhase.POST) {
+      } else if (clientRenderEvent.phase == Stage.POST) {
          screenOpen = ClientPlatform.getMouseInput().isLeftButtonDown();
       }
    }

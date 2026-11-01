@@ -7,14 +7,14 @@ import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.hud.StickerHudElement;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.HudSetting;
 import dev.southside.setting.TextSetting;
 
 public class HUD extends Module {
-   public BooleanSetting hotbar = new BooleanSetting("Hotbar", true);
-   public BooleanSetting hotbarAnimation = new BooleanSetting("Hotbar Animation", true);
-   public BooleanSetting info = new BooleanSetting("Info", true);
+   public Switch hotbar = new Switch("Hotbar", true);
+   public Switch hotbarAnimation = new Switch("Hotbar Animation", true);
+   public Switch info = new Switch("Info", true);
    public TextSetting userName = new TextSetting("User Name", "请输入文本", false, false, "", 1, "Player");
    public TextSetting serverReplaceTo = new TextSetting("Server Replace to", "布吉岛", false, false, "打几把", 1, "南极岛");
    public final HudSetting sticker = new HudSetting("Sticker", new StickerHudElement());
@@ -43,9 +43,9 @@ public class HUD extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionDependsOnOption(this.userName.getName(), this.info.getName());
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.addOptionDependsOnOption(this.userName.getLabel(), this.info.getLabel());
    }
 
    public HUD() {

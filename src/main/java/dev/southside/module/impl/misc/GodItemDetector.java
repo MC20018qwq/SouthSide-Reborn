@@ -3,7 +3,7 @@ package dev.southside.module.impl.misc;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.gui.ComponentScreen;
@@ -14,7 +14,7 @@ import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.Notification;
 import dev.southside.module.impl.client.Targets;
 import dev.southside.player.FakePlayerEntity;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -40,7 +40,7 @@ public class GodItemDetector extends Module {
    public static final Set<Entity> endCrystalEntities = new HashSet<>();
    public static final Set<Entity> godAppleEntities = new HashSet<>();
    public static final Set<Entity> knockbackBallEntities = new HashSet<>();
-   public final ModeSetting godItemTags;
+   public final Dropdown godItemTags;
    public static boolean debugFlag = true;
 
    public void checkGodItem(LivingEntity livingEntity, ItemStack itemStack, boolean flag) {
@@ -173,7 +173,7 @@ public class GodItemDetector extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
          for (Entity entity : Module.minecraftClient.world.getEntities()) {
             boolean flag;
@@ -255,7 +255,7 @@ public class GodItemDetector extends Module {
       String[] strs = new String[]{"Disabled", "NameTag", "Detector", "Both"};
       Integer integer = 1;
       String str = "Select which module renders God item tags";
-      this.godItemTags = new ModeSetting("God Item Tags", strs, str, 4, integer);
+      this.godItemTags = new Dropdown("God Item Tags", strs, str, 4, integer);
    }
 
    @Override

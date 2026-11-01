@@ -2,11 +2,11 @@ package dev.southside.hud;
 
 import dev.southside.data.OneColor;
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.ClientPlatform;
 import dev.southside.util.render.MatrixStackWrapper;
 import dev.southside.util.render.TextRenderUtil;
@@ -24,7 +24,7 @@ import net.minecraft.client.gui.DrawContext;
 public abstract class TextListHudElement extends BackgroundHudElement {
    public transient List<String> entries;
    public ColorSetting textColor;
-   public ModeSetting textType;
+   public Dropdown textType;
    public static long[] encryptedIntConstants;
    public static Integer[] decodedIntConstants;
    public static Map<Object, Object[]> cipherCache;
@@ -50,7 +50,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
       String[] strs = new String[]{"No Shadow", "Shadow", "Full Shadow"};
       Integer integer = 0;
       String str = "";
-      this.textType = new ModeSetting("Text Type", strs, str, 1, integer);
+      this.textType = new Dropdown("Text Type", strs, str, 1, integer);
       EventManager.instance.register(new TextListHudElement.HudListRefresher());
    }
 
@@ -96,7 +96,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
       String[] strs = new String[]{"No Shadow", "Shadow", "Full Shadow"};
       Integer integer = 0;
       String str = "";
-      this.textType = new ModeSetting("Text Type", strs, str, 1, integer);
+      this.textType = new Dropdown("Text Type", strs, str, 1, integer);
       EventManager.instance.register(new TextListHudElement.HudListRefresher());
    }
 
@@ -200,8 +200,8 @@ public abstract class TextListHudElement extends BackgroundHudElement {
 
    public class HudListRefresher {
       @EventTarget
-      public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-         if (clientTickPostEvent.getPhase() == EventPhase.PRE && TextListHudElement.this.shouldDisplay()) {
+      public void onClientTickPost(TickEvent clientTickPostEvent) {
+         if (clientTickPostEvent.getState() == Stage.PRE && TextListHudElement.this.shouldDisplay()) {
             TextListHudElement.this.entries.clear();
             TextListHudElement.this.collectEntries(TextListHudElement.this.entries, HudManager.renderingDisabled);
          }

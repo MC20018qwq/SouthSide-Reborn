@@ -1,6 +1,6 @@
 package dev.southside.module.impl.movement;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.impl.EntityUpdateVelocityPostEvent;
@@ -8,9 +8,9 @@ import dev.southside.event.impl.MotionEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.network.PacketDispatcher;
 import lombok.Generated;
 import net.minecraft.client.MinecraftClient;
@@ -31,7 +31,7 @@ public class LongJump2 extends Module {
    public int jumpTick;
    public int phase;
    public double lastYOffset;
-   public final NumberSetting timer;
+   public final Slider timer;
 
    @Generated
    public double getLastYOffset() {
@@ -145,8 +145,8 @@ public class LongJump2 extends Module {
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (!motionEvent.getPhase().equals(EventPhase.POST)) {
-         TimerSpeed.setSpeed(this.timer.getValue().floatValue());
+      if (!motionEvent.getPhase().equals(Stage.POST)) {
+         MinecraftTickTimerUtils.setMultiplier(this.timer.getValue().floatValue());
          motionEvent.setPitch(motionEvent.getPitch() + (float)(Math.random() * 0.1));
          Module.minecraftClient.player.setVelocity(Module.minecraftClient.player.getVelocity().add(0.0, 0.42, 0.0));
          if (this.phase == 1) {
@@ -171,12 +171,12 @@ public class LongJump2 extends Module {
    @Override
    public void onDisable() {
       super.onDisable();
-      TimerSpeed.setSpeed(1.0F);
+      MinecraftTickTimerUtils.setMultiplier(1.0F);
       this.reset();
    }
 
    public LongJump2() {
       super(Category.Movement, "LongJump2");
-      this.timer = new NumberSetting("Timer", 2.0F, 1.0F, 3.0F, 0.05);
+      this.timer = new Slider("Timer", 2.0F, 1.0F, 3.0F, 0.05);
    }
 }

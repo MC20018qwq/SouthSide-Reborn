@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.gui.animation.Animation;
 import dev.southside.gui.animation.EaseOutExpoAnimation;
 import dev.southside.gui.animation.InstantAnimation;
@@ -9,7 +11,7 @@ import dev.southside.gui.render.RenderContext;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
 
-public class DualOption extends Option {
+public class DualOption extends BasicOption {
    public final String leftLabel;
    public final String rightLabel;
    public Animation sliderAnimation;

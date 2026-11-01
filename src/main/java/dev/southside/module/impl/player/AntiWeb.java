@@ -1,11 +1,11 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -20,7 +20,7 @@ public class AntiWeb extends Module {
    public final MinecraftClient minecraftClient = MinecraftClient.getInstance();
    public BlockPos blockPos = null;
    public int waitTicks = 0;
-   public NumberSetting recycleTick = new NumberSetting("Recycle Tick", 10, 5, 20, 1);
+   public Slider recycleTick = new Slider("Recycle Tick", 10, 5, 20, 1);
 
    public int findWaterBucketSlot(PlayerEntity playerEntity) {
       for (int i = 0; i < 9; i++) {
@@ -63,8 +63,8 @@ public class AntiWeb extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          if (this.minecraftClient.player == null || this.minecraftClient.world == null) {
             return;
          }

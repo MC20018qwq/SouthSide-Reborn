@@ -1,6 +1,6 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
 import dev.southside.event.impl.MotionEvent;
@@ -9,8 +9,8 @@ import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.Pair;
 import dev.southside.util.math.Rotation;
@@ -21,8 +21,8 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
 
 public class KBController extends Module {
-   public final NumberSetting horizontalAngle = new NumberSetting("Horizontal Angle", 0.0, -180.0, 180.0, 1.0);
-   public final BooleanSetting onlyKBEnchant = new BooleanSetting("Only KB Enchant", false);
+   public final Slider horizontalAngle = new Slider("Horizontal Angle", 0.0, -180.0, 180.0, 1.0);
+   public final Switch onlyKBEnchant = new Switch("Only KB Enchant", false);
    public Entity entity;
    public Rotation targetRotation;
    public boolean rotationReached;
@@ -67,7 +67,7 @@ public class KBController extends Module {
       priority = 200
    )
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == EventPhase.PRE && Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
+      if (attackEntityEvent.phase == Stage.PRE && Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
          if (this.attackPending) {
             this.attackPending = false;
          } else if (attackEntityEvent.entity != null && attackEntityEvent.entity.isAlive()) {
@@ -100,7 +100,7 @@ public class KBController extends Module {
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == EventPhase.POST
+      if (motionEvent.getPhase() == Stage.POST
          && Module.minecraftClient.player != null
          && Module.minecraftClient.world != null
          && this.entity != null

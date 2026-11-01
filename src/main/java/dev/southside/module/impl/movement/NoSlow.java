@@ -6,14 +6,14 @@ import dev.southside.event.impl.TickMovementEvent;
 import dev.southside.event.impl.UpdateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.network.BlinkPacketQueue;
 import dev.southside.util.player.MovementUtil;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.CrossbowItem;
 
 public class NoSlow extends Module {
-   public BooleanSetting useBlink = new BooleanSetting("Use Blink", true);
+   public Switch useBlink = new Switch("Use Blink", true);
    public int lagTicks = 0;
    public boolean wasUsingItem = false;
    public boolean graceActive = false;

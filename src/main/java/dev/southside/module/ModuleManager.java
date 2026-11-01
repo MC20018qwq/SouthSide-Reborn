@@ -289,7 +289,7 @@ public class ModuleManager {
       while (configuredModules.hasNext()) {
          Module module = configuredModules.next();
          module.queueConfigReload();
-         module.runCallbackAndRebuildOptions();
+         module.initPostRunnable();
       }
    }
 

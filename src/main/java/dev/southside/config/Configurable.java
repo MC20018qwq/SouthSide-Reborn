@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -24,7 +26,7 @@ import dev.southside.module.ModuleDescriptor;
 import dev.southside.setting.HudSetting;
 import dev.southside.setting.ObjectSetting;
 import dev.southside.setting.OptionPlacement;
-import dev.southside.setting.Setting;
+import cc.polyfrost.oneconfig.config.options.Option;
 import dev.southside.util.KeybindManager;
 import dev.southside.util.WindowUtil;
 import java.io.IOException;
@@ -44,7 +46,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.ApiStatus.Experimental;
 
 public class Configurable {
-   public final transient HashMap<String, Option> optionsByName = new HashMap<>();
+   public final transient HashMap<String, BasicOption> optionsByName = new HashMap<>();
    public final transient Gson sharedGson = this.configureGson(new GsonBuilder()).create();
    public final transient List<Consumer<Boolean>> enabledListeners = new ArrayList<>();
    public transient ModuleDescriptor descriptor;
@@ -115,7 +117,7 @@ public class Configurable {
             continue;
          }
 
-         if (fieldValue instanceof Setting setting) {
+         if (fieldValue instanceof Option setting) {
             if (fieldValue instanceof HudSetting hudSetting) {
                ((HudPosition)hudSetting.getValue().positionSetting.getValue()).setOwner(hudSetting.getValue());
                hudSetting.getValue().setConfigurable(this);
@@ -147,11 +149,11 @@ public class Configurable {
                if (nestedValue != null) {
                   ObjectSettingEntry nestedEntry;
                   if (nestedValue instanceof GuiPage) {
-                     nestedEntry = new ObjectSettingEntry(field, instance, objectSetting.getName(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), (GuiPage)nestedValue);
+                     nestedEntry = new ObjectSettingEntry(field, instance, objectSetting.getLabel(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), (GuiPage)nestedValue);
                   } else {
-                     ModuleSettings nestedSettings = new ModuleSettings(objectSetting.getName(), descriptor);
+                     ModuleSettings nestedSettings = new ModuleSettings(objectSetting.getLabel(), descriptor);
                      this.buildOptionsFor(nestedValue, nestedSettings, descriptor);
-                     nestedEntry = new ObjectSettingEntry(field, instance, objectSetting.getName(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), nestedSettings);
+                     nestedEntry = new ObjectSettingEntry(field, instance, objectSetting.getLabel(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), nestedSettings);
                   }
 
                   if (objectSetting.getPlacement() == OptionPlacement.TOP) {
@@ -161,13 +163,13 @@ public class Configurable {
                   }
                }
             } else {
-               Option option;
+               BasicOption option;
                if (groupingOverride.length == 2) {
                   option = OptionFactory.createOptionForSetting(setting, (String)groupingOverride[0], (String)groupingOverride[1]);
-                  this.optionsByName.put(setting.getName(), option);
+                  this.optionsByName.put(setting.getLabel(), option);
                } else {
                   option = OptionFactory.registerOption(moduleSettings, setting);
-                  this.optionsByName.put(setting.getName(), option);
+                  this.optionsByName.put(setting.getLabel(), option);
                }
 
                options.add(option);
@@ -222,7 +224,7 @@ public class Configurable {
       Object receiver = null;
       Category.getConfigurables();
 
-      for (Option option : this.optionsByName.values()) {
+      for (BasicOption option : this.optionsByName.values()) {
          if (option instanceof KeybindOption) {
             try {
                Field candidateField = option.getField();
@@ -255,7 +257,7 @@ public class Configurable {
       for (Field field : fields) {
          boolean wrappedInput = false;
          Object entryValue;
-         if (!(instance instanceof ConfigValue) && !(instance instanceof Setting)) {
+         if (!(instance instanceof ConfigValue) && !(instance instanceof Option)) {
             boolean staticField = Modifier.isStatic(field.getModifiers());
             if (Modifier.isTransient(field.getModifiers())) {
                continue;
@@ -306,8 +308,8 @@ public class Configurable {
                   output.add(configName, positionObject);
                }
             }
-         } else if (entryValue instanceof Setting setting) {
-            String settingName = setting.getName();
+         } else if (entryValue instanceof Option setting) {
+            String settingName = setting.getLabel();
             Object settingValue = setting.getValue();
             if (settingValue != null) {
                if (entryValue instanceof HudSetting) {
@@ -385,7 +387,7 @@ public class Configurable {
       this.enabledListeners.add(listener);
    }
 
-   public static Boolean readOptionBoolean(Option option) {
+   public static Boolean readOptionBoolean(BasicOption option) {
       try {
          return (Boolean)option.readFieldValue();
       } catch (IllegalAccessException illegalAccessException) {
@@ -420,7 +422,7 @@ public class Configurable {
       for (Field field : fields) {
          boolean wrappedInput = false;
          Object entryValue;
-         if (!(instance instanceof ConfigValue) && !(instance instanceof Setting)) {
+         if (!(instance instanceof ConfigValue) && !(instance instanceof Option)) {
             boolean staticField = Modifier.isStatic(field.getModifiers());
             Object receiver = staticField ? null : instance;
 
@@ -494,8 +496,8 @@ public class Configurable {
                   configValue.setValue(position);
                }
             }
-         } else if (entryValue instanceof Setting setting) {
-            String settingName = setting.getName();
+         } else if (entryValue instanceof Option setting) {
+            String settingName = setting.getLabel();
             if (input == null) {
                if (entryValue instanceof HudSetting) {
                   readFromJson(null, setting.getValue());
@@ -554,7 +556,7 @@ public class Configurable {
                         setting.setValue(settingElement.getAsNumber().intValue());
                         break;
                      case KEYBIND:
-                        Setting keybindSetting = setting;
+                        Option keybindSetting = setting;
                         ((Keybind)setting.value).keys.clear();
                         JsonObject keybindObject = settingElement.getAsJsonObject();
                         JsonArray keyCodes = keybindObject.get("keyBinds").getAsJsonArray();
@@ -612,7 +614,7 @@ public class Configurable {
    public final void sx() {
    }
 
-   public final void addOptionVisibilitySupplier(String optionName, Supplier<Boolean> condition) {
+   public final void hideIf(String optionName, Supplier<Boolean> condition) {
       if (this.optionsByName.containsKey(optionName)) {
          this.optionsByName.get(optionName).addHideCondition(condition);
       }
@@ -653,14 +655,14 @@ public class Configurable {
 
    public final void addSmartOpeningCondition(String optionName, Supplier<Boolean> condition) {
       if (this.optionsByName.containsKey(optionName)) {
-         Option option = this.optionsByName.get(optionName);
+         BasicOption option = this.optionsByName.get(optionName);
          option.putCondition("Smart Opening Behavior", condition);
       }
    }
 
    public final void addOptionDependsOnOption(String optionName, String dependencyName) {
       if (this.optionsByName.containsKey(optionName) && this.optionsByName.containsKey(dependencyName)) {
-         Option dependency = this.optionsByName.get(dependencyName);
+         BasicOption dependency = this.optionsByName.get(dependencyName);
          this.optionsByName.get(optionName).putCondition(dependency.displayName, () -> readOptionBoolean(dependency));
       }
    }
@@ -687,12 +689,12 @@ public class Configurable {
       }
    }
 
-   public class HudOptionList extends ArrayList<Option> {
+   public class HudOptionList extends ArrayList<BasicOption> {
       public final HudSetting hudSetting;
 
       HudOptionList(HudSetting hudSetting) {
          this.hudSetting = hudSetting;
-         this.add(new StringOption(null, null, this.hudSetting.getName(), this.hudSetting.category(), this.hudSetting.group(), 2));
+         this.add(new StringOption(null, null, this.hudSetting.getLabel(), this.hudSetting.category(), this.hudSetting.group(), 2));
       }
    }
 }

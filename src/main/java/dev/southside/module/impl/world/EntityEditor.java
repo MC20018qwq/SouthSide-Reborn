@@ -4,8 +4,8 @@ import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -13,12 +13,12 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 
 public class EntityEditor extends Module {
-   public final ModeSetting model = new ModeSetting(
+   public final Dropdown model = new Dropdown(
       "Model", "Pig", "Pig", "Sheep", "Wolf", "Camel", "Donkey", "Creeper", "Skeleton", "Zombie", "Blaze", "Iron Golem"
    );
-   public final BooleanSetting allEntities = new BooleanSetting("All Entities", false);
-   public final BooleanSetting players = new BooleanSetting("Players", true);
-   public final BooleanSetting mobsSetting = new BooleanSetting("Mobs", false);
+   public final Switch allEntities = new Switch("All Entities", false);
+   public final Switch players = new Switch("Players", true);
+   public final Switch mobsSetting = new Switch("Mobs", false);
 
    public Boolean isPlayersSettingVisible() {
       return this.allEntities.getValue();
@@ -86,11 +86,11 @@ public class EntityEditor extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionChangeListener(this.model.getName(), this::applyModelMode);
-      this.addOptionVisibilitySupplier(this.players.getName(), this::isPlayersSettingVisible);
-      this.addOptionVisibilitySupplier(this.mobsSetting.getName(), this::isMobsSettingVisible);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.addOptionChangeListener(this.model.getLabel(), this::applyModelMode);
+      this.hideIf(this.players.getLabel(), this::isPlayersSettingVisible);
+      this.hideIf(this.mobsSetting.getLabel(), this::isMobsSettingVisible);
       this.setInfoText(this.model.getCurrentValue());
    }
 

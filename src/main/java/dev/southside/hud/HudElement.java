@@ -3,9 +3,9 @@ package dev.southside.hud;
 import dev.southside.config.ConfigValue;
 import dev.southside.config.Configurable;
 import dev.southside.gui.clickgui.ClickGuiScreen;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ButtonSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ClientPlatform;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.render.MatrixStackWrapper;
@@ -13,25 +13,25 @@ import net.minecraft.client.gui.DrawContext;
 
 public abstract class HudElement implements MinecraftInstance {
    public ButtonSetting resetPosition;
-   public BooleanSetting locked;
+   public Switch locked;
    public ConfigValue<HudPosition> positionSetting;
-   public NumberSetting scale;
+   public Slider scale;
    public transient Configurable configurable;
    public int defaultAnchorIndex;
    public float defaultScale;
    public float initialScale;
    public boolean positionInitialized;
    public HudPosition defaultPosition;
-   public BooleanSetting showInChat;
-   public BooleanSetting showInF3Debug;
-   public BooleanSetting showInGUIs;
+   public Switch showInChat;
+   public Switch showInF3Debug;
+   public Switch showInGUIs;
    public static String staticString = "RKagn";
 
    public void resetPositionToDefault() {
       HudPosition defaultPosition = this.defaultPosition;
       float width = ((HudPosition)this.positionSetting.getValue()).getWidth();
       float height = ((HudPosition)this.positionSetting.getValue()).getHeight();
-      NumberSetting scale = this.scale;
+      Slider scale = this.scale;
       Float initialScale = this.initialScale;
       scale.setValue(initialScale);
       ((HudPosition)this.positionSetting.getValue()).anchor = defaultPosition.anchor;
@@ -59,7 +59,7 @@ public abstract class HudElement implements MinecraftInstance {
    }
 
    public void applyScaleAndResize(float f, boolean flag) {
-      NumberSetting scale = this.scale;
+      Slider scale = this.scale;
       Float floatValue = f;
       scale.setValue(floatValue);
       ((HudPosition)this.positionSetting.getValue()).setContentSize(this.getContentWidth(f, flag), this.getContentHeight(f, flag));
@@ -114,13 +114,13 @@ public abstract class HudElement implements MinecraftInstance {
       this.resetPosition = new ButtonSetting(
          "Reset Position", "Reset", "Reset HUD to default position", 1, this::resetPositionToDefault
       );
-      this.locked = new BooleanSetting("Locked", "If the position is locked", 2, false);
+      this.locked = new Switch("Locked", "If the position is locked", 2, false);
       this.positionSetting = new ConfigValue<>("HUD Position", new HudPosition(null, 0.0F, 0.0F, 0.0F, 0.0F));
-      this.scale = new NumberSetting("Scale", 0.2F, 10.0F, "The scale of the HUD", false, 1);
+      this.scale = new Slider("Scale", 0.2F, 10.0F, "The scale of the HUD", false, 1);
       this.positionInitialized = false;
-      this.showInChat = new BooleanSetting("Show in Chat", true);
-      this.showInF3Debug = new BooleanSetting("Show in F3 (Debug)", false);
-      this.showInGUIs = new BooleanSetting("Show in GUIs", true);
+      this.showInChat = new Switch("Show in Chat", true);
+      this.showInF3Debug = new Switch("Show in F3 (Debug)", false);
+      this.showInGUIs = new Switch("Show in GUIs", true);
       this.scale.setValue(Float.valueOf(f3));
       this.positionSetting.setValue(new HudPosition(this, 0.0F, 0.0F, this.getContentWidth(f3, true), this.getContentHeight(f3, true)));
       ((HudPosition)this.positionSetting.getValue()).anchor = HudPosition.anchorFromOrdinal(n);

@@ -20,10 +20,9 @@ import dev.southside.hud.targethud.PercentTargetHudElement;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
-import dev.southside.obf.ZkmException;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.HudSetting;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.WindowUtil;
 import dev.southside.util.render.MatrixStackWrapper;
 import dev.southside.util.render.Rect;
@@ -37,8 +36,8 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
 
 public class TargetHUD extends Module {
-   public final ModeSetting mode = new ModeSetting("Mode", "Vanilla", "Vanilla", "Retro", "ModernVanilla", "Old", "Plus", "Myau", "New", "Southside", "Simple");
-   public final BooleanSetting multipleTargets = new BooleanSetting("Multiple Targets", true);
+   public final Dropdown mode = new Dropdown("Mode", "Vanilla", "Vanilla", "Retro", "ModernVanilla", "Old", "Plus", "Myau", "New", "Southside", "Simple");
+   public final Switch multipleTargets = new Switch("Multiple Targets", true);
    public final AnimatedFloat targetHudOffsetAnimation = new AnimatedFloat(4.0F, 0.0F);
    public final HudSetting targetHUD = new HudSetting(
       "Target HUD", new TargetHUD.TargetHudElement(100.0F, 0.0F, HudPosition.ScreenAnchor.MIDDLE_CENTER.ordinal(), 1.0F)
@@ -166,10 +165,6 @@ public class TargetHUD extends Module {
       if (entity instanceof AbstractClientPlayerEntity abstractClientPlayerEntity) {
          this.up(abstractClientPlayerEntity);
       }
-   }
-
-   public static ZkmException up(ZkmException zkmException) {
-      return zkmException;
    }
 
    public class TargetHudElement extends HudElement {

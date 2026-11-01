@@ -1,7 +1,7 @@
 package dev.southside.module.impl.movement;
 
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.PlayerMoveEvent;
@@ -9,9 +9,9 @@ import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.player.FakePlayerEntity;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.ModeSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.ItemUseUtil;
 import dev.southside.util.RandomUtil;
@@ -34,12 +34,12 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 
 public class Flight extends Module {
-   public final ModeSetting mode = new ModeSetting("Mode", "Vanilla", "Vanilla", "Cubecraft", "CubeZoom");
-   public NumberSetting horizontal = new NumberSetting("Horizontal", 1.0F, 0.0F, 10.0F);
-   public NumberSetting vertical = new NumberSetting("Vertical", 0.78F, 0.0F, 5.0F);
-   public final NumberSetting speed = new NumberSetting("Speed", 0.33, 0.1, 0.34, 0.01);
-   public final NumberSetting releaseDelay = new NumberSetting("Release Delay", 300, 100, 2000, 50);
-   public final BooleanSetting viewBobbing = new BooleanSetting("View Bobbing", true);
+   public final Dropdown mode = new Dropdown("Mode", "Vanilla", "Vanilla", "Cubecraft", "CubeZoom");
+   public Slider horizontal = new Slider("Horizontal", 1.0F, 0.0F, 10.0F);
+   public Slider vertical = new Slider("Vertical", 0.78F, 0.0F, 5.0F);
+   public final Slider speed = new Slider("Speed", 0.33, 0.1, 0.34, 0.01);
+   public final Slider releaseDelay = new Slider("Release Delay", 300, 100, 2000, 50);
+   public final Switch viewBobbing = new Switch("View Bobbing", true);
    public final TimerUtil releaseTimer = new TimerUtil();
    public final TimerUtil idleTimer = new TimerUtil();
    public boolean blinkStarted = false;
@@ -69,8 +69,8 @@ public class Flight extends Module {
    public void onMotion(MotionEvent motionEvent) {
       this.setInfoText(this.mode.getCurrentValue());
       if (Module.minecraftClient.player != null) {
-         ModeSetting mode = this.mode;
-         ModeSetting modeSetting = mode;
+         Dropdown mode = this.mode;
+         Dropdown modeSetting = mode;
          String str = "Vanilla";
          if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
             boolean flag;
@@ -181,7 +181,7 @@ public class Flight extends Module {
    }
 
    public Boolean isCubeZoomMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "CubeZoom";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -189,7 +189,7 @@ public class Flight extends Module {
    }
 
    public Boolean isCubecraftMode() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Cubecraft";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
@@ -197,7 +197,7 @@ public class Flight extends Module {
    @Override
    public void onEnable() {
       this.blinkStarted = false;
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "CubeZoom";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
@@ -214,7 +214,7 @@ public class Flight extends Module {
    }
 
    public Boolean isCubeZoomMode2() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "CubeZoom";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 
@@ -222,23 +222,23 @@ public class Flight extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.horizontal.getName(), this::isCubecraftMode2);
-      this.addOptionVisibilitySupplier(this.vertical.getName(), this::isCubecraftMode);
-      this.addOptionVisibilitySupplier(this.speed.getName(), this::isCubecraftMode3);
-      this.addOptionVisibilitySupplier(this.releaseDelay.getName(), this::isCubeZoomMode);
-      this.addOptionVisibilitySupplier(this.viewBobbing.getName(), this::isCubeZoomMode2);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.horizontal.getLabel(), this::isCubecraftMode2);
+      this.hideIf(this.vertical.getLabel(), this::isCubecraftMode);
+      this.hideIf(this.speed.getLabel(), this::isCubecraftMode3);
+      this.hideIf(this.releaseDelay.getLabel(), this::isCubeZoomMode);
+      this.hideIf(this.viewBobbing.getLabel(), this::isCubeZoomMode2);
    }
 
    public Boolean isCubecraftMode2() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Cubecraft";
       return mode.options[mode.getValue()].equalsIgnoreCase(str);
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.player != null) {
          String currentValue = this.mode.getCurrentValue();
          switch (currentValue) {
@@ -372,7 +372,7 @@ public class Flight extends Module {
 
    @EventTarget
    public void onPlayerMove(PlayerMoveEvent playerMoveEvent) {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Cubecraft";
       if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
          Vec3d vec3d = new Vec3d(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ());
@@ -420,7 +420,7 @@ public class Flight extends Module {
    }
 
    public Boolean isCubecraftMode3() {
-      ModeSetting mode = this.mode;
+      Dropdown mode = this.mode;
       String str = "Cubecraft";
       boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
 

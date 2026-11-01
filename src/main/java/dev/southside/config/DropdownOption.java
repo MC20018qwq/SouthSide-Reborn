@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import dev.southside.data.ColorPalette;
 import dev.southside.gui.animation.Animation;
 import dev.southside.gui.animation.EaseOutQuadAnimation;
@@ -20,7 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-public class DropdownOption extends Option {
+public class DropdownOption extends BasicOption {
    public final String[] options;
    public final List<String> filteredOptions;
    public final AnimatedPalette backgroundColor = new AnimatedPalette(ColorPalette.secondary);

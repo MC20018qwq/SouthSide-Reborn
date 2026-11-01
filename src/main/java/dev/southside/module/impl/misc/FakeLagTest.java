@@ -4,7 +4,7 @@ import dev.southside.Southside;
 import dev.southside.data.OneColor;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.Render3DEvent;
 import dev.southside.event.impl.SetWorldEvent;
@@ -12,9 +12,9 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.player.Blink;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.network.PacketDispatcher;
 import dev.southside.util.render.MeshBuffers;
@@ -53,14 +53,14 @@ import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 public class FakeLagTest extends Module {
-   public final NumberSetting maxPackets;
-   public final BooleanSetting slowRelease;
-   public final BooleanSetting ignoreKeepAlive;
-   public final BooleanSetting antiAim;
-   public final BooleanSetting skipConsumables;
-   public final BooleanSetting teams;
-   public final NumberSetting dangerRange;
-   public final NumberSetting attackSyncDistance;
+   public final Slider maxPackets;
+   public final Switch slowRelease;
+   public final Switch ignoreKeepAlive;
+   public final Switch antiAim;
+   public final Switch skipConsumables;
+   public final Switch teams;
+   public final Slider dangerRange;
+   public final Slider attackSyncDistance;
    public final ColorSetting boxColor;
    public final LinkedList<List<Packet<?>>> linkedList;
    public int tickCounter;
@@ -71,7 +71,7 @@ public class FakeLagTest extends Module {
    public static Map<Object, Object[]> cipherCacheByThread;
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       this.tickCounter++;
       this.linkedList.add(new ArrayList<>());
       if (Module.minecraftClient.player != null) {
@@ -390,16 +390,16 @@ public class FakeLagTest extends Module {
    public FakeLagTest(char c, int n, short s) {
       super(Category.Misc, "FakeLagTest", "Blink-style fake lag");
       long l2 = ((long)c << 48 | (long)n << 32 >>> 16 | (long)s << 48 >>> 48) ^ 85498267165767L;
-      this.maxPackets = new NumberSetting(
+      this.maxPackets = new Slider(
          "Max Packets", decodeNumber(14789, 8680094343079551855L ^ l2), 1, decodeNumber(22470, 3150610934918614383L ^ l2), 1
       );
-      this.slowRelease = new BooleanSetting("Slow Release", false);
-      this.ignoreKeepAlive = new BooleanSetting("Ignore KeepAlive", false);
-      this.antiAim = new BooleanSetting("Anti Aim", true);
-      this.skipConsumables = new BooleanSetting("Skip Consumables", true);
-      this.teams = new BooleanSetting("Teams", false);
-      this.dangerRange = new NumberSetting("Danger Range", 4.0, 1.0, 8.0, 0.1);
-      this.attackSyncDistance = new NumberSetting("Attack Sync Distance", 3.0, 1.0, 6.0, 0.1);
+      this.slowRelease = new Switch("Slow Release", false);
+      this.ignoreKeepAlive = new Switch("Ignore KeepAlive", false);
+      this.antiAim = new Switch("Anti Aim", true);
+      this.skipConsumables = new Switch("Skip Consumables", true);
+      this.teams = new Switch("Teams", false);
+      this.dangerRange = new Slider("Danger Range", 4.0, 1.0, 8.0, 0.1);
+      this.attackSyncDistance = new Slider("Attack Sync Distance", 3.0, 1.0, 6.0, 0.1);
       this.boxColor = new ColorSetting(
          "Box Color",
          new OneColor(

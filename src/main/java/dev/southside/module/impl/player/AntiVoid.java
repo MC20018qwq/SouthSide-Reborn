@@ -2,7 +2,7 @@ package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
 import dev.southside.config.ConfigurableHolder;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.impl.GameRendererRenderEvent;
@@ -15,14 +15,14 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.ElapsedTimer;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.TimerSpeed;
-import dev.southside.util.player.MovementPredictor;
+import dev.southside.utils.MinecraftTickTimerUtils;
+import dev.southside.utils.player.FallingPlayer;
 import dev.southside.util.player.RotationUtil;
 import dev.southside.util.player.VoidUtil;
 import java.awt.Color;
@@ -52,9 +52,9 @@ import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 public class AntiVoid extends Module {
-   public final NumberSetting fallDistance = new NumberSetting("Fall Distance", 3, 1, 10, 1);
-   public final BooleanSetting debug = new BooleanSetting("Debug", false);
-   public final NumberSetting maxAttemptTimes = new NumberSetting("Max Attempt Times", 1, 2, 5);
+   public final Slider fallDistance = new Slider("Fall Distance", 3, 1, 10, 1);
+   public final Switch debug = new Switch("Debug", false);
+   public final Slider maxAttemptTimes = new Slider("Max Attempt Times", 1, 2, 5);
    public AntiVoid.AntiVoidCalculator currentCalculator;
    public int attemptCount;
    public boolean inputBlocked;
@@ -118,7 +118,7 @@ public class AntiVoid extends Module {
             }
          }
 
-         if (motionEvent.getPhase() == EventPhase.POST) {
+         if (motionEvent.getPhase() == Stage.POST) {
             if (this.currentCalculator != null && this.currentCalculator.hasResult) {
                Rotation rotation = this.currentCalculator.rotation;
                BlockPos landingBlockPos = this.currentCalculator.landingBlockPos;
@@ -261,7 +261,7 @@ public class AntiVoid extends Module {
             }
          } else if (!this.inputBlocked && !this.pearlThrown && !this.throwAttempted) {
             boolean flag3 = Module.minecraftClient.player.getVelocity().y < 0.1
-               && new MovementPredictor(Module.minecraftClient.player).predictPlacementPos(60) == null
+               && new FallingPlayer(Module.minecraftClient.player).predictPlacementPos(60) == null
                && !VoidUtil.hasGroundBelow(
                   Module.minecraftClient.player.getY() + (double)Module.minecraftClient.player.getEyeHeight(Module.minecraftClient.player.getPose())
                )
@@ -676,7 +676,7 @@ public class AntiVoid extends Module {
 
                String string = stringBuilder.toString();
                Object[] objs = new Object[0];
-               TimerSpeed.getMarker();
+               MinecraftTickTimerUtils.getMarker();
                if (string != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -778,7 +778,7 @@ public class AntiVoid extends Module {
 
                String str11 = String.format("§a[AntiVoid] §ePhase 1§f 局部细化 (%d evals, %dms) best: %s", n4, elapsedTimer.getElapsed(), str10);
                Object[] objs5 = new Object[0];
-               TimerSpeed.getMarker();
+               MinecraftTickTimerUtils.getMarker();
                if (str11 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
@@ -856,7 +856,7 @@ public class AntiVoid extends Module {
                            String str21 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
                            String str22 = String.format("§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s", n8, elapsedTimer.getElapsed(), str21);
                            Object[] objs9 = new Object[0];
-                           TimerSpeed.getMarker();
+                           MinecraftTickTimerUtils.getMarker();
                            if (str22 == null) {
                               flag = false;
                            } else if (MinecraftClient.getInstance().inGameHud == null) {
@@ -944,7 +944,7 @@ public class AntiVoid extends Module {
                         flag2
                      );
                      Object[] objs13 = new Object[0];
-                     TimerSpeed.getMarker();
+                     MinecraftTickTimerUtils.getMarker();
                      if (str33 != null && MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
@@ -1043,7 +1043,7 @@ public class AntiVoid extends Module {
                   flag3
                );
                Object[] objs20 = new Object[0];
-               TimerSpeed.getMarker();
+               MinecraftTickTimerUtils.getMarker();
                if (str53 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud11 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);

@@ -1,12 +1,12 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ElapsedTimer;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.InventoryUtil;
@@ -55,16 +55,16 @@ import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 
 public class Stealer extends Module {
-   public final NumberSetting startDelay;
-   public final NumberSetting minDelay;
-   public final NumberSetting maxDelay;
-   public final BooleanSetting autoDisable;
-   public final BooleanSetting pickTrash;
-   public final BooleanSetting onlyGoldApples;
-   public final BooleanSetting noMove;
-   public final BooleanSetting random;
-   public final BooleanSetting checkInv;
-   public final BooleanSetting stealOtherContainers;
+   public final Slider startDelay;
+   public final Slider minDelay;
+   public final Slider maxDelay;
+   public final Switch autoDisable;
+   public final Switch pickTrash;
+   public final Switch onlyGoldApples;
+   public final Switch noMove;
+   public final Switch random;
+   public final Switch checkInv;
+   public final Switch stealOtherContainers;
    public final TimerUtil startDelayTimer;
    public final ElapsedTimer lootActionTimer;
    public boolean containerOpenFlag;
@@ -1050,16 +1050,16 @@ public class Stealer extends Module {
    public Stealer(long l) {
       super(Category.Player, "Stealer", "箱子小偷 自动偷东西");
       l = 134584667896474L ^ l;
-      this.startDelay = new NumberSetting("Start Delay", decryptInt(20959, 3931037216602362139L ^ l), 0, decryptInt(21968, 3837354370766116113L ^ l), 1);
-      this.minDelay = new NumberSetting("Min Delay", decryptInt(11342, 6498436045274049677L ^ l), 0, decryptInt(25604, 7165559019149665476L ^ l), 1);
-      this.maxDelay = new NumberSetting("Max Delay", decryptInt(1344, 3837715027696928136L ^ l), 0, decryptInt(1533, 7529485031101383994L ^ l), 1);
-      this.autoDisable = new BooleanSetting("Auto Disable", false);
-      this.pickTrash = new BooleanSetting("Pick Trash", false);
-      this.onlyGoldApples = new BooleanSetting("Only Gold Apples", true);
-      this.noMove = new BooleanSetting("No Move", false);
-      this.random = new BooleanSetting("Random", false);
-      this.checkInv = new BooleanSetting("Check Inv", false);
-      this.stealOtherContainers = new BooleanSetting("Steal Other Containers", false);
+      this.startDelay = new Slider("Start Delay", decryptInt(20959, 3931037216602362139L ^ l), 0, decryptInt(21968, 3837354370766116113L ^ l), 1);
+      this.minDelay = new Slider("Min Delay", decryptInt(11342, 6498436045274049677L ^ l), 0, decryptInt(25604, 7165559019149665476L ^ l), 1);
+      this.maxDelay = new Slider("Max Delay", decryptInt(1344, 3837715027696928136L ^ l), 0, decryptInt(1533, 7529485031101383994L ^ l), 1);
+      this.autoDisable = new Switch("Auto Disable", false);
+      this.pickTrash = new Switch("Pick Trash", false);
+      this.onlyGoldApples = new Switch("Only Gold Apples", true);
+      this.noMove = new Switch("No Move", false);
+      this.random = new Switch("Random", false);
+      this.checkInv = new Switch("Check Inv", false);
+      this.stealOtherContainers = new Switch("Steal Other Containers", false);
       this.startDelayTimer = new TimerUtil();
       this.lootActionTimer = new ElapsedTimer();
       this.containerOpenFlag = false;
@@ -1078,9 +1078,9 @@ public class Stealer extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         if (clientTickPostEvent.getPhase() != EventPhase.PRE) {
+         if (clientTickPostEvent.getState() != Stage.PRE) {
             if (this.autoDisable.getValue() && Module.minecraftClient.world != null) {
                if (!Module.minecraftClient.player.isAlive()) {
                   this.setEnabled(false);

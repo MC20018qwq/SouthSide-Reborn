@@ -14,8 +14,8 @@ import dev.southside.module.impl.misc.GodItemDetector;
 import dev.southside.module.impl.misc.HackerDetector;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.render.nanovg.NanoVgPainter;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.render.WorldToScreen;
 import java.awt.Color;
@@ -46,15 +46,15 @@ public class Detector extends Module {
       EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
    };
    public static final Font font = FontRegistry.interRegular;
-   public final BooleanSetting distanceScale = new BooleanSetting("Distance Scale", false);
-   public final BooleanSetting customScale = new BooleanSetting("Custom Scale", false);
-   public final NumberSetting scale = new NumberSetting("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
-   public final BooleanSetting respectTargets = new BooleanSetting("Respect Targets", true);
-   public final BooleanSetting showDistance = new BooleanSetting("Show Distance", true);
-   public final BooleanSetting showProtection = new BooleanSetting("Show Protection", true);
-   public final BooleanSetting showPotions = new BooleanSetting("Show Potions", true);
-   public final NumberSetting range = new NumberSetting("Range", 40.0, 5.0, 120.0, 1.0);
-   public final NumberSetting offsetY = new NumberSetting("Offset Y", 0.0, -60.0, 120.0, 1.0);
+   public final Switch distanceScale = new Switch("Distance Scale", false);
+   public final Switch customScale = new Switch("Custom Scale", false);
+   public final Slider scale = new Slider("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
+   public final Switch respectTargets = new Switch("Respect Targets", true);
+   public final Switch showDistance = new Switch("Show Distance", true);
+   public final Switch showProtection = new Switch("Show Protection", true);
+   public final Switch showPotions = new Switch("Show Potions", true);
+   public final Slider range = new Slider("Range", 40.0, 5.0, 120.0, 1.0);
+   public final Slider offsetY = new Slider("Offset Y", 0.0, -60.0, 120.0, 1.0);
    public static final Map<RegistryEntry<StatusEffect>, String> effectAbbreviations;
 
    public List getThreatTags(PlayerEntity playerEntity) {
@@ -180,10 +180,10 @@ public class Detector extends Module {
    }
 
    @Override
-   public void runCallbackAndRebuildOptions() {
-      super.runCallbackAndRebuildOptions();
-      this.addOptionVisibilitySupplier(this.customScale.getName(), this.distanceScale::getValue);
-      this.addOptionVisibilitySupplier(this.scale.getName(), this::isScaleSettingEnabled);
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      this.hideIf(this.customScale.getLabel(), this.distanceScale::getValue);
+      this.hideIf(this.scale.getLabel(), this::isScaleSettingEnabled);
    }
 
    public String formatSharpness(PlayerEntity playerEntity) {

@@ -1,10 +1,10 @@
 package dev.southside.util;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.IEventBus;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.Event_oc;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.HUD;
@@ -185,11 +185,11 @@ public class NameProtectManager implements MinecraftInstance {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
       boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
 
       if (!flag) {
-         if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+         if (clientTickPostEvent.getState() == Stage.PRE) {
             this.refreshIfChanged();
          }
       }

@@ -1,5 +1,7 @@
 package dev.southside.config;
 
+import cc.polyfrost.oneconfig.config.elements.BasicOption;
+
 import com.google.gson.internal.LazilyParsedNumber;
 import dev.southside.gui.animation.Animation;
 import dev.southside.gui.animation.EaseInOutCubicAnimation;
@@ -15,7 +17,7 @@ import dev.southside.util.ClientPlatform;
 import dev.southside.util.math.InterpolationUtil;
 import java.lang.reflect.Field;
 
-public class SliderOption extends Option implements FocusableOption {
+public class SliderOption extends BasicOption implements FocusableOption {
    public static final int INT_VALUE = 400;
    public static final int INT_VALUE2 = 200;
    public static final float FLOAT_VALUE = 16.0F;

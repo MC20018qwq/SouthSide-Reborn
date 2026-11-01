@@ -3,7 +3,6 @@ package dev.southside.gui;
 import dev.southside.gui.render.FontRegistry;
 import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.gui.widget.CustomButton;
-import dev.southside.netease.NelScreen;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.compat.IasAccountScreenFactory;
 import dev.southside.util.render.SvgIcons;
@@ -109,16 +108,9 @@ public class SouthsideTitleScreen extends Screen {
          }
 
          this.addDrawableChild(
-            CustomButton.create(Text.literal("NEL"), this::openNelScreen, this.buttonAlignment).bounds(n, n2 + n5 * 3, n3, n4).build()
-         );
-         this.addDrawableChild(
-            CustomButton.create(Text.literal("Exit"), SouthsideTitleScreen::quitGame, this.buttonAlignment).bounds(n, n2 + n5 * 4, n3, n4).build()
+            CustomButton.create(Text.literal("Exit"), SouthsideTitleScreen::quitGame, this.buttonAlignment).bounds(n, n2 + n5 * 3, n3, n4).build()
          );
       }
-   }
-
-   public void openNelScreen(CustomButton customButton) {
-      this.client.setScreen(NelScreen.getInstance());
    }
 
    public static void quitGame(CustomButton customButton) {

@@ -1,6 +1,6 @@
 package dev.southside.util;
 
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.text.MutableText;
@@ -62,7 +62,7 @@ public interface ChatUtil {
       String str16 = str6;
       String str17 = str5;
       String str18 = str4;
-      TimerSpeed.getMarker();
+      MinecraftTickTimerUtils.getMarker();
       String str19 = String.valueOf(Formatting.WHITE);
       switch (str18) {
          case "Admin":
@@ -110,7 +110,7 @@ public interface ChatUtil {
          + ": "
          + str2;
       str18 = str36;
-      TimerSpeed.getMarker();
+      MinecraftTickTimerUtils.getMarker();
       if (MinecraftClient.getInstance().inGameHud != null) {
          MinecraftClient.getInstance()
             .inGameHud

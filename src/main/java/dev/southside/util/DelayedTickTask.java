@@ -1,9 +1,9 @@
 package dev.southside.util;
 
 import dev.southside.event.EventManager;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 
 public class DelayedTickTask {
    public final Runnable runnable;
@@ -21,8 +21,8 @@ public class DelayedTickTask {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() == EventPhase.PRE) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() == Stage.PRE) {
          if (this.ticksRemaining < 1) {
             this.runnable.run();
             EventManager.instance.unregister(this);

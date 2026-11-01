@@ -1,7 +1,7 @@
 package dev.southside.module.impl.movement;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.impl.GameRendererRenderEvent;
@@ -229,7 +229,7 @@ public class LongJump extends Module {
    public void onMotion(MotionEvent motionEvent) {
       if (Module.minecraftClient.player != null) {
          if (this.isEnabled()) {
-            if (motionEvent.getPhase() == EventPhase.PRE) {
+            if (motionEvent.getPhase() == Stage.PRE) {
                if (this.fireworkStage > 0) {
                   if (this.fireworkStage == 1) {
                      this.jumpTicks++;

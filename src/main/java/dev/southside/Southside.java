@@ -11,10 +11,9 @@ import dev.southside.event.EventBus;
 import dev.southside.event.EventManager;
 import dev.southside.event.IEventBus;
 import dev.southside.gui.render.SvgIcon;
-import dev.southside.hud.ProgressBarRenderer;
+import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.ClientIdentitySync;
-import dev.southside.netease.NelServerLauncher;
 import dev.southside.player.FriendManager;
 import dev.southside.render.FontManager;
 import dev.southside.render.FontRenderer2;
@@ -75,7 +74,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    public CommandManager commandManager;
    public ConfigManager configManager;
    public FriendManager friendManager;
-   public ProgressBarRenderer progressBarRenderer;
+   public ProgressBarOverlay progressBarOverlay;
    public boolean initialized;
    public ChestTracker chestTracker;
    public StickerManager stickerManager;
@@ -103,7 +102,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       NanoVgCleanup.shutdown();
       DeepSeekChatClient.resetHistory();
       EventManager.instance.postShutdownEvent();
-      NelServerLauncher.getInstance().shutdown();
    }
 
    @Generated
@@ -127,8 +125,8 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    @Generated
-   public ProgressBarRenderer getProgressBarRenderer() {
-      return this.progressBarRenderer;
+   public ProgressBarOverlay getProgressBarOverlay() {
+      return this.progressBarOverlay;
    }
 
    @Generated
@@ -174,8 +172,8 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       this.chestTracker = new ChestTracker();
       subscribeEventListener(this.eventBus, this.chestTracker);
       this.stickerManager = new StickerManager();
-      this.progressBarRenderer = new ProgressBarRenderer();
-      subscribeEventListener(this.eventBus, this.progressBarRenderer);
+      this.progressBarOverlay = new ProgressBarOverlay();
+      subscribeEventListener(this.eventBus, this.progressBarOverlay);
    }
 
    private void initializeRenderResources() {
@@ -217,7 +215,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    private void initializeClientUtilities() {
-      DeepSeekChatClient.initialize(new Object[]{12084954029496L});
+      DeepSeekChatClient.initialize();
       new RotationUtil();
       Objects.requireNonNull(new MovementUtil()).resetToDefaults();
       NameProtectManager.initialize();

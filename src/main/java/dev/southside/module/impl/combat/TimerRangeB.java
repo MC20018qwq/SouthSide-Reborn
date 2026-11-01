@@ -1,10 +1,10 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickPostEvent;
+import dev.southside.event.events.TickEvent;
 import dev.southside.event.impl.PacketEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
@@ -15,10 +15,10 @@ import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.setting.BooleanSetting;
-import dev.southside.setting.NumberSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.math.MathUtil;
-import dev.southside.util.misc.TimerSpeed;
+import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.player.MovementUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -43,12 +43,12 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class TimerRangeB extends Module {
-   public final NumberSetting range;
-   public final NumberSetting positiveTimer;
-   public final NumberSetting positiveTicks;
-   public final NumberSetting negativeTimer;
-   public final NumberSetting negativeTicks;
-   public final BooleanSetting confirmKnockback;
+   public final Slider range;
+   public final Slider positiveTimer;
+   public final Slider positiveTicks;
+   public final Slider negativeTimer;
+   public final Slider negativeTicks;
+   public final Switch confirmKnockback;
    public int positiveTicksLeft;
    public int negativeTicksCount;
    public boolean knockbackIgnored;
@@ -74,16 +74,16 @@ public class TimerRangeB extends Module {
    public TimerRangeB(long l) {
       super(Category.Combat, "TimerRangeB", "Adaptive timer based on enemy distance");
       l = 50384968163322L ^ l;
-      this.range = new NumberSetting("Range", 3.5, 1.0, 6.0, 0.02);
-      this.positiveTimer = new NumberSetting("PositiveTimer", 1.5, 0.1, 20.0, 0.05);
-      this.positiveTicks = new NumberSetting(
+      this.range = new Slider("Range", 3.5, 1.0, 6.0, 0.02);
+      this.positiveTimer = new Slider("PositiveTimer", 1.5, 0.1, 20.0, 0.05);
+      this.positiveTicks = new Slider(
          "PositiveTicks", decryptInt(19550, 5954663364024464779L ^ l), 1, decryptInt(22148, 3815122936876101459L ^ l), 1
       );
-      this.negativeTimer = new NumberSetting("NegativeTimer", 0.4, 0.05, 5.0, 0.05);
-      this.negativeTicks = new NumberSetting(
+      this.negativeTimer = new Slider("NegativeTimer", 0.4, 0.05, 5.0, 0.05);
+      this.negativeTicks = new Slider(
          "NegativeTicks", decryptInt(5252, 3348682341594410320L ^ l), 1, decryptInt(21622, 1771885074098023840L ^ l), 1
       );
-      this.confirmKnockback = new BooleanSetting("ConfirmKnockback", true);
+      this.confirmKnockback = new Switch("ConfirmKnockback", true);
       this.positiveTicksLeft = 0;
       this.negativeTicksCount = 0;
       this.knockbackIgnored = false;
@@ -333,8 +333,8 @@ public class TimerRangeB extends Module {
    }
 
    @EventTarget
-   public void onClientTickPost(ClientTickPostEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getPhase() != EventPhase.POST) {
+   public void onClientTickPost(TickEvent clientTickPostEvent) {
+      if (clientTickPostEvent.getState() != Stage.POST) {
          if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
             double d = 0.5;
             double d2 = 0.5;
@@ -358,7 +358,7 @@ public class TimerRangeB extends Module {
                float f2 = f >= 0.0F ? f : 1.0F + this.positiveTicks.getValue().floatValue() - (float)this.positiveTicksLeft;
 
                float f3 = Math.max(f2, 0.0F);
-               TimerSpeed.setSpeed(f3);
+               MinecraftTickTimerUtils.setMultiplier(f3);
                this.positiveTicksLeft--;
             }
          }
@@ -384,7 +384,7 @@ public class TimerRangeB extends Module {
    }
 
    public void resetTimerSpeed() {
-      TimerSpeed.setSpeed(1.0F);
+      MinecraftTickTimerUtils.setMultiplier(1.0F);
    }
 
    @EventTarget

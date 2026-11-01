@@ -1,14 +1,14 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.LongJump;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -17,8 +17,8 @@ import net.minecraft.entity.projectile.FireballEntity;
 import net.minecraft.util.Hand;
 
 public class AntiFireball extends Module {
-   public final BooleanSetting antiVelocity = new BooleanSetting("Anti Velocity", false);
-   public final BooleanSetting ignoreSelf = new BooleanSetting("Ignore Self", true);
+   public final Switch antiVelocity = new Switch("Anti Velocity", false);
+   public final Switch ignoreSelf = new Switch("Ignore Self", true);
    public boolean velocitySuppressed = false;
 
    public static FireballEntity toFireball(Entity entity) {
@@ -43,7 +43,7 @@ public class AntiFireball extends Module {
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          if (!((LongJump)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
-            && motionEvent.getPhase() == EventPhase.PRE) {
+            && motionEvent.getPhase() == Stage.PRE) {
             Stream<Entity> entityStream = StreamSupport.stream(Module.minecraftClient.world.getEntities().spliterator(), true);
             Optional optional = entityStream.filter(this::isNearbyThreatFireball).map(AntiFireball::toFireball).findFirst();
             moduleManager = Southside.INSTANCE.getModuleManager();

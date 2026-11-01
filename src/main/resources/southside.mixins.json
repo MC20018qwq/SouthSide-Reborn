@@ -55,7 +55,6 @@
     "PlayerListEntryMixin",
     "ReconfiguringScreenMixin",
     "ScreenMixin",
-    "TitleScreenMixin",
     "ChatHudAccessor",
     "InGameHudAccessor",
     "ChatHudMixin",

@@ -30,7 +30,13 @@ import org.w3c.dom.NodeList;
 public class StickerManager {
    public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
    public static final int DISPLAY_SIZE = 64;
-   public static final String[] DEFAULT_STICKER_FILES;
+   public static final String[] DEFAULT_STICKER_FILES = {
+      "sh1t.gif",
+      "button.gif",
+      "hot.gif",
+      "pig.gif",
+      "sweat.gif"
+   };
    public final File stickersDirectory;
    public final Map<String, StickerManager.StickerAnimation> stickers = new LinkedHashMap<>();
    public String selectedSticker = null;
@@ -124,16 +130,6 @@ public class StickerManager {
             return null;
          }
       }
-   }
-
-   static {
-      String[] strs = new String[5];
-      strs[0] = "sh1t.gif";
-      strs[1] = "button.gif";
-      strs[2] = "hot.gif";
-      strs[3] = "pig.gif";
-      strs[4] = "sweat.gif";
-      DEFAULT_STICKER_FILES = strs;
    }
 
    public void selectSticker(String stickerName) {

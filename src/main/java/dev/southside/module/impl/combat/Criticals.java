@@ -1,14 +1,14 @@
 package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
-import dev.southside.event.EventPhase;
+import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.AttackEntityEvent;
 import dev.southside.event.impl.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.setting.ModeSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.util.EnchantmentUtil;
 import dev.southside.util.misc.FreecamBridge;
 import net.minecraft.client.MinecraftClient;
@@ -19,22 +19,22 @@ import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.ScreenHandler;
 
 public class Criticals extends Module {
-   public static final ModeSetting modeSetting;
+   public static final Dropdown modeSetting;
    public int previousSlot;
    public int attackCounter;
    public boolean fakeCritReady;
    public boolean flag2;
 
    static {
-      modeSetting = new ModeSetting("Mode", "Switch", "Switch", "Stuck", "Packet");
+      modeSetting = new Dropdown("Mode", "Switch", "Switch", "Stuck", "Packet");
    }
 
    @EventTarget
    public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      ModeSetting modeSetting2 = modeSetting;
-      ModeSetting modeSetting3 = modeSetting2;
+      Dropdown modeSetting2 = modeSetting;
+      Dropdown modeSetting3 = modeSetting2;
       String str = "Stuck";
-      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && attackEntityEvent.phase == EventPhase.PRE) {
+      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && attackEntityEvent.phase == Stage.PRE) {
          this.attackCounter++;
          if (this.attackCounter % 2 == 0) {
             this.fakeCritReady = true;
@@ -45,7 +45,7 @@ public class Criticals extends Module {
       modeSetting3 = modeSetting2;
       str = "Switch";
       if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str)) {
-         if (attackEntityEvent.phase == EventPhase.PRE) {
+         if (attackEntityEvent.phase == Stage.PRE) {
             this.previousSlot = -1;
             PlayerScreenHandler playerScreenHandler = Module.minecraftClient.player.playerScreenHandler;
             ScreenHandler screenHandler = playerScreenHandler;
@@ -95,7 +95,7 @@ public class Criticals extends Module {
 
    @EventTarget
    public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      ModeSetting modeSetting2 = modeSetting;
+      Dropdown modeSetting2 = modeSetting;
       String str = "Stuck";
       if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
          if (KillAura.entity != null) {

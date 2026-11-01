@@ -7,7 +7,7 @@ import dev.southside.hud.NotificationManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
-import dev.southside.setting.BooleanSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.util.anim.EaseInOutQuadAnimation;
 import net.minecraft.entity.EntityType;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
@@ -15,8 +15,8 @@ import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
 import net.minecraft.sound.SoundEvents;
 
 public class LightningTracker extends Module {
-   public final BooleanSetting useAddEntity = new BooleanSetting("Use AddEntity", false);
-   public final BooleanSetting useSound = new BooleanSetting("Use Sound", false);
+   public final Switch useAddEntity = new Switch("Use AddEntity", false);
+   public final Switch useSound = new Switch("Use Sound", false);
 
    public LightningTracker() {
       super(Category.World, "LightningTracker");
