@@ -83,9 +83,9 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.EmptyBlockView;
 
 public class Stealer2 extends Module {
-   public static TimerUtil saveIntervalTimer;
-   public static TimerUtil multiStackTimer;
-   public static TimerUtil closeDelayTimer;
+   public static final TimerUtil saveIntervalTimer = new TimerUtil();
+   public static final TimerUtil multiStackTimer = new TimerUtil();
+   public static final TimerUtil closeDelayTimer = new TimerUtil();
    public final Switch useSwap = new Switch("Use Swap", false);
    public final Switch silentlyStealing = new Switch("Silently Stealing", false);
    public final Switch instant = new Switch("Instant", false);
@@ -109,7 +109,7 @@ public class Stealer2 extends Module {
    public static final int INT_VALUE3 = 2;
    public static final int INT_VALUE4 = 3;
    public static final int INT_VALUE5 = 4;
-   public static long LONG_VALUE;
+   private static final long RECENT_CLICK_WINDOW_MILLIS = 150L;
 
    public boolean isBetterSwordInSlot(int n, ItemStack itemStack) {
       if (!this.isSwordOrSharpAxe(itemStack)) {
@@ -342,10 +342,6 @@ public class Stealer2 extends Module {
       }
 
       return -1;
-   }
-
-   static {
-      clinit$body();
    }
 
    public boolean isBetterAxeInSlot(int n, ItemStack itemStack) {
@@ -665,7 +661,6 @@ public class Stealer2 extends Module {
    }
 
    public boolean isVecInsideBlockBox(BlockPos blockPos, Vec3d vec3d) {
-      StealerB.getObfuscatedState();
 
       try {
          double d = (double)blockPos.getX() + 0.1;
@@ -995,7 +990,6 @@ public class Stealer2 extends Module {
    }
 
    public boolean isBetterBowInSlot(InvManager invManager, int n, ItemStack itemStack) {
-      StealerB.getObfuscatedState();
       float bowScore = this.getBowScore(invManager, itemStack);
       if (bowScore <= 0.0F) {
          return false;
@@ -1355,7 +1349,6 @@ public class Stealer2 extends Module {
    }
 
    public boolean addOffhandSwitchOperation(List list, int n, ItemStack itemStack) {
-      StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
       Class clazz2 = clazz;
@@ -1378,7 +1371,7 @@ public class Stealer2 extends Module {
    }
 
    public static boolean hasClickedRecently() {
-      return !saveIntervalTimer.hasElapsed(150L);
+      return !saveIntervalTimer.hasElapsed(RECENT_CLICK_WINDOW_MILLIS);
    }
 
    public float getMeleeAttackDamage(ItemStack itemStack) {
@@ -2100,7 +2093,6 @@ public class Stealer2 extends Module {
    }
 
    public BlockHitResult raycastChestFromRotation() {
-      StealerB.getObfuscatedState();
       Rotation currentRotation = RotationUtil.getCurrentRotation();
       float tickDelta = Module.minecraftClient.getRenderTickCounter().getTickDelta(false);
       Vec3d cameraPosVec = Module.minecraftClient.player.getCameraPosVec(tickDelta);
@@ -2108,7 +2100,6 @@ public class Stealer2 extends Module {
       if (currentRotation != null) {
          float f = MathHelper.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
          float f2 = MathHelper.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
-         Rotation.getMarker();
          float f3 = MathHelper.cos(currentRotation.pitch * (float) (Math.PI / 180.0));
          float f4 = MathHelper.sin(currentRotation.pitch * (float) (Math.PI / 180.0));
          rotationVec = new Vec3d((double)(f2 * f3), (double)(-f4), (double)(f * f3));
@@ -2128,7 +2119,6 @@ public class Stealer2 extends Module {
             float pitch = Module.minecraftClient.player.getPitch();
             float f5 = pitch;
             float f6 = yaw;
-            BlockRaycastUtil.getAnchorMarker();
             MinecraftClient minecraftClient = MinecraftClient.getInstance();
             double blockInteractionRange = minecraftClient.player.getBlockInteractionRange();
             Vec3d eyePos = BlockRaycastUtil.eyePos;
@@ -3217,7 +3207,6 @@ public class Stealer2 extends Module {
    }
 
    public boolean tryInvManagerSwap(GenericContainerScreenHandler genericContainerScreenHandler, int n, ItemStack itemStack) {
-      StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
       Class clazz2 = clazz;
@@ -3228,13 +3217,6 @@ public class Stealer2 extends Module {
          OptionalInt optionalInt = this.findOffhandSwitchSlotForItem(invManager, itemStack);
          return optionalInt.isPresent() && this.swapAndQuickMoveSlot(genericContainerScreenHandler.syncId, n, optionalInt.getAsInt());
       }
-   }
-
-   private static void clinit$body() {
-      LONG_VALUE = 150L;
-      saveIntervalTimer = new TimerUtil();
-      multiStackTimer = new TimerUtil();
-      closeDelayTimer = new TimerUtil();
    }
 
    public static record SlotOperation(int slotId, int targetSlotId, int operationType, ItemStack itemStack) {

@@ -25,7 +25,6 @@ import org.jetbrains.annotations.NotNull;
 public abstract class Module extends Configurable implements KeyedLogger, JsonSerializable<Module>, Comparable<Module> {
    public BindSetting bind;
    public static MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public static boolean enabled = true;
    public Runnable initPostRunnable;
    public boolean initialized = true;
    public Random random = Random.create();
@@ -125,10 +124,6 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
 
    public String getNameId() {
       return this.nameKey.toLowerCase().replaceAll(" ", "-");
-   }
-
-   public static void setGlobalFlag2(boolean flag) {
-      enabled = flag;
    }
 
    @Generated

@@ -9,7 +9,6 @@ import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
-import dev.southside.utils.MinecraftTickTimerUtils;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -139,7 +138,6 @@ public class AutoReply extends Module {
       }
       if (this.debug.getValue()) {
          String message = "§7[AutoReply] 服务器冷却中，等待 " + String.format("%.1f", (double)remainingMillis / 1000.0) + "s 后发送";
-         MinecraftTickTimerUtils.getMarker();
          showDebugMessage(message, false);
       }
       try {

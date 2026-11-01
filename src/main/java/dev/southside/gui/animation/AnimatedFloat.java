@@ -10,7 +10,6 @@ public class AnimatedFloat {
    public float targetValue;
    public boolean frozen;
    public float frozenValue;
-   public static int guardState;
 
    public void setTarget(float targetValue) {
       if (this.targetValue != targetValue) {
@@ -25,10 +24,6 @@ public class AnimatedFloat {
       this.frozen = false;
       this.frozenValue = this.getValue();
       this.frozen = true;
-   }
-
-   public static int getGuardState() {
-      return guardState;
    }
 
    public static float cubicBezierEase(float progress) {
@@ -46,10 +41,6 @@ public class AnimatedFloat {
       return 1.0F - (startContribution + firstControlContribution + secondControlContribution + endContribution);
    }
 
-   public static void initializeGuardState() {
-      guardState = 21;
-   }
-
    public float getValue() {
       if (this.frozen) {
          return this.frozenValue;
@@ -57,11 +48,6 @@ public class AnimatedFloat {
          long elapsedMillis = this.timer.getElapsed();
          return this.startValue + this.delta * cubicBezierEase(Math.min((float)elapsedMillis / 1000.0F * this.progressPerSecond, 1.0F));
       }
-   }
-
-   public static int getObfuscationGuard() {
-      int guardState = getGuardState();
-      return guardState == 0 ? 91 : 0;
    }
 
    public AnimatedFloat(float progressPerSecond, float initialValue) {
@@ -77,13 +63,4 @@ public class AnimatedFloat {
       this.delta = this.targetValue - this.startValue;
    }
 
-   static {
-      clinit$body();
-   }
-
-   private static void clinit$body() {
-      if (getObfuscationGuard() == 0) {
-         initializeGuardState();
-      }
-   }
 }

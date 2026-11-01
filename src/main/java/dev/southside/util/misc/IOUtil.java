@@ -1,3 +1,29 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package dev.southside.util.misc;
 
 import cc.polyfrost.oneconfig.utils.NetworkUtils;
@@ -17,22 +43,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.security.MessageDigest;
-import java.util.HashMap;
-import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import lombok.SneakyThrows;
 import org.apache.commons.io.IOUtils;
 import org.jetbrains.annotations.NotNull;
 
 public final class IOUtil {
-   public static long[] encryptedIntConstants;
-   public static Integer[] decodedIntConstants;
-   public static Map<Object, Object[]> cipherCache;
-
    @Deprecated
    @SneakyThrows
    public static ByteBuffer readByteBuffer(String str) throws IOException {
@@ -53,27 +68,21 @@ public final class IOUtil {
       }
    }
 
-   @SneakyThrows
-   public static String sha256Hex(File file, long l) {
-      long l2 = 114895550383208L ^ l;
-      long l3 = l2 ^ 98793768229592L;
+   public static String getFileChecksum(File file) {
+      try (FileInputStream inputStream = new FileInputStream(file)) {
+         MessageDigest digest = MessageDigest.getInstance("SHA-256");
+         byte[] bytesBuffer = new byte[1024];
+         int bytesRead;
 
-      try (FileInputStream fileInputStream = new FileInputStream(file)) {
-         MessageDigest instance = MessageDigest.getInstance("SHA-256");
-         byte[] bs = new byte[decryptInt(30872, 7709896420153585295L ^ l2)];
-
-         while (true) {
-            int n = fileInputStream.read(bs);
-            if (n == -1) {
-               return toHex(instance.digest(), l3);
-            }
-
-            instance.update(bs, 0, n);
+         while ((bytesRead = inputStream.read(bytesBuffer)) != -1) {
+            digest.update(bytesBuffer, 0, bytesRead);
          }
-      } catch (Exception exception) {
-         exception.printStackTrace();
-         return "";
+
+         return convertByteArrayToHexString(digest.digest());
+      } catch (Exception e) {
+         e.printStackTrace();
       }
+      return "";
    }
 
    public static Image getClipboardImage() {
@@ -89,25 +98,12 @@ public final class IOUtil {
       Toolkit.getDefaultToolkit().getSystemClipboard().setContents(stringSelection, null);
    }
 
-   static {
-      clinit$body();
-   }
-
-   public static String toHex(byte[] bs, long l) {
-      long l2 = 114895550383208L ^ l;
-      StringBuilder stringBuilder = new StringBuilder();
-
-      for (byte b : bs) {
-         stringBuilder.append(
-            Integer.toString(
-                  (b & decryptInt(19873, 5419162101035156737L ^ l2)) + decryptInt(28832, 3870732818336413701L ^ l2),
-                  decryptInt(29067, 862417522909673773L ^ l2)
-               )
-               .substring(1)
-         );
+   private static String convertByteArrayToHexString(byte[] arrayBytes) {
+      StringBuilder stringBuffer = new StringBuilder();
+      for (byte arrayByte : arrayBytes) {
+         stringBuffer.append(Integer.toString((arrayByte & 0xff) + 0x100, 16).substring(1));
       }
-
-      return stringBuilder.toString();
+      return stringBuffer.toString();
    }
 
    @SneakyThrows
@@ -134,56 +130,6 @@ public final class IOUtil {
       return byteBuffer;
    }
 
-   public static int decryptInt(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 30839;
-      if (decodedIntConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedIntConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = cipherCache.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/Bm", exception);
-         }
-
-         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-         decodedIntConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedIntConstants[constantIndex];
-   }
-
    public static String getClipboardText() {
       try {
          return Toolkit.getDefaultToolkit().getSystemClipboard().getContents(null).getTransferData(DataFlavor.stringFlavor).toString();
@@ -198,12 +144,6 @@ public final class IOUtil {
       } catch (Exception exception) {
          return null;
       }
-   }
-
-   private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
-      encryptedIntConstants = new long[]{-434978461488001040L, 4751979211905053875L, 42551596424370542L, -8680343006853645344L, -3247478821822333330L};
-      decodedIntConstants = new Integer[5];
    }
 
    public static class ClipboardImageTransferable implements Transferable {

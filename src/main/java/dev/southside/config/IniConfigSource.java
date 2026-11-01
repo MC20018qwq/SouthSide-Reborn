@@ -20,11 +20,6 @@ public class IniConfigSource implements ConfigSource {
    public final String filePath;
    public HashMap<String, HashMap<String, HashMap<String, Object>>> valuesByCategory = null;
    public final boolean fileExists;
-   public static int[] intValueArray = null;
-
-   public static int[] getIntValueArrayForge() {
-      return intValueArray;
-   }
 
    public IniConfigSource(String filePath) {
       this.filePath = filePath;
@@ -36,13 +31,8 @@ public class IniConfigSource implements ConfigSource {
       return key.toLowerCase().replace(" ", "_");
    }
 
-   public static void setIntValueArrayForge(int[] values) {
-      intValueArray = values;
-   }
-
    @SneakyThrows
    public void parseFile() {
-      getIntValueArrayForge();
       if (this.valuesByCategory == null) {
          this.valuesByCategory = new HashMap<>();
       }
@@ -111,7 +101,7 @@ public class IniConfigSource implements ConfigSource {
    }
 
    @Override
-   public Object readFieldValue(Field field, @NotNull short guard, @NotNull String name, @NotNull String category, String subcategory) {
+   public Object readFieldValue(Field field, @NotNull String name, @NotNull String category, String subcategory) {
       if (!this.fileExists) {
          return null;
       } else {

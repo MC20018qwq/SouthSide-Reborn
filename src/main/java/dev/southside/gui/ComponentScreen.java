@@ -10,13 +10,12 @@ import org.jetbrains.annotations.NotNull;
 public abstract class ComponentScreen extends GuiScreenBase implements ToggleableScreen, BlurScreen {
    public final boolean enableScaling;
    public final RenderContext renderContext = new RenderContext();
-   public static boolean flag2;
 
    public abstract void renderComponents(long l, RenderContext renderContext);
 
-   public ComponentScreen(boolean flag, boolean flag2) {
-      super(flag2);
-      this.enableScaling = flag;
+   public ComponentScreen(boolean enableScaling, boolean restoreCurrentGuiOnClose) {
+      super(restoreCurrentGuiOnClose);
+      this.enableScaling = enableScaling;
    }
 
    @Override
@@ -39,12 +38,8 @@ public abstract class ComponentScreen extends GuiScreenBase implements Toggleabl
       this.renderContext.addScroll(d * 40.0);
    }
 
-   public static void setStaticFlag(boolean flag) {
-      flag2 = flag;
-   }
-
-   public ComponentScreen(boolean flag) {
-      this(flag, false);
+   public ComponentScreen(boolean enableScaling) {
+      this(enableScaling, false);
    }
 
    @Override

@@ -6,13 +6,6 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.setting.ColorSetting;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.render.MatrixStackWrapper;
-import java.util.HashMap;
-import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class BackgroundHudElement extends HudElement {
@@ -28,9 +21,6 @@ public abstract class BackgroundHudElement extends HudElement {
    public float defaultXPad;
    public float defaultYPadding;
    public boolean defaultsCaptured;
-   public static long[] encryptedIntConstants;
-   public static Integer[] decodedIntConstants;
-   public static Map<Object, Object[]> cipherCache;
 
    @Override
    public void resetPositionToDefault() {
@@ -48,56 +38,6 @@ public abstract class BackgroundHudElement extends HudElement {
    public void drawBackground(float f, float f2, float f3, float f4, float f5) {
       NanoVGRenderer instance = NanoVGRenderer.instance;
       instance.beginFrame(true, var7 -> this.drawBackground(instance, f, f2, f3, f4, f5, var7));
-   }
-
-   public static int decryptInt(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 29700;
-      if (decodedIntConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedIntConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = cipherCache.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/fV", exception);
-         }
-
-         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-         decodedIntConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedIntConstants[constantIndex];
    }
 
    @Override
@@ -147,31 +87,8 @@ public abstract class BackgroundHudElement extends HudElement {
       }
    }
 
-   static {
-      clinit$body();
-   }
-
-   public BackgroundHudElement(long l, float f, float f2) {
-      this(
-         f,
-         f2,
-         1.0F,
-         true,
-         false,
-         2.0F,
-         5.0F,
-         16811548224233L ^ l ^ 62647069328361L,
-         5.0F,
-         new OneColor(
-            0,
-            0,
-            0,
-            decryptInt(13253, 8623584838237571417L ^ 16811548224233L ^ l)
-         ),
-         false,
-         2.0F,
-         new OneColor(0, 0, 0)
-      );
+   public BackgroundHudElement(float x, float y) {
+      this(x, y, 1.0F, true, false, 2.0F, 5.0F, 5.0F, new OneColor(0, 0, 0, 120), false, 2.0F, new OneColor(0, 0, 0));
    }
 
    @Override
@@ -211,54 +128,47 @@ public abstract class BackgroundHudElement extends HudElement {
    }
 
    public BackgroundHudElement(
-      float f,
-      float f2,
-      float f3,
-      boolean flag,
-      boolean flag2,
-      float f4,
-      float f5,
-      long l,
-      float f6,
-      OneColor oneColor,
-      boolean flag3,
-      float f7,
-      OneColor oneColor2
+      float x,
+      float y,
+      float scale,
+      boolean background,
+      boolean roundedCorners,
+      float cornerRadius,
+      float xPadding,
+      float yPadding,
+      OneColor backgroundColor,
+      boolean outlineBorder,
+      float borderThickness,
+      OneColor borderColor
    ) {
-      super(f, f2, f3);
-      long l2 = 16811548224233L ^ l ^ 4671840864382L;
+      super(x, y, scale);
       HudElement.getStaticString();
       this.background = new Switch("Background", "If the background of the HUD is enabled.", false);
       this.roundedCorners = new Switch("Rounded corners", "If the background has rounded corners.", false);
       this.outlineBorder = new Switch("Outline/border", "If the hud has an outline.", false);
-      this.backgroundColor = new ColorSetting("Background color:", "The color of the background.", new OneColor(l2, "#00000000"));
-      this.borderColor = new ColorSetting("Border color:", "The color of the border.", new OneColor(l2, "#00000000"));
+      this.backgroundColor = new ColorSetting("Background color:", "The color of the background.", new OneColor("#00000000"));
+      this.borderColor = new ColorSetting("Border color:", "The color of the border.", new OneColor("#00000000"));
       this.cornerRadius = new Slider("Corner radius:", 0.0F, 10.0F, "The corner radius of the background.", false, 0);
       this.borderThickness = new Slider("Border thickness:", 0.0F, 10.0F, "The thickness of the outline.", false, 0);
       this.xPadding = new Slider("X-Padding", 0.0F, 10.0F, "The horizontal padding of the HUD.", false, 0);
       this.yPadding = new Slider("Y-Padding", 0.0F, 10.0F, "The vertical padding of the HUD.", false, 0);
       this.defaultsCaptured = false;
-      this.background.setValue(Boolean.valueOf(flag));
-      this.roundedCorners.setValue(Boolean.valueOf(flag2));
-      this.cornerRadius.setValue(Float.valueOf(f4));
-      this.xPadding.setValue(Float.valueOf(f5));
-      this.yPadding.setValue(Float.valueOf(f6));
-      this.backgroundColor.setValue(oneColor);
-      this.outlineBorder.setValue(Boolean.valueOf(flag3));
-      this.borderThickness.setValue(Float.valueOf(f7));
-      this.borderColor.setValue(oneColor2);
+      this.background.setValue(background);
+      this.roundedCorners.setValue(roundedCorners);
+      this.cornerRadius.setValue(cornerRadius);
+      this.xPadding.setValue(xPadding);
+      this.yPadding.setValue(yPadding);
+      this.backgroundColor.setValue(backgroundColor);
+      this.outlineBorder.setValue(outlineBorder);
+      this.borderThickness.setValue(borderThickness);
+      this.borderColor.setValue(borderColor);
       ((HudPosition)this.positionSetting.getValue())
-         .setSize(this.getContentWidth(f3, true) + f5 * f3 * 2.0F, this.getContentHeight(f3, true) + f6 * f3 * 2.0F);
+         .setSize(this.getContentWidth(scale, true) + xPadding * scale * 2.0F, this.getContentHeight(scale, true) + yPadding * scale * 2.0F);
       if (!this.defaultsCaptured) {
-         this.defaultXPad = f5;
-         this.defaultYPadding = f6;
+         this.defaultXPad = xPadding;
+         this.defaultYPadding = yPadding;
          this.defaultsCaptured = true;
       }
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
-      encryptedIntConstants = new long[]{-690315000766616563L, -6895360735852118705L};
-      decodedIntConstants = new Integer[2];
-   }
 }

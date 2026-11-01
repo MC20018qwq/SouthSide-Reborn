@@ -66,7 +66,6 @@ public class TargetHudLegacyElement extends HudElement {
       }
 
       public void drawHead(DrawContext drawContext, float f, float f2, float f3) {
-         TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
          float offsetAnimation = this.offsetAnimation.getValue();
          if (!(offsetAnimation < -(50.0F * f))) {
             float f4 = f3 + offsetAnimation;
@@ -126,7 +125,6 @@ public class TargetHudLegacyElement extends HudElement {
       }
 
       public void render(long l, float f, float f2, float f3) {
-         TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
          float offsetAnimation = this.offsetAnimation.getValue();
          if (!(offsetAnimation < -(50.0F * f))) {
             NanoVGRenderer instance = NanoVGRenderer.instance;

@@ -77,6 +77,4 @@ public class Vec2f {
       return this.x;
    }
 
-   public static void writeToFloatBuffer(String[] unusedStrings) {
-   }
 }

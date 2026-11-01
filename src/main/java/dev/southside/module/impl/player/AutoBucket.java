@@ -101,8 +101,6 @@ public class AutoBucket extends Module {
    }
 
    public static boolean isBlockHidden(BlockPos blockPos) {
-      StealerB.getObfuscatedState();
-      StealerB.getObfuscatedState();
       Rotation rotation;
       if (Module.minecraftClient.player != null && blockPos != null) {
          Direction direction = Direction.UP;
@@ -264,7 +262,6 @@ public class AutoBucket extends Module {
                   boolean flag;
                   label311: {
                      if (this.autoMLG.getValue()) {
-                        StealerB.getObfuscatedState();
                         float f = this.minDistance.getValue().floatValue();
                         if (Module.minecraftClient.player.hasStatusEffect(StatusEffects.JUMP_BOOST)) {
                            StatusEffectInstance statusEffect = Module.minecraftClient.player.getStatusEffect(StatusEffects.JUMP_BOOST);
@@ -280,7 +277,6 @@ public class AutoBucket extends Module {
                            int n2 = (int)Math.ceil(Module.minecraftClient.player.getVelocity().y * Module.minecraftClient.player.getVelocity().y);
                            int n3 = n2;
                            int n4 = n3;
-                           StealerB.getObfuscatedState();
                            ArrayList bucketTargets = new ArrayList();
 
                            for (int i = -((int)Math.ceil(Module.minecraftClient.player.getVelocity().x * Module.minecraftClient.player.getVelocity().x));
@@ -318,7 +314,6 @@ public class AutoBucket extends Module {
                         && Module.minecraftClient.player.isOnFire()
                         && !Module.minecraftClient.player.hasStatusEffect(StatusEffects.FIRE_RESISTANCE)
                         && !Module.minecraftClient.player.isInsideWaterOrBubbleColumn()) {
-                        StealerB.getObfuscatedState();
                         boolean flag4;
                         if (!this.antiPause.getValue()) {
                            flag4 = false;
@@ -375,7 +370,6 @@ public class AutoBucket extends Module {
                   boolean flag8 = flag7;
                   if (flag7) {
                      Item item = Items.WATER_BUCKET;
-                     StealerB.getObfuscatedState();
                      int n5 = 0;
 
                      int n6;
@@ -400,7 +394,6 @@ public class AutoBucket extends Module {
 
                      if (n6 != -1) {
                         this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-                        StealerB.getObfuscatedState();
                         ArrayList<AutoBucket.BucketTarget> bucketTargets2 = new ArrayList<>();
                         Box boundingBox = Module.minecraftClient.player.getBoundingBox();
                         boundingBox.offset(Module.minecraftClient.player.getVelocity());
@@ -435,7 +428,6 @@ public class AutoBucket extends Module {
                         bucketTargets2.sort(Comparator.comparing(AutoBucket::isPlayerAboveTarget));
                         AutoBucket.BucketTarget first2 = (AutoBucket.BucketTarget)bucketTargets2.getFirst();
                         BlockPos targetPos = first2.getTargetPos();
-                        StealerB.getObfuscatedState();
                         Rotation rotation;
                         if (Module.minecraftClient.player != null && targetPos != null) {
                            Direction direction = Direction.UP;
@@ -472,7 +464,6 @@ public class AutoBucket extends Module {
                   }
 
                   if (!flag8) {
-                     StealerB.getObfuscatedState();
                      int n7 = 0;
 
                      boolean flag9;
@@ -492,10 +483,8 @@ public class AutoBucket extends Module {
                      }
 
                      if (flag9 && this.bucketThrown) {
-                        StealerB.getObfuscatedState();
                         this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
                         Item item3 = Items.BUCKET;
-                        StealerB.getObfuscatedState();
                         int n8 = 0;
 
                         int n9;
@@ -522,7 +511,6 @@ public class AutoBucket extends Module {
                            double blockInteractionRange = Module.minecraftClient.player.getBlockInteractionRange();
                            int n11 = (int)Math.ceil(blockInteractionRange);
                            ArrayList<BlockPos> blockPoses = new ArrayList<>();
-                           StealerB.getObfuscatedState();
 
                            for (int index3 = -n11; index3 <= n11; index3++) {
                               for (int index4 = -n11; index4 <= n11; index4++) {
@@ -540,7 +528,6 @@ public class AutoBucket extends Module {
                            BlockPos blockPos6 = blockPoses.isEmpty() ? null : blockPoses.getFirst();
 
                            if (blockPos6 != null) {
-                              StealerB.getObfuscatedState();
                               Rotation rotation4;
                               if (Module.minecraftClient.player != null && blockPos6 != null) {
                                  Direction direction3 = Direction.UP;

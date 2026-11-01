@@ -16,7 +16,6 @@ public class NameProtect extends Module {
    public static final ColorSetting colorSetting = new ColorSetting("IRC Color", new OneColor(-10878977));
 
    public static boolean isIrcProtectionActive() {
-      NoRender.getConfigurables();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<NameProtect> clazz = NameProtect.class;
       Class clazz2 = clazz;

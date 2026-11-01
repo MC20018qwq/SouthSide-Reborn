@@ -308,7 +308,7 @@ public class ModuleCard extends GuiWidget {
    }
 
    @Override
-   public void onClick(long l) {
+   public void onClick() {
       if (this.hovered) {
          if (this.module instanceof ModuleGeneratorRegistry.ActionModuleDescriptor) {
             Runnable runnable = ModuleGeneratorRegistry.factories.get(this.module);

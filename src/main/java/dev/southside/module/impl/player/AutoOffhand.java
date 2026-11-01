@@ -53,7 +53,6 @@ public class AutoOffhand extends Module {
    }
 
    public int findBlockItemSlot() {
-      StealerB.getObfuscatedState();
       List<ItemStack> itemStacks = new ArrayList<>(40);
       itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().main);
       itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
@@ -119,7 +118,6 @@ public class AutoOffhand extends Module {
    }
 
    public int findGoldenAppleSlot() {
-      StealerB.getObfuscatedState();
       int n = this.findSlotByItem(Items.ENCHANTED_GOLDEN_APPLE);
       return n != -1 ? n : this.findSlotByItem(Items.GOLDEN_APPLE);
    }

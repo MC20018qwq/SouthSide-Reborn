@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.config.Configurable;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.MotionEvent;
 import dev.southside.module.Category;
@@ -24,7 +23,6 @@ public class NoRender extends Module {
    public final Switch blindness = new Switch("Blindness", false);
    public final Switch vanillaEffects = new Switch("Vanilla Effects", false);
    public final Switch fishingHook = new Switch("Fishing Hook", true);
-   public static Configurable[] configurableArray = null;
 
    @EventTarget
    public void onMotion(MotionEvent motionEvent) {
@@ -39,10 +37,6 @@ public class NoRender extends Module {
             }
          }
       }
-   }
-
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
    }
 
    public NoRender() {

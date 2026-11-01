@@ -2,7 +2,6 @@ package dev.southside.util.network;
 
 import com.google.common.reflect.TypeToken;
 import dev.southside.Southside;
-import dev.southside.config.Configurable;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.player.RotationUtil;
@@ -144,10 +143,6 @@ public class PacketDispatcher implements MinecraftInstance {
          && !(packet instanceof EntityPositionSyncS2CPacket)
          && !(packet instanceof KeepAliveS2CPacket)
          && !(packet instanceof EntityDamageS2CPacket);
-   }
-
-   static {
-      Configurable[] configurables = new Configurable[4];
    }
 
    public static void ceh$k(Packet packet) {

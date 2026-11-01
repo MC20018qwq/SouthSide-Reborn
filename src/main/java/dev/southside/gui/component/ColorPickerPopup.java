@@ -704,9 +704,8 @@ public class ColorPickerPopup {
       }
 
       @Override
-      public void onClick(long l) {
-         long l2 = l;
-         super.onClick(l2);
+      public void onClick() {
+         super.onClick();
          if (!ColorPickerPopup.this.recentColors.get(0).getColor().equals(ColorPickerPopup.this.currentColor)) {
             ColorPickerPopup.addRecentColor(ColorPickerPopup.this.currentColor.copy());
             ColorPickerPopup.this.recentColors.remove(5);

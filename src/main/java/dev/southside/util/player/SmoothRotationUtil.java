@@ -1,6 +1,5 @@
 package dev.southside.util.player;
 
-import dev.southside.config.Configurable;
 import dev.southside.util.math.Rotation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
@@ -143,18 +142,12 @@ public class SmoothRotationUtil {
          Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.501, (double)face.getOffsetY() * 0.301, (double)face.getOffsetZ() * 0.501);
          Vec3d eyePos = minecraftClient.player.getEyePos();
          double deltaX = faceTarget.x - eyePos.x;
-         String marker = Rotation.getMarker();
          double deltaY = faceTarget.y - eyePos.y;
          double deltaZ = faceTarget.z - eyePos.z;
          double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
          float yaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
          float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
-         Rotation result = new Rotation(yaw, pitch, faceTarget, eyePos);
-         if (marker == null) {
-            Configurable.setGlobalFlag(false);
-         }
-
-         return result;
+         return new Rotation(yaw, pitch, faceTarget, eyePos);
       }
    }
 
@@ -178,18 +171,12 @@ public class SmoothRotationUtil {
          Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.501, (double)face.getOffsetY() * 0.501, (double)face.getOffsetZ() * 0.501);
          Vec3d eyePos = minecraftClient.player.getEyePos();
          double deltaX = faceTarget.x - eyePos.x;
-         String marker = Rotation.getMarker();
          double deltaY = faceTarget.y - eyePos.y;
          double deltaZ = faceTarget.z - eyePos.z;
          double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
          float yaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
          float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
-         Rotation result = new Rotation(yaw, pitch, faceTarget, eyePos);
-         if (marker == null) {
-            Configurable.setGlobalFlag(false);
-         }
-
-         return result;
+         return new Rotation(yaw, pitch, faceTarget, eyePos);
       }
    }
 }

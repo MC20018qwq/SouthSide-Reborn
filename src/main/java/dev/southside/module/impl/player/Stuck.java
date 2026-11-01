@@ -20,7 +20,6 @@ public class Stuck extends Module {
 
    @Override
    public void onEnable() {
-      StealerB.getObfuscatedState();
       super.onEnable();
       if (this.disableScaffold.getValue() && Southside.INSTANCE != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();

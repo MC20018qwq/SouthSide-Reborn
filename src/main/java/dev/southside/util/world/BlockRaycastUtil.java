@@ -31,11 +31,6 @@ public final class BlockRaycastUtil {
    public static final double DOUBLE_VALUE = 1.0E-7;
    public static Vec3d eyePos = null;
    public static MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public static String anchorMarker = "jjCjtb";
-
-   public static String getAnchorMarker() {
-      return anchorMarker;
-   }
 
    public static boolean isLookingAtBlock(Rotation rotation, BlockPos targetPos, Direction targetFace, boolean requireFace, Predicate ignoredStates) {
       float pitch = rotation.pitch;
@@ -311,10 +306,6 @@ public final class BlockRaycastUtil {
 
          return null;
       }
-   }
-
-   public static void setAnchorMarker(String marker) {
-      anchorMarker = marker;
    }
 
    public static boolean isReplaceableBlock(BlockState blockState) {

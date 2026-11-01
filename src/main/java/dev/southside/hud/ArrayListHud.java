@@ -35,11 +35,11 @@ public class ArrayListHud extends HudElement {
    public ArrayListRenderer entryRenderer = null;
    public final Switch noRenderModules;
    public final Switch onlyBoundModules;
-   public static final Switch booleanSetting;
+   public static final Switch removeShadow;
    public static final Switch showSuffix;
    public static final Switch background;
    public static final Switch roundBackground;
-   public static final String[] STRING_ARRAY;
+   public static final String[] FONT_OPTIONS = {"Default", "Inter", "Jello-Light", "Vanilla"};
    public static final int INT_VALUE = 3;
    public static final Dropdown fontMode;
    public final Dropdown color;
@@ -186,12 +186,11 @@ public class ArrayListHud extends HudElement {
 
    static {
       modeSetting = new Dropdown("Style", "Southside", "Southside", "SigmaJello", "大香肠");
-      booleanSetting = new Switch("Remove Shadow", false);
+      removeShadow = new Switch("Remove Shadow", false);
       showSuffix = new Switch("Show Suffix", true);
       background = new Switch("Background", true);
       roundBackground = new Switch("Round Background", true);
-      STRING_ARRAY = new String[]{"Default", "Inter", "Jello-Light", "Vanilla"};
-      fontMode = new Dropdown("Font", STRING_ARRAY, "Choose which font will show", STRING_ARRAY.length, 0);
+      fontMode = new Dropdown("Font", FONT_OPTIONS, "Choose which font will show", FONT_OPTIONS.length, 0);
    }
 
    @Override
@@ -211,7 +210,6 @@ public class ArrayListHud extends HudElement {
 
    public int compareEntries(NanoVGRenderer nanoVGRenderer, long l, float f, ArrayListHud.ModuleEntry moduleEntry, ArrayListHud.ModuleEntry moduleEntry2) {
       String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry2.module);
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       String arrayListLabelPlain2 = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry.module);
       float f2 = useVanillaFont() ? (float)client.textRenderer.getWidth(arrayListLabelPlain) * this.scale : nanoVGRenderer.getTextWidth(l, arrayListLabelPlain, f, getFont());
 
@@ -231,13 +229,12 @@ public class ArrayListHud extends HudElement {
 
    public ArrayListHud(float f, float f2, float f3) {
       super(f, f2, 2, f3);
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       this.noRenderModules = new Switch("No Render Modules", true);
       this.onlyBoundModules = new Switch("Only Bound Modules", false);
-      String[] strs = new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"};
-      Integer integer = 1;
-      String str = "Choose which color will show in the Arraylist";
-      this.color = new Dropdown("Color", strs, str, 5, integer);
+      this.color = new Dropdown(
+         "Color", new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"},
+         "Choose which color will show in the Arraylist", 5, 1
+      );
       this.customColorA = new ColorSetting("Custom Color A", new OneColor(Color.WHITE));
       this.customColorB = new ColorSetting("Custom Color B", new OneColor(Color.WHITE));
       this.gradient = null;
@@ -347,7 +344,7 @@ public class ArrayListHud extends HudElement {
             byte b2;
             int n;
             boolean flag;
-            if (ArrayListHud.booleanSetting.getValue()) {
+            if (ArrayListHud.removeShadow.getValue()) {
                int n2 = textColor;
                byte b3 = 0;
                byte b4 = 0;
@@ -581,7 +578,7 @@ public class ArrayListHud extends HudElement {
                .getRGB();
                default -> -1;
             };
-            if (ArrayListHud.booleanSetting.getValue()) {
+            if (ArrayListHud.removeShadow.getValue()) {
                if (flag2) {
                   this.cacheText(f8 - 0.6F * f3, slideY, f7, parent, f3, arrayListLabelGradient);
                } else {

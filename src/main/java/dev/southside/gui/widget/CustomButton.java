@@ -23,7 +23,6 @@ public final class CustomButton extends PressableWidget {
    public final CustomButton.ButtonPressListener pressAction;
    public final CustomButton.NarrationProvider narration;
    public final CustomButton.TextAlignment alignment;
-   public static boolean disabled = false;
 
    public static boolean isMouseOver(int n, int n2, int n3, int n4, int n5, int n6) {
       return n5 >= n && n5 <= n + n3 && n6 >= n2 && n6 <= n2 + n4;
@@ -90,10 +89,6 @@ public final class CustomButton extends PressableWidget {
    @Override
    protected MutableText getNarrationMessage() {
       return this.narration.getNarrationText(this::getNarrationText);
-   }
-
-   public static void setDisabledFlag(boolean flag) {
-      disabled = flag;
    }
 
    public void drawButton(NanoVGRenderer nanoVGRenderer, int n, int n2, float f, int n3, ScissorStack scissorStack, int n4, long l) {

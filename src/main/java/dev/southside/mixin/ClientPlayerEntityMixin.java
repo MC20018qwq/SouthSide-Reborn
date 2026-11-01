@@ -66,7 +66,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
    protected MinecraftClient client;
    @Shadow
    private boolean lastHorizontalCollision;
-   private static long positionPacketIntervalTicks;
+   private static final int POSITION_PACKET_INTERVAL_TICKS = 20;
 
    @Shadow
    @Override
@@ -88,26 +88,27 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          this.getX(), this.getY(), this.getZ(), this.getYaw(), this.getPitch(), this.isOnGround(), this.horizontalCollision, Stage.PRE
       );
       Southside.INSTANCE.getEventBus().postCancellable(motionEvent);
-      float f = Disabler.wrapAngleTo(motionEvent.getYaw(), this.lastYaw);
+      float packetYaw = Disabler.wrapAngleTo(motionEvent.getYaw(), this.lastYaw);
       if (this.isCamera()) {
-         double lastX = motionEvent.getX() - this.lastX;
-         double lastBaseY = motionEvent.getY() - this.lastBaseY;
-         double lastZ = motionEvent.getZ() - this.lastZ;
-         double d = (double)(f - this.lastYaw);
-         double d2 = (double)(motionEvent.getPitch() - this.lastPitch);
-         MovementUtil.lastPitchDelta = Math.abs(d2);
+         double deltaX = motionEvent.getX() - this.lastX;
+         double deltaY = motionEvent.getY() - this.lastBaseY;
+         double deltaZ = motionEvent.getZ() - this.lastZ;
+         double deltaYaw = (double)(packetYaw - this.lastYaw);
+         double deltaPitch = (double)(motionEvent.getPitch() - this.lastPitch);
+         MovementUtil.lastPitchDelta = Math.abs(deltaPitch);
          this.ticksSinceLastPositionPacketSent++;
-         boolean flag = (MathHelper.squaredMagnitude(lastX, lastBaseY, lastZ) > MathHelper.square(2.0E-4) || this.ticksSinceLastPositionPacketSent >= ((int)positionPacketIntervalTicks));
+         boolean positionChanged = MathHelper.squaredMagnitude(deltaX, deltaY, deltaZ) > MathHelper.square(2.0E-4)
+            || this.ticksSinceLastPositionPacketSent >= POSITION_PACKET_INTERVAL_TICKS;
 
-         boolean flag2 = (d != 0.0 || d2 != 0.0);
+         boolean rotationChanged = deltaYaw != 0.0 || deltaPitch != 0.0;
 
-         if (flag && flag2) {
+         if (positionChanged && rotationChanged) {
             this.networkHandler
-               .sendPacket(new Full(motionEvent.getX(), motionEvent.getY(), motionEvent.getZ(), f, motionEvent.getPitch(), motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
-         } else if (flag) {
+               .sendPacket(new Full(motionEvent.getX(), motionEvent.getY(), motionEvent.getZ(), packetYaw, motionEvent.getPitch(), motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
+         } else if (positionChanged) {
             this.networkHandler.sendPacket(new PositionAndOnGround(motionEvent.getX(), motionEvent.getY(), motionEvent.getZ(), motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
-         } else if (flag2) {
-            this.networkHandler.sendPacket(new LookAndOnGround(f, motionEvent.getPitch(), motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
+         } else if (rotationChanged) {
+            this.networkHandler.sendPacket(new LookAndOnGround(packetYaw, motionEvent.getPitch(), motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
          } else if (this.lastOnGround != motionEvent.isOnGround() || this.lastHorizontalCollision != motionEvent.isHorizontalCollision()) {
             this.networkHandler.sendPacket(new OnGroundOnly(motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
          } else if (motionEvent.isForceGroundPacket()) {
@@ -117,15 +118,15 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          }
 
          Disabler.flushBufferedPackets();
-         if (flag) {
+         if (positionChanged) {
             this.lastX = motionEvent.getX();
             this.lastBaseY = motionEvent.getY();
             this.lastZ = motionEvent.getZ();
             this.ticksSinceLastPositionPacketSent = 0;
          }
 
-         if (flag2) {
-            this.lastYaw = f;
+         if (rotationChanged) {
+            this.lastYaw = packetYaw;
             this.lastPitch = motionEvent.getPitch();
          }
 
@@ -156,10 +157,6 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          MovementUtil.jumpCooldownTicks--;
          callbackInfo.cancel();
       }
-   }
-
-   static {
-      clinit$body();
    }
 
    @Inject(
@@ -214,14 +211,4 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
    @Shadow
    protected abstract boolean isCamera();
 
-   @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayerEntity;tick()V"},
-      at = {@At("HEAD")}
-   )
-   public void onTickHead(CallbackInfo callbackInfo) {
-   }
-
-   private static void clinit$body() {
-      positionPacketIntervalTicks = 4072047352192434196L;
-   }
 }

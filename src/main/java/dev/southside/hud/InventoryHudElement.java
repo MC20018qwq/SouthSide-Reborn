@@ -49,7 +49,6 @@ public class InventoryHudElement extends HudElement {
 
    @Override
    public float getContentHeight(float f, boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       Dropdown modeSetting = InventoryHUD.modeSetting;
       String str = "Simple";
       boolean flag2 = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
@@ -71,7 +70,6 @@ public class InventoryHudElement extends HudElement {
 
    public void drawInventoryGrid(DrawContext drawContext, float f, float f2, float f3) {
       PlayerInventory inventory = client.player.getInventory();
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       Dropdown modeSetting = InventoryHUD.modeSetting;
       String str = "Simple";
       boolean flag = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);

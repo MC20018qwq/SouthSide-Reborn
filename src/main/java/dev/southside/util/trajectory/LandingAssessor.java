@@ -1,4 +1,4 @@
-package dev.southside.config;
+package dev.southside.util.trajectory;
 
 import dev.southside.util.ChatUtil;
 import dev.southside.util.MinecraftInstance;
@@ -7,9 +7,7 @@ import java.util.Optional;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.entity.Entity;
-import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult.Type;
@@ -22,18 +20,7 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
-public class ConfigurableHolder {
-   public static Configurable[] configurableArray;
-
-   public static void setConfigurables(Configurable[] configurables) {
-      configurableArray = configurables;
-   }
-
-   public static Configurable[] getConfigurableArray() {
-      return configurableArray;
-   }
-
-   public static class LandingAssessor {
+public class LandingAssessor {
       public double startX;
       public double startY;
       public double startZ;
@@ -114,11 +101,11 @@ public class ConfigurableHolder {
             for (Entity entity : MinecraftInstance.client.world.getOtherEntities(null, projectileBounds.expand(simulatedVelocityX, simulatedVelocityY, simulatedVelocityZ).expand(1.0, 1.0, 1.0))) {
                if (entity.canHit() && entity != MinecraftInstance.client.player) {
                   Box expandedEntityBounds = entity.getBoundingBox().expand(simulatedRadius, simulatedRadius, simulatedRadius);
-                  Optional entityIntersection = expandedEntityBounds.raycast(segmentStart, segmentEnd);
+                  Optional<Vec3d> entityIntersection = expandedEntityBounds.raycast(segmentStart, segmentEnd);
                   if (entityIntersection.isPresent()) {
                      hitEntity = true;
                      collisionDetected = true;
-                     collisionResult = new BlockHitResult((Vec3d)entityIntersection.get(), null, BlockPos.ORIGIN, false);
+                     collisionResult = new BlockHitResult(entityIntersection.get(), null, BlockPos.ORIGIN, false);
                   }
                }
             }
@@ -141,12 +128,12 @@ public class ConfigurableHolder {
             simulatedVelocityY -= simulatedGravity;
          }
 
-         ConfigurableHolder.ProjectileSimulationResult simulationResult = new ConfigurableHolder.ProjectileSimulationResult(
+         ProjectileSimulationResult simulationResult = new ProjectileSimulationResult(
             simulatedX, simulatedY, simulatedZ, hitEntity, collisionDetected, collisionResult, ticks
          );
          if (!simulationResult.hasHitBlock()) {
             if (debug) {
-               String noLandingMessage = String.format(
+               sendDebugMessage(String.format(
                   "§7[assess] yaw=%.0f pitch=%.0f → §cNO LANDING§7 endPos=(%.0f, %.0f, %.0f) ticks=%d",
                   rotation.yaw,
                   rotation.pitch,
@@ -154,39 +141,13 @@ public class ConfigurableHolder {
                   simulationResult.getEndY(),
                   simulationResult.getEndZ(),
                   simulationResult.getSteps()
-               );
-               Object[] noLandingArguments = new Object[0];
-               if (noLandingMessage != null && MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud noLandingChatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText noLandingPrefixText = Text.empty().append(ChatUtil.chatPrefix);
-                  String noLandingText = noLandingMessage;
-
-                  for (Object noLandingArgument : noLandingArguments) {
-                     String noLandingTemplate;
-                     String noLandingPattern;
-                     String noLandingReplacement;
-                     if (noLandingArgument != null) {
-                        String noLandingPlaceholderPattern = "\\{}";
-                        noLandingReplacement = noLandingArgument.toString();
-                        noLandingPattern = noLandingPlaceholderPattern;
-                        noLandingTemplate = noLandingText;
-                     } else {
-                        noLandingReplacement = "null";
-                        noLandingPattern = "\\{}";
-                        noLandingTemplate = noLandingText;
-                     }
-
-                     noLandingText = noLandingTemplate.replaceFirst(noLandingPattern, noLandingReplacement);
-                  }
-
-                  noLandingChatHud.addMessage(noLandingPrefixText.append(Text.literal(noLandingText)));
-               }
+               ));
             }
 
             return 0.05;
          } else {
             BlockHitResult hitResult = simulationResult.getHitResult();
-            if (hitResult instanceof BlockHitResult) {
+            if (hitResult != null && !simulationResult.hasHitEntity()) {
                BlockPos collidedBlockPos = hitResult.getBlockPos();
                BlockPos adjacentBlockPos = collidedBlockPos.offset(hitResult.getSide());
                Direction side = hitResult.getSide();
@@ -199,93 +160,21 @@ public class ConfigurableHolder {
                }
 
                if (debug) {
-                  Object[] landingFormatArguments = new Object[]{rotation.yaw, rotation.pitch, null, null, null, null, null, null};
-                  String landingFormatTemplate;
-                  Object[] formattedLandingArguments;
-                  Object[] sideFormatArguments;
-                  byte sideArgumentIndex;
-                  String sideLabel;
-                  if (side != Direction.UP) {
-                     byte nonTopSideArgumentIndex = 2;
-                     String nonTopFormatTemplate = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
-                     sideLabel = side.name();
-                     sideArgumentIndex = nonTopSideArgumentIndex;
-                     sideFormatArguments = landingFormatArguments;
-                     formattedLandingArguments = landingFormatArguments;
-                     landingFormatTemplate = nonTopFormatTemplate;
-                  } else {
-                     sideLabel = "TOP";
-                     sideArgumentIndex = 2;
-                     sideFormatArguments = landingFormatArguments;
-                     formattedLandingArguments = landingFormatArguments;
-                     landingFormatTemplate = "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f";
-                  }
-
-                  sideFormatArguments[sideArgumentIndex] = sideLabel;
-                  formattedLandingArguments[3] = adjacentBlockPos.getX();
-                  formattedLandingArguments[4] = adjacentBlockPos.getY();
-                  formattedLandingArguments[5] = adjacentBlockPos.getZ();
-                  formattedLandingArguments[6] = simulationResult.getSteps();
-                  formattedLandingArguments[7] = landingScore;
-                  String landingMessage = String.format(landingFormatTemplate, formattedLandingArguments);
-                  Object[] landingChatArguments = new Object[0];
-                  if (landingMessage != null && MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud landingChatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText landingPrefixText = Text.empty().append(ChatUtil.chatPrefix);
-                     String landingText = landingMessage;
-
-                     for (Object landingArgument : landingChatArguments) {
-                        String landingTemplate;
-                        String landingPattern;
-                        String landingReplacement;
-                        if (landingArgument != null) {
-                           String landingPlaceholderPattern = "\\{}";
-                           landingReplacement = landingArgument.toString();
-                           landingPattern = landingPlaceholderPattern;
-                           landingTemplate = landingText;
-                        } else {
-                           landingReplacement = "null";
-                           landingPattern = "\\{}";
-                           landingTemplate = landingText;
-                        }
-
-                        landingText = landingTemplate.replaceFirst(landingPattern, landingReplacement);
-                     }
-
-                     landingChatHud.addMessage(landingPrefixText.append(Text.literal(landingText)));
-                  }
+                  sendDebugMessage(String.format(
+                     "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f",
+                     rotation.yaw, rotation.pitch, side == Direction.UP ? "TOP" : side.name(),
+                     adjacentBlockPos.getX(), adjacentBlockPos.getY(), adjacentBlockPos.getZ(),
+                     simulationResult.getSteps(), landingScore
+                  ));
                }
 
                return landingScore;
             } else {
                if (debug) {
-                  String entityMessage = String.format("§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d", rotation.yaw, rotation.pitch, simulationResult.getSteps());
-                  Object[] entityChatArguments = new Object[0];
-                  if (entityMessage != null && MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud entityChatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText entityPrefixText = Text.empty().append(ChatUtil.chatPrefix);
-                     String entityText = entityMessage;
-
-                     for (Object entityArgument : entityChatArguments) {
-                        String entityTemplate;
-                        String entityPattern;
-                        String entityReplacement;
-                        if (entityArgument != null) {
-                           String entityPlaceholderPattern = "\\{}";
-                           entityReplacement = entityArgument.toString();
-                           entityPattern = entityPlaceholderPattern;
-                           entityTemplate = entityText;
-                        } else {
-                           entityReplacement = "null";
-                           entityPattern = "\\{}";
-                           entityTemplate = entityText;
-                        }
-
-                        entityText = entityTemplate.replaceFirst(entityPattern, entityReplacement);
-                     }
-
-                     entityChatHud.addMessage(entityPrefixText.append(Text.literal(entityText)));
-                  }
+                  sendDebugMessage(String.format(
+                     "§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d",
+                     rotation.yaw, rotation.pitch, simulationResult.getSteps()
+                  ));
                }
 
                return 0.05 * this.getTimeFactor((double)simulationResult.steps);
@@ -371,6 +260,12 @@ public class ConfigurableHolder {
          }
 
          return totalScore / (double)sampleCount;
+      }
+
+   private static void sendDebugMessage(String message) {
+      if (MinecraftClient.getInstance().inGameHud != null) {
+         MinecraftClient.getInstance().inGameHud.getChatHud()
+            .addMessage(Text.empty().append(ChatUtil.chatPrefix).append(Text.literal(message)));
       }
    }
 

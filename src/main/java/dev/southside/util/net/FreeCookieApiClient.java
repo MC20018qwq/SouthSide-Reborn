@@ -16,7 +16,6 @@ import lombok.SneakyThrows;
 public class FreeCookieApiClient {
    public static final HttpClient httpClient = HttpClient.newHttpClient();
    public static final Gson gson = new GsonBuilder().create();
-   public static int[] intValueArray = new int[3];
 
    @SneakyThrows
    public static FreeCookieApiClient.FreeCookieCredentials fetchAccount() throws IOException, InterruptedException {
@@ -42,10 +41,6 @@ public class FreeCookieApiClient {
    @SneakyThrows
    public static void main(String[] strs) throws IOException, InterruptedException {
       System.out.println(fetchAccount());
-   }
-
-   public static int[] getSharedIntArray() {
-      return intValueArray;
    }
 
    public static class FreeCookieApiResponse {

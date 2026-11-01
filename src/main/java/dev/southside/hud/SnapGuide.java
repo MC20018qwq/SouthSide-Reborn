@@ -5,7 +5,7 @@ import dev.southside.util.WindowUtil;
 import java.awt.Color;
 
 public class SnapGuide {
-   public static final int INT_VALUE = new Color(138, 43, 226).getRGB();
+   public static final int GUIDE_COLOR = new Color(138, 43, 226).getRGB();
    public final float position;
    public final float distance;
    public final float snappedPosition;
@@ -18,36 +18,33 @@ public class SnapGuide {
       return this.snappedPosition;
    }
 
-   public void drawGuide(long l, float f, boolean flag) {
-      float f2 = this.position * WindowUtil.getScaleFactor() - f / 2.0F;
-      if (flag) {
-         NanoVGRenderer.instance.drawLine(l, f2, 0.0F, f2, (float)WindowUtil.getFramebufferHeight(), f, -7722014);
+   public void drawGuide(long nvgContext, float lineWidth, boolean vertical) {
+      float screenPosition = this.position * WindowUtil.getScaleFactor() - lineWidth / 2.0F;
+      if (vertical) {
+         NanoVGRenderer.instance.drawLine(nvgContext, screenPosition, 0.0F, screenPosition, (float)WindowUtil.getFramebufferHeight(), lineWidth, GUIDE_COLOR);
       } else {
-         NanoVGRenderer.instance.drawLine(l, 0.0F, f2, (float)WindowUtil.getFramebufferWidth(), f2, f, -7722014);
+         NanoVGRenderer.instance.drawLine(nvgContext, 0.0F, screenPosition, (float)WindowUtil.getFramebufferWidth(), screenPosition, lineWidth, GUIDE_COLOR);
       }
    }
 
-   public static void setStringArray(String[] strs) {
-   }
-
-   public SnapGuide(float f, float f2, float f3, boolean flag) {
-      this.position = f;
-      float f4 = f2 + f3 / 2.0F;
-      float f5 = f2 + f3;
-      float f6 = Math.abs(f - f2);
-      float f7 = Math.abs(f - f4);
-      float f8 = Math.abs(f - f5);
-      if (flag && (!(f6 <= f7) || !(f6 <= f8))) {
-         if (f7 <= f8) {
-            this.distance = f7;
-            this.snappedPosition = f - f3 / 2.0F;
+   public SnapGuide(float guidePosition, float widgetPosition, float widgetSize, boolean snapCenterAndEnd) {
+      this.position = guidePosition;
+      float centerPosition = widgetPosition + widgetSize / 2.0F;
+      float endPosition = widgetPosition + widgetSize;
+      float startDistance = Math.abs(guidePosition - widgetPosition);
+      float centerDistance = Math.abs(guidePosition - centerPosition);
+      float endDistance = Math.abs(guidePosition - endPosition);
+      if (snapCenterAndEnd && (!(startDistance <= centerDistance) || !(startDistance <= endDistance))) {
+         if (centerDistance <= endDistance) {
+            this.distance = centerDistance;
+            this.snappedPosition = guidePosition - widgetSize / 2.0F;
          } else {
-            this.distance = f8;
-            this.snappedPosition = f - f3;
+            this.distance = endDistance;
+            this.snappedPosition = guidePosition - widgetSize;
          }
       } else {
-         this.distance = f6;
-         this.snappedPosition = f;
+         this.distance = startDistance;
+         this.snappedPosition = guidePosition;
       }
    }
 }

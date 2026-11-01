@@ -73,24 +73,6 @@ public class FakeLag extends Module {
    public Vec3d vec3d3 = null;
    public long lastPathPointTime = 0L;
    public ProgressBarOverlay.ProgressHandle progressBarHandle;
-   public static final String[] STRING_ARRAY = new String[]{
-      "FakeLag",
-      "StartRange",
-      "ProgressBar",
-      "RenderPos",
-      "Delay",
-      "§amiss",
-      "Unknown",
-      "FakeLag",
-      "AntiBow Range",
-      "§etimeout",
-      "Target: §f%s §7| Dmg: §f%.1f §7| Ping: §f%dms §7| Type: %s",
-      "HitLog",
-      "ReleaseRange",
-      "§cfailed",
-      "Box Color",
-      "AntiBow"
-   };
 
    @Override
    public void onDisable() {
@@ -542,15 +524,7 @@ public class FakeLag extends Module {
          if (str != null) {
             str4 = str;
          } else {
-            String str5;
-            if (f3 <= 0.0F) {
-               str5 = "§amiss";
-            } else {
-               String[] strs = STRING_ARRAY;
-               str5 = strs[13];
-            }
-
-            str4 = str5;
+            str4 = f3 <= 0.0F ? "§amiss" : "§cfailed";
          }
 
          String str6 = String.format("Target: §f%s §7| Dmg: §f%.1f §7| Ping: §f%dms §7| Type: %s", str2, f3, n, str4);

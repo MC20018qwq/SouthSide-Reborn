@@ -10,7 +10,6 @@ public class TextSetting extends Option<String> {
    public final boolean multiline;
    public final String description;
    public final int maxLength;
-   public static int guardState;
 
    public int getMaxLength() {
       return this.maxLength;
@@ -25,26 +24,16 @@ public class TextSetting extends Option<String> {
       return SettingType.TEXT;
    }
 
-   public TextSetting(@NotNull String str, String str2, boolean flag, boolean flag2, String str3, int n, @NotNull String str4) {
-      super(str, str4);
-      this.placeholder = str2;
-      this.password = flag;
-      this.multiline = flag2;
-      this.description = str3;
-      this.maxLength = n;
-   }
-
-   public static int getGuardState() {
-      return guardState;
-   }
-
-   public static int getGuardSentinel() {
-      int guardState = getGuardState();
-      return guardState == 0 ? 95 : 0;
-   }
-
-   static {
-      clinit$body();
+   public TextSetting(
+      @NotNull String label, String placeholder, boolean password, boolean multiline,
+      String description, int maxLength, @NotNull String value
+   ) {
+      super(label, value);
+      this.placeholder = placeholder;
+      this.password = password;
+      this.multiline = multiline;
+      this.description = description;
+      this.maxLength = maxLength;
    }
 
    public String getDescription() {
@@ -59,13 +48,4 @@ public class TextSetting extends Option<String> {
       return this.multiline;
    }
 
-   public static void initGuardState() {
-      guardState = 96;
-   }
-
-   private static void clinit$body() {
-      if (getGuardState() == 0) {
-         initGuardState();
-      }
-   }
 }

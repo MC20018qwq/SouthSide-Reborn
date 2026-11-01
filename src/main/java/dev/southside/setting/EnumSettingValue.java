@@ -3,26 +3,22 @@ package dev.southside.setting;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import dev.southside.config.ConfigField;
-import dev.southside.config.StringConfigField;
 import java.util.ArrayList;
 import java.util.Arrays;
 import lombok.Generated;
 
 public class EnumSettingValue extends ConfigField<String> {
    public final String[] modes;
-   public boolean unusedFlag;
 
    @Override
    public JsonElement toJson() {
       return this.toJsonPrimitive();
    }
 
-   public void applyValue(String str) {
-      StringConfigField.getDefaultConfigValue();
-
-      for (String str2 : this.modes) {
-         if (str2.equalsIgnoreCase(str)) {
-            this.setRawValue(str2);
+   public void applyValue(String requestedMode) {
+      for (String mode : this.modes) {
+         if (mode.equalsIgnoreCase(requestedMode)) {
+            this.setRawValue(mode);
             break;
          }
       }
@@ -34,21 +30,18 @@ public class EnumSettingValue extends ConfigField<String> {
    }
 
    public String nextMode() {
-      int n = this.getModeList().indexOf(this.getValue());
-      if (n + 1 >= this.modes.length) {
-         n -= this.modes.length;
+      int currentIndex = this.getModeList().indexOf(this.getValue());
+      if (currentIndex + 1 >= this.modes.length) {
+         currentIndex -= this.modes.length;
       }
 
-      return this.modes[n + 1];
+      return this.modes[currentIndex + 1];
    }
 
-   public void setRawValue(String str) {
-      String[] modes = this.modes;
-      StringConfigField.getDefaultConfigValue();
-
-      for (String str2 : modes) {
-         if (str2.equalsIgnoreCase(str)) {
-            super.setRawValue(str2);
+   public void setRawValue(String requestedMode) {
+      for (String mode : this.modes) {
+         if (mode.equalsIgnoreCase(requestedMode)) {
+            super.setRawValue(mode);
          }
       }
    }
@@ -57,25 +50,23 @@ public class EnumSettingValue extends ConfigField<String> {
       return new JsonPrimitive((String)this.getValue());
    }
 
-   public EnumSettingValue(String str, String str2, String... strs) {
-      super(str);
-      this.modes = strs;
-      this.setRawValue(str2);
+   public EnumSettingValue(String name, String defaultMode, String... modes) {
+      super(name);
+      this.modes = modes;
+      this.setRawValue(defaultMode);
    }
 
-   public ArrayList getModeList() {
+   public ArrayList<String> getModeList() {
       return new ArrayList<>(Arrays.asList(this.modes));
    }
 
-   public boolean isOrApplyMode2(String str) {
-      return ((String)this.getValue()).equalsIgnoreCase(str);
+   public boolean isCurrentMode(String mode) {
+      return ((String)this.getValue()).equalsIgnoreCase(mode);
    }
 
-   public boolean setOrCheckMode2(String str) {
-      StringConfigField.getDefaultConfigValue();
-
-      for (String str2 : this.modes) {
-         if (str2.equalsIgnoreCase(str)) {
+   public boolean isSupportedMode(String requestedMode) {
+      for (String mode : this.modes) {
+         if (mode.equalsIgnoreCase(requestedMode)) {
             return true;
          }
       }

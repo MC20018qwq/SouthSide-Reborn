@@ -21,14 +21,7 @@ import dev.southside.util.render.TextRenderUtil;
 import dev.southside.util.render.TextureCache;
 import java.awt.Color;
 import java.nio.ByteBuffer;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.LongConsumer;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import lombok.SneakyThrows;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.nanovg.NVGColor;
@@ -42,17 +35,10 @@ import org.lwjgl.opengl.GL45;
 public final class NanoVGRendererImpl implements NanoVGRenderer {
    public long nvgContext = NanoVgCleanup.nvgContextHandle;
    public static int[] readbackRegion;
-   public static int[] readbackPixels;
+   public static int[] readbackPixels = new int[]{0};
    public boolean nvgFrameActive = false;
    public boolean framePendingClose = false;
    public float globalAlpha = 1.0F;
-   public static int cipherSeed;
-   public static long[] encryptedIntConstants;
-   public static Integer[] decodedIntConstants;
-   public static Map<Object, Object[]> cipherCache;
-   public static long[] encryptedLongConstants;
-   public static Long[] decodedLongConstants;
-   public static Map<Object, Object[]> cipherCache2;
 
    @Override
    public void beginFrame(boolean useScaledCoordinates, LongConsumer drawCallback) {
@@ -133,11 +119,11 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void beginFrameScaled(long constantKey, float pixelRatio, LongConsumer drawCallback) {
+   public void beginFrameScaled(float pixelRatio, LongConsumer drawCallback) {
       this.nvgFrameActive = true;
-      if (this.nvgContext == decodeLong(1153, 2830515156241032888L ^ constantKey)) {
+      if (this.nvgContext == -1L) {
          this.nvgContext = NanoVGGL3.nvgCreate(1);
-         if (this.nvgContext == decodeLong(13681, 7675498264376448841L ^ constantKey)) {
+         if (this.nvgContext == -1L) {
             throw new RuntimeException("Failed to create nvg context");
          }
       }
@@ -157,8 +143,8 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
             readbackRegion[1],
             readbackRegion[2],
             readbackRegion[3],
-            decodeIntConstant(7726, 7063059392601600701L ^ constantKey),
-            decodeIntConstant(8067, 327855980542243587L ^ constantKey),
+            GL11C.GL_RGBA,
+            GL11C.GL_UNSIGNED_BYTE,
             pixelBuffer
          );
 
@@ -336,9 +322,8 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void renderFrameScaled(long l, float f, LongConsumer longConsumer) {
-      long l2 = l ^ 100921821235485L;
-      this.beginFrameScaled(l2, f, longConsumer);
+   public void renderFrameScaled(float pixelRatio, LongConsumer drawCallback) {
+      this.beginFrameScaled(pixelRatio, drawCallback);
    }
 
    @Override
@@ -391,56 +376,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    @Override
    public void rotate(long context, double angleDegrees) {
       NanoVG.nvgRotate(context, (float)Math.toRadians(angleDegrees));
-   }
-
-   public static int decodeIntConstant(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 26346;
-      if (decodedIntConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedIntConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = cipherCache.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/fB", exception);
-         }
-
-         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-         decodedIntConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedIntConstants[constantIndex];
    }
 
    @Override
@@ -614,10 +549,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       this.strokeLineD(context, x, y, x + borderThickness, y + height, argb);
       this.strokeLineD(context, x, y + height - borderThickness, x + width, y + height, argb);
       this.strokeLineD(context, x + width - borderThickness, y, x + width, y + height, argb);
-   }
-
-   public static void setIntValue(int n) {
-      cipherSeed = n;
    }
 
    public void renderFrame(float pixelRatio, LongConsumer drawCallback) {
@@ -959,63 +890,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       this.drawImage(context, resourcePath, x, y, width, height, IOUtil.class);
    }
 
-   public static long decodeLong(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 26705;
-      if (decodedLongConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedLongConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = cipherCache2.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache2.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/fB", exception);
-         }
-
-         long decodedValue = ((long)decryptedBytes[0] & 255L) << 56
-            | ((long)decryptedBytes[1] & 255L) << 48
-            | ((long)decryptedBytes[2] & 255L) << 40
-            | ((long)decryptedBytes[3] & 255L) << 32
-            | ((long)decryptedBytes[4] & 255L) << 24
-            | ((long)decryptedBytes[5] & 255L) << 16
-            | ((long)decryptedBytes[6] & 255L) << 8
-            | (long)decryptedBytes[7] & 255L;
-         decodedLongConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedLongConstants[constantIndex];
-   }
-
    @Override
    public void drawRect(long context, float x, float y, float width, float height, int argb) {
       NanoVG.nvgBeginPath(context);
@@ -1061,11 +935,11 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
    }
 
    @Override
-   public void drawTextBox(long context, String text, float x, float y, float wrapWidth, int argb, long l2, float fontSize, Font font) {
+   public void drawTextBox(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, Font font) {
       NanoVG.nvgBeginPath(context);
       NanoVG.nvgFontSize(context, fontSize);
       NanoVG.nvgFontFace(context, font.getName());
-      NanoVG.nvgTextAlign(context, decodeIntConstant(21207, 663293405846834217L ^ l2));
+      NanoVG.nvgTextAlign(context, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
       NVGColor nvgColor = this.getNVGColor(context, argb);
       NanoVG.nvgTextBox(context, x, y, wrapWidth, text);
       nvgColor.free();
@@ -1096,10 +970,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
          NanoVG.nvgFillPaint(context, nvgPaint);
          NanoVG.nvgFill(context);
       }
-   }
-
-   static {
-      clinit$body();
    }
 
    @Deprecated
@@ -1290,36 +1160,6 @@ public final class NanoVGRendererImpl implements NanoVGRenderer {
       NVGColor nvgColor = this.getNVGColor(context, argb);
       NanoVG.nvgFill(context);
       nvgColor.free();
-   }
-
-   private static void clinit$body() {
-      cipherSeed = 0;
-      cipherCache = new HashMap<>(13);
-      encryptedIntConstants = new long[]{
-         586037490547575063L,
-         -1570269507961354785L,
-         -6489237797572905956L,
-         3224715936881846271L,
-         8033471427739124142L,
-         -6074081354716660472L,
-         -7107922510962991391L,
-         5862759948589777617L,
-         3837748042587809537L,
-         -4100448786457325916L,
-         6691918222299194625L,
-         5186937308323037791L,
-         2178987981704854512L,
-         639703578481571870L,
-         -4887397043873727684L,
-         -2242539285286391315L,
-         -1233965946377525802L
-      };
-      decodedIntConstants = new Integer[17];
-      cipherCache2 = new HashMap<>(13);
-      encryptedLongConstants = new long[]{8802965589451461060L, 1181786347286823615L};
-      decodedLongConstants = new Long[2];
-      readbackRegion = null;
-      readbackPixels = new int[]{0};
    }
 
    public class RenderFrameStateListener {

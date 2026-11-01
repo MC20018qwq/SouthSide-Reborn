@@ -1,7 +1,5 @@
 package dev.southside.module;
 
-import dev.southside.config.Configurable;
-
 public enum Category {
    Combat(Category.ModuleCategory.COMBAT),
    Movement(Category.ModuleCategory.MOVEMENT),
@@ -13,7 +11,6 @@ public enum Category {
 
    public final Category.ModuleCategory moduleCategory;
    public static final Category[] CATEGORY_ARRAY = getCategoryValues();
-   public static Configurable[] configurableArray;
 
    private Category(Category.ModuleCategory moduleCategory) {
       this.moduleCategory = moduleCategory;
@@ -29,14 +26,6 @@ public enum Category {
 
    public static Category fromName(String str) {
       return Enum.valueOf(Category.class, str);
-   }
-
-   public static void setConfigurables(Configurable[] configurables) {
-      configurableArray = configurables;
-   }
-
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
    }
 
    public static enum ModuleCategory {

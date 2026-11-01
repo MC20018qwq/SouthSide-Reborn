@@ -12,7 +12,6 @@ import dev.southside.event.impl.SendChatMessageEvent;
 import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.render.NameProtect;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -34,9 +33,6 @@ public class IrcManager implements MinecraftInstance {
    public static IrcManager instance = new IrcManager();
    public static Map<OnlineUser, String> nameOverrides = new ConcurrentHashMap<>();
    public static ConcurrentLinkedQueue<PlayerEntity> trackedPlayers = new ConcurrentLinkedQueue<>();
-   public static Object longValueArray = new long[]{-2071702686597505425L, 6269499256590600967L};
-   public static Object intValueArray = new Integer[2];
-   public static Object nameOverrideMap = new HashMap(13);
 
    public static boolean matchesEntryUuid(Entry entry, OnlineUser onlineUser) {
       return onlineUser.getUuids().equals(entry.profile().getId().toString());

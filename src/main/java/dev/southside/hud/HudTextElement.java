@@ -72,10 +72,6 @@ public abstract class HudTextElement extends TextListHudElement {
       list.add(this.appendTitle(this.getDisplayText()));
    }
 
-   public HudTextElement(String str, long l, boolean flag) {
-      this(str, flag, 115937591930375L ^ l ^ 33459364331786L);
-   }
-
    @Override
    public void onListUpdated(List list, boolean flag) {
       HudElement.getStaticString();
@@ -87,47 +83,27 @@ public abstract class HudTextElement extends TextListHudElement {
    }
 
    public HudTextElement(
-      long l,
-      String str,
-      boolean flag,
-      float f,
-      float f2,
-      float f3,
-      boolean flag2,
-      boolean flag3,
-      float f4,
-      float f5,
-      float f6,
-      OneColor oneColor,
-      boolean flag4,
-      float f7,
-      OneColor oneColor2
+      String title,
+      boolean enabled,
+      float x,
+      float y,
+      float scale,
+      boolean background,
+      boolean roundedCorners,
+      float cornerRadius,
+      float xPadding,
+      float yPadding,
+      OneColor backgroundColor,
+      boolean outlineBorder,
+      float borderThickness,
+      OneColor borderColor
    ) {
-      super(f, f2, f3, flag2, flag3, f4, f5, 115937591930375L ^ l ^ 35040713064648L, f6, oneColor, flag4, f7, oneColor2);
-      String[] strs = new String[]{"Left", "Right"};
-      Integer integer = 0;
-      String str2 = "";
-      this.titleLocation = new Dropdown("Title Location", strs, str2, 1, integer);
-      this.titleSetting.setValue(str);
+      super(x, y, scale, background, roundedCorners, cornerRadius, xPadding, yPadding, backgroundColor, outlineBorder, borderThickness, borderColor);
+      this.titleLocation = new Dropdown("Title Location", new String[]{"Left", "Right"}, "", 1, 0);
+      this.titleSetting.setValue(title);
    }
 
-   public HudTextElement(String str, boolean flag, long l) {
-      this(
-         115937591930375L ^ l ^ 76968814839442L,
-         str,
-         flag,
-         (float)0,
-         (float)0,
-         1.0F,
-         true,
-         false,
-         2.0F,
-         5.0F,
-         5.0F,
-         new OneColor(0, 0, 0, 120),
-         false,
-         2.0F,
-         new OneColor(0, 0, 0)
-      );
+   public HudTextElement(String title, boolean enabled) {
+      this(title, enabled, 0.0F, 0.0F, 1.0F, true, false, 2.0F, 5.0F, 5.0F, new OneColor(0, 0, 0, 120), false, 2.0F, new OneColor(0, 0, 0));
    }
 }

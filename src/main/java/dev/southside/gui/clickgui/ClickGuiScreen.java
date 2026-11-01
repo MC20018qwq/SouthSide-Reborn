@@ -65,7 +65,6 @@ public class ClickGuiScreen extends ComponentScreen {
 
    @Override
    public void onClosed() {
-      CategorySidebar.getCategoryNames();
       this.currentPage.resetScroll();
       this.lastOpenTime = System.currentTimeMillis();
       this.pendingOpening = true;
@@ -372,7 +371,6 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public void switchPage(@NotNull GuiPage guiPage, Animation animation, boolean flag) {
-      CategorySidebar.getCategoryNames();
       if (!ClientPreferences.instance.showPageAnimations.getValue()) {
          animation = new InstantAnimation(((Animation)animation).getEndValue());
       }
@@ -630,7 +628,6 @@ public class ClickGuiScreen extends ComponentScreen {
 
    @Override
    public void onInit(int n, int n2) {
-      CategorySidebar.getCategoryNames();
       super.onInit(0, 0);
       if (this.currentPage == null) {
          this.currentPage = new ModuleCategoryPage(0);

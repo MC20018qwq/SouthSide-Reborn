@@ -27,7 +27,6 @@ public class ScoreboardElement extends HudElement {
    public final Switch noScore = new Switch("No Score", true);
 
    public boolean isVanillaStyle() {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreBoard scoreBoardModule = this.getScoreBoardModule();
       if (scoreBoardModule != null) {
          Dropdown style = scoreBoardModule.style;
@@ -46,7 +45,6 @@ public class ScoreboardElement extends HudElement {
 
    @Override
    public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreboardElement.ScoreboardLayout scoreboardLayout = this.resolveData(flag);
       if (scoreboardLayout != null) {
          if (this.isVanillaStyle()) {
@@ -143,7 +141,6 @@ public class ScoreboardElement extends HudElement {
 
    @Override
    public float getContentWidth(float f, boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreboardElement.ScoreboardLayout scoreboardLayout = this.resolveData(flag);
       if (scoreboardLayout == null) {
          return 0.0F;
@@ -199,7 +196,6 @@ public class ScoreboardElement extends HudElement {
 
    @Override
    public float getContentHeight(float f, boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreboardElement.ScoreboardLayout scoreboardLayout = this.resolveData(flag);
       if (scoreboardLayout == null) {
          return 0.0F;
@@ -228,7 +224,6 @@ public class ScoreboardElement extends HudElement {
    }
 
    public boolean isSimpleStyle() {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreBoard scoreBoardModule = this.getScoreBoardModule();
       if (scoreBoardModule != null) {
          Dropdown style = scoreBoardModule.style;
@@ -350,7 +345,6 @@ public class ScoreboardElement extends HudElement {
    }
 
    public ScoreboardElement.ScoreboardLayout resolveData(boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ScoreboardObjective displayObjective = this.getDisplayObjective();
       InGameHudAccessor inGameHud = (InGameHudAccessor)client.inGameHud;
       if (inGameHud == null) {

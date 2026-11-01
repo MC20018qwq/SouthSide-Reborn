@@ -14,11 +14,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.fluid.Fluid;
@@ -61,33 +56,6 @@ public class BlockPathFinder {
    };
    public static final double diagonalCost = Math.sqrt(2.0);
    public static final double diagonal3dCost = Math.sqrt(3.0);
-   public static final long[] encryptedIntConstants = new long[]{
-      3481594936799281548L,
-      -2151381275872020433L,
-      -9125334340741458903L,
-      -4384565511246207441L,
-      -4785259042194522591L,
-      166300936792375744L,
-      -2706923771285115168L,
-      -5604551703534334175L,
-      2020746744309659267L,
-      -1964190732084211635L,
-      4092174539195095832L,
-      -3291234816109485588L,
-      5278339934296376121L,
-      6823190460174124396L,
-      8249361242902004973L,
-      -8975120318489877121L,
-      4622647137563783467L,
-      854222077662309939L,
-      7992199121665961908L,
-      1517294553937838376L,
-      520508295178361953L,
-      -6914281098437385196L,
-      7261353624059897272L
-   };
-   public static final Integer[] decodedIntConstants = new Integer[23];
-   public static final Map<Object, Object[]> map = new HashMap<>(13);
 
    public static double distance(BlockPos blockPos, BlockPos blockPos2) {
       double d = (double)(blockPos.getX() - blockPos2.getX());
@@ -257,31 +225,6 @@ public class BlockPathFinder {
       int n = chunkPos.x - chunkPos2.x;
       int n2 = chunkPos.z - chunkPos2.z;
       return Math.sqrt((double)(n * n + n2 * n2));
-   }
-
-   public static BlockPathFinder.PathResult findPathIfLoaded(long l, World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathfinderSettings pathfinderSettings) {
-      BlockPathFinder.PathfinderSettings pathfinderSettings2 = pathfinderSettings;
-      long l2 = 131727397457265L ^ l;
-      if (pathfinderSettings == null) {
-         pathfinderSettings2 = new BlockPathFinder.PathfinderSettings();
-      }
-
-      BlockPathFinder.ChunkLoadCache chunkLoadCache = new BlockPathFinder.ChunkLoadCache(world);
-      AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-      BlockPathFinder.PathResult pathResult = searchPath(world, blockPos, blockPos2, pathfinderSettings2, chunkLoadCache, atomicBoolean);
-      if (!pathResult.reachedTarget) {
-         BlockPos blockPos3 = findNearestReachablePosition(
-            world, blockPos2, pathfinderSettings2, chunkLoadCache, Math.max(decodeInt(17415, 2683939862732872187L ^ l2), pathfinderSettings2.nearestSearchRadius)
-         );
-         if (!blockPos3.equals(blockPos2)) {
-            BlockPathFinder.PathResult pathResult2 = searchPath(world, blockPos, blockPos3, pathfinderSettings2, chunkLoadCache, atomicBoolean);
-            if (!pathResult2.blockPath.isEmpty()) {
-               return new BlockPathFinder.PathResult(pathResult2.blockPath, false, pathResult2.endPos, pathResult2.iterations);
-            }
-         }
-      }
-
-      return pathResult;
    }
 
    public static double getMoveCost(int[] ns) {
@@ -467,56 +410,6 @@ public class BlockPathFinder {
       return arrayList;
    }
 
-   public static int decodeInt(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 26342;
-      if (decodedIntConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedIntConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = map.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               map.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("dev/southside/yA", exception);
-         }
-
-         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-         decodedIntConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedIntConstants[constantIndex];
-   }
-
    public static BlockPathFinder.PathResult findPath(World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathfinderSettings pathfinderSettings) {
       BlockPathFinder.PathfinderSettings pathfinderSettings2 = pathfinderSettings;
       if (pathfinderSettings == null) {
@@ -541,13 +434,6 @@ public class BlockPathFinder {
 
          return pathResult;
       }
-   }
-
-   public static List findPathWithToken(World world, BlockPos blockPos, BlockPos blockPos2, long l, BlockPathFinder.PathfinderSettings pathfinderSettings) {
-      long l2 = 131727397457265L ^ l;
-      long l3 = l2 ^ 82877323586950L;
-      BlockPathFinder.PathResult pathResult = findPathIfLoaded(l3, world, blockPos, blockPos2, pathfinderSettings);
-      return pathResult.blockPath;
    }
 
    public static class AStarNode {

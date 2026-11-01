@@ -1,25 +1,39 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package dev.southside.data;
 
-import dev.southside.config.Configurable;
 import java.awt.Color;
 import java.io.Serializable;
-import java.util.HashMap;
-import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import org.jetbrains.annotations.NotNull;
 
 public final class OneColor implements Serializable, Cloneable, Comparable<OneColor> {
    public transient Integer integer;
    public short[] shortValueArray;
    public int chromaPeriodMillis;
-   public static Configurable[] configurableArray;
-   public static long[] encryptedIntConstants;
-   public static Integer[] decodedIntConstants;
-   public static Map<Object, Object[]> cipherCache;
 
    public void setHsba(int hueDegrees, int saturationPercent, int brightnessPercent, int alpha) {
       this.shortValueArray[0] = (short)hueDegrees;
@@ -96,10 +110,6 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       return hsba;
    }
 
-   static {
-      clinit$body();
-   }
-
    public int getHue() {
       return this.shortValueArray[0];
    }
@@ -149,10 +159,6 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       this(color.getRGB());
    }
 
-   public static Configurable[] getConfigurableArray() {
-      return configurableArray;
-   }
-
    public OneColor(int hueDegrees, int saturationPercent, int brightnessPercent, int alpha, long unusedKey, int periodMillis) {
       this.integer = null;
       this.chromaPeriodMillis = -1;
@@ -165,15 +171,12 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       }
    }
 
-   public OneColor(long decryptionKey, String hex) {
-      decryptionKey = 116391909445443L ^ decryptionKey;
+   public OneColor(String hex) {
       this.integer = null;
       this.chromaPeriodMillis = -1;
       this.shortValueArray = new short[]{0, 0, 0, 0};
-      if (hex.length() > decodeIntConstant(15988, 5110734771940927737L ^ decryptionKey)) {
-         this.shortValueArray[3] = (short)Integer.parseInt(
-            hex.substring(decodeIntConstant(18369, 3958288464902148422L ^ decryptionKey), decodeIntConstant(26030, 3220187022561866545L ^ decryptionKey)), decodeIntConstant(1831, 1699621616276443554L ^ decryptionKey)
-         );
+      if (hex.length() > 7) {
+         this.shortValueArray[3] = (short)Integer.parseInt(hex.substring(6, 8), 16);
       }
 
       this.setFromHexString(hex);
@@ -370,56 +373,6 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       }
    }
 
-   public static int decodeIntConstant(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 30250;
-      if (decodedIntConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedIntConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = cipherCache.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/Bi", exception);
-         }
-
-         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-         decodedIntConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedIntConstants[constantIndex];
-   }
-
    public void setAlpha(int alpha) {
       this.shortValueArray[3] = (short)alpha;
       this.integer = hsbaToArgb((float)this.shortValueArray[0], (float)this.shortValueArray[1], (float)this.shortValueArray[2], this.shortValueArray[3]);
@@ -429,30 +382,4 @@ public final class OneColor implements Serializable, Cloneable, Comparable<OneCo
       return new Color(this.getArgb(), true);
    }
 
-   private static void clinit$body() {
-      configurableArray = null;
-      cipherCache = new HashMap<>(13);
-      encryptedIntConstants = new long[]{
-         6778329159800215212L,
-         -623676477566808359L,
-         24503964786584413L,
-         -7458552179503392357L,
-         7074150785648405159L,
-         2039345829426271456L,
-         5188173710712375610L,
-         -6230047827994312508L,
-         7703534779310432360L,
-         -354649191180892862L,
-         -1438996646493627716L,
-         1253790479183745191L,
-         -8257565713479563738L,
-         -5789088505182877869L,
-         1021923797347207834L,
-         -8939227850242750066L,
-         2267441869846628178L,
-         7420955956513055720L,
-         1072383828607653387L
-      };
-      decodedIntConstants = new Integer[19];
-   }
 }

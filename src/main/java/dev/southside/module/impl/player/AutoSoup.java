@@ -37,7 +37,6 @@ public class AutoSoup extends Module {
    }
 
    public void refillSoupToHotbar() {
-      StealerB.getObfuscatedState();
       int n = ItemUtil.findItemInSlots(9, 36, Items.MUSHROOM_STEW);
       if (n != -1) {
          int emptyHotbarSlot = this.findEmptyHotbarSlot();

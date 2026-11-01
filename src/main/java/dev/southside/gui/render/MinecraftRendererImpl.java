@@ -3,7 +3,6 @@ package dev.southside.gui.render;
 import dev.southside.render.ImmediateVertexBuffer;
 import dev.southside.render.RenderBuffers;
 import dev.southside.util.MinecraftUtil;
-import dev.southside.util.ScreenManagerImpl;
 import dev.southside.util.render.MatrixStackWrapper;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.font.TextRenderer.TextLayerType;
@@ -43,7 +42,6 @@ public class MinecraftRendererImpl implements MinecraftRenderer {
       float firstY = y1;
       float secondX = x2;
       float secondY = y2;
-      ScreenManagerImpl.getConfigurables();
       Matrix4f modelMatrix = matrices.peek().getModelMatrix();
       float deltaX;
       int xComparison = (deltaX = x1 - x2) == 0.0F ? 0 : (deltaX < 0.0F ? -1 : 1);

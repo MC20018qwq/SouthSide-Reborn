@@ -58,7 +58,6 @@ public class Detector extends Module {
    public static final Map<RegistryEntry<StatusEffect>, String> effectAbbreviations;
 
    public List getThreatTags(PlayerEntity playerEntity) {
-      NoRender.getConfigurables();
       ArrayList arrayList = new ArrayList();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HackerDetector> clazz = HackerDetector.class;
@@ -128,7 +127,6 @@ public class Detector extends Module {
    }
 
    public String formatStatusEffects(PlayerEntity playerEntity) {
-      NoRender.getConfigurables();
       Collection<StatusEffectInstance> statusEffectInstances = playerEntity.getStatusEffects();
       if (statusEffectInstances.isEmpty()) {
          return null;

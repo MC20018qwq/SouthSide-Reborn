@@ -64,14 +64,9 @@ public class TextRenderUtil {
       FULL;
 
       public static final TextRenderUtil.TextShadowType[] VALUES = allValues();
-      public static int intValue = 89;
 
       public static TextRenderUtil.TextShadowType fromName(String name) {
          return Enum.valueOf(TextRenderUtil.TextShadowType.class, name);
-      }
-
-      public static void setIntValue(int value) {
-         intValue = value;
       }
 
       public static TextRenderUtil.TextShadowType[] allValues() {

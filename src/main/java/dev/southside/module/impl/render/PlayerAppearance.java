@@ -31,7 +31,6 @@ public class PlayerAppearance extends Module {
 
    @SneakyThrows
    public void openCapeFileDialog() {
-      NoRender.getConfigurables();
       String str = "Select Cape";
 
       String str2;
@@ -92,7 +91,6 @@ public class PlayerAppearance extends Module {
 
    @SneakyThrows
    public void openSkinFileDialog() {
-      NoRender.getConfigurables();
       String str = "Select Skin";
 
       String str2;
@@ -152,7 +150,6 @@ public class PlayerAppearance extends Module {
 
    @Override
    public void onEnable() {
-      NoRender.getConfigurables();
       if (Southside.DIRECTORY.exists() && Southside.DIRECTORY.isDirectory()) {
          File[] files = Southside.DIRECTORY.listFiles();
          if (files != null) {
@@ -180,7 +177,6 @@ public class PlayerAppearance extends Module {
 
    @Override
    public void onDisable() {
-      NoRender.getConfigurables();
       if (Southside.DIRECTORY.exists() && Southside.DIRECTORY.isDirectory()) {
          File[] files = Southside.DIRECTORY.listFiles();
          if (files != null) {

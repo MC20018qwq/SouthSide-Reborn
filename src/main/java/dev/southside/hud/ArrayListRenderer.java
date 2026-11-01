@@ -101,7 +101,6 @@ public class ArrayListRenderer implements MinecraftInstance {
    public void renderList(Font font2) {
       this.entries.sort(new TextWidthComparator(font2));
       font = font2;
-      ArrayListRenderer.ArrayListEntry.getFontNames();
       NanoVGRenderer instance = NanoVGRenderer.instance;
       float[] fs = new float[1];
       instance.beginFrame(true, var3 -> measureLineHeight(fs, instance, font2, var3));
@@ -151,7 +150,6 @@ public class ArrayListRenderer implements MinecraftInstance {
       public float entryY = 0.0F;
       public float textWidth;
       public final ArrayListRenderer owner;
-      public static String[] fontNames = null;
 
       @Generated
       public float getX() {
@@ -164,7 +162,6 @@ public class ArrayListRenderer implements MinecraftInstance {
       }
 
       public void drawEntry(NanoVGRenderer nanoVGRenderer, long l) {
-         getFontNames();
          this.textWidth = nanoVGRenderer.getTextWidth(l, this.module.getDisplayName(), 20.0F, ArrayListRenderer.font);
          float lineHeight = nanoVGRenderer.getLineHeight(l, 20.0F, ArrayListRenderer.font);
          float textWidth = this.entryX + this.owner.getEntryHeight() * (float)MinecraftInstance.client.getWindow().getScaleFactor() - this.textWidth;
@@ -204,10 +201,6 @@ public class ArrayListRenderer implements MinecraftInstance {
          this.owner = arrayListRenderer;
       }
 
-      public static String[] getFontNames() {
-         return fontNames;
-      }
-
       @Generated
       public EasedValue getSlideAnim() {
          return this.slideAnim;
@@ -244,10 +237,6 @@ public class ArrayListRenderer implements MinecraftInstance {
       @Generated
       public float getY() {
          return this.entryY;
-      }
-
-      public static void setFontNames(String[] strs) {
-         fontNames = strs;
       }
 
       public void scheduleRender() {

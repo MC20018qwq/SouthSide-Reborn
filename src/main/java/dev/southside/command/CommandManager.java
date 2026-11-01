@@ -14,7 +14,6 @@ import dev.southside.command.impl.IrcCommand;
 import dev.southside.command.impl.StickersCommand;
 import dev.southside.command.impl.TestCommand;
 import dev.southside.command.impl.ToggleCommand;
-import dev.southside.config.Configurable;
 import dev.southside.util.MinecraftInstance;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,7 +33,6 @@ public class CommandManager {
    public final CommandDispatcher<CommandSource> commandDispatcher = new CommandDispatcher<>();
    public final CommandSource commandSource = new ClientCommandSource(null, MinecraftInstance.client);
    public final List<Command> commands = new ArrayList<>();
-   public static final long LONG_VALUE = 80063638895944L;
 
    public void registerCommand(Command command) {
       this.commands.removeIf(existingCommand -> hasSameName(command, existingCommand));
@@ -47,7 +45,6 @@ public class CommandManager {
    }
 
    public void init() {
-      String[] commandAliases = Command.getCommandAliases();
       Southside.INSTANCE.getEventBus().registerListenerObject(this);
       ChatCommand chatCommand = new ChatCommand();
       this.registerCommand(chatCommand);
@@ -72,9 +69,6 @@ public class CommandManager {
       List<Command> commands = this.commands;
       Comparator<Command> comparator = Command::compareTo;
       commands.sort(comparator);
-      if (commandAliases != null) {
-         Configurable.setGlobalFlag(false);
-      }
    }
 
    @SneakyThrows

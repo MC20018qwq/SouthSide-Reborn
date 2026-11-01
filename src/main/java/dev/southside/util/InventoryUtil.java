@@ -2,7 +2,6 @@ package dev.southside.util;
 
 import dev.southside.data.InventorySlot;
 import java.util.function.Predicate;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen.CreativeScreenHandler;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.enchantment.Enchantments;
@@ -17,27 +16,7 @@ import net.minecraft.item.Items;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.TridentItem;
 import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.screen.AnvilScreenHandler;
-import net.minecraft.screen.BeaconScreenHandler;
-import net.minecraft.screen.BlastFurnaceScreenHandler;
-import net.minecraft.screen.BrewingStandScreenHandler;
-import net.minecraft.screen.CartographyTableScreenHandler;
-import net.minecraft.screen.CraftingScreenHandler;
-import net.minecraft.screen.EnchantmentScreenHandler;
-import net.minecraft.screen.FurnaceScreenHandler;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.GrindstoneScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.screen.LecternScreenHandler;
-import net.minecraft.screen.LoomScreenHandler;
-import net.minecraft.screen.MerchantScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.screen.SmokerScreenHandler;
-import net.minecraft.screen.StonecutterScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 
@@ -223,81 +202,8 @@ public class InventoryUtil {
       public int button = 0;
       public boolean clickInProgress = false;
 
-      public void resolveAndClickBothSlots(int n, long l) {
-         long l2 = 69212862482460L ^ l;
-         long l3 = l2 ^ 46180462857716L;
-         long l4 = 21541805479670L ^ l3;
-         long l5 = l4 ^ 4518904221772L;
-         long l6 = l4 ^ 57295886819934L;
-         long l7 = l4 ^ 127444121809686L;
-         long l8 = l4 ^ 40842985473939L;
-         long l9 = l4 ^ 110411194880991L;
-         long l10 = l4 ^ 84456565160466L;
-         long l11 = l4 ^ 94447746673489L;
-         long l12 = l4 ^ 68777116605248L;
-         long l13 = l4 ^ 112479048554646L;
-         long l14 = l4 ^ 13135361429292L;
-         long l15 = l4 ^ 79375123894452L;
-         long l16 = l4 ^ 50782651523082L;
-         long l17 = l4 ^ 103382308707376L;
-         long l18 = l4 ^ 116972003931822L;
-         long l19 = l4 ^ 132784141681813L;
-         long l20 = l4 ^ 16891691769999L;
-         long l21 = l4 ^ 121893723850332L;
-         int n2;
-         if (ContainerSlotMapper.client.player == null) {
-            n2 = -1;
-         } else {
-            ScreenHandler currentScreenHandler = ContainerSlotMapper.client.player.currentScreenHandler;
-            if (currentScreenHandler instanceof PlayerScreenHandler) {
-               n2 = ContainerSlotMapper.mapPlayerInventorySlot(l7, n);
-            } else if (currentScreenHandler instanceof CreativeScreenHandler) {
-               n2 = ContainerSlotMapper.mapCreativeSlot(l19, n);
-            } else if (currentScreenHandler instanceof GenericContainerScreenHandler genericContainerScreenHandler) {
-               n2 = ContainerSlotMapper.mapContainerSlotByRows(n, genericContainerScreenHandler.getRows(), l17);
-            } else if (currentScreenHandler instanceof CraftingScreenHandler) {
-               n2 = ContainerSlotMapper.mapCraftingSlot(l18, n);
-            } else if (currentScreenHandler instanceof FurnaceScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof BlastFurnaceScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof SmokerScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof Generic3x3ContainerScreenHandler) {
-               n2 = ContainerSlotMapper.mapGeneric3x3Slot(n, l5);
-            } else if (currentScreenHandler instanceof EnchantmentScreenHandler) {
-               n2 = ContainerSlotMapper.mapEnchantmentSlot(n, l15);
-            } else if (currentScreenHandler instanceof BrewingStandScreenHandler) {
-               n2 = ContainerSlotMapper.mapMerchantSlot(n, l10);
-            } else if (currentScreenHandler instanceof MerchantScreenHandler) {
-               n2 = ContainerSlotMapper.mapBeaconSlot(n, l12);
-            } else if (currentScreenHandler instanceof BeaconScreenHandler) {
-               n2 = ContainerSlotMapper.mapAnvilSlot(l6, n);
-            } else if (currentScreenHandler instanceof AnvilScreenHandler) {
-               n2 = ContainerSlotMapper.mapHopperSlot(l9, n);
-            } else if (currentScreenHandler instanceof HopperScreenHandler) {
-               n2 = ContainerSlotMapper.mapShulkerBoxSlot(n, l16);
-            } else if (currentScreenHandler instanceof ShulkerBoxScreenHandler) {
-               n2 = ContainerSlotMapper.mapContainerSlotByRows(n, 3, l17);
-            } else if (currentScreenHandler instanceof HorseScreenHandler) {
-               n2 = ContainerSlotMapper.mapHorseSlot(currentScreenHandler, n, l20);
-            } else if (currentScreenHandler instanceof CartographyTableScreenHandler) {
-               n2 = ContainerSlotMapper.mapCartographySlot(n, l21);
-            } else if (currentScreenHandler instanceof GrindstoneScreenHandler) {
-               n2 = ContainerSlotMapper.mapLecternSlot(l8, n);
-            } else if (currentScreenHandler instanceof LecternScreenHandler) {
-               n2 = -1;
-            } else if (currentScreenHandler instanceof LoomScreenHandler) {
-               n2 = ContainerSlotMapper.mapLoomSlot(l13, n);
-            } else if (currentScreenHandler instanceof StonecutterScreenHandler) {
-               n2 = ContainerSlotMapper.mapStonecutterSlot(l11, n);
-            } else {
-               n2 = -1;
-            }
-         }
-
-         Integer integer = n2;
-         this.clickSlotBoth(integer);
+      public void resolveAndClickBothSlots(int inventorySlot) {
+         this.clickSlotBoth(ContainerSlotMapper.toScreenSlot(inventorySlot));
       }
 
       public void clickSlotAsSecondary(int n) {
@@ -305,93 +211,16 @@ public class InventoryUtil {
          this.execute();
       }
 
-      public InventoryUtil.SlotClickExecutor resolveSlotOffset(long l, int n) {
-         long l2 = 69212862482460L ^ l;
-         long l3 = l2 ^ 70770114619829L;
-         return this.withResolvedSlot(0 + n, l3);
+      public InventoryUtil.SlotClickExecutor resolveSlotOffset(int hotbarSlot) {
+         return this.withResolvedSlot(hotbarSlot);
       }
 
-      public void resolveThenClickBoth(int n, long l) {
-         long l2 = 69212862482460L ^ l;
-         long l3 = l2 ^ 133501730695147L;
-         this.resolveThenClickSecondary(0 + n, l3);
+      public void resolveThenClickBoth(int hotbarSlot) {
+         this.resolveThenClickSecondary(hotbarSlot);
       }
 
-      public InventoryUtil.SlotClickExecutor withResolvedSlot(int n, long l) {
-         long l2 = 69212862482460L ^ l;
-         long l3 = l2 ^ 80038420410293L;
-         long l4 = 21541805479670L ^ l3;
-         long l5 = l4 ^ 4518904221772L;
-         long l6 = l4 ^ 57295886819934L;
-         long l7 = l4 ^ 127444121809686L;
-         long l8 = l4 ^ 40842985473939L;
-         long l9 = l4 ^ 110411194880991L;
-         long l10 = l4 ^ 84456565160466L;
-         long l11 = l4 ^ 94447746673489L;
-         long l12 = l4 ^ 68777116605248L;
-         long l13 = l4 ^ 112479048554646L;
-         long l14 = l4 ^ 13135361429292L;
-         long l15 = l4 ^ 79375123894452L;
-         long l16 = l4 ^ 50782651523082L;
-         long l17 = l4 ^ 103382308707376L;
-         long l18 = l4 ^ 116972003931822L;
-         long l19 = l4 ^ 132784141681813L;
-         long l20 = l4 ^ 16891691769999L;
-         long l21 = l4 ^ 121893723850332L;
-         int n2;
-         if (ContainerSlotMapper.client.player == null) {
-            n2 = -1;
-         } else {
-            ScreenHandler currentScreenHandler = ContainerSlotMapper.client.player.currentScreenHandler;
-            if (currentScreenHandler instanceof PlayerScreenHandler) {
-               n2 = ContainerSlotMapper.mapPlayerInventorySlot(l7, n);
-            } else if (currentScreenHandler instanceof CreativeScreenHandler) {
-               n2 = ContainerSlotMapper.mapCreativeSlot(l19, n);
-            } else if (currentScreenHandler instanceof GenericContainerScreenHandler genericContainerScreenHandler) {
-               n2 = ContainerSlotMapper.mapContainerSlotByRows(n, genericContainerScreenHandler.getRows(), l17);
-            } else if (currentScreenHandler instanceof CraftingScreenHandler) {
-               n2 = ContainerSlotMapper.mapCraftingSlot(l18, n);
-            } else if (currentScreenHandler instanceof FurnaceScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof BlastFurnaceScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof SmokerScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof Generic3x3ContainerScreenHandler) {
-               n2 = ContainerSlotMapper.mapGeneric3x3Slot(n, l5);
-            } else if (currentScreenHandler instanceof EnchantmentScreenHandler) {
-               n2 = ContainerSlotMapper.mapEnchantmentSlot(n, l15);
-            } else if (currentScreenHandler instanceof BrewingStandScreenHandler) {
-               n2 = ContainerSlotMapper.mapMerchantSlot(n, l10);
-            } else if (currentScreenHandler instanceof MerchantScreenHandler) {
-               n2 = ContainerSlotMapper.mapBeaconSlot(n, l12);
-            } else if (currentScreenHandler instanceof BeaconScreenHandler) {
-               n2 = ContainerSlotMapper.mapAnvilSlot(l6, n);
-            } else if (currentScreenHandler instanceof AnvilScreenHandler) {
-               n2 = ContainerSlotMapper.mapHopperSlot(l9, n);
-            } else if (currentScreenHandler instanceof HopperScreenHandler) {
-               n2 = ContainerSlotMapper.mapShulkerBoxSlot(n, l16);
-            } else if (currentScreenHandler instanceof ShulkerBoxScreenHandler) {
-               n2 = ContainerSlotMapper.mapContainerSlotByRows(n, 3, l17);
-            } else if (currentScreenHandler instanceof HorseScreenHandler) {
-               n2 = ContainerSlotMapper.mapHorseSlot(currentScreenHandler, n, l20);
-            } else if (currentScreenHandler instanceof CartographyTableScreenHandler) {
-               n2 = ContainerSlotMapper.mapCartographySlot(n, l21);
-            } else if (currentScreenHandler instanceof GrindstoneScreenHandler) {
-               n2 = ContainerSlotMapper.mapLecternSlot(l8, n);
-            } else if (currentScreenHandler instanceof LecternScreenHandler) {
-               n2 = -1;
-            } else if (currentScreenHandler instanceof LoomScreenHandler) {
-               n2 = ContainerSlotMapper.mapLoomSlot(l13, n);
-            } else if (currentScreenHandler instanceof StonecutterScreenHandler) {
-               n2 = ContainerSlotMapper.mapStonecutterSlot(l11, n);
-            } else {
-               n2 = -1;
-            }
-         }
-
-         Integer integer = n2;
-         return this.withPrimarySlot(integer);
+      public InventoryUtil.SlotClickExecutor withResolvedSlot(int inventorySlot) {
+         return this.withPrimarySlot(ContainerSlotMapper.toScreenSlot(inventorySlot));
       }
 
       public void execute() {
@@ -430,87 +259,12 @@ public class InventoryUtil {
          }
       }
 
-      public void resolveThenClickSecondary(int n, long l) {
-         long l2 = 69212862482460L ^ l;
-         long l3 = l2 ^ 36927723518090L;
-         long l4 = 21541805479670L ^ l3;
-         long l5 = l4 ^ 4518904221772L;
-         long l6 = l4 ^ 57295886819934L;
-         long l7 = l4 ^ 127444121809686L;
-         long l8 = l4 ^ 40842985473939L;
-         long l9 = l4 ^ 110411194880991L;
-         long l10 = l4 ^ 84456565160466L;
-         long l11 = l4 ^ 94447746673489L;
-         long l12 = l4 ^ 68777116605248L;
-         long l13 = l4 ^ 112479048554646L;
-         long l14 = l4 ^ 13135361429292L;
-         long l15 = l4 ^ 79375123894452L;
-         long l16 = l4 ^ 50782651523082L;
-         long l17 = l4 ^ 103382308707376L;
-         long l18 = l4 ^ 116972003931822L;
-         long l19 = l4 ^ 132784141681813L;
-         long l20 = l4 ^ 16891691769999L;
-         long l21 = l4 ^ 121893723850332L;
-         int n2;
-         if (ContainerSlotMapper.client.player == null) {
-            n2 = -1;
-         } else {
-            ScreenHandler currentScreenHandler = ContainerSlotMapper.client.player.currentScreenHandler;
-            if (currentScreenHandler instanceof PlayerScreenHandler) {
-               n2 = ContainerSlotMapper.mapPlayerInventorySlot(l7, n);
-            } else if (currentScreenHandler instanceof CreativeScreenHandler) {
-               n2 = ContainerSlotMapper.mapCreativeSlot(l19, n);
-            } else if (currentScreenHandler instanceof GenericContainerScreenHandler genericContainerScreenHandler) {
-               n2 = ContainerSlotMapper.mapContainerSlotByRows(n, genericContainerScreenHandler.getRows(), l17);
-            } else if (currentScreenHandler instanceof CraftingScreenHandler) {
-               n2 = ContainerSlotMapper.mapCraftingSlot(l18, n);
-            } else if (currentScreenHandler instanceof FurnaceScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof BlastFurnaceScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof SmokerScreenHandler) {
-               n2 = ContainerSlotMapper.mapFurnaceLikeSlot(l14, n);
-            } else if (currentScreenHandler instanceof Generic3x3ContainerScreenHandler) {
-               n2 = ContainerSlotMapper.mapGeneric3x3Slot(n, l5);
-            } else if (currentScreenHandler instanceof EnchantmentScreenHandler) {
-               n2 = ContainerSlotMapper.mapEnchantmentSlot(n, l15);
-            } else if (currentScreenHandler instanceof BrewingStandScreenHandler) {
-               n2 = ContainerSlotMapper.mapMerchantSlot(n, l10);
-            } else if (currentScreenHandler instanceof MerchantScreenHandler) {
-               n2 = ContainerSlotMapper.mapBeaconSlot(n, l12);
-            } else if (currentScreenHandler instanceof BeaconScreenHandler) {
-               n2 = ContainerSlotMapper.mapAnvilSlot(l6, n);
-            } else if (currentScreenHandler instanceof AnvilScreenHandler) {
-               n2 = ContainerSlotMapper.mapHopperSlot(l9, n);
-            } else if (currentScreenHandler instanceof HopperScreenHandler) {
-               n2 = ContainerSlotMapper.mapShulkerBoxSlot(n, l16);
-            } else if (currentScreenHandler instanceof ShulkerBoxScreenHandler) {
-               n2 = ContainerSlotMapper.mapContainerSlotByRows(n, 3, l17);
-            } else if (currentScreenHandler instanceof HorseScreenHandler) {
-               n2 = ContainerSlotMapper.mapHorseSlot(currentScreenHandler, n, l20);
-            } else if (currentScreenHandler instanceof CartographyTableScreenHandler) {
-               n2 = ContainerSlotMapper.mapCartographySlot(n, l21);
-            } else if (currentScreenHandler instanceof GrindstoneScreenHandler) {
-               n2 = ContainerSlotMapper.mapLecternSlot(l8, n);
-            } else if (currentScreenHandler instanceof LecternScreenHandler) {
-               n2 = -1;
-            } else if (currentScreenHandler instanceof LoomScreenHandler) {
-               n2 = ContainerSlotMapper.mapLoomSlot(l13, n);
-            } else if (currentScreenHandler instanceof StonecutterScreenHandler) {
-               n2 = ContainerSlotMapper.mapStonecutterSlot(l11, n);
-            } else {
-               n2 = -1;
-            }
-         }
-
-         Integer integer = n2;
-         this.clickSlotAsSecondary(integer);
+      public void resolveThenClickSecondary(int inventorySlot) {
+         this.clickSlotAsSecondary(ContainerSlotMapper.toScreenSlot(inventorySlot));
       }
 
-      public void resolveFromZeroAndClick(long l, int n) {
-         long l2 = 69212862482460L ^ l;
-         long l3 = l2 ^ 7291138265006L;
-         this.resolveAndClickBothSlots(0 + n, l3);
+      public void resolveFromZeroAndClick(int hotbarSlot) {
+         this.resolveAndClickBothSlots(hotbarSlot);
       }
 
 

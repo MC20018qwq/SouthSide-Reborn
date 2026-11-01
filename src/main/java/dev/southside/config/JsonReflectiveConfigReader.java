@@ -9,7 +9,6 @@ import java.io.File;
 import java.io.FileReader;
 import java.lang.reflect.Field;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map.Entry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,8 +35,7 @@ public class JsonReflectiveConfigReader implements ConfigSource {
    }
 
    @Override
-   public Object readFieldValue(Field field, @Nullable short guard, @Nullable String unusedName, @Nullable String unusedCategory, String unusedSubcategory) {
-      int[] markerArray = IniConfigSource.getIntValueArrayForge();
+   public Object readFieldValue(Field field, @Nullable String unusedName, @Nullable String unusedCategory, String unusedSubcategory) {
       if (this.jsonRoot == null) {
          return null;
       } else {
@@ -49,9 +47,6 @@ public class JsonReflectiveConfigReader implements ConfigSource {
          if (field.isAnnotationPresent(ConfigKey.class)) {
             ConfigKey configKey = field.getAnnotation(ConfigKey.class);
             path = configKey.value();
-            if (guard < 0) {
-               return markerArray;
-            }
          } else {
             path = field.getName();
          }
@@ -64,8 +59,8 @@ public class JsonReflectiveConfigReader implements ConfigSource {
       if (this.jsonRoot != null) {
          this.flatValues = new HashMap<>();
 
-         for (Entry rootEntry : this.jsonRoot.entrySet()) {
-            this.flattenObject((String)rootEntry.getKey(), ((JsonElement)rootEntry.getValue()).getAsJsonObject());
+         for (Entry<String, JsonElement> rootEntry : this.jsonRoot.entrySet()) {
+            this.flattenObject(rootEntry.getKey(), rootEntry.getValue().getAsJsonObject());
          }
       }
    }
@@ -75,23 +70,19 @@ public class JsonReflectiveConfigReader implements ConfigSource {
          path = path.substring(1);
       }
 
-      return path.replaceAll("/", ".");
+      return path.replace('/', '.');
    }
 
    public void putValue(String path, JsonElement value) {
-      IniConfigSource.getIntValueArrayForge();
       if (value.isJsonNull()) {
          this.flatValues.put(path, null);
       } else if (value.isJsonPrimitive()) {
          this.flatValues.put(path, this.readValue(value.getAsJsonPrimitive()));
       } else if (value.isJsonArray()) {
          JsonArray array = value.getAsJsonArray();
-         Iterator<JsonElement> elements = array.iterator();
          Object[] values = new Object[array.size()];
-
-         while (elements.hasNext()) {
-            byte destinationIndex = 0;
-            values[destinationIndex] = this.readValue(elements.next().getAsJsonPrimitive());
+         for (int index = 0; index < array.size(); index++) {
+            values[index] = this.readValue(array.get(index).getAsJsonPrimitive());
          }
 
          this.flatValues.put(path, values);
@@ -103,8 +94,8 @@ public class JsonReflectiveConfigReader implements ConfigSource {
    public JsonReflectiveConfigReader(String filePath) {
       File file = new File(filePath);
 
-      try {
-         this.jsonRoot = new JsonParser().parse(new FileReader(file)).getAsJsonObject();
+      try (FileReader reader = new FileReader(file)) {
+         this.jsonRoot = JsonParser.parseReader(reader).getAsJsonObject();
       } catch (Exception exception) {
          exception.printStackTrace();
          this.jsonRoot = null;
@@ -112,14 +103,12 @@ public class JsonReflectiveConfigReader implements ConfigSource {
    }
 
    public void flattenObject(String parentPath, JsonObject object) {
-      IniConfigSource.getIntValueArrayForge();
-
-      for (Entry property : object.entrySet()) {
-         String path = parentPath + "." + (String)property.getKey();
-         if (((JsonElement)property.getValue()).isJsonObject()) {
-            this.flattenObject(path, ((JsonElement)property.getValue()).getAsJsonObject());
+      for (Entry<String, JsonElement> property : object.entrySet()) {
+         String path = parentPath + "." + property.getKey();
+         if (property.getValue().isJsonObject()) {
+            this.flattenObject(path, property.getValue().getAsJsonObject());
          } else {
-            this.putValue(path, (JsonElement)property.getValue());
+            this.putValue(path, property.getValue());
          }
       }
    }

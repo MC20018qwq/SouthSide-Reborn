@@ -42,7 +42,6 @@ public class TargetHudThemeCardElement extends HudElement {
       public final AnimatedFloat offsetAnimation = new AnimatedFloat(3.0F, 0.0F);
       public final AnimatedFloat healthAnimation = new AnimatedFloat(3.0F, 1.0F);
       public AbstractClientPlayerEntity abstractClientPlayerEntity;
-      public static int[] intValueArray = null;
 
       public ThemeCardTargetRenderer(AbstractClientPlayerEntity abstractClientPlayerEntity) {
          this.abstractClientPlayerEntity = abstractClientPlayerEntity;
@@ -58,14 +57,6 @@ public class TargetHudThemeCardElement extends HudElement {
          float f7 = (f5 - f4) / 2.0F;
          PlayerSkinDrawer.draw(drawContext, this.abstractClientPlayerEntity.getSkinTextures(), (int)f6, (int)f7, (int)f4);
          matrices.pop();
-      }
-
-      public static void setSharedIntArray(int[] ns) {
-         intValueArray = ns;
-      }
-
-      public static int[] getSharedIntArray() {
-         return intValueArray;
       }
 
       public void render(long l, float f, float f2, float f3) {

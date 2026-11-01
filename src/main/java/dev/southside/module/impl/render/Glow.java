@@ -39,7 +39,6 @@ public class Glow extends Module {
 
    @Nullable
    public Color getSpecialItemColor(ItemStack itemStack) {
-      NoRender.getConfigurables();
       if (itemStack.isEmpty()) {
          return null;
       } else if (itemStack.isOf(Items.END_CRYSTAL)) {
@@ -189,7 +188,6 @@ public class Glow extends Module {
    }
 
    public boolean areTeammates(PlayerEntity playerEntity) {
-      NoRender.getConfigurables();
       if (Module.minecraftClient.player == null) {
          return false;
       } else {

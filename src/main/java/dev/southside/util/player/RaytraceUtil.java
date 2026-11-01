@@ -2,7 +2,6 @@ package dev.southside.util.player;
 
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.Rotation;
-import dev.southside.util.world.BlockRaycastUtil;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.block.BlockState;
@@ -27,7 +26,6 @@ import net.minecraft.world.RaycastContext.ShapeType;
 
 public class RaytraceUtil implements MinecraftInstance {
    public static boolean raycastMatchesBlock(World world, PlayerEntity player, Rotation rotation, Direction targetFace, BlockPos targetPos, boolean requireFace) {
-      BlockRaycastUtil.getAnchorMarker();
       Vec3d origin = player.getCameraPosVec(1.0F);
       float pitch = rotation.getPitch();
       float yaw = rotation.getYaw();
@@ -49,7 +47,6 @@ public class RaytraceUtil implements MinecraftInstance {
    }
 
    public static HitResult raycastFromRotation(Rotation rotation, double maxDistance, float extraMargin, Entity viewEntity, boolean ignoreBlockLimit, float predictionFactor, float tickDelta) {
-      BlockRaycastUtil.getAnchorMarker();
       if (viewEntity != null && client.world != null) {
          float pitch = rotation.getPitch();
          float yaw = rotation.getYaw();
@@ -143,7 +140,6 @@ public class RaytraceUtil implements MinecraftInstance {
          Vec3d eyePos = cameraEntity.getEyePos();
          float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
          float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-         Rotation.getMarker();
          float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
          float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
          Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));
@@ -162,11 +158,9 @@ public class RaytraceUtil implements MinecraftInstance {
    }
 
    public static boolean hasLineOfSight(Entity sourceEntity, Entity target, Rotation rotation, double maxDistance, double fallbackDistance) {
-      BlockRaycastUtil.getAnchorMarker();
       Vec3d eyePos = sourceEntity.getEyePos();
       float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
       float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-      Rotation.getMarker();
       float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
       float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
       Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));

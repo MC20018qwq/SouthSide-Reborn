@@ -109,7 +109,7 @@ public class RenderContext {
    }
 
    public boolean canClick(boolean ignoreRegions) {
-      return (ScreenManager.isScreenOpen()
+      return (ScreenManager.wasLeftMouseButtonDown()
          && !ClientPlatform.getMouseInput().isLeftButtonDown()
          && (ignoreRegions || this.blockedRegions.size() == 0 || !this.isOverAnyRegion(this.getMouseX(), this.getMouseY())));
    }

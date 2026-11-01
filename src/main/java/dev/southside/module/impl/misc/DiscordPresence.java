@@ -68,77 +68,6 @@ public class DiscordPresence extends Module {
    public int line2UpdateTicks;
    public int line2SequentialIndex;
    public static final List<Pair<String, String>> screenOverrides = new ArrayList<>();
-   public static final String[] STRING_ARRAY = new String[]{
-      "Changing options",
-      "{server.player_count}",
-      "{server.player_count} Players online",
-      "First line message",
-      "{server.player_count} Players online",
-      "Second line message",
-      "Loading world",
-      "Singleplayer",
-      "Line 1 Text 1",
-      "Unknown",
-      "me.jellysquid.mods.sodium.client",
-      "Sequential",
-      "Editing world",
-      "{client.version}",
-      "ru.vidtu.ias.screen.AccountScreen",
-      "{player.mode}",
-      "com.terraformersmc.modmenu.gui",
-      "{server}",
-      "Southside - {client.version}",
-      "Discord Presence",
-      "{server.difficulty}",
-      "southside",
-      "Line 2 Update Delay",
-      "Creating world",
-      "Playing on {server.difficulty} difficulty.",
-      "Adding server",
-      "Second line message",
-      "Southside User",
-      "Southside nextgen 1.20.4",
-      "Selecting server",
-      "Line 1 Select Mode",
-      "南方Discord大王。",
-      "Line 2 Text 4",
-      "Main Menu",
-      "Line 1 Text 2",
-      "Southside User",
-      "{server.difficulty}",
-      "{player}",
-      "Line 2 Text 1",
-      "Playing on {server.difficulty} difficulty.",
-      "Line 2 Text 2",
-      "Survival",
-      "Line 2 Select Mode",
-      "Random",
-      "Southside",
-      "{server}",
-      "{player}",
-      "Browsing Realms",
-      "Changing options",
-      "Line 2 Text 3",
-      "Switching account",
-      "Spectator",
-      "Looking at title screen",
-      "{server.player_count}",
-      "Sequential",
-      "First line message",
-      "Southside",
-      "In main menu",
-      "Line 1 Update Delay",
-      "Reading credits",
-      "Southside - {client.version}",
-      "{player.mode} Mode",
-      "Southside Next Generation",
-      "Selecting world",
-      "Connecting to server",
-      "Random",
-      "Browsing mods",
-      "Creative",
-      "{player.mode} Mode"
-   };
 
    public String formatPlaceholders(String str) {
       if (str == null) {
@@ -162,8 +91,7 @@ public class DiscordPresence extends Module {
             if (!Module.minecraftClient.player.isCreative()) {
                String str6 = "{player.mode}";
                if (!Module.minecraftClient.player.isSpectator()) {
-                  String[] strs = STRING_ARRAY;
-                  str5 = strs[41];
+                  str5 = "Survival";
                   str4 = str6;
                   str3 = str2;
                } else {
@@ -501,10 +429,9 @@ public class DiscordPresence extends Module {
    }
 
    static {
-      String[] strs = STRING_ARRAY;
-      putScreenOverride(strs[14], strs[50]);
-      putScreenOverride(strs[16], strs[66]);
-      putScreenOverride(strs[10], strs[0]);
+      putScreenOverride("ru.vidtu.ias.screen.AccountScreen", "Switching account");
+      putScreenOverride("com.terraformersmc.modmenu.gui", "Browsing mods");
+      putScreenOverride("me.jellysquid.mods.sodium.client", "Changing options");
    }
 
    public void refreshLine2Texts() {

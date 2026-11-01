@@ -88,7 +88,6 @@ public abstract class GameRendererMixin {
             Vec3d cameraPosVec = RaytraceUtil.client.player.getCameraPosVec(f);
             float f2 = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
             float f3 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-            Rotation.getMarker();
             float f4 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
             float f5 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
             Vec3d vec3d = new Vec3d((double)(f3 * f4), (double)(-f5), (double)(f2 * f4));

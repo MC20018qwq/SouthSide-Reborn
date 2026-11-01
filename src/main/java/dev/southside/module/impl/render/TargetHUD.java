@@ -226,7 +226,6 @@ public class TargetHUD extends Module {
       public void renderImageList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
          ScissorStack instance2 = ScissorStack.instance;
-         NoRender.getConfigurables();
          instance.beginFrame(true, var5 -> this.layoutImageTargets(instance2, f, f2, f3, var5));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)(f * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
@@ -298,7 +297,6 @@ public class TargetHUD extends Module {
 
       public void renderFlatList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         NoRender.getConfigurables();
          instance.beginFrame(true, var4x -> this.layoutFlatTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
@@ -314,7 +312,6 @@ public class TargetHUD extends Module {
       }
 
       public void layoutSimpleTargets(ScissorStack scissorStack, float f, float f2, float f3, long l) {
-         NoRender.getConfigurables();
          Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
          float f4 = 0.0F;
          ArrayList arrayList = new ArrayList<>(TargetHUD.this.simpleTargets.values());
@@ -346,7 +343,6 @@ public class TargetHUD extends Module {
 
       public void renderOutlinedList(DrawContext drawContext, float f, float f2, float f3) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         NoRender.getConfigurables();
          instance.beginFrame(true, var4x -> this.layoutOutlinedTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();
          drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
@@ -384,7 +380,6 @@ public class TargetHUD extends Module {
       }
 
       public void layoutBlockRateTargets(ScissorStack scissorStack, float f, float f2, float f3, NanoVGRenderer nanoVGRenderer, long l) {
-         NoRender.getConfigurables();
          Rect rect = scissorStack.pushScissor(
             l, f - 5.0F * f2, f3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
@@ -447,7 +442,6 @@ public class TargetHUD extends Module {
       }
 
       public void layoutImageTargets(ScissorStack scissorStack, float f, float f2, float f3, long l) {
-         NoRender.getConfigurables();
          Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
          float f4 = 0.0F;
          ArrayList arrayList = new ArrayList<>(TargetHUD.this.imageTargets.values());
@@ -554,7 +548,6 @@ public class TargetHUD extends Module {
       }
 
       public void renderThemeCardList(DrawContext drawContext, float f, float f2, float f3) {
-         NoRender.getConfigurables();
          NanoVGRenderer instance = NanoVGRenderer.instance;
          instance.beginFrame(true, var4x -> this.layoutThemeCardTargets(f3, f, f2, var4x));
          drawContext.getMatrices().push();

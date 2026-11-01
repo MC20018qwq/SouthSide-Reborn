@@ -5,7 +5,6 @@ import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.util.ChatUtil;
-import dev.southside.utils.MinecraftTickTimerUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.MinecraftClient;
@@ -241,7 +240,6 @@ public class BundleDupe extends Module {
       Object[] objs3 = new Object[]{12982386259513L, str, objs2};
       String str2 = "Bundle dupe started";
       Object[] objs4 = (Object[])objs3[2];
-      MinecraftTickTimerUtils.getMarker();
       if (MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -301,7 +299,6 @@ public class BundleDupe extends Module {
                   objs3 = new Object[]{12982386259513L, str, objs2};
                   str2 = "Duping items...";
                   objs4 = (Object[])objs3[2];
-                  MinecraftTickTimerUtils.getMarker();
                   if (MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
@@ -380,7 +377,6 @@ public class BundleDupe extends Module {
       objs3 = new Object[]{12982386259513L, str, objs2};
       str2 = "Bundle dupe stopped";
       objs4 = (Object[])objs3[2];
-      MinecraftTickTimerUtils.getMarker();
       if (MinecraftClient.getInstance().inGameHud != null) {
          ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
          MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);

@@ -9,7 +9,6 @@ public abstract class ConfigField<T> {
    public ArrayList<BooleanSupplier> conditions;
    public String name;
    public T value;
-   public static Configurable[] configurableArray;
 
    public void addCondition(BooleanSupplier booleanSupplier) {
       this.conditions.add(booleanSupplier);
@@ -18,10 +17,6 @@ public abstract class ConfigField<T> {
    @Generated
    public String getName() {
       return this.name;
-   }
-
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
    }
 
    public void setName(String str) {
@@ -51,8 +46,6 @@ public abstract class ConfigField<T> {
    }
 
    public boolean isVisible() {
-      getConfigurables();
-
       for (BooleanSupplier booleanSupplier : this.conditions) {
          if (!booleanSupplier.getAsBoolean()) {
             return false;

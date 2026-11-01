@@ -10,6 +10,7 @@ import dev.southside.event.impl.SendChatMessageEvent;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.ChatBypass;
 import dev.southside.module.impl.misc.Disabler;
+import dev.southside.module.impl.movement.TP2Bed;
 import dev.southside.util.ChatUtil;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.Rotation;
@@ -32,7 +33,10 @@ import net.minecraft.entity.player.PlayerPosition;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.network.packet.s2c.play.EnterReconfigurationS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameJoinS2CPacket;
+import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import net.minecraft.network.packet.s2c.play.PositionFlag;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
@@ -59,6 +63,41 @@ public class ClientPlayNetworkHandlerMixin {
    private ClientWorld world;
    @Unique
    private boolean b;
+
+   @Inject(method = "onPlayerAbilities", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+      shift = Shift.AFTER))
+   private void onTp2BedAbilities(PlayerAbilitiesS2CPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.onServerAbilities((ClientPlayNetworkHandler)(Object)this, packet.isFlying());
+   }
+
+   @Inject(method = "onGameStateChange", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+      shift = Shift.AFTER))
+   private void onTp2BedGameMode(GameStateChangeS2CPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.onServerGameMode((ClientPlayNetworkHandler)(Object)this, packet);
+   }
+
+   @Inject(method = "onPlayerRespawn", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+      shift = Shift.AFTER))
+   private void onTp2BedRespawn(PlayerRespawnS2CPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.beforeServerRespawn((ClientPlayNetworkHandler)(Object)this);
+   }
+
+   @Inject(method = "onPlayerPositionLook", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+      shift = Shift.AFTER), cancellable = true)
+   private void onTp2BedPosition(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
+      if (TP2Bed.onServerPosition((ClientPlayNetworkHandler)(Object)this, packet)) {
+         callbackInfo.cancel();
+      }
+   }
+
+   @Inject(method = "onPlayerPositionLook", at = @At("TAIL"))
+   private void afterTp2BedPosition(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.afterServerPosition((ClientPlayNetworkHandler)(Object)this);
+   }
 
    @Inject(
       method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onPlayerPositionLook(Lnet/minecraft/network/packet/s2c/play/PlayerPositionLookS2CPacket;)V"},

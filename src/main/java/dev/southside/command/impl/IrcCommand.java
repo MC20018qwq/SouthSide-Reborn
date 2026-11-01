@@ -19,25 +19,6 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class IrcCommand extends Command {
-   public static final String[] STRING_ARRAY = new String[]{
-      "IRC",
-      "Southside irc (TM)",
-      "message",
-      "): ",
-      "name: ",
-      "chat",
-      "users",
-      "uuid: ",
-      "message",
-      ", ",
-      "pvp: ",
-      "Hidden",
-      "online(",
-      "未开启IRC聊天",
-      "] ",
-      "irc",
-      "Not in game"
-   };
 
    public IrcCommand() {
       super("irc", "Southside irc (TM)");
@@ -89,8 +70,7 @@ public class IrcCommand extends Command {
       if (onlineUser.getUuids().isEmpty()) {
          str = "Not in game";
       } else {
-         String[] strs = STRING_ARRAY;
-         str = strs[11];
+         str = "Hidden";
       }
 
       String str2 = str;

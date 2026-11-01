@@ -263,7 +263,6 @@ public class KillEffect extends Module {
 
    @Override
    public void initPostRunnable() {
-      NoRender.getConfigurables();
       super.initPostRunnable();
       this.addOptionChangeListener(this.all.getLabel(), this::onSettingChanged);
       String str = !this.all.getValue() ? "Attacked" : "All";

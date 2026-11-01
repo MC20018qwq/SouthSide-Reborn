@@ -276,7 +276,6 @@ public abstract class LivingEntityMixin extends Entity {
                Rotation currentRotation = RotationUtil.getCurrentRotation();
                float f = MathHelper.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
                float f2 = MathHelper.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
-               Rotation.getMarker();
                float f3 = MathHelper.cos(currentRotation.pitch * (float) (Math.PI / 180.0));
                float f4 = MathHelper.sin(currentRotation.pitch * (float) (Math.PI / 180.0));
                vec3d2 = new Vec3d((double)(f2 * f3), (double)(-f4), (double)(f * f3));

@@ -42,12 +42,12 @@ public interface NanoVGRenderer {
    void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale);
 
 
-   void beginFrameScaled(long l, float f, LongConsumer longConsumer);
+   void beginFrameScaled(float pixelRatio, LongConsumer drawCallback);
 
    @Deprecated
    void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb);
 
-   void drawTextBox(long context, String text, float x, float y, float wrapWidth, int argb, long l2, float fontSize, Font font);
+   void drawTextBox(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, Font font);
 
    float getLineHeight(long context, float fontSize, Font font);
 
@@ -152,7 +152,7 @@ public interface NanoVGRenderer {
 
    void drawRectOutline(long context, float x, float y, float width, float height, float borderThickness, int argb);
 
-   void renderFrameScaled(long l, float f, LongConsumer longConsumer);
+   void renderFrameScaled(float pixelRatio, LongConsumer drawCallback);
 
    void fillRoundedRectGradient(
       long context, float x, float y, float width, float height, int startArgb, int endArgb, float radius, NanoVGRenderer.GradientDirection gradientDirection

@@ -23,7 +23,6 @@ public class GuiWidget {
    public final float cornerRadius;
    public boolean clickThrough = false;
    public AnimatedPalette palette;
-   public static boolean flag8;
 
    public int getHeight() {
       return this.height;
@@ -51,10 +50,6 @@ public class GuiWidget {
 
    public boolean isHovered() {
       return this.hovered;
-   }
-
-   public static void setFlag8(boolean flag) {
-      flag8 = flag;
    }
 
    public ColorPalette getColorPalette() {
@@ -87,7 +82,7 @@ public class GuiWidget {
       this.palette.setPalette(colorPalette);
    }
 
-   public void onClick(long l) {
+   public void onClick() {
    }
 
    public int getWidth() {
@@ -137,7 +132,7 @@ public class GuiWidget {
             boolean selectedNow = !(this.selected);
 
             this.selected = selectedNow;
-            this.onClick(42436412329213L);
+            this.onClick();
          }
       }
 

@@ -19,7 +19,6 @@ import dev.southside.gui.clickgui.OptionGroup;
 import dev.southside.hud.BackgroundHudElement;
 import dev.southside.hud.HudManager;
 import dev.southside.hud.HudPosition;
-import dev.southside.module.Category;
 import dev.southside.module.Keybind;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleDescriptor;
@@ -53,7 +52,6 @@ public class Configurable {
    public ConfigValue<Boolean> enabledToggle = new Configurable.EnabledToggle(this, "Enabled", false);
    public final boolean canToggle;
    public final transient Logger logger;
-   public static boolean flag2 = true;
 
    public static Boolean boxBoolean(boolean value) {
       return value;
@@ -93,7 +91,6 @@ public class Configurable {
       ArrayList options, Object instance, Class type, ModuleSettings moduleSettings, ModuleDescriptor descriptor, Object... groupingOverride
    ) {
       this.optionsByName.clear();
-      Category.getConfigurables();
       this.logger.trace("Generating option list for {}... (targetting={})", descriptor.name, type.getName());
       Class superclass = type.getSuperclass();
       if (superclass != Object.class) {
@@ -222,7 +219,6 @@ public class Configurable {
    public final void bindKeybindCallback(Keybind keybind, Runnable action) {
       Field boundField = null;
       Object receiver = null;
-      Category.getConfigurables();
 
       for (BasicOption option : this.optionsByName.values()) {
          if (option instanceof KeybindOption) {
@@ -371,10 +367,6 @@ public class Configurable {
       }
 
       return output;
-   }
-
-   public static void setGlobalFlag(boolean value) {
-      flag2 = value;
    }
 
    public final void addDeprecatedVisibilityCondition(String optionName, Supplier<Boolean> condition) {

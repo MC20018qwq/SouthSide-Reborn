@@ -41,7 +41,6 @@ public class GodItemDetector extends Module {
    public static final Set<Entity> godAppleEntities = new HashSet<>();
    public static final Set<Entity> knockbackBallEntities = new HashSet<>();
    public final Dropdown godItemTags;
-   public static boolean debugFlag = true;
 
    public void checkGodItem(LivingEntity livingEntity, ItemStack itemStack, boolean flag) {
       UUID uuid = livingEntity.getUuid();
@@ -269,10 +268,6 @@ public class GodItemDetector extends Module {
    public static boolean hasKnockbackBall(Entity entity) {
       GodItemDetector instance = getInstance();
       return instance != null && instance.isEnabled() && knockbackBallEntities.contains(entity);
-   }
-
-   public static void setDebugFlag(boolean flag) {
-      debugFlag = flag;
    }
 
    @EventTarget

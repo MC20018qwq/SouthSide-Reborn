@@ -76,7 +76,7 @@ public class BedAura extends Module {
    public ProgressBarOverlay.ProgressHandle progressHandle;
    public boolean toolSwitched;
    public List<BlockPos> path = new ArrayList<>();
-   public static long LONG_VALUE = 250L;
+   private static final long TARGET_CHANGE_DELAY_MILLIS = 250L;
 
    public void setCurrentBreakTarget(BlockPos blockPos) {
       BlockPos blockPos2 = blockPos != null ? blockPos.toImmutable() : null;
@@ -102,7 +102,7 @@ public class BedAura extends Module {
          this.blockPosArray = null;
       }
 
-      this.nextBreakTime = System.currentTimeMillis() + 250L;
+      this.nextBreakTime = System.currentTimeMillis() + TARGET_CHANGE_DELAY_MILLIS;
    }
 
    @Override

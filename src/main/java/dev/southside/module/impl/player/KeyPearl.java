@@ -93,7 +93,6 @@ public class KeyPearl extends Module {
    }
 
    public static boolean isPearlActionPending() {
-      StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<KeyPearl> clazz = KeyPearl.class;
       Class clazz2 = clazz;

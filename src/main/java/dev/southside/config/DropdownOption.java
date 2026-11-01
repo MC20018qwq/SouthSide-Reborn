@@ -432,7 +432,7 @@ public class DropdownOption extends BasicOption {
             }
          } else {
             this.savedScissor = renderContext.pushFullScreenRegion();
-            this.searchField.onClick(42436412329213L);
+            this.searchField.onClick();
             this.filteredOptions.clear();
 
             for (String optionText : this.options) {

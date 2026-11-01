@@ -32,7 +32,6 @@ public class IconButton extends GuiWidget {
    public boolean highlightSelection = false;
    public GuiPage targetPage;
    public Runnable clickAction;
-   public static int staticValue;
 
    @Override
    public void setSelected(boolean selected) {
@@ -46,10 +45,6 @@ public class IconButton extends GuiWidget {
 
    public void setClickAction(Runnable runnable) {
       this.clickAction = runnable;
-   }
-
-   static {
-      clinit$body();
    }
 
    public void setText(String text) {
@@ -88,14 +83,6 @@ public class IconButton extends GuiWidget {
       this.fontSize = resolvedFontSize;
    }
 
-   public static int getStaticField() {
-      return staticValue;
-   }
-
-   public static void initStaticField() {
-      staticValue = 59;
-   }
-
    public IconButton(int width, int height, String text, SvgIcon leftIcon, SvgIcon rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
       this(
          width,
@@ -119,17 +106,12 @@ public class IconButton extends GuiWidget {
       this(width, height, text, null, null, ALIGNMENT_CENTER, colorPalette);
    }
 
-   public static int getToggledValue() {
-      int staticField = getStaticField();
-      return staticField == 0 ? 63 : 0;
-   }
-
    public String getText() {
       return this.text;
    }
 
    @Override
-   public void onClick(long l) {
+   public void onClick() {
       if (!this.disabled) {
          if (this.targetPage != null && ClickGuiScreen.instance != null) {
             ClickGuiScreen.instance.openPage(this.targetPage);
@@ -290,7 +272,4 @@ public class IconButton extends GuiWidget {
       this.leftIcon = leftIcon;
    }
 
-   private static void clinit$body() {
-      initStaticField();
-   }
 }

@@ -18,7 +18,6 @@ public class FakerVSBin extends Module {
 
    public void drawScrollingText(NanoVGRenderer nanoVGRenderer, String str, float f, int n, float f2, float f3, long l) {
       float textWidth = nanoVGRenderer.getTextWidth(l, str, f, FontRegistry.wqyMicrohei);
-      NoRender.getConfigurables();
       float lineHeight = nanoVGRenderer.getLineHeight(l, f, FontRegistry.wqyMicrohei);
       float scrollOffset = (float)n - this.scrollOffset;
       nanoVGRenderer.drawTextLeftTop(l, str, scrollOffset + 1.0F, f2 - lineHeight / 2.0F + 1.0F, new Color(0, 0, 0, 150).getRGB(), f, FontRegistry.wqyMicrohei);

@@ -155,7 +155,6 @@ public class Trajectories extends Module {
    }
 
    public void simulateProjectile(Entity entity, float f) {
-      NoRender.getConfigurables();
       this.resetPaths();
       TrajectorySimulator simulator = this.simulator;
       this.accurate.getValue();
@@ -214,7 +213,6 @@ public class Trajectories extends Module {
    }
 
    public Trajectories.TrajectoryPath acquirePath() {
-      NoRender.getConfigurables();
 
       for (Trajectories.TrajectoryPath trajectoryPath : this.paths) {
          if (trajectoryPath.points.isEmpty()) {
@@ -266,7 +264,6 @@ public class Trajectories extends Module {
    }
 
    public void simulateHeldItem(PlayerEntity playerEntity, float f) {
-      NoRender.getConfigurables();
       this.resetPaths();
       ItemStack mainHandStack = playerEntity.getMainHandStack();
       if (mainHandStack == null || mainHandStack.isEmpty() || !this.trackableItems.contains(mainHandStack.getItem())) {
@@ -418,7 +415,6 @@ public class Trajectories extends Module {
       }
 
       public void simulate() {
-         NoRender.getConfigurables();
          this.addPoint();
          int n = 0;
 

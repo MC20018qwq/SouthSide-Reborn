@@ -28,30 +28,6 @@ public class WorldManager extends Module {
    public boolean raining;
    public static boolean snowing = false;
    public static boolean thundering = false;
-   public static final String[] STRING_ARRAY = new String[]{
-      "Thunder",
-      "Time:Fast",
-      "Snow",
-      "Weather:",
-      "Rain",
-      "Time Mode",
-      "Pinned",
-      "Fast",
-      "Rain",
-      "WorldManager",
-      "Time:Pinned",
-      "Time Speed",
-      "Weather Mode",
-      "Thunder",
-      "Pinned",
-      "Snow",
-      "Clear",
-      "Clear",
-      "Time Value",
-      "Fast",
-      "Time",
-      "Weather"
-   };
 
    @Override
    public void onEnable() {
@@ -131,8 +107,7 @@ public class WorldManager extends Module {
          ArrayList arrayList2;
          String str2;
          if (!timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
-            String[] strs = STRING_ARRAY;
-            str2 = strs[1];
+            str2 = "Time:Fast";
             arrayList2 = arrayList;
          } else {
             str2 = "Time:Pinned";

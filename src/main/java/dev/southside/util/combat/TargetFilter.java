@@ -7,7 +7,6 @@ import dev.southside.module.impl.client.Targets;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
-import dev.southside.player.FriendManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -24,203 +23,112 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class TargetFilter {
-   public static int sortFallback;
-
-   public static int ensureSortFallback() {
-      int sortFallback = getSortFallback();
-      return sortFallback == 0 ? 74 : 0;
+   public static int compareByDistance(Entity first, Entity second) {
+      return (int)(first.distanceTo(MinecraftClient.getInstance().player) - second.distanceTo(MinecraftClient.getInstance().player));
    }
 
-   static {
-      clinit$body();
+   public static List<Entity> getTargetsWithinRange(float maxDistance) {
+      return getTargetsInRange(Float.NEGATIVE_INFINITY, maxDistance);
    }
 
-   public static int compareByDistance(Entity entity, Entity entity2) {
-      return (int)(entity.distanceTo(MinecraftClient.getInstance().player) - entity2.distanceTo(MinecraftClient.getInstance().player));
+   public static List<Entity> getTargetsInRange(float minDistance, float maxDistance) {
+      List<Entity> targets = new ArrayList<>();
+      for (Entity entity : MinecraftClient.getInstance().world.getEntities()) {
+         if (isValidTarget(entity)
+            && entity.distanceTo(MinecraftClient.getInstance().player) >= minDistance
+            && entity.distanceTo(MinecraftClient.getInstance().player) <= maxDistance) {
+            targets.add(entity);
+         }
+      }
+
+      targets.sort(TargetFilter::compareByDistance);
+      return targets;
    }
 
-   public static List<Entity> distanceComparator(float f) {
-      Iterable<Entity> entities2 = MinecraftClient.getInstance().world.getEntities();
-      ArrayList<Entity> entities = new ArrayList<>();
+   private static boolean isValidTarget(Entity entity) {
+      if (!(entity instanceof LivingEntity)
+         || entity == MinecraftClient.getInstance().player
+         || entity instanceof FakePlayerEntity
+         || !isTargetTypeEnabled(entity)) {
+         return false;
+      }
+      if (!(entity instanceof PlayerEntity player)) {
+         return true;
+      }
+      if (isTeammate(player)) {
+         return false;
+      }
+      for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+         if (onlineUser.getUuids().contains(player.getUuid().toString())) {
+            return false;
+         }
+      }
+      if (Southside.INSTANCE.getFriendManager().friends.contains(player.getName().getString())) {
+         return false;
+      }
+      return !isBot(player);
+   }
 
-      for (Entity entity : entities2) {
-         boolean flag = true;
-         boolean flag2 = true;
-         boolean flag3;
-         if (entity instanceof LivingEntity livingEntity) {
-            if (entity == MinecraftClient.getInstance().player) {
-               flag3 = false;
-            } else {
-               boolean flag4;
-               label183: {
-                  if (flag) {
-                     boolean flag5;
-                     if (entity != null && !(entity instanceof FakePlayerEntity)) {
-                        Targets targets = Targets.targets;
-                        if (entity instanceof PlayerEntity) {
-                           flag5 = targets.players.getValue();
-                        } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
-                           flag5 = targets.mobs.getValue();
-                        } else if (entity instanceof VillagerEntity) {
-                           flag5 = targets.villagers.getValue();
-                        } else if (entity instanceof AnimalEntity) {
-                           flag5 = targets.animals.getValue();
-                        } else {
-                           flag5 = false;
-                        }
-                     } else {
-                        flag5 = false;
-                     }
+   private static boolean isTargetTypeEnabled(Entity entity) {
+      Targets targets = Targets.targets;
+      if (entity instanceof PlayerEntity) {
+         return targets.players.getValue();
+      }
+      if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
+         return targets.mobs.getValue();
+      }
+      if (entity instanceof VillagerEntity) {
+         return targets.villagers.getValue();
+      }
+      if (entity instanceof AnimalEntity) {
+         return targets.animals.getValue();
+      }
+      return false;
+   }
 
-                     if (!flag5) {
-                        flag4 = false;
-                        break label183;
-                     }
-                  }
+   private static boolean isTeammate(PlayerEntity player) {
+      if (Module.minecraftClient.player == null || !isModuleEnabled(Teams.class)) {
+         return false;
+      }
+      if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
+         return player.getTeamColorValue() == Module.minecraftClient.player.getTeamColorValue();
+      }
+      return Objects.equals(Teams.getScoreboardTeamName(player), Teams.getScoreboardTeamName(Module.minecraftClient.player));
+   }
 
-                  flag4 = true;
-               }
-
-               if (!flag4) {
-                  flag3 = false;
-               } else if (!(entity instanceof PlayerEntity)) {
-                  flag3 = true;
-               } else {
-                  label200: {
-                     if (flag2) {
-                        Entity entity4 = livingEntity;
-                        boolean flag6;
-                        if (!(entity4 instanceof PlayerEntity)) {
-                           flag6 = false;
-                        } else if (Module.minecraftClient.player == null) {
-                           flag6 = false;
-                        } else {
-                           ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                           Class<Teams> clazz = Teams.class;
-                           Class clazz2 = clazz;
-                           Class clazz3 = clazz2;
-                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
-                              flag6 = false;
-                           } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                              int teamColorValue = entity4.getTeamColorValue();
-                              int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                              boolean flag7 = teamColorValue == teamColorValue2;
-
-                              flag6 = flag7;
-                           } else {
-                              String scoreboardTeamName = Teams.getScoreboardTeamName(entity4);
-                              String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                              flag6 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                           }
-                        }
-
-                        if (flag6) {
-                           flag3 = false;
-                           break label200;
-                        }
-                     }
-
-                     for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                        if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
-                           flag3 = false;
-                           break label200;
-                        }
-                     }
-
-                     FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-                     String string = livingEntity.getName().getString();
-                     if (friendManager.friends.contains(string)) {
-                        flag3 = false;
-                     } else {
-                        Entity entity5 = livingEntity;
-                        ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                        Class<AntiBot> clazz4 = AntiBot.class;
-                        Class clazz5 = clazz4;
-                        Class clazz6 = clazz5;
-                        boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
-                           flag8 = false;
-                        } else if (entity5 instanceof PlayerEntity playerEntity) {
-                           if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                              flag8 = true;
-                           } else {
-                              label204: {
-                                 if (AntiBot.checkLatestBot.getValue()) {
-                                    if (AntiBot.latestBotList.contains(entity5)) {
-                                       flag8 = false;
-                                       break label204;
-                                    }
-
-                                    boolean flag9 = true;
-
-                                    for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                                       if (!itemStack.isEmpty()) {
-                                          flag9 = false;
-                                          break;
-                                       }
-                                    }
-
-                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                                    if (flag9 && flag10) {
-                                       float f2 = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11 = (f2 <= 0.0F || Math.abs(f2 - 90.0F) <= 0.0F || Math.abs(f2 - 180.0F) <= 0.0F);
-
-                                       if (flag11) {
-                                          flag8 = true;
-                                          break label204;
-                                       }
-
-                                       AntiBot.latestBotList.add(entity5);
-                                    }
-                                 }
-
-                                 if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                                    flag8 = false;
-                                 } else {
-                                    flag8 = true;
-                                 }
-                              }
-                           }
-                        } else {
-                           flag8 = true;
-                        }
-
-                        boolean flag12 = !flag8;
-
-                        flag3 = flag12;
-                     }
-                  }
-               }
+   private static boolean isBot(PlayerEntity player) {
+      if (!isModuleEnabled(AntiBot.class)) {
+         return false;
+      }
+      if (player.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
+         return true;
+      }
+      if (AntiBot.checkLatestBot.getValue()) {
+         if (AntiBot.latestBotList.contains(player)) {
+            return false;
+         }
+         boolean armorEmpty = true;
+         for (ItemStack armor : player.getInventory().armor) {
+            if (!armor.isEmpty()) {
+               armorEmpty = false;
+               break;
             }
-         } else {
-            flag3 = false;
          }
-
-         if (flag3 && entity.distanceTo(MinecraftClient.getInstance().player) <= f) {
-            entities.add(entity);
+         boolean handsEmpty = player.getMainHandStack().isEmpty() && player.getOffHandStack().isEmpty();
+         if (armorEmpty && handsEmpty) {
+            float yaw = Math.abs(MathHelper.wrapDegrees(player.getYaw()));
+            if (yaw <= 0.0F || Math.abs(yaw - 90.0F) <= 0.0F || Math.abs(yaw - 180.0F) <= 0.0F) {
+               return true;
+            }
+            AntiBot.latestBotList.add(player);
          }
       }
-
-      entities.sort(TargetFilter::compareByDistance);
-      return entities;
+      return !player.isAlive() || player.isInvisible() || player.getHealth() == 0.0F;
    }
 
-   public static int getSortFallback() {
-      return sortFallback;
-   }
-
-   public static int distanceComparator(Entity entity, Entity entity2) {
-      return (int)(entity.distanceTo(MinecraftClient.getInstance().player) - entity2.distanceTo(MinecraftClient.getInstance().player));
-   }
-
-   public static void initSortFallback() {
-      sortFallback = 9;
-   }
-
-   private static void clinit$body() {
-      if (getSortFallback() == 0) {
-         initSortFallback();
-      }
+   private static boolean isModuleEnabled(Class<? extends Module> moduleClass) {
+      return Southside.INSTANCE.getModuleManager().modules.stream()
+         .filter(module -> ModuleManager.hasExactClass(moduleClass, module))
+         .findFirst().orElseThrow().isEnabled();
    }
 }

@@ -16,11 +16,6 @@ public class Notification extends Module {
    public static final DrawableTexture iconInfo = new DrawableTexture(SvgIcons.errorIcon);
    public static final DrawableTexture iconWarn = new DrawableTexture(SvgIcons.alv);
    public static final DrawableTexture iconError = new DrawableTexture(SvgIcons.successIcon);
-   public static boolean enabled = true;
-
-   public static void setEnabledFlag(boolean flag) {
-      enabled = flag;
-   }
 
    @Override
    public void onEnable() {
@@ -44,7 +39,6 @@ public class Notification extends Module {
       DISABLED;
 
       public static final Notification.NotificationType[] VALUES = valuesArray();
-      public static int[] intValueArray = new int[2];
 
       public static Notification.NotificationType fromName(String str) {
          return Enum.valueOf(Notification.NotificationType.class, str);
@@ -54,8 +48,5 @@ public class Notification extends Module {
          return new Notification.NotificationType[]{INFO, WARN, ERROR, ENABLED, DISABLED};
       }
 
-      public static int[] getSwitchMap() {
-         return intValueArray;
-      }
    }
 }

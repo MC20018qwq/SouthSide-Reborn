@@ -1,6 +1,5 @@
 package dev.southside.util;
 
-import dev.southside.config.Configurable;
 import dev.southside.gui.GuiScreenBase;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -11,15 +10,10 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.random.Random;
 
 public class ScreenManagerImpl implements ScreenManager {
-   public static Configurable[] configurableArray;
 
    @Override
    public void setScreen(Object obj) {
       GuiScreenBase.openScreen((Screen)obj);
-   }
-
-   public static void setConfigurables(Configurable[] configurables) {
-      configurableArray = configurables;
    }
 
    @Override
@@ -28,10 +22,6 @@ public class ScreenManagerImpl implements ScreenManager {
          this, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.PLAYERS, Random.create(114514L)
       );
       MinecraftUtil.getClient().getSoundManager().play(clickSoundInstance);
-   }
-
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
    }
 
    @Override

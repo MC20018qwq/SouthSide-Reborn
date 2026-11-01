@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import dev.southside.data.ClickEvent;
 import dev.southside.data.HoverEventData;
 import dev.southside.data.NamedColor;
-import dev.southside.data.TextComponent;
 import java.util.Objects;
 import net.minecraft.text.Style;
 import net.minecraft.util.Formatting;
@@ -32,10 +31,8 @@ public class TextStyleBuilder {
       return this == emptyStyle;
    }
 
-   public TextStyleBuilder withColorValue(long l, int n) {
-      long l2 = 134429137349849L ^ l;
-      long l3 = l2 ^ 101045594285000L;
-      return this.withColor(NamedColor.fromRgb(n, l3));
+   public TextStyleBuilder withColor(int rgb) {
+      return this.withColor(NamedColor.fromRgb(rgb));
    }
 
    public boolean isObfuscated() {
@@ -260,47 +257,29 @@ public class TextStyleBuilder {
    }
 
    public TextStyleBuilder applyFormattings(Formatting... formattings) {
-      int[] formattingOrdinals = TextComponent.getFormattingOrdinals();
       NamedColor color = this.color;
-      boolean bold = this.bold;
-      boolean italic = this.italic;
-      boolean strikethrough = this.strikethrough;
-      boolean underlined = this.underlined;
-      boolean obfuscated = this.obfuscated;
+      Boolean bold = this.bold;
+      Boolean italic = this.italic;
+      Boolean strikethrough = this.strikethrough;
+      Boolean underlined = this.underlined;
+      Boolean obfuscated = this.obfuscated;
 
       for (Formatting formatting : formattings) {
          switch (formatting) {
-            case OBFUSCATED:
-               obfuscated = true;
-               if (formattingOrdinals == null) {
-                  break;
-               }
-            case BOLD:
-               bold = true;
-               break;
-            case STRIKETHROUGH:
-               strikethrough = true;
-               break;
-            case UNDERLINE:
-               underlined = true;
-               break;
-            case ITALIC:
-               italic = true;
-               break;
-            case RESET:
+            case OBFUSCATED -> obfuscated = true;
+            case BOLD -> bold = true;
+            case STRIKETHROUGH -> strikethrough = true;
+            case UNDERLINE -> underlined = true;
+            case ITALIC -> italic = true;
+            case RESET -> {
                color = null;
                bold = false;
                italic = false;
                strikethrough = false;
                underlined = false;
                obfuscated = false;
-               break;
-            default:
-               color = NamedColor.fromFormatting(formatting);
-         }
-
-         if (formattingOrdinals != null) {
-            break;
+            }
+            default -> color = NamedColor.fromFormatting(formatting);
          }
       }
 

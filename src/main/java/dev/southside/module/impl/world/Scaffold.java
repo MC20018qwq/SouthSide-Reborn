@@ -33,7 +33,6 @@ import dev.southside.util.RandomUtil;
 import dev.southside.util.math.Rotation;
 import dev.southside.util.misc.FreecamBridge;
 import dev.southside.util.misc.StateFlags;
-import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.network.BlinkPacketQueue;
 import dev.southside.util.network.OutboundPacketQueue;
 import dev.southside.util.network.PacketDispatcher;
@@ -192,7 +191,6 @@ public class Scaffold extends Module {
    public int restoreSlot;
    public int placeCount = 0;
    public int slowUpTellyTick = 0;
-   public static int[] intValueArray;
 
    public boolean canReplaceAt(BlockPos blockPos) {
       BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
@@ -478,7 +476,6 @@ public class Scaffold extends Module {
 
    @EventTarget
    public void onEntityUpdateVelocityInvoke(EntityUpdateVelocityInvokeEvent entityUpdateVelocityInvokeEvent) {
-      getDecodeScratchArray();
       this.setInfoText(this.mode.getCurrentValue());
       if (this.blockSource != null && !this.blockSource.isInvalid()) {
          int n;
@@ -595,7 +592,6 @@ public class Scaffold extends Module {
       this.blockSource = null;
       ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
       ItemStack itemStack = offHandStack;
-      MinecraftTickTimerUtils.getMarker();
       Item item = itemStack.getItem();
       boolean flag = item instanceof BlockItem;
 
@@ -609,7 +605,6 @@ public class Scaffold extends Module {
          if (!blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
             ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
             itemStack = mainHandStack;
-            MinecraftTickTimerUtils.getMarker();
             item = itemStack.getItem();
             boolean flag2 = item instanceof BlockItem;
 
@@ -650,7 +645,6 @@ public class Scaffold extends Module {
                      (int)Math.floor(Module.minecraftClient.player.getZ())
                   )
                );
-            BlockRaycastUtil.getAnchorMarker();
             Block block = blockState.getBlock();
             boolean flag4 = (block instanceof PlantBlock
                || block instanceof SnowBlock
@@ -684,7 +678,6 @@ public class Scaffold extends Module {
                }
 
                BlockState blockState2 = Module.minecraftClient.world.getBlockState(placementTarget2.getPos().offset(placementTarget2.getFace()));
-               BlockRaycastUtil.getAnchorMarker();
                Block blockStates = blockState2.getBlock();
                boolean flag5 = (blockStates instanceof PlantBlock
                   || blockStates instanceof SnowBlock
@@ -792,7 +785,6 @@ public class Scaffold extends Module {
                }
 
                BlockState blockState3 = Module.minecraftClient.world.getBlockState(placementTarget5.getPos().offset(placementTarget5.getFace()));
-               BlockRaycastUtil.getAnchorMarker();
                Block block2 = blockState3.getBlock();
                boolean flag9 = (block2 instanceof PlantBlock
                   || block2 instanceof SnowBlock
@@ -856,7 +848,6 @@ public class Scaffold extends Module {
                      }
 
                      BlockState blockState4 = Module.minecraftClient.world.getBlockState(placementTarget8.getPos().offset(placementTarget8.getFace()));
-                     BlockRaycastUtil.getAnchorMarker();
                      Block block3 = blockState4.getBlock();
                      boolean flag11 = (block3 instanceof PlantBlock
                         || block3 instanceof SnowBlock
@@ -880,7 +871,6 @@ public class Scaffold extends Module {
                   Object[] objs3 = new Object[]{12982386259513L, str3, objs2};
                   String str4 = "working";
                   Object[] objs4 = (Object[])objs3[2];
-                  MinecraftTickTimerUtils.getMarker();
                   if (MinecraftClient.getInstance().inGameHud != null) {
                      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                      MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -928,7 +918,6 @@ public class Scaffold extends Module {
                this.noPlaceTicks = 0;
             }
 
-            getDecodeScratchArray();
             Rotation rotation = this.currentTarget != null ? RotationUtil.getRotationTowardBlock(
                   this.currentTarget.getPos(), this.currentTarget.getFace(), RotationUtil.getServerRotation().yaw, RotationUtil.getServerRotation().pitch
                ) : null;
@@ -1039,7 +1028,6 @@ public class Scaffold extends Module {
                      PlayerEntity playerEntity = player;
                      boolean flag13 = true;
                      Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-                     BlockRaycastUtil.getAnchorMarker();
                      boolean flag14;
                      if (playerEntity != null && face != null) {
                         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f20, f19, blockStates2);
@@ -1073,7 +1061,6 @@ public class Scaffold extends Module {
                      PlayerEntity playerEntity3 = player2;
                      boolean flag15 = true;
                      Predicate<BlockState> blockStates3 = BlockRaycastUtil::isReplaceableBlock;
-                     BlockRaycastUtil.getAnchorMarker();
                      boolean flag16;
                      if (playerEntity3 != null && face2 != null) {
                         BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f22, f21, blockStates3);
@@ -1352,7 +1339,6 @@ public class Scaffold extends Module {
    }
 
    public void rotateAndInteractItem(float f, float f2) {
-      getDecodeScratchArray();
       Rotation previousRotation = RotationUtil.getPreviousRotation();
       if (previousRotation == null
          || RotationUtil.currentRotation == null
@@ -1758,10 +1744,6 @@ public class Scaffold extends Module {
       return !flag;
    }
 
-   public static int[] getDecodeScratchArray() {
-      return intValueArray;
-   }
-
    public Direction findPlaceFaceTo(BlockPos blockPos) {
       ArrayList<PlacementTarget> placementTargets = new ArrayList<>();
       BlockPos blockPos2 = new BlockPos(
@@ -1848,7 +1830,6 @@ public class Scaffold extends Module {
          (int)Math.floor(Module.minecraftClient.player.getZ())
       );
       ArrayList<BlockPos> blockPoses = new ArrayList<>();
-      getDecodeScratchArray();
       Map<BlockPos, Object> valueMap = this.getNearbyBlockMap();
 
       for (Map.Entry<BlockPos, Object> entry : valueMap.entrySet()) {

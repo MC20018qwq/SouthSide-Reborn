@@ -24,7 +24,6 @@ public class CategorySidebar {
    public Animation selectionSizeAnimation = null;
    public int panelY;
    public int layoutCursor;
-   public static String[] categoryNames = null;
 
    public void selectCategory(IconButton tab, boolean immediate) {
       if (!tab.equals(this.tabs.get(this.selectedIndex))) {
@@ -131,10 +130,6 @@ public class CategorySidebar {
       this.layoutCursor = 0;
       this.editHudButton.draw(nvgContext, (float)(panelX + 16), (float)(panelY + 704), renderContext);
       this.closeButton.draw(nvgContext, (float)(panelX + 16), (float)(panelY + 748), renderContext);
-   }
-
-   public static String[] getCategoryNames() {
-      return categoryNames;
    }
 
    public class SidebarTabList extends ArrayList<IconButton> {

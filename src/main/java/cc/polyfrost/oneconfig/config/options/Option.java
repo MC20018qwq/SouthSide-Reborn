@@ -14,7 +14,6 @@ public abstract class Option<V> implements IOption {
    @SettingValue
    public V value;
    public transient BasicOption option = null;
-   public static boolean globalFlag;
 
    public void setValue(Object obj) {
       this.value = (V)obj;
@@ -52,7 +51,4 @@ public abstract class Option<V> implements IOption {
       return this.name;
    }
 
-   public static void setGlobalFlag(boolean flag) {
-      globalFlag = flag;
-   }
 }

@@ -1,7 +1,6 @@
 package dev.southside.util.discord;
 
 import com.google.gson.JsonObject;
-import dev.southside.config.Configurable;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.UUID;
@@ -22,9 +21,6 @@ public abstract class DiscordIpcConnection {
    }
 
    public abstract void close();
-
-   public static void chu(Configurable[] configurables) {
-   }
 
    public static DiscordIpcConnection openConnection(Consumer<DiscordPayload> consumer) {
       String str = System.getProperty("os.name").toLowerCase();

@@ -18,7 +18,6 @@ public class TextComponent {
    public final TextContentSource content;
    public final List<TextComponent> children;
    public TextStyleBuilder style;
-   public static int[] intValueArray = null;
 
    public static TextComponent fromJson(JsonObject jsonObject) {
       TextContentSource textContentSource = TextContentSource.fromJson(jsonObject.get("1").getAsJsonObject());
@@ -58,7 +57,6 @@ public class TextComponent {
    }
 
    public Text toText() {
-      getFormattingOrdinals();
       MutableText mutableText = MutableText.of(this.content.toTextContent()).setStyle(this.style.toMinecraftStyle());
 
       for (TextComponent textComponent : this.children) {
@@ -109,10 +107,8 @@ public class TextComponent {
       return this;
    }
 
-   public TextComponent colorIndexed(long l, int n) {
-      long l2 = 128084578869526L ^ l;
-      long l3 = l2 ^ 34818084783717L;
-      this.setStyle(this.getStyle().withColorValue(l3, n));
+   public TextComponent color(int rgb) {
+      this.setStyle(this.getStyle().withColor(rgb));
       return this;
    }
 
@@ -129,36 +125,12 @@ public class TextComponent {
       return new TextComponent(this.getContent(), new ArrayList<>(this.getChildren()), this.getStyle());
    }
 
-   public static String formatPlaceholders(String str, Object... objs) {
-      String str2 = str;
-
-      for (Object obj : objs) {
-         String str3;
-         String str4;
-         String str5;
-         if (obj != null) {
-            String str6 = "\\{}";
-            str5 = obj.toString();
-            str4 = str6;
-            str3 = str2;
-         } else {
-            str5 = "null";
-            str4 = "\\{}";
-            str3 = str2;
-         }
-
-         str2 = str3.replaceFirst(str4, str5);
+   public static String formatPlaceholders(String template, Object... arguments) {
+      String result = template;
+      for (Object argument : arguments) {
+         result = result.replaceFirst("\\{}", String.valueOf(argument));
       }
-
-      return str2;
-   }
-
-   public static int[] getFormattingOrdinals() {
-      return intValueArray;
-   }
-
-   public static void setFormattingOrdinals(int[] ns) {
-      intValueArray = ns;
+      return result;
    }
 
    public TextComponent color(Formatting... formattings) {

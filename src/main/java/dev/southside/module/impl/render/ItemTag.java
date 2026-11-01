@@ -30,7 +30,6 @@ public class ItemTag extends Module {
    public final Slider backgroundAlpha = new Slider("Background Alpha", 0.15F, 0.05F, 1.0F, 0.05F);
 
    public void drawGroupTag(DrawContext drawContext, Vec2f vec2f, ItemTag.DroppedItemGroup droppedItemGroup) {
-      NoRender.getConfigurables();
       List<ItemTag.ItemTagLine> itemTagLines = droppedItemGroup.buildLines();
       if (!itemTagLines.isEmpty()) {
          TextRenderer textRenderer = Module.minecraftClient.textRenderer;
@@ -182,7 +181,6 @@ public class ItemTag extends Module {
       }
 
       public static int getItemValue(ItemStack itemStack) {
-         NoRender.getConfigurables();
          if (itemStack != null && !itemStack.isEmpty()) {
             if (itemStack.getItem() == Items.DIAMOND) {
                return -10308865;

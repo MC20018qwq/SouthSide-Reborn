@@ -3,7 +3,6 @@ package dev.southside.config;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 
 import com.google.gson.FieldAttributes;
-import dev.southside.data.OneColor;
 import dev.southside.gui.clickgui.OptionGroup;
 import cc.polyfrost.oneconfig.config.core.exceptions.InvalidTypeException;
 import dev.southside.setting.BindSetting;
@@ -34,7 +33,6 @@ public class OptionFactory {
    }
 
    public static BasicOption registerOption(ModuleSettings moduleSettings, Option setting) {
-      OneColor.getConfigurableArray();
       BasicOption option = createOption(setting);
       if (option == null) {
          return null;
@@ -72,7 +70,6 @@ public class OptionFactory {
    }
 
    public static Annotation findAnnotationOnMethod(Method method, Class annotationType) {
-      OneColor.getConfigurableArray();
       if (method.isAnnotationPresent(annotationType)) {
          return method.getAnnotation(annotationType);
       } else {
@@ -99,7 +96,6 @@ public class OptionFactory {
    }
 
    public static void validateFieldType(String annotationName, Field field, Class... allowedTypes) {
-      OneColor.getConfigurableArray();
 
       for (Class allowedType : allowedTypes) {
          if (allowedType.isAssignableFrom(field.getType())) {
@@ -227,7 +223,6 @@ public class OptionFactory {
    }
 
    public static Annotation findAnnotation(Class type, Class annotationType) {
-      OneColor.getConfigurableArray();
       if (type.isAnnotationPresent(annotationType)) {
          return type.getAnnotation(annotationType);
       } else {
@@ -262,7 +257,6 @@ public class OptionFactory {
    }
 
    public static Annotation findAnnotationOnField(Field field, Class annotationType) {
-      OneColor.getConfigurableArray();
       if (field.isAnnotationPresent(annotationType)) {
          return field.getAnnotation(annotationType);
       } else {

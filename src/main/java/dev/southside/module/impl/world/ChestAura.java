@@ -222,7 +222,6 @@ public class ChestAura extends Module {
       Vec3d vec3d3 = vec3d.subtract(vec3d2);
       double d = Math.abs(vec3d3.x);
       double d2 = Math.abs(vec3d3.y);
-      Scaffold.getDecodeScratchArray();
       double d3 = Math.abs(vec3d3.z);
       if (d > d2 && d > d3) {
          return vec3d3.x > 0.0 ? Direction.EAST : Direction.WEST;
@@ -276,7 +275,6 @@ public class ChestAura extends Module {
          this.playerMoving = false;
          this.delayTimer.reset();
          int n = this.minDelay.getValue().intValue();
-         Scaffold.getDecodeScratchArray();
          int n2 = this.maxDelay.getValue().intValue();
          if (n > n2) {
             this.nextDelay = (long)n;

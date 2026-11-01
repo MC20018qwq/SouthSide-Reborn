@@ -23,7 +23,6 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
    public final String name;
    public final String description;
    public final List<String> aliases = new ArrayList<>();
-   public static String[] commandAliases;
 
    public static LiteralArgumentBuilder literal(String name) {
       return LiteralArgumentBuilder.literal(name);
@@ -34,12 +33,7 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
       return this.description;
    }
 
-   public static String[] getCommandAliases() {
-      return commandAliases;
-   }
-
    public final void register(CommandDispatcher dispatcher) {
-      getCommandAliases();
       this.registerAlias(dispatcher, this.name);
 
       for (String alias : this.aliases) {
@@ -89,10 +83,6 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
       }
    }
 
-   static {
-      setCommandAliases(null);
-   }
-
    @Generated
    public String getName() {
       return this.name;
@@ -100,7 +90,4 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
 
    public abstract void build(LiteralArgumentBuilder builder);
 
-   public static void setCommandAliases(String[] strs) {
-      commandAliases = strs;
-   }
 }

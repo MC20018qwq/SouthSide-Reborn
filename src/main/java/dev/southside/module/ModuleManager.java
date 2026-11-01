@@ -68,6 +68,7 @@ import dev.southside.module.impl.movement.Speed;
 import dev.southside.module.impl.movement.Spider;
 import dev.southside.module.impl.movement.Sprint;
 import dev.southside.module.impl.movement.StrafeFix;
+import dev.southside.module.impl.movement.TP2Bed;
 import dev.southside.module.impl.movement.Timer;
 import dev.southside.module.impl.player.AntiVoid;
 import dev.southside.module.impl.player.AntiWeb;
@@ -143,8 +144,6 @@ import net.minecraft.util.Formatting;
 
 public class ModuleManager {
    public static File MODULES_FILE = Southside.DIRECTORY.toPath().resolve("module.json").toFile();
-   public static boolean firstLaunch;
-   public static Object keySeed;
    public List<Module> modules = new ArrayList<>();
 
    @SneakyThrows
@@ -213,6 +212,7 @@ public class ModuleManager {
       this.registerModule(new Sprint());
       this.registerModule(new Speed());
       this.registerModule(new Timer());
+      this.registerModule(new TP2Bed());
       this.registerModule(new GrimFly());
       this.registerModule(new HealthBypass());
       this.registerModule(new AutoOffhand());
@@ -336,10 +336,6 @@ public class ModuleManager {
       return this.modules;
    }
 
-   static {
-      setFirstLaunch(false);
-   }
-
    public static boolean isInCategory(Category category, Module module) {
       return module.getCategory() == category;
    }
@@ -385,19 +381,6 @@ public class ModuleManager {
 
    public List getEnabledModules() {
       return this.modules.stream().filter(Configurable::isEnabled).toList();
-   }
-
-   public static boolean isFirstLaunch() {
-      return firstLaunch;
-   }
-
-   public static void setFirstLaunch(boolean firstLaunchValue) {
-      firstLaunch = firstLaunchValue;
-   }
-
-   public static boolean needsSmartReset() {
-      boolean firstLaunch = isFirstLaunch();
-      return !firstLaunch;
    }
 
    @SneakyThrows

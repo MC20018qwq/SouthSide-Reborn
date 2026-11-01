@@ -1,6 +1,5 @@
 package dev.southside.event;
 
-import dev.southside.config.Configurable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,7 +16,6 @@ public class EventBus implements IEventBus {
    public final Map<Class<?>, List<EventListener>> sharedListenersByClass = new ConcurrentHashMap<>();
    public final Map<Class<?>, List<EventListener>> listenersByEventClass = new ConcurrentHashMap<>();
    public final List<EventBus.LambdaListenerEntry> lambdaEntries = new ArrayList<>();
-   public static Configurable[] configurableArray;
 
    public void addListener(EventListener eventListener, boolean flag) {
       if (flag) {
@@ -40,7 +38,6 @@ public class EventBus implements IEventBus {
    }
 
    public void collectListenerMethods(List<EventListener> list, Class<?> clazz, Object obj) {
-      getConfigurables();
 
       for (Method method : clazz.getDeclaredMethods()) {
          if (this.isEventListenerMethod(method)) {
@@ -79,7 +76,6 @@ public class EventBus implements IEventBus {
    }
 
    public List<EventListener> getListeners(Class<?> clazz, Object obj) {
-      getConfigurables();
       if (obj == null) {
          return this.sharedListenersByClass.computeIfAbsent(clazz, listenerClass -> this.buildListenerList(listenerClass, null));
       } else {
@@ -88,7 +84,6 @@ public class EventBus implements IEventBus {
    }
 
    public boolean isEventListenerMethod(Method method) {
-      getConfigurables();
       if (!method.isAnnotationPresent(EventTarget.class)) {
          return false;
       } else if (method.getReturnType() != void.class) {
@@ -131,7 +126,6 @@ public class EventBus implements IEventBus {
 
    @Override
    public Object dispatch(Object obj) {
-      getConfigurables();
       List<EventListener> eventListeners = this.listenersByEventClass.get(obj.getClass());
       if (eventListeners != null) {
          for (EventListener eventListener : eventListeners) {
@@ -151,10 +145,6 @@ public class EventBus implements IEventBus {
       return new CopyOnWriteArrayList<>();
    }
 
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
-   }
-
    public void removeListeners(List<EventListener> eventListeners, boolean flag) {
       for (EventListener eventListener : eventListeners) {
          List list = this.listenersByEventClass.get(eventListener.getEventClass());
@@ -168,10 +158,6 @@ public class EventBus implements IEventBus {
             }
          }
       }
-   }
-
-   public static void setConfigurables(Configurable[] configurables) {
-      configurableArray = configurables;
    }
 
    @Override

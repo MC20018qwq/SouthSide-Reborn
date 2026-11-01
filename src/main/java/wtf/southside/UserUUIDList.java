@@ -11,15 +11,12 @@ import dev.southside.util.MinecraftInstance;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArraySet;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UserUUIDList implements MinecraftInstance {
-   public static CopyOnWriteArraySet<OnlineUser> onlineUsers;
-   private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-   public static ConcurrentLinkedQueue<TextComponent> pendingChatMessages;
+   public static final CopyOnWriteArraySet<OnlineUser> onlineUsers = new CopyOnWriteArraySet<>();
+   public static final ConcurrentLinkedQueue<TextComponent> pendingChatMessages = new ConcurrentLinkedQueue<>();
 
    public static void parseOnlineUserList(String json) {
       try {
@@ -80,16 +77,4 @@ public class UserUUIDList implements MinecraftInstance {
       }
    }
 
-   static {
-      clinit$body();
-   }
-
-   public static void setStringTable(String[] strs) {
-   }
-
-   private static void clinit$body() {
-      setStringTable(null);
-      onlineUsers = new CopyOnWriteArraySet<>();
-      pendingChatMessages = new ConcurrentLinkedQueue<>();
-   }
 }

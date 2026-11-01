@@ -1,28 +1,18 @@
 package dev.southside.event;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.Event_gq;
+import dev.southside.event.impl.ShutdownEvent;
 import dev.southside.event.impl.InitEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public final class EventManager {
    public static final EventManager instance = new EventManager();
-   public static final Logger logger;
+   public static final Logger logger = LogManager.getLogger("OneConfig/EventManager");
    public final IEventBus eventBus = Southside.INSTANCE.getEventBus();
-   public static boolean direct;
 
    public void unregister(Object obj) {
       this.eventBus.unsubscribe(obj);
-   }
-
-   static {
-      String str = "OneConfig/EventManager";
-      logger = LogManager.getLogger(str);
-   }
-
-   public static void setDirect(boolean flag) {
-      direct = flag;
    }
 
    public IEventBus getEventBus() {
@@ -46,6 +36,6 @@ public final class EventManager {
    }
 
    public void postShutdownEvent() {
-      this.post(new Event_gq());
+      this.post(new ShutdownEvent());
    }
 }

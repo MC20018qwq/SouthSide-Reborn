@@ -1,7 +1,6 @@
 package dev.southside.util.player;
 
 import dev.southside.Southside;
-import dev.southside.config.Configurable;
 import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ChannelRead0Event;
@@ -20,7 +19,6 @@ import dev.southside.util.math.Vec2f;
 import dev.southside.util.math.Vec3;
 import dev.southside.util.world.BlockRaycastUtil;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
@@ -69,9 +67,6 @@ public class RotationUtil implements MinecraftInstance {
    public static List<Pair> rotationCandidates = new ArrayList<>();
    public static UpdateEvent updateEvent = new UpdateEvent(false);
    public static ThreadLocalRandom random = ThreadLocalRandom.current();
-   public static Object desKeySchedule = new long[]{7248311862244474724L, 2949014768758422214L};
-   public static Object decryptedLongs = new Integer[2];
-   public static Object stringDecryptCache = new HashMap(13);
 
    public static void applyYawToRenderState(PlayerEntityRenderState renderState, float tickDelta) {
       applyBodyYawToRenderState(renderState, tickDelta);
@@ -918,18 +913,12 @@ public class RotationUtil implements MinecraftInstance {
                   if (sampleDistance < nearestDistance) {
                      nearestDistance = sampleDistance;
                      double deltaX = samplePoint.x - originEyePosition.x;
-                     String marker = Rotation.getMarker();
                      double deltaY = samplePoint.y - originEyePosition.y;
                      double deltaZ = samplePoint.z - originEyePosition.z;
                      double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
                      float yaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
                      float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
-                     Rotation candidateRotation = new Rotation(yaw, pitch, samplePoint, originEyePosition);
-                     if (marker == null) {
-                        Configurable.setGlobalFlag(false);
-                     }
-
-                     bestRotation = candidateRotation;
+                     bestRotation = new Rotation(yaw, pitch, samplePoint, originEyePosition);
                   }
                }
             }
@@ -967,7 +956,6 @@ public class RotationUtil implements MinecraftInstance {
             Vec3d cameraEyePosition = cameraEntity.getEyePos();
             float yawCos = MathHelper.cos(-aimRotation.yaw * (float) (Math.PI / 180.0));
             float yawSin = MathHelper.sin(-aimRotation.yaw * (float) (Math.PI / 180.0));
-            Rotation.getMarker();
             float pitchCos = MathHelper.cos(aimRotation.pitch * (float) (Math.PI / 180.0));
             float pitchSin = MathHelper.sin(aimRotation.pitch * (float) (Math.PI / 180.0));
             Vec3d lookDirection = new Vec3d((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
@@ -1163,7 +1151,6 @@ public class RotationUtil implements MinecraftInstance {
          BlockPos queryBlock = workingBlock;
          Direction queryFace = workingFace;
          Predicate<BlockState> queryIgnoredStates = initialIgnoredStates;
-         BlockRaycastUtil.getAnchorMarker();
          boolean initialHitsTarget;
          if (queryViewEntity != null && queryFace != null) {
             BlockHitResult initialHit = BlockRaycastUtil.raycast(initialYaw, initialPitch, queryIgnoredStates);
@@ -1227,7 +1214,6 @@ public class RotationUtil implements MinecraftInstance {
                   queryBlock = workingBlock;
                   queryFace = workingFace;
                   queryIgnoredStates = sampleIgnoredStates;
-                  BlockRaycastUtil.getAnchorMarker();
                   boolean sampleHitsTarget;
                   if (queryViewEntity != null && queryFace != null) {
                      BlockHitResult sampleHit = BlockRaycastUtil.raycast(sampleQueryYaw, sampleQueryPitch, queryIgnoredStates);
@@ -1524,7 +1510,6 @@ public class RotationUtil implements MinecraftInstance {
             Vec3d cameraEyePosition = cameraEntity.getEyePos();
             float yawCos = MathHelper.cos(-raycastRotation.yaw * (float) (Math.PI / 180.0));
             float yawSin = MathHelper.sin(-raycastRotation.yaw * (float) (Math.PI / 180.0));
-            Rotation.getMarker();
             float pitchCos = MathHelper.cos(raycastRotation.pitch * (float) (Math.PI / 180.0));
             float pitchSin = MathHelper.sin(raycastRotation.pitch * (float) (Math.PI / 180.0));
             Vec3d lookDirection = new Vec3d((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));

@@ -6,7 +6,6 @@ import dev.southside.ai.DeepSeekChatClient;
 import dev.southside.command.CommandManager;
 import dev.southside.config.ConfigManager;
 import dev.southside.config.ConfigSaveHandler;
-import dev.southside.config.Configurable;
 import dev.southside.event.EventBus;
 import dev.southside.event.EventManager;
 import dev.southside.event.IEventBus;
@@ -68,7 +67,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    public static File DIRECTORY;
    public static Southside INSTANCE;
    public static Gson GSON;
-   public static Configurable[] configurables;
    public IEventBus eventBus;
    public ModuleManager moduleManager;
    public CommandManager commandManager;
@@ -81,17 +79,11 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    public ScheduledExecutorService scheduler;
    public AtomicBoolean shutdownStarted;
 
-   public static Configurable[] getConfigurables() {
-      return configurables;
-   }
-
    public void shutdown() {
-      if (getConfigurables() == null) {
-         if (!this.shutdownStarted.compareAndSet(false, true)) {
-            return;
-         }
-         EventManager.instance.postInitEvent();
+      if (!this.shutdownStarted.compareAndSet(false, true)) {
+         return;
       }
+      EventManager.instance.postInitEvent();
 
       try {
          this.moduleManager.saveToFile();
@@ -142,7 +134,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    // Invoked from MinecraftClientMixin after Minecraft has created its rendering context.
    public void init() {
       log("Start Initializing");
-      Configurable[] initialConfigurables = getConfigurables();
 
       registerEventListeners();
       initializeRenderResources();
@@ -154,9 +145,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       Runtime runtime = Runtime.getRuntime();
       Thread shutdownHook = new Thread(this::shutdown);
       Objects.requireNonNull(runtime).addShutdownHook(shutdownHook);
-      if (initialConfigurables != null) {
-         Configurable.setGlobalFlag(false);
-      }
    }
 
    private void registerEventListeners() {
@@ -219,7 +207,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       new RotationUtil();
       Objects.requireNonNull(new MovementUtil()).resetToDefaults();
       NameProtectManager.initialize();
-      Objects.requireNonNull(ConfigSaveHandler.instance).onClientInit(117539022590551L);
+      Objects.requireNonNull(ConfigSaveHandler.instance).onClientInit();
    }
 
    @Generated
@@ -229,32 +217,23 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    public Southside() {
       super();
-      Configurable[] configurables = getConfigurables();
       this.eventBus = new Southside.EventBusProxy(this);
       this.initialized = false;
       this.scheduler = Executors.newSingleThreadScheduledExecutor();
       this.shutdownStarted = new AtomicBoolean(false);
       INSTANCE = this;
-      if (configurables == null && !DIRECTORY.exists()) {
+      if (!DIRECTORY.exists()) {
          DIRECTORY.mkdirs();
       }
    }
 
    static {
-      if (getConfigurables() != null) {
-         setConfigurables(new Configurable[3]);
-      }
-
       NAME = "Southside";
       new SvgIcon("logo.svg");
       VERSION = "2.3.3";
       LOGGER = LogManager.getLogger("Southside");
       DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen");
       GSON = new GsonBuilder().setPrettyPrinting().create();
-   }
-
-   public static void setConfigurables(Configurable[] configurables2) {
-      configurables = configurables2;
    }
 
    @Generated

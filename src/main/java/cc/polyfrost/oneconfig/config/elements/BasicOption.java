@@ -39,7 +39,6 @@ public abstract class BasicOption {
    public final List<Supplier<Boolean>> hideConditions;
    public Animation animation;
    public float hoverTime;
-   public static int[] intValueArray = null;
 
    public boolean isConditionMet() {
       for (Supplier condition : this.visibilityConditions.values()) {
@@ -130,10 +129,6 @@ public abstract class BasicOption {
 
    public void renderOverlay(long context, int x, int y, RenderContext renderContext) {
       this.renderTooltip(context, x, y, renderContext);
-   }
-
-   public static int[] getStateArray() {
-      return intValueArray;
    }
 
    public void onMouseClicked(double mouseX, double mouseY, int button) {

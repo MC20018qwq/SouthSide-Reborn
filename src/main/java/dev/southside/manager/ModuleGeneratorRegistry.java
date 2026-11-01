@@ -1,7 +1,6 @@
 package dev.southside.manager;
 
 import com.google.gson.JsonObject;
-import dev.southside.config.ConfigSource;
 import dev.southside.config.Configurable;
 import dev.southside.module.Category;
 import dev.southside.module.ModuleDescriptor;
@@ -10,14 +9,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class ModuleGeneratorRegistry {
    public static final HashMap<ModuleDescriptor, Runnable> factories = new HashMap<>();
-
-   static {
-      int[] ns = new int[3];
-      setRegistryState(ns);
-   }
-
-   public static void setRegistryState(int[] ns) {
-   }
 
    public static class ActionConfig extends Configurable {
       @Override
@@ -39,8 +30,8 @@ public class ModuleGeneratorRegistry {
          return new JsonObject();
       }
 
-      ActionConfig(ModuleGeneratorRegistry.ActionModuleDescriptor actionModuleDescriptor, ModuleDescriptor moduleDescriptor, boolean flag, boolean flag2) {
-         super(moduleDescriptor, flag, flag2);
+      ActionConfig(ModuleDescriptor descriptor) {
+         super(descriptor, true, false);
       }
 
       @Override
@@ -49,17 +40,13 @@ public class ModuleGeneratorRegistry {
    }
 
    public static class ActionModuleDescriptor extends ModuleDescriptor {
-      public ActionModuleDescriptor(String str, Category category, String str2) {
-         this(str, category, str2, null);
+      public ActionModuleDescriptor(String name, Category category, @Nullable String description) {
+         super(name, category, description);
+         this.configurable = new ActionConfig(this);
       }
 
-      private ActionModuleDescriptor(String str, Category category, @Nullable String str2, @Nullable ConfigSource configSource) {
-         super(str, category, str2, configSource, 23473882420559L);
-         this.configurable = new ModuleGeneratorRegistry.ActionConfig(this, this, true, false);
-      }
-
-      public ActionModuleDescriptor(String str, Category category) {
-         this(str, category, null, null);
+      public ActionModuleDescriptor(String name, Category category) {
+         this(name, category, null);
       }
    }
 }

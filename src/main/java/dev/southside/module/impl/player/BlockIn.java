@@ -177,7 +177,6 @@ public class BlockIn extends Module {
    }
 
    public void initializePlacementState() {
-      StealerB.getObfuscatedState();
       if (Module.minecraftClient.player != null) {
          this.blockPos = Module.minecraftClient.player.getBlockPos();
          this.blockPos2 = this.blockPos.up(2);
@@ -202,7 +201,6 @@ public class BlockIn extends Module {
    }
 
    public void buildColumnList() {
-      StealerB.getObfuscatedState();
       this.columnsToFill.clear();
       Direction horizontalFacing = Module.minecraftClient.player.getHorizontalFacing();
       this.columnsToFill.add(this.blockPos.offset(horizontalFacing));
@@ -302,7 +300,6 @@ public class BlockIn extends Module {
 
    @Override
    public void onDisable() {
-      StealerB.getObfuscatedState();
       super.onDisable();
       this.state = BlockIn.BlockInState.DONE;
       this.blockPos = null;
@@ -332,7 +329,6 @@ public class BlockIn extends Module {
             } else {
                Rotation currentRotation = RotationUtil.getCurrentRotation();
                if (currentRotation != null) {
-                  BlockRaycastUtil.getAnchorMarker();
                   if (BlockRaycastUtil.minecraftClient.player != null) {
                      BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
                   }

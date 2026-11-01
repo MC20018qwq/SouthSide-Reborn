@@ -54,7 +54,6 @@ public class Eagle extends Module {
 
    @EventTarget
    public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<Scaffold> clazz = Scaffold.class;
       Class clazz2 = clazz;

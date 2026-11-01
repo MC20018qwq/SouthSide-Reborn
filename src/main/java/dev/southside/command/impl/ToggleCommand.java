@@ -8,11 +8,6 @@ import dev.southside.command.argument.ModuleArgumentType;
 import dev.southside.module.Module;
 
 public class ToggleCommand extends Command {
-   public static boolean flag = false;
-   public static final String[] STRING_ARRAY = new String[]{
-      "module", " is ", "enabled", "module", "toggle", "Toggle a module.", "disabled", "Module '", "' not found."
-   };
-
    public ToggleCommand() {
       super("toggle", "Toggle a module.", "t");
    }
@@ -22,41 +17,14 @@ public class ToggleCommand extends Command {
       literalArgumentBuilder.then(argument("module", ModuleArgumentType.getInstance()).executes(this::toggleModule));
    }
 
-   public static void setState(boolean flag2) {
-      flag = flag2;
-   }
-
-   public int toggleModule(CommandContext commandContext) throws CommandSyntaxException {
-      Module argument = (Module)commandContext.getArgument("module", Module.class);
-      if (argument == null) {
-         this.sendChatPrefix("Module '" + argument.getName() + "' not found.", new Object[0]);
-         return 1;
-      } else {
-         Module module2;
-         boolean flag;
-         if ((Boolean)argument.enabledToggle.getValue()) {
-            flag = false;
-            module2 = argument;
-         } else {
-            flag = true;
-            module2 = argument;
-         }
-
-         module2.setEnabled(flag);
-         String displayName = argument.getDisplayName();
-         String str;
-         String str2;
-         if (!argument.isEnabled()) {
-            String[] strs = STRING_ARRAY;
-            str2 = strs[6];
-            str = displayName;
-         } else {
-            str2 = "enabled";
-            str = displayName;
-         }
-
-         this.sendChatPrefix(str + " is " + str2, new Object[0]);
+   public int toggleModule(CommandContext<?> context) throws CommandSyntaxException {
+      Module module = context.getArgument("module", Module.class);
+      if (module == null) {
+         this.sendChatPrefix("Module not found.");
          return 1;
       }
+      module.setEnabled(!(Boolean)module.enabledToggle.getValue());
+      this.sendChatPrefix(module.getDisplayName() + " is " + (module.isEnabled() ? "enabled" : "disabled"));
+      return 1;
    }
 }

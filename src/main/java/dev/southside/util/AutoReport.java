@@ -3,7 +3,6 @@ package dev.southside.util;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.SetScreenEvent;
-import dev.southside.utils.MinecraftTickTimerUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
@@ -122,7 +121,6 @@ public class AutoReport {
          minecraftClient.player.networkHandler.sendCommand("report " + str);
          String str2 = "Sending report for " + str + "...";
          Object[] objs = new Object[0];
-         MinecraftTickTimerUtils.getMarker();
          if (str2 != null && MinecraftClient.getInstance().inGameHud != null) {
             ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
             MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);

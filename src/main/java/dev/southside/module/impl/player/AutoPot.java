@@ -76,7 +76,6 @@ public class AutoPot extends Module {
 
    public Set getLockedHotbarSlots() {
       HashSet hashSet = new HashSet();
-      StealerB.getObfuscatedState();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<InvManager> clazz = InvManager.class;
       Class clazz2 = clazz;
@@ -229,7 +228,6 @@ public class AutoPot extends Module {
    }
 
    public void refillPotionsToHotbar() {
-      StealerB.getObfuscatedState();
       Set lockedHotbarSlots = this.getLockedHotbarSlots();
       HashSet hashSet = new HashSet(lockedHotbarSlots);
       if (this.healingPotionSlot != -1) {

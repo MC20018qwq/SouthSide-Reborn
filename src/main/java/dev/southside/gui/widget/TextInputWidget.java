@@ -1,6 +1,5 @@
 package dev.southside.gui.widget;
 
-import dev.southside.config.Configurable;
 import dev.southside.event.EventManager;
 import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
@@ -46,19 +45,16 @@ public class TextInputWidget extends GuiWidget {
    public boolean centered = false;
    public SvgIcon leftIcon;
    public ArrayList<String> wrappedLines = null;
-   public long longValue2;
    public int lineCount = 1;
    public static boolean focusTrackerRegistered;
    public static boolean anyInputFocused;
    public long lastClickMillis = 0L;
    public boolean pendingDoubleClick = false;
    public RenderContext renderContext;
-   public static Configurable[] configurableArray;
-   public static long LONG_VALUE;
+   private static final long DOUBLE_CLICK_INTERVAL_MILLIS = 300L;
 
    public float measurePrefixWidth(int n) {
       int n2 = 0;
-      getConfigurables();
       NanoVGRenderer instance = NanoVGRenderer.instance;
 
       for (String str : this.wrappedLines) {
@@ -75,7 +71,6 @@ public class TextInputWidget extends GuiWidget {
 
    public int getCaretIndexAtX(long l, float f, String str) {
       float f2 = f;
-      getConfigurables();
       if (this.centered) {
          f2 = f - 12.0F;
       }
@@ -114,10 +109,6 @@ public class TextInputWidget extends GuiWidget {
       }
    }
 
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
-   }
-
    public void setValidationError(boolean error) {
       this.validationError = error;
    }
@@ -131,12 +122,7 @@ public class TextInputWidget extends GuiWidget {
       this.setCentered(centered);
    }
 
-   public static void setConfigurables(Configurable[] configurables) {
-      configurableArray = configurables;
-   }
-
    public int getLineIndexForCaret(int n) {
-      getConfigurables();
       int n2 = 0;
 
       for (int i = 0; i < this.wrappedLines.size(); i++) {
@@ -222,14 +208,14 @@ public class TextInputWidget extends GuiWidget {
    }
 
    @Override
-   public void onClick(long l) {
+   public void onClick() {
       this.selected = true;
    }
 
    public void onClick(int n) {
       if (this.hovered && n == 0) {
          long l = System.currentTimeMillis();
-         if (l - this.lastClickMillis < 300L) {
+         if (l - this.lastClickMillis < DOUBLE_CLICK_INTERVAL_MILLIS) {
             this.selectWordAtCursor(this.renderContext);
             this.suppressDragSelect = true;
             this.pendingDoubleClick = false;
@@ -251,7 +237,6 @@ public class TextInputWidget extends GuiWidget {
 
    public float measureTextWidth(long l, long l2, String str) {
       String str2 = str;
-      getConfigurables();
       if (this.password) {
          StringBuilder stringBuilder = new StringBuilder();
 
@@ -280,10 +265,6 @@ public class TextInputWidget extends GuiWidget {
 
    public void setPassword(boolean password) {
       this.password = password;
-   }
-
-   static {
-      clinit$body();
    }
 
    public void keyPressed(int n) {
@@ -687,7 +668,6 @@ public class TextInputWidget extends GuiWidget {
       NanoVGRenderer instance2 = NanoVGRenderer.instance;
       this.contentX = x;
       this.widgetY = y;
-      getConfigurables();
       this.nvgContext = nvgContext;
 
       try {
@@ -1010,13 +990,6 @@ public class TextInputWidget extends GuiWidget {
       if (this.selected) {
          anyInputFocused = true;
       }
-   }
-
-   private static void clinit$body() {
-      configurableArray = null;
-      LONG_VALUE = 300L;
-      focusTrackerRegistered = false;
-      anyInputFocused = false;
    }
 
    public static class TextInputFocusTracker {

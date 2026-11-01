@@ -2,21 +2,10 @@ package dev.southside.util.color;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.regex.Pattern;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 
 public class ColorUtil {
-   public static Pattern formatCodePattern;
-   public static long LONG_VALUE;
-   public static long[] encryptedIntConstants;
-   public static Integer[] decodedIntConstants;
-   public static Map<Object, Object[]> cipherCache;
+   public static Pattern formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
 
    public static Color scaleRgb(Color color, float rgbFactor) {
       return new Color(
@@ -27,13 +16,8 @@ public class ColorUtil {
       );
    }
 
-   static {
-      clinit$body();
-   }
-
-   public static int extractChannel(int packedValue, int shift, long decryptionKey) {
-      long constantKey = 77733338795661L ^ decryptionKey;
-      return packedValue >> shift & decryptInt(6910, 7339465436437221413L ^ constantKey);
+   public static int extractChannel(int packedValue, int shift) {
+      return packedValue >> shift & 0xFF;
    }
 
    public static Color fromHsl(float[] hsl) {
@@ -83,26 +67,16 @@ public class ColorUtil {
       return (alpha & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF;
    }
 
-   public static int invertArgbInt(int n, long l) {
-      long l2 = 77733338795661L ^ l;
-      long l3 = l2 ^ 1771506658149L;
-      int n2 = extractChannel(n, 0, l3);
-      int n3 = extractChannel(n, decryptInt(5779, 8888829622763305388L ^ l2), l3);
-      int n4 = extractChannel(n, decryptInt(24335, 8015144642059694130L ^ l2), l3);
-      int n5 = extractChannel(n, decryptInt(27696, 1619857799289520927L ^ l2), l3);
-      n2 = decryptInt(6910, 7339534524240672205L ^ l2) - n2;
-      n3 = decryptInt(6910, 7339534524240672205L ^ l2) - n3;
-      n4 = decryptInt(6910, 7339534524240672205L ^ l2) - n4;
-      return n2
-         + (n3 << decryptInt(5779, 8888829622763305388L ^ l2))
-         + (n4 << decryptInt(24335, 8015144642059694130L ^ l2))
-         + (n5 << decryptInt(27696, 1619857799289520927L ^ l2));
+   public static int invertArgbInt(int argb) {
+      int blue = 255 - extractChannel(argb, 0);
+      int green = 255 - extractChannel(argb, 8);
+      int red = 255 - extractChannel(argb, 16);
+      int alpha = extractChannel(argb, 24);
+      return blue + (green << 8) + (red << 16) + (alpha << 24);
    }
 
-   public static int toArgbFloat(float f, float f2, float f3, float f4, long l) {
-      long l2 = 77733338795661L ^ l;
-      long l3 = l2 ^ 115119098936295L;
-      return toArgb((int)(f * 255.0F), (int)(f2 * 255.0F), (int)(f3 * 255.0F), (int)(f4 * 255.0F), l3);
+   public static int toArgbFloat(float blue, float green, float red, float alpha) {
+      return toArgb((int)(blue * 255.0F), (int)(green * 255.0F), (int)(red * 255.0F), (int)(alpha * 255.0F));
    }
 
    public static int blendRgb(int startRgb, int endRgb, float progress) {
@@ -112,10 +86,8 @@ public class ColorUtil {
       return mixRgb(startColor, endColor, clampedProgress).getRGB();
    }
 
-   public static Color invertArgb(Color color, long decryptionKey) {
-      long constantKey = 77733338795661L ^ decryptionKey;
-      long inversionKey = constantKey ^ 64094393906588L;
-      return new Color(invertArgbInt(color.getRGB(), inversionKey));
+   public static Color invertArgb(Color color) {
+      return new Color(invertArgbInt(color.getRGB()));
    }
 
    public static Color scaleAlpha(Color color, float alphaFactor) {
@@ -208,126 +180,35 @@ public class ColorUtil {
       return huePair;
    }
 
-   public static Color toArgbFloat(BufferedImage bufferedImage, int n, int n2) {
-      int[] ns = new int[3];
-
-      while (0 < n) {
-         while (0 < n2) {
-            Color color = new Color(bufferedImage.getRGB(0, 0));
-            ns[0] += color.getRed();
-            ns[1] += color.getGreen();
-            ns[2] += color.getBlue();
+   public static Color averageColor(BufferedImage image, int width, int height, int pixelStep) {
+      int[] channels = new int[3];
+      for (int x = 0; x < width; x += pixelStep) {
+         for (int y = 0; y < height; y += pixelStep) {
+            Color pixel = new Color(image.getRGB(x, y));
+            channels[0] += pixel.getRed();
+            channels[1] += pixel.getGreen();
+            channels[2] += pixel.getBlue();
          }
       }
 
-      int n3 = n * n2 / 0;
-      return new Color(ns[0] / 0, ns[1] / 0, ns[2] / 0);
+      int sampleCount = width * height / (pixelStep * pixelStep);
+      return new Color(channels[0] / sampleCount, channels[1] / sampleCount, channels[2] / sampleCount);
    }
 
    public static Color randomColor() {
       return new Color(Color.HSBtoRGB((float)Math.random(), (float)(0.5 + Math.random() / 2.0), (float)(0.5 + Math.random() / 2.0)));
    }
 
-   public static int decryptInt(int encodedIndex, long decryptionKey) {
-      int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 11107;
-      if (decodedIntConstants[constantIndex] == null) {
-         byte[] keyBytes = new byte[]{
-            (byte)((int)(decryptionKey >>> 56)),
-            (byte)((int)(decryptionKey >>> 48)),
-            (byte)((int)(decryptionKey >>> 40)),
-            (byte)((int)(decryptionKey >>> 32)),
-            (byte)((int)(decryptionKey >>> 24)),
-            (byte)((int)(decryptionKey >>> 16)),
-            (byte)((int)(decryptionKey >>> 8)),
-            (byte)((int)decryptionKey)
-         };
-         long encryptedBlock = encryptedIntConstants[constantIndex];
-         byte[] encryptedBytes = new byte[]{
-            (byte)((int)(encryptedBlock >>> 56)),
-            (byte)((int)(encryptedBlock >>> 48)),
-            (byte)((int)(encryptedBlock >>> 40)),
-            (byte)((int)(encryptedBlock >>> 32)),
-            (byte)((int)(encryptedBlock >>> 24)),
-            (byte)((int)(encryptedBlock >>> 16)),
-            (byte)((int)(encryptedBlock >>> 8)),
-            (byte)((int)encryptedBlock)
-         };
-         Long threadId = Thread.currentThread().threadId();
-         Object[] cipherContext = cipherCache.get(threadId);
-
-         byte[] decryptedBytes;
-         try {
-            if (cipherContext == null) {
-               cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-               cipherCache.put(threadId, cipherContext);
-            }
-
-            DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-            SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-            Cipher cipher = (Cipher)cipherContext[0];
-            cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-            decryptedBytes = cipher.doFinal(encryptedBytes);
-         } catch (Exception exception) {
-            throw new RuntimeException("southside/tm/Co", exception);
-         }
-
-         int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-         decodedIntConstants[constantIndex] = decodedValue;
-      }
-
-      return decodedIntConstants[constantIndex];
-   }
-
    public static Color withAlpha(Color color, int alpha) {
       return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
    }
 
-   public static int toArgb(int n, int n2, int n3, int n4, long l) {
-      long l2 = 77733338795661L ^ l;
-      return (n4 & decryptInt(6910, 7339541490086044800L ^ l2)) << decryptInt(27696, 1619868477186183762L ^ l2)
-         | (n3 & decryptInt(6910, 7339541490086044800L ^ l2)) << decryptInt(24335, 8015152037393244543L ^ l2)
-         | (n2 & decryptInt(6910, 7339541490086044800L ^ l2)) << decryptInt(5779, 8888837550656186593L ^ l2)
-         | n & decryptInt(6910, 7339541490086044800L ^ l2);
+   public static int toArgb(int blue, int green, int red, int alpha) {
+      return (alpha & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF;
    }
 
    public static Color gray(int gray) {
       return grayWithAlpha(gray, 1.0F);
    }
 
-   private static void clinit$body() {
-      cipherCache = new HashMap<>(13);
-      encryptedIntConstants = new long[]{
-         -6908883949870845550L,
-         -1276059647788628614L,
-         6025132213776059218L,
-         -1564491556322688478L,
-         7154569450298551322L,
-         -96131455366097774L,
-         6446866963953126273L,
-         -8754882985023543242L,
-         -825579121552298940L,
-         1632164353699062396L,
-         1302394772091925231L,
-         7619231576794111124L,
-         -7552833158240752470L,
-         755665805596310949L,
-         -7311618977197526293L,
-         5993059629589980473L,
-         -866578315356150800L,
-         5929924288749679711L,
-         3315408039406288519L,
-         -1492125288042114049L,
-         8029741041303713939L,
-         -36054298786696801L,
-         -1060558031069236337L,
-         -4730686348985082641L,
-         -8175618769854568287L,
-         5838380054556790511L,
-         -276305959726143642L,
-         -5532157380986873635L
-      };
-      decodedIntConstants = new Integer[28];
-      formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
-      LONG_VALUE = System.currentTimeMillis();
-   }
 }

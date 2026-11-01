@@ -71,7 +71,6 @@ public class QuickbarManager extends Module {
    }
 
    public boolean swapToBetterItem(Slider numberSetting, Predicate predicate, ToDoubleFunction toDoubleFunction) {
-      StealerB.getObfuscatedState();
       int slotIndexFromSetting = this.getSlotIndexFromSetting(numberSetting);
       if (!this.isHotbarIndex(slotIndexFromSetting)) {
          return false;
@@ -252,7 +251,6 @@ public class QuickbarManager extends Module {
    }
 
    public boolean shouldForceGoldenApple() {
-      StealerB.getObfuscatedState();
       AutoOffhand autoOffhand = this.getAutoOffhand();
       return autoOffhand != null && autoOffhand.isEnabled() ? isGoldenApple(Module.minecraftClient.player.getOffHandStack()) : false;
    }

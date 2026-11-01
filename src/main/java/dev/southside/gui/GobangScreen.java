@@ -14,61 +14,25 @@ public class GobangScreen extends Screen {
    public GobangBoard board;
    public static boolean vsAi = true;
    public long nextAiMoveTime = 0L;
-   public static final String[] STRING_ARRAY = new String[]{
-      "White",
-      "Press Enter to Restart",
-      " (Press 'M' to toggle)",
-      "Mode: ",
-      "Gobang",
-      "Black",
-      "Player vs Player",
-      "White",
-      " Wins!",
-      "Current Turn: ",
-      "Player vs AI",
-      "It's a Draw!",
-      "Black"
-   };
 
    public void drawStatusText(DrawContext drawContext) {
-      String str;
+      String status;
       if (this.board.isGameOver()) {
          if (this.board.getWinner() != null) {
-            String str2;
-            if (this.board.getWinner() == GobangBoard.GobangStone.BLACK) {
-               str2 = "Black";
-            } else {
-               String[] strs = STRING_ARRAY;
-               str2 = strs[0];
-            }
-
-            str = str2 + " Wins!";
+            String winner = this.board.getWinner() == GobangBoard.GobangStone.BLACK ? "Black" : "White";
+            status = winner + " Wins!";
          } else {
-            str = "It's a Draw!";
+            status = "It's a Draw!";
          }
       } else {
-         String str3;
-         if (this.board.getCurrentStone() == GobangBoard.GobangStone.BLACK) {
-            str3 = "Black";
-         } else {
-            String[] strs2 = STRING_ARRAY;
-            str3 = strs2[7];
-         }
-
-         str = "Current Turn: " + str3;
+         String player = this.board.getCurrentStone() == GobangBoard.GobangStone.BLACK ? "Black" : "White";
+         status = "Current Turn: " + player;
       }
 
-      drawContext.drawCenteredTextWithShadow(this.textRenderer, str, this.width / 2, 20, Color.WHITE.getRGB());
-      String str4;
-      if (vsAi) {
-         str4 = "Player vs AI";
-      } else {
-         String[] strs3 = STRING_ARRAY;
-         str4 = strs3[6];
-      }
-
-      String str5 = "Mode: " + str4 + " (Press 'M' to toggle)";
-      drawContext.drawCenteredTextWithShadow(this.textRenderer, str5, this.width / 2, this.height - 20, Color.GRAY.getRGB());
+      drawContext.drawCenteredTextWithShadow(this.textRenderer, status, this.width / 2, 20, Color.WHITE.getRGB());
+      String mode = vsAi ? "Player vs AI" : "Player vs Player";
+      String modeHint = "Mode: " + mode + " (Press 'M' to toggle)";
+      drawContext.drawCenteredTextWithShadow(this.textRenderer, modeHint, this.width / 2, this.height - 20, Color.GRAY.getRGB());
    }
 
    public void drawHoverHighlight(DrawContext drawContext, int n, int n2) {

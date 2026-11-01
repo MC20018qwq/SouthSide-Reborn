@@ -24,7 +24,6 @@ public class ItemCounterHudElement extends HudElement {
    public final Switch hideZeroCount = new Switch("Hide Zero Count", false);
 
    public List<ItemCounterHudElement.ItemCountEntry> buildEntryList(boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       ArrayList<ItemCounterHudElement.ItemCountEntry> itemCountEntries = new ArrayList<>();
       if (!this.isFullyConfigured()) {
          return this.buildCompactEntryList(flag);
@@ -104,7 +103,6 @@ public class ItemCounterHudElement extends HudElement {
    }
 
    public int countItem(Item item, boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       if (!flag && client.player != null) {
          int n = 0;
 
@@ -212,7 +210,6 @@ public class ItemCounterHudElement extends HudElement {
    }
 
    public int countGodAxes(boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       if (!flag && client.player != null) {
          int n = 0;
 
@@ -256,7 +253,6 @@ public class ItemCounterHudElement extends HudElement {
    }
 
    public boolean isFullyConfigured() {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       return this.diamond != null
          && this.emerald != null
          && this.ironIngot != null

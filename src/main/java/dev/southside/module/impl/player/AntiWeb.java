@@ -83,7 +83,6 @@ public class AntiWeb extends Module {
    }
 
    public void startWaterPlacement(PlayerEntity playerEntity, World world, BlockPos blockPos) {
-      StealerB.getObfuscatedState();
       int n = this.findWaterBucketSlot(playerEntity);
       if (n != -1) {
          BlockPos blockPos2 = null;

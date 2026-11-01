@@ -31,34 +31,26 @@ public class ModuleDescriptor implements Comparable<ModuleDescriptor> {
       }
    }
 
-   public ModuleDescriptor(@NotNull String str, Category category, @Nullable String str2, ConfigSource configSource) {
-      this.name = str;
+   public ModuleDescriptor(@NotNull String name, Category category, @Nullable String description, ConfigSource configSource) {
+      this.name = name;
       this.category = category;
-      this.description = str2;
+      this.description = description;
       this.sortIndex = -1;
       this.orderIndex = -1;
       this.factory = configSource;
-      this.settings = new ModuleSettings(str, this);
+      this.settings = new ModuleSettings(name, this);
    }
 
-   public ModuleDescriptor(String str, Category category, @Nullable ConfigSource configSource) {
-      this(str, category, null, configSource);
+   public ModuleDescriptor(String name, Category category, @Nullable ConfigSource configSource) {
+      this(name, category, null, configSource);
    }
 
-   public ModuleDescriptor(String str, Category category, @Nullable String str2, ConfigSource configSource, long l) {
-      this(str, category, str2, null);
+   public ModuleDescriptor(String name, Category category) {
+      this(name, category, null, null);
    }
 
-   public ModuleDescriptor(String str, long l, @Nullable Category category, @Nullable String str2, int n, int n2) {
-      this(str, category, str2, null);
-   }
-
-   public ModuleDescriptor(String str, Category category) {
-      this(str, category, null, null);
-   }
-
-   public ModuleDescriptor(String str, Category category, @Nullable String str2) {
-      this(str, category, str2, null);
+   public ModuleDescriptor(String name, Category category, @Nullable String description) {
+      this(name, category, description, null);
    }
 
    public int compareTo(@NotNull ModuleDescriptor moduleDescriptor) {

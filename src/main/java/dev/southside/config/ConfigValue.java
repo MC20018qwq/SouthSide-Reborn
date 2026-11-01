@@ -7,11 +7,6 @@ public class ConfigValue<V> {
    public final Class<?> type;
    public V value;
    public V defaultValue;
-   public static int registryFlushFlag;
-
-   static {
-      clinit$body();
-   }
 
    public void setValue(Object obj) {
       this.value = (V)obj;
@@ -27,15 +22,6 @@ public class ConfigValue<V> {
 
    public Object getDefaultValue() {
       return this.defaultValue;
-   }
-
-   public static int getRegistryFlushInterval() {
-      int registryFlushIntervalRaw = getRegistryFlushIntervalRaw();
-      return registryFlushIntervalRaw == 0 ? 114 : 0;
-   }
-
-   public static void initRegistryFlushInterval() {
-      registryFlushFlag = 99;
    }
 
    public ConfigValue(String str, Object obj) {
@@ -55,10 +41,6 @@ public class ConfigValue<V> {
       }
    }
 
-   public static int getRegistryFlushIntervalRaw() {
-      return registryFlushFlag;
-   }
-
    public String getName() {
       return this.name;
    }
@@ -67,9 +49,4 @@ public class ConfigValue<V> {
       return this.value;
    }
 
-   private static void clinit$body() {
-      if (getRegistryFlushIntervalRaw() == 0) {
-         initRegistryFlushInterval();
-      }
-   }
 }

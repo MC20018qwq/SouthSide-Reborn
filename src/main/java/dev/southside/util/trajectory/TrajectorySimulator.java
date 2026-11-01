@@ -1,6 +1,5 @@
 package dev.southside.util.trajectory;
 
-import dev.southside.config.ConfigurableHolder;
 import dev.southside.util.MinecraftInstance;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
@@ -97,7 +96,6 @@ public class TrajectorySimulator {
    }
 
    public void setupFromRotation(Entity entity, double d, double d2, double d3, double d4, double d5, boolean flag, boolean flag2, float f) {
-      ConfigurableHolder.getConfigurableArray();
       this.position.set(this.toVector3d(entity.getLerpedPos(f))).add(0.0, (double)entity.getEyeHeight(entity.getPose()), 0.0);
       double d6 = (double)MathHelper.lerp(f, entity.prevYaw, entity.getYaw());
       double d7 = (double)MathHelper.lerp(f, entity.prevPitch, entity.getPitch());
@@ -165,7 +163,6 @@ public class TrajectorySimulator {
       double d2 = (double)MathHelper.lerp(f, entity.prevPitch, entity.getPitch());
       double d3 = Math.cos(-d * (float) (Math.PI / 180.0) - (float) Math.PI);
       double d4 = Math.sin(-d * (float) (Math.PI / 180.0) - (float) Math.PI);
-      ConfigurableHolder.getConfigurableArray();
       double d5 = -Math.cos(-d2 * (float) (Math.PI / 180.0));
       double d6 = Math.sin(-d2 * (float) (Math.PI / 180.0));
       this.position.set(this.toVector3d(entity.getLerpedPos(f))).sub(d4 * 0.3, 0.0, d3 * 0.3).add(0.0, (double)entity.getEyeHeight(entity.getPose()), 0.0);
@@ -178,7 +175,6 @@ public class TrajectorySimulator {
    }
 
    public HitResult raycast() {
-      ConfigurableHolder.getConfigurableArray();
       Vec3d vec3d = this.toVec3d(stepStart);
       ClientWorld world = MinecraftInstance.client.world;
       Vec3d vec3d2 = this.toVec3d(currentPos);

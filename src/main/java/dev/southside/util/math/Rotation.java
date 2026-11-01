@@ -4,7 +4,6 @@ import lombok.Generated;
 import net.minecraft.util.math.Vec3d;
 
 public final class Rotation {
-   public static String marker;
    public float yaw;
    public float pitch;
    public Vec3d targetPosition;
@@ -32,10 +31,6 @@ public final class Rotation {
       this.sourcePosition = sourcePosition;
    }
 
-   public static String getMarker() {
-      return marker;
-   }
-
    @Generated
    public Vec3d getSourcePosition() {
       return this.sourcePosition;
@@ -56,17 +51,9 @@ public final class Rotation {
       return this.targetPosition;
    }
 
-   static {
-      clinit$body();
-   }
-
    @Generated
    public void setPitch(float pitch) {
       this.pitch = pitch;
-   }
-
-   public static void setMarker(String newMarker) {
-      marker = newMarker;
    }
 
    @Generated
@@ -74,9 +61,4 @@ public final class Rotation {
       this.sourcePosition = sourcePosition;
    }
 
-   private static void clinit$body() {
-      if (getMarker() == null) {
-         setMarker("Ys2Tob");
-      }
-   }
 }

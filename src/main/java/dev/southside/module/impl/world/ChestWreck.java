@@ -17,7 +17,6 @@ import dev.southside.util.Pair;
 import dev.southside.util.RandomUtil;
 import dev.southside.util.TimerUtil;
 import dev.southside.util.math.Rotation;
-import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.util.player.RaytraceUtil;
 import dev.southside.util.player.RotationUtil;
 import dev.southside.world.ChestTracker;
@@ -198,7 +197,6 @@ public class ChestWreck extends Module {
                         this.placementSlot = null;
                         ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
                         ItemStack itemStack = offHandStack;
-                        MinecraftTickTimerUtils.getMarker();
                         Item item = itemStack.getItem();
                         boolean flag = item instanceof BlockItem;
 
@@ -209,7 +207,6 @@ public class ChestWreck extends Module {
                         if (this.placementSlot == null) {
                            ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
                            itemStack = mainHandStack;
-                           MinecraftTickTimerUtils.getMarker();
                            item = itemStack.getItem();
                            boolean flag2 = item instanceof BlockItem;
 
@@ -222,7 +219,6 @@ public class ChestWreck extends Module {
                            for (int i = 0; i <= 8; i++) {
                               ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
                               itemStack = stack;
-                              MinecraftTickTimerUtils.getMarker();
                               item = itemStack.getItem();
                               boolean flag3 = item instanceof BlockItem;
 
@@ -282,7 +278,6 @@ public class ChestWreck extends Module {
                                  Vec3d cameraPosVec = RaytraceUtil.client.player.getCameraPosVec(f3);
                                  float f4 = MathHelper.cos(-rotation2.yaw * (float) (Math.PI / 180.0));
                                  float f5 = MathHelper.sin(-rotation2.yaw * (float) (Math.PI / 180.0));
-                                 Rotation.getMarker();
                                  float f6 = MathHelper.cos(rotation2.pitch * (float) (Math.PI / 180.0));
                                  float f7 = MathHelper.sin(rotation2.pitch * (float) (Math.PI / 180.0));
                                  Vec3d vec3d8 = new Vec3d((double)(f5 * f6), (double)(-f7), (double)(f4 * f6));

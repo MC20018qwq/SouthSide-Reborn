@@ -16,17 +16,11 @@ import net.minecraft.util.Util;
 public final class ScreenManager {
    public static long lastFrameTime = -1L;
    public static long frameDelta = 17L;
-   public static boolean screenOpen = false;
+   private static boolean leftMouseButtonWasDown = false;
    public static final Deque<Optional<Screen>> pendingScreens = new ConcurrentLinkedDeque<>();
-   public static int intValue;
 
    static {
-      bjt$k();
       EventManager.instance.register(new ScreenManager());
-   }
-
-   public static void bjt$k() {
-      intValue = 31;
    }
 
    @EventTarget
@@ -40,30 +34,19 @@ public final class ScreenManager {
             lastFrameTime = measuringTimeMs;
          }
       } else if (clientRenderEvent.phase == Stage.POST) {
-         screenOpen = ClientPlatform.getMouseInput().isLeftButtonDown();
+         leftMouseButtonWasDown = ClientPlatform.getMouseInput().isLeftButtonDown();
       }
    }
 
    public static void openScreenOptional(Optional<Screen> optional) {
-      GuiScreenBase.openScreen((Screen)optional.orElse(null));
+      GuiScreenBase.openScreen(optional.orElse(null));
       pendingScreens.remove(optional);
    }
 
-   public static void openScreenDelayed(Screen screen, int n) {
-      Optional optional;
-      if (screen == null) {
-         optional = Optional.empty();
-      } else {
-         optional = Optional.of(screen);
-      }
-
-      Optional optional2 = optional;
-      pendingScreens.add(optional2);
-      new DelayedTickTask(() -> openScreenOptional(optional2), n);
-   }
-
-   public static int getGuiScaleValue() {
-      return intValue;
+   public static void openScreenDelayed(Screen screen, int delayTicks) {
+      Optional<Screen> pendingScreen = Optional.ofNullable(screen);
+      pendingScreens.add(pendingScreen);
+      new DelayedTickTask(() -> openScreenOptional(pendingScreen), delayTicks);
    }
 
    public static float getFrameDelta() {
@@ -74,12 +57,12 @@ public final class ScreenManager {
       GuiScreenBase.openScreen(null);
    }
 
-   public static Deque getPendingScreens() {
+   public static Deque<Optional<Screen>> getPendingScreens() {
       return pendingScreens;
    }
 
-   public static boolean isScreenOpen() {
-      return screenOpen;
+   public static boolean wasLeftMouseButtonDown() {
+      return leftMouseButtonWasDown;
    }
 
    @Deprecated
@@ -87,22 +70,7 @@ public final class ScreenManager {
       openScreen((Screen)obj);
    }
 
-   public static int getInvertedGuiScaleValue() {
-      int guiScaleValue = getGuiScaleValue();
-      return guiScaleValue == 0 ? 2 : 0;
-   }
-
    public static void openScreen(Screen screen) {
-      Screen screen2;
-      byte b;
-      if (!(screen instanceof ClickGuiScreen)) {
-         b = 1;
-         screen2 = screen;
-      } else {
-         b = 2;
-         screen2 = screen;
-      }
-
-      openScreenDelayed(screen2, b);
+      openScreenDelayed(screen, screen instanceof ClickGuiScreen ? 2 : 1);
    }
 }

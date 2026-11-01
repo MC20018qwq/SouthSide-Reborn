@@ -31,7 +31,7 @@ public class ArrayList extends Module {
       this.hideIf(((ArrayListHud)this.hudSetting.getValue()).customColorA.getLabel(), this::isNotCustomColorMode);
       this.hideIf(((ArrayListHud)this.hudSetting.getValue()).customColorB.getLabel(), this::isCustomColorModeB);
       this.hideIf(((ArrayListHud)this.hudSetting.getValue()).customSpeed.getLabel(), this::isCustomColorMode);
-      this.hideIf(ArrayListHud.booleanSetting.getLabel(), ArrayList::isSigmaJelloMode);
+      this.hideIf(ArrayListHud.removeShadow.getLabel(), ArrayList::isSigmaJelloMode);
       this.hideIf(ArrayListHud.showSuffix.getLabel(), ArrayList::isSigmaJelloModeB);
       this.hideIf(ArrayListHud.background.getLabel(), ArrayList::isSigmaJelloModeC);
       this.hideIf(ArrayListHud.roundBackground.getLabel(), this::isClassicMode);

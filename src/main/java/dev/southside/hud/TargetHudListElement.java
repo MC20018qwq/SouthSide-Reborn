@@ -29,7 +29,6 @@ public class TargetHudListElement extends HudElement {
 
    @Override
    public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       NanoVGRenderer instance = NanoVGRenderer.instance;
       ScissorStack instance2 = ScissorStack.instance;
       instance.beginFrame(true, var5x -> this.updateEntries(instance2, f, f2, f3, var5x));
@@ -55,7 +54,6 @@ public class TargetHudListElement extends HudElement {
    }
 
    public void updateEntries(ScissorStack scissorStack, float f, float f2, float f3, long l) {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
       float f4 = 0.0F;
       ArrayList arrayList = new ArrayList<>(this.targetHUD.simpleTargets.values());

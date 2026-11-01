@@ -5,11 +5,6 @@ import com.google.gson.JsonPrimitive;
 
 public class StringConfigField extends ConfigField<String> {
    public String defaultValue2;
-   public static String defaultValue2Static;
-
-   public static String getDefaultConfigValue() {
-      return defaultValue2Static;
-   }
 
    @Override
    public void fromJson(JsonElement jsonElement, long l) {

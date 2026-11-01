@@ -3,13 +3,6 @@ package dev.southside.gui;
 import dev.southside.util.MinecraftUtil;
 import dev.southside.util.WindowUtil;
 import dev.southside.util.render.MatrixStackWrapper;
-import java.util.HashMap;
-import java.util.Map;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-import javax.crypto.spec.IvParameterSpec;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -34,9 +27,6 @@ public abstract class GuiScreenBase extends Screen {
    public Object drawBackgroundLayer(DrawContext drawContext, int n, int n2, float f) throws Exception {
       this.drawBackgroundLayer(drawContext, f);
       return null;
-   }
-
-   public static void setLocalizedStrings(String[] strs) {
    }
 
    public void renderBackgroundLayerWithMatrix(MatrixStackWrapper matrixStackWrapper, DrawContext drawContext, float f) {
@@ -255,87 +245,29 @@ public abstract class GuiScreenBase extends Screen {
       Large,
       VeryLarge;
 
-      public static final int INT_VALUE = Integer.parseInt(System.getProperty("essential.guiScaleOverride", "-1"));
-      public static final GuiScreenBase.GuiScale[] valuesCache = values();
-      public static final long[] encryptedIntConstants = new long[]{3989038967949277058L, -4461716212717515618L, -2959997769316324L};
-      public static final Integer[] decodedIntConstants = new Integer[3];
-      public static final Map<Object, Object[]> threadCipherCache = new HashMap<>(13);
+      private static final int guiScaleOverride = Integer.parseInt(System.getProperty("essential.guiScaleOverride", "-1"));
 
       public static GuiScreenBase.GuiScale byName(String str) {
          return Enum.valueOf(GuiScreenBase.GuiScale.class, str);
       }
 
-      public static GuiScreenBase.GuiScale computeForBaseWidth(int n, long l) {
-         long l2 = 106784667486087L ^ l;
-         int framebufferWidth2 = WindowUtil.getFramebufferWidth2();
-         int scaledHeight = WindowUtil.getScaledHeight();
-         int n2 = MathHelper.clamp(framebufferWidth2 / n, 1, 4);
-         int n3 = MathHelper.clamp(scaledHeight / (n / decryptInt(23909, 258509615169049798L ^ l2) * decryptInt(17014, 5408553467436469206L ^ l2)), 1, 4);
-         return byOrdinal(Math.min(n2, n3));
-      }
-
-      public static GuiScreenBase.GuiScale byOrdinal(int n) {
-         return values2()[n];
-      }
-
-      public static int decryptInt(int encodedIndex, long decryptionKey) {
-         int constantIndex = encodedIndex ^ (int)(decryptionKey & 32767L) ^ 5181;
-         if (decodedIntConstants[constantIndex] == null) {
-            byte[] keyBytes = new byte[]{
-               (byte)((int)(decryptionKey >>> 56)),
-               (byte)((int)(decryptionKey >>> 48)),
-               (byte)((int)(decryptionKey >>> 40)),
-               (byte)((int)(decryptionKey >>> 32)),
-               (byte)((int)(decryptionKey >>> 24)),
-               (byte)((int)(decryptionKey >>> 16)),
-               (byte)((int)(decryptionKey >>> 8)),
-               (byte)((int)decryptionKey)
-            };
-            long encryptedBlock = encryptedIntConstants[constantIndex];
-            byte[] encryptedBytes = new byte[]{
-               (byte)((int)(encryptedBlock >>> 56)),
-               (byte)((int)(encryptedBlock >>> 48)),
-               (byte)((int)(encryptedBlock >>> 40)),
-               (byte)((int)(encryptedBlock >>> 32)),
-               (byte)((int)(encryptedBlock >>> 24)),
-               (byte)((int)(encryptedBlock >>> 16)),
-               (byte)((int)(encryptedBlock >>> 8)),
-               (byte)((int)encryptedBlock)
-            };
-            Long threadId = Thread.currentThread().threadId();
-            Object[] cipherContext = threadCipherCache.get(threadId);
-
-            byte[] decryptedBytes;
-            try {
-               if (cipherContext == null) {
-                  cipherContext = new Object[]{Cipher.getInstance("DES/CBC/NoPadding"), SecretKeyFactory.getInstance("DES"), new IvParameterSpec(new byte[8])};
-                  threadCipherCache.put(threadId, cipherContext);
-               }
-
-               DESKeySpec desKeySpec = new DESKeySpec(keyBytes);
-               SecretKey secretKey = ((SecretKeyFactory)cipherContext[1]).generateSecret(desKeySpec);
-               Cipher cipher = (Cipher)cipherContext[0];
-               cipher.init(2, secretKey, (IvParameterSpec)cipherContext[2]);
-               decryptedBytes = cipher.doFinal(encryptedBytes);
-            } catch (Exception exception) {
-               throw new RuntimeException("southside/tm/fn", exception);
-            }
-
-            int decodedValue = (decryptedBytes[4] & 255) << 24 | (decryptedBytes[5] & 255) << 16 | (decryptedBytes[6] & 255) << 8 | decryptedBytes[7] & 255;
-            decodedIntConstants[constantIndex] = decodedValue;
+      public static GuiScreenBase.GuiScale scaleForScreenSize(int step) {
+         if (guiScaleOverride != -1) {
+            return fromNumber(MathHelper.clamp(guiScaleOverride, 0, 4));
          }
-
-         return decodedIntConstants[constantIndex];
+         int width = WindowUtil.getFramebufferWidth2();
+         int height = WindowUtil.getScaledHeight();
+         int widthScale = MathHelper.clamp(width / step, 1, 4);
+         int heightScale = MathHelper.clamp(height / (step / 16 * 9), 1, 4);
+         return fromNumber(Math.min(widthScale, heightScale));
       }
 
-      public static GuiScreenBase.GuiScale[] values2() {
-         return valuesCache;
+      public static GuiScreenBase.GuiScale fromNumber(int number) {
+         return values()[number];
       }
 
-      public static GuiScreenBase.GuiScale detect(long l) {
-         long l2 = 106784667486087L ^ l;
-         long l3 = l2 ^ 106578845237853L;
-         return computeForBaseWidth(decryptInt(3643, 1765306365542236736L ^ l2), l3);
+      public static GuiScreenBase.GuiScale scaleForScreenSize() {
+         return scaleForScreenSize(650);
       }
    }
 

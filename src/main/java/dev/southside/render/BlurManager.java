@@ -17,15 +17,15 @@ import org.apache.logging.log4j.Logger;
 
 public class BlurManager implements BlurRenderer {
    public static final Identifier BLUR_SHADER_ID = Identifier.of("southside:blur");
-   public static final float FLOAT_VALUE = 60.0F;
-   public static final float FLOAT_VALUE2 = 0.25F;
-   public static final float FLOAT_VALUE3 = 0.01F;
-   public static final float FLOAT_VALUE4 = 0.005F;
-   public static final float FLOAT_VALUE5 = 1.0F;
-   public static final float FLOAT_VALUE6 = 0.01F;
-   public static final float FLOAT_VALUE7 = 0.01F;
-   public static final long LONG_VALUE = 1000000000L;
-   public static final long LONG_VALUE2 = 3000L;
+   private static final float FADE_REFERENCE_FPS = 60.0F;
+   private static final float MAX_FRAME_DELTA_SECONDS = 0.25F;
+   private static final float MIN_EFFECTIVE_RADIUS = 0.01F;
+   private static final float MIN_FADE_STEP = 0.005F;
+   private static final float MIN_SAMPLE_RATE = 1.0F;
+   private static final float RADIUS_UPDATE_TOLERANCE = 0.01F;
+   private static final float SAMPLE_RATE_UPDATE_TOLERANCE = 0.01F;
+   private static final long NANOS_PER_SECOND = 1_000_000_000L;
+   private static final long ERROR_LOG_INTERVAL_MILLIS = 3000L;
    public final Logger logger = LogManager.getLogger("OneConfig - Blur");
    public boolean blurRequested;
    public float currentRadius;
@@ -42,7 +42,7 @@ public class BlurManager implements BlurRenderer {
       } else {
          long elapsedNanos = nowNanos - this.lastFrameNanos;
          this.lastFrameNanos = nowNanos;
-         return elapsedNanos <= 0L ? 0.0F : Math.min(0.25F, (float)elapsedNanos / 1.0E9F);
+         return elapsedNanos <= 0L ? 0.0F : Math.min(MAX_FRAME_DELTA_SECONDS, (float)elapsedNanos / NANOS_PER_SECOND);
       }
    }
 
@@ -50,7 +50,7 @@ public class BlurManager implements BlurRenderer {
       long nowMillis = System.currentTimeMillis();
       if (nowMillis >= this.nextLogMillis) {
          this.logger.error(message, (Throwable)exception);
-         this.nextLogMillis = nowMillis + 3000L;
+         this.nextLogMillis = nowMillis + ERROR_LOG_INTERVAL_MILLIS;
       }
    }
 
@@ -164,17 +164,17 @@ public class BlurManager implements BlurRenderer {
             this.postEffectProcessor = null;
             this.lastFrameNanos = Long.MIN_VALUE;
             this.disableBlurShader("world not ready");
-         } else if (this.blurRequested || !(this.currentRadius <= 0.01F) || this.isBlurActive()) {
+         } else if (this.blurRequested || !(this.currentRadius <= MIN_EFFECTIVE_RADIUS) || this.isBlurActive()) {
             ClientPreferences preferences = ClientPreferences.getInstance();
             float maxRadius = Math.max(0.0F, preferences.blurMaxRadius.getValue().floatValue());
-            float radiusPerSecond = Math.max(0.005F, preferences.blurFadeStep.getValue().floatValue()) * 60.0F;
-            float sampleRate = Math.max(1.0F, preferences.blurSampleRate.getValue().floatValue());
+            float radiusPerSecond = Math.max(MIN_FADE_STEP, preferences.blurFadeStep.getValue().floatValue()) * FADE_REFERENCE_FPS;
+            float sampleRate = Math.max(MIN_SAMPLE_RATE, preferences.blurSampleRate.getValue().floatValue());
             float targetRadius = this.blurRequested ? maxRadius : 0.0F;
 
             float deltaSeconds = this.getFrameDeltaSeconds(nowNanos);
             float maxRadiusStep = radiusPerSecond * deltaSeconds;
             this.currentRadius = this.approachValue(this.currentRadius, targetRadius, maxRadiusStep);
-            if (this.currentRadius <= 0.01F) {
+            if (this.currentRadius <= MIN_EFFECTIVE_RADIUS) {
                this.currentRadius = 0.0F;
                if (!this.blurRequested) {
                   this.appliedRadius = -1.0F;
@@ -184,10 +184,10 @@ public class BlurManager implements BlurRenderer {
                }
             } else {
                if (this.isBlurActive()) {
-                  float radius = Math.max(this.currentRadius, 0.01F);
-                  boolean radiusWithinTolerance = Math.abs(radius - this.appliedRadius) < 0.01F;
+                  float radius = Math.max(this.currentRadius, MIN_EFFECTIVE_RADIUS);
+                  boolean radiusWithinTolerance = Math.abs(radius - this.appliedRadius) < RADIUS_UPDATE_TOLERANCE;
 
-                  boolean sampleRateWithinTolerance = Math.abs(sampleRate - this.appliedSampleRate) < 0.01F;
+                  boolean sampleRateWithinTolerance = Math.abs(sampleRate - this.appliedSampleRate) < SAMPLE_RATE_UPDATE_TOLERANCE;
 
                   if (!radiusWithinTolerance || !sampleRateWithinTolerance) {
                      this.applyBlurUniforms(radius, sampleRate);

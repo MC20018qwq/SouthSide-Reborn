@@ -2,7 +2,6 @@ package dev.southside.module.impl.combat;
 
 import dev.southside.Southside;
 import net.minecraft.util.ActionResult;
-import dev.southside.config.ConfigurableHolder;
 import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.impl.ClientTickInvokeEvent;
@@ -425,7 +424,6 @@ public class AutoKnockBack extends Module {
                         double d2 = (double)this.maxRange.getValue().floatValue();
                         if (d <= d2 * d2) {
                            LivingEntity livingEntity2 = playerEntity;
-                           ConfigurableHolder.getConfigurableArray();
                            UUID uuid = livingEntity2.getUuid();
                            ArrayDeque arrayDeque = TrajectoryUtil.positionHistory.computeIfAbsent(uuid, TrajectoryUtil::createHistory);
                            arrayDeque.addLast(livingEntity2.getPos());

@@ -60,7 +60,6 @@ public class HackerProfile {
    public BlockPos targetBlockPos;
    public int lastTargetBlockY = -1;
    public int someInt24 = -1000;
-   public static String[] cachedStrings = null;
 
    public HackerProfile(PlayerEntity playerEntity) {
       this.playerEntity = playerEntity;
@@ -227,7 +226,6 @@ public class HackerProfile {
    }
 
    public void flagPlayer(float f, String str) {
-      getCachedStrings();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<HackerDetector> clazz = HackerDetector.class;
       Class clazz2 = clazz;
@@ -455,10 +453,6 @@ public class HackerProfile {
       this.someFlag3 = flag;
    }
 
-   public static String[] getCachedStrings() {
-      return cachedStrings;
-   }
-
    @Generated
    public void setFastWebCounter(int n) {
       this.fastWebCounter = n;
@@ -467,10 +461,6 @@ public class HackerProfile {
    @Generated
    public Vec3d getSomeVec2() {
       return this.vec3d2;
-   }
-
-   public static void setCachedStrings(String[] strs) {
-      cachedStrings = strs;
    }
 
    @Generated

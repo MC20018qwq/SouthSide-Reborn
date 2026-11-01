@@ -149,7 +149,6 @@ public class AntiLiquid extends Module {
       if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
          if (this.state == AntiLiquid.AntiLiquidState.PLACE && this.placePending) {
             this.placePending = false;
-            BlockRaycastUtil.getAnchorMarker();
             if (BlockRaycastUtil.minecraftClient.player != null) {
                BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
             }
@@ -282,7 +281,6 @@ public class AntiLiquid extends Module {
    }
 
    public boolean isAutoBucketHandlingWater() {
-      Scaffold.getDecodeScratchArray();
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Class<AutoBucket> clazz = AutoBucket.class;
       Class clazz2 = clazz;

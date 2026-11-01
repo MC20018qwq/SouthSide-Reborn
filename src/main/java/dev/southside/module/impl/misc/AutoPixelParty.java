@@ -28,9 +28,9 @@ import net.minecraft.world.chunk.ChunkStatus;
 public class AutoPixelParty extends Module {
    public Slider searchChunkRadius = new Slider("Search Chunk Radius", 6, 5, 10);
    public Slider hotBarIndex = new Slider("HotBar Index", 5, 1, 9, 1);
-   public static final int INT_VALUE = 10;
-   public static final long LONG_VALUE = 8L;
-   public static final long LONG_VALUE2 = 3000L;
+   private static final int SEARCH_DEPTH_BELOW_PLAYER = 10;
+   private static final long CHUNK_SCAN_PAUSE_MILLIS = 8L;
+   private static final long PATH_STOP_DELAY_MILLIS = 3000L;
    public final MinecraftClient minecraftClient = MinecraftClient.getInstance();
    public final ExecutorService executorService = Executors.newSingleThreadExecutor(AutoPixelParty::createSearchThread);
    public Future<?> future = null;
@@ -42,7 +42,7 @@ public class AutoPixelParty extends Module {
 
    public void scheduleSearchTimeout() {
       int n = this.atomicInteger.incrementAndGet();
-      CompletableFuture.delayedExecutor(3000L, TimeUnit.MILLISECONDS).execute(() -> this.onSearchTimeout(n));
+      CompletableFuture.delayedExecutor(PATH_STOP_DELAY_MILLIS, TimeUnit.MILLISECONDS).execute(() -> this.onSearchTimeout(n));
    }
 
    public void cancelSearch() {
@@ -107,7 +107,7 @@ public class AutoPixelParty extends Module {
                         int n4 = j << 4;
                         int n5 = k << 4;
                         int y = blockPos.getY();
-                        int n6 = Math.max(world.getBottomY(), y - 10);
+                        int n6 = Math.max(world.getBottomY(), y - SEARCH_DEPTH_BELOW_PLAYER);
                         int n7 = Math.min(world.getBottomY() + world.getHeight() - 1, y);
 
                         for (int l = 0; l < 16 && !this.atomicBoolean.get(); l++) {
@@ -142,7 +142,7 @@ public class AutoPixelParty extends Module {
                         }
 
                         try {
-                           Thread.sleep(8L);
+                           Thread.sleep(CHUNK_SCAN_PAUSE_MILLIS);
                         } catch (InterruptedException interruptedException) {
                         }
                      }
@@ -207,7 +207,7 @@ public class AutoPixelParty extends Module {
 
    public void startSearchCooldown() {
       if (this.searchCooldownUntil < 0L) {
-         this.searchCooldownUntil = System.currentTimeMillis() + 3000L;
+         this.searchCooldownUntil = System.currentTimeMillis() + PATH_STOP_DELAY_MILLIS;
       }
    }
 

@@ -46,36 +46,6 @@ public class WatermarkElement extends HudElement {
    public volatile long lastHitokotoFetch;
    public final AtomicBoolean hitokotoFetching;
    public Watermark watermarkModule;
-   public static final String[] STRING_ARRAY = new String[]{
-      "https://v1.hitokoto.cn/?encode=text&charset=utf-8",
-      "Auto Switch",
-      "Background Glow",
-      "https://v1.hitokoto.cn/?encode=text&charset=utf-8",
-      "Hitokoto",
-      "曹家豪130185200910260034",
-      "Player",
-      "   ",
-      "None",
-      "Player Role name",
-      "FPS",
-      "曹家豪130185200910260034",
-      "/assets/southside/textures/gui/hud/watermark/watermark.png",
-      "SigmaJello",
-      "Southside",
-      "Ping",
-      "Playtime",
-      " ms",
-      "Ping",
-      "nextgen",
-      "Subtitle Content",
-      "Retro",
-      " FPS",
-      " NextGen",
-      "Next Generation",
-      " NextGen · ",
-      "Choose the watermark subtitle",
-      "%02d:%02d:%02d"
-   };
 
    @Override
    public float getContentHeight(float scale, boolean editing) {
@@ -185,7 +155,6 @@ public class WatermarkElement extends HudElement {
    }
 
    public String getHitokotoText() {
-      TargetHudThemeCardElement.ThemeCardTargetRenderer.getSharedIntArray();
       this.refreshHitokotoIfNeeded();
       return this.hitokotoText != null && !this.hitokotoText.isBlank() ? this.hitokotoText : "曹家豪130185200910260034";
    }
@@ -443,15 +412,7 @@ public class WatermarkElement extends HudElement {
             int currentFps = client.getCurrentFps();
             return currentFps + " FPS";
          case 2:
-            String str;
-            if (client.player != null) {
-               str = client.player.getName().getString();
-            } else {
-               String[] strs = STRING_ARRAY;
-               str = strs[6];
-            }
-
-            return str;
+            return client.player != null ? client.player.getName().getString() : "Player";
          case 3:
             long l = (System.currentTimeMillis() - this.startTime) / 1000L;
             long l2 = l / 3600L;
@@ -463,7 +424,7 @@ public class WatermarkElement extends HudElement {
             if (client.player != null) {
                str2 = client.player.getPlayerListEntry().getLatency() + " ms";
             } else {
-               str2 = STRING_ARRAY[15];
+               str2 = "Ping";
             }
 
             return str2;

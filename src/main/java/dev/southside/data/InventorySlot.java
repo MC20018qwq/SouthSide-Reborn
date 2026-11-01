@@ -1,7 +1,6 @@
 package dev.southside.data;
 
 import dev.southside.util.MinecraftInstance;
-import dev.southside.util.math.Rotation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 
@@ -13,23 +12,7 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isHotbar() {
-      String marker = Rotation.getMarker();
-      int n;
-      if (marker == null) {
-         n = this.slotIndex;
-      } else {
-         if (this.slotIndex < 0) {
-            return false;
-         }
-
-         n = this.slotIndex;
-      }
-
-      if (marker == null) {
-         return n != 0;
-      } else {
-         return n <= 8;
-      }
+      return this.slotIndex >= 0 && this.slotIndex <= 8;
    }
 
    public int getSlot() {
@@ -37,19 +20,7 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isValid() {
-      String marker = Rotation.getMarker();
-      int n;
-      if (marker == null) {
-         n = this.slotIndex;
-      } else {
-         if (this.slotIndex == -1) {
-            return false;
-         }
-
-         n = 1;
-      }
-
-      return n != 0;
+      return this.slotIndex != -1;
    }
 
    public boolean isMainHand() {
@@ -58,47 +29,7 @@ public record InventorySlot(int slotIndex, int count) {
 
    @Override
    public boolean equals(Object obj) {
-      String marker = Rotation.getMarker();
-      Object obj2;
-      if (marker == null) {
-         obj2 = this;
-      } else {
-         if (this == obj) {
-            return true;
-         }
-
-         obj2 = obj;
-      }
-
-      if (obj2 != null) {
-         Class classValue = this.getClass();
-         Object obj3;
-         if (marker == null) {
-            obj3 = classValue;
-         } else {
-            if (classValue != obj.getClass()) {
-               return false;
-            }
-
-            obj3 = obj;
-         }
-
-         InventorySlot inventorySlot = (InventorySlot)obj3;
-         int n;
-         if (marker == null) {
-            n = this.slotIndex;
-         } else {
-            if (this.slotIndex != inventorySlot.slotIndex) {
-               return false;
-            }
-
-            n = 1;
-         }
-
-         return n != 0;
-      } else {
-         return false;
-      }
+      return obj instanceof InventorySlot other && this.slotIndex == other.slotIndex;
    }
 
    public ItemStack getStack() {
@@ -106,49 +37,11 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isArmorSlot() {
-      String marker = Rotation.getMarker();
-      int n;
-      byte b;
-      if (marker == null) {
-         b = 36;
-         n = this.slotIndex;
-      } else {
-         if (this.slotIndex < 36) {
-            return false;
-         }
-
-         if (marker == null) {
-            return this.slotIndex != 0;
-         }
-
-         b = 39;
-         n = this.slotIndex;
-      }
-
-      return n <= b;
+      return this.slotIndex >= 36 && this.slotIndex <= 39;
    }
 
    public boolean isMainInventory() {
-      String marker = Rotation.getMarker();
-      int n;
-      byte b;
-      if (marker == null) {
-         b = 9;
-         n = this.slotIndex;
-      } else {
-         if (this.slotIndex < 9) {
-            return false;
-         }
-
-         if (marker == null) {
-            return this.slotIndex != 0;
-         }
-
-         b = 35;
-         n = this.slotIndex;
-      }
-
-      return n <= b;
+      return this.slotIndex >= 9 && this.slotIndex <= 35;
    }
 
    public boolean isOffHand() {
@@ -160,6 +53,14 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public Hand getHand() {
-      return this.slotIndex == 45 ? Hand.OFF_HAND : null;
+      // Matches Meteor Client v0.5.8 FindItemResult: the selected inventory slot is the main hand.
+      if (this.slotIndex == 45) {
+         return Hand.OFF_HAND;
+      }
+      if (MinecraftInstance.client.player != null
+         && this.slotIndex == MinecraftInstance.client.player.getInventory().selectedSlot) {
+         return Hand.MAIN_HAND;
+      }
+      return null;
    }
 }

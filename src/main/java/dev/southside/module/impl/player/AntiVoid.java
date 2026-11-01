@@ -1,7 +1,8 @@
 package dev.southside.module.impl.player;
 
 import dev.southside.Southside;
-import dev.southside.config.ConfigurableHolder;
+import dev.southside.util.trajectory.LandingAssessor;
+import dev.southside.util.trajectory.LandingAssessor.ProjectileSimulationResult;
 import dev.southside.event.Stage;
 import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
@@ -21,7 +22,6 @@ import dev.southside.util.ChatUtil;
 import dev.southside.util.ElapsedTimer;
 import dev.southside.util.MinecraftInstance;
 import dev.southside.util.math.Rotation;
-import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.utils.player.FallingPlayer;
 import dev.southside.util.player.RotationUtil;
 import dev.southside.util.player.VoidUtil;
@@ -69,7 +69,6 @@ public class AntiVoid extends Module {
       this.pearlThrown = false;
       this.throwAttempted = false;
       this.scaffoldAllowed = false;
-      StealerB.getObfuscatedState();
       this.resetCalculator();
       if (this.scaffoldActivated) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -123,7 +122,6 @@ public class AntiVoid extends Module {
                Rotation rotation = this.currentCalculator.rotation;
                BlockPos landingBlockPos = this.currentCalculator.landingBlockPos;
                double score = this.currentCalculator.score;
-               StealerB.getObfuscatedState();
                boolean flag;
                if (landingBlockPos != null && Module.minecraftClient.world != null) {
                   BlockPos blockPos2 = landingBlockPos.down();
@@ -333,7 +331,6 @@ public class AntiVoid extends Module {
          if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket) {
             this.pearlThrown = false;
             if (this.scaffoldAllowed && Module.minecraftClient.player != null && !Module.minecraftClient.player.isOnGround()) {
-               StealerB.getObfuscatedState();
                ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
                Class<Scaffold> clazz = Scaffold.class;
                Class clazz2 = clazz;
@@ -425,7 +422,7 @@ public class AntiVoid extends Module {
    public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
       if (this.debug.getValue() && Module.minecraftClient.player != null) {
          NanoVGRenderer instance = NanoVGRenderer.instance;
-         ConfigurableHolder.LandingAssessor landingAssessor = new ConfigurableHolder.LandingAssessor(
+         LandingAssessor landingAssessor = new LandingAssessor(
             Module.minecraftClient.player.getX(),
             Module.minecraftClient.player.getY(),
             Module.minecraftClient.player.getZ(),
@@ -456,7 +453,7 @@ public class AntiVoid extends Module {
 
    public static class AntiVoidCalculator extends Thread {
       public static final long cy = 30L;
-      public final ConfigurableHolder.LandingAssessor assessor;
+      public final LandingAssessor assessor;
       public final float initialYaw;
       public final float pitch;
       public final boolean debug;
@@ -466,14 +463,9 @@ public class AntiVoid extends Module {
       public BlockPos landingBlockPos;
       public boolean hasResult;
       public int evaluationCount;
-      public static String[] STRING_ARRAY;
 
       public static float clampPitch(float f) {
          return MathHelper.clamp(f, -89.9F, 89.9F);
-      }
-
-      static {
-         clinit$body();
       }
 
       public void cancel() {
@@ -481,46 +473,18 @@ public class AntiVoid extends Module {
       }
 
       public BlockPos getLandingBlockPos(Rotation rotation) {
-         StealerB.getObfuscatedState();
-         ConfigurableHolder.ProjectileSimulationResult projectileSimulationResult = this.simulateProjectile(rotation);
+         ProjectileSimulationResult projectileSimulationResult = this.simulateProjectile(rotation);
          return projectileSimulationResult != null && projectileSimulationResult.getHitResult() != null ? projectileSimulationResult.getHitResult().getBlockPos() : null;
       }
 
-      public ConfigurableHolder.ProjectileSimulationResult simulateProjectile(Rotation rotation) {
+      public ProjectileSimulationResult simulateProjectile(Rotation rotation) {
          if (rotation != null && AntiVoid.getMinecraftClient().player != null) {
-            Rotation rotation2;
-            label66: {
-               Rotation rotation3;
-               label72: {
-                  rotation2 = new Rotation(rotation.yaw, rotation.pitch, rotation.targetPosition, rotation.sourcePosition);
-                  String marker = Rotation.getMarker();
-                  float f;
-                  int n = (f = rotation2.pitch - 90.0F) == 0.0F ? 0 : (f < 0.0F ? -1 : 1);
-                  int n2;
-                  if (marker == null) {
-                     n2 = n;
-                  } else {
-                     if (n > 0) {
-                        rotation2.pitch = 90.0F;
-                     }
-
-                     if (marker == null) {
-                        rotation3 = rotation2;
-                        break label72;
-                     }
-
-                     float f2;
-                     n2 = (f2 = rotation2.pitch - -90.0F) == 0.0F ? 0 : (f2 < 0.0F ? -1 : 1);
-                  }
-
-                  if (n2 >= 0) {
-                     break label66;
-                  }
-
-                  rotation3 = rotation2;
-               }
-
-               rotation3.pitch = -90.0F;
+            Rotation rotation2 = new Rotation(rotation.yaw, rotation.pitch, rotation.targetPosition, rotation.sourcePosition);
+            if (!(rotation2.pitch <= 90.0F)) {
+               rotation2.pitch = 90.0F;
+            }
+            if (rotation2.pitch < -90.0F) {
+               rotation2.pitch = -90.0F;
             }
 
             double d = this.assessor.startX - (double)(MathHelper.cos(rotation2.yaw / 180.0F * (float) Math.PI) * 0.16F);
@@ -602,7 +566,7 @@ public class AntiVoid extends Module {
                d15 -= d19;
             }
 
-            return new ConfigurableHolder.ProjectileSimulationResult(d11, d12, d13, flag3, flag2, blockHitResult, n3);
+            return new ProjectileSimulationResult(d11, d12, d13, flag3, flag2, blockHitResult, n3);
          } else {
             return null;
          }
@@ -676,7 +640,6 @@ public class AntiVoid extends Module {
 
                String string = stringBuilder.toString();
                Object[] objs = new Object[0];
-               MinecraftTickTimerUtils.getMarker();
                if (string != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
@@ -772,13 +735,11 @@ public class AntiVoid extends Module {
                if (rotation != null) {
                   str10 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
                } else {
-                  String[] strs = STRING_ARRAY;
-                  str10 = strs[11];
+                  str10 = "none";
                }
 
                String str11 = String.format("§a[AntiVoid] §ePhase 1§f 局部细化 (%d evals, %dms) best: %s", n4, elapsedTimer.getElapsed(), str10);
                Object[] objs5 = new Object[0];
-               MinecraftTickTimerUtils.getMarker();
                if (str11 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
@@ -856,7 +817,6 @@ public class AntiVoid extends Module {
                            String str21 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
                            String str22 = String.format("§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s", n8, elapsedTimer.getElapsed(), str21);
                            Object[] objs9 = new Object[0];
-                           MinecraftTickTimerUtils.getMarker();
                            if (str22 == null) {
                               flag = false;
                            } else if (MinecraftClient.getInstance().inGameHud == null) {
@@ -915,12 +875,10 @@ public class AntiVoid extends Module {
                      if (this.landingBlockPos != null) {
                         str32 = String.format("(%d, %d, %d)", this.landingBlockPos.getX(), this.landingBlockPos.getY(), this.landingBlockPos.getZ());
                      } else {
-                        String[] strs2 = STRING_ARRAY;
-                        str32 = strs2[15];
+                        str32 = "unknown";
                      }
 
                      BlockPos landingBlockPos = this.landingBlockPos;
-                     StealerB.getObfuscatedState();
                      boolean flag2;
                      if (landingBlockPos != null && Module.minecraftClient.world != null) {
                         BlockPos blockPos2 = landingBlockPos.down();
@@ -944,7 +902,6 @@ public class AntiVoid extends Module {
                         flag2
                      );
                      Object[] objs13 = new Object[0];
-                     MinecraftTickTimerUtils.getMarker();
                      if (str33 != null && MinecraftClient.getInstance().inGameHud != null) {
                         ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
                         MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
@@ -1014,12 +971,10 @@ public class AntiVoid extends Module {
                if (this.landingBlockPos != null) {
                   str52 = String.format("(%d, %d, %d)", this.landingBlockPos.getX(), this.landingBlockPos.getY(), this.landingBlockPos.getZ());
                } else {
-                  String[] strs3 = STRING_ARRAY;
-                  str52 = strs3[4];
+                  str52 = "unknown";
                }
 
                BlockPos landingBlockPos2 = this.landingBlockPos;
-               StealerB.getObfuscatedState();
                boolean flag3;
                if (landingBlockPos2 != null && Module.minecraftClient.world != null) {
                   BlockPos blockPos4 = landingBlockPos2.down();
@@ -1043,7 +998,6 @@ public class AntiVoid extends Module {
                   flag3
                );
                Object[] objs20 = new Object[0];
-               MinecraftTickTimerUtils.getMarker();
                if (str53 != null && MinecraftClient.getInstance().inGameHud != null) {
                   ChatHud chatHud11 = MinecraftClient.getInstance().inGameHud.getChatHud();
                   MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
@@ -1102,7 +1056,7 @@ public class AntiVoid extends Module {
       }
 
       private AntiVoidCalculator(double d, double d2, double d3, double d4, double d5, float f, float f2, boolean flag) {
-         this.assessor = new ConfigurableHolder.LandingAssessor(d, d2, d3, d4, d5);
+         this.assessor = new LandingAssessor(d, d2, d3, d4, d5);
          this.initialYaw = MathHelper.wrapDegrees(f);
          this.pitch = clampPitch(f2);
          this.debug = flag;
@@ -1112,28 +1066,5 @@ public class AntiVoid extends Module {
          this.setName("AntiVoid-Calculator");
       }
 
-      private static void clinit$body() {
-         STRING_ARRAY = new String[]{
-            "(%d, %d, %d)",
-            "§a[AntiVoid] §ePhase 1§f 局部细化 (%d evals, %dms) best: %s",
-            "§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms",
-            "§a[AntiVoid] §b完成§f yaw=%.1f pitch=%.1f score=%.3f | %d evals %dms | 落点=%s scaffold=%b",
-            "unknown",
-            "§a[AntiVoid] §ePhase 0§f 候选筛选 (",
-            "ms)",
-            "§a[AntiVoid] §b完成§f yaw=%.1f pitch=%.1f score=%.3f | %d evals %dms | 落点=%s scaffold=%b",
-            "yaw=%.1f pitch=%.1f score=%.3f",
-            "AntiVoid-Calculator",
-            "§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms",
-            "none",
-            " evals, ",
-            "(%d, %d, %d)",
-            "yaw=%.1f pitch=%.1f score=%.3f",
-            "unknown",
-            "§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s",
-            "\n  §7#%d§f yaw=%.0f pitch=%.0f score=%.3f"
-         };
-
-      }
    }
 }

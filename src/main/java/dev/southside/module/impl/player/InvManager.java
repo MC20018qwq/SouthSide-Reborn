@@ -245,7 +245,6 @@ public class InvManager extends Module {
 
    @Override
    public void initPostRunnable() {
-      StealerB.getObfuscatedState();
       super.initPostRunnable();
       this.hideIf(this.noMove.getLabel(), this::isInventoryOnlyHidden);
       this.hideIf(this.switchBlock.getLabel(), this::isBlockOffhandSelected);
@@ -383,7 +382,6 @@ public class InvManager extends Module {
 
    public InvManager() {
       super(Category.Player, "InvManager", "欣欣哥！");
-      StealerB.getObfuscatedState();
       this.autoArmor = new Switch("AutoArmor", true);
       this.inventoryOnly = new Switch("Inventory Only", true);
       this.noMove = new Switch("No Move", false);
@@ -652,7 +650,6 @@ public class InvManager extends Module {
          ModuleManager moduleManager2 = moduleManager;
          Class clazz2 = clazz;
          AutoBucket autoBucket = (AutoBucket)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-         StealerB.getObfuscatedState();
          boolean flag;
          if (!autoBucket.mlgRotationPending && !autoBucket.bucketThrown) {
             autoBucket.unusedInt = 0;

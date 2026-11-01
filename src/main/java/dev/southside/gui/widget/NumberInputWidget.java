@@ -126,7 +126,6 @@ public class NumberInputWidget extends TextInputWidget {
 
    @Override
    public void onSubmit() {
-      TextInputWidget.getConfigurables();
 
       try {
          if (this.value < this.min) {

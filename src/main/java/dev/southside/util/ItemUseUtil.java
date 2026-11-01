@@ -1,6 +1,5 @@
 package dev.southside.util;
 
-import dev.southside.config.ConfigurableHolder;
 import dev.southside.util.player.PlayerInputState;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
@@ -31,7 +30,6 @@ public class ItemUseUtil {
    }
 
    public static float applyMovementYaw(float f, PlayerInputState playerInputState) {
-      ConfigurableHolder.getConfigurableArray();
       boolean flag = playerInputState.isForward() && !playerInputState.isBackward();
 
       boolean flag2 = playerInputState.isBackward() && !playerInputState.isForward();

@@ -3,14 +3,12 @@ package dev.southside.ai;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.southside.config.Configurable;
 import dev.southside.module.impl.client.ClientSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import lombok.SneakyThrows;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.entity.StringEntity;
@@ -32,71 +30,30 @@ public class DeepSeekChatClient {
    private static final String API_ERROR_PREFIX = "API Error: ";
    private static final String CHAT_UNEXPECTED_RESPONSE_MESSAGE = "No valid response from API";
    private static final String REQUEST_ERROR_PREFIX = "Error calling API: ";
-   private static final long INITIALIZATION_MASK = 71132906593667L;
-   private static final long DEFAULT_INITIALIZATION_KEY = 12084954029496L ^ INITIALIZATION_MASK;
 
    public static List<ChatMessage> history = new ArrayList<>();
    public static CloseableHttpClient closeableHttpClient;
    public static String systemPrompt;
    public static String apiKey;
    public static int maxHistorySize = 500;
-   public static Configurable[] configurableArray;
 
    public static void initialize() {
-      initializeClient(DEFAULT_INITIALIZATION_KEY);
-   }
-
-   // Retain the legacy entry point and its guard behavior for existing callers.
-   public static void initialize(Object[] arguments) {
-      initializeClient((Long)arguments[0] ^ INITIALIZATION_MASK);
-   }
-
-   @SneakyThrows
-   private static void initializeClient(long initializationKey) {
-      Configurable[] controlFlowMarker = getConfigurables();
       apiKey = DEFAULT_API_KEY;
       String mode = Objects.requireNonNull(ClientSettings.gptPromptMode).getCurrentValue();
-      int modeIndex = mode.hashCode();
-      if (controlFlowMarker == null) {
-         modeIndex = switch (mode) {
-            case "Polar Fox" -> 0;
-            case "Sister" -> 1;
-            case "Custom" -> 2;
-            default -> -1;
-         };
-      }
-
-      if (initializationKey <= 0L) {
-         if (controlFlowMarker == null && modeIndex == 0) {
-            Configurable.setGlobalFlag(false);
-            modeIndex = -1;
-         } else if (controlFlowMarker == null && modeIndex > 0) {
-            modeIndex += Long.compare(initializationKey, 0L);
-         }
-         clearHistoryAfterGuardAllocation(modeIndex);
-         return;
-      }
-
-      selectSystemPrompt(modeIndex, controlFlowMarker);
+      selectSystemPrompt(mode);
       closeableHttpClient = HttpClients.createDefault();
-      clearHistoryAfterGuardAllocation(0);
+      clearHistory();
    }
 
-   private static void selectSystemPrompt(int modeIndex, Configurable[] controlFlowMarker) {
-      if (modeIndex == 0) {
-         systemPrompt = POLAR_FOX_PROMPT;
-      }
-      if (modeIndex == 1 || controlFlowMarker != null && modeIndex == 0) {
-         systemPrompt = SISTER_PROMPT;
-      }
-      if (modeIndex == 2 || controlFlowMarker != null && (modeIndex == 0 || modeIndex == 1)) {
-         String customPrompt = Objects.requireNonNull(Objects.requireNonNull(ClientSettings.textSetting).getValue()).trim();
-         if (controlFlowMarker == null && customPrompt.isEmpty()) {
-            customPrompt = DEFAULT_CUSTOM_PROMPT;
-         } else if (controlFlowMarker == null) {
-            customPrompt = CUSTOM_PROMPT_PREFIX + customPrompt;
+   private static void selectSystemPrompt(String mode) {
+      switch (mode) {
+         case "Polar Fox" -> systemPrompt = POLAR_FOX_PROMPT;
+         case "Sister" -> systemPrompt = SISTER_PROMPT;
+         case "Custom" -> {
+            String customPrompt = Objects.requireNonNull(Objects.requireNonNull(ClientSettings.textSetting).getValue()).trim();
+            systemPrompt = customPrompt.isEmpty() ? DEFAULT_CUSTOM_PROMPT : CUSTOM_PROMPT_PREFIX + customPrompt;
          }
-         systemPrompt = customPrompt;
+         default -> { }
       }
    }
 
@@ -238,30 +195,9 @@ public class DeepSeekChatClient {
       history.clear();
    }
 
-   public static Configurable[] getConfigurables() {
-      return configurableArray;
-   }
-
-   public static void setConfigurables(Configurable[] configurables) {
-      configurableArray = configurables;
-   }
-
    public static void setMaxHistorySize(int limit) {
       if (limit > 0) {
          maxHistorySize = limit;
-      }
-   }
-
-   private static void clearHistoryAfterGuardAllocation(int arraySize) throws Throwable {
-      Throwable allocationFailure = null;
-      try {
-         Object[] unused = new Object[arraySize];
-      } catch (OutOfMemoryError | NegativeArraySizeException exception) {
-         allocationFailure = exception;
-      }
-      clearHistory();
-      if (allocationFailure != null) {
-         throw allocationFailure;
       }
    }
 

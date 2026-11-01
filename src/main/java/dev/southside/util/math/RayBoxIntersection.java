@@ -41,7 +41,6 @@ public class RayBoxIntersection {
       Integer boxedControlFlowMarker = 1;
       float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
       float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-      Rotation.getMarker();
       float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
       float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
       Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));

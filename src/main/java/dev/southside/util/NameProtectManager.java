@@ -9,8 +9,8 @@ import dev.southside.event.impl.Event_oc;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.HUD;
 import dev.southside.module.impl.render.NameProtect;
-import dev.southside.util.obfuscation.ControlFlowState;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -26,12 +26,15 @@ import net.minecraft.util.Formatting;
 import wtf.southside.OnlineUser;
 
 public class NameProtectManager implements MinecraftInstance {
+   private static final Map<String, String> SERVER_RANK_REPLACEMENTS = new HashMap<>(Map.of(
+      "\ue0f8", "[VIP1]", "\ue0f9", "[VIP2]", "\ue0fa", "[VIP3]", "\ue0fb", "[VIP4]",
+      "\ue0fc", "[VIP5]", "\ue0fd", "[VIP6]", "\ue0fe", "[VIP7]", "\ue0ff", "[VIP8]"
+   ));
    public static final List<NameProtectManager.TextReplacement> replacements = new CopyOnWriteArrayList<>();
    public static final Map<String, String> replacementCache = new ConcurrentHashMap<>();
    public static final int INT_VALUE = Formatting.GRAY.getColorValue();
    public static int lastHash = 0;
    public static NameProtectManager instance;
-   public static final long LONG_VALUE = 115114024674406L;
 
    public void refreshIfChanged() {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
@@ -48,7 +51,7 @@ public class NameProtectManager implements MinecraftInstance {
       boolean enabled = nameProtect.isEnabled();
       String name = nameProtect.name.getValue();
       int argb = nameProtect.color.getValue().getArgb();
-      int n = ControlFlowState.nameProtectReplacements.hashCode();
+      int n = SERVER_RANK_REPLACEMENTS.hashCode();
       String str = client.player != null ? client.player.getGameProfile().getName() : "";
 
       int n2 = Objects.hash(serverReplaceTo, enabled, name, argb, n, str, IrcManager.nameOverrides);
@@ -112,7 +115,7 @@ public class NameProtectManager implements MinecraftInstance {
          replacements.add(new NameProtectManager.TextReplacement(str2, name, pairs));
       }
 
-      ControlFlowState.nameProtectReplacements.forEach(NameProtectManager::addServerNameReplacement);
+      SERVER_RANK_REPLACEMENTS.forEach(NameProtectManager::addServerNameReplacement);
    }
 
    public static void addOnlineUserReplacement(OnlineUser onlineUser, String str) {
