@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import com.mojang.authlib.GameProfile;
-import dev.southside.util.player.PositionAccess;
+import dev.southside.utils.player.PositionAccess;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;

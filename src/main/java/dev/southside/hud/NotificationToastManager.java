@@ -1,7 +1,7 @@
 package dev.southside.hud;
 
 import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.render.SvgIcon;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
 import java.util.ArrayList;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -28,7 +28,7 @@ public class NotificationToastManager {
       }
    }
 
-   public void push(String str, float f, SvgIcon svgIcon) {
+   public void push(String str, float f, SVG svgIcon) {
       this.toasts.add(new NotificationToast(str, f, svgIcon));
    }
 
@@ -36,7 +36,7 @@ public class NotificationToastManager {
       this.push(str, f, null);
    }
 
-   public void pushWithIcon(String str, SvgIcon svgIcon) {
+   public void pushWithIcon(String str, SVG svgIcon) {
       this.push(str, 4000.0F, svgIcon);
    }
 

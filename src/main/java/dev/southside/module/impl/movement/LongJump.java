@@ -1,412 +1,305 @@
 package dev.southside.module.impl.movement;
 
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
-import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.event.impl.UpdateEvent;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.event.Stage;
+import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.Pair;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ChatUtils;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.player.PlayerUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
 import java.awt.Color;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class LongJump extends Module {
-   public boolean intercepting = false;
-   public static Rotation rotation = null;
-   public int queuedVelocityCount = 0;
-   public int jumpTicks = 0;
-   public int releasedCount = 0;
-   public boolean checkIdle = false;
-   public boolean noMovementInput = false;
-   public boolean firstJumpTick;
-   public boolean prevMouse5 = false;
-   public boolean prevMouse4 = false;
-   public boolean usingFirework = false;
-   public int previousHotbarSlot = -1;
-   public int fireworkStage = 0;
-   public int fireworkCountAtUse = 0;
-   public final List<Integer> releaseOffsets = new ArrayList<>();
-   public final LinkedBlockingQueue<Packet<?>> linkedBlockingQueue = new LinkedBlockingQueue<>();
-   public final List<Double> knockbackMagnitudes = new ArrayList<>();
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (this.isEnabled() && Module.minecraftClient.player != null) {
-         if (this.intercepting && packetEvent.getDirection() == PacketDirection.RECEIVE) {
-            Packet packet = packetEvent.getPacket();
-            if (packet instanceof PlayerPositionLookS2CPacket) {
-               packetEvent.setCancelled(true);
-            } else {
-               if (packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getEntityId() == Module.minecraftClient.player.getId()) {
-                  this.queuedVelocityCount++;
-                  this.releaseOffsets.add(this.linkedBlockingQueue.size());
-                  double d = Math.sqrt(
-                     entityVelocityUpdateS2CPacket.getVelocityX() * entityVelocityUpdateS2CPacket.getVelocityX() + entityVelocityUpdateS2CPacket.getVelocityY() * entityVelocityUpdateS2CPacket.getVelocityY() + entityVelocityUpdateS2CPacket.getVelocityZ() * entityVelocityUpdateS2CPacket.getVelocityZ()
-                  );
-                  this.knockbackMagnitudes.add(d);
-               }
-
-               packetEvent.setCancelled(true);
-               this.linkedBlockingQueue.add(packet);
-            }
-         } else {
-            if (packetEvent.getPacket() instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket2
-               && packetEvent.getDirection() == PacketDirection.RECEIVE
-               && entityVelocityUpdateS2CPacket2.getEntityId() == Module.minecraftClient.player.getId()
-               && this.jumpTicks > 0
-               && !this.intercepting) {
-               this.queuedVelocityCount++;
-               this.releaseOffsets.add(this.linkedBlockingQueue.size());
-               double d2 = Math.sqrt(
-                  entityVelocityUpdateS2CPacket2.getVelocityX() * entityVelocityUpdateS2CPacket2.getVelocityX() + entityVelocityUpdateS2CPacket2.getVelocityY() * entityVelocityUpdateS2CPacket2.getVelocityY() + entityVelocityUpdateS2CPacket2.getVelocityZ() * entityVelocityUpdateS2CPacket2.getVelocityZ()
-               );
-               this.knockbackMagnitudes.add(d2);
-               packetEvent.setCancelled(true);
-               this.linkedBlockingQueue.add(packetEvent.getPacket());
-               this.intercepting = true;
-            }
-         }
-      } else {
-         if (this.intercepting) {
-            Module.minecraftClient.execute(this::flushAndStop);
-         }
-      }
-   }
-
-   public void flushQueue() {
-      while (!this.linkedBlockingQueue.isEmpty()) {
-         try {
-            Packet packet = this.linkedBlockingQueue.poll();
-            if (packet != null && Module.minecraftClient.getNetworkHandler() != null) {
-               PacketDispatcher.sendOrApplyPacket(packet);
-            }
-         } catch (Exception exception) {
-            exception.printStackTrace();
-         }
-      }
-   }
-
-   @Override
-   public void onDisable() {
-      this.flushQueue();
-      this.aje$k();
-      Module.minecraftClient.options.useKey.setPressed(false);
-      Module.minecraftClient.options.jumpKey.setPressed(false);
-      rotation = null;
-      this.usingFirework = false;
-      this.jumpTicks = 0;
-      this.queuedVelocityCount = 0;
-      this.releasedCount = 0;
-      this.releaseOffsets.clear();
-      this.prevMouse4 = false;
-      this.prevMouse5 = false;
-      super.onDisable();
-   }
-
-   public void flushAndStop() {
-      this.flushQueue();
-      this.intercepting = false;
-   }
-
-   public int countFireCharges() {
-      int n = 0;
-
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (stack.getItem() == Items.FIRE_CHARGE) {
-            n += stack.getCount();
-         }
-      }
-
-      return n;
-   }
+   private final Object packetLock = new Object();
+   private final ArrayDeque<BufferedPacket> bufferedPackets = new ArrayDeque<>();
+   private final List<Double> knockbackMagnitudes = new ArrayList<>();
+   private boolean intercepting;
+   private boolean captureReady;
+   private int releasedCount;
+   private Rotation rotation;
+   private boolean checkInitialMovement;
+   private boolean startedWithoutMovement;
+   private boolean mouse4WasPressed;
+   private boolean mouse5WasPressed;
+   private boolean usingFireCharge;
+   private int previousHotbarSlot = -1;
+   private FireChargeStage fireChargeStage = FireChargeStage.IDLE;
+   private int fireChargesBeforeUse;
 
    public LongJump() {
       super(Category.Movement, "LongJump", "Allows you to jump higher");
    }
 
    @Override
-   public void onEnable() {
-      Object[] objs = new Object[0];
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-         String str = "Press Mouse4 Start && Mouse5 to release";
-         String str2 = str;
-
-         for (Object obj : objs) {
-            String str3;
-            String str4;
-            String str5;
-            if (obj != null) {
-               String str6 = "\\{}";
-               str5 = obj.toString();
-               str4 = str6;
-               str3 = str2;
-            } else {
-               str5 = "null";
-               str4 = "\\{}";
-               str3 = str2;
-            }
-
-            str2 = str3.replaceFirst(str4, str5);
-         }
-
-         chatHud.addMessage(mutableText.append(Text.literal(str2)));
-      }
-
-      this.intercepting = false;
-      this.fireworkStage = 0;
-      this.previousHotbarSlot = -1;
-      this.usingFirework = false;
-      this.checkIdle = true;
-      this.noMovementInput = false;
-      rotation = null;
-      this.jumpTicks = 0;
-      this.queuedVelocityCount = 0;
-      this.releasedCount = 0;
-      this.fireworkCountAtUse = 0;
-      this.releaseOffsets.clear();
-      this.knockbackMagnitudes.clear();
-      this.prevMouse4 = false;
-      this.prevMouse5 = false;
-      this.firstJumpTick = true;
-      super.onEnable();
-   }
-
-   public int findFireChargeSlot() {
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (!stack.isEmpty() && stack.getItem() == Items.FIRE_CHARGE) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   @Override
-   public int getKeyIndex() {
+   public int rotationPriority() {
       return 1;
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.beginFrame(true, var2 -> this.renderKnockbackHud(instance, var2));
-   }
-
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-      if (Module.minecraftClient.player != null) {
-         if (this.isEnabled()) {
-            if (motionEvent.getPhase() == Stage.PRE) {
-               if (this.fireworkStage > 0) {
-                  if (this.fireworkStage == 1) {
-                     this.jumpTicks++;
-                     Module.minecraftClient.options.jumpKey.setPressed(true);
-                     float f;
-                     float f2;
-                     if (!this.noMovementInput) {
-                        f = Module.minecraftClient.player.getYaw() - 180.0F;
-                        f2 = 88.0F;
-                     } else {
-                        f = Module.minecraftClient.player.getYaw();
-                        f2 = 90.0F;
-                     }
-
-                     rotation = new Rotation(f, f2);
-                  }
-
-                  if (this.fireworkStage >= 2) {
-                     this.fireworkStage = 0;
-                     int fireChargeSlotOrDisable = this.getFireChargeSlotOrDisable();
-                     if (fireChargeSlotOrDisable != -1) {
-                        Module.minecraftClient.player.getInventory().selectedSlot = fireChargeSlotOrDisable;
-                        this.fireworkCountAtUse = this.countFireCharges();
-                        Module.minecraftClient.options.useKey.setPressed(true);
-                        this.usingFirework = true;
-                     } else {
-                        this.setEnabled(false);
-                     }
-                  }
-
-                  if (this.fireworkStage != 0) {
-                     this.fireworkStage++;
-                  }
-               }
-            } else if (this.usingFirework) {
-               int n = this.countFireCharges();
-               if (n < this.fireworkCountAtUse) {
-                  Module.minecraftClient.options.useKey.setPressed(false);
-                  Module.minecraftClient.options.jumpKey.setPressed(false);
-                  rotation = null;
-                  this.usingFirework = false;
-               } else if (this.findFireChargeSlot() == -1) {
-                  Module.minecraftClient.options.useKey.setPressed(false);
-                  Module.minecraftClient.options.jumpKey.setPressed(false);
-                  rotation = null;
-                  this.usingFirework = false;
-                  this.aje$k();
-               }
-            }
-         }
-
-         if (rotation != null) {
-            Rotation rotation2 = rotation;
-            RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 0));
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<StrafeFix> clazz = StrafeFix.class;
-            Class clazz2 = clazz;
-            RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
-               .resolveMoveFixMode();
-         }
+   @Override
+   public void onEnable() {
+      resetState();
+      if (mc.inGameHud != null) {
+         mc.inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix)
+            .append(Text.literal("Press Mouse4 Start && Mouse5 to release")));
       }
    }
 
-   public void aje$k() {
-      if (this.previousHotbarSlot != -1 && Module.minecraftClient.player != null) {
-         Module.minecraftClient.player.getInventory().selectedSlot = this.previousHotbarSlot;
-         this.previousHotbarSlot = -1;
+   @Override
+   public void onDisable() {
+      flushPackets();
+      restoreHotbarSlot();
+      finishUsingFireCharge();
+      resetState();
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      finishUsingFireCharge();
+      resetState();
+   }
+
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (event.getDirection() != PacketDirection.RECEIVE || mc.player == null) {
+         return;
+      }
+      synchronized (packetLock) {
+         Packet<?> packet = event.getPacket();
+         boolean playerVelocity = packet instanceof EntityVelocityUpdateS2CPacket velocity
+            && velocity.getEntityId() == mc.player.getId();
+         if (!intercepting && !(captureReady && playerVelocity)) {
+            return;
+         }
+         event.setCancelled(true);
+         if (packet instanceof PlayerPositionLookS2CPacket) {
+            return;
+         }
+         if (playerVelocity) {
+            EntityVelocityUpdateS2CPacket velocity = (EntityVelocityUpdateS2CPacket)packet;
+            double x = velocity.getVelocityX();
+            double y = velocity.getVelocityY();
+            double z = velocity.getVelocityZ();
+            knockbackMagnitudes.add(Math.sqrt(x * x + y * y + z * z));
+         }
+         bufferedPackets.addLast(new BufferedPacket(packet, playerVelocity));
+         intercepting = true;
       }
    }
 
-   public void renderKnockbackHud(NanoVGRenderer nanoVGRenderer, long l) {
-      double d2 = this.knockbackMagnitudes.stream().skip((long)this.releasedCount).mapToDouble(Double::doubleValue).sum();
-      double d3 = d2 / 1000.0;
-      int n = this.knockbackMagnitudes.size();
-      String str = String.format("Knockback strength: %.2f (%d)", d3, n);
-      double d4 = Math.min(d3 / 50.0, 1.0);
-      d4 = Math.sqrt(d4);
-      float f = (float)((1.0 - d4) * 120.0 / 360.0);
-      int n2 = Color.HSBtoRGB(f, 1.0F, 1.0F);
-      int n3 = 0xFF000000 | n2 & 16777215;
-      float textWidth = nanoVGRenderer.getTextWidth(l, str, 10.0F, FontRegistry.wqyMicrohei);
-      float f2 = ((float)Module.minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
-      float f3 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
-      nanoVGRenderer.drawTextCenteredTop(l, str, f2, f3, n3, 10.0F, FontRegistry.wqyMicrohei);
-   }
-
-   public int getFireChargeSlotOrDisable() {
-      NoSlowTest.getRotationContext();
-      int fireChargeSlot = this.findFireChargeSlot();
-      if (fireChargeSlot == -1) {
-         this.setEnabled(false);
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      if (mc.player == null) {
+         return;
       }
-
-      return fireChargeSlot;
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      if (this.isEnabled()) {
-         if (this.firstJumpTick) {
-            this.jumpTicks++;
-            this.firstJumpTick = false;
+      if (event.getPhase() == Stage.PRE) {
+         if (fireChargeStage == FireChargeStage.AIMING) {
+            synchronized (packetLock) {
+               captureReady = true;
+            }
+            mc.options.jumpKey.setPressed(true);
+            rotation = startedWithoutMovement
+               ? new Rotation(mc.player.getYaw(), 90.0F)
+               : new Rotation(mc.player.getYaw() - 180.0F, 88.0F);
+            fireChargeStage = FireChargeStage.USING;
+         } else if (fireChargeStage == FireChargeStage.USING) {
+            fireChargeStage = FireChargeStage.IDLE;
+            int slot = findFireChargeSlot();
+            if (slot == -1) {
+               setEnabled(false);
+               return;
+            }
+            mc.player.getInventory().selectedSlot = slot;
+            fireChargesBeforeUse = countFireCharges();
+            mc.options.useKey.setPressed(true);
+            usingFireCharge = true;
          }
-
-         if (this.checkIdle) {
-            boolean flag;
-            if (MovementUtil.client.player == null) {
-               flag = false;
-            } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-               flag = false;
-            } else {
-               flag = true;
-            }
-
-            if (!flag) {
-               this.noMovementInput = true;
-            }
-
-            this.checkIdle = false;
-         }
-
-         boolean flag2 = GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 3) == 1;
-
-         if (flag2 && !this.prevMouse4) {
-            this.prevMouse4 = true;
-            if (!this.usingFirework && this.fireworkStage == 0) {
-               int fireChargeSlotOrDisable = this.getFireChargeSlotOrDisable();
-               if (fireChargeSlotOrDisable != -1) {
-                  this.previousHotbarSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-                  Module.minecraftClient.player.getInventory().selectedSlot = fireChargeSlotOrDisable;
-                  this.fireworkStage = 1;
-               }
-            }
-         } else if (!flag2) {
-            this.prevMouse4 = false;
-         }
-
-         boolean flag3 = GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), 4) == 1;
-
-         if (flag3 && !this.prevMouse5) {
-            this.prevMouse5 = true;
-            if (this.intercepting && this.releasedCount < this.queuedVelocityCount) {
-               int releasedCount = this.releasedCount;
-               LongJump longJump = this;
-               if (releasedCount < this.releaseOffsets.size()) {
-                  int n = this.releaseOffsets.get(releasedCount);
-                  int n2 = 0;
-
-                  while (!longJump.linkedBlockingQueue.isEmpty() && n2 <= n) {
-                     try {
-                        Packet packet = longJump.linkedBlockingQueue.poll();
-                        if (packet != null && Module.minecraftClient.getNetworkHandler() != null) {
-                           PacketDispatcher.sendOrApplyPacket(packet);
-                        }
-
-                        n2++;
-                     } catch (Exception exception) {
-                        exception.printStackTrace();
-                     }
-                  }
-
-                  for (int i = releasedCount + 1; i < longJump.releaseOffsets.size(); i++) {
-                     longJump.releaseOffsets.set(i, longJump.releaseOffsets.get(i) - (n + 1));
-                  }
-               }
-
-               this.releasedCount++;
-               if (this.releasedCount >= this.queuedVelocityCount) {
-                  this.intercepting = false;
-                  this.setEnabled(false);
-               }
-            } else if (!this.intercepting) {
-               this.setEnabled(false);
-            }
-         } else if (!flag3) {
-            this.prevMouse5 = false;
+      } else if (usingFireCharge) {
+         if (countFireCharges() < fireChargesBeforeUse) {
+            finishUsingFireCharge();
+         } else if (findFireChargeSlot() == -1) {
+            finishUsingFireCharge();
+            restoreHotbarSlot();
          }
       }
+      if (rotation != null) {
+         RotationUtils.setRotation(rotation, 0, Southside.INSTANCE.getModuleManager()
+            .getModuleByClass(StrafeFix.class).resolveMoveFixMode());
+      }
+   }
+
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (mc.player == null) {
+         return;
+      }
+      synchronized (packetLock) {
+         captureReady = true;
+      }
+      if (checkInitialMovement) {
+         startedWithoutMovement = !PlayerUtils.isMoving();
+         checkInitialMovement = false;
+      }
+      long window = mc.getWindow().getHandle();
+      boolean mouse4 = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_4) == GLFW.GLFW_PRESS;
+      if (mouse4 && !mouse4WasPressed && !usingFireCharge && fireChargeStage == FireChargeStage.IDLE) {
+         int slot = findFireChargeSlot();
+         if (slot == -1) {
+            setEnabled(false);
+            return;
+         }
+         previousHotbarSlot = mc.player.getInventory().selectedSlot;
+         mc.player.getInventory().selectedSlot = slot;
+         fireChargeStage = FireChargeStage.AIMING;
+      }
+      mouse4WasPressed = mouse4;
+      boolean mouse5 = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_5) == GLFW.GLFW_PRESS;
+      if (mouse5 && !mouse5WasPressed) {
+         releaseNextKnockback();
+      }
+      mouse5WasPressed = mouse5;
+   }
+
+   private void releaseNextKnockback() {
+      List<Packet<?>> released = new ArrayList<>();
+      boolean finished;
+      synchronized (packetLock) {
+         if (intercepting && releasedCount < knockbackMagnitudes.size()) {
+            BufferedPacket queued;
+            while ((queued = bufferedPackets.pollFirst()) != null) {
+               released.add(queued.packet());
+               if (queued.playerVelocity()) {
+                  break;
+               }
+            }
+            releasedCount++;
+            finished = releasedCount >= knockbackMagnitudes.size();
+            if (finished) {
+               intercepting = false;
+               captureReady = false;
+            }
+         } else {
+            finished = !intercepting;
+         }
+      }
+      released.forEach(PacketUtils::sendOrApplyPacket);
+      if (finished) {
+         setEnabled(false);
+      }
+   }
+
+   private void flushPackets() {
+      List<Packet<?>> released = new ArrayList<>();
+      synchronized (packetLock) {
+         intercepting = false;
+         captureReady = false;
+         BufferedPacket packet;
+         while ((packet = bufferedPackets.pollFirst()) != null) {
+            released.add(packet.packet());
+         }
+      }
+      released.forEach(PacketUtils::sendOrApplyPacket);
+   }
+
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.beginFrame(true, context -> renderKnockbackHud(renderer, context));
+   }
+
+   private void renderKnockbackHud(NanoVGHelper renderer, long context) {
+      double strength;
+      int count;
+      synchronized (packetLock) {
+         strength = knockbackMagnitudes.stream().skip(releasedCount).mapToDouble(Double::doubleValue).sum() / 1000.0;
+         count = knockbackMagnitudes.size();
+      }
+      String text = String.format("Knockback strength: %.2f (%d)", strength, count);
+      double intensity = Math.sqrt(Math.min(strength / 50.0, 1.0));
+      int color = Color.HSBtoRGB((float)((1.0 - intensity) * 120.0 / 360.0), 1.0F, 1.0F);
+      float width = renderer.getTextWidth(context, text, 10.0F, Fonts.wqyMicrohei);
+      float x = (mc.getWindow().getScaledWidth() - width) / 2.0F;
+      float y = mc.getWindow().getScaledHeight() / 2.0F + 50.0F;
+      renderer.drawTextCenteredTop(context, text, x, y, color, 10.0F, Fonts.wqyMicrohei);
+   }
+
+   private int findFireChargeSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         if (!stack.isEmpty() && stack.isOf(Items.FIRE_CHARGE)) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private int countFireCharges() {
+      int count = 0;
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         if (stack.isOf(Items.FIRE_CHARGE)) {
+            count += stack.getCount();
+         }
+      }
+      return count;
+   }
+
+   private void restoreHotbarSlot() {
+      if (previousHotbarSlot != -1 && mc.player != null) {
+         mc.player.getInventory().selectedSlot = previousHotbarSlot;
+      }
+      previousHotbarSlot = -1;
+   }
+
+   private void finishUsingFireCharge() {
+      mc.options.useKey.setPressed(false);
+      mc.options.jumpKey.setPressed(false);
+      rotation = null;
+      usingFireCharge = false;
+   }
+
+   private void resetState() {
+      synchronized (packetLock) {
+         bufferedPackets.clear();
+         knockbackMagnitudes.clear();
+         intercepting = false;
+         captureReady = false;
+         releasedCount = 0;
+      }
+      rotation = null;
+      fireChargeStage = FireChargeStage.IDLE;
+      previousHotbarSlot = -1;
+      usingFireCharge = false;
+      checkInitialMovement = true;
+      startedWithoutMovement = false;
+      fireChargesBeforeUse = 0;
+      mouse4WasPressed = false;
+      mouse5WasPressed = false;
+   }
+
+   private record BufferedPacket(Packet<?> packet, boolean playerVelocity) {}
+
+   private enum FireChargeStage {
+      IDLE, AIMING, USING
    }
 }

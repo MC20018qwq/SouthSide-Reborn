@@ -2,11 +2,11 @@ package dev.southside.mixin;
 
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.impl.AttackEntityEvent;
+import dev.southside.event.events.AttackEntityEvent;
 import dev.southside.module.impl.misc.Disabler;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.StateFlags;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.types.Rotation;
+import dev.southside.manager.PacketOrderManager;
+import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
@@ -39,31 +39,31 @@ public abstract class ClientPlayerInteractionManagerMixin {
       if (this.client.player != null) {
          this.K = playerEntity.getYaw();
          this.p = playerEntity.getPitch();
-         Rotation rotation = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
+         Rotation rotation = RotationUtils.client.player == null && RotationUtils.rotation != null
+            ? RotationUtils.rotation
             : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
+               RotationUtils.client.player == null && RotationUtils.rotation == null
                   ? new Rotation(0.0F, 0.0F)
                   : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
+                     RotationUtils.rotation == null
+                        ? new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch())
+                        : RotationUtils.rotation
                   )
             );
-         playerEntity.setYaw(Disabler.wrapAngleTo(rotation.yaw, RotationUtil.getServerRotation().yaw));
-         Rotation rotation2 = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
+         playerEntity.setYaw(Disabler.wrapAngleTo(rotation.yaw, RotationUtils.getServerRotation().yaw));
+         Rotation rotation2 = RotationUtils.client.player == null && RotationUtils.rotation != null
+            ? RotationUtils.rotation
             : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
+               RotationUtils.client.player == null && RotationUtils.rotation == null
                   ? new Rotation(0.0F, 0.0F)
                   : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
+                     RotationUtils.rotation == null
+                        ? new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch())
+                        : RotationUtils.rotation
                   )
             );
          playerEntity.setPitch(rotation2.pitch);
-         Disabler.flag6 = true;
+         Disabler.setRotationAdjustmentsSuppressed(true);
       }
    }
 
@@ -72,7 +72,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
       if (this.client.player != null) {
          playerEntity.setYaw(this.K);
          playerEntity.setPitch(this.p);
-         Disabler.flag6 = false;
+         Disabler.setRotationAdjustmentsSuppressed(false);
       }
    }
 
@@ -95,7 +95,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
       cancellable = true
    )
    private void onSyncSelectedSlotHead(CallbackInfo callbackInfo) {
-      if (StateFlags.skipSlotSync) {
+      if (PacketOrderManager.rightClicking) {
          callbackInfo.cancel();
       }
    }

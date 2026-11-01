@@ -2,19 +2,19 @@ package dev.southside.gui.widget;
 
 import dev.southside.event.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientRenderEvent;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.render.SvgIcon;
-import dev.southside.gui.render.ThemeColors;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.KeyUtil;
-import dev.southside.util.math.InterpolationUtil;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
-import dev.southside.util.text.TextWrapper;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
+import cc.polyfrost.oneconfig.internal.assets.Colors;
+import dev.southside.utils.ClientPlatform;
+import dev.southside.utils.KeyUtil;
+import dev.southside.utils.math.InterpolationUtil;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
+import dev.southside.utils.text.TextWrapper;
 import java.util.ArrayList;
 import java.util.Objects;
 import net.minecraft.client.MinecraftClient;
@@ -43,7 +43,7 @@ public class TextInputWidget extends GuiWidget {
    public boolean numericOnly = false;
    public boolean validationError = false;
    public boolean centered = false;
-   public SvgIcon leftIcon;
+   public SVG leftIcon;
    public ArrayList<String> wrappedLines = null;
    public int lineCount = 1;
    public static boolean focusTrackerRegistered;
@@ -55,12 +55,12 @@ public class TextInputWidget extends GuiWidget {
 
    public float measurePrefixWidth(int n) {
       int n2 = 0;
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
 
       for (String str : this.wrappedLines) {
-         float textWidth = instance.getTextWidth(this.nvgContext, str, this.fontSize, FontRegistry.interRegular);
+         float textWidth = instance.getTextWidth(this.nvgContext, str, this.fontSize, Fonts.REGULAR);
          if (!((float)n2 + textWidth < (float)n)) {
-            return instance.getTextWidth(this.nvgContext, str.substring(0, n - n2), this.fontSize, FontRegistry.interRegular);
+            return instance.getTextWidth(this.nvgContext, str.substring(0, n - n2), this.fontSize, Fonts.REGULAR);
          }
 
          n2 = (int)((float)n2 + textWidth);
@@ -231,7 +231,7 @@ public class TextInputWidget extends GuiWidget {
       return n != 167 && n >= 32 && n != 127;
    }
 
-   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password, SvgIcon svgIcon) {
+   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password, SVG svgIcon) {
       this(width, height, placeholder, multiline, password, null, 12.0F);
    }
 
@@ -247,7 +247,7 @@ public class TextInputWidget extends GuiWidget {
          str2 = stringBuilder.toString();
       }
 
-      return NanoVGRenderer.instance.getTextWidth(l, str2, this.fontSize, FontRegistry.interRegular);
+      return NanoVGHelper.INSTANCE.getTextWidth(l, str2, this.fontSize, Fonts.REGULAR);
    }
 
    public String getText() {
@@ -638,7 +638,7 @@ public class TextInputWidget extends GuiWidget {
       this.text = text;
    }
 
-   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password, SvgIcon leftIcon, float cornerRadius) {
+   public TextInputWidget(int width, int height, String placeholder, boolean multiline, boolean password, SVG leftIcon, float cornerRadius) {
       super(width, height, false);
       if (!focusTrackerRegistered) {
          focusTrackerRegistered = true;
@@ -664,8 +664,8 @@ public class TextInputWidget extends GuiWidget {
    @Override
    public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       float f3 = x;
-      ScissorStack instance = ScissorStack.instance;
-      NanoVGRenderer instance2 = NanoVGRenderer.instance;
+      ScissorHelper instance = ScissorHelper.INSTANCE;
+      NanoVGHelper instance2 = NanoVGHelper.INSTANCE;
       this.contentX = x;
       this.widgetY = y;
       this.nvgContext = nvgContext;
@@ -681,7 +681,7 @@ public class TextInputWidget extends GuiWidget {
             -15395047,
             this.cornerRadius
          );
-         int n = this.validationError ? -4974568 : ThemeColors.INT_VALUE8;
+         int n = this.validationError ? -4974568 : Colors.GRAY_700;
 
          if (!this.validationError) {
             instance2.drawRoundedOutline(
@@ -693,7 +693,7 @@ public class TextInputWidget extends GuiWidget {
             boolean focused = this.selected;
             float f6 = f5;
             float f7 = f4;
-            NanoVGRenderer nanoVGRenderer;
+            NanoVGHelper nanoVGRenderer;
             long l3;
             float f8;
             float f9;
@@ -701,7 +701,7 @@ public class TextInputWidget extends GuiWidget {
             float f11;
             int n2;
             if (!focused) {
-               n2 = ThemeColors.INT_VALUE21;
+               n2 = Colors.PRIMARY_600;
                f11 = f6;
                f10 = f7;
                f9 = y;
@@ -723,7 +723,7 @@ public class TextInputWidget extends GuiWidget {
             nanoVGRenderer.drawRoundedOutline(l3, f8, f9, f10, f11, n2, cornerRadius, padding);
          }
 
-         Rect rect = instance.pushScissor(nvgContext, f3, y, (float)this.width, (float)this.height);
+         Scissor rect = instance.scissor(nvgContext, f3, y, (float)this.width, (float)this.height);
          super.updateMouseState(f3, y, renderContext);
          if (ClientPlatform.getMouseInput().isLeftButtonDown()) {
             boolean password = this.hovered;
@@ -733,7 +733,7 @@ public class TextInputWidget extends GuiWidget {
             }
          }
 
-         int n3 = this.selected ? -1 : ThemeColors.INT_VALUE25;
+         int n3 = this.selected ? -1 : Colors.WHITE_60;
 
          int n4 = n3;
          if (!this.selected) {
@@ -769,7 +769,7 @@ public class TextInputWidget extends GuiWidget {
          StringBuilder stringBuilder = new StringBuilder();
          float f12;
          if (this.multiline) {
-            this.wrappedLines = TextWrapper.wrapText(nvgContext, this.text, (float)(this.width - 24), this.fontSize, FontRegistry.interRegular);
+            this.wrappedLines = TextWrapper.wrapText(nvgContext, this.text, (float)(this.width - 24), this.fontSize, Fonts.REGULAR);
             this.lineCount = this.wrappedLines.size();
             boolean focused2 = this.selected;
             if (!focused2) {
@@ -785,12 +785,12 @@ public class TextInputWidget extends GuiWidget {
                nvgContext,
                this.wrappedLines.get(n7).substring(0, this.getCharOffsetInLine(8908185215812L, this.cursorIndex)),
                this.fontSize,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
          } else {
             boolean password2 = this.password;
             if (!password2) {
-               f12 = instance2.getTextWidth(nvgContext, this.text.substring(0, this.cursorIndex), this.fontSize, FontRegistry.interRegular);
+               f12 = instance2.getTextWidth(nvgContext, this.text.substring(0, this.cursorIndex), this.fontSize, Fonts.REGULAR);
             } else {
                byte b = 0;
 
@@ -798,7 +798,7 @@ public class TextInputWidget extends GuiWidget {
                   stringBuilder.append("*");
                }
 
-               f12 = instance2.getTextWidth(nvgContext, stringBuilder.substring(0, this.cursorIndex), this.fontSize, FontRegistry.interRegular);
+               f12 = instance2.getTextWidth(nvgContext, stringBuilder.substring(0, this.cursorIndex), this.fontSize, Fonts.REGULAR);
             }
          }
 
@@ -929,12 +929,12 @@ public class TextInputWidget extends GuiWidget {
          if (this.text.equals("")) {
             boolean multiline4 = this.multiline;
             if (multiline4) {
-               instance2.drawTextLeftTop(nvgContext, this.placeholder, f3 + 12.0F, y + 16.0F, n3, this.fontSize, FontRegistry.interRegular);
+               instance2.drawTextLeftTop(nvgContext, this.placeholder, f3 + 12.0F, y + 16.0F, n3, this.fontSize, Fonts.REGULAR);
             } else {
                boolean centered3 = this.centered;
                if (!centered3) {
                   instance2.drawTextLeftTop(
-                     nvgContext, this.placeholder, f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, FontRegistry.interRegular
+                     nvgContext, this.placeholder, f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, Fonts.REGULAR
                   );
                } else {
                   instance2.drawTextLeftTop(
@@ -944,7 +944,7 @@ public class TextInputWidget extends GuiWidget {
                      y + (float)this.height / 2.0F,
                      n3,
                      this.fontSize,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
                }
             }
@@ -956,13 +956,13 @@ public class TextInputWidget extends GuiWidget {
                float f23 = y + 20.0F;
 
                for (String str13 : this.wrappedLines) {
-                  instance2.drawTextLeftTop(nvgContext, str13, f3 + 12.0F, f23, n4, this.fontSize, FontRegistry.interRegular);
+                  instance2.drawTextLeftTop(nvgContext, str13, f3 + 12.0F, f23, n4, this.fontSize, Fonts.REGULAR);
                   f23 += 24.0F;
                }
             } else {
                boolean centered4 = this.centered;
                if (!centered4) {
-                  instance2.drawTextLeftTop(nvgContext, this.text, f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, FontRegistry.interRegular);
+                  instance2.drawTextLeftTop(nvgContext, this.text, f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, Fonts.REGULAR);
                } else {
                   instance2.drawTextLeftTop(
                      nvgContext,
@@ -971,18 +971,18 @@ public class TextInputWidget extends GuiWidget {
                      y + (float)this.height / 2.0F,
                      n3,
                      this.fontSize,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
                }
             }
          } else {
             instance2.drawTextLeftTop(
-               nvgContext, stringBuilder.toString(), f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, FontRegistry.interRegular
+               nvgContext, stringBuilder.toString(), f3 + 12.0F, y + (float)this.height / 2.0F, n3, this.fontSize, Fonts.REGULAR
             );
          }
 
          instance2.setAlpha(nvgContext, globalAlpha);
-         instance.removeScissor(nvgContext, rect);
+         instance.resetScissor(nvgContext, rect);
       } catch (Exception exception) {
          exception.printStackTrace();
       }
@@ -993,7 +993,7 @@ public class TextInputWidget extends GuiWidget {
    }
 
    public static class TextInputFocusTracker {
-      @EventTarget
+      @EventHandler
       public void onClientRender(ClientRenderEvent clientRenderEvent) {
          if (clientRenderEvent.phase == Stage.PRE) {
             TextInputWidget.anyInputFocused = false;

@@ -1,5 +1,7 @@
 package dev.southside.event;
 
+import dev.southside.orbit.EventHandler;
+
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,7 +86,7 @@ public class EventBus implements IEventBus {
    }
 
    public boolean isEventListenerMethod(Method method) {
-      if (!method.isAnnotationPresent(EventTarget.class)) {
+      if (!method.isAnnotationPresent(EventHandler.class)) {
          return false;
       } else if (method.getReturnType() != void.class) {
          return false;

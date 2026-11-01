@@ -1,135 +1,22 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
 import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.orbit.EventHandler;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 public class AntiWeb extends Module {
-   public final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public BlockPos blockPos = null;
-   public int waitTicks = 0;
-   public Slider recycleTick = new Slider("Recycle Tick", 10, 5, 20, 1);
+   public final Slider recycleTick = new Slider("Recycle Tick", 10, 5, 20, 1);
 
-   public int findWaterBucketSlot(PlayerEntity playerEntity) {
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = playerEntity.getInventory().getStack(i);
-         if (stack.getItem() == Items.WATER_BUCKET) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   public void placeWaterAndRestore() {
-      if (this.minecraftClient.player != null && this.minecraftClient.interactionManager != null && this.blockPos != null) {
-         int n = this.findBucketSlot(this.minecraftClient.player);
-         if (n != -1) {
-            int n2 = this.minecraftClient.player.getInventory().selectedSlot;
-            this.minecraftClient.player.getInventory().selectedSlot = n;
-            float pitch = this.minecraftClient.player.getPitch();
-            this.minecraftClient.player.setPitch(90.0F);
-            this.minecraftClient.doItemUse();
-            this.minecraftClient.player.setPitch(pitch);
-            this.minecraftClient.player.getInventory().selectedSlot = n2;
-            this.blockPos = null;
-            this.waitTicks = 0;
-         }
-      }
-   }
-
-   public boolean useItemLookingDown() {
-      if (this.minecraftClient.player != null && this.minecraftClient.interactionManager != null) {
-         float pitch = this.minecraftClient.player.getPitch();
-         this.minecraftClient.player.setPitch(90.0F);
-         this.minecraftClient.doItemUse();
-         this.minecraftClient.player.setPitch(pitch);
-         return true;
-      } else {
-         return false;
-      }
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.PRE) {
-         if (this.minecraftClient.player == null || this.minecraftClient.world == null) {
-            return;
-         }
-
-         ClientPlayerEntity player = this.minecraftClient.player;
-         ClientWorld world = this.minecraftClient.world;
-         BlockPos blockPos = player.getBlockPos();
-         boolean flag = world.getBlockState(blockPos).getBlock() == Blocks.COBWEB;
-
-         if (flag && this.blockPos == null) {
-            this.startWaterPlacement(player, world, blockPos);
-         } else if (this.blockPos != null) {
-            this.tickWaterPlacement(world);
-         }
-      }
-   }
-
-   public void startWaterPlacement(PlayerEntity playerEntity, World world, BlockPos blockPos) {
-      int n = this.findWaterBucketSlot(playerEntity);
-      if (n != -1) {
-         BlockPos blockPos2 = null;
-         if (world.getBlockState(blockPos).getBlock() == Blocks.COBWEB) {
-            blockPos2 = blockPos;
-         }
-
-         if (blockPos2 != null) {
-            BlockPos blockPos3 = this.findPlacementPos(world, blockPos2);
-            if (blockPos3 != null) {
-               int n2 = playerEntity.getInventory().selectedSlot;
-               playerEntity.getInventory().selectedSlot = n;
-               if (this.useItemLookingDown()) {
-                  this.blockPos = blockPos3;
-                  this.waitTicks = 0;
-               }
-
-               playerEntity.getInventory().selectedSlot = n2;
-            }
-         }
-      }
-   }
-
-   public int findBucketSlot(PlayerEntity playerEntity) {
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = playerEntity.getInventory().getStack(i);
-         if (stack.getItem() == Items.BUCKET) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   public BlockPos findPlacementPos(World world, BlockPos blockPos) {
-      BlockPos[] blockPoses = new BlockPos[]{
-         blockPos.up(), blockPos.north(), blockPos.south(), blockPos.east(), blockPos.west(), blockPos.up().north(), blockPos.up().south(), blockPos.up().east(), blockPos.up().west()
-      };
-
-      for (BlockPos blockPos2 : blockPoses) {
-         if (world.getBlockState(blockPos2).isAir() && this.isPlaceableSpot(world, blockPos2)) {
-            return blockPos2;
-         }
-      }
-
-      return null;
-   }
+   private BlockPos waterPlacement;
+   private int recycleTicks;
 
    public AntiWeb() {
       super(Category.Player, "AntiWeb", "Anti Webs");
@@ -138,35 +25,97 @@ public class AntiWeb extends Module {
    @Override
    public void onDisable() {
       super.onDisable();
-      this.blockPos = null;
-      this.waitTicks = 0;
+      waterPlacement = null;
+      recycleTicks = 0;
    }
 
-   public boolean isPlaceableSpot(World world, BlockPos blockPos) {
-      return world.getBlockState(blockPos).isAir() && !world.getBlockState(blockPos.down()).isAir();
-   }
-
-   public void tickWaterPlacement(World world) {
-      this.waitTicks++;
-      boolean flag = this.waitTicks >= this.recycleTick.getValue().intValue();
-
-      if (flag || !this.hasCobwebNearby(world, this.blockPos)) {
-         this.placeWaterAndRestore();
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() != Stage.PRE || mc.player == null || mc.world == null) {
+         return;
+      }
+      BlockPos playerPosition = mc.player.getBlockPos();
+      if (waterPlacement == null && mc.world.getBlockState(playerPosition).isOf(Blocks.COBWEB)) {
+         placeWater(playerPosition);
+      } else if (waterPlacement != null) {
+         recycleTicks++;
+         if (recycleTicks >= recycleTick.getValue().intValue() || !hasNearbyCobweb(mc.world, waterPlacement)) {
+            collectWater();
+         }
       }
    }
 
-   public boolean hasCobwebNearby(World world, BlockPos blockPos) {
-      for (int i = -1; i <= 1; i++) {
-         for (int j = -1; j <= 1; j++) {
-            for (int k = -1; k <= 1; k++) {
-               BlockPos blockPos2 = blockPos.add(i, j, k);
-               if (world.getBlockState(blockPos2).getBlock() == Blocks.COBWEB) {
+   private void placeWater(BlockPos cobwebPosition) {
+      int bucketSlot = findHotbarSlot(Items.WATER_BUCKET);
+      if (bucketSlot == -1) {
+         return;
+      }
+      BlockPos placement = findPlacement(mc.world, cobwebPosition);
+      if (placement != null && useBucketLookingDown(bucketSlot)) {
+         waterPlacement = placement;
+         recycleTicks = 0;
+      }
+   }
+
+   private void collectWater() {
+      int bucketSlot = findHotbarSlot(Items.BUCKET);
+      if (bucketSlot != -1 && useBucketLookingDown(bucketSlot)) {
+         waterPlacement = null;
+         recycleTicks = 0;
+      }
+   }
+
+   private boolean useBucketLookingDown(int slot) {
+      if (mc.player == null || mc.interactionManager == null) {
+         return false;
+      }
+      int previousSlot = mc.player.getInventory().selectedSlot;
+      float previousPitch = mc.player.getPitch();
+      try {
+         mc.player.getInventory().selectedSlot = slot;
+         mc.player.setPitch(90.0F);
+         mc.doItemUse();
+         return true;
+      } finally {
+         mc.player.setPitch(previousPitch);
+         mc.player.getInventory().selectedSlot = previousSlot;
+      }
+   }
+
+   private int findHotbarSlot(Item item) {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() == item) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private static BlockPos findPlacement(World world, BlockPos cobwebPosition) {
+      BlockPos[] candidates = {
+         cobwebPosition.up(), cobwebPosition.north(), cobwebPosition.south(), cobwebPosition.east(), cobwebPosition.west(),
+         cobwebPosition.up().north(), cobwebPosition.up().south(), cobwebPosition.up().east(), cobwebPosition.up().west()
+      };
+      for (BlockPos candidate : candidates) {
+         if (world.getBlockState(candidate).isAir() && !world.getBlockState(candidate.down()).isAir()) {
+            return candidate;
+         }
+      }
+      return null;
+   }
+
+   private static boolean hasNearbyCobweb(World world, BlockPos center) {
+      BlockPos.Mutable position = new BlockPos.Mutable();
+      for (int x = -1; x <= 1; x++) {
+         for (int y = -1; y <= 1; y++) {
+            for (int z = -1; z <= 1; z++) {
+               position.set(center.getX() + x, center.getY() + y, center.getZ() + z);
+               if (world.getBlockState(position).isOf(Blocks.COBWEB)) {
                   return true;
                }
             }
          }
       }
-
       return false;
    }
 }

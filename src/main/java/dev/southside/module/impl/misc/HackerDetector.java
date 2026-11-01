@@ -1,6 +1,7 @@
 package dev.southside.module.impl.misc;
 
-import com.mojang.authlib.GameProfile;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
 import dev.southside.detector.BlinkCheck;
 import dev.southside.detector.DetectionCheck;
@@ -11,280 +12,168 @@ import dev.southside.detector.PlayerCheck;
 import dev.southside.detector.ScaffoldPlacementCheck;
 import dev.southside.detector.ScaffoldRotationCheck;
 import dev.southside.detector.ScaffoldTowerCheck;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.event.impl.SetWorldEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ChatUtil;
-import java.io.File;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ChatUtils;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.nio.file.Files;
-import java.util.ArrayList;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
-import lombok.SneakyThrows;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 
 public class HackerDetector extends Module {
-   public final Switch log = new Switch("Log", false);
-   public final Switch notification = new Switch("Notification", true);
-   public final Switch persist = new Switch("Persist", false);
-   public final Slider flagVL = new Slider("Flag VL", 10.0, 1.0, 100.0);
-   public final Switch fastWebCheck = new Switch("FastWeb Check", true);
-   public final Switch blinkCheck = new Switch("Blink Check", true);
-   public final Switch scaffoldCheck = new Switch("Scaffold Check", true);
-   public final Switch testSelf = new Switch("Test (Self)", false);
-   public final Slider VLDecayS = new Slider("VL Decay/s", 0.5, 0.0, 5.0, 0.1);
-   public final List<DetectionCheck> checks = new ArrayList<>();
-   public final ConcurrentHashMap<UUID, HackerProfile> concurrentHashMap = new ConcurrentHashMap<>();
-   public List<PlayerEntity> flaggedPlayers = new ArrayList<>();
-   public Map<UUID, Float> persistedProfiles;
-   public List<PlayerEntity> onlineFlaggedPlayers = new ArrayList<>();
-   public boolean active = false;
+    public final Switch log = new Switch("Log", false);
+    public final Switch notification = new Switch("Notification", true);
+    public final Switch persist = new Switch("Persist", false);
+    public final Slider flagVL = new Slider("Flag VL", 10.0, 1.0, 100.0);
+    public final Switch fastWebCheck = new Switch("FastWeb Check", true);
+    public final Switch blinkCheck = new Switch("Blink Check", true);
+    public final Switch scaffoldCheck = new Switch("Scaffold Check", true);
+    public final Switch testSelf = new Switch("Test (Self)", false);
+    public final Slider violationDecay = new Slider("VL Decay/s", 0.5, 0.0, 5.0, 0.1);
 
-   @Override
-   public void onEnable() {
-      this.checks.clear();
-      this.checks.add(new FastWebCheck());
-      this.checks.add(new BlinkCheck());
-      this.checks.add(new ScaffoldPlacementCheck());
-      this.checks.add(new ScaffoldRotationCheck());
-      this.checks.add(new ScaffoldTowerCheck());
-      this.active = true;
-      if (this.persist.getValue()) {
-         this.persistedProfiles = (Map<UUID, Float>)(Map<?, ?>)loadProfilesFromFile();
-      }
+    private final Map<UUID, HackerProfile> profiles = new ConcurrentHashMap<>();
+    private volatile List<DetectionCheck> checks = List.of();
+    private Map<UUID, Float> savedViolationLevels = Map.of();
 
-      super.onEnable();
-   }
+    public HackerDetector() {
+        super(Category.Misc, "HackerDetector", "Detects hackers");
+    }
 
-   public static Float violationLevelFromEntry(Entry entry) {
-      return ((HackerProfile)entry.getValue()).getViolationLevel();
-   }
+    @Override
+    public void onEnable() {
+        checks = List.of(new FastWebCheck(), new BlinkCheck(), new ScaffoldPlacementCheck(),
+                new ScaffoldRotationCheck(), new ScaffoldTowerCheck());
+        savedViolationLevels = persist.getValue() ? loadProfiles() : Map.of();
+        super.onEnable();
+    }
 
-   public static boolean isNotInUuidSet(Set set, PlayerEntity playerEntity) {
-      return !set.contains(playerEntity.getUuid());
-   }
+    public HackerProfile getProfileByUuid(UUID uuid) {
+        return profiles.get(uuid);
+    }
 
-   public boolean isCheckEnabled(DetectionCheck detectionCheck) {
-      if (detectionCheck instanceof FastWebCheck) {
-         return this.fastWebCheck.getValue();
-      } else if (detectionCheck instanceof BlinkCheck) {
-         return this.blinkCheck.getValue();
-      } else if (detectionCheck instanceof ScaffoldPlacementCheck) {
-         return this.scaffoldCheck.getValue();
-      } else if (detectionCheck instanceof ScaffoldRotationCheck) {
-         return this.scaffoldCheck.getValue();
-      } else {
-         return detectionCheck instanceof ScaffoldTowerCheck ? this.scaffoldCheck.getValue() : false;
-      }
-   }
+    public boolean isFlaggedHacker(Entity entity) {
+        HackerProfile profile = entity == null ? null : profiles.get(entity.getUuid());
+        return profile != null && profile.getViolationLevel() > flagVL.getValue().intValue();
+    }
 
-   @SneakyThrows
-   public static void saveProfilesToFile(Map map) {
-      File file = new File(Southside.DIRECTORY, "hackers.dat");
+    private boolean isCheckEnabled(DetectionCheck check) {
+        if (check instanceof FastWebCheck) {
+            return fastWebCheck.getValue();
+        }
+        if (check instanceof BlinkCheck) {
+            return blinkCheck.getValue();
+        }
+        return (check instanceof ScaffoldPlacementCheck || check instanceof ScaffoldRotationCheck
+                || check instanceof ScaffoldTowerCheck) && scaffoldCheck.getValue();
+    }
 
-      try (ObjectOutputStream objectOutputStream = new ObjectOutputStream(Files.newOutputStream(file.toPath()))) {
-         objectOutputStream.writeObject(map);
-      } catch (IOException ioException) {
-         ioException.printStackTrace();
-      }
-   }
-
-   public HackerProfile getProfileByUuid(UUID uuid) {
-      return this.concurrentHashMap.get(uuid);
-   }
-
-   @SneakyThrows
-   public static Map<Object, Float> loadProfilesFromFile() {
-      File file = new File(Southside.DIRECTORY, "hackers.dat");
-
-      Map<Object, Float> floatMap;
-      try (ObjectInputStream objectInputStream = new ObjectInputStream(Files.newInputStream(file.toPath()))) {
-         floatMap = (Map<Object, Float>)objectInputStream.readObject();
-      } catch (ClassNotFoundException | IOException ioException) {
-         return null;
-      }
-
-      return floatMap;
-   }
-
-   public static boolean isAlivePlayer(PlayerEntity playerEntity) {
-      return playerEntity.getHealth() != 0.0F;
-   }
-
-   public boolean isFlaggedHacker(Entity entity) {
-      HackerProfile hackerProfile = this.concurrentHashMap.get(entity.getUuid());
-      return hackerProfile != null && hackerProfile.getViolationLevel() > (float)this.flagVL.getValue().intValue();
-   }
-
-   public HackerDetector() {
-      super(Category.Misc, "HackerDetector", "Detects hackers");
-   }
-
-   public static Float violationLevelFromEntry2(Entry entry) {
-      return ((HackerProfile)entry.getValue()).getViolationLevel();
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (this.active) {
-         for (DetectionCheck detectionCheck : this.checks) {
-            if (detectionCheck instanceof PacketCheck) {
-               PacketCheck packetCheck = (PacketCheck)detectionCheck;
-               if (this.isCheckEnabled(detectionCheck)) {
-                  packetCheck.handlePacket();
-               }
+    @EventHandler
+    public void onPacket(PacketEvent event) {
+        for (DetectionCheck check : checks) {
+            if (check instanceof PacketCheck packetCheck && isCheckEnabled(check)) {
+                packetCheck.handlePacket();
             }
-         }
-      }
-   }
+        }
+    }
 
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         if (Module.minecraftClient.player.age > 10) {
-            float f = this.VLDecayS.getValue().floatValue() / 20.0F;
-
-            for (Entity entity : Module.minecraftClient.world.getEntities()) {
-               if (entity instanceof PlayerEntity) {
-                  PlayerEntity playerEntity = (PlayerEntity)entity;
-                  if ((playerEntity != Module.minecraftClient.player || this.testSelf.getValue())
-                     && (playerEntity == Module.minecraftClient.player || !this.testSelf.getValue())) {
-                     HackerProfile hackerProfile;
-                     if (this.concurrentHashMap.containsKey(playerEntity.getUuid())) {
-                        hackerProfile = this.concurrentHashMap.get(playerEntity.getUuid());
-                     } else {
-                        hackerProfile = new HackerProfile(playerEntity);
-                        if (this.persist.getValue() && this.persistedProfiles != null && this.persistedProfiles.containsKey(playerEntity.getUuid())) {
-                           hackerProfile.setViolationLevel(this.persistedProfiles.get(playerEntity.getUuid()));
-                        }
-
-                        this.concurrentHashMap.put(playerEntity.getUuid(), hackerProfile);
-                     }
-
-                     if (f > 0.0F && hackerProfile.getViolationLevel() > 0.0F) {
-                        hackerProfile.setViolationLevel(Math.max(0.0F, hackerProfile.getViolationLevel() - f));
-                     }
-
-                     for (DetectionCheck detectionCheck : this.checks) {
-                        if (detectionCheck instanceof PlayerCheck) {
-                           PlayerCheck playerCheck = (PlayerCheck)detectionCheck;
-                           if (this.isCheckEnabled(detectionCheck)) {
-                              playerCheck.checkPlayer(hackerProfile);
-                           }
-                        }
-                     }
-
-                     if (hackerProfile.getViolationLevel() > (float)this.flagVL.getValue().intValue() && hackerProfile.isLoggingEnabled()) {
-                        String str = playerEntity.getName().getString() + " flagged as hacker (VL: " + String.format("%.1f", hackerProfile.getViolationLevel()) + ")";
-                        Object[] objs = new Object[0];
-                        if (str != null && MinecraftClient.getInstance().inGameHud != null) {
-                           ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                           MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                           String str5 = str;
-
-                           for (Object obj : objs) {
-                              String str6;
-                              String str7;
-                              String str8;
-                              if (obj != null) {
-                                 String str9 = "\\{}";
-                                 str8 = obj.toString();
-                                 str7 = str9;
-                                 str6 = str5;
-                              } else {
-                                 str8 = "null";
-                                 str7 = "\\{}";
-                                 str6 = str5;
-                              }
-
-                              str5 = str6.replaceFirst(str7, str8);
-                           }
-
-                           chatHud.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-                        }
-
-                        if (!this.flaggedPlayers.contains(playerEntity)) {
-                           this.flaggedPlayers.add(playerEntity);
-                        }
-
-                        hackerProfile.setReportEnabled(false);
-                     }
-
-                     if (hackerProfile.getViolationLevel() <= (float)this.flagVL.getValue().intValue() * 0.5F) {
-                        hackerProfile.setReportEnabled(true);
-                     }
-                  }
-               }
+    @EventHandler
+    public void onPlayerTick(PlayerTickEvent event) {
+        if (mc.player == null || mc.world == null || mc.player.age <= 10) {
+            return;
+        }
+        float decay = violationDecay.getValue().floatValue() / 20.0F;
+        float threshold = flagVL.getValue().intValue();
+        for (Entity entity : mc.world.getEntities()) {
+            if (!(entity instanceof PlayerEntity player) || testSelf.getValue() != (player == mc.player)) {
+                continue;
             }
+            HackerProfile profile = profiles.computeIfAbsent(player.getUuid(), uuid -> {
+                HackerProfile created = new HackerProfile(player);
+                if (persist.getValue()) {
+                    created.setViolationLevel(savedViolationLevels.getOrDefault(uuid, 0.0F));
+                }
+                return created;
+            });
+            if (decay > 0.0F && profile.getViolationLevel() > 0.0F) {
+                profile.setViolationLevel(Math.max(0.0F, profile.getViolationLevel() - decay));
+            }
+            for (DetectionCheck check : checks) {
+                if (check instanceof PlayerCheck playerCheck && isCheckEnabled(check)) {
+                    playerCheck.checkPlayer(profile);
+                }
+            }
+            if (profile.getViolationLevel() > threshold && profile.isFlagAnnouncementReady()) {
+                ChatUtils.sendError(Text.literal(player.getName().getString() + " flagged as hacker (VL: "
+                        + String.format("%.1f", profile.getViolationLevel()) + ")"));
+                profile.setFlagAnnouncementReady(false);
+            }
+            if (profile.getViolationLevel() <= threshold * 0.5F) {
+                profile.setFlagAnnouncementReady(true);
+            }
+        }
+    }
 
-            Set set = Module.minecraftClient
-               .getNetworkHandler()
-               .getPlayerList()
-               .stream()
-               .map(PlayerListEntry::getProfile)
-               .map(GameProfile::getId)
-               .collect(Collectors.toSet());
-            this.flaggedPlayers.removeIf(var1x -> isNotInUuidSet(set, var1x));
-            this.onlineFlaggedPlayers = this.flaggedPlayers
-               .stream()
-               .filter(var1x -> isInUuidSet(set, var1x))
-               .filter(HackerDetector::isAlivePlayer)
-               .collect(Collectors.toList());
-         }
-      }
-   }
+    private static Path profileFile() {
+        return Southside.DIRECTORY.toPath().resolve("hackers.dat");
+    }
 
-   public static boolean isInUuidSet(Set set, PlayerEntity playerEntity) {
-      return set.contains(playerEntity.getUuid());
-   }
+    private static Map<UUID, Float> loadProfiles() {
+        try (ObjectInputStream input = new ObjectInputStream(Files.newInputStream(profileFile()))) {
+            if (!(input.readObject() instanceof Map<?, ?> stored)) {
+                return Map.of();
+            }
+            Map<UUID, Float> result = new HashMap<>();
+            for (Map.Entry<?, ?> entry : stored.entrySet()) {
+                if (entry.getKey() instanceof UUID uuid && entry.getValue() instanceof Float level) {
+                    result.put(uuid, level);
+                }
+            }
+            return result;
+        } catch (ClassNotFoundException | IOException ignored) {
+            return Map.of();
+        }
+    }
 
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      if (Module.minecraftClient.world != null) {
-         if (this.persist.getValue()) {
-            saveProfilesToFile(this.concurrentHashMap.entrySet().stream().collect(Collectors.toMap(Entry::getKey, HackerDetector::violationLevelFromEntry)));
-         }
+    private void saveProfiles() {
+        if (!persist.getValue() || profiles.isEmpty()) {
+            return;
+        }
+        Map<UUID, Float> snapshot = new HashMap<>();
+        profiles.forEach((uuid, profile) -> snapshot.put(uuid, profile.getViolationLevel()));
+        savedViolationLevels = snapshot;
+        try (ObjectOutputStream output = new ObjectOutputStream(Files.newOutputStream(profileFile()))) {
+            output.writeObject(snapshot);
+        } catch (IOException exception) {
+            Southside.LOGGER.warn("Failed to save hackers.dat", exception);
+        }
+    }
 
-         this.concurrentHashMap.clear();
-         this.flaggedPlayers.clear();
-         this.onlineFlaggedPlayers.clear();
-      }
-   }
+    @EventHandler
+    public void onSetWorld(SetWorldEvent event) {
+        if (mc.world != null) {
+            saveProfiles();
+            profiles.clear();
+        }
+    }
 
-   @Override
-   public void onDisable() {
-      if (this.persist.getValue()) {
-         saveProfilesToFile(this.concurrentHashMap.entrySet().stream().collect(Collectors.toMap(Entry::getKey, HackerDetector::violationLevelFromEntry2)));
-      }
-
-      this.checks.clear();
-      this.concurrentHashMap.clear();
-      this.flaggedPlayers.clear();
-      this.onlineFlaggedPlayers.clear();
-      this.active = false;
-      super.onDisable();
-   }
+    @Override
+    public void onDisable() {
+        saveProfiles();
+        checks = List.of();
+        profiles.clear();
+        super.onDisable();
+    }
 }

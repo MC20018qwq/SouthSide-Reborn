@@ -1,7 +1,6 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.NoRender;
 import net.minecraft.client.particle.BlockDustParticle;
 import net.minecraft.client.particle.ExplosionLargeParticle;
@@ -22,10 +21,7 @@ public class ParticleManagerMixin {
       cancellable = true
    )
    public void onAddParticleHead(Particle particle, CallbackInfo callbackInfo) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NoRender> clazz = NoRender.class;
-      Class clazz2 = clazz;
-      NoRender noRender = (NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
+      NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
       if (noRender.isEnabled()) {
          if (noRender.explosions.getValue() && particle instanceof ExplosionLargeParticle) {
             callbackInfo.cancel();

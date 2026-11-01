@@ -1,22 +1,22 @@
 package dev.southside.hud;
 
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.event.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.TickEvent;
-import dev.southside.setting.ColorSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Color;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.TextRenderUtil;
+import dev.southside.utils.ClientPlatform;
+import dev.southside.utils.render.MatrixStackWrapper;
+import dev.southside.utils.render.TextRenderUtil;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class TextListHudElement extends BackgroundHudElement {
    public transient List<String> entries = new ArrayList<>();
-   public ColorSetting textColor = new ColorSetting("Text Color", new OneColor(255, 255, 255));
+   public Color textColor = new Color("Text Color", new OneColor(255, 255, 255));
    public Dropdown textType = new Dropdown("Text Type", new String[]{"No Shadow", "Shadow", "Full Shadow"}, "", 1, 0);
 
    public void drawText(String str, float f, float f2, float f3) {
@@ -104,7 +104,7 @@ public abstract class TextListHudElement extends BackgroundHudElement {
    }
 
    public class HudListRefresher {
-      @EventTarget
+      @EventHandler
       public void onClientTickPost(TickEvent clientTickPostEvent) {
          if (clientTickPostEvent.getState() == Stage.PRE && TextListHudElement.this.shouldDisplay()) {
             TextListHudElement.this.entries.clear();

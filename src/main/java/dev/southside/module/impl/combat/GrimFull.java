@@ -1,34 +1,25 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.MovementInputEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.misc.AutoGApple;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.Pair;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.world.BlockRaycastUtil;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.player.MovementUtils;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.function.Predicate;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -36,298 +27,134 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 public class GrimFull extends Module {
-   public boolean kbPending = false;
-   public boolean positionFound = false;
-   public boolean flushPackets = false;
-
-   public boolean isSignificantKnockback(EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket) {
-      return !AutoGApple.appleUsed && new Vec3d(entityVelocityUpdateS2CPacket.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket.getVelocityZ()).length() >= 0.15;
-   }
+   private boolean knockbackPending;
+   private boolean supportFound;
+   private boolean discardQueuedVelocity;
 
    public GrimFull() {
       super(Category.Combat, "GrimFull");
    }
 
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
+   private boolean isSignificantKnockback(EntityVelocityUpdateS2CPacket packet) {
+      return !AutoGApple.appleUsed && new Vec3d(packet.getVelocityX(), 0.0, packet.getVelocityZ()).length() >= 0.15;
    }
 
-   public boolean isBlockAbovePlayer(BlockPos blockPos) {
-      if (blockPos == null) {
-         return false;
-      } else {
-         Box box = new Box(blockPos.up());
-         return box.intersects(Module.minecraftClient.player.getBoundingBox());
+   private boolean isUnderPlayer(BlockPos pos) {
+      return pos != null && new Box(pos.up()).intersects(minecraftClient.player.getBoundingBox());
+   }
+
+   private BlockHitResult raycastBelowPlayer() {
+      return ClientRayTraceUtil.getFacedBlock(minecraftClient.player.getYaw(), 90.0F, ClientRayTraceUtil::isIgnoredBlock);
+   }
+
+   @EventHandler
+   public void onKeyboardInputTick(MovementInputEvent event) {
+      if (this.knockbackPending && MovementUtils.cancelMove) {
+         event.setSneak(true);
       }
    }
 
-   public static boolean isVelocityPacket(Packet packet) {
-      return packet instanceof EntityVelocityUpdateS2CPacket;
-   }
-
-   @EventTarget
-   public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      if (this.kbPending && FreecamBridge.velocityHeld) {
-         keyboardInputTickEvent.setSneak(true);
+   @EventHandler
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (!this.knockbackPending || !this.supportFound || minecraftClient.player == null
+         || minecraftClient.world == null || minecraftClient.interactionManager == null) {
+         return;
+      }
+      this.sendChatInfo("send");
+      this.supportFound = false;
+      BlockHitResult hit = this.raycastBelowPlayer();
+      if (hit != null) {
+         minecraftClient.interactionManager.interactBlock(minecraftClient.player, Hand.MAIN_HAND, hit);
       }
    }
 
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (this.kbPending && this.positionFound) {
-         Object[] objs = new Object[]{68720743407206L, "send", new Object[0]};
-         String str = "send";
-         Object[] objs2 = (Object[])objs[2];
-         Object[] objs3 = new Object[]{12982386259513L, str, objs2};
-         String str2 = "send";
-         Object[] objs4 = (Object[])objs3[2];
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-            String str3 = "send";
-            Object[] objs6 = (Object[])objs5[2];
-            String str4 = str3;
-
-            for (Object obj : objs6) {
-               String str5;
-               String str6;
-               String str7;
-               if (obj != null) {
-                  String str8 = "\\{}";
-                  str7 = obj.toString();
-                  str6 = str8;
-                  str5 = str4;
-               } else {
-                  str7 = "null";
-                  str6 = "\\{}";
-                  str5 = str4;
-               }
-
-               str4 = str5.replaceFirst(str6, str7);
-            }
-
-            chatHud.addMessage(mutableText.append(Text.literal(str4)));
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (this.discardQueuedVelocity) {
+         this.flushWithoutVelocityUpdates();
+      }
+      if (!this.knockbackPending || minecraftClient.player == null || minecraftClient.world == null) {
+         return;
+      }
+      BlockHitResult hit = this.raycastBelowPlayer();
+      if (hit != null && this.isUnderPlayer(hit.getBlockPos()) && minecraftClient.player.isOnGround()) {
+         if (!this.supportFound) {
+            this.sendChatInfo("found");
+            this.supportFound = true;
+            Rotation rotation = new Rotation(minecraftClient.player.getYaw(), 90.0F);
+            RotationUtils.rotationList.add(new Pair<>(rotation, Integer.MAX_VALUE));
          }
-
-         this.positionFound = false;
-         float yaw = Module.minecraftClient.player.getYaw();
-         float f = 90.0F;
-         float f2 = yaw;
-         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, BlockRaycastUtil::isReplaceableBlock);
-         Module.minecraftClient.interactionManager.interactBlock(Module.minecraftClient.player, Hand.MAIN_HAND, blockHitResult);
+         this.holdPlayerVelocity();
       }
    }
 
-   @EventTarget
-   @SneakyThrows
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (this.flushPackets) {
-         Predicate<Packet> packets = GrimFull::isVelocityPacket;
-         Predicate predicate = packets;
-         boolean flag = false;
-         if (OutboundPacketQueue.client.getNetworkHandler() == null) {
-            OutboundPacketQueue.releaseAll();
-         } else {
-            while (true) {
-               LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
-               Packet packet;
-               synchronized (packetQueue) {
-                  Object obj = OutboundPacketQueue.packetQueue.poll();
-                  if (obj instanceof Packet packet2) {
-                     packet = packet2;
-                  } else {
-                     if (obj instanceof Runnable runnable) {
-                        runnable.run();
-                        continue;
-                     }
+   private void holdPlayerVelocity() {
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+         return;
+      }
+      if (MovementUtils.minecraftClient.player.getVelocity() != null
+         && !MovementUtils.externalOverride
+         && MovementUtils.minecraftClient.player != null
+         && !MovementUtils.cancelMove) {
+         MovementUtils.cancelMove = true;
+         MovementUtils.cameraOffset = MovementUtils.minecraftClient.player.getVelocity();
+         MovementUtils.savedFallDistance = MovementUtils.minecraftClient.player.fallDistance;
+      }
+   }
 
-                     packet = null;
-                  }
-
-                  if (packet == null) {
-                     OutboundPacketQueue.holding = false;
-                     OutboundPacketQueue.flushRequested = 0;
-                     break;
-                  }
-               }
-
-               if (packet instanceof KeepAliveC2SPacket) {
-                  OutboundPacketQueue.flushRequested = -1;
-               } else if (!predicate.test(packet)) {
-                  if (flag) {
-                     PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet, OutboundPacketQueue.client.getNetworkHandler().getConnection());
-                     Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
-                     if (packetEvent.isCancelled()) {
-                        continue;
-                     }
-                  }
-
-                  FreecamBridge.onPacketReceived(packet);
-
-                  try {
-                     packet.apply(OutboundPacketQueue.client.getNetworkHandler());
-                  } catch (Exception exception) {
-                     exception.printStackTrace();
-                  }
-               }
+   private void flushWithoutVelocityUpdates() {
+      if (ServerPacketManager.client.getNetworkHandler() == null) {
+         ServerPacketManager.releaseAll();
+         return;
+      }
+      while (true) {
+         LinkedBlockingQueue<Object> queue = ServerPacketManager.packetQueue;
+         Packet<?> packet;
+         synchronized (queue) {
+            Object queued = ServerPacketManager.packetQueue.poll();
+            if (queued instanceof Packet<?> queuedPacket) {
+               packet = queuedPacket;
+            } else if (queued instanceof Runnable action) {
+               action.run();
+               continue;
+            } else {
+               ServerPacketManager.deSyncing = false;
+               ServerPacketManager.deSyncTick = 0;
+               break;
             }
          }
-      }
-
-      if (this.kbPending) {
-         float yaw = Module.minecraftClient.player.getYaw();
-         float f = 90.0F;
-         float f2 = yaw;
-         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, BlockRaycastUtil::isReplaceableBlock);
-         if (blockHitResult != null && this.isBlockAbovePlayer(blockHitResult.getBlockPos()) && Module.minecraftClient.player.isOnGround()) {
-            if (!this.positionFound) {
-               Object[] objs = new Object[]{68720743407206L, "found", new Object[0]};
-               String str = "found";
-               Object[] objs2 = (Object[])objs[2];
-               Object[] objs3 = new Object[]{12982386259513L, str, objs2};
-               String str2 = "found";
-               Object[] objs4 = (Object[])objs3[2];
-               if (MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                  Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-                  String str3 = "found";
-                  Object[] objs6 = (Object[])objs5[2];
-                  String str4 = str3;
-
-                  for (Object obj2 : objs6) {
-                     String str5;
-                     String str6;
-                     String str7;
-                     if (obj2 != null) {
-                        String str8 = "\\{}";
-                        str7 = obj2.toString();
-                        str6 = str8;
-                        str5 = str4;
-                     } else {
-                        str7 = "null";
-                        str6 = "\\{}";
-                        str5 = str4;
-                     }
-
-                     str4 = str5.replaceFirst(str6, str7);
-                  }
-
-                  chatHud.addMessage(mutableText.append(Text.literal(str4)));
-               }
-
-               this.positionFound = true;
-               Rotation rotation = new Rotation(Module.minecraftClient.player.getYaw(), 90.0F);
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation, Integer.MAX_VALUE));
-            }
-
-            boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-            if (!flag2
-               && FreecamBridge.minecraftClient.player.getVelocity() != null
-               && !FreecamBridge.externalOverride
-               && FreecamBridge.minecraftClient.player != null
-               && !FreecamBridge.velocityHeld) {
-               FreecamBridge.velocityHeld = true;
-               FreecamBridge.cameraOffset = FreecamBridge.minecraftClient.player.getVelocity();
-               FreecamBridge.savedFallDistance = FreecamBridge.minecraftClient.player.fallDistance;
+         if (packet instanceof KeepAliveC2SPacket) {
+            ServerPacketManager.deSyncTick = Math.max(0, ServerPacketManager.deSyncTick - 1);
+         } else if (!(packet instanceof EntityVelocityUpdateS2CPacket)) {
+            MovementUtils.onPacketReceived(packet);
+            try {
+               ServerPacketManager.applyQueuedPacket(packet);
+            } catch (Exception exception) {
+               exception.printStackTrace();
             }
          }
       }
    }
 
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      Packet packet = packetEvent.getPacket();
-      if (!packetEvent.isCancelled()
-         && packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket
-         && entityVelocityUpdateS2CPacket.getEntityId() == Module.minecraftClient.player.getId()
-         && this.isSignificantKnockback(entityVelocityUpdateS2CPacket)) {
-         float yaw = Module.minecraftClient.player.getYaw();
-         float f = 90.0F;
-         float f2 = yaw;
-         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, BlockRaycastUtil::isReplaceableBlock);
-         if (this.isBlockAbovePlayer(blockHitResult.getBlockPos())) {
-            this.kbPending = true;
-            Object[] objs = new Object[]{68720743407206L, "kb", new Object[0]};
-            String str = "kb";
-            Object[] objs2 = (Object[])objs[2];
-            Object[] objs3 = new Object[]{12982386259513L, str, objs2};
-            String str2 = "kb";
-            Object[] objs4 = (Object[])objs3[2];
-            if (MinecraftClient.getInstance().inGameHud != null) {
-               ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-               MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-               Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-               String str3 = "kb";
-               Object[] objs6 = (Object[])objs5[2];
-               String str4 = str3;
-
-               for (Object obj : objs6) {
-                  String str5;
-                  String str6;
-                  String str7;
-                  if (obj != null) {
-                     String str8 = "\\{}";
-                     str7 = obj.toString();
-                     str6 = str8;
-                     str5 = str4;
-                  } else {
-                     str7 = "null";
-                     str6 = "\\{}";
-                     str5 = str4;
-                  }
-
-                  str4 = str5.replaceFirst(str6, str7);
-               }
-
-               chatHud.addMessage(mutableText.append(Text.literal(str4)));
-            }
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null) {
+         return;
+      }
+      Packet<?> packet = event.getPacket();
+      if (!event.isCancelled() && packet instanceof EntityVelocityUpdateS2CPacket velocity
+         && velocity.getEntityId() == minecraftClient.player.getId() && this.isSignificantKnockback(velocity)) {
+         BlockHitResult hit = this.raycastBelowPlayer();
+         if (hit != null && this.isUnderPlayer(hit.getBlockPos())) {
+            this.knockbackPending = true;
+            this.sendChatInfo("kb");
          }
       }
-
-      if (packet instanceof BlockUpdateS2CPacket blockUpdateS2CPacket
-         && blockUpdateS2CPacket.getPos() != null
-         && Module.minecraftClient.player.isOnGround()
-         && this.isBlockAbovePlayer(blockUpdateS2CPacket.getPos())) {
-         Object[] objs7 = new Object[]{68720743407206L, "received", new Object[0]};
-         String str9 = "received";
-         Object[] objs8 = (Object[])objs7[2];
-         Object[] objs9 = new Object[]{12982386259513L, str9, objs8};
-         String str10 = "received";
-         Object[] objs10 = (Object[])objs9[2];
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-            Object[] objs11 = new Object[]{str10, 6303195427365L, objs10};
-            String str11 = "received";
-            Object[] objs12 = (Object[])objs11[2];
-            String str12 = str11;
-
-            for (Object obj2 : objs12) {
-               String str13;
-               String str14;
-               String str15;
-               if (obj2 != null) {
-                  String str16 = "\\{}";
-                  str15 = obj2.toString();
-                  str14 = str16;
-                  str13 = str12;
-               } else {
-                  str15 = "null";
-                  str14 = "\\{}";
-                  str13 = str12;
-               }
-
-               str12 = str13.replaceFirst(str14, str15);
-            }
-
-            chatHud3.addMessage(mutableText3.append(Text.literal(str12)));
-         }
-
-         this.flushPackets = true;
-         this.kbPending = false;
+      if (packet instanceof BlockUpdateS2CPacket update && update.getPos() != null
+         && minecraftClient.player.isOnGround() && this.isUnderPlayer(update.getPos())) {
+         this.sendChatInfo("received");
+         this.discardQueuedVelocity = true;
+         this.knockbackPending = false;
       }
    }
 }

@@ -1,9 +1,9 @@
 package dev.southside.render;
 
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.render.ShaderProgramInitializer;
-import dev.southside.util.render.ShaderStorageBuffer;
-import dev.southside.util.render.UniformBuffer;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.render.ShaderProgramInitializer;
+import dev.southside.utils.render.ShaderStorageBuffer;
+import dev.southside.utils.render.UniformBuffer;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.io.IOException;
 import java.lang.ref.Reference;

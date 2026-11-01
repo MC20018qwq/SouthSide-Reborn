@@ -1,8 +1,8 @@
 package dev.southside.gui;
 
-import dev.southside.util.MinecraftUtil;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.MinecraftUtil;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -255,7 +255,7 @@ public abstract class GuiScreenBase extends Screen {
          if (guiScaleOverride != -1) {
             return fromNumber(MathHelper.clamp(guiScaleOverride, 0, 4));
          }
-         int width = WindowUtil.getFramebufferWidth2();
+         int width = WindowUtil.getFramebufferWidth();
          int height = WindowUtil.getScaledHeight();
          int widthScale = MathHelper.clamp(width / step, 1, 4);
          int heightScale = MathHelper.clamp(height / (step / 16 * 9), 1, 4);

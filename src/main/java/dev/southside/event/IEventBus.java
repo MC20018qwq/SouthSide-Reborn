@@ -19,6 +19,10 @@ public interface IEventBus {
 
    Object dispatch(Object obj);
 
+   default Object call(Object event) {
+      return this.dispatch(event);
+   }
+
    default void unsubscribeClass(Class clazz) {
       this.unregisterClassListeners(clazz);
    }

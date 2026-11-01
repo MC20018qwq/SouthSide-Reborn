@@ -1,7 +1,6 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ViewClip;
 import net.minecraft.client.render.Camera;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,14 +15,11 @@ public class CameraMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onClipToSpaceHead(float f, CallbackInfoReturnable<Float> callbackInfoReturnable) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<ViewClip> clazz = ViewClip.class;
-      Class clazz2 = clazz;
-      ViewClip viewClip = (ViewClip)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-      if (viewClip != null && viewClip.isEnabled()) {
-         float f2 = f * viewClip.scale.getValue().floatValue();
-         callbackInfoReturnable.setReturnValue(f2);
+   private void onClipToSpaceHead(float desiredDistance, CallbackInfoReturnable<Float> callbackInfoReturnable) {
+      ViewClip viewClip = Southside.INSTANCE.getModuleManager().getModuleByClass(ViewClip.class);
+      if (viewClip.isEnabled()) {
+         float distance = desiredDistance * viewClip.scale.getValue().floatValue();
+         callbackInfoReturnable.setReturnValue(distance);
          callbackInfoReturnable.cancel();
       }
    }

@@ -1,14 +1,14 @@
 package dev.southside.module.impl.movement;
 
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.SetWorldEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.world.BlockEntityIterator;
+import dev.southside.utils.ChatUtils;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.world.BlockEntityIterator;
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BedBlockEntity;
@@ -77,7 +77,7 @@ public class TP2Bed extends Module {
       }
    }
 
-   @EventTarget
+   @EventHandler
    public void onSetWorld(SetWorldEvent event) {
       resetTeleportState();
       awaitingRespawnPosition = true;
@@ -132,7 +132,7 @@ public class TP2Bed extends Module {
 
       BlockPos bed = findNearestBed();
       if (bed == null) {
-         ChatUtil.sendError(Text.literal("[TP2Bed] 已加载区块中未找到床"));
+         ChatUtils.sendError(Text.literal("[TP2Bed] 已加载区块中未找到床"));
          return;
       }
 
@@ -188,7 +188,7 @@ public class TP2Bed extends Module {
       if (module == null || module.graceTicks <= 0 || module.targetPosition == null || module.session.player.isDead()) {
          return false;
       }
-      PacketDispatcher.sendImmediately(new TeleportConfirmC2SPacket(packet.teleportId()));
+      PacketUtils.sendPacketNoEvent(new TeleportConfirmC2SPacket(packet.teleportId()));
       sendPosition(module.targetPosition);
       holdPosition(module.session, module.targetPosition);
       module.debugMessage("保持目标位置，确认传送 " + packet.teleportId());
@@ -215,8 +215,8 @@ public class TP2Bed extends Module {
       return module.session != null && module.session.isCurrent() ? module : null;
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent event) {
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
       Session current = session;
       if (current == null || !current.isCurrent()) {
          resetTeleportState();
@@ -246,7 +246,7 @@ public class TP2Bed extends Module {
    }
 
    private static void sendPosition(Vec3d position) {
-      PacketDispatcher.sendImmediately(new PositionAndOnGround(position.x, position.y, position.z, true, false));
+      PacketUtils.sendPacketNoEvent(new PositionAndOnGround(position.x, position.y, position.z, true, false));
    }
 
    private static void holdPosition(Session current, Vec3d position) {
@@ -256,7 +256,7 @@ public class TP2Bed extends Module {
 
    private void debugMessage(String message) {
       if (debug.getValue()) {
-         ChatUtil.sendInfo(Text.literal("[TP2Bed] " + message));
+         ChatUtils.sendInfo(Text.literal("[TP2Bed] " + message));
       }
    }
 

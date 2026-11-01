@@ -1,7 +1,7 @@
 package dev.southside.hud;
 
-import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.util.WindowUtil;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import dev.southside.utils.WindowUtil;
 import java.awt.Color;
 
 public class SnapGuide {
@@ -21,9 +21,9 @@ public class SnapGuide {
    public void drawGuide(long nvgContext, float lineWidth, boolean vertical) {
       float screenPosition = this.position * WindowUtil.getScaleFactor() - lineWidth / 2.0F;
       if (vertical) {
-         NanoVGRenderer.instance.drawLine(nvgContext, screenPosition, 0.0F, screenPosition, (float)WindowUtil.getFramebufferHeight(), lineWidth, GUIDE_COLOR);
+         NanoVGHelper.INSTANCE.drawLine(nvgContext, screenPosition, 0.0F, screenPosition, (float)WindowUtil.getFramebufferHeight(), lineWidth, GUIDE_COLOR);
       } else {
-         NanoVGRenderer.instance.drawLine(nvgContext, 0.0F, screenPosition, (float)WindowUtil.getFramebufferWidth(), screenPosition, lineWidth, GUIDE_COLOR);
+         NanoVGHelper.INSTANCE.drawLine(nvgContext, 0.0F, screenPosition, (float)WindowUtil.getFramebufferWidth(), screenPosition, lineWidth, GUIDE_COLOR);
       }
    }
 

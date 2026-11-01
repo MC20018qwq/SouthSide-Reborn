@@ -1,169 +1,73 @@
 package dev.southside.module.impl.combat;
 
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.Render3DEvent;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.Render3DEvent;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.render.MeshBuffers;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.render.Render3D;
 import java.awt.Color;
-import java.util.concurrent.LinkedBlockingQueue;
-import lombok.SneakyThrows;
 import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.util.math.Box;
 
 public class BackTrack extends Module {
-   public boolean backtracking = false;
-
-   @SneakyThrows
-   public void flushQueuedPackets() {
-      if (!Velocity.velocityHeld) {
-         boolean flag = true;
-
-         try {
-            if (OutboundPacketQueue.client.getNetworkHandler() == null) {
-               OutboundPacketQueue.releaseAll();
-            } else {
-               while (true) {
-                  LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
-                  Packet packet;
-                  synchronized (packetQueue) {
-                     Object obj = OutboundPacketQueue.packetQueue.poll();
-                     if (obj instanceof Packet packet2) {
-                        packet = packet2;
-                     } else {
-                        if (obj instanceof Runnable runnable) {
-                           runnable.run();
-                           continue;
-                        }
-
-                        packet = null;
-                     }
-
-                     if (packet == null) {
-                        OutboundPacketQueue.holding = false;
-                        OutboundPacketQueue.flushRequested = 0;
-                        break;
-                     }
-                  }
-
-                  if (!(packet instanceof KeepAliveC2SPacket)) {
-                     if (flag) {
-                        PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet, OutboundPacketQueue.client.getNetworkHandler().getConnection());
-                        Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
-                        if (packetEvent.isCancelled()) {
-                           continue;
-                        }
-                     }
-
-                     FreecamBridge.onPacketReceived(packet);
-
-                     try {
-                        packet.apply(OutboundPacketQueue.client.getNetworkHandler());
-                     } catch (Exception exception) {
-                        exception.printStackTrace();
-                     }
-                  }
-               }
-            }
-         } catch (Exception exception2) {
-         }
-      }
-   }
+   private boolean backtracking;
 
    public BackTrack() {
       super(Category.Combat, "BackTrack");
    }
 
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (this.backtracking && OutboundPacketQueue.holding && KillAura.entity != null && Module.minecraftClient.player != null) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var1x -> renderTrackingHud(instance, var1x));
+   public void flushQueuedPackets() {
+      if (!Velocity.velocityHeld) {
+         ServerPacketManager.reset();
       }
    }
 
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (KillAura.entity instanceof OtherClientPlayerEntity otherClientPlayerEntity
-         && Module.minecraftClient.player != null
-         && Module.minecraftClient.player.getPos().distanceTo(otherClientPlayerEntity.getPos()) <= 4.7) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<KillAura> clazz = KillAura.class;
-         Class clazz2 = clazz;
-         if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
-            .canAttackThroughRaycast(KillAura.entity)) {
-            if (!this.backtracking) {
-               OutboundPacketQueue.startHolding();
-               this.backtracking = true;
-            }
-
-            return;
+   @EventHandler
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (KillAura.target instanceof OtherClientPlayerEntity target
+         && minecraftClient.player != null
+         && minecraftClient.player.getPos().distanceTo(target.getPos()) <= 4.7
+         && Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class).canAttackThroughRaycast(KillAura.target)) {
+         if (!this.backtracking) {
+            ServerPacketManager.setup();
+            this.backtracking = true;
          }
+         return;
       }
-
       if (this.backtracking) {
          this.backtracking = false;
          this.flushQueuedPackets();
       }
    }
 
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (this.backtracking && OutboundPacketQueue.holding && KillAura.entity != null) {
-         Box box = KillAura.entity.dimensions.getBoxAt(KillAura.entity.getPos());
-         Color color = Color.BLUE;
-         double maxZ = box.maxZ;
-         double maxY = box.maxY;
-         double maxX = box.maxX;
-         double minZ = box.minZ;
-         double minY = box.minY;
-         double minX = box.minX;
-         int n = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color).vertex();
-         int n2 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color).vertex();
-         int n3 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color).vertex();
-         int n4 = MeshBuffers.lineBatch.addVertex(maxX, minY, maxZ).color(color).vertex();
-         int n5 = MeshBuffers.lineBatch.addVertex(minX, maxY, minZ).color(color).vertex();
-         int n6 = MeshBuffers.lineBatch.addVertex(minX, maxY, maxZ).color(color).vertex();
-         int n7 = MeshBuffers.lineBatch.addVertex(maxX, maxY, minZ).color(color).vertex();
-         int n8 = MeshBuffers.lineBatch.addVertex(maxX, maxY, maxZ).color(color).vertex();
-         MeshBuffers.lineBatch.addLine(n, n5);
-         MeshBuffers.lineBatch.addLine(n2, n6);
-         MeshBuffers.lineBatch.addLine(n3, n7);
-         MeshBuffers.lineBatch.addLine(n4, n8);
-         MeshBuffers.lineBatch.addLine(n, n2);
-         MeshBuffers.lineBatch.addLine(n3, n4);
-         MeshBuffers.lineBatch.addLine(n, n3);
-         MeshBuffers.lineBatch.addLine(n2, n4);
-         MeshBuffers.lineBatch.addLine(n5, n6);
-         MeshBuffers.lineBatch.addLine(n7, n8);
-         MeshBuffers.lineBatch.addLine(n5, n7);
-         MeshBuffers.lineBatch.addLine(n6, n8);
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      if (this.backtracking && ServerPacketManager.deSyncing && KillAura.target != null) {
+         Box bounds = KillAura.target.dimensions.getBoxAt(KillAura.target.getPos());
+         Render3D.lineBatch.addBoxEdges(bounds, Color.BLUE);
       }
    }
 
-   public static void renderTrackingHud(NanoVGRenderer nanoVGRenderer, long l) {
-      double d = Module.minecraftClient.player.getPos().distanceTo(KillAura.entity.getPos());
-      String str = "Tracking Ticks: " + 0 + " | dist: " + d;
-      float textWidth = nanoVGRenderer.getTextWidth(l, str, 8.0F, FontRegistry.interRegular);
-      float f = ((float)Module.minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
-      float f2 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
-      int rgb = Color.YELLOW.getRGB();
-      Font interRegular = FontRegistry.interRegular;
-      float f3 = 8.0F;
-      int n = rgb;
-      nanoVGRenderer.drawTextCenteredTop(l, str, f, f2, n, f3, interRegular);
+   @EventHandler
+   public void onGameRendererRender(Render2DEvent event) {
+      if (this.backtracking && ServerPacketManager.deSyncing && KillAura.target != null && minecraftClient.player != null) {
+         NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+         renderer.beginFrame(true, context -> renderTrackingHud(renderer, context));
+      }
+   }
+
+   private static void renderTrackingHud(NanoVGHelper renderer, long context) {
+      double distance = minecraftClient.player.getPos().distanceTo(KillAura.target.getPos());
+      String message = "Tracking Ticks: 0 | dist: " + distance;
+      float textWidth = renderer.getTextWidth(context, message, 8.0F, Fonts.REGULAR);
+      float x = ((float)minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
+      float y = (float)minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
+      renderer.drawTextCenteredTop(context, message, x, y, Color.YELLOW.getRGB(), 8.0F, Fonts.REGULAR);
    }
 }

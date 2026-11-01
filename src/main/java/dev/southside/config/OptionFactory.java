@@ -3,22 +3,35 @@ package dev.southside.config;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 
 import com.google.gson.FieldAttributes;
-import dev.southside.gui.clickgui.OptionGroup;
+import cc.polyfrost.oneconfig.config.elements.OptionPage;
+import cc.polyfrost.oneconfig.config.elements.OptionCategory;
+import cc.polyfrost.oneconfig.config.elements.OptionSubcategory;
 import cc.polyfrost.oneconfig.config.core.exceptions.InvalidTypeException;
-import dev.southside.setting.BindSetting;
+import cc.polyfrost.oneconfig.config.options.impl.KeyBind;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.BooleanSetting2;
-import dev.southside.setting.ButtonSetting;
-import dev.southside.setting.ColorSetting;
-import dev.southside.setting.DescribedBooleanSetting;
-import dev.southside.setting.EnumSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Checkbox;
+import cc.polyfrost.oneconfig.config.options.impl.Button;
+import cc.polyfrost.oneconfig.config.options.impl.Color;
+import cc.polyfrost.oneconfig.config.options.impl.DualOption;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigDualOption;
+import cc.polyfrost.oneconfig.config.options.impl.Info;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigInfo;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigSlider;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigNumber;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigCheckbox;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigSwitch;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigButton;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigHeader;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigColorElement;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigDropdown;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigTextBox;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigKeyBind;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.Option;
-import dev.southside.setting.SettingValue;
-import dev.southside.setting.SliderSetting;
-import dev.southside.setting.StringSetting;
-import dev.southside.setting.TextSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Number;
+import cc.polyfrost.oneconfig.config.options.impl.Header;
+import cc.polyfrost.oneconfig.config.options.impl.Text;
 import java.io.File;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -28,22 +41,28 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public class OptionFactory {
+   private static final Field OPTION_VALUE_FIELD = resolveOptionValueField();
+
+   private static Field resolveOptionValueField() {
+      try {
+         return Option.class.getField("value");
+      } catch (NoSuchFieldException exception) {
+         throw new ExceptionInInitializerError(exception);
+      }
+   }
+
    public static File getProfileFile(String profileName) {
       return ProfileManager.getProfileFile(profileName);
    }
 
-   public static BasicOption registerOption(ModuleSettings moduleSettings, Option setting) {
+   public static BasicOption registerOption(OptionPage page, Option setting) {
       BasicOption option = createOption(setting);
       if (option == null) {
          return null;
       } else {
-         getOrCreateOptionGroup(moduleSettings, option.groupName, option.categoryName).options.add(option);
+         getOrCreateSubcategory(page, option.category, option.subcategory).options.add(option);
          return option;
       }
-   }
-
-   public static boolean hasSettingValueAnnotation(Field field) {
-      return field.isAnnotationPresent(SettingValue.class);
    }
 
    public static ArrayList<Field> getAllFieldsIncludingSuper(Class<?> type) {
@@ -138,84 +157,77 @@ public class OptionFactory {
    }
 
    public static BasicOption createOptionForSetting(Option setting, String categoryName, String groupName) {
-      Field valueField;
-      try {
-         valueField = Arrays.stream(Option.class.getDeclaredFields()).filter(OptionFactory::hasSettingValueAnnotation).findFirst().orElse(null);
-      } catch (Throwable throwable) {
-         throw new RuntimeException(throwable);
-      }
-
-      valueField.setAccessible(true);
+      Field valueField = OPTION_VALUE_FIELD;
       switch (setting.widgetType()) {
          case SWITCH:
             Switch booleanSetting = (Switch)setting;
-            return new SwitchOption(valueField, setting, booleanSetting.getLabel(), booleanSetting.getDescription(), categoryName, groupName, booleanSetting.getWidth());
+            return new ConfigSwitch(valueField, setting, booleanSetting.getLabel(), booleanSetting.getDescription(), categoryName, groupName, booleanSetting.getSize());
          case CHECKBOX:
-            BooleanSetting2 booleanSetting2 = (BooleanSetting2)setting;
-            return new CheckboxOption(valueField, setting, booleanSetting2.getLabel(), booleanSetting2.getDescription(), categoryName, groupName, booleanSetting2.getWidth());
+            Checkbox checkbox = (Checkbox)setting;
+            return new ConfigCheckbox(valueField, setting, checkbox.getLabel(), checkbox.getDescription(), categoryName, groupName, checkbox.getSize());
          case INFO:
-            EnumSetting enumSetting = (EnumSetting)setting;
-            return new InfoOption(valueField, setting, (String)enumSetting.getDefaultValue(), categoryName, groupName, enumSetting.getColumnSpan(), enumSetting.getStatusIcon());
+            Info info = (Info)setting;
+            return new ConfigInfo(valueField, setting, (String)info.getDefaultValue(), categoryName, groupName, info.getSize(), info.getType());
          case HEADER:
-            StringSetting stringSetting = (StringSetting)setting;
-            return new StringOption(valueField, setting, stringSetting.getValue(), categoryName, groupName, stringSetting.getColumnSpan());
+            Header header = (Header)setting;
+            return new ConfigHeader(valueField, setting, header.getValue(), categoryName, groupName, header.getSize());
          case COLOR:
-            ColorSetting colorSetting = (ColorSetting)setting;
-            return new ColorOption(
-               valueField, setting, colorSetting.getLabel(), colorSetting.getDescription(), categoryName, groupName, colorSetting.getColumnSpan(), colorSetting.isAlphaEnabled()
+            Color colorSetting = (Color)setting;
+            return new ConfigColorElement(
+               valueField, setting, colorSetting.getLabel(), colorSetting.getDescription(), categoryName, groupName, colorSetting.getSize(), colorSetting.isAllowAlpha()
             );
          case DROPDOWN:
             Dropdown modeSetting = (Dropdown)setting;
-            return new DropdownOption(valueField, setting, modeSetting.getLabel(), modeSetting.getDescription(), categoryName, groupName, modeSetting.getColumnSpan(), modeSetting.getAllOptions());
+            return new ConfigDropdown(valueField, setting, modeSetting.getLabel(), modeSetting.getDescription(), categoryName, groupName, modeSetting.getSize(), modeSetting.getOptions());
          case TEXT:
-            TextSetting textSetting = (TextSetting)setting;
+            Text textSetting = (Text)setting;
             String name = textSetting.getLabel();
             String description = textSetting.getDescription();
-            int layoutColumn = textSetting.isPassword() || textSetting.isMultiline() ? 2 : textSetting.getMaxLength();
+            int layoutColumn = textSetting.isSecure() || textSetting.isMultiline() ? 2 : textSetting.getSize();
             String placeholder = textSetting.getPlaceholder();
             boolean multiline = textSetting.isMultiline();
-            boolean password = textSetting.isPassword();
-            return new TextOption(valueField, setting, name, description, categoryName, groupName, layoutColumn, placeholder, password, multiline);
+            boolean password = textSetting.isSecure();
+            return new ConfigTextBox(valueField, setting, name, description, categoryName, groupName, layoutColumn, placeholder, password, multiline);
          case BUTTON:
-            ButtonSetting buttonSetting = (ButtonSetting)setting;
-            return new ButtonOption(
-               buttonSetting.getValue(), setting, buttonSetting.getLabel(), buttonSetting.getButtonLabel(), categoryName, groupName, buttonSetting.getWidth(), buttonSetting.getDescription()
+            Button button = (Button)setting;
+            return new ConfigButton(
+               button.getValue(), setting, button.getLabel(), button.getDescription(), categoryName, groupName, button.getSize(), button.getText()
             );
          case SLIDER:
             Slider numberSetting = (Slider)setting;
-            return new SliderOption(
+            return new ConfigSlider(
                valueField,
                setting,
                numberSetting.getLabel(),
-               numberSetting.getSuffix(),
+               numberSetting.getDescription(),
                categoryName,
                groupName,
                numberSetting.getMin(),
                numberSetting.getMax(),
-               numberSetting.getDecimalPlaces(),
-               numberSetting.isDecimalValue(),
-               numberSetting.getStepSize()
+               numberSetting.getStep(),
+               numberSetting.isInstant(),
+               numberSetting.getIncrement()
             );
          case NUMBER:
-            SliderSetting sliderSetting = (SliderSetting)setting;
-            return new NumberOption(
-               valueField, setting, sliderSetting.getLabel(), sliderSetting.getSuffix(), categoryName, groupName, sliderSetting.getMin(), sliderSetting.getMax(), sliderSetting.getColumnSpan(), sliderSetting.getStepSize()
+            Number number = (Number)setting;
+            return new ConfigNumber(
+               valueField, setting, number.getLabel(), number.getDescription(), categoryName, groupName, number.getMin(), number.getMax(), number.getStep(), number.getSize()
             );
          case KEYBIND:
-            BindSetting bindSetting = (BindSetting)setting;
-            return new KeybindOption(valueField, setting, bindSetting.getLabel(), bindSetting.getDescription(), categoryName, groupName, bindSetting.getWidth());
+            KeyBind keyBind = (KeyBind)setting;
+            return new ConfigKeyBind(valueField, setting, keyBind.getLabel(), keyBind.getDescription(), categoryName, groupName, keyBind.getSize());
          case DUAL_OPTION:
-            DescribedBooleanSetting describedBooleanSetting = (DescribedBooleanSetting)setting;
-            return new DualOption(
+            DualOption dualOption = (DualOption)setting;
+            return new ConfigDualOption(
                valueField,
                setting,
-               describedBooleanSetting.getOffLabel(),
-               describedBooleanSetting.getOffLabel(),
+               dualOption.getLabel(),
+               dualOption.getDescription(),
                categoryName,
                groupName,
-               describedBooleanSetting.getColumnSpan(),
-               describedBooleanSetting.getDescription(),
-               describedBooleanSetting.getOnLabel()
+               dualOption.getSize(),
+               dualOption.getLeft(),
+               dualOption.getRight()
             );
          default:
             return null;
@@ -240,20 +252,21 @@ public class OptionFactory {
       return ProfileManager.getCurrentProfileDirectory();
    }
 
-   public static OptionGroup getOrCreateOptionGroup(ModuleSettings moduleSettings, String listKey, String groupTitle) {
-      if (!moduleSettings.groups.containsKey(listKey)) {
-         moduleSettings.groups.put(listKey, new OptionGroupList());
+   public static OptionSubcategory getOrCreateSubcategory(OptionPage page, String categoryName, String subcategoryName) {
+      if (!page.categories.containsKey(categoryName)) {
+         page.categories.put(categoryName, new OptionCategory());
       }
 
-      OptionGroupList groupList = moduleSettings.groups.get(listKey);
-      OptionGroup matchingGroup = groupList.groups.stream().filter(candidate -> isOptionGroupNamed(groupTitle, candidate)).findFirst().orElse(null);
-      if (groupList.groups.size() == 0 || matchingGroup == null) {
-         ArrayList groups = groupList.groups;
-         matchingGroup = new OptionGroup(groupTitle, listKey);
-         groups.add(matchingGroup);
+      OptionCategory category = page.categories.get(categoryName);
+      OptionSubcategory subcategory = category.subcategories.stream()
+         .filter(candidate -> candidate.getName().equals(subcategoryName))
+         .findFirst().orElse(null);
+      if (category.subcategories.isEmpty() || subcategory == null) {
+         subcategory = new OptionSubcategory(subcategoryName, categoryName);
+         category.subcategories.add(subcategory);
       }
 
-      return matchingGroup;
+      return subcategory;
    }
 
    public static Annotation findAnnotationOnField(Field field, Class annotationType) {
@@ -274,7 +287,4 @@ public class OptionFactory {
       return ProfileManager.getCurrentProfile();
    }
 
-   public static boolean isOptionGroupNamed(String title, OptionGroup optionGroup) {
-      return optionGroup.getTitle().equals(title);
-   }
 }

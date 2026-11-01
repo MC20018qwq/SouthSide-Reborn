@@ -6,10 +6,10 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 
 public class Targets extends Module {
    public static Targets targets;
-   public Switch players = new Switch("Players", true);
-   public Switch mobs = new Switch("Mobs", false);
-   public Switch animals = new Switch("Animals", false);
-   public Switch villagers = new Switch("Villagers", false);
+   public final Switch players = new Switch("Players", true);
+   public final Switch mobs = new Switch("Mobs", false);
+   public final Switch animals = new Switch("Animals", false);
+   public final Switch villagers = new Switch("Villagers", false);
 
    @Override
    public void onEnable() {

@@ -2,50 +2,50 @@ package dev.southside.command.impl;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.command.argument.KeyArgumentType;
 import dev.southside.command.argument.ModuleArgumentType;
 import dev.southside.module.Module;
-import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.command.CommandSource;
 
 public class BindCommand extends Command {
-   public static int bindModule(CommandContext commandContext) throws CommandSyntaxException {
-      Module argument = (Module)commandContext.getArgument("module", Module.class);
-      KeyArgumentType.KeyInput argument2 = (KeyArgumentType.KeyInput)commandContext.getArgument("bind", KeyArgumentType.KeyInput.class);
-      argument.bind.getValue().clearKeys();
-      argument.bind.getValue().addKeyOnce(argument2.getKeyCode());
-      argument.sendChatPrefix("Bound module '" + argument.getName() + "' to " + argument2.getKeyName(), new Object[0]);
-      return 1;
+   private static int bindModule(CommandContext<CommandSource> context) {
+      Module module = context.getArgument("module", Module.class);
+      KeyArgumentType.KeyInput key = context.getArgument("bind", KeyArgumentType.KeyInput.class);
+      module.bind.getValue().clearKeys();
+      module.bind.getValue().addKeyOnce(key.getKeyCode());
+      module.sendChatPrefix("Bound module '" + module.getName() + "' to " + key.getKeyName());
+      return SINGLE_SUCCESS;
    }
 
    @Override
-   public void build(LiteralArgumentBuilder literalArgumentBuilder) {
-      literalArgumentBuilder.then(literal("list").executes(this::listBinds));
-      literalArgumentBuilder.then(argument("module", ModuleArgumentType.getInstance()).then(argument("bind", KeyArgumentType.create()).executes(BindCommand::bindModule)));
+   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+      builder.then(literal("list").executes(this::listBinds));
+      builder.then(argument("module", ModuleArgumentType.getInstance()).then(argument("bind", KeyArgumentType.create()).executes(BindCommand::bindModule)));
    }
 
-   public int listBinds(CommandContext commandContext) throws CommandSyntaxException {
-      boolean flag = false;
+   private int listBinds(CommandContext<CommandSource> context) {
+      boolean foundBoundModule = false;
 
       for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-         ArrayList<Integer> integers = module.getBind().getValue().getKeys();
-         if (!integers.isEmpty()) {
-            Integer first = integers.getFirst();
-            if (first != 0 && first != -1) {
-               this.sendChatPrefix("- {}: {}", new Object[]{module.getName(), InputUtil.fromKeyCode(first, 0).getLocalizedText().getString()});
-               flag = true;
+         List<Integer> keys = module.getBind().getValue().getKeys();
+         if (!keys.isEmpty()) {
+            int keyCode = keys.getFirst();
+            if (keyCode != 0 && keyCode != -1) {
+               this.sendChatPrefix("- {}: {}", module.getName(), InputUtil.fromKeyCode(keyCode, 0).getLocalizedText().getString());
+               foundBoundModule = true;
             }
          }
       }
 
-      if (!flag) {
-         this.sendChatPrefix("No modules are currently bound to any keys.", new Object[0]);
+      if (!foundBoundModule) {
+         this.sendChatPrefix("No modules are currently bound to any keys.");
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
    public BindCommand() {

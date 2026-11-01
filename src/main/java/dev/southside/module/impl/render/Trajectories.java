@@ -1,27 +1,25 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.data.OneColor;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.Render3DEvent;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.Render3DEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.EnchantmentUtil;
-import dev.southside.util.render.MeshBuffers;
-import dev.southside.util.render.WorldToScreen;
-import dev.southside.util.trajectory.ObjectPool;
-import dev.southside.util.trajectory.TrajectorySimulator;
-import java.awt.Color;
+import dev.southside.orbit.EventHandler;
+import dev.southside.render.Render3D;
+import dev.southside.utils.EnchantmentUtil;
+import dev.southside.utils.render.WorldToScreen;
+import dev.southside.utils.trajectory.ObjectPool;
+import dev.southside.utils.trajectory.TrajectorySimulator;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import net.minecraft.client.MinecraftClient;
+import java.util.Set;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.enchantment.Enchantments;
@@ -41,12 +39,9 @@ import net.minecraft.item.Items;
 import net.minecraft.item.SnowballItem;
 import net.minecraft.item.ThrowablePotionItem;
 import net.minecraft.item.TridentItem;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
@@ -55,8 +50,8 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3d;
 
 public class Trajectories extends Module {
-   public static final double DOUBLE_VALUE = Math.toRadians(10.0);
-   public final List<Item> trackableItems = new ArrayList<>();
+   private static final double MULTISHOT_ANGLE = Math.toRadians(10.0);
+
    public final Switch otherPlayers = new Switch("Other Players", true);
    public final Switch firedProjectiles = new Switch("Fired Projectiles", false);
    public final Switch firedProjectilesOnlyPearl = new Switch("Fired Projectiles Only Pearl", false);
@@ -66,588 +61,305 @@ public class Trajectories extends Module {
    public final Switch accurate = new Switch("Accurate", false);
    public final Switch tntTrajectories = new Switch("Tnt", true);
    public final Slider simulationSteps = new Slider("Simulation Steps", 500, 50, 5000, 1);
-   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 0, 0, 35));
-   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 0, 0, 35));
-   public final TrajectorySimulator simulator = new TrajectorySimulator();
-   public final ObjectPool<Vector3d> vectorPool = new ObjectPool<>(Vector3d::new);
-   public final List<Trajectories.TrajectoryPath> paths = new ArrayList<>();
-   public final List<Trajectories.PearlLandingMarker> landingMarkers = new ArrayList<>();
-   public final Map<Integer, Trajectories.PearlLandingMarker> pearlMarkers = new HashMap<>();
+   public final cc.polyfrost.oneconfig.config.options.impl.Color sideColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Side Color", true, new OneColor(255, 0, 0, 35));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color lineColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Line Color", true, new OneColor(255, 0, 0, 35));
 
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-         this.landingMarkers.clear();
-
-         for (PlayerEntity entityIterator : Module.minecraftClient.world.getPlayers()) {
-            if (this.otherPlayers.getValue() || entityIterator == Module.minecraftClient.player) {
-               this.simulateHeldItem(entityIterator, render3DEvent.tickDelta);
-
-               for (Trajectories.TrajectoryPath trajectoryPath : this.paths) {
-                  trajectoryPath.render(render3DEvent);
-               }
-            }
-         }
-
-         if (this.firedProjectiles.getValue() || this.pearlLandingTag.getValue()) {
-            ArrayList arrayList = new ArrayList();
-            Iterator<Entity> entityIteratorx = Module.minecraftClient.world.getEntities().iterator();
-
-            while (true) {
-               boolean flag;
-               boolean flag2;
-               Entity entity;
-               while (true) {
-                  if (!entityIteratorx.hasNext()) {
-                     this.pearlMarkers.keySet().removeIf(var1x -> isUnusedEntityId(arrayList, var1x));
-                     return;
-                  }
-
-                  entity = entityIteratorx.next();
-                  if (entity instanceof ProjectileEntity) {
-                     boolean flag3 = entity instanceof EnderPearlEntity;
-                     if (!this.firedProjectiles.getValue() || this.firedProjectilesOnlyPearl.getValue() && !flag3) {
-                        flag = false;
-                     } else {
-                        flag = true;
-                     }
-
-                     if (this.pearlLandingTag.getValue() && flag3) {
-                        flag2 = true;
-                     } else {
-                        flag2 = false;
-                     }
-
-                     if (flag || flag2) {
-                        if (flag3) {
-                           arrayList.add(entity.getId());
-                        }
-
-                        if (!flag2 || !this.pearlMarkers.containsKey(entity.getId())) {
-                           break;
-                        }
-
-                        this.landingMarkers.add(this.pearlMarkers.get(entity.getId()));
-                        if (flag) {
-                           break;
-                        }
-                     }
-                  }
-               }
-
-               this.simulateProjectile(entity, render3DEvent.tickDelta);
-               if (flag) {
-                  for (Trajectories.TrajectoryPath trajectoryPath2 : this.paths) {
-                     trajectoryPath2.render(render3DEvent);
-                  }
-               }
-
-               if (flag2 && !this.pearlMarkers.containsKey(entity.getId())) {
-                  this.createPearlLandingMarker((EnderPearlEntity)entity);
-               }
-            }
-         }
-      }
-   }
-
-   public static boolean isUnusedEntityId(List list, Integer integer) {
-      return !list.contains(integer);
-   }
-
-   public void simulateProjectile(Entity entity, float f) {
-      this.resetPaths();
-      TrajectorySimulator simulator = this.simulator;
-      this.accurate.getValue();
-      boolean tntTrajectories = this.tntTrajectories.getValue();
-      boolean flag = tntTrajectories;
-      if (simulator.setupFromTrackedEntity(entity, flag, f)) {
-         this.acquirePath().getSelf().simulate();
-      }
-   }
-
-   public boolean isTrackableItem(Item item) {
-      return (item instanceof BowItem
-         || item instanceof CrossbowItem
-         || item instanceof FishingRodItem
-         || item instanceof TridentItem
-         || item instanceof SnowballItem
-         || item instanceof EggItem
-         || item instanceof EnderPearlItem
-         || item instanceof ExperienceBottleItem
-         || item instanceof ThrowablePotionItem
-         || Items.TNT.equals(item));
-   }
-
-   public void resetPaths() {
-      for (Trajectories.TrajectoryPath trajectoryPath : this.paths) {
-         trajectoryPath.reset();
-      }
-   }
+   private final TrajectorySimulator simulator = new TrajectorySimulator();
+   private final ObjectPool<Vector3d> vectorPool = new ObjectPool<>(Vector3d::new);
+   private final List<TrajectoryPath> paths = new ArrayList<>();
+   private final List<PearlLandingMarker> landingMarkers = new ArrayList<>();
+   private final Map<Integer, PearlLandingMarker> pearlMarkers = new HashMap<>();
 
    public Trajectories() {
       super(Category.Render, "Trajectories", "Projectile trajectory prediction.");
-      this.hideIf(this.firedProjectilesOnlyPearl.getLabel(), this::isFiredProjectilesHidden);
-      this.hideIf(this.pearlTagScale.getLabel(), this::isPearlTagVisibilityHidden);
-      this.hideIf(this.pearlTagBgAlpha.getLabel(), this::isPearlTagHidden);
+      hideIf(firedProjectilesOnlyPearl.getLabel(), () -> !firedProjectiles.getValue());
+      hideIf(pearlTagScale.getLabel(), () -> !pearlLandingTag.getValue());
+      hideIf(pearlTagBgAlpha.getLabel(), () -> !pearlLandingTag.getValue());
    }
 
-   public void createPearlLandingMarker(EnderPearlEntity enderPearlEntity) {
-      if (!this.paths.isEmpty()) {
-         Trajectories.TrajectoryPath trajectoryPath = this.paths.get(0);
-         if (trajectoryPath.hasImpact()) {
-            Vector3d impactPos = trajectoryPath.getImpactPos();
-            int n = MathHelper.floor(impactPos.x);
-            int n2 = MathHelper.floor(impactPos.y);
-            int n3 = MathHelper.floor(impactPos.z);
-            String str = "Unknown";
-            Entity owner = enderPearlEntity.getOwner();
-            if (owner != null) {
-               str = owner.getName().getString();
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      landingMarkers.clear();
+      if (mc.world == null || mc.player == null) {
+         clearPredictions();
+         return;
+      }
+
+      for (PlayerEntity player : mc.world.getPlayers()) {
+         if (otherPlayers.getValue() || player == mc.player) {
+            simulateHeldItem(player, event.tickDelta);
+            renderPaths(event);
+         }
+      }
+
+      if (!firedProjectiles.getValue() && !pearlLandingTag.getValue()) {
+         pearlMarkers.clear();
+         return;
+      }
+
+      Set<Integer> activePearls = new HashSet<>();
+      for (Entity entity : mc.world.getEntities()) {
+         if (!(entity instanceof ProjectileEntity)) {
+            continue;
+         }
+         boolean pearl = entity instanceof EnderPearlEntity;
+         boolean drawPath = firedProjectiles.getValue() && (!firedProjectilesOnlyPearl.getValue() || pearl);
+         boolean drawMarker = pearlLandingTag.getValue() && pearl;
+         if (!drawPath && !drawMarker) {
+            continue;
+         }
+         if (pearl) {
+            activePearls.add(entity.getId());
+         }
+
+         PearlLandingMarker cachedMarker = drawMarker ? pearlMarkers.get(entity.getId()) : null;
+         if (cachedMarker != null) {
+            landingMarkers.add(cachedMarker);
+            if (!drawPath) {
+               continue;
             }
+         }
 
-            Trajectories.PearlLandingMarker pearlLandingMarker = new Trajectories.PearlLandingMarker(str, impactPos.x, impactPos.y, impactPos.z, n, n2, n3);
-            this.pearlMarkers.put(enderPearlEntity.getId(), pearlLandingMarker);
-            this.landingMarkers.add(pearlLandingMarker);
+         simulateProjectile(entity, event.tickDelta);
+         if (drawPath) {
+            renderPaths(event);
+         }
+         if (drawMarker && cachedMarker == null) {
+            createPearlLandingMarker((EnderPearlEntity) entity);
+         }
+      }
+      pearlMarkers.keySet().removeIf(id -> !activePearls.contains(id));
+   }
+
+   private void simulateProjectile(Entity entity, float tickDelta) {
+      resetPaths();
+      if (simulator.setupFromTrackedEntity(entity, tntTrajectories.getValue(), tickDelta)) {
+         acquirePath().simulate();
+      }
+   }
+
+   private void simulateHeldItem(PlayerEntity player, float tickDelta) {
+      resetPaths();
+      ItemStack stack = player.getMainHandStack();
+      if (stack.isEmpty() || !isTrackableItem(stack.getItem())) {
+         stack = player.getOffHandStack();
+      }
+      if (stack.isEmpty() || !isTrackableItem(stack.getItem())
+         || !simulateItem(player, stack, 0.0, tickDelta)) {
+         return;
+      }
+
+      if (stack.getItem() instanceof CrossbowItem
+         && EnchantmentUtil.getLevel(Enchantments.MULTISHOT, stack) > 0
+         && simulateItem(player, stack, MULTISHOT_ANGLE, tickDelta)) {
+         simulateItem(player, stack, -MULTISHOT_ANGLE, tickDelta);
+      }
+   }
+
+   private boolean simulateItem(PlayerEntity player, ItemStack stack, double yawOffset, float tickDelta) {
+      if (!simulator.setupFromItem(player, stack, yawOffset, accurate.getValue(),
+         tntTrajectories.getValue(), false, tickDelta)) {
+         return false;
+      }
+      acquirePath().simulate();
+      return true;
+   }
+
+   private static boolean isTrackableItem(Item item) {
+      return item instanceof BowItem || item instanceof CrossbowItem || item instanceof FishingRodItem
+         || item instanceof TridentItem || item instanceof SnowballItem || item instanceof EggItem
+         || item instanceof EnderPearlItem || item instanceof ExperienceBottleItem
+         || item instanceof ThrowablePotionItem || item == Items.TNT;
+   }
+
+   private TrajectoryPath acquirePath() {
+      for (TrajectoryPath path : paths) {
+         if (path.points.isEmpty()) {
+            return path;
+         }
+      }
+      TrajectoryPath path = new TrajectoryPath();
+      paths.add(path);
+      return path;
+   }
+
+   private void renderPaths(Render3DEvent event) {
+      for (TrajectoryPath path : paths) {
+         path.render(event.tickDelta);
+      }
+   }
+
+   private void resetPaths() {
+      paths.forEach(TrajectoryPath::reset);
+   }
+
+   private void createPearlLandingMarker(EnderPearlEntity pearl) {
+      if (paths.isEmpty() || paths.getFirst().impactPosition == null) {
+         return;
+      }
+      Vector3d impact = paths.getFirst().impactPosition;
+      Entity owner = pearl.getOwner();
+      PearlLandingMarker marker = new PearlLandingMarker(
+         owner == null ? "Unknown" : owner.getName().getString(),
+         new Vec3d(impact.x, impact.y, impact.z),
+         MathHelper.floor(impact.x), MathHelper.floor(impact.y), MathHelper.floor(impact.z)
+      );
+      pearlMarkers.put(pearl.getId(), marker);
+      landingMarkers.add(marker);
+   }
+
+   @EventHandler
+   public void onRender2D(Render2DEvent event) {
+      if (!pearlLandingTag.getValue() || mc.world == null || mc.player == null) {
+         return;
+      }
+      for (PearlLandingMarker marker : landingMarkers) {
+         Vec3d position = marker.position;
+         Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(
+            position.x, position.y + 0.25, position.z, 0.0, 0.0
+         );
+         if (screenPosition != null) {
+            renderPearlLandingTag(event.getDrawContext(), screenPosition, marker);
          }
       }
    }
 
-   public Trajectories.TrajectoryPath acquirePath() {
-
-      for (Trajectories.TrajectoryPath trajectoryPath : this.paths) {
-         if (trajectoryPath.points.isEmpty()) {
-            return trajectoryPath;
-         }
-      }
-
-      Trajectories.TrajectoryPath trajectoryPath2 = new Trajectories.TrajectoryPath();
-      this.paths.add(trajectoryPath2);
-      return trajectoryPath2;
-   }
-
-   public Boolean isPearlTagHidden() {
-      boolean flag = !this.pearlLandingTag.getValue();
-
-      return flag;
-   }
-
-   public void renderPearlLandingTag(DrawContext drawContext, Vec2f vec2f, Trajectories.PearlLandingMarker pearlLandingMarker) {
-      String str = pearlLandingMarker.ownerName + " Pearl";
-      int blockZ = pearlLandingMarker.blockZ;
-      int blockY = pearlLandingMarker.blockY;
-      int blockX = pearlLandingMarker.blockX;
-      String str2 = "XYZ: " + blockX + ", " + blockY + ", " + blockZ;
-      Objects.requireNonNull(Module.minecraftClient.textRenderer);
-      int n = Math.max(Module.minecraftClient.textRenderer.getWidth(str), Module.minecraftClient.textRenderer.getWidth(str2));
-      int n2 = n + 8;
-      int n3 = -n2 / 2;
-      int n4 = n3 + n2;
-      float f = MathHelper.clamp(this.pearlTagBgAlpha.getValue().floatValue(), 0.0F, 1.0F);
-      int n5 = ((int)(f * 255.0F) & 0xFF) << 24;
-      float f2 = this.pearlTagScale.getValue().floatValue();
-      MatrixStack matrices = drawContext.getMatrices();
+   private void renderPearlLandingTag(DrawContext context, Vec2f position, PearlLandingMarker marker) {
+      String title = marker.ownerName + " Pearl";
+      String coordinates = "XYZ: " + marker.blockX + ", " + marker.blockY + ", " + marker.blockZ;
+      int width = Math.max(mc.textRenderer.getWidth(title), mc.textRenderer.getWidth(coordinates)) + 8;
+      int left = -width / 2;
+      float alpha = MathHelper.clamp(pearlTagBgAlpha.getValue().floatValue(), 0.0F, 1.0F);
+      int background = (int) (alpha * 255.0F) << 24;
+      float scale = pearlTagScale.getValue().floatValue();
+      MatrixStack matrices = context.getMatrices();
       matrices.push();
-      matrices.translate(vec2f.x, vec2f.y, 0.0F);
-      matrices.scale(f2, f2, 1.0F);
-      drawContext.fill(n3, -28, n4, -2, n5);
-      drawContext.drawText(
-         Module.minecraftClient.textRenderer, Text.literal(str), n3 + (n2 - Module.minecraftClient.textRenderer.getWidth(str)) / 2, -26, -1, true
-      );
-      drawContext.drawText(
-         Module.minecraftClient.textRenderer, Text.literal(str2), n3 + (n2 - Module.minecraftClient.textRenderer.getWidth(str2)) / 2, -15, -1, true
-      );
-      matrices.pop();
-   }
-
-   public static MinecraftClient getClient() {
-      return Module.minecraftClient;
-   }
-
-   public void simulateHeldItem(PlayerEntity playerEntity, float f) {
-      this.resetPaths();
-      ItemStack mainHandStack = playerEntity.getMainHandStack();
-      if (mainHandStack == null || mainHandStack.isEmpty() || !this.trackableItems.contains(mainHandStack.getItem())) {
-         mainHandStack = playerEntity.getOffHandStack();
-      }
-
-      if (mainHandStack != null && !mainHandStack.isEmpty()) {
-         if (this.trackableItems.contains(mainHandStack.getItem())) {
-            if (this.simulator.setupFromItem(playerEntity, mainHandStack, 0.0, this.accurate.getValue(), this.tntTrajectories.getValue(), false, f)) {
-               this.acquirePath().simulate();
-               if (mainHandStack.getItem() instanceof CrossbowItem && EnchantmentUtil.getLevel(Enchantments.MULTISHOT, mainHandStack) > 0) {
-                  if (!this.simulator.setupFromItem(playerEntity, mainHandStack, DOUBLE_VALUE, this.accurate.getValue(), this.tntTrajectories.getValue(), false, f)) {
-                     return;
-                  }
-
-                  this.acquirePath().simulate();
-                  if (!this.simulator.setupFromItem(playerEntity, mainHandStack, -DOUBLE_VALUE, this.accurate.getValue(), this.tntTrajectories.getValue(), false, f)) {
-                     return;
-                  }
-
-                  this.acquirePath().simulate();
-               }
-            }
-         }
+      try {
+         matrices.translate(position.x, position.y, 0.0F);
+         matrices.scale(scale, scale, 1.0F);
+         context.fill(left, -28, left + width, -2, background);
+         context.drawText(mc.textRenderer, title,
+            left + (width - mc.textRenderer.getWidth(title)) / 2, -26, -1, true);
+         context.drawText(mc.textRenderer, coordinates,
+            left + (width - mc.textRenderer.getWidth(coordinates)) / 2, -15, -1, true);
+      } finally {
+         matrices.pop();
       }
    }
 
-   public Boolean isPearlTagVisibilityHidden() {
-      boolean flag = !this.pearlLandingTag.getValue();
-
-      return flag;
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (this.pearlLandingTag.getValue() && !this.landingMarkers.isEmpty()) {
-         if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-            for (Trajectories.PearlLandingMarker pearlLandingMarker : this.landingMarkers) {
-               Vec3d vec3d = new Vec3d(pearlLandingMarker.x, pearlLandingMarker.y + 0.25, pearlLandingMarker.z);
-               double d = vec3d.x;
-               double d2 = vec3d.y;
-               double d3 = vec3d.z;
-               Vec2f boxScreenCenter = WorldToScreen.getBoxScreenCenter(d, d2, d3, 0.0, 0.0);
-               if (boxScreenCenter != null) {
-                  this.renderPearlLandingTag(gameRendererRenderEvent.getDrawContext(), boxScreenCenter, pearlLandingMarker);
-               }
-            }
-         }
-      }
-   }
-
-   public Boolean isFiredProjectilesHidden() {
-      boolean flag = !this.firedProjectiles.getValue();
-
-      return flag;
-   }
-
-   public List collectTrackableItems() {
-      ArrayList arrayList = new ArrayList();
-
-      for (Item item : Registries.ITEM) {
-         if (this.isTrackableItem(item)) {
-            arrayList.add(item);
-         }
-      }
-
-      return arrayList;
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      clearPredictions();
    }
 
    @Override
-   public void initPostRunnable() {
-      super.initPostRunnable();
-      this.trackableItems.clear();
-      this.trackableItems.addAll(this.collectTrackableItems());
+   public void onDisable() {
+      clearPredictions();
+      super.onDisable();
    }
 
-   public static record PearlLandingMarker(String ownerName, double x, double y, double z, int blockX, int blockY, int blockZ) {
-
-      public double getY() {
-         return this.y;
-      }
-
-      public double getX() {
-         return this.x;
-      }
-
-      public double getZ() {
-         return this.z;
-      }
+   private void clearPredictions() {
+      resetPaths();
+      landingMarkers.clear();
+      pearlMarkers.clear();
    }
 
-   public class TrajectoryPath {
-      public final List<Vector3d> points = new ArrayList<>();
-      public boolean hitBlock;
-      public boolean horizontalFace;
-      public double minX;
-      public double minY;
-      public double minZ;
-      public double maxX;
-      public double maxY;
-      public double maxZ;
-      public Entity hitEntity;
-      public Vector3d impactPos;
+   private record PearlLandingMarker(String ownerName, Vec3d position, int blockX, int blockY, int blockZ) {
+   }
 
-      public void applyHitResult(HitResult hitResult) {
-         this.impactPos = new Vector3d(hitResult.getPos().x, hitResult.getPos().y, hitResult.getPos().z);
-         if (hitResult.getType() == Type.BLOCK) {
-            BlockHitResult blockHitResult = (BlockHitResult)hitResult;
-            this.hitBlock = true;
-            this.minX = blockHitResult.getPos().x;
-            this.minY = blockHitResult.getPos().y;
-            this.minZ = blockHitResult.getPos().z;
-            this.maxX = blockHitResult.getPos().x;
-            this.maxY = blockHitResult.getPos().y;
-            this.maxZ = blockHitResult.getPos().z;
-            if (blockHitResult.getSide() == Direction.UP || blockHitResult.getSide() == Direction.DOWN) {
-               this.horizontalFace = true;
-               this.minX -= 0.25;
-               this.minZ -= 0.25;
-               this.maxX += 0.25;
-               this.maxZ += 0.25;
-            } else if (blockHitResult.getSide() != Direction.NORTH && blockHitResult.getSide() != Direction.SOUTH) {
-               this.horizontalFace = false;
-               this.minZ -= 0.25;
-               this.minY -= 0.25;
-               this.maxZ += 0.25;
-               this.maxY += 0.25;
-            } else {
-               this.horizontalFace = false;
-               this.minX -= 0.25;
-               this.minY -= 0.25;
-               this.maxX += 0.25;
-               this.maxY += 0.25;
+   private final class TrajectoryPath {
+      private final List<Vector3d> points = new ArrayList<>();
+      private Vec3d[] impactFace;
+      private Entity hitEntity;
+      private Vector3d impactPosition;
+
+      private void simulate() {
+         addPoint();
+         int maxSteps = MathHelper.clamp(simulationSteps.getValue().intValue(), 50, 5000);
+         for (int step = 0; step < maxSteps; step++) {
+            HitResult hit = simulator.step();
+            if (hit != null) {
+               applyHitResult(hit);
+               return;
             }
-
-            this.points.add(((Vector3d)Trajectories.this.vectorPool.acquire()).set(Trajectories.this.simulator.toVector3d(hitResult.getPos())));
-         } else if (hitResult.getType() == Type.ENTITY) {
-            this.hitEntity = ((EntityHitResult)hitResult).getEntity();
-            this.points
-               .add(
-                  ((Vector3d)Trajectories.this.vectorPool.acquire())
-                     .set(Trajectories.this.simulator.toVector3d(hitResult.getPos()))
-                     .add(0.0, (double)this.hitEntity.getHeight() / 2.0, 0.0)
-               );
+            addPoint();
          }
       }
 
-      private TrajectoryPath() {
-      }
-
-      public void simulate() {
-         this.addPoint();
-         int n = 0;
-
-         while (true) {
-            double d = (double)n;
-            double d2;
-            double d3;
-            if (!(Trajectories.this.simulationSteps.asDouble() > 0.0)) {
-               double d4 = d;
-               d3 = 2.147483647E9;
-               d2 = d4;
-            } else {
-               d3 = Trajectories.this.simulationSteps.asDouble();
-               d2 = d;
-            }
-
-            if (!(d2 < d3)) {
-               break;
-            }
-
-            HitResult hitResult = Trajectories.this.simulator.step();
-            if (hitResult != null) {
-               this.applyHitResult(hitResult);
-               break;
-            }
-
-            this.addPoint();
-            n++;
+      private void applyHitResult(HitResult hit) {
+         Vec3d position = hit.getPos();
+         impactPosition = new Vector3d(position.x, position.y, position.z);
+         if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
+            Direction.Axis axis = blockHit.getSide().getAxis();
+            double minX = position.x - (axis == Direction.Axis.X ? 0.0 : 0.25);
+            double minY = position.y - (axis == Direction.Axis.Y ? 0.0 : 0.25);
+            double minZ = position.z - (axis == Direction.Axis.Z ? 0.0 : 0.25);
+            double maxX = position.x + (axis == Direction.Axis.X ? 0.0 : 0.25);
+            double maxY = position.y + (axis == Direction.Axis.Y ? 0.0 : 0.25);
+            double maxZ = position.z + (axis == Direction.Axis.Z ? 0.0 : 0.25);
+            impactFace = axis == Direction.Axis.Y
+               ? new Vec3d[] {new Vec3d(minX, minY, minZ), new Vec3d(minX, minY, maxZ),
+                  new Vec3d(maxX, minY, maxZ), new Vec3d(maxX, minY, minZ)}
+               : new Vec3d[] {new Vec3d(minX, minY, minZ), new Vec3d(minX, maxY, minZ),
+                  new Vec3d(maxX, maxY, maxZ), new Vec3d(maxX, minY, maxZ)};
+            points.add(vectorPool.acquire().set(position.x, position.y, position.z));
+         } else if (hit instanceof EntityHitResult entityHit) {
+            hitEntity = entityHit.getEntity();
+            points.add(vectorPool.acquire().set(position.x, position.y + hitEntity.getHeight() / 2.0, position.z));
          }
       }
 
-      public Vector3d getImpactPos() {
-         return this.impactPos;
+      private void addPoint() {
+         points.add(vectorPool.acquire().set(simulator.position));
       }
 
-      public void render(Render3DEvent render3DEvent) {
-         Vector3d vector3d = null;
-
-         for (Vector3d vector3d2 : this.points) {
-            if (vector3d != null) {
-               double d = vector3d.x;
-               double d2 = vector3d.y;
-               double d3 = vector3d.z;
-               double d4 = vector3d2.x;
-               double d5 = vector3d2.y;
-               double d6 = vector3d2.z;
-               int argb = Trajectories.this.lineColor.getValue().getArgb();
-               double d7 = d6;
-               double d8 = d5;
-               double d9 = d4;
-               double d10 = d3;
-               double d11 = d2;
-               double d12 = d;
-               MeshBuffers.lineBatch
-                  .addLine(
-                     MeshBuffers.lineBatch.addVertex(d12, d11, d10).color(argb).vertex(),
-                     MeshBuffers.lineBatch.addVertex(d9, d8, d7).color(argb).vertex()
-                  );
-            }
-
-            vector3d = vector3d2;
+      private void render(float tickDelta) {
+         int lineArgb = lineColor.getValue().getArgb();
+         for (int index = 1; index < points.size(); index++) {
+            Vector3d previous = points.get(index - 1);
+            Vector3d current = points.get(index);
+            Render3D.lineBatch.addLine(
+               Render3D.lineBatch.addVertex(previous.x, previous.y, previous.z).color(lineArgb).vertex(),
+               Render3D.lineBatch.addVertex(current.x, current.y, current.z).color(lineArgb).vertex()
+            );
          }
-
-         if (this.hitBlock) {
-            if (this.horizontalFace) {
-               double minX = this.minX;
-               double minY = this.minY;
-               double minZ = this.minZ;
-               double d13 = this.minX + 0.5;
-               double d14 = this.minZ + 0.5;
-               Color color = Trajectories.this.lineColor.getValue().toAwtColor();
-               double d15 = d14;
-               double d16 = d13;
-               double d17 = minZ;
-               double d18 = minY;
-               double d19 = minX;
-               int n = MeshBuffers.lineBatch.addVertex(d19, d18, d17).color(color).vertex();
-               int n2 = MeshBuffers.lineBatch.addVertex(d19, d18, d15).color(color).vertex();
-               int n3 = MeshBuffers.lineBatch.addVertex(d16, d18, d15).color(color).vertex();
-               int n4 = MeshBuffers.lineBatch.addVertex(d16, d18, d17).color(color).vertex();
-               MeshBuffers.lineBatch.addLine(n, n2);
-               MeshBuffers.lineBatch.addLine(n2, n3);
-               MeshBuffers.lineBatch.addLine(n3, n4);
-               MeshBuffers.lineBatch.addLine(n4, n);
-               minX = this.minX;
-               minY = this.minY;
-               minZ = this.minZ;
-               d13 = this.minX + 0.5;
-               d14 = this.minZ + 0.5;
-               color = Trajectories.this.sideColor.getValue().toAwtColor();
-               d15 = d14;
-               d16 = d13;
-               d17 = minZ;
-               d18 = minY;
-               d19 = minX;
-               MeshBuffers.quadBatch
-                  .addQuad(
-                     MeshBuffers.quadBatch.addVertex(d19, d18, d17).color(color).vertex(),
-                     MeshBuffers.quadBatch.addVertex(d19, d18, d15).color(color).vertex(),
-                     MeshBuffers.quadBatch.addVertex(d16, d18, d15).color(color).vertex(),
-                     MeshBuffers.quadBatch.addVertex(d16, d18, d17).color(color).vertex()
-                  );
-            } else {
-               double minX2 = this.minX;
-               double minY2 = this.minY;
-               double minZ2 = this.minZ;
-               double maxX = this.maxX;
-               double maxY = this.maxY;
-               double maxZ = this.maxZ;
-               Color color2 = Trajectories.this.lineColor.getValue().toAwtColor();
-               double d20 = maxZ;
-               double d21 = maxY;
-               double d22 = maxX;
-               double d23 = minZ2;
-               double d24 = minY2;
-               double d25 = minX2;
-               int n5 = MeshBuffers.lineBatch.addVertex(d25, d24, d23).color(color2).vertex();
-               int n6 = MeshBuffers.lineBatch.addVertex(d25, d21, d23).color(color2).vertex();
-               int n7 = MeshBuffers.lineBatch.addVertex(d22, d21, d20).color(color2).vertex();
-               int n8 = MeshBuffers.lineBatch.addVertex(d22, d24, d20).color(color2).vertex();
-               MeshBuffers.lineBatch.addLine(n5, n6);
-               MeshBuffers.lineBatch.addLine(n6, n7);
-               MeshBuffers.lineBatch.addLine(n7, n8);
-               MeshBuffers.lineBatch.addLine(n8, n5);
-               minX2 = this.minX;
-               minY2 = this.minY;
-               minZ2 = this.minZ;
-               maxX = this.maxX;
-               maxY = this.maxY;
-               maxZ = this.maxZ;
-               color2 = Trajectories.this.sideColor.getValue().toAwtColor();
-               d20 = maxZ;
-               d21 = maxY;
-               d22 = maxX;
-               d23 = minZ2;
-               d24 = minY2;
-               d25 = minX2;
-               MeshBuffers.quadBatch
-                  .addQuad(
-                     MeshBuffers.quadBatch.addVertex(d25, d24, d23).color(color2).vertex(),
-                     MeshBuffers.quadBatch.addVertex(d25, d21, d23).color(color2).vertex(),
-                     MeshBuffers.quadBatch.addVertex(d22, d21, d20).color(color2).vertex(),
-                     MeshBuffers.quadBatch.addVertex(d22, d24, d20).color(color2).vertex()
-                  );
-            }
+         if (impactFace != null) {
+            renderImpactFace(lineArgb);
          }
-
-         if (this.hitEntity != null && this.hitEntity != Trajectories.getClient().player) {
-            double tickDelta = (this.hitEntity.getX() - this.hitEntity.prevX) * (double)render3DEvent.tickDelta;
-            double tickDelta2 = (this.hitEntity.getY() - this.hitEntity.prevY) * (double)render3DEvent.tickDelta;
-            double tickDelta3 = (this.hitEntity.getZ() - this.hitEntity.prevZ) * (double)render3DEvent.tickDelta;
-            Box boundingBox = this.hitEntity.getBoundingBox();
-            double minX3 = tickDelta + boundingBox.minX;
-            double minY3 = tickDelta2 + boundingBox.minY;
-            double minZ3 = tickDelta3 + boundingBox.minZ;
-            double maxX2 = tickDelta + boundingBox.maxX;
-            double maxY2 = tickDelta2 + boundingBox.maxY;
-            double maxZ2 = tickDelta3 + boundingBox.maxZ;
-            Color color3 = Trajectories.this.lineColor.getValue().toAwtColor();
-            double d26 = maxZ2;
-            double d27 = maxY2;
-            double d28 = maxX2;
-            double d29 = minZ3;
-            double d30 = minY3;
-            double d31 = minX3;
-            int n9 = MeshBuffers.lineBatch.addVertex(d31, d30, d29).color(color3).vertex();
-            int n10 = MeshBuffers.lineBatch.addVertex(d31, d30, d26).color(color3).vertex();
-            int n11 = MeshBuffers.lineBatch.addVertex(d28, d30, d29).color(color3).vertex();
-            int n12 = MeshBuffers.lineBatch.addVertex(d28, d30, d26).color(color3).vertex();
-            int n13 = MeshBuffers.lineBatch.addVertex(d31, d27, d29).color(color3).vertex();
-            int n14 = MeshBuffers.lineBatch.addVertex(d31, d27, d26).color(color3).vertex();
-            int n15 = MeshBuffers.lineBatch.addVertex(d28, d27, d29).color(color3).vertex();
-            int n16 = MeshBuffers.lineBatch.addVertex(d28, d27, d26).color(color3).vertex();
-            MeshBuffers.lineBatch.addLine(n9, n13);
-            MeshBuffers.lineBatch.addLine(n10, n14);
-            MeshBuffers.lineBatch.addLine(n11, n15);
-            MeshBuffers.lineBatch.addLine(n12, n16);
-            MeshBuffers.lineBatch.addLine(n9, n10);
-            MeshBuffers.lineBatch.addLine(n11, n12);
-            MeshBuffers.lineBatch.addLine(n9, n11);
-            MeshBuffers.lineBatch.addLine(n10, n12);
-            MeshBuffers.lineBatch.addLine(n13, n14);
-            MeshBuffers.lineBatch.addLine(n15, n16);
-            MeshBuffers.lineBatch.addLine(n13, n15);
-            MeshBuffers.lineBatch.addLine(n14, n16);
-            minX3 = tickDelta + boundingBox.minX;
-            minY3 = tickDelta2 + boundingBox.minY;
-            minZ3 = tickDelta3 + boundingBox.minZ;
-            maxX2 = tickDelta + boundingBox.maxX;
-            maxY2 = tickDelta2 + boundingBox.maxY;
-            maxZ2 = tickDelta3 + boundingBox.maxZ;
-            color3 = Trajectories.this.sideColor.getValue().toAwtColor();
-            d26 = maxZ2;
-            d27 = maxY2;
-            d28 = maxX2;
-            d29 = minZ3;
-            d30 = minY3;
-            d31 = minX3;
-            n9 = MeshBuffers.quadBatch.addVertex(d31, d30, d29).color(color3).vertex();
-            n10 = MeshBuffers.quadBatch.addVertex(d31, d30, d26).color(color3).vertex();
-            n11 = MeshBuffers.quadBatch.addVertex(d28, d30, d29).color(color3).vertex();
-            n12 = MeshBuffers.quadBatch.addVertex(d28, d30, d26).color(color3).vertex();
-            n13 = MeshBuffers.quadBatch.addVertex(d31, d27, d29).color(color3).vertex();
-            n14 = MeshBuffers.quadBatch.addVertex(d31, d27, d26).color(color3).vertex();
-            n15 = MeshBuffers.quadBatch.addVertex(d28, d27, d29).color(color3).vertex();
-            n16 = MeshBuffers.quadBatch.addVertex(d28, d27, d26).color(color3).vertex();
-            MeshBuffers.quadBatch.addQuad(n9, n10, n14, n13);
-            MeshBuffers.quadBatch.addQuad(n11, n15, n16, n12);
-            MeshBuffers.quadBatch.addQuad(n9, n13, n15, n11);
-            MeshBuffers.quadBatch.addQuad(n10, n12, n16, n14);
-            MeshBuffers.quadBatch.addQuad(n9, n11, n12, n10);
-            MeshBuffers.quadBatch.addQuad(n13, n14, n16, n15);
+         if (hitEntity != null && hitEntity != mc.player) {
+            Box box = hitEntity.getBoundingBox().offset(
+               (hitEntity.getX() - hitEntity.prevX) * tickDelta,
+               (hitEntity.getY() - hitEntity.prevY) * tickDelta,
+               (hitEntity.getZ() - hitEntity.prevZ) * tickDelta
+            );
+            Render3D.boxLines(box, lineColor.getValue().toAwtColor());
+            Render3D.boxSides(box, sideColor.getValue().toAwtColor());
          }
       }
 
-      public boolean hasImpact() {
-         return this.impactPos != null;
+      private void renderImpactFace(int lineArgb) {
+         int[] outline = new int[4];
+         int[] fill = new int[4];
+         int fillArgb = sideColor.getValue().getArgb();
+         for (int corner = 0; corner < 4; corner++) {
+            Vec3d point = impactFace[corner];
+            outline[corner] = Render3D.lineBatch.addVertex(point.x, point.y, point.z).color(lineArgb).vertex();
+            fill[corner] = Render3D.quadBatch.addVertex(point.x, point.y, point.z).color(fillArgb).vertex();
+         }
+         for (int corner = 0; corner < 4; corner++) {
+            Render3D.lineBatch.addLine(outline[corner], outline[(corner + 1) % 4]);
+         }
+         Render3D.quadBatch.addQuad(fill[0], fill[1], fill[2], fill[3]);
       }
 
-      public void addPoint() {
-         this.points.add(((Vector3d)Trajectories.this.vectorPool.acquire()).set(Trajectories.this.simulator.position));
-      }
-
-      public Trajectories.TrajectoryPath getSelf() {
-         return this;
-      }
-
-      public void reset() {
-         Trajectories.this.vectorPool.recycleAll(this.points);
-         this.points.clear();
-         this.hitBlock = false;
-         this.hitEntity = null;
-         this.impactPos = null;
+      private void reset() {
+         vectorPool.recycleAll(points);
+         points.clear();
+         impactFace = null;
+         hitEntity = null;
+         impactPosition = null;
       }
    }
 }

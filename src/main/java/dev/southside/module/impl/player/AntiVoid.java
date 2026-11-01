@@ -1,1070 +1,446 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
-import dev.southside.util.trajectory.LandingAssessor;
-import dev.southside.util.trajectory.LandingAssessor.ProjectileSimulationResult;
-import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.event.Stage;
+import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.MovementInputEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.ElapsedTimer;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.math.Rotation;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ChatUtils;
+import dev.southside.utils.ElapsedTimer;
 import dev.southside.utils.player.FallingPlayer;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.player.VoidUtil;
+import dev.southside.utils.player.VoidUtil;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.trajectory.LandingAssessor;
+import dev.southside.utils.trajectory.LandingAssessor.ProjectileSimulationResult;
+import dev.southside.utils.types.Rotation;
 import java.awt.Color;
-import java.util.Optional;
-import lombok.SneakyThrows;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.entity.Entity;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.EnderPearlItem;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
 
 public class AntiVoid extends Module {
    public final Slider fallDistance = new Slider("Fall Distance", 3, 1, 10, 1);
    public final Switch debug = new Switch("Debug", false);
    public final Slider maxAttemptTimes = new Slider("Max Attempt Times", 1, 2, 5);
-   public AntiVoid.AntiVoidCalculator currentCalculator;
-   public int attemptCount;
-   public boolean inputBlocked;
-   public boolean stuckActivated;
-   public boolean pearlThrown;
-   public boolean scaffoldActivated;
-   public boolean scaffoldAllowed;
-   public boolean throwAttempted;
 
-   @Override
-   public void onDisable() {
-      this.pearlThrown = false;
-      this.throwAttempted = false;
-      this.scaffoldAllowed = false;
-      this.resetCalculator();
-      if (this.scaffoldActivated) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Scaffold> clazz = Scaffold.class;
-         Class clazz2 = clazz;
-         ((Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
-         this.scaffoldActivated = false;
-      }
-
-      if (this.stuckActivated) {
-         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-         Class<Stuck> clazz3 = Stuck.class;
-         Class clazz4 = clazz3;
-         ((Stuck)moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz4, var1)).findFirst().orElseThrow()).setEnabled(false);
-         this.stuckActivated = false;
-      }
-
-      super.onDisable();
-   }
-
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-      if (Module.minecraftClient.player != null) {
-         if (Module.minecraftClient.player.isOnGround()) {
-            this.attemptCount = 0;
-            this.throwAttempted = false;
-            this.pearlThrown = false;
-            this.scaffoldAllowed = false;
-            this.resetCalculator();
-            if (this.scaffoldActivated) {
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<Scaffold> clazz = Scaffold.class;
-               Class clazz2 = clazz;
-               ((Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
-                  .setEnabled(false);
-               this.scaffoldActivated = false;
-            }
-
-            if (!this.inputBlocked && !this.pearlThrown && this.stuckActivated) {
-               ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-               Class<Stuck> clazz3 = Stuck.class;
-               Class clazz4 = clazz3;
-               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
-                  .setEnabled(false);
-               this.stuckActivated = false;
-            }
-         }
-
-         if (motionEvent.getPhase() == Stage.POST) {
-            if (this.currentCalculator != null && this.currentCalculator.hasResult) {
-               Rotation rotation = this.currentCalculator.rotation;
-               BlockPos landingBlockPos = this.currentCalculator.landingBlockPos;
-               double score = this.currentCalculator.score;
-               boolean flag;
-               if (landingBlockPos != null && Module.minecraftClient.world != null) {
-                  BlockPos blockPos2 = landingBlockPos.down();
-                  if (!Module.minecraftClient.world.getBlockState(blockPos2).isSolidBlock(Module.minecraftClient.world, blockPos2)) {
-                     flag = true;
-                  } else {
-                     flag = false;
-                  }
-               } else {
-                  flag = false;
-               }
-
-               boolean flag2 = rotation != null && score >= 0.15;
-
-               if (this.debug.getValue() && rotation != null && score < 0.15) {
-                  String str = String.format("§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", score);
-                  Object[] objs = new Object[0];
-                  if (str != null && MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                     String str5 = str;
-
-                     for (Object obj : objs) {
-                        String str6;
-                        String str7;
-                        String str8;
-                        if (obj != null) {
-                           String str9 = "\\{}";
-                           str8 = obj.toString();
-                           str7 = str9;
-                           str6 = str5;
-                        } else {
-                           str8 = "null";
-                           str7 = "\\{}";
-                           str6 = str5;
-                        }
-
-                        str5 = str6.replaceFirst(str7, str8);
-                     }
-
-                     chatHud.addMessage(mutableText.append(Text.literal(str5).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-                  }
-               }
-
-               if (flag2 && !this.throwAttempted) {
-                  this.pearlThrown = true;
-                  this.scaffoldAllowed = flag;
-               }
-
-               this.resetCalculator();
-               if (flag2 && !this.throwAttempted) {
-                  if (rotation != null && Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
-                     MinecraftInstance.client.player.setYaw(rotation.yaw);
-                     MinecraftInstance.client.player.setPitch(rotation.pitch);
-                     float f = Module.minecraftClient.options.getMouseSensitivity().getValue().floatValue();
-                     float f2 = f * 0.6F + 0.2F;
-                     float f3 = f2 * f2 * f2 * 1.2F;
-                     rotation.yaw = rotation.yaw - rotation.yaw % f3;
-                     rotation.pitch = rotation.pitch - rotation.pitch % f3;
-                     Module.minecraftClient
-                        .player
-                        .networkHandler
-                        .sendPacket(
-                           new LookAndOnGround(
-                              rotation.yaw, rotation.pitch, Module.minecraftClient.player.isOnGround(), Module.minecraftClient.player.horizontalCollision
-                           )
-                        );
-                     Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-                     Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-                     if (this.debug.getValue()) {
-                        String str10 = String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation.yaw, rotation.pitch);
-                        Object[] objs4 = new Object[0];
-                        if (str10 != null && MinecraftClient.getInstance().inGameHud != null) {
-                           ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                           MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                           String str15 = str10;
-
-                           for (Object obj2 : objs4) {
-                              String str16;
-                              String str17;
-                              String str18;
-                              if (obj2 != null) {
-                                 String str19 = "\\{}";
-                                 str18 = obj2.toString();
-                                 str17 = str19;
-                                 str16 = str15;
-                              } else {
-                                 str18 = "null";
-                                 str17 = "\\{}";
-                                 str16 = str15;
-                              }
-
-                              str15 = str16.replaceFirst(str17, str18);
-                           }
-
-                           chatHud3.addMessage(mutableText2.append(Text.literal(str15)));
-                        }
-                     }
-                  }
-
-                  this.throwAttempted = true;
-               } else if (this.debug.getValue() && rotation == null) {
-                  Object[] objs8 = new Object[]{83476882149184L, "AntiVoid: 未能找到可用的珍珠角度", new Object[0]};
-                  String str20 = "AntiVoid: 未能找到可用的珍珠角度";
-                  Object[] objs9 = (Object[])objs8[2];
-                  if (MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                     Object[] objs10 = new Object[]{str20, 6303195427365L, objs9};
-                     String str21 = "AntiVoid: 未能找到可用的珍珠角度";
-                     Object[] objs11 = (Object[])objs10[2];
-                     String str22 = str21;
-
-                     for (Object obj3 : objs11) {
-                        String str23;
-                        String str24;
-                        String str25;
-                        if (obj3 != null) {
-                           String str26 = "\\{}";
-                           str25 = obj3.toString();
-                           str24 = str26;
-                           str23 = str22;
-                        } else {
-                           str25 = "null";
-                           str24 = "\\{}";
-                           str23 = str22;
-                        }
-
-                        str22 = str23.replaceFirst(str24, str25);
-                     }
-
-                     chatHud5.addMessage(mutableText3.append(Text.literal(str22).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-                  }
-               }
-            }
-         } else if (!this.inputBlocked && !this.pearlThrown && !this.throwAttempted) {
-            boolean flag3 = Module.minecraftClient.player.getVelocity().y < 0.1
-               && new FallingPlayer(Module.minecraftClient.player).predictPlacementPos(60) == null
-               && !VoidUtil.hasGroundBelow(
-                  Module.minecraftClient.player.getY() + (double)Module.minecraftClient.player.getEyeHeight(Module.minecraftClient.player.getPose())
-               )
-               && Module.minecraftClient.player.fallDistance > this.fallDistance.getValue().floatValue();
-
-            if (flag3) {
-               if (!(Module.minecraftClient.player.getVelocity().y >= -1.0) && !Module.minecraftClient.player.isOnGround()) {
-                  if (this.attemptCount < this.maxAttemptTimes.getValue().intValue()) {
-                     int enderPearlSlot = this.findEnderPearlSlot();
-                     if (enderPearlSlot != -1) {
-                        this.attemptCount++;
-                        Module.minecraftClient.player.getInventory().selectedSlot = enderPearlSlot;
-                        this.startPearlCalculation();
-                     } else {
-                        if (this.debug.getValue()) {
-                           Object[] objs12 = new Object[]{83476882149184L, "AntiVoid: 热键栏中没有珍珠", new Object[0]};
-                           String str27 = "AntiVoid: 热键栏中没有珍珠";
-                           Object[] objs13 = (Object[])objs12[2];
-                           if (MinecraftClient.getInstance().inGameHud != null) {
-                              ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                              MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
-                              Object[] objs14 = new Object[]{str27, 6303195427365L, objs13};
-                              String str28 = "AntiVoid: 热键栏中没有珍珠";
-                              Object[] objs15 = (Object[])objs14[2];
-                              String str29 = str28;
-
-                              for (Object obj4 : objs15) {
-                                 String str30;
-                                 String str31;
-                                 String str32;
-                                 if (obj4 != null) {
-                                    String str33 = "\\{}";
-                                    str32 = obj4.toString();
-                                    str31 = str33;
-                                    str30 = str29;
-                                 } else {
-                                    str32 = "null";
-                                    str31 = "\\{}";
-                                    str30 = str29;
-                                 }
-
-                                 str29 = str30.replaceFirst(str31, str32);
-                              }
-
-                              chatHud7.addMessage(mutableText5.append(Text.literal(str29).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-                           }
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   public int findEnderPearlSlot() {
-      for (int i = 0; i < 9; i++) {
-         if (Module.minecraftClient.player.getInventory().getStack(i).getItem() instanceof EnderPearlItem) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (packetEvent.getDirection() == PacketDirection.RECEIVE) {
-         if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket) {
-            this.pearlThrown = false;
-            if (this.scaffoldAllowed && Module.minecraftClient.player != null && !Module.minecraftClient.player.isOnGround()) {
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<Scaffold> clazz = Scaffold.class;
-               Class clazz2 = clazz;
-               Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-               if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && scaffold.countBlockItemsInMainInventory() > 0) {
-                  if (!scaffold.isEnabled()) {
-                     scaffold.setEnabled(true);
-                     this.scaffoldActivated = true;
-                  } else {
-                     this.scaffoldActivated = false;
-                  }
-               }
-            }
-
-            this.scaffoldAllowed = false;
-            if (!this.inputBlocked && !this.pearlThrown && this.stuckActivated) {
-               ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-               Class<Stuck> clazz3 = Stuck.class;
-               Class clazz4 = clazz3;
-               ((Stuck)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
-                  .setEnabled(false);
-               this.stuckActivated = false;
-            }
-         }
-      }
-   }
-
-   public void resetCalculator() {
-      if (this.currentCalculator != null) {
-         if (!this.currentCalculator.hasResult) {
-            this.currentCalculator.cancel();
-         }
-
-         this.currentCalculator = null;
-      }
-
-      this.inputBlocked = false;
-      if (!this.inputBlocked && !this.pearlThrown && this.stuckActivated) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Stuck> clazz = Stuck.class;
-         Class clazz2 = clazz;
-         ((Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).setEnabled(false);
-         this.stuckActivated = false;
-      }
-   }
-
-   @EventTarget
-   public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      if (this.inputBlocked) {
-         keyboardInputTickEvent.setCancelled(true);
-      }
-   }
-
-   public void startPearlCalculation() {
-      this.inputBlocked = true;
-      double d = Module.minecraftClient.player.getVelocity().y;
-      this.currentCalculator = new AntiVoid.AntiVoidCalculator(
-         Module.minecraftClient.player.getX(),
-         Module.minecraftClient.player.getY(),
-         Module.minecraftClient.player.getZ(),
-         d - 0.05,
-         d + 0.05,
-         Module.minecraftClient.player.getYaw(),
-         Module.minecraftClient.player.getPitch(),
-         this.debug.getValue()
-      );
-      this.currentCalculator.start();
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<Stuck> clazz = Stuck.class;
-      Class clazz2 = clazz;
-      Stuck stuck = (Stuck)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-      if (!stuck.isEnabled()) {
-         stuck.setEnabled(true);
-         this.stuckActivated = true;
-      } else {
-         this.stuckActivated = false;
-      }
-   }
-
-   public static MinecraftClient getMinecraftClient() {
-      return Module.minecraftClient;
-   }
+   private PearlSearch currentSearch;
+   private int attemptCount;
+   private boolean awaitingTeleport;
+   private boolean throwAttempted;
+   private boolean scaffoldAllowed;
+   private boolean activatedScaffold;
+   private boolean activatedStuck;
 
    public AntiVoid() {
       super(Category.Player, "AntiVoid", "Automatically throws ender pearls when falling into the void");
    }
 
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (this.debug.getValue() && Module.minecraftClient.player != null) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         LandingAssessor landingAssessor = new LandingAssessor(
-            Module.minecraftClient.player.getX(),
-            Module.minecraftClient.player.getY(),
-            Module.minecraftClient.player.getZ(),
-            Module.minecraftClient.player.getVelocity().y - 0.01,
-            Module.minecraftClient.player.getVelocity().y + 0.02
-         );
-         Rotation rotation = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
-            : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
-                  )
-            );
-         String str = "assessment: " + landingAssessor.evaluateRotationGrid(rotation);
-         String str2 = "(" + Module.minecraftClient.player.getYaw() + ", " + Module.minecraftClient.player.getPitch() + ")";
-         instance.beginFrame(true, var3 -> renderDebugText(instance, str, str2, var3));
+   @Override
+   public void onDisable() {
+      awaitingTeleport = false;
+      throwAttempted = false;
+      scaffoldAllowed = false;
+      resetSearch();
+      disableOwnedScaffold();
+      super.onDisable();
+   }
+
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      if (mc.player == null || mc.world == null) {
+         return;
+      }
+      if (mc.player.isOnGround()) {
+         attemptCount = 0;
+         throwAttempted = false;
+         awaitingTeleport = false;
+         scaffoldAllowed = false;
+         resetSearch();
+         disableOwnedScaffold();
+      }
+      if (event.getPhase() == Stage.POST) {
+         consumeSearchResult();
+      } else if (currentSearch == null && !awaitingTeleport && !throwAttempted && isFallingIntoVoid()
+         && mc.player.getVelocity().y < -1.0 && !mc.player.isOnGround()
+         && attemptCount < maxAttemptTimes.getValue().intValue()) {
+         int pearlSlot = findEnderPearlSlot();
+         if (pearlSlot == -1) {
+            if (debug.getValue()) {
+               ChatUtils.sendError(Text.literal("AntiVoid: 热键栏中没有珍珠"));
+            }
+            return;
+         }
+         attemptCount++;
+         mc.player.getInventory().selectedSlot = pearlSlot;
+         startPearlSearch();
       }
    }
 
-   public static void renderDebugText(NanoVGRenderer nanoVGRenderer, String str, String str2, long l) {
-      nanoVGRenderer.drawTextLeftTop(l, str, 20.0F, 20.0F, Color.WHITE.getRGB(), 12.0F, FontRegistry.interRegular);
-      nanoVGRenderer.drawTextLeftTop(l, str2, 20.0F, 35.0F, Color.WHITE.getRGB(), 12.0F, FontRegistry.interRegular);
+   private boolean isFallingIntoVoid() {
+      return mc.player.getVelocity().y < 0.1
+         && new FallingPlayer(mc.player).findCollision(60) == null
+         && !VoidUtil.hasGroundBelow(mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()))
+         && mc.player.fallDistance > fallDistance.getValue().floatValue();
    }
 
-   public static class AntiVoidCalculator extends Thread {
-      public static final long cy = 30L;
-      public final LandingAssessor assessor;
-      public final float initialYaw;
-      public final float pitch;
-      public final boolean debug;
-      public volatile boolean cancelled;
-      public double score;
-      public Rotation rotation;
-      public BlockPos landingBlockPos;
-      public boolean hasResult;
-      public int evaluationCount;
-
-      public static float clampPitch(float f) {
-         return MathHelper.clamp(f, -89.9F, 89.9F);
+   private void consumeSearchResult() {
+      if (currentSearch == null) {
+         return;
       }
-
-      public void cancel() {
-         this.cancelled = true;
+      SearchResult result = currentSearch.result;
+      if (result == null) {
+         return;
       }
-
-      public BlockPos getLandingBlockPos(Rotation rotation) {
-         ProjectileSimulationResult projectileSimulationResult = this.simulateProjectile(rotation);
-         return projectileSimulationResult != null && projectileSimulationResult.getHitResult() != null ? projectileSimulationResult.getHitResult().getBlockPos() : null;
+      Rotation rotation = result.rotation;
+      boolean usable = rotation != null && result.score >= 0.15;
+      if (debug.getValue() && rotation != null && result.score < 0.15) {
+         ChatUtils.sendError(Text.literal(String.format(
+            "§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", result.score)));
       }
+      if (usable && !throwAttempted) {
+         awaitingTeleport = true;
+         scaffoldAllowed = needsScaffold(result.landingBlock);
+      }
+      resetSearch();
+      if (usable && !throwAttempted) {
+         throwPearl(rotation);
+         throwAttempted = true;
+      } else if (debug.getValue() && rotation == null) {
+         ChatUtils.sendError(Text.literal("AntiVoid: 未能找到可用的珍珠角度"));
+      }
+   }
 
-      public ProjectileSimulationResult simulateProjectile(Rotation rotation) {
-         if (rotation != null && AntiVoid.getMinecraftClient().player != null) {
-            Rotation rotation2 = new Rotation(rotation.yaw, rotation.pitch, rotation.targetPosition, rotation.sourcePosition);
-            if (!(rotation2.pitch <= 90.0F)) {
-               rotation2.pitch = 90.0F;
-            }
-            if (rotation2.pitch < -90.0F) {
-               rotation2.pitch = -90.0F;
-            }
+   private void throwPearl(Rotation rotation) {
+      if (mc.player == null || mc.interactionManager == null) {
+         return;
+      }
+      mc.player.setYaw(rotation.yaw);
+      mc.player.setPitch(rotation.pitch);
+      float sensitivity = mc.options.getMouseSensitivity().getValue().floatValue();
+      float scaledSensitivity = sensitivity * 0.6F + 0.2F;
+      float angleStep = scaledSensitivity * scaledSensitivity * scaledSensitivity * 1.2F;
+      rotation.yaw -= rotation.yaw % angleStep;
+      rotation.pitch -= rotation.pitch % angleStep;
+      mc.player.networkHandler.sendPacket(new LookAndOnGround(
+         rotation.yaw, rotation.pitch, mc.player.isOnGround(), mc.player.horizontalCollision));
+      mc.player.swingHand(Hand.MAIN_HAND);
+      mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+      if (debug.getValue()) {
+         ChatUtils.info(String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation.yaw, rotation.pitch));
+      }
+   }
 
-            double d = this.assessor.startX - (double)(MathHelper.cos(rotation2.yaw / 180.0F * (float) Math.PI) * 0.16F);
-            double d2 = this.assessor.startY
-               + (double)AntiVoid.getMinecraftClient().player.getEyeHeight(AntiVoid.getMinecraftClient().player.getPose())
-               - 0.1F;
-            double d3 = this.assessor.startZ - (double)(MathHelper.sin(rotation2.yaw / 180.0F * (float) Math.PI) * 0.16F);
-            double d4 = (double)(-MathHelper.sin(rotation2.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation2.pitch / 180.0F * (float) Math.PI)) * 0.4;
-            double d5 = (double)(-MathHelper.sin(rotation2.pitch / 180.0F * (float) Math.PI)) * 0.4;
-            double d6 = (double)(MathHelper.cos(rotation2.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation2.pitch / 180.0F * (float) Math.PI)) * 0.4;
-            float f4 = MathHelper.sqrt((float)(d4 * d4 + d5 * d5 + d6 * d6));
-            d4 /= (double)f4;
-            d5 /= (double)f4;
-            d6 /= (double)f4;
-            d4 *= 1.5;
-            d5 *= 1.5;
-            d6 *= 1.5;
-            double d7 = (this.assessor.minVelocityY + this.assessor.maxVelocityY) * 0.5;
-            d5 += d7;
-            double d8 = 0.03F;
-            double d9 = 0.25;
-            double d10 = 0.99F;
-            double d11 = d;
-            double d12 = d2;
-            double d13 = d3;
-            double d14 = d4;
-            double d15 = d5;
-            double d16 = d6;
-            double d17 = d10;
-            double d18 = d9;
-            double d19 = d8;
-            BlockHitResult blockHitResult = null;
-            boolean flag2 = false;
-            boolean flag3 = false;
-            int n3 = 0;
-
-            while (!flag2 && d12 > -60.0) {
-               n3++;
-               Vec3d vec3d = new Vec3d(d11, d12, d13);
-               Vec3d vec3d2 = new Vec3d(d11 + d14, d12 + d15, d13 + d16);
-               BlockHitResult blockHitResult2 = MinecraftInstance.client
-                  .world
-                  .raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.ANY, MinecraftInstance.client.player));
-               if (blockHitResult2 != null && blockHitResult2.getType() == Type.BLOCK) {
-                  flag2 = true;
-                  blockHitResult = blockHitResult2;
-                  vec3d2 = blockHitResult2.getPos();
-               }
-
-               Box box = new Box(d11 - d18, d12 - d18, d13 - d18, d11 + d18, d12 + d18, d13 + d18);
-
-               for (Entity entity : MinecraftInstance.client.world.getOtherEntities(null, box.expand(d14, d15, d16).expand(1.0, 1.0, 1.0))) {
-                  if (entity.canHit() && entity != MinecraftInstance.client.player) {
-                     Box box2 = entity.getBoundingBox().expand(d18, d18, d18);
-                     Optional optional = box2.raycast(vec3d, vec3d2);
-                     if (optional.isPresent()) {
-                        flag3 = true;
-                        flag2 = true;
-                        blockHitResult = new BlockHitResult((Vec3d)optional.get(), null, BlockPos.ORIGIN, false);
-                     }
-                  }
-               }
-
-               d11 += d14;
-               d12 += d15;
-               d13 += d16;
-               BlockPos blockPos = new BlockPos((int)Math.floor(d11), (int)Math.floor(d12), (int)Math.floor(d13));
-               BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos);
-               if (blockState.isOf(Blocks.WATER)) {
-                  d14 *= 0.6;
-                  d15 *= 0.6;
-                  d16 *= 0.6;
-               } else {
-                  d14 *= d17;
-                  d15 *= d17;
-                  d16 *= d17;
-               }
-
-               d15 -= d19;
-            }
-
-            return new ProjectileSimulationResult(d11, d12, d13, flag3, flag2, blockHitResult, n3);
-         } else {
-            return null;
+   private int findEnderPearlSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() instanceof EnderPearlItem) {
+            return slot;
          }
       }
+      return -1;
+   }
 
-      // $VF: Could not verify finally blocks. A semaphore variable has been added to preserve control flow.
-      // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
-      @SneakyThrows
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (event.getDirection() != PacketDirection.RECEIVE
+         || !(event.getPacket() instanceof PlayerPositionLookS2CPacket)) {
+         return;
+      }
+      awaitingTeleport = false;
+      if (scaffoldAllowed && mc.player != null && !mc.player.isOnGround()) {
+         Scaffold scaffold = Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class);
+         if (mc.world != null && scaffold.getBlockCountInventory() > 0) {
+            activatedScaffold = !scaffold.isEnabled();
+            if (activatedScaffold) {
+               scaffold.setEnabled(true);
+            }
+         }
+      }
+      scaffoldAllowed = false;
+      releaseStuckIfIdle();
+   }
+
+   private void resetSearch() {
+      if (currentSearch != null) {
+         if (currentSearch.result == null) {
+            currentSearch.cancelled = true;
+         }
+         currentSearch = null;
+      }
+      releaseStuckIfIdle();
+   }
+
+   private void releaseStuckIfIdle() {
+      if (currentSearch == null && !awaitingTeleport && activatedStuck) {
+         Southside.INSTANCE.getModuleManager().getModuleByClass(Stuck.class).setEnabled(false);
+         activatedStuck = false;
+      }
+   }
+
+   private void disableOwnedScaffold() {
+      if (activatedScaffold) {
+         Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).setEnabled(false);
+         activatedScaffold = false;
+      }
+   }
+
+   @EventHandler
+   public void onMovementInput(MovementInputEvent event) {
+      if (currentSearch != null) {
+         event.setCancelled(true);
+      }
+   }
+
+   private void startPearlSearch() {
+      double velocityY = mc.player.getVelocity().y;
+      LandingAssessor assessor = new LandingAssessor(
+         mc.player.getX(), mc.player.getY(), mc.player.getZ(), velocityY - 0.05, velocityY + 0.05);
+      currentSearch = new PearlSearch(assessor, mc.player.getYaw(), debug.getValue());
+      currentSearch.start();
+      Stuck stuck = Southside.INSTANCE.getModuleManager().getModuleByClass(Stuck.class);
+      activatedStuck = !stuck.isEnabled();
+      if (activatedStuck) {
+         stuck.setEnabled(true);
+      }
+   }
+
+   private static boolean needsScaffold(BlockPos landingBlock) {
+      if (landingBlock == null || mc.world == null) {
+         return false;
+      }
+      BlockPos below = landingBlock.down();
+      return !mc.world.getBlockState(below).isSolidBlock(mc.world, below);
+   }
+
+   @EventHandler
+   public void onRender2D(Render2DEvent event) {
+      if (!debug.getValue() || mc.player == null || mc.world == null) {
+         return;
+      }
+      double velocityY = mc.player.getVelocity().y;
+      LandingAssessor assessor = new LandingAssessor(
+         mc.player.getX(), mc.player.getY(), mc.player.getZ(), velocityY - 0.01, velocityY + 0.02);
+      String assessment = "assessment: " + assessor.evaluateRotationGrid(RotationUtils.getRotationSafely());
+      String angles = "(" + mc.player.getYaw() + ", " + mc.player.getPitch() + ")";
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.beginFrame(true, context -> {
+         renderer.drawText(context, assessment, 20.0F, 20.0F, Color.WHITE.getRGB(), 12.0F, Fonts.REGULAR);
+         renderer.drawText(context, angles, 20.0F, 35.0F, Color.WHITE.getRGB(), 12.0F, Fonts.REGULAR);
+      });
+   }
+
+   private record SearchResult(Rotation rotation, BlockPos landingBlock, double score) {
+   }
+
+   private record Candidate(float yaw, float pitch, double score) {
+   }
+
+   private static final class PearlSearch extends Thread {
+      private static final long SEARCH_BUDGET_MILLIS = 30;
+      private static final float[] COARSE_PITCHES = {-40.0F, -20.0F, 0.0F, 20.0F, 45.0F};
+
+      private final LandingAssessor assessor;
+      private final float initialYaw;
+      private final boolean debug;
+      private volatile boolean cancelled;
+      private volatile SearchResult result;
+      private Rotation bestRotation;
+      private double bestScore = -1.0;
+      private int evaluationCount;
+
+      private PearlSearch(LandingAssessor assessor, float initialYaw, boolean debug) {
+         super("AntiVoid-Calculator");
+         this.assessor = assessor;
+         this.initialYaw = MathHelper.wrapDegrees(initialYaw);
+         this.debug = debug;
+      }
+
       @Override
       public void run() {
-         ElapsedTimer elapsedTimer = new ElapsedTimer();
-         Rotation rotation = null;
-         double d2 = -1.0;
-         boolean flag = false /* VF: Semaphore variable */;
-
+         ElapsedTimer timer = new ElapsedTimer();
          try {
-            flag = true;
-            float[] fs = new float[9];
-
-            for (int i = 0; i < 8; i++) {
-               fs[i] = MathHelper.wrapDegrees((float)i * 45.0F);
+            List<Candidate> candidates = findCandidates(timer);
+            logCandidates(candidates, timer);
+            if (!candidates.isEmpty()) {
+               Candidate best = candidates.getFirst();
+               bestScore = best.score;
+               bestRotation = new Rotation(best.yaw, best.pitch);
             }
-
-            fs[8] = this.initialYaw;
-            float[] fs2 = new float[]{-40.0F, -20.0F, 0.0F, 20.0F, 45.0F};
-            float[] fs3 = new float[3];
-            float[] fs4 = new float[3];
-            double[] ds = new double[]{-1.0, -1.0, -1.0};
-            double d3 = (this.assessor.minVelocityY + this.assessor.maxVelocityY) * 0.5;
-
-            for (float f2 : fs) {
-               label783:
-               for (float f3 : fs2) {
-                  boolean cancelled = this.cancelled;
-                  if (!cancelled && elapsedTimer.getElapsed() <= 30L) {
-                     Rotation rotation2 = new Rotation(f2, clampPitch(f3));
-                     double d4 = this.assessor.evaluate(rotation2, d3, this.debug);
-                     this.evaluationCount++;
-                     int n2 = 0;
-
-                     while (true) {
-                        if (n2 < 3) {
-                           if (!(d4 > ds[n2])) {
-                              n2++;
-                              continue;
-                           } else {
-                              for (int j = 2; j > n2; j--) {
-                                 fs3[j] = fs3[j - 1];
-                                 fs4[j] = fs4[j - 1];
-                                 ds[j] = ds[j - 1];
-                              }
-
-                              fs3[n2] = f2;
-                              fs4[n2] = f3;
-                              ds[n2] = d4;
-                           }
-                        }
-                        continue label783;
-                     }
-                  }
-               }
-            }
-
-            if (this.debug) {
-               StringBuilder stringBuilder = new StringBuilder("§a[AntiVoid] §ePhase 0§f 候选筛选 (");
-               stringBuilder.append(this.evaluationCount).append(" evals, ").append(elapsedTimer.getElapsed()).append("ms)");
-
-               for (int k = 0; k < 3 && ds[k] > 0.0; k++) {
-                  stringBuilder.append(String.format("\n  §7#%d§f yaw=%.0f pitch=%.0f score=%.3f", k + 1, fs3[k], fs4[k], ds[k]));
-               }
-
-               String string = stringBuilder.toString();
-               Object[] objs = new Object[0];
-               if (string != null && MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                  String str5 = string;
-
-                  for (Object obj : objs) {
-                     String str6 = "\\{}";
-                     String str7;
-                     String str8;
-                     String str9;
-                     if (obj != null) {
-                        str9 = obj.toString();
-                        str8 = str6;
-                        str7 = str5;
-                     } else {
-                        str9 = "null";
-                        str8 = str6;
-                        str7 = str5;
-                     }
-
-                     str5 = str7.replaceFirst(str8, str9);
-                  }
-
-                  chatHud.addMessage(mutableText.append(Text.literal(str5)));
-               }
-            }
-
-            double d5;
-            int n3 = (d5 = ds[0] - d2) == 0.0 ? 0 : (d5 < 0.0 ? -1 : 1);
-            if (n3 > 0) {
-               double d6 = ds[0];
-               d2 = d6;
-               rotation = new Rotation(fs3[0], fs4[0]);
-            }
-
-            int n4 = 0;
-
-            for (int m = 0; m < 3; m++) {
-               double d7;
-               int n5 = (d7 = ds[m] - 0.0) == 0.0 ? 0 : (d7 < 0.0 ? -1 : 1);
-               if (n5 <= 0) {
+            int refinedCount = 0;
+            for (Candidate candidate : candidates) {
+               if (candidate.score <= 0.0 || hasExpired(timer)) {
                   break;
                }
-
-               boolean cancelled2 = this.cancelled;
-               if (cancelled2 || elapsedTimer.getElapsed() > 30L) {
-                  break;
-               }
-
-               float f4 = fs3[m];
-               float f5 = fs4[m];
-
-               for (float f6 = f4 - 15.0F; f6 <= f4 + 15.0F; f6 += 3.0F) {
-                  for (float f7 = f5 - 10.0F; f7 <= f5 + 10.0F; f7 += 3.0F) {
-                     boolean cancelled3 = this.cancelled;
-                     if (cancelled3 || elapsedTimer.getElapsed() > 30L) {
-                        break;
-                     }
-
-                     Rotation rotation3 = new Rotation(MathHelper.wrapDegrees(f6), clampPitch(f7));
-
-                     double d8;
-                     try {
-                        d8 = this.assessor.evaluateRotationGrid(rotation3);
-                     } catch (Exception exception) {
-                        continue;
-                     }
-
-                     this.evaluationCount++;
-                     n4++;
-                     if (d8 > d2) {
-                        d2 = d8;
-                        rotation = new Rotation(rotation3.yaw, rotation3.pitch, rotation3.targetPosition, rotation3.sourcePosition);
-                     }
-
-                     if (d2 >= 0.85) {
-                        break;
-                     }
-                  }
-
-                  if (d2 >= 0.85) {
-                     break;
-                  }
-               }
-
-               if (d2 >= 0.85) {
+               refinedCount += refine(candidate.yaw, candidate.pitch, 15.0F, 10.0F, 3.0F, 0.85, timer);
+               if (bestScore >= 0.85) {
                   break;
                }
             }
-
-            if (this.debug) {
-               String str10;
-               if (rotation != null) {
-                  str10 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
-               } else {
-                  str10 = "none";
-               }
-
-               String str11 = String.format("§a[AntiVoid] §ePhase 1§f 局部细化 (%d evals, %dms) best: %s", n4, elapsedTimer.getElapsed(), str10);
-               Object[] objs5 = new Object[0];
-               if (str11 != null && MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-                  String str16 = str11;
-
-                  for (Object obj2 : objs5) {
-                     String str17 = "\\{}";
-                     String str18;
-                     String str19;
-                     String str20;
-                     if (obj2 != null) {
-                        str20 = obj2.toString();
-                        str19 = str17;
-                        str18 = str16;
-                     } else {
-                        str20 = "null";
-                        str19 = str17;
-                        str18 = str16;
-                     }
-
-                     str16 = str18.replaceFirst(str19, str20);
-                  }
-
-                  chatHud3.addMessage(mutableText2.append(Text.literal(str16)));
-               }
-            }
-
-            if (rotation != null) {
-               double d9;
-               int n6 = (d9 = d2 - 0.9) == 0.0 ? 0 : (d9 < 0.0 ? -1 : 1);
-               if (n6 < 0) {
-                  boolean cancelled4 = this.cancelled;
-                  if (!cancelled4) {
-                     long l3;
-                     int n7 = (l3 = elapsedTimer.getElapsed() - 30L) == 0L ? 0 : (l3 < 0L ? -1 : 1);
-                     if (n7 < 0) {
-                        int n8 = 0;
-                        float yaw2 = rotation.yaw;
-                        float pitch2 = rotation.pitch;
-
-                        for (float f8 = yaw2 - 4.0F; f8 <= yaw2 + 4.0F; f8++) {
-                           for (float f9 = pitch2 - 4.0F; f9 <= pitch2 + 4.0F; f9++) {
-                              boolean cancelled5 = this.cancelled;
-                              if (cancelled5 || elapsedTimer.getElapsed() > 30L) {
-                                 break;
-                              }
-
-                              Rotation rotation4 = new Rotation(MathHelper.wrapDegrees(f8), clampPitch(f9));
-
-                              double d10;
-                              try {
-                                 d10 = this.assessor.evaluateRotationGrid(rotation4);
-                              } catch (Exception exception2) {
-                                 continue;
-                              }
-
-                              this.evaluationCount++;
-                              n8++;
-                              if (d10 > d2) {
-                                 d2 = d10;
-                                 rotation = new Rotation(rotation4.yaw, rotation4.pitch, rotation4.targetPosition, rotation4.sourcePosition);
-                              }
-
-                              if (d2 >= 0.95) {
-                                 break;
-                              }
-                           }
-
-                           if (d2 >= 0.95) {
-                              break;
-                           }
-                        }
-
-                        if (this.debug) {
-                           String str21 = String.format("yaw=%.1f pitch=%.1f score=%.3f", rotation.yaw, rotation.pitch, d2);
-                           String str22 = String.format("§a[AntiVoid] §ePhase 2§f 精细微调 (%d evals, %dms) best: %s", n8, elapsedTimer.getElapsed(), str21);
-                           Object[] objs9 = new Object[0];
-                           if (str22 == null) {
-                              flag = false;
-                           } else if (MinecraftClient.getInstance().inGameHud == null) {
-                              flag = false;
-                           } else {
-                              ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                              MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                              String str27 = str22;
-
-                              for (Object obj3 : objs9) {
-                                 String str28 = "\\{}";
-                                 String str29;
-                                 String str30;
-                                 String str31;
-                                 if (obj3 != null) {
-                                    str31 = obj3.toString();
-                                    str30 = str28;
-                                    str29 = str27;
-                                 } else {
-                                    str31 = "null";
-                                    str30 = str28;
-                                    str29 = str27;
-                                 }
-
-                                 str27 = str29.replaceFirst(str30, str31);
-                              }
-
-                              chatHud5.addMessage(mutableText3.append(Text.literal(str27)));
-                              flag = false;
-                           }
-                        } else {
-                           flag = false;
-                        }
-                     } else {
-                        flag = false;
-                     }
-                  } else {
-                     flag = false;
-                  }
-               } else {
-                  flag = false;
-               }
-            } else {
-               flag = false;
+            logPhase("Phase 1", "局部细化", refinedCount, timer);
+            if (bestRotation != null && bestScore < 0.9 && !cancelled && timer.getElapsed() < SEARCH_BUDGET_MILLIS) {
+               int fineCount = refine(bestRotation.yaw, bestRotation.pitch, 4.0F, 4.0F, 1.0F, 0.95, timer);
+               logPhase("Phase 2", "精细微调", fineCount, timer);
             }
          } finally {
-            if (flag) {
-               this.rotation = rotation;
-               this.landingBlockPos = this.getLandingBlockPos(rotation);
-               this.score = d2;
-               this.hasResult = true;
-               if (this.debug && !this.cancelled) {
-                  long elapsed = elapsedTimer.getElapsed();
-                  if (rotation != null) {
-                     String str32;
-                     if (this.landingBlockPos != null) {
-                        str32 = String.format("(%d, %d, %d)", this.landingBlockPos.getX(), this.landingBlockPos.getY(), this.landingBlockPos.getZ());
-                     } else {
-                        str32 = "unknown";
-                     }
+            publishResult(timer);
+         }
+      }
 
-                     BlockPos landingBlockPos = this.landingBlockPos;
-                     boolean flag2;
-                     if (landingBlockPos != null && Module.minecraftClient.world != null) {
-                        BlockPos blockPos2 = landingBlockPos.down();
-                        if (!Module.minecraftClient.world.getBlockState(blockPos2).isSolidBlock(Module.minecraftClient.world, blockPos2)) {
-                           flag2 = true;
-                        } else {
-                           flag2 = false;
-                        }
-                     } else {
-                        flag2 = false;
-                     }
+      private boolean hasExpired(ElapsedTimer timer) {
+         return cancelled || timer.getElapsed() > SEARCH_BUDGET_MILLIS;
+      }
 
-                     String str33 = String.format(
-                        "§a[AntiVoid] §b完成§f yaw=%.1f pitch=%.1f score=%.3f | %d evals %dms | 落点=%s scaffold=%b",
-                        rotation.yaw,
-                        rotation.pitch,
-                        d2,
-                        this.evaluationCount,
-                        elapsed,
-                        str32,
-                        flag2
-                     );
-                     Object[] objs13 = new Object[0];
-                     if (str33 != null && MinecraftClient.getInstance().inGameHud != null) {
-                        ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                        MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
-                        String str38 = str33;
-
-                        for (Object obj4 : objs13) {
-                           String str39;
-                           String str40;
-                           String str41;
-                           if (obj4 != null) {
-                              String str42 = "\\{}";
-                              str41 = obj4.toString();
-                              str40 = str42;
-                              str39 = str38;
-                           } else {
-                              str41 = "null";
-                              str40 = "\\{}";
-                              str39 = str38;
-                           }
-
-                           str38 = str39.replaceFirst(str40, str41);
-                        }
-
-                        chatHud7.addMessage(mutableText4.append(Text.literal(str38)));
-                     }
-                  } else {
-                     String str43 = String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms", this.evaluationCount, elapsed);
-                     Object[] objs17 = new Object[0];
-                     if (str43 != null && MinecraftClient.getInstance().inGameHud != null) {
-                        ChatHud chatHud9 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                        MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
-                        String str47 = str43;
-
-                        for (Object obj5 : objs17) {
-                           String str48;
-                           String str49;
-                           String str50;
-                           if (obj5 != null) {
-                              String str51 = "\\{}";
-                              str50 = obj5.toString();
-                              str49 = str51;
-                              str48 = str47;
-                           } else {
-                              str50 = "null";
-                              str49 = "\\{}";
-                              str48 = str47;
-                           }
-
-                           str47 = str48.replaceFirst(str49, str50);
-                        }
-
-                        chatHud9.addMessage(mutableText5.append(Text.literal(str47).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-                     }
+      private List<Candidate> findCandidates(ElapsedTimer timer) {
+         List<Candidate> candidates = new ArrayList<>(3);
+         double velocityY = (assessor.minVelocityY + assessor.maxVelocityY) * 0.5;
+         for (int yawIndex = 0; yawIndex <= 8; yawIndex++) {
+            float yaw = yawIndex == 8 ? initialYaw : MathHelper.wrapDegrees(yawIndex * 45.0F);
+            for (float pitch : COARSE_PITCHES) {
+               if (hasExpired(timer)) {
+                  return candidates;
+               }
+               double score = assessor.evaluate(new Rotation(yaw, clampPitch(pitch)), velocityY, debug);
+               evaluationCount++;
+               if (!(score > -1.0)) {
+                  continue;
+               }
+               int index = 0;
+               while (index < candidates.size() && !(score > candidates.get(index).score)) {
+                  index++;
+               }
+               if (index < 3) {
+                  candidates.add(index, new Candidate(yaw, pitch, score));
+                  if (candidates.size() > 3) {
+                     candidates.removeLast();
                   }
                }
             }
          }
+         return candidates;
+      }
 
-         this.rotation = rotation;
-         this.landingBlockPos = this.getLandingBlockPos(rotation);
-         this.score = d2;
-         this.hasResult = true;
-         if (this.debug && !this.cancelled) {
-            long elapsed2 = elapsedTimer.getElapsed();
-            if (rotation != null) {
-               String str52;
-               if (this.landingBlockPos != null) {
-                  str52 = String.format("(%d, %d, %d)", this.landingBlockPos.getX(), this.landingBlockPos.getY(), this.landingBlockPos.getZ());
-               } else {
-                  str52 = "unknown";
+      private int refine(float centerYaw, float centerPitch, float yawRadius, float pitchRadius,
+                         float step, double sufficientScore, ElapsedTimer timer) {
+         int refinedCount = 0;
+         for (float yaw = centerYaw - yawRadius; yaw <= centerYaw + yawRadius; yaw += step) {
+            for (float pitch = centerPitch - pitchRadius; pitch <= centerPitch + pitchRadius; pitch += step) {
+               if (hasExpired(timer)) {
+                  return refinedCount;
                }
-
-               BlockPos landingBlockPos2 = this.landingBlockPos;
-               boolean flag3;
-               if (landingBlockPos2 != null && Module.minecraftClient.world != null) {
-                  BlockPos blockPos4 = landingBlockPos2.down();
-                  if (!Module.minecraftClient.world.getBlockState(blockPos4).isSolidBlock(Module.minecraftClient.world, blockPos4)) {
-                     flag3 = true;
-                  } else {
-                     flag3 = false;
-                  }
-               } else {
-                  flag3 = false;
+               Rotation rotation = new Rotation(MathHelper.wrapDegrees(yaw), clampPitch(pitch));
+               double score;
+               try {
+                  score = assessor.evaluateRotationGrid(rotation);
+               } catch (Exception ignored) {
+                  continue;
                }
-
-               String str53 = String.format(
-                  "§a[AntiVoid] §b完成§f yaw=%.1f pitch=%.1f score=%.3f | %d evals %dms | 落点=%s scaffold=%b",
-                  rotation.yaw,
-                  rotation.pitch,
-                  d2,
-                  this.evaluationCount,
-                  elapsed2,
-                  str52,
-                  flag3
-               );
-               Object[] objs20 = new Object[0];
-               if (str53 != null && MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud chatHud11 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
-                  String str58 = str53;
-
-                  for (Object obj6 : objs20) {
-                     String str59;
-                     String str60;
-                     String str61;
-                     if (obj6 != null) {
-                        String str62 = "\\{}";
-                        str61 = obj6.toString();
-                        str60 = str62;
-                        str59 = str58;
-                     } else {
-                        str61 = "null";
-                        str60 = "\\{}";
-                        str59 = str58;
-                     }
-
-                     str58 = str59.replaceFirst(str60, str61);
-                  }
-
-                  chatHud11.addMessage(mutableText6.append(Text.literal(str58)));
+               evaluationCount++;
+               refinedCount++;
+               if (score > bestScore) {
+                  bestScore = score;
+                  bestRotation = rotation;
                }
+               if (bestScore >= sufficientScore) {
+                  return refinedCount;
+               }
+            }
+         }
+         return refinedCount;
+      }
+
+      private static float clampPitch(float pitch) {
+         return MathHelper.clamp(pitch, -89.9F, 89.9F);
+      }
+
+      private BlockPos findLandingBlock() {
+         if (bestRotation == null || mc.player == null || mc.world == null) {
+            return null;
+         }
+         Rotation rotation = new Rotation(bestRotation.yaw, bestRotation.pitch);
+         if (!(rotation.pitch <= 90.0F)) {
+            rotation.pitch = 90.0F;
+         }
+         if (rotation.pitch < -90.0F) {
+            rotation.pitch = -90.0F;
+         }
+         ProjectileSimulationResult simulation = assessor.simulateProjectile(
+            rotation, (assessor.minVelocityY + assessor.maxVelocityY) * 0.5);
+         return simulation.getHitResult() == null ? null : simulation.getHitResult().getBlockPos();
+      }
+
+      private void publishResult(ElapsedTimer timer) {
+         BlockPos landingBlock = null;
+         try {
+            if (!cancelled) {
+               landingBlock = findLandingBlock();
+               if (debug) {
+                  logResult(landingBlock, timer);
+               }
+            }
+         } finally {
+            result = new SearchResult(bestRotation, landingBlock, bestScore);
+         }
+      }
+
+      private void logCandidates(List<Candidate> candidates, ElapsedTimer timer) {
+         if (!debug) {
+            return;
+         }
+         StringBuilder message = new StringBuilder("§a[AntiVoid] §ePhase 0§f 候选筛选 (")
+            .append(evaluationCount).append(" evals, ").append(timer.getElapsed()).append("ms)");
+         for (int index = 0; index < candidates.size() && candidates.get(index).score > 0.0; index++) {
+            Candidate candidate = candidates.get(index);
+            message.append(String.format("\n  §7#%d§f yaw=%.0f pitch=%.0f score=%.3f",
+               index + 1, candidate.yaw, candidate.pitch, candidate.score));
+         }
+         log(message.toString(), false);
+      }
+
+      private void logPhase(String phase, String description, int count, ElapsedTimer timer) {
+         if (debug) {
+            String best = bestRotation == null ? "none" : String.format(
+               "yaw=%.1f pitch=%.1f score=%.3f", bestRotation.yaw, bestRotation.pitch, bestScore);
+            log(String.format("§a[AntiVoid] §e%s§f %s (%d evals, %dms) best: %s",
+               phase, description, count, timer.getElapsed(), best), false);
+         }
+      }
+
+      private void logResult(BlockPos landingBlock, ElapsedTimer timer) {
+         if (bestRotation == null) {
+            log(String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms",
+               evaluationCount, timer.getElapsed()), true);
+            return;
+         }
+         String position = landingBlock == null ? "unknown" : String.format(
+            "(%d, %d, %d)", landingBlock.getX(), landingBlock.getY(), landingBlock.getZ());
+         log(String.format("§a[AntiVoid] §b完成§f yaw=%.1f pitch=%.1f score=%.3f | %d evals %dms | 落点=%s scaffold=%b",
+            bestRotation.yaw, bestRotation.pitch, bestScore, evaluationCount,
+            timer.getElapsed(), position, needsScaffold(landingBlock)), false);
+      }
+
+      private static void log(String message, boolean error) {
+         mc.execute(() -> {
+            if (error) {
+               ChatUtils.sendError(Text.literal(message));
             } else {
-               String str63 = String.format("§a[AntiVoid] §c失败§f 未找到可用角度 | %d evals %dms", this.evaluationCount, elapsed2);
-               Object[] objs24 = new Object[0];
-               if (str63 != null && MinecraftClient.getInstance().inGameHud != null) {
-                  ChatHud chatHud13 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                  MutableText mutableText7 = Text.empty().append(ChatUtil.chatPrefix);
-                  String str67 = str63;
-
-                  for (Object obj7 : objs24) {
-                     String str68;
-                     String str69;
-                     String str70;
-                     if (obj7 != null) {
-                        String str71 = "\\{}";
-                        str70 = obj7.toString();
-                        str69 = str71;
-                        str68 = str67;
-                     } else {
-                        str70 = "null";
-                        str69 = "\\{}";
-                        str68 = str67;
-                     }
-
-                     str67 = str68.replaceFirst(str69, str70);
-                  }
-
-                  chatHud13.addMessage(mutableText7.append(Text.literal(str67).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-               }
+               ChatUtils.info(message);
             }
-         }
+         });
       }
-
-      private AntiVoidCalculator(double d, double d2, double d3, double d4, double d5, float f, float f2, boolean flag) {
-         this.assessor = new LandingAssessor(d, d2, d3, d4, d5);
-         this.initialYaw = MathHelper.wrapDegrees(f);
-         this.pitch = clampPitch(f2);
-         this.debug = flag;
-         this.hasResult = false;
-         this.cancelled = false;
-         this.evaluationCount = 0;
-         this.setName("AntiVoid-Calculator");
-      }
-
    }
 }

@@ -2,19 +2,18 @@ package dev.southside.config;
 
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.module.Keybind;
-import dev.southside.setting.BindSetting;
+import cc.polyfrost.oneconfig.config.options.impl.KeyBind;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ButtonSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Button;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.setting.SliderSetting;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.DelayedTickTask;
-import dev.southside.util.render.BlurRenderer;
+import dev.southside.utils.ClientPlatform;
+import cc.polyfrost.oneconfig.utils.TickDelay;
+import dev.southside.utils.render.BlurRenderer;
 
 public class ClientPreferences extends JsonConfig {
    public static ClientPreferences instance;
-   public BindSetting clickGUIKeybind;
+   public KeyBind clickGUIKeybind;
    public Switch enableBlur;
    public Slider blurMaxRadius;
    public Slider blurFadeStep;
@@ -26,7 +25,7 @@ public class ClientPreferences extends JsonConfig {
    public Dropdown openingBehavior;
    public Switch showOpeningPageAnimation;
    public Slider timeBeforeReset;
-   public SliderSetting searchDistance;
+   public cc.polyfrost.oneconfig.config.options.impl.Number searchDistance;
    public Switch openingAnimation;
    public Switch closingAnimation;
    public Slider openingTime;
@@ -35,7 +34,7 @@ public class ClientPreferences extends JsonConfig {
    public Slider pageAnimationDuration;
    public Switch toggleSwitchBounce;
    public Slider trackerResponseTime;
-   public ButtonSetting showFirstLaunchMessage;
+   public Button showFirstLaunchMessage;
    public static ConfigValue<Boolean> configLoaded = new ConfigValue<>("First Launch", true);
    public static transient boolean preferencesLoaded = false;
 
@@ -136,7 +135,7 @@ public class ClientPreferences extends JsonConfig {
       this.trackerResponseTime = new ClientPreferences.TrackerResponseTimeSetting(
          this, "Tracker Response Time", 0.0F, 100.0F, "The time it takes for the slider tracker to move, in milliseconds", false, 60
       );
-      this.showFirstLaunchMessage = new ButtonSetting(
+      this.showFirstLaunchMessage = new Button(
          "Show First Launch Message", "Show", "Shows the first launch message again", 1, this::onResetPreferences
       );
       instance = this;
@@ -158,7 +157,7 @@ public class ClientPreferences extends JsonConfig {
    }
 
    public static void onClickGuiKeybindChanged() {
-      new DelayedTickTask(ClientPreferences::openClickGuiScreen, 1);
+      new TickDelay(ClientPreferences::openClickGuiScreen, 1);
    }
 
    public static void onBlurMaxRadiusChanged() {
@@ -202,7 +201,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class ClickGuiKeybindSetting extends BindSetting {
+   public static class ClickGuiKeybindSetting extends KeyBind {
       ClickGuiKeybindSetting(ClientPreferences clientPreferences, String str, String str2, Keybind keybind) {
          super(str, str2, 2, keybind);
       }
@@ -392,7 +391,7 @@ public class ClientPreferences extends JsonConfig {
       }
    }
 
-   public static class SearchDistanceSetting extends SliderSetting {
+   public static class SearchDistanceSetting extends cc.polyfrost.oneconfig.config.options.impl.Number {
       @Override
       public String group() {
          return "Search";

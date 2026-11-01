@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.util.network.PacketThreadUtils;
+import dev.southside.utils.network.PacketThreadUtils;
 import net.minecraft.network.NetworkThreadUtils;
 import net.minecraft.network.listener.PacketListener;
 import net.minecraft.network.packet.Packet;

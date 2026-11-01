@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.util.NameProtectManager;
+import dev.southside.utils.text.NameProtectManager;
 import net.minecraft.client.gui.hud.MessageIndicator;
 import net.minecraft.client.gui.hud.ChatHudLine.Visible;
 import net.minecraft.text.OrderedText;
@@ -29,7 +29,7 @@ public class ChatHudLineVisibleMixin {
          shift = Shift.AFTER
       )}
    )
-   private void onInitField(int n, OrderedText orderedText, MessageIndicator messageIndicator, boolean flag, CallbackInfo callbackInfo) {
+   private void onInitField(int addedTime, OrderedText content, MessageIndicator indicator, boolean endOfEntry, CallbackInfo callbackInfo) {
       this.content = new NameProtectManager.TextReplacer(this.content);
    }
 }

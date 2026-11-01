@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.util.ClientSounds;
+import dev.southside.utils.ClientSounds;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,11 +18,11 @@ public class RegistriesMixin {
       )}
    )
    private static void onBootstrapInvoke(CallbackInfo callbackInfo) {
-      Registry.register(Registries.SOUND_EVENT, ClientSounds.identifier, ClientSounds.soundEvent);
-      Registry.register(Registries.SOUND_EVENT, ClientSounds.identifier2, ClientSounds.soundEvent2);
-      Registry.register(Registries.SOUND_EVENT, ClientSounds.identifier3, ClientSounds.soundEvent3);
-      Registry.register(Registries.SOUND_EVENT, ClientSounds.identifier4, ClientSounds.soundEvent4);
-      Registry.register(Registries.SOUND_EVENT, ClientSounds.identifier5, ClientSounds.soundEvent5);
-      Registry.register(Registries.SOUND_EVENT, ClientSounds.identifier6, ClientSounds.soundEvent6);
+      Registry.register(Registries.SOUND_EVENT, ClientSounds.SIGMA_ENABLE_ID, ClientSounds.SIGMA_ENABLE);
+      Registry.register(Registries.SOUND_EVENT, ClientSounds.SIGMA_DISABLE_ID, ClientSounds.SIGMA_DISABLE);
+      Registry.register(Registries.SOUND_EVENT, ClientSounds.DEFAULT_ENABLE_ID, ClientSounds.DEFAULT_ENABLE);
+      Registry.register(Registries.SOUND_EVENT, ClientSounds.DEFAULT_DISABLE_ID, ClientSounds.DEFAULT_DISABLE);
+      Registry.register(Registries.SOUND_EVENT, ClientSounds.PIANO_ENABLE_ID, ClientSounds.PIANO_ENABLE);
+      Registry.register(Registries.SOUND_EVENT, ClientSounds.PIANO_DISABLE_ID, ClientSounds.PIANO_DISABLE);
    }
 }

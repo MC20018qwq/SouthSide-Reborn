@@ -1,10 +1,9 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.UpdateHeldItemsEvent;
-import dev.southside.module.ModuleManager;
+import dev.southside.event.events.UpdateHeldItemEvent;
 import dev.southside.module.impl.render.OldHitting;
-import dev.southside.render.ItemPhysics;
+import dev.southside.render.LegacyBlockingAnimation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -36,6 +35,7 @@ import net.minecraft.util.math.RotationAxis;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -51,20 +51,9 @@ public abstract class HeldItemRendererMixin {
 
    @Shadow
    public abstract void renderItem(
-      LivingEntity livingEntity, ItemStack itemStack, ModelTransformationMode modelTransformationMode, boolean flag, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n
+      LivingEntity entity, ItemStack stack, ModelTransformationMode mode, boolean leftHand,
+      MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light
    );
-
-   private boolean L(AbstractClientPlayerEntity abstractClientPlayerEntity) {
-      ItemStack offHandStack = abstractClientPlayerEntity.getOffHandStack();
-      return (!offHandStack.isEmpty()
-         && (offHandStack.getItem() instanceof SnowballItem
-            || offHandStack.getItem() instanceof EggItem
-            || offHandStack.getItem() instanceof EnderPearlItem
-            || offHandStack.getItem() instanceof ExperienceBottleItem
-            || offHandStack.getItem() instanceof PotionItem
-            || offHandStack.getItem() instanceof LingeringPotionItem
-            || offHandStack.getItem() instanceof SplashPotionItem));
-   }
 
    @Inject(
       method = {"Lnet/minecraft/client/render/item/HeldItemRenderer;renderFirstPersonItem(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/util/Hand;FLnet/minecraft/item/ItemStack;FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"},
@@ -72,296 +61,253 @@ public abstract class HeldItemRendererMixin {
       cancellable = true
    )
    private void onRenderFirstPersonItemHead(
-      AbstractClientPlayerEntity abstractClientPlayerEntity,
-      float f,
-      float f2,
-      Hand hand,
-      float f3,
-      ItemStack itemStack,
-      float f4,
-      MatrixStack matrixStack,
-      VertexConsumerProvider vertexConsumerProvider,
-      int n,
-      CallbackInfo callbackInfo
+      AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swingProgress,
+      ItemStack stack, float equipProgress, MatrixStack matrices, VertexConsumerProvider vertexConsumers,
+      int light, CallbackInfo callbackInfo
    ) {
-      if (!abstractClientPlayerEntity.isUsingSpyglass()) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<OldHitting> clazz = OldHitting.class;
-         Class clazz2 = clazz;
-         OldHitting oldHitting = (OldHitting)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-         boolean flag = hand == Hand.MAIN_HAND;
+      if (player.isUsingSpyglass()) {
+         return;
+      }
 
-         Arm arm = flag ? abstractClientPlayerEntity.getMainArm() : abstractClientPlayerEntity.getMainArm().getOpposite();
+      OldHitting oldHitting = Southside.INSTANCE.getModuleManager().getModuleByClass(OldHitting.class);
+      boolean mainHand = hand == Hand.MAIN_HAND;
+      Arm arm = mainHand ? player.getMainArm() : player.getMainArm().getOpposite();
+      boolean rightArm = arm == Arm.RIGHT;
+      int armDirection = rightArm ? 1 : -1;
 
-         boolean flag2 = arm == Arm.RIGHT;
-
-         byte b;
-         if (flag2) {
-            b = 1;
+      matrices.push();
+      if (stack.isEmpty()) {
+         if (mainHand && !player.isInvisible()) {
+            this.renderArmHoldingItem(matrices, vertexConsumers, light, equipProgress, swingProgress, arm);
+         }
+      } else if (stack.contains(DataComponentTypes.MAP_ID)) {
+         if (mainHand && this.offHand.isEmpty()) {
+            this.renderMapInBothHands(matrices, vertexConsumers, light, pitch, equipProgress, swingProgress);
          } else {
-            b = -1;
+            this.renderMapInOneHand(matrices, vertexConsumers, light, equipProgress, arm, swingProgress, stack);
+         }
+      } else {
+         if (stack.isOf(Items.CROSSBOW)) {
+            this.applyCrossbowTransform(player, hand, stack, tickDelta, swingProgress, equipProgress, matrices, arm);
+         } else if (this.shouldRenderLegacyBlocking(player, mainHand, stack, oldHitting)) {
+            oldHitting.applyModeTransform(matrices, armDirection, equipProgress, swingProgress, arm);
+         } else {
+            if (oldHitting.isEnabled() && mainHand) {
+               matrices.translate(oldHitting.mouseXOffset.asDouble(), oldHitting.mouseYOffset.asDouble(), oldHitting.mouseZOffset.asDouble());
+            }
+
+            if (player.isUsingItem() && player.getItemUseTimeLeft() > 0 && player.getActiveHand() == hand) {
+               this.applyItemUseTransform(player, stack, arm, tickDelta, swingProgress, equipProgress, matrices, oldHitting);
+            } else if (player.isUsingRiptide()) {
+               this.applyEquipOffset(matrices, arm, equipProgress);
+               matrices.translate(armDirection * -0.4F, 0.8F, 0.3F);
+               matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(armDirection * 65.0F));
+               matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(armDirection * -85.0F));
+            } else {
+               this.swingArm(swingProgress, equipProgress, matrices, armDirection, arm);
+            }
          }
 
-         matrixStack.push();
-         if (itemStack.isEmpty()) {
-            if (flag && !abstractClientPlayerEntity.isInvisible()) {
-               this.renderArmHoldingItem(matrixStack, vertexConsumerProvider, n, f4, f3, arm);
-            }
-         } else if (itemStack.contains(DataComponentTypes.MAP_ID)) {
-            if (flag && this.offHand.isEmpty()) {
-               this.renderMapInBothHands(matrixStack, vertexConsumerProvider, n, f2, f4, f3);
-            } else {
-               this.renderMapInOneHand(matrixStack, vertexConsumerProvider, n, f4, arm, f3, itemStack);
-            }
-         } else if (itemStack.isOf(Items.CROSSBOW)) {
-            boolean flag3 = CrossbowItem.isCharged(itemStack);
-            if (abstractClientPlayerEntity.isUsingItem() && abstractClientPlayerEntity.getItemUseTimeLeft() > 0 && abstractClientPlayerEntity.getActiveHand() == hand) {
-               this.applyEquipOffset(matrixStack, arm, f4);
-               matrixStack.translate((float)b * -0.4785682F, -0.094387F, 0.05731531F);
-               matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-11.935F));
-               matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)b * 65.3F));
-               matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)b * -9.785F));
-               float f5 = (float)itemStack.getMaxUseTime(abstractClientPlayerEntity) - ((float)abstractClientPlayerEntity.getItemUseTimeLeft() - f + 1.0F);
-               float pullTime = f5 / (float)CrossbowItem.getPullTime(itemStack, abstractClientPlayerEntity);
-               if (pullTime > 1.0F) {
-                  pullTime = 1.0F;
-               }
+         ModelTransformationMode mode = rightArm ? ModelTransformationMode.FIRST_PERSON_RIGHT_HAND : ModelTransformationMode.FIRST_PERSON_LEFT_HAND;
+         this.renderItem(player, stack, mode, !rightArm, matrices, vertexConsumers, light);
+      }
+      matrices.pop();
+      callbackInfo.cancel();
+   }
 
-               if (pullTime > 0.1F) {
-                  float f6 = MathHelper.sin((f5 - 0.1F) * 1.3F);
-                  float f7 = pullTime - 0.1F;
-                  float f8 = f6 * f7;
-                  matrixStack.translate(f8 * 0.0F, f8 * 0.004F, f8 * 0.0F);
-               }
+   @Unique
+   private boolean hasOffHandProjectileOrPotion(AbstractClientPlayerEntity player) {
+      ItemStack stack = player.getOffHandStack();
+      return !stack.isEmpty()
+         && (stack.getItem() instanceof SnowballItem
+            || stack.getItem() instanceof EggItem
+            || stack.getItem() instanceof EnderPearlItem
+            || stack.getItem() instanceof ExperienceBottleItem
+            || stack.getItem() instanceof PotionItem
+            || stack.getItem() instanceof LingeringPotionItem
+            || stack.getItem() instanceof SplashPotionItem);
+   }
 
-               matrixStack.translate(pullTime * 0.0F, pullTime * 0.0F, pullTime * 0.04F);
-               matrixStack.scale(1.0F, 1.0F, 1.0F + pullTime * 0.2F);
-               matrixStack.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees((float)b * 45.0F));
-            } else {
-               this.swingArm(f3, f4, matrixStack, b, arm);
-               if (flag3 && f3 < 0.001F && flag) {
-                  matrixStack.translate((float)b * -0.641864F, 0.0F, 0.0F);
-                  matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)b * 10.0F));
-               }
-            }
+   @Unique
+   private boolean shouldRenderLegacyBlocking(AbstractClientPlayerEntity player, boolean mainHand, ItemStack stack, OldHitting oldHitting) {
+      boolean offHandProjectile = this.hasOffHandProjectileOrPotion(player);
+      boolean mainHandConsumable = player.getMainHandStack().getUseAction() == UseAction.EAT
+         || player.getMainHandStack().getUseAction() == UseAction.DRINK;
+      boolean offHandConsumable = player.getOffHandStack().getUseAction() == UseAction.EAT
+         || player.getOffHandStack().getUseAction() == UseAction.DRINK;
+      boolean blocking = false;
+      if (mainHand) {
+         blocking = LegacyBlockingAnimation.isActive()
+            || this.client.options.useKey.isPressed()
+               && player.currentScreenHandler == player.playerScreenHandler
+               && !offHandProjectile
+               && !(mainHandConsumable && player.getActiveHand() == Hand.MAIN_HAND)
+               && !(offHandConsumable && player.getActiveHand() == Hand.OFF_HAND);
+      }
 
-            AbstractClientPlayerEntity abstractClientPlayerEntity2;
-            ItemStack itemStack2;
-            ModelTransformationMode modelTransformationMode;
-            if (!flag2) {
-               modelTransformationMode = ModelTransformationMode.FIRST_PERSON_LEFT_HAND;
-               itemStack2 = itemStack;
-               abstractClientPlayerEntity2 = abstractClientPlayerEntity;
-            } else {
-               modelTransformationMode = ModelTransformationMode.FIRST_PERSON_RIGHT_HAND;
-               itemStack2 = itemStack;
-               abstractClientPlayerEntity2 = abstractClientPlayerEntity;
-            }
+      boolean blockingItem = stack.getItem() instanceof SwordItem;
+      if (oldHitting.axeItemTransform.getValue()) {
+         blockingItem = stack.getItem() instanceof SwordItem || stack.getItem() instanceof AxeItem;
+      }
+      return oldHitting.isEnabled() && blockingItem && blocking;
+   }
 
-            AbstractClientPlayerEntity abstractClientPlayerEntity3;
-            ItemStack itemStack3;
-            ModelTransformationMode modelTransformationMode2;
-            boolean flag4;
-            if (flag2) {
-               flag4 = false;
-               modelTransformationMode2 = modelTransformationMode;
-               itemStack3 = itemStack2;
-               abstractClientPlayerEntity3 = abstractClientPlayerEntity2;
-            } else {
-               flag4 = true;
-               modelTransformationMode2 = modelTransformationMode;
-               itemStack3 = itemStack2;
-               abstractClientPlayerEntity3 = abstractClientPlayerEntity2;
-            }
-
-            this.renderItem(abstractClientPlayerEntity3, itemStack3, modelTransformationMode2, flag4, matrixStack, vertexConsumerProvider, n);
-         } else {
-            boolean flag5 = this.L(abstractClientPlayerEntity);
-            boolean flag6 = (abstractClientPlayerEntity.getMainHandStack().getUseAction() == UseAction.EAT || abstractClientPlayerEntity.getMainHandStack().getUseAction() == UseAction.DRINK);
-
-            boolean flag7 = (abstractClientPlayerEntity.getOffHandStack().getUseAction() == UseAction.EAT || abstractClientPlayerEntity.getOffHandStack().getUseAction() == UseAction.DRINK);
-
-            boolean flag8 = (!flag && this.client.options.useKey.isPressed() && (flag5 || flag7 && abstractClientPlayerEntity.getActiveHand() == Hand.OFF_HAND));
-
-            boolean flag9 = false;
-            if (flag) {
-               boolean flag10 = !(!ItemPhysics.isLegacyBlockingAnimationActive()
-                  && (
-                     !this.client.options.useKey.isPressed()
-                        || abstractClientPlayerEntity.currentScreenHandler != abstractClientPlayerEntity.playerScreenHandler
-                        || flag5
-                        || flag6 && abstractClientPlayerEntity.getActiveHand() == Hand.MAIN_HAND
-                        || flag7 && abstractClientPlayerEntity.getActiveHand() == Hand.OFF_HAND
-                  ));
-
-               flag9 = flag10;
-            }
-
-            boolean flag11 = itemStack.getItem() instanceof SwordItem;
-            if (oldHitting.axeItemTransform.getValue()) {
-               boolean flag12 = (itemStack.getItem() instanceof SwordItem || itemStack.getItem() instanceof AxeItem);
-
-               flag11 = flag12;
-            }
-
-            if (oldHitting.isEnabled() && flag11 && flag9 && !flag8) {
-               float f9 = (float)b;
-               oldHitting.applyModeTransform(matrixStack, f9, f4, f3, arm);
-            } else {
-               if (oldHitting.isEnabled() && flag) {
-                  matrixStack.translate(oldHitting.mouseXOffset.asDouble(), oldHitting.mouseYOffset.asDouble(), oldHitting.mouseZOffset.asDouble());
-               }
-
-               if (abstractClientPlayerEntity.isUsingItem() && abstractClientPlayerEntity.getItemUseTimeLeft() > 0 && abstractClientPlayerEntity.getActiveHand() == hand) {
-                  UseAction useAction = itemStack.getUseAction();
-                  if (useAction == UseAction.NONE) {
-                     this.applyEquipOffset(matrixStack, arm, f4);
-                  } else if (useAction != UseAction.EAT && useAction != UseAction.DRINK) {
-                     if (useAction == UseAction.BLOCK) {
-                        this.applyEquipOffset(matrixStack, arm, f4);
-                        if (!(itemStack.getItem() instanceof ShieldItem)) {
-                           matrixStack.translate((float)b * -0.14142136F, 0.08F, 0.14142136F);
-                           matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-102.25F));
-                           matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)b * 13.365F));
-                           matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)b * 78.05F));
-                        }
-                     } else if (useAction == UseAction.BOW) {
-                        this.applyEquipOffset(matrixStack, arm, f4);
-                        matrixStack.translate((float)b * -0.2785682F, 0.18344387F, 0.15731531F);
-                        matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-13.935F));
-                        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)b * 35.3F));
-                        matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)b * -9.785F));
-                        float f10 = (float)itemStack.getMaxUseTime(abstractClientPlayerEntity) - ((float)abstractClientPlayerEntity.getItemUseTimeLeft() - f + 1.0F);
-                        float f11 = f10 / 20.0F;
-                        f11 = (f11 * f11 + f11 * 2.0F) / 3.0F;
-                        if (f11 > 1.0F) {
-                           f11 = 1.0F;
-                        }
-
-                        if (f11 > 0.1F) {
-                           float f12 = MathHelper.sin((f10 - 0.1F) * 1.3F);
-                           float f13 = f11 - 0.1F;
-                           float f14 = f12 * f13;
-                           matrixStack.translate(f14 * 0.0F, f14 * 0.004F, f14 * 0.0F);
-                        }
-
-                        matrixStack.translate(f11 * 0.0F, f11 * 0.0F, f11 * 0.04F);
-                        matrixStack.scale(1.0F, 1.0F, 1.0F + f11 * 0.2F);
-                        matrixStack.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees((float)b * 45.0F));
-                     } else if (useAction == UseAction.SPEAR) {
-                        this.applyEquipOffset(matrixStack, arm, f4);
-                        matrixStack.translate((float)b * -0.5F, 0.7F, 0.1F);
-                        matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-55.0F));
-                        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)b * 35.3F));
-                        matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)b * -9.785F));
-                        float f15 = (float)itemStack.getMaxUseTime(abstractClientPlayerEntity) - ((float)abstractClientPlayerEntity.getItemUseTimeLeft() - f + 1.0F);
-                        float f16 = f15 / 10.0F;
-                        if (f16 > 1.0F) {
-                           f16 = 1.0F;
-                        }
-
-                        if (f16 > 0.1F) {
-                           float f17 = MathHelper.sin((f15 - 0.1F) * 1.3F);
-                           float f18 = f16 - 0.1F;
-                           float f19 = f17 * f18;
-                           matrixStack.translate(f19 * 0.0F, f19 * 0.004F, f19 * 0.0F);
-                        }
-
-                        matrixStack.translate(0.0F, 0.0F, f16 * 0.2F);
-                        matrixStack.scale(1.0F, 1.0F, 1.0F + f16 * 0.2F);
-                        matrixStack.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees((float)b * 45.0F));
-                     } else if (useAction == UseAction.BRUSH) {
-                        this.applyBrushTransformation(matrixStack, f, arm, itemStack, abstractClientPlayerEntity, f4);
-                     } else if (useAction == UseAction.BUNDLE) {
-                        this.swingArm(f3, f4, matrixStack, b, arm);
-                     }
-                  } else if (oldHitting.isEnabled()) {
-                     if (f3 != 0.0F) {
-                        matrixStack.translate((double)b * 0.56, -0.52 + (double)f4 * -0.6, -0.72);
-                        float f20 = MathHelper.sin(f3 * f3 * (float) Math.PI);
-                        matrixStack.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(f20 * 20.0F));
-                        matrixStack.multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(f20 * 20.0F));
-                        matrixStack.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(f20 * 80.0F));
-                        matrixStack.translate(-0.8F, 0.2F, 0.0F);
-                        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(30.0F));
-                        matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-80.0F));
-                        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(60.0F));
-                        matrixStack.scale(1.4F, 1.4F, 1.4F);
-                     } else {
-                        this.applyEatOrDrinkTransformation(matrixStack, f, arm, itemStack, abstractClientPlayerEntity);
-                        this.applyEquipOffset(matrixStack, arm, f4);
-                        this.A(matrixStack, f3);
-                     }
-                  } else {
-                     this.applyEatOrDrinkTransformation(matrixStack, f, arm, itemStack, abstractClientPlayerEntity);
-                     this.applyEquipOffset(matrixStack, arm, f4);
-                  }
-               } else if (abstractClientPlayerEntity.isUsingRiptide()) {
-                  this.applyEquipOffset(matrixStack, arm, f4);
-                  matrixStack.translate((float)b * -0.4F, 0.8F, 0.3F);
-                  matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)b * 65.0F));
-                  matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)b * -85.0F));
-               } else {
-                  this.swingArm(f3, f4, matrixStack, b, arm);
-               }
-            }
-
-            AbstractClientPlayerEntity abstractClientPlayerEntity4;
-            ItemStack itemStack4;
-            ModelTransformationMode modelTransformationMode3;
-            if (!flag2) {
-               modelTransformationMode3 = ModelTransformationMode.FIRST_PERSON_LEFT_HAND;
-               itemStack4 = itemStack;
-               abstractClientPlayerEntity4 = abstractClientPlayerEntity;
-            } else {
-               modelTransformationMode3 = ModelTransformationMode.FIRST_PERSON_RIGHT_HAND;
-               itemStack4 = itemStack;
-               abstractClientPlayerEntity4 = abstractClientPlayerEntity;
-            }
-
-            AbstractClientPlayerEntity abstractClientPlayerEntity5;
-            ItemStack itemStack5;
-            ModelTransformationMode modelTransformationMode4;
-            boolean flag13;
-            if (flag2) {
-               flag13 = false;
-               modelTransformationMode4 = modelTransformationMode3;
-               itemStack5 = itemStack4;
-               abstractClientPlayerEntity5 = abstractClientPlayerEntity4;
-            } else {
-               flag13 = true;
-               modelTransformationMode4 = modelTransformationMode3;
-               itemStack5 = itemStack4;
-               abstractClientPlayerEntity5 = abstractClientPlayerEntity4;
-            }
-
-            this.renderItem(abstractClientPlayerEntity5, itemStack5, modelTransformationMode4, flag13, matrixStack, vertexConsumerProvider, n);
+   @Unique
+   private void applyCrossbowTransform(
+      AbstractClientPlayerEntity player, Hand hand, ItemStack stack, float tickDelta,
+      float swingProgress, float equipProgress, MatrixStack matrices, Arm arm
+   ) {
+      int armDirection = arm == Arm.RIGHT ? 1 : -1;
+      boolean charged = CrossbowItem.isCharged(stack);
+      if (player.isUsingItem() && player.getItemUseTimeLeft() > 0 && player.getActiveHand() == hand) {
+         this.applyEquipOffset(matrices, arm, equipProgress);
+         matrices.translate(armDirection * -0.4785682F, -0.094387F, 0.05731531F);
+         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-11.935F));
+         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(armDirection * 65.3F));
+         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(armDirection * -9.785F));
+         float useTicks = (float)stack.getMaxUseTime(player) - ((float)player.getItemUseTimeLeft() - tickDelta + 1.0F);
+         float chargeProgress = useTicks / (float)CrossbowItem.getPullTime(stack, player);
+         if (chargeProgress > 1.0F) {
+            chargeProgress = 1.0F;
          }
-
-         matrixStack.pop();
-         callbackInfo.cancel();
+         this.applyChargeShake(matrices, useTicks, chargeProgress);
+         matrices.translate(chargeProgress * 0.0F, chargeProgress * 0.0F, chargeProgress * 0.04F);
+         matrices.scale(1.0F, 1.0F, 1.0F + chargeProgress * 0.2F);
+         matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(armDirection * 45.0F));
+      } else {
+         this.swingArm(swingProgress, equipProgress, matrices, armDirection, arm);
+         if (charged && swingProgress < 0.001F && hand == Hand.MAIN_HAND) {
+            matrices.translate(armDirection * -0.641864F, 0.0F, 0.0F);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(armDirection * 10.0F));
+         }
       }
    }
 
-   @Shadow
-   protected abstract void renderMapInBothHands(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, float f, float f2, float f3);
+   @Unique
+   private void applyItemUseTransform(
+      AbstractClientPlayerEntity player, ItemStack stack, Arm arm, float tickDelta,
+      float swingProgress, float equipProgress, MatrixStack matrices, OldHitting oldHitting
+   ) {
+      int armDirection = arm == Arm.RIGHT ? 1 : -1;
+      UseAction action = stack.getUseAction();
+      if (action == UseAction.NONE) {
+         this.applyEquipOffset(matrices, arm, equipProgress);
+      } else if (action == UseAction.EAT || action == UseAction.DRINK) {
+         this.applyConsumableTransform(player, stack, arm, tickDelta, swingProgress, equipProgress, matrices, oldHitting);
+      } else if (action == UseAction.BLOCK) {
+         this.applyEquipOffset(matrices, arm, equipProgress);
+         if (!(stack.getItem() instanceof ShieldItem)) {
+            matrices.translate(armDirection * -0.14142136F, 0.08F, 0.14142136F);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-102.25F));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(armDirection * 13.365F));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(armDirection * 78.05F));
+         }
+      } else if (action == UseAction.BOW) {
+         this.applyBowTransform(player, stack, arm, tickDelta, equipProgress, matrices);
+      } else if (action == UseAction.SPEAR) {
+         this.applySpearTransform(player, stack, arm, tickDelta, equipProgress, matrices);
+      } else if (action == UseAction.BRUSH) {
+         this.applyBrushTransformation(matrices, tickDelta, arm, stack, player, equipProgress);
+      } else if (action == UseAction.BUNDLE) {
+         this.swingArm(swingProgress, equipProgress, matrices, armDirection, arm);
+      }
+   }
 
-   @Shadow
-   protected abstract void swingArm(float f, float f2, MatrixStack matrixStack, int n, Arm arm);
+   @Unique
+   private void applyBowTransform(AbstractClientPlayerEntity player, ItemStack stack, Arm arm, float tickDelta, float equipProgress, MatrixStack matrices) {
+      int armDirection = arm == Arm.RIGHT ? 1 : -1;
+      this.applyEquipOffset(matrices, arm, equipProgress);
+      matrices.translate(armDirection * -0.2785682F, 0.18344387F, 0.15731531F);
+      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-13.935F));
+      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(armDirection * 35.3F));
+      matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(armDirection * -9.785F));
+      float useTicks = (float)stack.getMaxUseTime(player) - ((float)player.getItemUseTimeLeft() - tickDelta + 1.0F);
+      float chargeProgress = useTicks / 20.0F;
+      chargeProgress = (chargeProgress * chargeProgress + chargeProgress * 2.0F) / 3.0F;
+      if (chargeProgress > 1.0F) {
+         chargeProgress = 1.0F;
+      }
+      this.applyChargeShake(matrices, useTicks, chargeProgress);
+      matrices.translate(chargeProgress * 0.0F, chargeProgress * 0.0F, chargeProgress * 0.04F);
+      matrices.scale(1.0F, 1.0F, 1.0F + chargeProgress * 0.2F);
+      matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(armDirection * 45.0F));
+   }
 
-   @Shadow
-   protected abstract void applyEatOrDrinkTransformation(MatrixStack matrixStack, float f, Arm arm, ItemStack itemStack, PlayerEntity playerEntity);
+   @Unique
+   private void applySpearTransform(AbstractClientPlayerEntity player, ItemStack stack, Arm arm, float tickDelta, float equipProgress, MatrixStack matrices) {
+      int armDirection = arm == Arm.RIGHT ? 1 : -1;
+      this.applyEquipOffset(matrices, arm, equipProgress);
+      matrices.translate(armDirection * -0.5F, 0.7F, 0.1F);
+      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-55.0F));
+      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(armDirection * 35.3F));
+      matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(armDirection * -9.785F));
+      float useTicks = (float)stack.getMaxUseTime(player) - ((float)player.getItemUseTimeLeft() - tickDelta + 1.0F);
+      float chargeProgress = useTicks / 10.0F;
+      if (chargeProgress > 1.0F) {
+         chargeProgress = 1.0F;
+      }
+      this.applyChargeShake(matrices, useTicks, chargeProgress);
+      matrices.translate(0.0F, 0.0F, chargeProgress * 0.2F);
+      matrices.scale(1.0F, 1.0F, 1.0F + chargeProgress * 0.2F);
+      matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(armDirection * 45.0F));
+   }
 
-   private void A(MatrixStack matrixStack, float f) {
-      float f2 = MathHelper.sin(f * f * (float) Math.PI);
-      float f3 = MathHelper.sin(MathHelper.sqrt(f) * (float) Math.PI);
-      matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f2 * -20.0F));
-      matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f3 * -20.0F));
-      matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(f3 * -80.0F));
+   @Unique
+   private void applyChargeShake(MatrixStack matrices, float useTicks, float chargeProgress) {
+      if (chargeProgress > 0.1F) {
+         float wave = MathHelper.sin((useTicks - 0.1F) * 1.3F);
+         float shake = wave * (chargeProgress - 0.1F);
+         matrices.translate(shake * 0.0F, shake * 0.004F, shake * 0.0F);
+      }
+   }
+
+   @Unique
+   private void applyConsumableTransform(
+      AbstractClientPlayerEntity player, ItemStack stack, Arm arm, float tickDelta,
+      float swingProgress, float equipProgress, MatrixStack matrices, OldHitting oldHitting
+   ) {
+      boolean legacyAnimation = oldHitting.isEnabled();
+      if (legacyAnimation && swingProgress != 0.0F) {
+         int armDirection = arm == Arm.RIGHT ? 1 : -1;
+         matrices.translate((double)armDirection * 0.56, -0.52 + (double)equipProgress * -0.6, -0.72);
+         float swing = MathHelper.sin(swingProgress * swingProgress * (float)Math.PI);
+         matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(swing * 20.0F));
+         matrices.multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(swing * 20.0F));
+         matrices.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(swing * 80.0F));
+         matrices.translate(-0.8F, 0.2F, 0.0F);
+         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(30.0F));
+         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-80.0F));
+         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(60.0F));
+         matrices.scale(1.4F, 1.4F, 1.4F);
+      } else {
+         this.applyEatOrDrinkTransformation(matrices, tickDelta, arm, stack, player);
+         this.applyEquipOffset(matrices, arm, equipProgress);
+         if (legacyAnimation) {
+            this.applyConsumableSwingTransform(matrices, swingProgress);
+         }
+      }
+   }
+
+   @Unique
+   private void applyConsumableSwingTransform(MatrixStack matrices, float swingProgress) {
+      float squaredSwing = MathHelper.sin(swingProgress * swingProgress * (float)Math.PI);
+      float rootedSwing = MathHelper.sin(MathHelper.sqrt(swingProgress) * (float)Math.PI);
+      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(squaredSwing * -20.0F));
+      matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rootedSwing * -20.0F));
+      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rootedSwing * -80.0F));
    }
 
    @Shadow
-   protected abstract void applyEquipOffset(MatrixStack matrixStack, Arm arm, float f);
+   protected abstract void renderMapInBothHands(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float pitch, float equipProgress, float swingProgress);
+
+   @Shadow
+   protected abstract void swingArm(float swingProgress, float equipProgress, MatrixStack matrices, int armDirection, Arm arm);
+
+   @Shadow
+   protected abstract void applyEatOrDrinkTransformation(MatrixStack matrices, float tickDelta, Arm arm, ItemStack stack, PlayerEntity player);
+
+   @Shadow
+   protected abstract void applyEquipOffset(MatrixStack matrices, Arm arm, float equipProgress);
 
    @Redirect(
       method = {"Lnet/minecraft/client/render/item/HeldItemRenderer;updateHeldItems()V"},
@@ -370,17 +316,16 @@ public abstract class HeldItemRendererMixin {
          target = "Lnet/minecraft/client/network/ClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"
       )
    )
-   public ItemStack redirectUpdateHeldItems(ClientPlayerEntity clientPlayerEntity) {
-      UpdateHeldItemsEvent updateHeldItemsEvent = new UpdateHeldItemsEvent(Hand.MAIN_HAND, clientPlayerEntity.getMainHandStack());
-      if (clientPlayerEntity == MinecraftClient.getInstance().player) {
-         Southside.INSTANCE.getEventBus().postCancellable(updateHeldItemsEvent);
+   public ItemStack redirectUpdateMainHandItem(ClientPlayerEntity player) {
+      UpdateHeldItemEvent event = new UpdateHeldItemEvent(Hand.MAIN_HAND, player.getMainHandStack());
+      if (player == MinecraftClient.getInstance().player) {
+         Southside.INSTANCE.getEventBus().postCancellable(event);
       }
-
-      return updateHeldItemsEvent.getItemStack();
+      return event.getItemStack();
    }
 
    @Shadow
-   protected abstract void applyBrushTransformation(MatrixStack matrixStack, float f, Arm arm, ItemStack itemStack, PlayerEntity playerEntity, float f2);
+   protected abstract void applyBrushTransformation(MatrixStack matrices, float tickDelta, Arm arm, ItemStack stack, PlayerEntity player, float equipProgress);
 
    @Redirect(
       method = {"Lnet/minecraft/client/render/item/HeldItemRenderer;updateHeldItems()V"},
@@ -389,18 +334,17 @@ public abstract class HeldItemRendererMixin {
          target = "Lnet/minecraft/client/network/ClientPlayerEntity;getOffHandStack()Lnet/minecraft/item/ItemStack;"
       )
    )
-   public ItemStack redirectUpdateHeldItems2(ClientPlayerEntity clientPlayerEntity) {
-      UpdateHeldItemsEvent updateHeldItemsEvent = new UpdateHeldItemsEvent(Hand.OFF_HAND, clientPlayerEntity.getOffHandStack());
-      if (clientPlayerEntity == MinecraftClient.getInstance().player) {
-         Southside.INSTANCE.getEventBus().postCancellable(updateHeldItemsEvent);
+   public ItemStack redirectUpdateOffHandItem(ClientPlayerEntity player) {
+      UpdateHeldItemEvent event = new UpdateHeldItemEvent(Hand.OFF_HAND, player.getOffHandStack());
+      if (player == MinecraftClient.getInstance().player) {
+         Southside.INSTANCE.getEventBus().postCancellable(event);
       }
-
-      return updateHeldItemsEvent.getItemStack();
+      return event.getItemStack();
    }
 
    @Shadow
-   protected abstract void renderArmHoldingItem(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, float f, float f2, Arm arm);
+   protected abstract void renderArmHoldingItem(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float equipProgress, float swingProgress, Arm arm);
 
    @Shadow
-   protected abstract void renderMapInOneHand(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, float f, Arm arm, float f2, ItemStack itemStack);
+   protected abstract void renderMapInOneHand(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float equipProgress, Arm arm, float swingProgress, ItemStack stack);
 }

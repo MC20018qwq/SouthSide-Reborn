@@ -1,7 +1,7 @@
 package dev.southside.hud;
 
-import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.util.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
@@ -9,7 +9,7 @@ import net.minecraft.text.Text;
 public class RenderTestElement extends HudElement {
    public static final Text text;
 
-   public void renderTestBox(NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, boolean flag, long l) {
+   public void renderTestBox(NanoVGHelper nanoVGRenderer, float f, float f2, float f3, boolean flag, long l) {
       float contentWidth = this.getContentWidth(f3, flag);
       float contentHeight = this.getContentHeight(f3, flag);
       int n = new Color(0, 0, 255, 200).getRGB();
@@ -22,7 +22,7 @@ public class RenderTestElement extends HudElement {
 
    @Override
    public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(true, var6x -> this.renderTestBox(instance, f, f2, f3, flag, var6x));
    }
 

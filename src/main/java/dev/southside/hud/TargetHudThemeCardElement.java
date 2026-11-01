@@ -1,11 +1,11 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
@@ -69,16 +69,16 @@ public class TargetHudThemeCardElement extends HudElement {
             float f9 = f8 + f7;
             float f10 = f2 + 44.0F * f;
             float f11 = f5 - 6.0F * f - 44.0F * f;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             instance.drawRect(l, f2, f4, f5, f6, TargetHudThemeCardElement.backgroundColor.getRGB());
             float f12 = 3.0F * f;
             float f13 = f9 - f12 - 1.0F * f;
             float f14 = 10.0F * f;
-            float lineHeight = instance.getLineHeight(l, f14, FontRegistry.interSemiBold);
+            float lineHeight = instance.getLineHeight(l, f14, Fonts.SEMIBOLD);
             float f15 = f8 + lineHeight / 2.0F;
             String string = this.abstractClientPlayerEntity.getDisplayName().getString();
             int rgb = Color.WHITE.getRGB();
-            Font interSemiBold = FontRegistry.interSemiBold;
+            Font interSemiBold = Fonts.SEMIBOLD;
             int n = rgb;
             instance.drawTextCenteredTop(l, string, f10, f15, n, f14, interSemiBold);
             float maxHealth = this.abstractClientPlayerEntity.getHealth() / this.abstractClientPlayerEntity.getMaxHealth();
@@ -86,7 +86,7 @@ public class TargetHudThemeCardElement extends HudElement {
             String str2 = String.format("%.1f HP", this.abstractClientPlayerEntity.getHealth());
             float f16 = 8.0F * f;
             float f17 = f8 + f7 * 0.5F;
-            instance.drawTextLeftTop(l, str2, f10, f17, TargetHudThemeCardElement.textColor.getRGB(), f16, FontRegistry.interRegular);
+            instance.drawTextLeftTop(l, str2, f10, f17, TargetHudThemeCardElement.textColor.getRGB(), f16, Fonts.REGULAR);
             instance.drawRect(l, f10, f13, f11, f12, TargetHudThemeCardElement.trackColor.getRGB());
             float healthAnimation = f11 * this.healthAnimation.getValue();
             if (healthAnimation > 0.5F) {

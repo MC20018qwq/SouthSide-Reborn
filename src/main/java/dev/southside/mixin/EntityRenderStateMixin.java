@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.util.render.EntityRenderStateAccessor;
+import dev.southside.utils.render.EntityRenderStateAccessor;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;

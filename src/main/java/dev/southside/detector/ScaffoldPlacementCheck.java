@@ -1,6 +1,6 @@
 package dev.southside.detector;
 
-import dev.southside.util.MinecraftInstance;
+import dev.southside.utils.MinecraftInstance;
 import java.util.List;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
@@ -9,140 +9,124 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 public class ScaffoldPlacementCheck implements PlayerCheck {
-   public static final int INT_VALUE = 6;
-   public static final double DOUBLE_VALUE = 238.0;
-   public static final double DOUBLE_VALUE2 = 138.0;
-   public static final double DOUBLE_VALUE3 = 90.0;
-   public static final double DOUBLE_VALUE4 = 110.0;
-   public static final int sampleCooldownTicks = 60;
-   public static final double reachDistance = 4.0;
+   private static final int SAMPLE_COUNT = 6;
+   private static final int FLAG_COOLDOWN_TICKS = 60;
+   private static final double REACH_DISTANCE = 4.0;
 
-   public double computeYawWeight(boolean flag, boolean flag2, boolean flag3, float f) {
-      if (!flag && flag2 && flag3) {
-         double d = 110.0 * Math.abs(Math.cos(2.0 * Math.toRadians((double)f)));
-         return 328.0 + d;
-      } else {
-         return 238.0;
+   public double expectedPlacementIntervalMillis(boolean useStandingThreshold, boolean sneaking, boolean previouslySneaking, float yaw) {
+      if (!useStandingThreshold && sneaking && previouslySneaking) {
+         double yawAdjustment = 110.0 * Math.abs(Math.cos(2.0 * Math.toRadians((double) yaw)));
+         return 328.0 + yawAdjustment;
       }
+      return 238.0;
    }
 
-   public boolean isWithinReach(PlayerEntity playerEntity, BlockPos blockPos) {
-      Vec3d pos = playerEntity.getPos();
-      double d = pos.x - ((double)blockPos.getX() + 0.5);
-      double d2 = pos.y - ((double)blockPos.getY() + 0.5);
-      double d3 = pos.z - ((double)blockPos.getZ() + 0.5);
-      return Math.sqrt(d * d + d2 * d2 + d3 * d3) <= 4.0;
+   public boolean isWithinReach(PlayerEntity player, BlockPos block) {
+      Vec3d position = player.getPos();
+      double deltaX = position.x - ((double) block.getX() + 0.5);
+      double deltaY = position.y - ((double) block.getY() + 0.5);
+      double deltaZ = position.z - ((double) block.getZ() + 0.5);
+      return Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ) <= REACH_DISTANCE;
    }
 
-   public int countSolidNeighbors(BlockPos blockPos) {
-      int n = 0;
-
+   public int countSolidNeighbors(BlockPos position) {
+      int count = 0;
       for (Direction direction : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-         BlockPos blockPos2 = blockPos.offset(direction);
-         if (MinecraftInstance.client.world.getBlockState(blockPos2).isSolidBlock(MinecraftInstance.client.world, blockPos2)) {
-            n++;
+         BlockPos neighbor = position.offset(direction);
+         if (MinecraftInstance.client.world.getBlockState(neighbor).isSolidBlock(MinecraftInstance.client.world, neighbor)) {
+            count++;
          }
       }
-
-      return n;
+      return count;
    }
 
-   public void analyzeTiming(HackerProfile hackerProfile, int n) {
-      if (n - hackerProfile.getScaffoldSampleTick() >= 60) {
-         List eventTimestamps = hackerProfile.getEventTimestamps();
-         List<Boolean> booleans = hackerProfile.getEventFlags();
-         if (eventTimestamps.size() >= 2) {
-            long l = booleans.stream().filter(ScaffoldPlacementCheck::countSolidNeighbors).count();
-            boolean flag = l >= (long)(booleans.size() / 2);
-
-            boolean flag2 = flag;
-            double d = 0.0;
-            double d2 = 0.0;
-            int n2 = 0;
-
-            for (int i = 1; i < eventTimestamps.size(); i++) {
-               long l2 = (Long)eventTimestamps.get(i) - (Long)eventTimestamps.get(i - 1);
-               boolean flag3 = booleans.get(i);
-               boolean flag4 = booleans.get(i - 1);
-               double d3 = this.computeYawWeight(flag2, flag3, flag4, hackerProfile.getPlayer().getYaw());
-               d += (double)l2;
-               d2 += d3;
-               n2++;
-            }
-
-            if (n2 != 0) {
-               double d4 = d / (double)n2;
-               double d5 = d2 / (double)n2;
-               if (d4 < d5) {
-                  double d6 = d5 - d4;
-                  float f = Math.min(5.0F, (float)(1.1 * d6 / 50.0 + 1.0));
-                  hackerProfile.flagPlayer(f, "Scaffold (Speed: " + String.format("%.0f", d4) + "ms<" + String.format("%.0f", d5) + "ms)");
-                  hackerProfile.setLastScaffoldSpeedFlagTick(n);
-               }
-            }
-         }
+   public void analyzeTiming(HackerProfile profile, int age) {
+      if (age - profile.getLastScaffoldSpeedFlagTick() < FLAG_COOLDOWN_TICKS) {
+         return;
+      }
+      List<Long> timestamps = profile.getPlacementTimestamps();
+      List<Boolean> sneakingSamples = profile.getPlacementSneaking();
+      if (timestamps.size() < 2) {
+         return;
+      }
+      long standingSamples = sneakingSamples.stream().filter(sneaking -> !sneaking).count();
+      boolean useStandingThreshold = standingSamples >= (long) (sneakingSamples.size() / 2);
+      double totalInterval = 0.0;
+      double totalExpectedInterval = 0.0;
+      int intervals = 0;
+      for (int index = 1; index < timestamps.size(); index++) {
+         long interval = timestamps.get(index) - timestamps.get(index - 1);
+         boolean sneaking = sneakingSamples.get(index);
+         boolean previouslySneaking = sneakingSamples.get(index - 1);
+         double expected = expectedPlacementIntervalMillis(useStandingThreshold, sneaking, previouslySneaking, profile.getPlayer().getYaw());
+         totalInterval += (double) interval;
+         totalExpectedInterval += expected;
+         intervals++;
+      }
+      if (intervals == 0) {
+         return;
+      }
+      double meanInterval = totalInterval / (double) intervals;
+      double meanExpectedInterval = totalExpectedInterval / (double) intervals;
+      if (meanInterval < meanExpectedInterval) {
+         double shortfall = meanExpectedInterval - meanInterval;
+         float violation = Math.min(5.0F, (float) (1.1 * shortfall / 50.0 + 1.0));
+         profile.flagPlayer(violation, "Scaffold (Speed: " + String.format("%.0f", meanInterval)
+            + "ms<" + String.format("%.0f", meanExpectedInterval) + "ms)");
+         profile.setLastScaffoldSpeedFlagTick(age);
       }
    }
 
    @Override
-   public void checkPlayer(HackerProfile hackerProfile) {
-      PlayerEntity player = hackerProfile.getPlayer();
+   public void checkPlayer(HackerProfile profile) {
+      PlayerEntity player = profile.getPlayer();
       int age = player.age;
-      if (MinecraftInstance.client.world != null && player.isAlive()) {
-         BlockPos blockPos = player.getBlockPos();
-         BlockPos blockPos2 = blockPos.down();
-         boolean flag = false;
-         BlockPos blockPos3 = null;
-
-         for (Direction direction : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-            BlockPos blockPos4 = direction == Direction.DOWN ? blockPos2 : blockPos2.offset(direction);
-
-            BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos4);
-            if (blockState.isSolidBlock(MinecraftInstance.client.world, blockPos4) && player.getY() > (double)blockPos4.getY() && this.isWithinReach(player, blockPos4)) {
-               int n = this.countSolidNeighbors(blockPos4);
-               if (n == 1 && (hackerProfile.getTargetBlockPos() == null || !hackerProfile.getTargetBlockPos().equals(blockPos4))) {
-                  flag = true;
-                  blockPos3 = blockPos4;
-                  break;
-               }
-            }
-         }
-
-         if (flag) {
-            long l = System.currentTimeMillis();
-            List eventTimestamps = hackerProfile.getEventTimestamps();
-            List eventFlags = hackerProfile.getEventFlags();
-            if (hackerProfile.getTargetBlockPos() != null) {
-               hackerProfile.setLastTargetBlockY(hackerProfile.getTargetBlockPos().getY());
-            }
-
-            eventTimestamps.add(l);
-            eventFlags.add(player.isSneaking());
-            hackerProfile.setTargetBlockPos(blockPos3);
-            if (eventTimestamps.size() >= 6) {
-               this.analyzeTiming(hackerProfile, age);
-               long l2 = (Long)eventTimestamps.get(eventTimestamps.size() - 1);
-               boolean flag2 = (Boolean)eventFlags.get(eventFlags.size() - 1);
-               eventTimestamps.clear();
-               eventFlags.clear();
-               eventTimestamps.add(l2);
-               eventFlags.add(flag2);
-            }
-         }
-
-         if (!hackerProfile.getEventTimestamps().isEmpty()) {
-            long l3 = (Long)hackerProfile.getEventTimestamps().get(hackerProfile.getEventTimestamps().size() - 1);
-            if (System.currentTimeMillis() - l3 > 3000L) {
-               hackerProfile.getEventTimestamps().clear();
-               hackerProfile.getEventFlags().clear();
-               hackerProfile.setTargetBlockPos(null);
-               hackerProfile.setLastTargetBlockY(-1);
+      if (MinecraftInstance.client.world == null || !player.isAlive()) {
+         return;
+      }
+      BlockPos belowPlayer = player.getBlockPos().down();
+      BlockPos newTarget = null;
+      for (Direction direction : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+         BlockPos candidate = direction == Direction.DOWN ? belowPlayer : belowPlayer.offset(direction);
+         BlockState state = MinecraftInstance.client.world.getBlockState(candidate);
+         if (state.isSolidBlock(MinecraftInstance.client.world, candidate) && player.getY() > (double) candidate.getY() && isWithinReach(player, candidate)) {
+            int neighbors = countSolidNeighbors(candidate);
+            if (neighbors == 1 && (profile.getTargetBlockPos() == null || !profile.getTargetBlockPos().equals(candidate))) {
+               newTarget = candidate;
+               break;
             }
          }
       }
-   }
 
-   public static boolean countSolidNeighbors(Boolean booleanValue) {
-      return !booleanValue;
+      if (newTarget != null) {
+         long now = System.currentTimeMillis();
+         List<Long> timestamps = profile.getPlacementTimestamps();
+         List<Boolean> sneakingSamples = profile.getPlacementSneaking();
+         if (profile.getTargetBlockPos() != null) {
+            profile.setLastTargetBlockY(profile.getTargetBlockPos().getY());
+         }
+         timestamps.add(now);
+         sneakingSamples.add(player.isSneaking());
+         profile.setTargetBlockPos(newTarget);
+         if (timestamps.size() >= SAMPLE_COUNT) {
+            analyzeTiming(profile, age);
+            long lastTime = timestamps.getLast();
+            boolean lastSneaking = sneakingSamples.getLast();
+            timestamps.clear();
+            sneakingSamples.clear();
+            timestamps.add(lastTime);
+            sneakingSamples.add(lastSneaking);
+         }
+      }
+
+      if (!profile.getPlacementTimestamps().isEmpty()) {
+         long lastTime = profile.getPlacementTimestamps().getLast();
+         if (System.currentTimeMillis() - lastTime > 3000L) {
+            profile.getPlacementTimestamps().clear();
+            profile.getPlacementSneaking().clear();
+            profile.setTargetBlockPos(null);
+            profile.setLastTargetBlockY(-1);
+         }
+      }
    }
 }

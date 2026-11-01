@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.ChestOpenEvent;
+import dev.southside.event.events.ChestOpenEvent;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;

@@ -3,23 +3,22 @@ package dev.southside.command.impl;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.render.ProgressBarOverlay;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.command.CommandSource;
 import org.jetbrains.annotations.Nullable;
 
 public class TestCommand extends Command {
-   public static void runProgressBar(int n, ProgressBarOverlay.ProgressHandle notificationHandle) {
-      for (int i = 1; i <= n; i++) {
-         if (!notificationHandle.isActive()) {
+   private static void animateProgress(int steps, ProgressBarOverlay.ProgressHandle handle) {
+      for (int step = 1; step <= steps; step++) {
+         if (!handle.isActive()) {
             return;
          }
 
-         notificationHandle.update(i);
+         handle.update(step);
 
          try {
             Thread.sleep(200L);
@@ -29,15 +28,15 @@ public class TestCommand extends Command {
          }
       }
 
-      notificationHandle.complete();
+      handle.complete();
    }
 
    @Override
-   public void build(LiteralArgumentBuilder literalArgumentBuilder) {
-      literalArgumentBuilder.then(
-         ((LiteralArgumentBuilder)literal("progressbar").executes(this::showDemoProgressBar))
+   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+      builder.then(
+         literal("progressbar").executes(this::showDemoProgressBar)
             .then(
-               ((RequiredArgumentBuilder)argument("steps", IntegerArgumentType.integer(1)).executes(this::startProgressBarWithSteps))
+               argument("steps", IntegerArgumentType.integer(1)).executes(this::startProgressBarWithSteps)
                   .then(argument("title", StringArgumentType.greedyString()).executes(this::startProgressBarWithTitle))
             )
       );
@@ -47,28 +46,28 @@ public class TestCommand extends Command {
       super("test", "Collection of small test helpers.");
    }
 
-   public int showDemoProgressBar(CommandContext commandContext) throws CommandSyntaxException {
+   private int showDemoProgressBar(CommandContext<CommandSource> context) {
       return this.startProgressBar(20, "Demo Task");
    }
 
-   public int startProgressBar(int n, @Nullable String str) {
-      ProgressBarOverlay progressBarRenderer = Southside.INSTANCE.getProgressBarOverlay();
-      if (progressBarRenderer == null) {
-         this.sendChatErrorPlaceholder("Progress bar overlay is not ready yet.", new Object[0]);
-         return 1;
-      } else {
-         ProgressBarOverlay.ProgressHandle notificationHandle = progressBarRenderer.show(n, str);
-         this.sendChatPrefix("Displaying demo progress bar (" + n + " steps).", new Object[0]);
-         CompletableFuture.runAsync(() -> runProgressBar(n, notificationHandle));
-         return 1;
+   private int startProgressBar(int steps, @Nullable String title) {
+      ProgressBarOverlay overlay = Southside.INSTANCE.getProgressBarOverlay();
+      if (overlay == null) {
+         this.sendChatErrorPlaceholder("Progress bar overlay is not ready yet.");
+         return SINGLE_SUCCESS;
       }
+
+      ProgressBarOverlay.ProgressHandle handle = overlay.show(steps, title);
+      this.sendChatPrefix("Displaying demo progress bar (" + steps + " steps).");
+      CompletableFuture.runAsync(() -> animateProgress(steps, handle));
+      return SINGLE_SUCCESS;
    }
 
-   public int startProgressBarWithSteps(CommandContext commandContext) throws CommandSyntaxException {
-      return this.startProgressBar(IntegerArgumentType.getInteger(commandContext, "steps"), null);
+   private int startProgressBarWithSteps(CommandContext<CommandSource> context) {
+      return this.startProgressBar(IntegerArgumentType.getInteger(context, "steps"), null);
    }
 
-   public int startProgressBarWithTitle(CommandContext commandContext) throws CommandSyntaxException {
-      return this.startProgressBar(IntegerArgumentType.getInteger(commandContext, "steps"), StringArgumentType.getString(commandContext, "title"));
+   private int startProgressBarWithTitle(CommandContext<CommandSource> context) {
+      return this.startProgressBar(IntegerArgumentType.getInteger(context, "steps"), StringArgumentType.getString(context, "title"));
    }
 }

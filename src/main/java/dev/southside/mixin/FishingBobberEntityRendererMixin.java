@@ -1,7 +1,6 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.NoRender;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.FishingBobberEntityRenderer;
@@ -19,11 +18,9 @@ public class FishingBobberEntityRendererMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onRenderHead(FishingBobberEntityState fishingBobberEntityState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, CallbackInfo callbackInfo) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NoRender> clazz = NoRender.class;
-      Class clazz2 = clazz;
-      if (((NoRender)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).fishingHook.getValue()) {
+   private void onRenderHead(FishingBobberEntityState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo callbackInfo) {
+      NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
+      if (noRender.fishingHook.getValue()) {
          callbackInfo.cancel();
       }
    }

@@ -1,13 +1,13 @@
 package dev.southside.hud;
 
 import dev.southside.Southside;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.mixin.InGameHudAccessor;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ScoreBoard;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.util.NoSuchElementException;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -58,7 +58,7 @@ public class ScoreboardElement extends HudElement {
    }
 
    public static void drawSimplePanelBackground(
-      NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, int n2, long l
+      NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, int n2, long l
    ) {
       nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f5 * f4, n);
       nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f6 * f4, n2);
@@ -73,7 +73,7 @@ public class ScoreboardElement extends HudElement {
 
       float f8 = f5 + f7;
       float f9 = (float)scoreboardLayout.width() + f4 * 2.0F;
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(true, var7 -> drawVanillaPanelBackground(instance, f, f2, f9, f3, f8, -1275068416, f5, var7));
       MatrixStack matrices = drawContext.getMatrices();
       matrices.push();
@@ -178,7 +178,7 @@ public class ScoreboardElement extends HudElement {
    }
 
    public static void drawModernPanelBackground(
-      NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, float f7, int n2, long l
+      NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, float f7, int n2, long l
    ) {
       nanoVGRenderer.drawRoundedRect(l, f, f2, f3 * f4, f5 * f4, n, f6 * f4);
       float f8 = f3 * f4;
@@ -237,7 +237,7 @@ public class ScoreboardElement extends HudElement {
    }
 
    public static void drawVanillaPanelBackground(
-      NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, long l
+      NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, long l
    ) {
       nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f5 * f4, n);
       nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f6 * f4, 553648127);
@@ -252,7 +252,7 @@ public class ScoreboardElement extends HudElement {
       float f4 = 9.0F;
       float f5 = (float)scoreboardLayout.width() + 8.0F;
       float f6 = Math.max((float)(scoreboardLines.length + 1) * f4, f4 + 4.0F);
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(true, var7 -> drawSimplePanelBackground(instance, f, f2, f5, f3, f6, 1342177280, f4, 1613770800, var7));
       MatrixStack matrices = drawContext.getMatrices();
       matrices.push();
@@ -307,7 +307,7 @@ public class ScoreboardElement extends HudElement {
       float f10 = 5.0F;
       int textBackgroundColor = client.options.getTextBackgroundColor(0.3F);
       int textBackgroundColor2 = client.options.getTextBackgroundColor(0.4F);
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(true, var10 -> drawModernPanelBackground(instance, f, f2, f9, f3, f8, textBackgroundColor, f10, f5, textBackgroundColor2, var10));
       MatrixStack matrices = drawContext.getMatrices();
       matrices.push();

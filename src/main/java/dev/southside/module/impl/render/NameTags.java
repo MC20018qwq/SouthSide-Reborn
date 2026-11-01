@@ -1,40 +1,31 @@
 package dev.southside.module.impl.render;
 
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.Targets;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.GodItemDetector;
 import dev.southside.module.impl.misc.HackerDetector;
 import dev.southside.module.impl.misc.MurderFinder;
 import dev.southside.module.impl.misc.Teams;
+import dev.southside.orbit.EventHandler;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
 import dev.southside.render.nanovg.NanoVgPainter;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
-import dev.southside.util.render.WorldToScreen;
+import dev.southside.utils.combat.TargetFilter;
+import dev.southside.utils.render.WorldToScreen;
 import java.awt.Color;
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec2f;
@@ -43,522 +34,242 @@ import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class NameTags extends Module {
-   public static NameTags nameTags;
-   public final Dropdown style;
-   public final Switch distanceScale;
-   public final Switch showGodItem;
-   public final Switch showMurder;
-   public final Switch hideVanillaName;
-   public final Switch hideMe;
-   public final Switch customScale;
-   public final Switch backgroundGlow;
-   public final Switch displayIRC;
-   public final Slider scale;
+   private static final Color PANEL_BACKGROUND = new Color(34, 35, 38, 191);
+   private static final Color SUMMER_BACKGROUND = new Color(0, 0, 0, 76);
+   private static final float PANEL_TOP = -62.5F;
+   private static final float PANEL_HEIGHT = 52.5F;
+   private static final float CORNER_RADIUS = 7.5F;
 
-   public void drawNameTag(LivingEntity livingEntity, float f, Vec2f vec2f, NanoVGRenderer nanoVGRenderer, ScissorStack scissorStack, String str, long l) {
-      double d;
-      if (this.customScale.getValue()) {
-         d = this.scale.asDouble();
-      } else if (this.distanceScale.getValue()) {
-         d = this.computeDistanceScale(livingEntity, f);
-      } else {
-         d = 1.0;
-      }
-
-      float f2 = (float)d;
-      NanoVgPainter.scale(vec2f.x, vec2f.y, f2);
-      nanoVGRenderer.translate(l, vec2f.x, vec2f.y);
-      if (this.style.getCurrentValue().equals("Classic")) {
-         float f3 = 197.5F;
-         float lineHeight = nanoVGRenderer.getLineHeight(l, 12.0F, FontRegistry.interRegular);
-         float f4 = f3 / 2.0F;
-         float f5 = -f3 / 2.0F;
-         float f6 = -62.5F;
-         float f7 = -10.0F;
-         float f8 = 7.5F;
-         float f9 = MathHelper.clamp(livingEntity.getHealth() / livingEntity.getMaxHealth(), 0.0F, 1.0F);
-         if (this.backgroundGlow.getValue()) {
-            nanoVGRenderer.drawRoundedGlowShadow(l, f5, f6, f4 - f5, f7 - f6, 10.0F, 0.0F, f8, new Color(34, 35, 38, 191));
-         }
-
-         nanoVGRenderer.drawRoundedRect(l, f5, f6, f4 - f5, f7 - f6, new Color(34, 35, 38, 191).getRGB(), f8);
-         Rect rect = scissorStack.pushScissor(l, f5, f7 - 4.0F, (f4 - f5) * f9, 4.0F);
-         nanoVGRenderer.drawRoundedRectVarying(l, f5, f6, f4 - f5, f7 - f6, Color.WHITE.getRGB(), 0.0F, 0.0F, f8, f8);
-         scissorStack.removeScissor(l, rect);
-         float f10 = 30.0F;
-         float f11 = (52.5F - f10) / 2.0F + lineHeight / 2.0F;
-         int n = new Color(255, 255, 255, 255).getRGB();
-         nanoVGRenderer.drawTextCenteredTop(l, str, f5 + 9.0F, f6 + f11, n, 13.0F, FontRegistry.interSemiBold);
-         nanoVGRenderer.drawTextCenteredTop(
-            l,
-            String.format("Health: %.1f / %.1f", livingEntity.getHealth(), livingEntity.getMaxHealth()),
-            f5 + 9.0F,
-            f6 + f11 + lineHeight + 4.5F,
-            n,
-            8.0F,
-            FontRegistry.interRegular
-         );
-      } else if (this.style.getCurrentValue().equals("Summer")) {
-         double d2 = Module.minecraftClient.gameRenderer.getCamera().getPos().distanceTo(livingEntity.getLerpedPos(f));
-         String str2 = " " + (int)livingEntity.getHealth() + "HP";
-         String str3 = " " + String.format("%.1f", d2) + "m";
-         float f12 = 13.0F;
-         float lineHeight2 = nanoVGRenderer.getLineHeight(l, f12, FontRegistry.interSemiBold);
-         float textWidth = nanoVGRenderer.getTextWidth(l, str, f12, FontRegistry.interSemiBold);
-         float textWidth2 = nanoVGRenderer.getTextWidth(l, str2, f12, FontRegistry.interSemiBold);
-         float textWidth3 = nanoVGRenderer.getTextWidth(l, str3, f12, FontRegistry.interSemiBold);
-         float f13 = textWidth + textWidth2 + textWidth3;
-         float f14 = 10.0F;
-         float f15 = f13 + f14 * 2.0F;
-         float f16 = lineHeight2 + f14 * 2.0F;
-         float f17 = -f15 / 2.0F;
-         float f18 = -f16 / 2.0F;
-         float f20 = 7.5F;
-         if (this.backgroundGlow.getValue()) {
-            nanoVGRenderer.drawRoundedGlowShadow(l, f17, f18, f15, f16, 10.0F, 0.0F, f20, new Color(0, 0, 0, 76));
-         }
-
-         nanoVGRenderer.drawRoundedRect(l, f17, f18, f15, f16, new Color(0, 0, 0, 76).getRGB(), f20);
-         float f21 = f18 + f14 + lineHeight2 / 2.0F;
-         float f22 = f17 + f14;
-         int n2 = new Color(255, 255, 255).getRGB();
-         Font interSemiBold = FontRegistry.interSemiBold;
-         int n3 = n2;
-         nanoVGRenderer.drawTextCenteredTop(l, str, f22, f21, n3, f12, interSemiBold);
-         f22 += textWidth;
-         n2 = new Color(255, 255, 255).getRGB();
-         Font interSemiBold2 = FontRegistry.interSemiBold;
-         int n4 = n2;
-         nanoVGRenderer.drawTextCenteredTop(l, str2, f22, f21, n4, f12, interSemiBold2);
-         f22 += textWidth2;
-         n2 = new Color(128, 128, 128).getRGB();
-         Font interSemiBold3 = FontRegistry.interSemiBold;
-         int n5 = n2;
-         nanoVGRenderer.drawTextCenteredTop(l, str3, f22, f21, n5, f12, interSemiBold3);
-      } else if (this.style.getCurrentValue().equals("Retro")) {
-         float f23 = Math.max(
-               nanoVGRenderer.getTextWidth(l, str, 18.0F, FontRegistry.interSemiBold),
-               nanoVGRenderer.getTextWidth(l, String.format("Health: %.1f / %.1f", livingEntity.getHealth(), livingEntity.getMaxHealth()), 12.0F, FontRegistry.interRegular)
-            )
-            + 18.0F;
-         float lineHeight3 = nanoVGRenderer.getLineHeight(l, 12.0F, FontRegistry.interRegular);
-         float f24 = f23 / 2.0F;
-         float f25 = -f23 / 2.0F;
-         float f26 = -62.5F;
-         float f27 = -10.0F;
-         float f28 = 7.5F;
-         float f29 = MathHelper.clamp(livingEntity.getHealth() / livingEntity.getMaxHealth(), 0.0F, 1.0F);
-         if (this.backgroundGlow.getValue()) {
-            nanoVGRenderer.drawRoundedGlowShadow(l, f25, f26, f24 - f25, f27 - f26, 10.0F, 0.0F, f28, new Color(34, 35, 38, 191));
-         }
-
-         float f30 = 30.0F;
-         float f31 = (60.0F - f30) / 2.0F + lineHeight3 / 2.0F;
-         int n6 = new Color(255, 255, 255, 255).getRGB();
-         int n7 = new Color(0, 0, 0, 255).getRGB();
-         Rect rect2 = scissorStack.pushScissor(
-            l, f25 + (f24 - f25) * f29, f26, f24 - f25 - (f24 - f25) * f29, f27 - f26
-         );
-         nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, f27 - f26, new Color(34, 35, 38, 191).getRGB(), f28);
-         nanoVGRenderer.drawTextCenteredTop(l, str, f25 + 9.0F, f26 + f31, n6, 18.0F, FontRegistry.interSemiBold);
-         nanoVGRenderer.drawTextCenteredTop(
-            l,
-            String.format("Health: %.1f / %.1f", livingEntity.getHealth(), livingEntity.getMaxHealth()),
-            f25 + 9.0F,
-            f26 + f31 + lineHeight3 + 4.5F,
-            n6,
-            12.0F,
-            FontRegistry.interRegular
-         );
-         scissorStack.removeScissor(l, rect2);
-         Rect rect3 = scissorStack.pushScissor(l, f25, f26, (f24 - f25) * f29, f27 - f26);
-         nanoVGRenderer.drawRoundedRect(l, f25, f26, f24 - f25, f27 - f26, new Color(255, 255, 255, 127).getRGB(), f28);
-         nanoVGRenderer.drawTextCenteredTop(l, str, f25 + 9.0F, f26 + f31, n7, 18.0F, FontRegistry.interSemiBold);
-         nanoVGRenderer.drawTextCenteredTop(
-            l,
-            String.format("Health: %.1f / %.1f", livingEntity.getHealth(), livingEntity.getMaxHealth()),
-            f25 + 9.0F,
-            f26 + f31 + lineHeight3 + 4.5F,
-            n7,
-            12.0F,
-            FontRegistry.interRegular
-         );
-         scissorStack.removeScissor(l, rect3);
-      } else if (this.style.getCurrentValue().equals("Simple")) {
-         double d3 = Module.minecraftClient.gameRenderer.getCamera().getPos().distanceTo(livingEntity.getLerpedPos(f));
-         String str4 = " " + (int)livingEntity.getHealth() + "HP";
-         String str5 = " " + String.format("%.1f", d3) + "m";
-         float f32 = 13.0F;
-         float lineHeight4 = nanoVGRenderer.getLineHeight(l, f32, FontRegistry.interSemiBold);
-         float textWidth4 = nanoVGRenderer.getTextWidth(l, str, f32, FontRegistry.interSemiBold);
-         float textWidth5 = nanoVGRenderer.getTextWidth(l, str4, f32, FontRegistry.interSemiBold);
-         float textWidth6 = nanoVGRenderer.getTextWidth(l, str5, f32, FontRegistry.interSemiBold);
-         float f33 = textWidth4 + textWidth5 + textWidth6;
-         float f34 = 10.0F;
-         float f35 = f33 + f34 * 2.0F;
-         float f36 = lineHeight4 + f34 * 2.0F;
-         float f37 = -f35 / 2.0F;
-         float f38 = -f36 / 2.0F;
-         nanoVGRenderer.drawRect(l, f37, f38, f35, f36, new Color(0, 0, 0, 180).getRGB());
-         float f39 = f38 + f34 + lineHeight4 / 2.0F;
-         float f40 = f37 + f34;
-         int rgb = Color.WHITE.getRGB();
-         Font interSemiBold4 = FontRegistry.interSemiBold;
-         int n8 = rgb;
-         nanoVGRenderer.drawTextCenteredTop(l, str, f40, f39, n8, f32, interSemiBold4);
-         f40 += textWidth4;
-         rgb = Color.WHITE.getRGB();
-         Font interSemiBold5 = FontRegistry.interSemiBold;
-         int n9 = rgb;
-         nanoVGRenderer.drawTextCenteredTop(l, str4, f40, f39, n9, f32, interSemiBold5);
-         f40 += textWidth5;
-         rgb = new Color(180, 180, 180).getRGB();
-         Font interSemiBold6 = FontRegistry.interSemiBold;
-         int n10 = rgb;
-         nanoVGRenderer.drawTextCenteredTop(l, str5, f40, f39, n10, f32, interSemiBold6);
-         float f41 = MathHelper.clamp(livingEntity.getHealth() / livingEntity.getMaxHealth(), 0.0F, 1.0F);
-         float f42 = 2.0F;
-         nanoVGRenderer.drawRect(l, f37, f38 + f36, f35, f42, new Color(255, 255, 255, 30).getRGB());
-         nanoVGRenderer.drawRect(l, f37, f38 + f36, f35 * f41, f42, new Color(255, 255, 255, 220).getRGB());
-      }
-
-      nanoVGRenderer.translate(l, -vec2f.x, -vec2f.y);
-      NanoVgPainter.restore();
-   }
-
-   public double computeDistanceScale(Entity entity, float f) {
-      double d = Module.minecraftClient.gameRenderer.getCamera().getPos().distanceTo(entity.getLerpedPos(f));
-      return MathHelper.clamp(1.0 - d * 0.01, 0.5, 2.147483647E9);
-   }
+   public final Dropdown style = new Dropdown("Style", new String[]{"Classic", "Summer", "Retro", "Simple"}, "Choose nametag style", 2, 0);
+   public final Switch distanceScale = new Switch("Distance Scale", false);
+   public final Switch showGodItem = new Switch("Show GodItem", true);
+   public final Switch showMurder = new Switch("Show Murder", true);
+   public final Switch hideVanillaName = new Switch("Hide Vanilla Name", true);
+   public final Switch hideMe = new Switch("Hide Me", true);
+   public final Switch customScale = new Switch("Custom Scale", false);
+   public final Switch backgroundGlow = new Switch("Background Glow", false);
+   public final Switch displayIRC = new Switch("Display IRC", true);
+   public final Slider scale = new Slider("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
 
    public NameTags() {
       super(Category.Render, "NameTags", "视奸。。。");
-      String[] strs = new String[]{"Classic", "Summer", "Retro", "Simple"};
-      Integer integer = 0;
-      String str = "Choose nametag style";
-      this.style = new Dropdown("Style", strs, str, 2, integer);
-      this.distanceScale = new Switch("Distance Scale", false);
-      this.showGodItem = new Switch("Show GodItem", true);
-      this.showMurder = new Switch("Show Murder", true);
-      this.hideVanillaName = new Switch("Hide Vanilla Name", true);
-      this.hideMe = new Switch("Hide Me", true);
-      this.customScale = new Switch("Custom Scale", false);
-      this.backgroundGlow = new Switch("Background Glow", false);
-      this.displayIRC = new Switch("Display IRC", true);
-      this.scale = new Slider("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
-      nameTags = this;
-   }
-
-   public static void checkIrcUser(LivingEntity livingEntity, AtomicBoolean atomicBoolean, AtomicReference atomicReference, OnlineUser onlineUser) {
-      if (onlineUser.getUuids().contains(livingEntity.getUuid().toString())) {
-         atomicBoolean.set(true);
-         atomicReference.set(onlineUser.getUsername());
-      }
-   }
-
-   public Boolean isScaleSliderHidden() {
-      boolean flag = (!this.customScale.getValue() || this.distanceScale.getValue());
-
-      return flag;
-   }
-
-   @EventTarget
-   public final void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      for (Entity entity : Module.minecraftClient.world.getEntities()) {
-         boolean flag;
-         if (entity != null && !(entity instanceof FakePlayerEntity)) {
-            Targets targets = Targets.targets;
-            if (entity instanceof PlayerEntity) {
-               flag = targets.players.getValue();
-            } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
-               flag = targets.mobs.getValue();
-            } else if (entity instanceof VillagerEntity) {
-               flag = targets.villagers.getValue();
-            } else if (entity instanceof AnimalEntity) {
-               flag = targets.animals.getValue();
-            } else {
-               flag = false;
-            }
-         } else {
-            flag = false;
-         }
-
-         if (flag && entity instanceof LivingEntity livingEntity) {
-            this.buildAndRenderNameTag(livingEntity, gameRendererRenderEvent.getTickDelta());
-         }
-      }
-   }
-
-   public void buildAndRenderNameTag(LivingEntity livingEntity, float f) {
-      if ((livingEntity != Module.minecraftClient.player || !this.hideMe.getValue())
-         && (livingEntity != Module.minecraftClient.player || !Module.minecraftClient.options.getPerspective().isFirstPerson())) {
-         AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-         boolean flag = false;
-         String string = livingEntity.getDisplayName().getString();
-         AtomicReference atomicReference = new AtomicReference<>("");
-         boolean flag2;
-         if (livingEntity instanceof PlayerEntity playerEntity) {
-            if (this.displayIRC.getValue()) {
-               UserUUIDList.onlineUsers.forEach(var3 -> checkIrcUser(livingEntity, atomicBoolean, atomicReference, var3));
-            }
-
-            if (playerEntity.getGameProfile() != null) {
-               string = playerEntity.getGameProfile().getName();
-               FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-               if (friendManager != null) {
-                  String str = string;
-                  flag = friendManager.friends.contains(str);
-               }
-            }
-
-            boolean flag3;
-            if (livingEntity != null && !(livingEntity instanceof FakePlayerEntity)) {
-               Targets targets = Targets.targets;
-               if (livingEntity instanceof PlayerEntity) {
-                  flag3 = targets.players.getValue();
-               } else if (livingEntity instanceof MobEntity && !(livingEntity instanceof VillagerEntity) && !(livingEntity instanceof AnimalEntity)) {
-                  flag3 = targets.mobs.getValue();
-               } else if (livingEntity instanceof VillagerEntity) {
-                  flag3 = targets.villagers.getValue();
-               } else if (livingEntity instanceof AnimalEntity) {
-                  flag3 = targets.animals.getValue();
-               } else {
-                  flag3 = false;
-               }
-            } else {
-               flag3 = false;
-            }
-
-            boolean flag4;
-            label264: {
-               if (flag3) {
-                  Entity entity = livingEntity;
-                  boolean flag5;
-                  if (!(entity instanceof PlayerEntity)) {
-                     flag5 = false;
-                  } else if (Module.minecraftClient.player == null) {
-                     flag5 = false;
-                  } else {
-                     ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                     Class<Teams> clazz = Teams.class;
-                     Class clazz2 = clazz;
-                     Class clazz3 = clazz2;
-                     if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-                        flag5 = false;
-                     } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                        int teamColorValue = entity.getTeamColorValue();
-                        int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                        boolean flag6 = teamColorValue == teamColorValue2;
-
-                        flag5 = flag6;
-                     } else {
-                        String scoreboardTeamName = Teams.getScoreboardTeamName(entity);
-                        String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                        flag5 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                     }
-                  }
-
-                  if (flag5) {
-                     flag4 = true;
-                     break label264;
-                  }
-               }
-
-               flag4 = false;
-            }
-
-            flag2 = flag4;
-         } else {
-            flag2 = false;
-         }
-
-         Entity entity2 = livingEntity;
-         ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-         Class<AntiBot> clazz4 = AntiBot.class;
-         ModuleManager moduleManager4 = moduleManager3;
-         Class clazz5 = clazz4;
-         Class clazz6 = clazz5;
-         boolean flag7;
-         if (!moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
-            flag7 = false;
-         } else if (entity2 instanceof PlayerEntity playerEntity2) {
-            if (playerEntity2.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-               flag7 = true;
-            } else {
-               label303: {
-                  if (AntiBot.checkLatestBot.getValue()) {
-                     if (AntiBot.latestBotList.contains(entity2)) {
-                        flag7 = false;
-                        break label303;
-                     }
-
-                     boolean flag8 = true;
-
-                     for (ItemStack itemStack : playerEntity2.getInventory().armor) {
-                        if (!itemStack.isEmpty()) {
-                           flag8 = false;
-                           break;
-                        }
-                     }
-
-                     boolean flag9 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
-
-                     if (flag8 && flag9) {
-                        float f2 = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                        boolean flag10 = (f2 <= 0.0F || Math.abs(f2 - 90.0F) <= 0.0F || Math.abs(f2 - 180.0F) <= 0.0F);
-
-                        if (flag10) {
-                           flag7 = true;
-                           break label303;
-                        }
-
-                        AntiBot.latestBotList.add(entity2);
-                     }
-                  }
-
-                  if (playerEntity2.isAlive() && !playerEntity2.isInvisible() && playerEntity2.getHealth() != 0.0F) {
-                     flag7 = false;
-                  } else {
-                     flag7 = true;
-                  }
-               }
-            }
-         } else {
-            flag7 = true;
-         }
-
-         entity2 = livingEntity;
-         GodItemDetector godItemDetector = GodItemDetector.getInstance();
-         boolean flag11 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAxeEntities.contains(entity2);
-
-         moduleManager3 = Southside.INSTANCE.getModuleManager();
-         Class<HackerDetector> clazz7 = HackerDetector.class;
-         ModuleManager moduleManager5 = moduleManager3;
-         Class clazz8 = clazz7;
-         boolean flag12 = ((HackerDetector)moduleManager5.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x)).findFirst().orElseThrow())
-            .isFlaggedHacker(livingEntity);
-         Entity entity3 = livingEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag13 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.endCrystalEntities.contains(entity3);
-
-         entity3 = livingEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag14 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAppleEntities.contains(entity3);
-
-         entity3 = livingEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag15 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.maceEntities.contains(entity3);
-
-         Vec3d lerpedPos = livingEntity.getLerpedPos(f);
-         double d = ((double)livingEntity.getWidth() + 0.2) / 2.0;
-         double height = (double)livingEntity.getHeight();
-         double d2;
-         double d3;
-         if (!livingEntity.isSneaking()) {
-            double d4 = height;
-            d3 = 0.2;
-            d2 = d4;
-         } else {
-            d3 = -0.3;
-            d2 = height;
-         }
-
-         double d5 = d2 + d3 + 0.05;
-         Vec2f boxScreenCenter = WorldToScreen.getBoxScreenCenter(lerpedPos.x, lerpedPos.y, lerpedPos.z, d, d5);
-         if (boxScreenCenter != null) {
-            if (this.showGodItem.getValue()) {
-               GodItemDetector.DetectionSource detectionSource = GodItemDetector.DetectionSource.NAMETAG;
-               godItemDetector = GodItemDetector.getInstance();
-               boolean flag16;
-               if (godItemDetector != null && godItemDetector.isEnabled()) {
-                  GodItemDetector.GodItemTagMode godItemTagMode = GodItemDetector.GodItemTagMode.values()[godItemDetector.godItemTags.getValue()];
-                  if (godItemTagMode != GodItemDetector.GodItemTagMode.BOTH
-                     && (godItemTagMode != GodItemDetector.GodItemTagMode.NAMETAG || detectionSource != GodItemDetector.DetectionSource.NAMETAG)
-                     && (godItemTagMode != GodItemDetector.GodItemTagMode.DETECTOR || detectionSource != GodItemDetector.DetectionSource.DETECTOR)) {
-                     flag16 = false;
-                  } else {
-                     flag16 = true;
-                  }
-               } else {
-                  flag16 = false;
-               }
-
-               if (flag16) {
-                  if (flag11) {
-                     String str2 = String.valueOf(Formatting.GOLD);
-                     String str3 = String.valueOf(Formatting.RESET);
-                     string = str2 + "[GodAxe] " + str3 + string;
-                  }
-
-                  if (flag13) {
-                     String str4 = String.valueOf(Formatting.DARK_PURPLE);
-                     String str5 = String.valueOf(Formatting.RESET);
-                     string = str4 + "[Crystal] " + str5 + string;
-                  }
-
-                  if (flag14) {
-                     String str6 = String.valueOf(Formatting.LIGHT_PURPLE);
-                     String str7 = String.valueOf(Formatting.RESET);
-                     string = str6 + "[GApple] " + str7 + string;
-                  }
-
-                  if (flag15) {
-                     String str8 = String.valueOf(Formatting.YELLOW);
-                     String str9 = String.valueOf(Formatting.RESET);
-                     string = str8 + "[Mace] " + str9 + string;
-                  }
-               }
-            }
-
-            if (this.showMurder.getValue() && MurderFinder.isMurderer(livingEntity)) {
-               String str10 = String.valueOf(Formatting.DARK_RED);
-               String str11 = String.valueOf(Formatting.RESET);
-               string = str10 + "[Murder] " + str11 + string;
-            }
-
-            if (flag2) {
-               String str12 = String.valueOf(Formatting.GREEN);
-               String str13 = String.valueOf(Formatting.RESET);
-               string = str12 + "[Team] " + str13 + string;
-            }
-
-            if (flag) {
-               String str14 = String.valueOf(Formatting.GREEN);
-               String str15 = String.valueOf(Formatting.RESET);
-               string = str14 + "[Friend] " + str15 + string;
-            }
-
-            if (flag7) {
-               String str16 = String.valueOf(Formatting.RED);
-               String str17 = String.valueOf(Formatting.RESET);
-               string = str16 + "[Bot] " + str17 + string;
-            }
-
-            if (flag12) {
-               String str18 = String.valueOf(Formatting.DARK_RED);
-               String str19 = String.valueOf(Formatting.RESET);
-               string = str18 + "[Hacker] " + str19 + string;
-            }
-
-            if (atomicBoolean.get()) {
-               string = Formatting.AQUA + "(" + (String)atomicReference.get() + ")" + Formatting.RESET + string;
-               if (NameProtect.isIrcProtectionActive()) {
-                  string = Formatting.AQUA + "(" + (String)atomicReference.get() + ")";
-               }
-            }
-
-            NanoVGRenderer instance = NanoVGRenderer.instance;
-            ScissorStack instance2 = ScissorStack.instance;
-            String str20 = string;
-            instance.beginFrame(true, var7 -> this.drawNameTag(livingEntity, f, boxScreenCenter, instance, instance2, str20, var7));
-         }
-      }
    }
 
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.hideIf(this.customScale.getLabel(), this.distanceScale::getValue);
-      this.hideIf(this.scale.getLabel(), this::isScaleSliderHidden);
+      hideIf(customScale.getLabel(), distanceScale::getValue);
+      hideIf(scale.getLabel(), () -> !customScale.getValue() || distanceScale.getValue());
+   }
+
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (mc.world == null) {
+         return;
+      }
+      for (Entity entity : mc.world.getEntities()) {
+         if (entity instanceof LivingEntity living && isDisplayedType(entity)) {
+            renderEntity(living, event.getTickDelta());
+         }
+      }
+   }
+
+   private static boolean isDisplayedType(Entity entity) {
+      return !(entity instanceof FakePlayerEntity) && TargetFilter.isTargetTypeEnabled(entity);
+   }
+
+   private void renderEntity(LivingEntity entity, float tickDelta) {
+      if (entity == mc.player && (hideMe.getValue() || mc.options.getPerspective().isFirstPerson())) {
+         return;
+      }
+
+      String name = entity.getDisplayName().getString();
+      OnlineUser ircUser = null;
+      boolean friend = false;
+      boolean teammate = false;
+      if (entity instanceof PlayerEntity player) {
+         if (displayIRC.getValue()) {
+            String uuid = player.getUuid().toString();
+            for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
+               if (onlineUser.getUuids().contains(uuid)) {
+                  ircUser = onlineUser;
+               }
+            }
+         }
+         if (player.getGameProfile() != null) {
+            name = player.getGameProfile().getName();
+            FriendManager friends = Southside.INSTANCE.getFriendManager();
+            friend = friends != null && friends.friends.contains(name);
+         }
+         teammate = isDisplayedType(player) && Teams.isTeammate(player);
+      }
+      boolean bot = AntiBot.isBot(entity);
+      boolean hacker = Southside.INSTANCE.getModuleManager().getModuleByClass(HackerDetector.class).isFlaggedHacker(entity);
+
+      Vec3d position = entity.getLerpedPos(tickDelta);
+      double halfWidth = (entity.getWidth() + 0.2) / 2.0;
+      double height = entity.getHeight() + (entity.isSneaking() ? -0.3 : 0.2) + 0.05;
+      Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, halfWidth, height);
+      if (screenPosition == null) {
+         return;
+      }
+
+      name = addGodItemTags(entity, name);
+      if (showMurder.getValue() && MurderFinder.isMurderer(entity)) {
+         name = prependTag(name, "Murder", Formatting.DARK_RED);
+      }
+      if (teammate) {
+         name = prependTag(name, "Team", Formatting.GREEN);
+      }
+      if (friend) {
+         name = prependTag(name, "Friend", Formatting.GREEN);
+      }
+      if (bot) {
+         name = prependTag(name, "Bot", Formatting.RED);
+      }
+      if (hacker) {
+         name = prependTag(name, "Hacker", Formatting.DARK_RED);
+      }
+      if (ircUser != null) {
+         String ircName = Formatting.AQUA + "(" + ircUser.getUsername() + ")";
+         name = NameProtect.isIrcProtectionActive() ? ircName : ircName + Formatting.RESET + name;
+      }
+
+      String displayName = name;
+      NanoVGHelper.INSTANCE.setupAndDraw(true,
+         context -> drawNameTag(context, entity, tickDelta, screenPosition, displayName));
+   }
+
+   private String addGodItemTags(LivingEntity entity, String name) {
+      GodItemDetector detector = GodItemDetector.getInstance();
+      if (!showGodItem.getValue() || detector == null || !detector.isEnabled()) {
+         return name;
+      }
+      GodItemDetector.GodItemTagMode mode = GodItemDetector.GodItemTagMode.values()[detector.godItemTags.getValue()];
+      if (mode != GodItemDetector.GodItemTagMode.BOTH && mode != GodItemDetector.GodItemTagMode.NAMETAG) {
+         return name;
+      }
+      if (GodItemDetector.godAxeEntities.contains(entity)) {
+         name = prependTag(name, "GodAxe", Formatting.GOLD);
+      }
+      if (GodItemDetector.endCrystalEntities.contains(entity)) {
+         name = prependTag(name, "Crystal", Formatting.DARK_PURPLE);
+      }
+      if (GodItemDetector.godAppleEntities.contains(entity)) {
+         name = prependTag(name, "GApple", Formatting.LIGHT_PURPLE);
+      }
+      if (GodItemDetector.maceEntities.contains(entity)) {
+         name = prependTag(name, "Mace", Formatting.YELLOW);
+      }
+      return name;
+   }
+
+   private static String prependTag(String name, String tag, Formatting color) {
+      return color + "[" + tag + "] " + Formatting.RESET + name;
+   }
+
+   private void drawNameTag(long context, LivingEntity entity, float tickDelta, Vec2f position, String name) {
+      double distance = mc.gameRenderer.getCamera().getPos().distanceTo(entity.getLerpedPos(tickDelta));
+      double renderScale = customScale.getValue() ? scale.getDouble()
+         : distanceScale.getValue() ? MathHelper.clamp(1.0 - distance * 0.01, 0.5, 2.147483647E9) : 1.0;
+      NanoVgPainter.scale(position.x, position.y, (float)renderScale);
+      try {
+         NanoVGHelper.INSTANCE.translate(context, position.x, position.y);
+         switch (style.getMode()) {
+            case "Classic" -> drawHealthPanel(context, entity, name, false);
+            case "Retro" -> drawHealthPanel(context, entity, name, true);
+            case "Summer" -> drawCompactPanel(context, entity, name, distance, true);
+            case "Simple" -> drawCompactPanel(context, entity, name, distance, false);
+         }
+      } finally {
+         NanoVgPainter.restore();
+      }
+   }
+
+   private void drawHealthPanel(long context, LivingEntity entity, String name, boolean retro) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      ScissorHelper scissors = ScissorHelper.INSTANCE;
+      String health = String.format("Health: %.1f / %.1f", entity.getHealth(), entity.getMaxHealth());
+      float width = retro ? Math.max(renderer.getTextWidth(context, name, 18.0F, Fonts.SEMIBOLD),
+         renderer.getTextWidth(context, health, 12.0F, Fonts.REGULAR)) + 18.0F : 197.5F;
+      float left = -width / 2.0F;
+      float healthWidth = width * healthRatio(entity);
+      float lineHeight = renderer.getLineHeight(context, 12.0F, Fonts.REGULAR);
+      float textY = PANEL_TOP + (((retro ? 60.0F : 52.5F) - 30.0F) / 2.0F + lineHeight / 2.0F);
+      if (backgroundGlow.getValue()) {
+         renderer.drawRoundedGlowShadow(context, left, PANEL_TOP, width, PANEL_HEIGHT,
+            10.0F, 0.0F, CORNER_RADIUS, PANEL_BACKGROUND);
+      }
+
+      if (retro) {
+         Scissor emptyPart = scissors.scissor(context, left + healthWidth, PANEL_TOP, width - healthWidth, PANEL_HEIGHT);
+         try {
+            drawRetroSection(context, left, width, textY, lineHeight, name, health, PANEL_BACKGROUND.getRGB(), Color.WHITE.getRGB());
+         } finally {
+            scissors.resetScissor(context, emptyPart);
+         }
+         Scissor filledPart = scissors.scissor(context, left, PANEL_TOP, healthWidth, PANEL_HEIGHT);
+         try {
+            drawRetroSection(context, left, width, textY, lineHeight, name, health, 0x7FFFFFFF, Color.BLACK.getRGB());
+         } finally {
+            scissors.resetScissor(context, filledPart);
+         }
+      } else {
+         renderer.drawRoundedRect(context, left, PANEL_TOP, width, PANEL_HEIGHT, PANEL_BACKGROUND.getRGB(), CORNER_RADIUS);
+         Scissor healthBar = scissors.scissor(context, left, -14.0F, healthWidth, 4.0F);
+         try {
+            renderer.drawRoundedRectVarying(context, left, PANEL_TOP, width, PANEL_HEIGHT,
+               Color.WHITE.getRGB(), 0.0F, 0.0F, CORNER_RADIUS, CORNER_RADIUS);
+         } finally {
+            scissors.resetScissor(context, healthBar);
+         }
+         renderer.drawTextCenteredTop(context, name, left + 9.0F, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
+         renderer.drawTextCenteredTop(context, health, left + 9.0F, textY + lineHeight + 4.5F, Color.WHITE.getRGB(), 8.0F, Fonts.REGULAR);
+      }
+   }
+
+   private static void drawRetroSection(long context, float left, float width, float textY, float lineHeight,
+                                       String name, String health, int backgroundColor, int textColor) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.drawRoundedRect(context, left, PANEL_TOP, width, PANEL_HEIGHT, backgroundColor, CORNER_RADIUS);
+      renderer.drawTextCenteredTop(context, name, left + 9.0F, textY, textColor, 18.0F, Fonts.SEMIBOLD);
+      renderer.drawTextCenteredTop(context, health, left + 9.0F, textY + lineHeight + 4.5F, textColor, 12.0F, Fonts.REGULAR);
+   }
+
+   private void drawCompactPanel(long context, LivingEntity entity, String name, double distance, boolean summer) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      String health = " " + (int)entity.getHealth() + "HP";
+      String range = " " + String.format("%.1f", distance) + "m";
+      float lineHeight = renderer.getLineHeight(context, 13.0F, Fonts.SEMIBOLD);
+      float nameWidth = renderer.getTextWidth(context, name, 13.0F, Fonts.SEMIBOLD);
+      float healthWidth = renderer.getTextWidth(context, health, 13.0F, Fonts.SEMIBOLD);
+      float rangeWidth = renderer.getTextWidth(context, range, 13.0F, Fonts.SEMIBOLD);
+      float width = nameWidth + healthWidth + rangeWidth + 20.0F;
+      float height = lineHeight + 20.0F;
+      float left = -width / 2.0F;
+      float top = -height / 2.0F;
+      if (summer) {
+         if (backgroundGlow.getValue()) {
+            renderer.drawRoundedGlowShadow(context, left, top, width, height, 10.0F, 0.0F, CORNER_RADIUS, SUMMER_BACKGROUND);
+         }
+         renderer.drawRoundedRect(context, left, top, width, height, SUMMER_BACKGROUND.getRGB(), CORNER_RADIUS);
+      } else {
+         renderer.drawRect(context, left, top, width, height, 0xB4000000);
+      }
+      float textY = top + 10.0F + lineHeight / 2.0F;
+      float textX = left + 10.0F;
+      renderer.drawTextCenteredTop(context, name, textX, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
+      textX += nameWidth;
+      renderer.drawTextCenteredTop(context, health, textX, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
+      textX += healthWidth;
+      renderer.drawTextCenteredTop(context, range, textX, textY, summer ? 0xFF808080 : 0xFFB4B4B4, 13.0F, Fonts.SEMIBOLD);
+      if (!summer) {
+         renderer.drawRect(context, left, top + height, width, 2.0F, 0x1EFFFFFF);
+         renderer.drawRect(context, left, top + height, width * healthRatio(entity), 2.0F, 0xDCFFFFFF);
+      }
+   }
+
+   private static float healthRatio(LivingEntity entity) {
+      return MathHelper.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F);
    }
 }

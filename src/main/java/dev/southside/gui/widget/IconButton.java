@@ -1,19 +1,19 @@
 package dev.southside.gui.widget;
 
-import dev.southside.data.ColorPalette;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.gui.clickgui.GuiPage;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.render.SvgIcon;
-import dev.southside.util.ColorUtil;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
+import cc.polyfrost.oneconfig.utils.color.ColorUtils;
 import org.jetbrains.annotations.NotNull;
 
 public class IconButton extends GuiWidget {
    public String text;
-   public SvgIcon leftIcon;
-   public SvgIcon rightIcon;
+   public SVG leftIcon;
+   public SVG rightIcon;
    public final int layoutMode;
    public final float fontSize;
    public final float cornerRadius;
@@ -37,9 +37,9 @@ public class IconButton extends GuiWidget {
    public void setSelected(boolean selected) {
       this.selected = selected;
       if (selected && this.highlightSelection) {
-         this.setPalette(ColorPalette.primary);
+         this.setPalette(ColorPalette.PRIMARY);
       } else if (this.highlightSelection) {
-         this.setPalette(ColorPalette.secondary);
+         this.setPalette(ColorPalette.SECONDARY);
       }
    }
 
@@ -55,7 +55,7 @@ public class IconButton extends GuiWidget {
       this.targetPage = guiPage;
    }
 
-   public IconButton(int width, int height, int iconSize, int iconSpacing, int paddingX, String text, SvgIcon leftIcon, SvgIcon rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
+   public IconButton(int width, int height, int iconSize, int iconSpacing, int paddingX, String text, SVG leftIcon, SVG rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
       super(width, SIZE_32, colorPalette, true);
       if (text != null) {
          this.text = text;
@@ -83,7 +83,7 @@ public class IconButton extends GuiWidget {
       this.fontSize = resolvedFontSize;
    }
 
-   public IconButton(int width, int height, String text, SvgIcon leftIcon, SvgIcon rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
+   public IconButton(int width, int height, String text, SVG leftIcon, SVG rightIcon, int layoutMode, @NotNull ColorPalette colorPalette) {
       this(
          width,
          height,
@@ -120,20 +120,20 @@ public class IconButton extends GuiWidget {
          }
 
          if (this.highlightSelection && this.selected) {
-            this.setPalette(ColorPalette.primary);
+            this.setPalette(ColorPalette.PRIMARY);
          } else if (this.highlightSelection) {
-            this.setPalette(ColorPalette.secondary);
+            this.setPalette(ColorPalette.SECONDARY);
          }
       }
    }
 
-   public void drawIcon(long l, SvgIcon svgIcon, float f, float f2, float f3, float f4, int n) {
-      NanoVGRenderer.instance.drawSvgIconTinted(l, svgIcon, f, f2, f3, f4, n);
+   public void drawIcon(long l, SVG svgIcon, float f, float f2, float f3, float f4, int n) {
+      NanoVGHelper.INSTANCE.drawSvgIconTinted(l, svgIcon, f, f2, f3, f4, n);
    }
 
    @Override
    public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       this.drawX = x;
       this.drawY = y;
       this.updateMouseState(x, y, renderContext);
@@ -143,9 +143,9 @@ public class IconButton extends GuiWidget {
 
       float contentWidth = 0.0F;
       int contentColor;
-      if (this.colorPalette != ColorPalette.outline && this.colorPalette != ColorPalette.dangerTertiary) {
+      if (this.colorPalette != ColorPalette.TERTIARY && this.colorPalette != ColorPalette.TERTIARY_DESTRUCTIVE) {
          instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
-         contentColor = ColorUtil.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
+         contentColor = ColorUtils.packAlphaRgb(-1, (int)(this.palette.getAlpha() * 255.0F));
       } else {
          contentColor = this.fillColor;
       }
@@ -154,7 +154,7 @@ public class IconButton extends GuiWidget {
       float iconY = y + (float)this.height / 2.0F - (float)this.iconSize / 2.0F;
       float textY = y + (float)this.height / 2.0F + this.fontSize / 8.0F;
       if (this.text != null) {
-         contentWidth += instance.getTextWidth(nvgContext, this.text, this.fontSize, FontRegistry.defaultFont);
+         contentWidth += instance.getTextWidth(nvgContext, this.text, this.fontSize, Fonts.defaultFont);
       }
 
       if (this.layoutMode == ALIGNMENT_CENTER) {
@@ -171,7 +171,7 @@ public class IconButton extends GuiWidget {
 
             if (this.text != null) {
                float contentLeft = centerX - contentWidth / 2.0F;
-               NanoVGRenderer textRenderer;
+               NanoVGHelper textRenderer;
                long textContext;
                String label;
                float textBaseX;
@@ -192,7 +192,7 @@ public class IconButton extends GuiWidget {
                   textRenderer = instance;
                }
 
-               textRenderer.drawTextLeftTop(textContext, label, textBaseX + leadingIconWidth, textY, contentColor, this.fontSize, FontRegistry.defaultFont);
+               textRenderer.drawTextLeftTop(textContext, label, textBaseX + leadingIconWidth, textY, contentColor, this.fontSize, Fonts.defaultFont);
             }
 
             if (this.leftIcon != null) {
@@ -205,7 +205,7 @@ public class IconButton extends GuiWidget {
          }
       } else if (this.layoutMode == ALIGNMENT_JUSTIFIED) {
          if (this.text != null) {
-            instance.drawTextLeftTop(nvgContext, this.text, centerX - contentWidth / 2.0F, textY, contentColor, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, centerX - contentWidth / 2.0F, textY, contentColor, this.fontSize, Fonts.defaultFont);
          }
 
          if (this.leftIcon != null) {
@@ -231,7 +231,7 @@ public class IconButton extends GuiWidget {
          }
 
          if (this.text != null) {
-            instance.drawTextLeftTop(nvgContext, this.text, x + contentWidth, textY, contentColor, this.fontSize, FontRegistry.defaultFont);
+            instance.drawTextLeftTop(nvgContext, this.text, x + contentWidth, textY, contentColor, this.fontSize, Fonts.defaultFont);
          }
 
          if (this.rightIcon != null) {
@@ -256,11 +256,11 @@ public class IconButton extends GuiWidget {
       this.highlightSelection = enabled;
    }
 
-   public IconButton(int width, int height, SvgIcon leftIcon, ColorPalette colorPalette) {
+   public IconButton(int width, int height, SVG leftIcon, ColorPalette colorPalette) {
       this(width, height, null, leftIcon, null, ALIGNMENT_CENTER, colorPalette);
    }
 
-   public void setRightIcon(SvgIcon rightIcon) {
+   public void setRightIcon(SVG rightIcon) {
       this.rightIcon = rightIcon;
    }
 
@@ -268,7 +268,7 @@ public class IconButton extends GuiWidget {
       return this.targetPage;
    }
 
-   public void setLeftIcon(SvgIcon leftIcon) {
+   public void setLeftIcon(SVG leftIcon) {
       this.leftIcon = leftIcon;
    }
 

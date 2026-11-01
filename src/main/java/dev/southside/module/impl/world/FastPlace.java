@@ -1,30 +1,29 @@
 package dev.southside.module.impl.world;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PlayerTickEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
-import net.minecraft.item.Items;
 
 public class FastPlace extends Module {
-   public Slider speed = new Slider("Speed", 1, 0, 6, 1);
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      if (Module.minecraftClient.player != null) {
-         Item item = Module.minecraftClient.player.getMainHandStack().getItem();
-         Item item2 = Module.minecraftClient.player.getOffHandStack().getItem();
-         if (item instanceof BlockItem && item != Items.ENDER_PEARL && item != Items.EGG && item != Items.SNOWBALL && item != Items.EXPERIENCE_BOTTLE
-            || item2 instanceof BlockItem && item2 != Items.ENDER_PEARL && item2 != Items.EGG && item2 != Items.SNOWBALL && item2 != Items.EXPERIENCE_BOTTLE) {
-            Module.minecraftClient.itemUseCooldown = Math.min(Module.minecraftClient.itemUseCooldown, this.speed.getValue().intValue());
-         }
-      }
-   }
+   public Slider placementDelay = new Slider("Speed", 1, 0, 6, 1);
 
    public FastPlace() {
       super(Category.World, "FastPlace", "快速放方块");
+   }
+
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (minecraftClient.player == null) {
+         return;
+      }
+      Item mainHandItem = minecraftClient.player.getMainHandStack().getItem();
+      Item offHandItem = minecraftClient.player.getOffHandStack().getItem();
+      if (mainHandItem instanceof BlockItem || offHandItem instanceof BlockItem) {
+         minecraftClient.itemUseCooldown = Math.min(minecraftClient.itemUseCooldown, this.placementDelay.getValue().intValue());
+      }
    }
 }

@@ -50,7 +50,7 @@ public class DeepSeekChatClient {
          case "Polar Fox" -> systemPrompt = POLAR_FOX_PROMPT;
          case "Sister" -> systemPrompt = SISTER_PROMPT;
          case "Custom" -> {
-            String customPrompt = Objects.requireNonNull(Objects.requireNonNull(ClientSettings.textSetting).getValue()).trim();
+            String customPrompt = Objects.requireNonNull(Objects.requireNonNull(ClientSettings.customGptPrompt).getValue()).trim();
             systemPrompt = customPrompt.isEmpty() ? DEFAULT_CUSTOM_PROMPT : CUSTOM_PROMPT_PREFIX + customPrompt;
          }
          default -> { }

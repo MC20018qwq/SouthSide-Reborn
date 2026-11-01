@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.util.NameProtectManager;
+import dev.southside.utils.text.NameProtectManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.text.OrderedText;
@@ -18,17 +18,17 @@ public abstract class LanguageMixin {
       cancellable = true
    )
    private void onReorderReturn(CallbackInfoReturnable<List<OrderedText>> callbackInfoReturnable) {
-      List<OrderedText> orderedTexts = (List<OrderedText>)callbackInfoReturnable.getReturnValue();
-      ArrayList arrayList = new ArrayList();
+      List<OrderedText> orderedTexts = callbackInfoReturnable.getReturnValue();
+      List<OrderedText> protectedTexts = new ArrayList<>();
 
       for (OrderedText orderedText : orderedTexts) {
          if (orderedText != null) {
-            arrayList.add(new NameProtectManager.TextReplacer(orderedText));
+            protectedTexts.add(new NameProtectManager.TextReplacer(orderedText));
          } else {
-            arrayList.add(null);
+            protectedTexts.add(null);
          }
       }
 
-      callbackInfoReturnable.setReturnValue(arrayList);
+      callbackInfoReturnable.setReturnValue(protectedTexts);
    }
 }

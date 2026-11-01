@@ -1,132 +1,110 @@
 package dev.southside.module.impl.combat;
 
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.Southside;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.PlayerTickEvent;
+import dev.southside.event.events.AttackEntityEvent;
+import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.EnchantmentUtil;
-import dev.southside.util.misc.FreecamBridge;
+import dev.southside.utils.EnchantmentUtil;
+import dev.southside.utils.player.MovementUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.ScreenHandler;
 
 public class Criticals extends Module {
-   public static final Dropdown modeSetting;
-   public int previousSlot;
-   public int attackCounter;
-   public boolean fakeCritReady;
-   public boolean flag2;
-
-   static {
-      modeSetting = new Dropdown("Mode", "Switch", "Switch", "Stuck", "Packet");
-   }
-
-   @EventTarget
-   public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      Dropdown modeSetting2 = modeSetting;
-      Dropdown modeSetting3 = modeSetting2;
-      String str = "Stuck";
-      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str) && attackEntityEvent.phase == Stage.PRE) {
-         this.attackCounter++;
-         if (this.attackCounter % 2 == 0) {
-            this.fakeCritReady = true;
-         }
-      }
-
-      modeSetting2 = modeSetting;
-      modeSetting3 = modeSetting2;
-      str = "Switch";
-      if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str)) {
-         if (attackEntityEvent.phase == Stage.PRE) {
-            this.previousSlot = -1;
-            PlayerScreenHandler playerScreenHandler = Module.minecraftClient.player.playerScreenHandler;
-            ScreenHandler screenHandler = playerScreenHandler;
-            double d = 0.0;
-            int n = -1;
-
-            for (int i = 36; i < 45; i++) {
-               ItemStack stack = screenHandler.getSlot(i).getStack();
-               if (!stack.isEmpty() && Module.minecraftClient.player.getInventory().selectedSlot != i - 36) {
-                  double d2 = 0.0;
-                  if (stack.hasEnchantments()) {
-                     d2 += (double)EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) * 0.5;
-                  }
-
-                  if (d2 > d) {
-                     d = d2;
-                     n = i - 36;
-                  }
-               }
-            }
-
-            if (n == -1) {
-               return;
-            }
-
-            if (Module.minecraftClient.player.getInventory().selectedSlot != n) {
-               this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-               Module.minecraftClient.player.getInventory().selectedSlot = n;
-            }
-         } else if (this.previousSlot != -1) {
-            Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-            int n2 = Module.minecraftClient.player.getInventory().selectedSlot;
-            if (n2 != Module.minecraftClient.interactionManager.lastSelectedSlot) {
-               Module.minecraftClient.interactionManager.lastSelectedSlot = n2;
-               Module.minecraftClient
-                  .interactionManager
-                  .networkHandler
-                  .sendPacket(new UpdateSelectedSlotC2SPacket(Module.minecraftClient.interactionManager.lastSelectedSlot));
-            }
-         }
-      }
-   }
+   public static final Dropdown mode = new Dropdown("Mode", "Switch", "Switch", "Stuck", "Packet");
+   private int previousSlot;
+   private int attackCounter;
+   private boolean fakeCritReady;
 
    public Criticals() {
       super(Category.Combat, "Criticals", "idk");
    }
 
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      Dropdown modeSetting2 = modeSetting;
-      String str = "Stuck";
-      if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str)) {
-         if (KillAura.entity != null) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<KillAura> clazz = KillAura.class;
-            Class clazz2 = clazz;
-            if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
-               .canAttackThroughRaycast(KillAura.entity)) {
-               if (Module.minecraftClient.player.fallDistance > 0.0F && !this.fakeCritReady && Module.minecraftClient.player.getVelocity().y < 0.05) {
-                  boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
+   @EventHandler
+   public void onAttackEntity(AttackEntityEvent event) {
+      if (mode.getCurrentValue().equalsIgnoreCase("Stuck") && event.phase == Stage.PRE) {
+         this.attackCounter++;
+         if (this.attackCounter % 2 == 0) {
+            this.fakeCritReady = true;
+         }
+      }
+      if (mode.getCurrentValue().equalsIgnoreCase("Switch")) {
+         if (event.phase == Stage.PRE) {
+            this.switchToSharpnessItem();
+         } else if (this.previousSlot != -1) {
+            this.restoreSelectedSlot();
+         }
+      }
+   }
 
-                  if (!flag
-                     && FreecamBridge.minecraftClient.player.getVelocity() != null
-                     && !FreecamBridge.externalOverride
-                     && FreecamBridge.minecraftClient.player != null
-                     && !FreecamBridge.velocityHeld) {
-                     FreecamBridge.velocityHeld = true;
-                     FreecamBridge.cameraOffset = FreecamBridge.minecraftClient.player.getVelocity();
-                     FreecamBridge.savedFallDistance = FreecamBridge.minecraftClient.player.fallDistance;
-                     return;
-                  }
-               } else if (this.fakeCritReady) {
-                  this.fakeCritReady = false;
-                  return;
-               }
-
-               return;
+   private void switchToSharpnessItem() {
+      this.previousSlot = -1;
+      PlayerScreenHandler screenHandler = minecraftClient.player.playerScreenHandler;
+      double bestScore = 0.0;
+      int bestSlot = -1;
+      for (int screenSlot = 36; screenSlot < 45; screenSlot++) {
+         ItemStack stack = screenHandler.getSlot(screenSlot).getStack();
+         if (!stack.isEmpty() && minecraftClient.player.getInventory().selectedSlot != screenSlot - 36) {
+            double score = 0.0;
+            if (stack.hasEnchantments()) {
+               score += (double)EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) * 0.5;
+            }
+            if (score > bestScore) {
+               bestScore = score;
+               bestSlot = screenSlot - 36;
             }
          }
+      }
+      if (bestSlot != -1 && minecraftClient.player.getInventory().selectedSlot != bestSlot) {
+         this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
+         minecraftClient.player.getInventory().selectedSlot = bestSlot;
+      }
+   }
 
-         this.attackCounter = 0;
+   private void restoreSelectedSlot() {
+      minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+      int selectedSlot = minecraftClient.player.getInventory().selectedSlot;
+      if (selectedSlot != minecraftClient.interactionManager.lastSelectedSlot) {
+         minecraftClient.interactionManager.lastSelectedSlot = selectedSlot;
+         minecraftClient.interactionManager.networkHandler.sendPacket(
+            new UpdateSelectedSlotC2SPacket(minecraftClient.interactionManager.lastSelectedSlot)
+         );
+      }
+   }
+
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (!mode.getCurrentValue().equalsIgnoreCase("Stuck")) {
+         return;
+      }
+      if (KillAura.target != null && Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class).canAttackThroughRaycast(KillAura.target)) {
+         if (minecraftClient.player.fallDistance > 0.0F && !this.fakeCritReady && minecraftClient.player.getVelocity().y < 0.05) {
+            this.holdFallingVelocity();
+         } else if (this.fakeCritReady) {
+            this.fakeCritReady = false;
+         }
+         return;
+      }
+      this.attackCounter = 0;
+   }
+
+   private void holdFallingVelocity() {
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+         return;
+      }
+      if (MovementUtils.minecraftClient.player.getVelocity() != null
+         && !MovementUtils.externalOverride
+         && MovementUtils.minecraftClient.player != null
+         && !MovementUtils.cancelMove) {
+         MovementUtils.cancelMove = true;
+         MovementUtils.cameraOffset = MovementUtils.minecraftClient.player.getVelocity();
+         MovementUtils.savedFallDistance = MovementUtils.minecraftClient.player.fallDistance;
       }
    }
 }

@@ -1,357 +1,158 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.Targets;
 import dev.southside.module.impl.combat.KillAura;
-import dev.southside.module.impl.misc.AntiBot;
-import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.player.FakePlayerEntity;
-import dev.southside.player.FriendManager;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.Pair;
-import dev.southside.util.math.RayBoxIntersection;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.player.SmoothRotationUtil;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.combat.TargetFilter;
+import dev.southside.utils.math.RayBoxIntersection;
+import dev.southside.utils.player.SmoothRotationUtil;
+import dev.southside.utils.rotation.RotationUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Map.Entry;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.CobwebBlock;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import wtf.southside.OnlineUser;
-import wtf.southside.UserUUIDList;
 
 public class AutoTrap extends Module {
-   public final List<Item> trapItems = List.of(Items.COBWEB, Items.LAVA_BUCKET);
-   public Slider range = new Slider("Range", 3.0, 3.0, 4.0, 0.01);
-   public Slider lavaRetrieve = new Slider("LavaRetrieve", 30, 2, 30, 1);
-   public final Map<BlockPos, Integer> placedLavaTicks = new HashMap<>();
-   public static List<Entity> candidates = new ArrayList<>();
-   public static Entity entity;
+   private static final List<Item> TRAP_ITEMS = List.of(Items.COBWEB, Items.LAVA_BUCKET);
 
-   public boolean collectRetrievableLava(List list, Entry entry) {
-      BlockPos key = (BlockPos)entry.getKey();
-      int n = (Integer)entry.getValue();
-      if (Module.minecraftClient.world.getBlockState(key).getBlock() != Blocks.LAVA || !Module.minecraftClient.world.getFluidState(key).isStill()) {
-         return true;
-      } else if (n >= this.lavaRetrieve.getValue().intValue()) {
-         list.add(key);
-         return true;
-      } else {
-         entry.setValue(n + 1);
-         return false;
-      }
-   }
+   public final Slider range = new Slider("Range", 3.0, 3.0, 4.0, 0.01);
+   public final Slider lavaRetrieve = new Slider("LavaRetrieve", 30, 2, 30, 1);
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Scaffold> clazz = Scaffold.class;
-         ModuleManager moduleManager2 = moduleManager;
-         Class clazz2 = clazz;
-         Class clazz3 = clazz2;
-         if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-            moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<KillAura> clazz4 = KillAura.class;
-            moduleManager2 = moduleManager;
-            clazz2 = clazz4;
-            Class clazz5 = clazz2;
-            if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()) {
-               this.retrieveLavaBuckets();
-               this.updateTargetList();
-               if (!candidates.isEmpty()) {
-                  candidates.sort(AutoTrap::compareEntityDistance);
-                  entity = candidates.get(0);
-                  int n = -1;
-                  if (entity != null
-                     && entity.isAlive()
-                     && !entity.isRemoved()
-                     && (double)Module.minecraftClient.player.distanceTo(entity) <= this.range.getValue().doubleValue()) {
-                     for (int i = 0; i < 9; i++) {
-                        if (this.trapItems.contains(Module.minecraftClient.player.getInventory().getStack(i).getItem())) {
-                           n = i;
-                           break;
-                        }
-                     }
-                  }
-
-                  if (n == -1) {
-                     return;
-                  }
-
-                  int n2 = Module.minecraftClient.player.getInventory().selectedSlot;
-                  if (Module.minecraftClient.player.getInventory().selectedSlot != n) {
-                     Module.minecraftClient.player.getInventory().selectedSlot = n;
-                  }
-
-                  BlockPos blockPos = entity.getBlockPos().down();
-                  SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
-                  if (Module.minecraftClient.player.getInventory().getStack(n).getItem() == Items.COBWEB) {
-                     Rotation rotation = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
-                     int keyIndex = this.getKeyIndex();
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation, keyIndex));
-                     Vec3d vec3d = new Vec3d((double)blockPos.getX() + 0.5, (double)(blockPos.getY() + 1), (double)blockPos.getZ() + 0.5);
-                     BlockHitResult blockHitResult = new BlockHitResult(vec3d, Direction.UP, blockPos, false);
-                     Module.minecraftClient.interactionManager.interactBlock(Module.minecraftClient.player, Hand.MAIN_HAND, blockHitResult);
-                     Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-                  } else {
-                     Rotation rotation4 = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
-                     int keyIndex2 = this.getKeyIndex();
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation4, keyIndex2));
-                     Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-                     BlockPos blockPos2 = blockPos.up();
-                     this.placedLavaTicks.put(blockPos2, 0);
-                  }
-
-                  Module.minecraftClient.player.getInventory().selectedSlot = n2;
-               }
-            }
-         }
-      }
-   }
-
-   @Override
-   public int getKeyIndex() {
-      return -2;
-   }
-
-   public void updateTargetList() {
-      entity = null;
-      candidates.clear();
-
-      for (Entity entity2 : Module.minecraftClient.world.getEntities()) {
-         boolean flag = true;
-         boolean flag2 = true;
-         boolean flag3;
-         if (entity2 instanceof LivingEntity livingEntity) {
-            if (entity2 == MinecraftClient.getInstance().player) {
-               flag3 = false;
-            } else {
-               boolean flag4;
-               label189: {
-                  if (flag) {
-                     boolean flag5;
-                     if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
-                        Targets targets = Targets.targets;
-                        if (entity2 instanceof PlayerEntity) {
-                           flag5 = targets.players.getValue();
-                        } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
-                           flag5 = targets.mobs.getValue();
-                        } else if (entity2 instanceof VillagerEntity) {
-                           flag5 = targets.villagers.getValue();
-                        } else if (entity2 instanceof AnimalEntity) {
-                           flag5 = targets.animals.getValue();
-                        } else {
-                           flag5 = false;
-                        }
-                     } else {
-                        flag5 = false;
-                     }
-
-                     if (!flag5) {
-                        flag4 = false;
-                        break label189;
-                     }
-                  }
-
-                  flag4 = true;
-               }
-
-               if (!flag4) {
-                  flag3 = false;
-               } else if (!(entity2 instanceof PlayerEntity)) {
-                  flag3 = true;
-               } else {
-                  label206: {
-                     if (flag2) {
-                        Entity entity5 = livingEntity;
-                        boolean flag6;
-                        if (!(entity5 instanceof PlayerEntity)) {
-                           flag6 = false;
-                        } else if (Module.minecraftClient.player == null) {
-                           flag6 = false;
-                        } else {
-                           ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                           Class<Teams> clazz = Teams.class;
-                           Class clazz2 = clazz;
-                           Class clazz3 = clazz2;
-                           if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
-                              flag6 = false;
-                           } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                              int teamColorValue = entity5.getTeamColorValue();
-                              int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                              boolean flag7 = teamColorValue == teamColorValue2;
-
-                              flag6 = flag7;
-                           } else {
-                              String scoreboardTeamName = Teams.getScoreboardTeamName(entity5);
-                              String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                              flag6 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                           }
-                        }
-
-                        if (flag6) {
-                           flag3 = false;
-                           break label206;
-                        }
-                     }
-
-                     for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                        if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
-                           flag3 = false;
-                           break label206;
-                        }
-                     }
-
-                     FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-                     String string = livingEntity.getName().getString();
-                     if (friendManager.friends.contains(string)) {
-                        flag3 = false;
-                     } else {
-                        Entity entity6 = livingEntity;
-                        ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                        Class<AntiBot> clazz4 = AntiBot.class;
-                        Class clazz5 = clazz4;
-                        Class clazz6 = clazz5;
-                        boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
-                           flag8 = false;
-                        } else if (entity6 instanceof PlayerEntity playerEntity) {
-                           if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                              flag8 = true;
-                           } else {
-                              label210: {
-                                 if (AntiBot.checkLatestBot.getValue()) {
-                                    if (AntiBot.latestBotList.contains(entity6)) {
-                                       flag8 = false;
-                                       break label210;
-                                    }
-
-                                    boolean flag9 = true;
-
-                                    for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                                       if (!itemStack.isEmpty()) {
-                                          flag9 = false;
-                                          break;
-                                       }
-                                    }
-
-                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                                    if (flag9 && flag10) {
-                                       float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                                       if (flag11) {
-                                          flag8 = true;
-                                          break label210;
-                                       }
-
-                                       AntiBot.latestBotList.add(entity6);
-                                    }
-                                 }
-
-                                 if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                                    flag8 = false;
-                                 } else {
-                                    flag8 = true;
-                                 }
-                              }
-                           }
-                        } else {
-                           flag8 = true;
-                        }
-
-                        boolean flag12 = !flag8;
-
-                        flag3 = flag12;
-                     }
-                  }
-               }
-            }
-         } else {
-            flag3 = false;
-         }
-
-         if (flag3
-            && RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), entity2.getBoundingBox())
-                  .distanceTo(Module.minecraftClient.player.getEyePos())
-               <= this.range.getValue().doubleValue()
-            && !entity2.isInLava()
-            && !(Module.minecraftClient.world.getBlockState(entity2.getBlockPos()).getBlock() instanceof CobwebBlock)
-            && Module.minecraftClient.world.getBlockState(entity2.getBlockPos().down()).isSolid()) {
-            candidates.add(entity2);
-         }
-      }
-   }
-
-   public static int compareEntityDistance(Entity entity, Entity entity2) {
-      return (int)(entity.distanceTo(Module.minecraftClient.player) - entity2.distanceTo(Module.minecraftClient.player));
-   }
-
-   public void retrieveLavaBuckets() {
-      if (!this.placedLavaTicks.isEmpty()) {
-         ArrayList arrayList = new ArrayList();
-         this.placedLavaTicks.entrySet().removeIf(var2 -> this.collectRetrievableLava(arrayList, var2));
-         if (!arrayList.isEmpty()) {
-            int n = -1;
-
-            for (int i = 0; i < 9; i++) {
-               if (Module.minecraftClient.player.getInventory().getStack(i).getItem() == Items.BUCKET) {
-                  n = i;
-                  break;
-               }
-            }
-
-            if (n != -1) {
-               BlockPos blockPos = (BlockPos)arrayList.get(0);
-               int n2 = Module.minecraftClient.player.getInventory().selectedSlot;
-               Module.minecraftClient.player.getInventory().selectedSlot = n;
-               Vec3d centerPos = blockPos.toCenterPos();
-               RotationUtil.getRotationAnglesToPoint(centerPos.x, centerPos.y, centerPos.z);
-               Rotation rotation = SmoothRotationUtil.rotationToFaceCenter(blockPos, Direction.UP);
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
-               ActionResult actionResult = Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-               if (actionResult.isAccepted()) {
-                  Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-               }
-
-               Module.minecraftClient.player.getInventory().selectedSlot = n2;
-            }
-         }
-      }
-   }
+   private final Map<BlockPos, Integer> placedLavaTicks = new HashMap<>();
 
    public AutoTrap() {
       super(Category.Player, "AutoTrap", "我会trap别人。");
+   }
+
+   @Override
+   public int rotationPriority() {
+      return -2;
+   }
+
+   @EventHandler
+   public void onRotation(RotationEvent event) {
+      if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+         return;
+      }
+      ModuleManager modules = Southside.INSTANCE.getModuleManager();
+      if (modules.getModuleByClass(Scaffold.class).isEnabled() || modules.getModuleByClass(KillAura.class).isEnabled()) {
+         return;
+      }
+      retrieveLava();
+      Entity target = findTarget();
+      if (target == null || !target.isAlive() || target.isRemoved() || mc.player.distanceTo(target) > range.getValue().doubleValue()) {
+         return;
+      }
+      int trapSlot = findTrapSlot();
+      if (trapSlot != -1) {
+         placeTrap(target, trapSlot);
+      }
+   }
+
+   private Entity findTarget() {
+      List<Entity> candidates = new ArrayList<>();
+      Vec3d eyePosition = mc.player.getEyePos();
+      for (Entity entity : mc.world.getEntities()) {
+         if (TargetFilter.isValidTarget(entity)
+            && RayBoxIntersection.clampToBox(eyePosition, entity.getBoundingBox()).distanceTo(eyePosition) <= range.getValue().doubleValue()
+            && !entity.isInLava() && !(mc.world.getBlockState(entity.getBlockPos()).getBlock() instanceof CobwebBlock)
+            && mc.world.getBlockState(entity.getBlockPos().down()).isSolid()) {
+            candidates.add(entity);
+         }
+      }
+      candidates.sort((first, second) -> (int)(first.distanceTo(mc.player) - second.distanceTo(mc.player)));
+      return candidates.isEmpty() ? null : candidates.getFirst();
+   }
+
+   private int findTrapSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (TRAP_ITEMS.contains(mc.player.getInventory().getStack(slot).getItem())) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private void placeTrap(Entity target, int slot) {
+      int previousSlot = mc.player.getInventory().selectedSlot;
+      mc.player.getInventory().selectedSlot = slot;
+      try {
+         BlockPos support = target.getBlockPos().down();
+         RotationUtils.setRotation(SmoothRotationUtil.rotationToFaceCenter(support, Direction.UP), rotationPriority());
+         if (mc.player.getInventory().getStack(slot).getItem() == Items.COBWEB) {
+            Vec3d hitPosition = new Vec3d(support.getX() + 0.5, support.getY() + 1, support.getZ() + 0.5);
+            BlockHitResult hit = new BlockHitResult(hitPosition, Direction.UP, support, false);
+            mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
+            mc.player.swingHand(Hand.MAIN_HAND);
+         } else {
+            mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+            placedLavaTicks.put(support.up(), 0);
+         }
+      } finally {
+         mc.player.getInventory().selectedSlot = previousSlot;
+      }
+   }
+
+   private void retrieveLava() {
+      if (placedLavaTicks.isEmpty()) {
+         return;
+      }
+      List<BlockPos> ready = new ArrayList<>();
+      placedLavaTicks.entrySet().removeIf(entry -> {
+         BlockPos position = entry.getKey();
+         if (!mc.world.getBlockState(position).isOf(Blocks.LAVA) || !mc.world.getFluidState(position).isStill()) {
+            return true;
+         }
+         if (entry.getValue() >= lavaRetrieve.getValue().intValue()) {
+            ready.add(position);
+            return true;
+         }
+         entry.setValue(entry.getValue() + 1);
+         return false;
+      });
+      if (ready.isEmpty()) {
+         return;
+      }
+      int bucketSlot = findEmptyBucketSlot();
+      if (bucketSlot == -1) {
+         return;
+      }
+      int previousSlot = mc.player.getInventory().selectedSlot;
+      mc.player.getInventory().selectedSlot = bucketSlot;
+      try {
+         RotationUtils.setRotation(SmoothRotationUtil.rotationToFaceCenter(ready.getFirst(), Direction.UP), 0);
+         ActionResult result = mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+         if (result.isAccepted()) {
+            mc.player.swingHand(Hand.MAIN_HAND);
+         }
+      } finally {
+         mc.player.getInventory().selectedSlot = previousSlot;
+      }
+   }
+
+   private int findEmptyBucketSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() == Items.BUCKET) {
+            return slot;
+         }
+      }
+      return -1;
    }
 }

@@ -1,7 +1,6 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.NoRender;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.ArmorFeatureRenderer;
@@ -22,19 +21,10 @@ public class ArmorFeatureRendererMixin<S extends BipedEntityRenderState, M exten
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onRenderArmorHead(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, ItemStack itemStack, EquipmentSlot equipmentSlot, int n, A a, CallbackInfo callbackInfo) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NoRender> clazz = NoRender.class;
-      ModuleManager moduleManager2 = moduleManager;
-      Class clazz2 = clazz;
-      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-         moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<NoRender> clazz3 = NoRender.class;
-         moduleManager2 = moduleManager;
-         Class clazz4 = clazz3;
-         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).armor.getValue()) {
-            callbackInfo.cancel();
-         }
+   private void onRenderArmorHead(MatrixStack matrices, VertexConsumerProvider vertexConsumers, ItemStack stack, EquipmentSlot slot, int light, A armorModel, CallbackInfo callbackInfo) {
+      NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
+      if (noRender.isEnabled() && noRender.armor.getValue()) {
+         callbackInfo.cancel();
       }
    }
 }

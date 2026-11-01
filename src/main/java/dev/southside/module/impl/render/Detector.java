@@ -1,51 +1,46 @@
 package dev.southside.module.impl.render;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.Targets;
 import dev.southside.module.impl.misc.GodItemDetector;
 import dev.southside.module.impl.misc.HackerDetector;
+import dev.southside.orbit.EventHandler;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.render.nanovg.NanoVgPainter;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.EnchantmentUtil;
-import dev.southside.util.render.WorldToScreen;
-import java.awt.Color;
+import dev.southside.utils.EnchantmentUtil;
+import dev.southside.utils.render.WorldToScreen;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.util.Formatting;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 
 public class Detector extends Module {
-   public static final EquipmentSlot[] EQUIPMENT_SLOT_ARRAY = new EquipmentSlot[]{
-      EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
-   };
-   public static final Font font = FontRegistry.interRegular;
+   private static final List<EquipmentSlot> ARMOR_SLOTS = List.of(
+      EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+   private static final Font FONT = Fonts.REGULAR;
+   private static final Map<RegistryEntry<StatusEffect>, String> EFFECT_NAMES = Map.of(
+      StatusEffects.SPEED, "Spd", StatusEffects.STRENGTH, "Str", StatusEffects.RESISTANCE, "Res",
+      StatusEffects.REGENERATION, "Reg", StatusEffects.FIRE_RESISTANCE, "FRes",
+      StatusEffects.ABSORPTION, "Abs", StatusEffects.INVISIBILITY, "Inv",
+      StatusEffects.JUMP_BOOST, "Jump", StatusEffects.SLOWNESS, "Slow", StatusEffects.WEAKNESS, "Weak");
    public final Switch distanceScale = new Switch("Distance Scale", false);
    public final Switch customScale = new Switch("Custom Scale", false);
    public final Slider scale = new Slider("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
@@ -55,358 +50,150 @@ public class Detector extends Module {
    public final Switch showPotions = new Switch("Show Potions", true);
    public final Slider range = new Slider("Range", 40.0, 5.0, 120.0, 1.0);
    public final Slider offsetY = new Slider("Offset Y", 0.0, -60.0, 120.0, 1.0);
-   public static final Map<RegistryEntry<StatusEffect>, String> effectAbbreviations;
-
-   public List getThreatTags(PlayerEntity playerEntity) {
-      ArrayList arrayList = new ArrayList();
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<HackerDetector> clazz = HackerDetector.class;
-      Class clazz2 = clazz;
-      HackerDetector hackerDetector = (HackerDetector)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-      if (hackerDetector.isEnabled() && hackerDetector.isFlaggedHacker(playerEntity)) {
-         arrayList.add(Formatting.DARK_RED + "[Hacker]" + Formatting.RESET);
-      }
-
-      GodItemDetector.DetectionSource detectionSource = GodItemDetector.DetectionSource.DETECTOR;
-      GodItemDetector godItemDetector = GodItemDetector.getInstance();
-      boolean flag;
-      if (godItemDetector != null && godItemDetector.isEnabled()) {
-         GodItemDetector.GodItemTagMode godItemTagMode = GodItemDetector.GodItemTagMode.values()[godItemDetector.godItemTags.getValue()];
-         if (godItemTagMode != GodItemDetector.GodItemTagMode.BOTH
-            && (godItemTagMode != GodItemDetector.GodItemTagMode.NAMETAG || detectionSource != GodItemDetector.DetectionSource.NAMETAG)
-            && (godItemTagMode != GodItemDetector.GodItemTagMode.DETECTOR || detectionSource != GodItemDetector.DetectionSource.DETECTOR)) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-      } else {
-         flag = false;
-      }
-
-      if (!flag) {
-         return arrayList;
-      } else {
-         Entity entity = playerEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag2 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAxeEntities.contains(entity);
-
-         if (flag2) {
-            arrayList.add(Formatting.GOLD + "[GodAxe]" + Formatting.RESET);
-         }
-
-         Entity entity2 = playerEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag3 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.maceEntities.contains(entity2);
-
-         if (flag3) {
-            arrayList.add(Formatting.YELLOW + "[Mace]" + Formatting.RESET);
-         }
-
-         entity2 = playerEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag4 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.endCrystalEntities.contains(entity2);
-
-         if (flag4) {
-            arrayList.add(Formatting.DARK_PURPLE + "[Crystal]" + Formatting.RESET);
-         }
-
-         entity2 = playerEntity;
-         godItemDetector = GodItemDetector.getInstance();
-         boolean flag5 = godItemDetector != null && godItemDetector.isEnabled() && GodItemDetector.godAppleEntities.contains(entity2);
-
-         if (flag5) {
-            arrayList.add(Formatting.LIGHT_PURPLE + "[GApple]" + Formatting.RESET);
-         }
-
-         return arrayList;
-      }
-   }
 
    public Detector() {
       super(Category.Render, "Detector", "在玩家脚底显示状态监控");
    }
 
-   public String formatStatusEffects(PlayerEntity playerEntity) {
-      Collection<StatusEffectInstance> statusEffectInstances = playerEntity.getStatusEffects();
-      if (statusEffectInstances.isEmpty()) {
-         return null;
-      } else {
-         ArrayList arrayList = new ArrayList();
-
-         for (StatusEffectInstance statusEffectInstance : statusEffectInstances) {
-            String str = effectAbbreviations.getOrDefault(statusEffectInstance.getEffectType(), null);
-            if (str == null) {
-               String string = statusEffectInstance.getEffectType().value().getName().getString();
-               String str2 = string.length() > 4 ? string.substring(0, 3) : string;
-
-               str = str2;
-            }
-
-            int n = statusEffectInstance.getAmplifier() + 1;
-            String str3 = n > 1 ? str + n : str;
-
-            arrayList.add(str3);
-         }
-
-         return Formatting.AQUA + String.join(" ", arrayList);
-      }
-   }
-
-   static {
-      effectAbbreviations = Map.of(
-         StatusEffects.SPEED,
-         "Spd",
-         StatusEffects.STRENGTH,
-         "Str",
-         StatusEffects.RESISTANCE,
-         "Res",
-         StatusEffects.REGENERATION,
-         "Reg",
-         StatusEffects.FIRE_RESISTANCE,
-         "FRes",
-         StatusEffects.ABSORPTION,
-         "Abs",
-         StatusEffects.INVISIBILITY,
-         "Inv",
-         StatusEffects.JUMP_BOOST,
-         "Jump",
-         StatusEffects.SLOWNESS,
-         "Slow",
-         StatusEffects.WEAKNESS,
-         "Weak"
-      );
-   }
-
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.hideIf(this.customScale.getLabel(), this.distanceScale::getValue);
-      this.hideIf(this.scale.getLabel(), this::isScaleSettingEnabled);
+      hideIf(customScale.getLabel(), distanceScale::getValue);
+      hideIf(scale.getLabel(), () -> !customScale.getValue() || distanceScale.getValue());
    }
 
-   public String formatSharpness(PlayerEntity playerEntity) {
-      ItemStack mainHandStack = playerEntity.getMainHandStack();
-      if (mainHandStack.isEmpty()) {
-         return null;
-      } else {
-         int level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, mainHandStack);
-         if (level <= 0) {
-            return null;
-         } else {
-            Formatting formatting;
-            if (level >= 5) {
-               formatting = Formatting.RED;
-            } else if (level >= 3) {
-               formatting = Formatting.YELLOW;
-            } else {
-               formatting = Formatting.WHITE;
-            }
-
-            String str = String.valueOf(Formatting.GRAY);
-            String str2 = String.valueOf(formatting);
-            return str + "Sharp " + str2 + level;
-         }
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (mc.player == null || mc.world == null) {
+         return;
       }
-   }
-
-   public float measureMaxTextWidth(NanoVGRenderer nanoVGRenderer, long l, List<String> strings, float f) {
-      float f2 = 0.0F;
-
-      for (String str : strings) {
-         f2 = Math.max(f2, nanoVGRenderer.getTextWidth(l, str, f, font));
-      }
-
-      return f2;
-   }
-
-   public Vec2f projectFeetToScreen(PlayerEntity playerEntity, float f) {
-      Vec3d vec3d = playerEntity.getLerpedPos(f).add(0.0, 0.05, 0.0);
-      double d = vec3d.x;
-      double d2 = vec3d.y;
-      double d3 = vec3d.z;
-      return WorldToScreen.getBoxScreenCenter(d, d2, d3, 0.0, 0.0);
-   }
-
-   public void drawInfoBackground(NanoVGRenderer nanoVGRenderer, long l, float f, float f2, float f3, float f4) {
-      nanoVGRenderer.drawRoundedRect(l, f, f2, f3, f4, new Color(0, 0, 0, 76).getRGB(), 7.5F);
-   }
-
-   public boolean shouldDisplayPlayer(PlayerEntity playerEntity) {
-      if (playerEntity == null || playerEntity == Module.minecraftClient.player) {
-         return false;
-      } else if (playerEntity.isAlive() && !playerEntity.isSpectator()) {
-         if (this.respectTargets.getValue()) {
-            LivingEntity livingEntity = playerEntity;
-            boolean flag;
-            if (livingEntity != null && !(livingEntity instanceof FakePlayerEntity)) {
-               Targets targets = Targets.targets;
-               if (livingEntity instanceof PlayerEntity) {
-                  flag = targets.players.getValue();
-               } else if (livingEntity instanceof MobEntity && !(livingEntity instanceof VillagerEntity) && !(livingEntity instanceof AnimalEntity)) {
-                  flag = targets.mobs.getValue();
-               } else if (livingEntity instanceof VillagerEntity) {
-                  flag = targets.villagers.getValue();
-               } else if (livingEntity instanceof AnimalEntity) {
-                  flag = targets.animals.getValue();
-               } else {
-                  flag = false;
-               }
-            } else {
-               flag = false;
-            }
-
-            if (!flag) {
-               return false;
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.beginFrame(true, context -> {
+         for (PlayerEntity player : mc.world.getPlayers()) {
+            if (shouldDisplay(player) && mc.player.distanceTo(player) <= range.getValue().floatValue()) {
+               drawPlayerInfo(renderer, context, player, event.getTickDelta());
             }
          }
+      });
+   }
 
-         return true;
-      } else {
-         return false;
+   private boolean shouldDisplay(PlayerEntity player) {
+      return player != mc.player && player.isAlive() && !player.isSpectator()
+         && (!respectTargets.getValue() || !(player instanceof FakePlayerEntity) && Targets.targets.players.getValue());
+   }
+
+   private void drawPlayerInfo(NanoVGHelper renderer, long context, PlayerEntity player, float tickDelta) {
+      Vec3d feet = player.getLerpedPos(tickDelta).add(0.0, 0.05, 0.0);
+      Vec2f screen = WorldToScreen.getBoxScreenCenter(feet.x, feet.y, feet.z, 0.0, 0.0);
+      if (screen == null) {
+         return;
+      }
+      List<String> lines = buildInfoLines(player);
+      if (lines.isEmpty()) {
+         return;
+      }
+      float fontSize = 11.0F;
+      float lineSpacing = renderer.getLineHeight(context, fontSize, FONT) + 2.0F;
+      float textWidth = 0.0F;
+      for (String line : lines) {
+         textWidth = Math.max(textWidth, renderer.getTextWidth(context, line, fontSize, FONT));
+      }
+      float width = textWidth + 18.0F;
+      float height = lineSpacing * lines.size() + 12.0F;
+      float left = screen.x - width / 2.0F;
+      float top = screen.y + offsetY.getValue().floatValue() - height;
+      double distance = mc.gameRenderer.getCamera().getPos().distanceTo(player.getLerpedPos(tickDelta));
+      float renderScale = customScale.getValue() ? (float)scale.asDouble()
+         : distanceScale.getValue() ? (float)Math.max(0.5, 1.0 - distance * 0.01) : 1.0F;
+      NanoVgPainter.scale(screen.x, screen.y, renderScale);
+      try {
+         renderer.drawRoundedRect(context, left, top, width, height, 0x4C000000, 7.5F);
+         float y = top + 8.0F;
+         for (String line : lines) {
+            renderer.drawColorCodedText(context, line, left + 9.0F, y, -1, fontSize, FONT);
+            y += lineSpacing;
+         }
+      } finally {
+         NanoVgPainter.restore();
       }
    }
 
-   public String getSlotAbbreviation(EquipmentSlot equipmentSlot) {
-      return switch (equipmentSlot) {
-         case HEAD -> "H";
-         case CHEST -> "C";
-         case LEGS -> "L";
-         case FEET -> "B";
-         default -> "?";
-      };
-   }
-
-   public String formatProtection(PlayerEntity playerEntity) {
-      int n = 0;
-      boolean flag = false;
-
-      for (EquipmentSlot equipmentSlot : EQUIPMENT_SLOT_ARRAY) {
-         ItemStack equippedStack = playerEntity.getEquippedStack(equipmentSlot);
-         if (!equippedStack.isEmpty()) {
-            flag = true;
-            int level = EnchantmentUtil.getLevel(Enchantments.PROTECTION, equippedStack);
-            if (level > n) {
-               n = level;
-            }
+   private List<String> buildInfoLines(PlayerEntity player) {
+      List<String> lines = new ArrayList<>();
+      List<String> threats = getThreatTags(player);
+      if (!threats.isEmpty()) {
+         lines.add(String.join(" ", threats));
+      }
+      if (showDistance.getValue()) {
+         lines.add(Formatting.GRAY + "Dist " + Formatting.WHITE + String.format("%.1fm", mc.player.distanceTo(player)));
+      }
+      if (showProtection.getValue()) {
+         lines.add(formatProtection(player));
+         int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, player.getMainHandStack());
+         if (!player.getMainHandStack().isEmpty() && sharpness > 0) {
+            Formatting color = sharpness >= 5 ? Formatting.RED : sharpness >= 3 ? Formatting.YELLOW : Formatting.WHITE;
+            lines.add(Formatting.GRAY + "Sharp " + color + sharpness);
          }
       }
+      if (showPotions.getValue() && !player.getStatusEffects().isEmpty()) {
+         List<String> effects = new ArrayList<>();
+         for (StatusEffectInstance effect : player.getStatusEffects()) {
+            String name = EFFECT_NAMES.get(effect.getEffectType());
+            if (name == null) {
+               String fullName = effect.getEffectType().value().getName().getString();
+               name = fullName.length() > 4 ? fullName.substring(0, 3) : fullName;
+            }
+            int level = effect.getAmplifier() + 1;
+            effects.add(level > 1 ? name + level : name);
+         }
+         lines.add(Formatting.AQUA + String.join(" ", effects));
+      }
+      return lines;
+   }
 
-      if (!flag) {
+   private String formatProtection(PlayerEntity player) {
+      boolean hasArmor = false;
+      int maximumLevel = 0;
+      for (EquipmentSlot slot : ARMOR_SLOTS) {
+         ItemStack armor = player.getEquippedStack(slot);
+         if (!armor.isEmpty()) {
+            hasArmor = true;
+            maximumLevel = Math.max(maximumLevel, EnchantmentUtil.getLevel(Enchantments.PROTECTION, armor));
+         }
+      }
+      if (!hasArmor) {
          return Formatting.GRAY + "Prot " + Formatting.RED + "None";
-      } else {
-         Formatting formatting;
-         if (n >= 4) {
-            formatting = Formatting.RED;
-         } else if (n >= 2) {
-            formatting = Formatting.YELLOW;
-         } else {
-            formatting = Formatting.GREEN;
-         }
-
-         String str = String.valueOf(Formatting.GRAY);
-         String str2 = String.valueOf(formatting);
-         return str + "Prot " + str2 + n;
       }
+      Formatting color = maximumLevel >= 4 ? Formatting.RED : maximumLevel >= 2 ? Formatting.YELLOW : Formatting.GREEN;
+      return Formatting.GRAY + "Prot " + color + maximumLevel;
    }
 
-   public Boolean isScaleSettingEnabled() {
-      boolean flag = (!this.customScale.getValue() || this.distanceScale.getValue());
-
-      return flag;
-   }
-
-   public double computeDistanceScale(PlayerEntity playerEntity, float f) {
-      double d = Module.minecraftClient.gameRenderer.getCamera().getPos().distanceTo(playerEntity.getLerpedPos(f));
-      return MathHelper.clamp(1.0 - d * 0.01, 0.5, 2.147483647E9);
-   }
-
-   public List<String> buildInfoLines(PlayerEntity playerEntity) {
-      ArrayList<String> strings = new ArrayList<>();
-      List threatTags = this.getThreatTags(playerEntity);
-      if (!threatTags.isEmpty()) {
-         strings.add(String.join(" ", threatTags));
+   private List<String> getThreatTags(PlayerEntity player) {
+      List<String> tags = new ArrayList<>();
+      HackerDetector hackerDetector = Southside.INSTANCE.getModuleManager().getModuleByClass(HackerDetector.class);
+      if (hackerDetector.isEnabled() && hackerDetector.isFlaggedHacker(player)) {
+         tags.add(Formatting.DARK_RED + "[Hacker]" + Formatting.RESET);
       }
-
-      if (this.showDistance.getValue()) {
-         String str = String.valueOf(Formatting.GRAY);
-         String str2 = String.valueOf(Formatting.WHITE);
-         String str3 = String.format("%.1fm", Module.minecraftClient.player.distanceTo(playerEntity));
-         strings.add(str + "Dist " + str2 + str3);
+      GodItemDetector detector = GodItemDetector.getInstance();
+      if (detector == null || !detector.isEnabled()) {
+         return tags;
       }
-
-      if (this.showProtection.getValue()) {
-         strings.add(this.formatProtection(playerEntity));
+      GodItemDetector.GodItemTagMode mode = GodItemDetector.GodItemTagMode.values()[detector.godItemTags.getValue()];
+      if (mode != GodItemDetector.GodItemTagMode.BOTH && mode != GodItemDetector.GodItemTagMode.DETECTOR) {
+         return tags;
       }
-
-      if (this.showProtection.getValue()) {
-         String str5 = this.formatSharpness(playerEntity);
-         if (str5 != null) {
-            strings.add(str5);
-         }
+      if (GodItemDetector.godAxeEntities.contains(player)) {
+         tags.add(Formatting.GOLD + "[GodAxe]" + Formatting.RESET);
       }
-
-      if (this.showPotions.getValue()) {
-         String str6 = this.formatStatusEffects(playerEntity);
-         if (str6 != null) {
-            strings.add(str6);
-         }
+      if (GodItemDetector.maceEntities.contains(player)) {
+         tags.add(Formatting.YELLOW + "[Mace]" + Formatting.RESET);
       }
-
-      return strings;
-   }
-
-   public void renderPlayerInfoHud(GameRendererRenderEvent gameRendererRenderEvent, NanoVGRenderer nanoVGRenderer, long l) {
-      for (PlayerEntity playerEntity : Module.minecraftClient.world.getPlayers()) {
-         if (this.shouldDisplayPlayer(playerEntity) && !(Module.minecraftClient.player.distanceTo(playerEntity) > this.range.getValue().floatValue())) {
-            Vec2f vec2f = this.projectFeetToScreen(playerEntity, gameRendererRenderEvent.getTickDelta());
-            if (vec2f != null) {
-               List<String> strings = this.buildInfoLines(playerEntity);
-               if (!strings.isEmpty()) {
-                  float f = 11.0F;
-                  float lineHeight = nanoVGRenderer.getLineHeight(l, f, font);
-                  float f2 = lineHeight + 2.0F;
-                  float f3 = this.measureMaxTextWidth(nanoVGRenderer, l, strings, f);
-                  float f4 = f3 + 18.0F;
-                  float f5 = f2 * (float)strings.size() + 12.0F;
-                  float f6 = this.offsetY.getValue().floatValue();
-                  float f7 = vec2f.x - f4 / 2.0F;
-                  float f8 = vec2f.y + f6 - f5;
-                  double d;
-                  if (this.customScale.getValue()) {
-                     d = this.scale.asDouble();
-                  } else if (this.distanceScale.getValue()) {
-                     d = this.computeDistanceScale(playerEntity, gameRendererRenderEvent.getTickDelta());
-                  } else {
-                     d = 1.0;
-                  }
-
-                  float f9 = (float)d;
-                  NanoVgPainter.scale(vec2f.x, vec2f.y, f9);
-                  this.drawInfoBackground(nanoVGRenderer, l, f7, f8, f4, f5);
-                  float f10 = f8 + 8.0F;
-
-                  for (String str : strings) {
-                     float f11 = f7 + 9.0F;
-                     int rgb = Color.WHITE.getRGB();
-                     Font font2 = font;
-                     int n = rgb;
-                     float f12 = f11;
-                     nanoVGRenderer.drawColorCodedText(l, str, f12, f10, n, f, font2);
-                     f10 += f2;
-                  }
-
-                  NanoVgPainter.restore();
-               }
-            }
-         }
+      if (GodItemDetector.endCrystalEntities.contains(player)) {
+         tags.add(Formatting.DARK_PURPLE + "[Crystal]" + Formatting.RESET);
       }
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var3 -> this.renderPlayerInfoHud(gameRendererRenderEvent, instance, var3));
+      if (GodItemDetector.godAppleEntities.contains(player)) {
+         tags.add(Formatting.LIGHT_PURPLE + "[GApple]" + Formatting.RESET);
       }
+      return tags;
    }
 }

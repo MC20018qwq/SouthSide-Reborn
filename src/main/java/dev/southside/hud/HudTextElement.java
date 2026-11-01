@@ -1,19 +1,19 @@
 package dev.southside.hud;
 
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Color;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.setting.TextSetting;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.TextRenderUtil;
+import cc.polyfrost.oneconfig.config.options.impl.Text;
+import dev.southside.utils.render.MatrixStackWrapper;
+import dev.southside.utils.render.TextRenderUtil;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class HudTextElement extends TextListHudElement {
    public Switch showBrackets = new Switch("Brackets", false);
-   public ColorSetting bracketsColor = new ColorSetting("Brackets Color", new OneColor(-1));
-   public TextSetting titleSetting = new TextSetting("Title", "", false, false, "", 1, "");
+   public Color bracketsColor = new Color("Brackets Color", new OneColor(-1));
+   public Text titleSetting = new Text("Title", "", false, false, "", 1, "");
    public Dropdown titleLocation;
 
    @Override

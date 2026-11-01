@@ -1,8 +1,8 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.AddEntityEvent;
-import dev.southside.event.impl.RemoveEntityEvent;
+import dev.southside.event.events.AddEntityEvent;
+import dev.southside.event.events.RemoveEntityEvent;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.Entity.RemovalReason;

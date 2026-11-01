@@ -40,8 +40,8 @@ public class ModuleGeneratorRegistry {
    }
 
    public static class ActionModuleDescriptor extends ModuleDescriptor {
-      public ActionModuleDescriptor(String name, Category category, @Nullable String description) {
-         super(name, category, description);
+      public ActionModuleDescriptor(String name, Category category, @Nullable String iconPath) {
+         super(name, category, iconPath);
          this.configurable = new ActionConfig(this);
       }
 

@@ -2,9 +2,8 @@ package dev.southside.mixin;
 
 import dev.southside.Southside;
 import dev.southside.hud.ChatRenderer;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.Chatting;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.utils.MinecraftInstance;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.ChatHud;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,14 +19,12 @@ public abstract class ChatHudMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   public void onRenderHead(DrawContext drawContext, int n, int n2, int n3, boolean flag, CallbackInfo callbackInfo) {
+   public void onRenderHead(DrawContext drawContext, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo callbackInfo) {
       if (MinecraftInstance.client.world != null) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Chatting> clazz = Chatting.class;
-         Class clazz2 = clazz;
-         if (((Chatting)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
+         Chatting chatting = Southside.INSTANCE.getModuleManager().getModuleByClass(Chatting.class);
+         if (chatting.isEnabled()) {
             callbackInfo.cancel();
-            ChatRenderer.renderChat(drawContext, n, n2, n3);
+            ChatRenderer.renderChat(drawContext, currentTick, mouseX, mouseY);
          }
       }
    }

@@ -1,15 +1,12 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PlayerTickEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.network.PacketWrapper;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.network.PacketUtils;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
@@ -17,114 +14,76 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class AutoTotem extends Module {
-   public Slider health = new Slider("Health", 3, 0, 20);
-   public int previousSlot = -1;
-   public boolean swapRequested = false;
+   public final Slider health = new Slider("Health", 3, 0, 20);
 
-   public boolean shouldSwapTotem() {
-      if (Module.minecraftClient.player == null) {
-         return false;
-      } else {
-         float f = Module.minecraftClient.player.hasStatusEffect(StatusEffects.ABSORPTION) ? Module.minecraftClient.player.getAbsorptionAmount() : 0.0F;
-
-         if ((double)(Module.minecraftClient.player.getHealth() + f) <= this.health.getValue().doubleValue()) {
-            return true;
-         } else {
-            return Module.minecraftClient.player.fallDistance > 10.0F && !Module.minecraftClient.player.isGliding();
-         }
-      }
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
-         if (this.hasTotemInOffhand()) {
-            if (this.previousSlot != -1) {
-               Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-               this.previousSlot = -1;
-            }
-
-            this.swapRequested = false;
-         } else {
-            if (this.shouldSwapTotem()) {
-               int totemSlot = this.findTotemSlot();
-               if (totemSlot == -1) {
-                  this.cancelSwap();
-                  return;
-               }
-
-               this.swapTotemToOffhand(totemSlot);
-            } else {
-               this.cancelSwap();
-            }
-         }
-      }
-   }
-
-   public void cancelSwap() {
-      if (this.swapRequested && !this.hasTotemInOffhand()) {
-         this.swapRequested = false;
-      }
-
-      this.previousSlot = -1;
-   }
+   private int previousSlot = -1;
+   private boolean swapPending;
 
    public AutoTotem() {
       super(Category.Player, "AutoTotem");
    }
 
-   public void swapTotemToOffhand(int n) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.interactionManager != null) {
-         if (this.previousSlot == -1) {
-            this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (mc.player == null || mc.interactionManager == null) {
+         return;
+      }
+      if (hasOffhandTotem()) {
+         if (previousSlot != -1) {
+            mc.player.getInventory().selectedSlot = previousSlot;
+            previousSlot = -1;
          }
-
-         if (Module.minecraftClient.player.getInventory().selectedSlot != n) {
-            Module.minecraftClient.player.getInventory().selectedSlot = n;
-            Module.minecraftClient.interactionManager.syncSelectedSlot();
-         }
-
-         if (!this.swapRequested && Module.minecraftClient.player.getInventory().selectedSlot == n) {
-            this.swapRequested = true;
-            PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN);
-            if (PacketDispatcher.client.getNetworkHandler() != null) {
-               PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-               Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
-            }
-         }
+         swapPending = false;
+         return;
+      }
+      int totemSlot = needsTotem() ? findTotemSlot() : -1;
+      if (totemSlot == -1) {
+         cancelSwap();
+      } else {
+         equipTotem(totemSlot);
       }
    }
 
-   public boolean hasTotemInOffhand() {
-      if (Module.minecraftClient.player == null) {
-         return false;
-      } else {
-         return Module.minecraftClient.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING;
-      }
+   private boolean needsTotem() {
+      float absorption = mc.player.hasStatusEffect(StatusEffects.ABSORPTION) ? mc.player.getAbsorptionAmount() : 0.0F;
+      return mc.player.getHealth() + absorption <= health.getValue().doubleValue()
+         || mc.player.fallDistance > 10.0F && !mc.player.isGliding();
    }
 
-   public int findTotemSlot() {
-      if (Module.minecraftClient.player == null) {
-         return -1;
-      } else if (this.hasTotemInMainHand()) {
-         return Module.minecraftClient.player.getInventory().selectedSlot;
-      } else {
-         for (int i = 0; i < 9; i++) {
-            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-            if (stack.getItem() == Items.TOTEM_OF_UNDYING) {
-               return i;
-            }
+   private int findTotemSlot() {
+      if (mc.player.getMainHandStack().getItem() == Items.TOTEM_OF_UNDYING) {
+         return mc.player.getInventory().selectedSlot;
+      }
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() == Items.TOTEM_OF_UNDYING) {
+            return slot;
          }
+      }
+      return -1;
+   }
 
-         return -1;
+   private void equipTotem(int slot) {
+      if (previousSlot == -1) {
+         previousSlot = mc.player.getInventory().selectedSlot;
+      }
+      if (mc.player.getInventory().selectedSlot != slot) {
+         mc.player.getInventory().selectedSlot = slot;
+         mc.interactionManager.syncSelectedSlot();
+      }
+      if (!swapPending && mc.player.getInventory().selectedSlot == slot) {
+         swapPending = true;
+         PacketUtils.sendPacketNoEvent(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
       }
    }
 
-   public boolean hasTotemInMainHand() {
-      if (Module.minecraftClient.player == null) {
-         return false;
-      } else {
-         return Module.minecraftClient.player.getMainHandStack().getItem() == Items.TOTEM_OF_UNDYING;
+   private boolean hasOffhandTotem() {
+      return mc.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING;
+   }
+
+   private void cancelSwap() {
+      if (!hasOffhandTotem()) {
+         swapPending = false;
       }
+      previousSlot = -1;
    }
 }

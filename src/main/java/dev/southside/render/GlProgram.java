@@ -1,8 +1,8 @@
 package dev.southside.render;
 
-import dev.southside.util.render.ShaderStorageBlock;
-import dev.southside.util.render.ShaderUniform;
-import dev.southside.util.render.ShaderUniformBlock;
+import dev.southside.utils.render.ShaderStorageBlock;
+import dev.southside.utils.render.ShaderUniform;
+import dev.southside.utils.render.ShaderUniformBlock;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Map;
 import lombok.Generated;

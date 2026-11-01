@@ -1,534 +1,184 @@
 package dev.southside.module.impl.movement;
 
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
+import dev.southside.event.Stage;
+import dev.southside.event.events.InteractItemEvent;
+import dev.southside.event.events.ItemUseEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PlayerSlowdownEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.InteractItemEvent;
-import dev.southside.event.impl.ItemUseEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.TickMovementEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.manager.PacketOrderManager;
+import dev.southside.manager.ServerPacketManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.ItemUseUtil;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.misc.StateFlags;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.network.PacketWrapper;
-import dev.southside.util.player.RotationUtil;
-import java.util.concurrent.LinkedBlockingQueue;
-import lombok.SneakyThrows;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ItemUseUtil;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.consume.UseAction;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult.Success;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class NoSlowTest extends Module {
-   public Hand hand = Hand.MAIN_HAND;
-   public Hand originalHand = Hand.MAIN_HAND;
-   public final TimerUtil syncTimer = new TimerUtil();
-   public static boolean holding = false;
-   public boolean syncing = false;
-   public boolean flushPending = false;
-   public boolean skipNext = false;
-   public boolean swapPending = false;
-   public int prevSelectedSlot = -1;
+   public static boolean holding;
    public final Switch bowNoSlow = new Switch("BowNoSlow", true);
-   public static String rotationContext = null;
-
-   public void resyncHandIfNeeded() {
-      if (Module.minecraftClient.player != null) {
-         if (this.syncing
-            && Module.minecraftClient.player.isUsingItem()
-            && !ItemUseUtil.hasUsableBothHands()
-            && !ItemUseUtil.isChargedCrossbow(Module.minecraftClient.player.getActiveItem())) {
-            this.startHandSwap(Module.minecraftClient.player.getActiveHand());
-         }
-      }
-   }
+   private boolean flushPending;
+   private boolean skipNext;
+   private boolean swapPending;
 
    public NoSlowTest() {
       super(Category.Movement, "NoSlowTest", "Grim NoSlow Bypass via Inventory Desync");
    }
 
-   public void releaseUseItem() {
-      PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, new BlockPos(0, 0, 0), Direction.DOWN);
-      if (PacketDispatcher.client.getNetworkHandler() != null) {
-         PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-         Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (mc.player == null || skipNext || event.getDirection() != PacketDirection.SEND) {
+         return;
       }
-   }
-
-   public boolean shouldApplyNoSlow(UseAction useAction) {
-      if (Module.minecraftClient.player != null && this.isStewFood(Module.minecraftClient.player.getActiveItem())) {
-         return false;
-      } else {
-         return switch (useAction) {
-            case EAT, DRINK, SPEAR -> true;
-            case BOW, CROSSBOW -> this.bowNoSlow.getValue();
-            default -> false;
-         };
-      }
-   }
-
-   public static String getRotationContext() {
-      return rotationContext;
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (Module.minecraftClient.player != null && !this.skipNext) {
-         this.onOutboundReleaseUseItem(packetEvent);
-         this.onOutboundInteractItem(packetEvent);
-      }
-   }
-
-   public void onOutboundReleaseUseItem(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof PlayerActionC2SPacket playerActionC2SPacket && playerActionC2SPacket.getAction() == Action.RELEASE_USE_ITEM && holding) {
-         this.flushPending = true;
-      }
-   }
-
-   @EventTarget
-   public void onItemUse(ItemUseEvent itemUseEvent) {
-      if (Module.minecraftClient.crosshairTarget != null && Module.minecraftClient.crosshairTarget.getType() != Type.MISS) {
-         this.skipNext = true;
-      }
-   }
-
-   public boolean isStewFood(ItemStack itemStack) {
-      return (itemStack.isOf(Items.MUSHROOM_STEW) || itemStack.isOf(Items.RABBIT_STEW) || itemStack.isOf(Items.BEETROOT_SOUP) || itemStack.isOf(Items.SUSPICIOUS_STEW));
-   }
-
-   public void sendSwapItemIfNeeded() {
-      if (this.swapPending) {
-         PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
-         if (PacketDispatcher.client.getNetworkHandler() != null) {
-            PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
-         }
-
-         StateFlags.offhandSwapPending = true;
-         this.swapPending = false;
-      } else if (this.hand != this.originalHand) {
-         PlayerActionC2SPacket playerActionC2SPacket2 = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
-         if (PacketDispatcher.client.getNetworkHandler() != null) {
-            PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket2, null);
-            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket2));
-         }
-
-         StateFlags.offhandSwapPending = true;
-      }
-   }
-
-   @EventTarget
-   public void onTickMovement(TickMovementEvent tickMovementEvent) {
-      if (Module.minecraftClient.player != null && !this.syncing && !this.skipNext && holding) {
-         UseAction useAction = Module.minecraftClient.player.getActiveItem().getUseAction();
-         if (this.shouldApplyNoSlow(useAction)) {
-            tickMovementEvent.setCancelled(true);
-            Module.minecraftClient.player.setSprinting(true);
-         }
-      }
-   }
-
-   @SneakyThrows
-   public void flushQueuedPackets() {
-      getRotationContext();
-      this.syncing = false;
-      boolean flag = true;
-
-      try {
-         if (OutboundPacketQueue.client.getNetworkHandler() == null) {
-            OutboundPacketQueue.releaseAll();
-         } else {
-            while (true) {
-               LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
-               Packet packet;
-               synchronized (packetQueue) {
-                  Object obj = OutboundPacketQueue.packetQueue.poll();
-                  if (obj instanceof Packet packet2) {
-                     packet = packet2;
-                  } else {
-                     if (obj instanceof Runnable runnable) {
-                        runnable.run();
-                        continue;
-                     }
-
-                     packet = null;
-                  }
-
-                  if (packet == null) {
-                     OutboundPacketQueue.holding = false;
-                     OutboundPacketQueue.flushRequested = 0;
-                     break;
-                  }
-               }
-
-               if (!(packet instanceof KeepAliveC2SPacket)) {
-                  if (flag) {
-                     PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet, OutboundPacketQueue.client.getNetworkHandler().getConnection());
-                     Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
-                     if (packetEvent.isCancelled()) {
-                        continue;
-                     }
-                  }
-
-                  FreecamBridge.onPacketReceived(packet);
-
-                  try {
-                     packet.apply(OutboundPacketQueue.client.getNetworkHandler());
-                  } catch (Exception exception) {
-                     exception.printStackTrace();
-                  }
-               }
-            }
-         }
-      } catch (Exception exception2) {
-      }
-
-      if (holding) {
-         this.sendSwapItemIfNeeded();
-         holding = false;
-         this.syncTimer.reset();
-      }
-
-      if (this.swapPending) {
-         PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
-         if (PacketDispatcher.client.getNetworkHandler() != null) {
-            PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
-         }
-
-         StateFlags.offhandSwapPending = true;
-         this.swapPending = false;
-      }
-   }
-
-   public void onOutboundInteractItem(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof PlayerInteractItemC2SPacket playerInteractItemC2SPacket) {
-         ItemStack itemStack = null;
-         if (Module.minecraftClient.player != null) {
-            itemStack = Module.minecraftClient.player.getStackInHand(playerInteractItemC2SPacket.getHand());
-         }
-
-         if (ItemUseUtil.isChargedCrossbow(itemStack)) {
-            this.syncing = false;
+      if (event.getPacket() instanceof PlayerActionC2SPacket action
+         && action.getAction() == Action.RELEASE_USE_ITEM && holding) {
+         flushPending = true;
+      } else if (event.getPacket() instanceof PlayerInteractItemC2SPacket interact) {
+         ItemStack stack = mc.player.getStackInHand(interact.getHand());
+         if (ItemUseUtil.isChargedCrossbow(stack) || isStewFood(stack)) {
             return;
          }
-
-         UseAction useAction = null;
-         if (itemStack != null) {
-            useAction = itemStack.getUseAction();
-         }
-
-         if (ItemUseUtil.hasUsableBothHands()) {
-            if (useAction != null && !this.isStewFood(itemStack)) {
-               switch (useAction) {
-                  case EAT:
-                  case DRINK:
-                     this.syncing = false;
-                     holding = true;
-                     OutboundPacketQueue.startHolding();
-                     break;
-                  case SPEAR:
-                     this.syncing = false;
-                     holding = true;
-                     OutboundPacketQueue.startHolding();
-                     break;
-                  case BOW:
-                  case CROSSBOW:
-                     if (this.bowNoSlow.getValue()) {
-                        this.syncing = false;
-                        holding = true;
-                        OutboundPacketQueue.startHolding();
-                     }
-               }
-            }
-
+         UseAction useAction = stack.getUseAction();
+         if (!shouldApplyNoSlow(useAction)) {
             return;
          }
-
-         if (useAction != null) {
-            if (this.isStewFood(itemStack)) {
-               return;
-            }
-
-            switch (useAction) {
-               case EAT:
-               case DRINK:
-                  packetEvent.setCancelled(true);
-                  Hand hand = playerInteractItemC2SPacket.getHand();
-                  long l = 109683792646622L;
-                  playerInteractItemC2SPacket.getSequence();
-                  Hand hand2 = hand;
-                  this.startHandSwap(hand2);
-                  break;
-               case SPEAR:
-                  this.syncing = false;
-                  holding = true;
-                  OutboundPacketQueue.startHolding();
-                  break;
-               case BOW:
-               case CROSSBOW:
-                  if (this.bowNoSlow.getValue()) {
-                     this.syncing = false;
-                     holding = true;
-                     OutboundPacketQueue.startHolding();
-                  }
-            }
-         }
-      }
-   }
-
-   public void checkHoldTimeout() {
-      if (Module.minecraftClient.player != null) {
-         byte b;
-         if (ItemUseUtil.isRangedUseAction(Module.minecraftClient.player.getActiveItem().getUseAction())) {
-            b = 35;
-         } else {
-            b = 32;
-         }
-
-         if (OutboundPacketQueue.holding && 0 >= b) {
-            this.flushPending = true;
-            Module.minecraftClient.options.useKey.setPressed(false);
-         }
-      }
-   }
-
-   public void startHandSwap(Hand hand) {
-      if (Module.minecraftClient.player != null) {
          holding = true;
-         this.syncing = false;
-         this.originalHand = hand;
-         this.prevSelectedSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-         Hand hand2 = this.originalHand != Hand.MAIN_HAND ? Hand.MAIN_HAND : Hand.OFF_HAND;
-
-         this.hand = hand2;
-         this.add();
-         this.swapPending = true;
-         this.sendInteractItem(this.hand);
-         OutboundPacketQueue.startHolding();
+         if (!ItemUseUtil.hasUsableBothHands() && (useAction == UseAction.EAT || useAction == UseAction.DRINK)) {
+            event.setCancelled(true);
+            swapHands();
+            swapPending = true;
+            Hand useHand = interact.getHand() == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
+            Rotation rotation = RotationUtils.getRotationSafely();
+            PacketUtils.sendPacketNoEvent(new PlayerInteractItemC2SPacket(useHand, 0, rotation.getYaw(), rotation.getPitch()));
+         }
+         ServerPacketManager.setup();
       }
    }
 
-   public void add() {
-      PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
-      if (PacketDispatcher.client.getNetworkHandler() != null) {
-         PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-         Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
-      }
-
-      StateFlags.offhandSwapPending = true;
-   }
-
-   public void sendInteractItem(Hand hand) {
-      if (Module.minecraftClient.player != null) {
-         Rotation rotation = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
-            : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
-                  )
-            );
-         Float yaw = rotation.getYaw();
-         Rotation rotation2 = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
-            : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
-                  )
-            );
-         PlayerInteractItemC2SPacket playerInteractItemC2SPacket = new PlayerInteractItemC2SPacket(hand, 0, yaw, rotation2.getPitch());
-         if (PacketDispatcher.client.getNetworkHandler() != null) {
-            PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInteractItemC2SPacket, null);
-            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInteractItemC2SPacket));
-         }
+   @EventHandler
+   public void onItemUse(ItemUseEvent event) {
+      if (mc.crosshairTarget != null && mc.crosshairTarget.getType() != Type.MISS) {
+         skipNext = true;
       }
    }
 
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (Module.minecraftClient.player != null && clientTickPostEvent.getState() != Stage.POST) {
-         this.skipNext = false;
-         if (this.flushPending) {
-            this.flushQueuedPackets();
-            this.flushPending = false;
-         }
-
-         this.checkHoldTimeout();
-         this.resyncHandIfNeeded();
-         this.undoSyncIfIdle();
+   @EventHandler
+   public void onSlowdown(PlayerSlowdownEvent event) {
+      if (mc.player != null && holding && !skipNext && !isStewFood(mc.player.getActiveItem())
+         && shouldApplyNoSlow(mc.player.getActiveItem().getUseAction())) {
+         event.setCancelled(true);
+         mc.player.setSprinting(true);
       }
    }
 
-   @EventTarget
-   public void onInteractItem(InteractItemEvent interactItemEvent) {
-      if (interactItemEvent.getHand().equals(Hand.MAIN_HAND)
-         && !this.isConsumableStack(interactItemEvent.getItemStack())
-         && this.isConsumableStack(Module.minecraftClient.player.getStackInHand(Hand.OFF_HAND))) {
-         if (interactItemEvent.getItemStack().getItem().equals(Items.FIRE_CHARGE)) {
-            this.skipNext = true;
-            return;
-         }
-
-         ActionResult actionResult = interactItemEvent.getItemStack().copy().getItem().use(Module.minecraftClient.world, Module.minecraftClient.player, Hand.MAIN_HAND);
-         if (actionResult instanceof Success) {
-            this.skipNext = true;
-            return;
-         }
-
-         interactItemEvent.setCancelled(true);
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (mc.player == null || event.getState() == Stage.POST) {
+         return;
+      }
+      skipNext = false;
+      if (flushPending) {
+         flushQueuedPackets();
+         flushPending = false;
+      }
+      int holdLimit = ItemUseUtil.isRangedUseAction(mc.player.getActiveItem().getUseAction()) ? 35 : 32;
+      if (holding && ServerPacketManager.deSyncing && ServerPacketManager.deSyncTick >= holdLimit) {
+         flushPending = true;
+         mc.options.useKey.setPressed(false);
+      }
+      if (swapPending && !holding && !mc.player.isUsingItem() && !ServerPacketManager.deSyncing) {
+         restoreHands();
       }
    }
 
-   public void undoSyncIfIdle() {
-      if (Module.minecraftClient.player != null) {
-         if (this.swapPending && !holding && !Module.minecraftClient.player.isUsingItem() && !OutboundPacketQueue.holding) {
-            PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
-            if (PacketDispatcher.client.getNetworkHandler() != null) {
-               PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-               Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
-            }
+   @EventHandler
+   public void onInteractItem(InteractItemEvent event) {
+      if (mc.player == null || mc.world == null || event.getHand() != Hand.MAIN_HAND
+         || isConsumableStack(event.getItemStack()) || !isConsumableStack(mc.player.getOffHandStack())) {
+         return;
+      }
+      if (event.getItemStack().isOf(Items.FIRE_CHARGE)) {
+         skipNext = true;
+         return;
+      }
+      ActionResult result = event.getItemStack().copy().getItem().use(mc.world, mc.player, Hand.MAIN_HAND);
+      if (result instanceof ActionResult.Success) {
+         skipNext = true;
+      } else {
+         event.setCancelled(true);
+      }
+   }
 
-            StateFlags.offhandSwapPending = true;
-            this.swapPending = false;
-         }
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (holding && Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()) {
+         ServerPacketManager.reset();
+         holding = false;
       }
    }
 
    @Override
    public void onDisable() {
-      if (holding) {
-         this.flushQueuedPackets();
+      if (holding || swapPending) {
+         flushQueuedPackets();
+      }
+      skipNext = false;
+      flushPending = false;
+   }
+
+   private void flushQueuedPackets() {
+      ServerPacketManager.reset();
+      restoreHands();
+      holding = false;
+   }
+
+   private void restoreHands() {
+      if (swapPending) {
+         swapHands();
+         swapPending = false;
       }
    }
 
-   public boolean isConsumableStack(ItemStack itemStack) {
-      if (itemStack.getUseAction() != null) {
-         switch (itemStack.getUseAction()) {
-            case EAT:
-            case DRINK:
-            case SPEAR:
-            case BOW:
-            case CROSSBOW:
-               return true;
-            default:
-               return false;
-         }
-      } else {
-         return false;
-      }
+   private void swapHands() {
+      PacketUtils.sendPacketNoEvent(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+      PacketOrderManager.swap = true;
    }
 
-   public void onOutboundInteractBlock(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof PlayerInteractBlockC2SPacket playerInteractBlockC2SPacket
-         && Module.minecraftClient.player != null
-         && holding
-         && playerInteractBlockC2SPacket.getHand() == this.hand
-         && Module.minecraftClient.player.getInventory().selectedSlot == this.prevSelectedSlot) {
-         Hand hand = playerInteractBlockC2SPacket.getHand() == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
-
-         PlayerInteractBlockC2SPacket playerInteractBlockC2SPacket2 = new PlayerInteractBlockC2SPacket(hand, playerInteractBlockC2SPacket.getBlockHitResult(), playerInteractBlockC2SPacket.getSequence());
-         if (PacketDispatcher.client.getNetworkHandler() != null) {
-            PacketDispatcher.client.getNetworkHandler().getConnection().send(playerInteractBlockC2SPacket2, null);
-            Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerInteractBlockC2SPacket2));
-         }
-      }
+   private boolean shouldApplyNoSlow(UseAction action) {
+      return switch (action) {
+         case EAT, DRINK, SPEAR -> true;
+         case BOW, CROSSBOW -> bowNoSlow.getValue();
+         default -> false;
+      };
    }
 
-   @EventTarget
-   @SneakyThrows
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (holding) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Scaffold> clazz = Scaffold.class;
-         Class clazz2 = clazz;
-         Class clazz3 = clazz2;
-         if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-            this.syncing = false;
-            boolean flag = true;
+   private static boolean isConsumableStack(ItemStack stack) {
+      return switch (stack.getUseAction()) {
+         case EAT, DRINK, SPEAR, BOW, CROSSBOW -> true;
+         default -> false;
+      };
+   }
 
-            try {
-               if (OutboundPacketQueue.client.getNetworkHandler() == null) {
-                  OutboundPacketQueue.releaseAll();
-               } else {
-                  while (true) {
-                     LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
-                     Packet packet;
-                     synchronized (packetQueue) {
-                        Object obj = OutboundPacketQueue.packetQueue.poll();
-                        if (obj instanceof Packet packet2) {
-                           packet = packet2;
-                        } else {
-                           if (obj instanceof Runnable runnable) {
-                              runnable.run();
-                              continue;
-                           }
-
-                           packet = null;
-                        }
-
-                        if (packet == null) {
-                           OutboundPacketQueue.holding = false;
-                           OutboundPacketQueue.flushRequested = 0;
-                           break;
-                        }
-                     }
-
-                     if (!(packet instanceof KeepAliveC2SPacket)) {
-                        if (flag) {
-                           PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet, OutboundPacketQueue.client.getNetworkHandler().getConnection());
-                           Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
-                           if (packetEvent.isCancelled()) {
-                              continue;
-                           }
-                        }
-
-                        FreecamBridge.onPacketReceived(packet);
-
-                        try {
-                           packet.apply(OutboundPacketQueue.client.getNetworkHandler());
-                        } catch (Exception exception) {
-                           exception.printStackTrace();
-                        }
-                     }
-                  }
-               }
-            } catch (Exception exception2) {
-            }
-
-            holding = false;
-            this.syncTimer.reset();
-         }
-      }
+   private static boolean isStewFood(ItemStack stack) {
+      return stack.isOf(Items.MUSHROOM_STEW) || stack.isOf(Items.RABBIT_STEW)
+         || stack.isOf(Items.BEETROOT_SOUP) || stack.isOf(Items.SUSPICIOUS_STEW);
    }
 }

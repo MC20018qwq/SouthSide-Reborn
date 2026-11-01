@@ -1,58 +1,63 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.event.impl.SetWorldEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.AttackEntityEvent;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 
 public class SuperKnockBack extends Module {
-   public int knockbackState = 0;
+   private ForwardKeyState forwardKeyState = ForwardKeyState.IDLE;
 
    public SuperKnockBack() {
       super(Category.Combat, "SuperKnockBack", "More KnockBack");
    }
 
-   @EventTarget
-   public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      Entity entity = attackEntityEvent.entity;
-      if (entity instanceof LivingEntity) {
-         this.knockbackState = 2;
-      }
+   @Override
+   public void onEnable() {
+      this.forwardKeyState = ForwardKeyState.IDLE;
    }
 
    @Override
    public void onDisable() {
-      this.knockbackState = 0;
+      this.forwardKeyState = ForwardKeyState.IDLE;
    }
 
-   @Override
-   public void onEnable() {
-      this.knockbackState = 0;
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      this.forwardKeyState = ForwardKeyState.IDLE;
    }
 
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.knockbackState = 0;
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      if (this.knockbackState == 2) {
-         Module.minecraftClient.options.forwardKey.setPressed(false);
-         this.knockbackState = 1;
-      } else if (this.knockbackState == 1) {
-         Module.minecraftClient
-            .options
-            .forwardKey
-            .setPressed(
-               InputUtil.isKeyPressed(Module.minecraftClient.getWindow().getHandle(), Module.minecraftClient.options.forwardKey.getDefaultKey().getCode())
-            );
-         this.knockbackState = 0;
+   @EventHandler
+   public void onAttackEntity(AttackEntityEvent event) {
+      if (event.entity instanceof LivingEntity) {
+         this.forwardKeyState = ForwardKeyState.RELEASE;
       }
+   }
+
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      switch (this.forwardKeyState) {
+         case RELEASE -> {
+            minecraftClient.options.forwardKey.setPressed(false);
+            this.forwardKeyState = ForwardKeyState.RESTORE;
+         }
+         case RESTORE -> {
+            minecraftClient.options.forwardKey.setPressed(
+               InputUtil.isKeyPressed(minecraftClient.getWindow().getHandle(), minecraftClient.options.forwardKey.getDefaultKey().getCode())
+            );
+            this.forwardKeyState = ForwardKeyState.IDLE;
+         }
+         case IDLE -> { }
+      }
+   }
+
+   private enum ForwardKeyState {
+      IDLE,
+      RELEASE,
+      RESTORE
    }
 }

@@ -1,18 +1,18 @@
 package dev.southside.hud;
 
-import dev.southside.gui.animation.Animation;
-import dev.southside.gui.animation.InstantAnimation;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
 import dev.southside.gui.clickgui.TooltipRenderer;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.render.SvgIcon;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class NotificationToast {
    public final String title;
-   public final SvgIcon toastIcon;
+   public final SVG toastIcon;
    public Animation lifeTimer;
-   public Animation animation = new InstantAnimation(0.0F);
+   public Animation animation = new DummyAnimation(0.0F);
    public static boolean visible;
 
    public static void setVisible(boolean flag) {
@@ -23,10 +23,10 @@ public class NotificationToast {
       return this.animation;
    }
 
-   public NotificationToast(String str, float f, SvgIcon svgIcon) {
+   public NotificationToast(String str, float f, SVG svgIcon) {
       this.title = str;
       this.toastIcon = svgIcon;
-      this.lifeTimer = new InstantAnimation(150.0F, f);
+      this.lifeTimer = new DummyAnimation(150.0F, f);
    }
 
    public void setAnimation(Animation animation) {
@@ -41,7 +41,7 @@ public class NotificationToast {
       String title = this.title;
       Supplier<Animation> supplier = this::getAnimation;
       Consumer<Animation> consumer = this::setAnimation;
-      SvgIcon toastIcon = this.toastIcon;
+      SVG toastIcon = this.toastIcon;
       long l2;
       int n3;
       int n4;
@@ -49,7 +49,7 @@ public class NotificationToast {
       Object obj;
       Supplier supplier2;
       Consumer consumer2;
-      SvgIcon svgIcon;
+      SVG svgIcon;
       boolean flag;
       if (this.lifeTimer.isFinished()) {
          Consumer consumer3 = consumer;

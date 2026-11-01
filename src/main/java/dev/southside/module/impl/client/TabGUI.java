@@ -1,548 +1,306 @@
 package dev.southside.module.impl.client;
 
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
+import cc.polyfrost.oneconfig.renderer.asset.NVGAsset;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.KeyboardKeyPreEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.event.events.KeyPressEvent;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.util.anim.SmoothFloat;
-import dev.southside.util.color.GradientUtil;
-import dev.southside.util.render.NvgTexture;
-import dev.southside.util.render.TextureCache;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.anim.SmoothFloat;
+import dev.southside.utils.color.GradientUtil;
 import java.awt.Color;
-import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.util.math.MathHelper;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 public class TabGUI extends Module {
-   public TabGUI.TabGuiState state;
-   public static float uiScale = 2.0F;
+   private static final float SCALE = 2.0F;
+   private static final float ROW_HEIGHT = 15.0F;
+   private static final String SELECTOR_TEXTURE = "/assets/southside/textures/gui/hud/tabgui/slector.png";
+   private static final Color PANEL_SHADOW = new Color(0, 0, 0, 30);
 
-   public static MinecraftClient getMinecraftClient() {
-      return Module.minecraftClient;
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      int selectedCategory = this.state.selectedCategory;
-      TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.state.categories.get(selectedCategory);
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Category category = tabGuiCategoryTab.category;
-      Category category2 = category;
-      List list = moduleManager.modules.stream().filter(var1x -> ModuleManager.isInCategory(category2, var1x)).collect(Collectors.toCollection(java.util.ArrayList::new));
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      instance.renderFrame(var5 -> this.renderPanels(instance, gameRendererRenderEvent, list, tabGuiCategoryTab, var5));
-   }
-
-   public void renderPanels(NanoVGRenderer nanoVGRenderer, GameRendererRenderEvent gameRendererRenderEvent, List list, TabGUI.TabGuiCategoryTab tabGuiCategoryTab, long l) {
-      this.state.categoryPanel.setBounds(uiScale * 5.0F, uiScale * 50.0F, uiScale * 75.0F, uiScale * (float)(this.state.categories.size() * 15));
-      float f = uiScale * 5.0F;
-      float f2 = uiScale * 50.0F;
-      float f3 = uiScale * 75.0F;
-      float f4 = uiScale * (float)(this.state.categories.size() * 15);
-      Color color = new Color(0, 0, 0, 30);
-      float f5 = 0.0F;
-      float f6 = 4.0F;
-      float f7 = 4.0F;
-      float f8 = f4;
-      float f9 = f3;
-      float f10 = f2;
-      float f11 = f;
-      nanoVGRenderer.drawRoundedGlowShadow(l, f11, f10, f9, f8, f7, f6, f5, color);
-      this.state.categoryPanel.sampleAndDraw(l, gameRendererRenderEvent.getTickDelta());
-      this.state.selectorY = this.state.selectorAnim.getEasedValue();
-      f2 = uiScale * 5.0F;
-      f3 = uiScale * (50.0F + this.state.selectorY);
-      f4 = uiScale * 75.0F;
-      float categorySelectorHeight = uiScale * 15.0F;
-      this.drawSelectorSprite(l, f2, f3, f4, categorySelectorHeight);
-      int n = 0;
-
-      for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 : this.state.categories) {
-         tabGuiCategoryTab2.highlightProgress = tabGuiCategoryTab2.tabAnimation.getEasedValue();
-         nanoVGRenderer.drawTextLeftTop(
-            l,
-            tabGuiCategoryTab2.category.name(),
-            uiScale * (5.0F + tabGuiCategoryTab2.highlightProgress + 5.5F),
-            uiScale * (float)(50 + n * 15 + 5 + 3),
-            Color.WHITE.getRGB(),
-            20.0F,
-            FontRegistry.jelloLight
-         );
-         n++;
-      }
-
-      if (this.state.moduleListOpen) {
-         int n2 = list.size();
-         float easedValue = tabGuiCategoryTab.moduleListAnimation.getEasedValue();
-         int n3 = 0;
-         if (n2 != 0) {
-            this.state.modulePanel.setBounds(uiScale * 85.5F, uiScale * 50.0F, uiScale * 84.0F, uiScale * 15.0F * (float)list.size());
-            float f12 = uiScale * 85.5F;
-            float f13 = uiScale * 50.0F;
-            f2 = uiScale * 84.0F;
-            f3 = uiScale * 15.0F * (float)list.size();
-            Color color2 = new Color(0, 0, 0, 30);
-            float f14 = 0.0F;
-            float f15 = 4.0F;
-            float f16 = 4.0F;
-            float f17 = f3;
-            float f18 = f2;
-            float f19 = f13;
-            float f20 = f12;
-            nanoVGRenderer.drawRoundedGlowShadow(l, f20, f19, f18, f17, f16, f15, f14, color2);
-            this.state.modulePanel.sampleAndDraw(l, gameRendererRenderEvent.getTickDelta());
-            float f21 = uiScale * 85.0F;
-            f2 = uiScale * (50.0F + easedValue);
-            f3 = uiScale * 85.0F;
-            float moduleSelectorHeight = uiScale * 15.0F;
-            this.drawSelectorSprite(l, f21, f2, f3, moduleSelectorHeight);
-         }
-
-         for (Module module : (List<Module>)list) {
-            TabGUI.TabModuleAnimation tabModuleAnimation = this.state.moduleAnimations.get(module);
-            String displayName = module.getDisplayName();
-            f = uiScale * (90.5F + tabModuleAnimation.offsetAnim.getEasedValue());
-            float f22 = uiScale * (float)(50 + 15 * n3 + 5 + 3);
-            NanoVGRenderer nanoVGRenderer2;
-            long l4;
-            String str;
-            float f23;
-            float f24;
-            byte b;
-            float f25;
-            Font font;
-            if (!(Boolean)module.enabledToggle.getValue()) {
-               float f26 = 20.0F;
-               byte b2 = -1;
-               float f27 = f22;
-               float f28 = f;
-               font = FontRegistry.jelloLight;
-               f25 = f26;
-               b = b2;
-               f24 = f27;
-               f23 = f28;
-               str = displayName;
-               l4 = l;
-               nanoVGRenderer2 = nanoVGRenderer;
-            } else {
-               font = FontRegistry.jelloMedium;
-               f25 = 20.0F;
-               b = -1;
-               f24 = f22;
-               f23 = f;
-               str = displayName;
-               l4 = l;
-               nanoVGRenderer2 = nanoVGRenderer;
-            }
-
-            nanoVGRenderer2.drawTextLeftTop(l4, str, f23, f24, b, f25, font);
-            n3++;
-         }
-      }
-   }
-
-   public void drawImagePattern(long l, NvgTexture nvgTexture, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
-      float width = (float)nvgTexture.getWidth();
-      float height = (float)nvgTexture.getHeight();
-      float f9 = f3 / width;
-      float f10 = f4 / height;
-      float f11 = (f3 + f7) / width;
-      float f12 = (f4 + f8) / height;
-      float f13 = f11 - f9;
-      float f14 = f12 - f10;
-      NVGPaint nvgPaint = NVGPaint.calloc();
-      NanoVG.nvgImagePattern(l, f, f2, f5, f6, 0.0F, nvgTexture.getImageHandle(), 1.0F, nvgPaint);
-      FloatBuffer floatBuffer = nvgPaint.xform();
-      float f15 = floatBuffer.get(0);
-      float f16 = floatBuffer.get(1);
-      float f17 = floatBuffer.get(2);
-      float f18 = floatBuffer.get(3);
-      float f19 = floatBuffer.get(4);
-      float f20 = floatBuffer.get(5);
-      floatBuffer.put(0, f13 * f15);
-      floatBuffer.put(1, f14 * f16);
-      floatBuffer.put(2, f13 * f17);
-      floatBuffer.put(3, f14 * f18);
-      floatBuffer.put(4, f13 * f19 + f9);
-      floatBuffer.put(5, f14 * f20 + f10);
-      NanoVG.nvgBeginPath(l);
-      NanoVG.nvgRect(l, f, f2, f5, f6);
-      NanoVG.nvgFillPaint(l, nvgPaint);
-      NanoVG.nvgFill(l);
-      nvgPaint.free();
-   }
-
-   public static void loadTexture(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
-      atomicBoolean.set(textureCache.loadImage(l, str, TabGUI.class));
-   }
-
-   public void drawSelectorSprite(long context, float x, float y, float width, float height) {
-      String textureName = "slector.png";
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      TextureCache textureCache = TextureCache.instance;
-      AtomicBoolean textureLoaded = new AtomicBoolean(false);
-      String texturePath = "/assets/southside/textures/gui/hud/tabgui/" + textureName;
-      instance.renderFrame(var3x -> loadTexture(textureLoaded, textureCache, texturePath, var3x));
-      if (textureLoaded.get()) {
-         NvgTexture image = textureCache.getBitmapTexture(texturePath);
-         float textureWidth = (float)image.getWidth();
-         float textureHeight = (float)image.getHeight();
-         this.drawImagePattern(context, image, x, y, 0.0F, 0.0F, width, height, textureWidth, textureHeight);
-      }
-   }
-
-   @EventTarget
-   public void onKeyboardKeyPre(KeyboardKeyPreEvent keyboardKeyPreEvent) {
-      if (keyboardKeyPreEvent.getKeyCode() == 265) {
-         this.state.moveUp();
-      }
-
-      if (keyboardKeyPreEvent.getKeyCode() == 262) {
-         this.state.moveRight();
-      }
-
-      if (keyboardKeyPreEvent.getKeyCode() == 264) {
-         this.state.moveDown();
-      }
-
-      if (keyboardKeyPreEvent.getKeyCode() == 263) {
-         this.state.moveLeft();
-      }
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      this.state.categoryPanel.clampColors();
-      this.state.modulePanel.clampColors();
-
-      for (TabGUI.TabGuiCategoryTab tabGuiCategoryTab : this.state.categories) {
-         boolean flag = tabGuiCategoryTab.equals(this.state.categories.get(this.state.selectedCategory));
-         SmoothFloat smoothFloat;
-         float f;
-         if (!flag) {
-            SmoothFloat tabAnimation = tabGuiCategoryTab.tabAnimation;
-            f = 0.0F;
-            smoothFloat = tabAnimation;
-         } else {
-            f = 7.0F;
-            smoothFloat = tabGuiCategoryTab.tabAnimation;
-         }
-
-         smoothFloat.animateTo(f, -1.0);
-      }
-
-      this.state.selectorAnim.animateTo((float)(this.state.selectedCategory * 15), 3.0);
-      int n = 0;
-      int selectedCategory = this.state.selectedCategory;
-      TabGUI.TabGuiCategoryTab tabGuiCategoryTab2 = this.state.categories.get(selectedCategory);
-      tabGuiCategoryTab2.moduleListAnimation.animateTo((float)tabGuiCategoryTab2.selectedModuleIndex * 15.0F, 3.0);
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Category category = tabGuiCategoryTab2.category;
-      Category category2 = category;
-
-      for (Module module : (List<Module>)(List<?>)moduleManager.modules
-         .stream()
-         .filter(var1x -> ModuleManager.isInCategory(category2, var1x))
-         .collect(Collectors.toCollection(java.util.ArrayList::new))) {
-         TabGUI.TabModuleAnimation tabModuleAnimation = this.state.moduleAnimations.get(module);
-         if (n == tabGuiCategoryTab2.selectedModuleIndex) {
-            tabModuleAnimation.offsetAnim.animateTo(5.0F, 3.0);
-         } else {
-            tabModuleAnimation.offsetAnim.animateTo(0.0F, 3.0);
-         }
-
-         n++;
-      }
-   }
-
-   public void drawTabGuiTexture(long l, String str, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      TextureCache textureCache = TextureCache.instance;
-      AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-      String str2 = "/assets/southside/textures/gui/hud/tabgui/" + str;
-      instance.renderFrame(var3x -> loadTexture(atomicBoolean, textureCache, str2, var3x));
-      if (atomicBoolean.get()) {
-         NvgTexture image = textureCache.getBitmapTexture(str2);
-         this.drawImagePattern(l, image, f, f2, f3, f4, f5, f6, f7, f8);
-      }
-   }
-
-   @Override
-   public void onEnable() {
-      this.state = new TabGUI.TabGuiState();
-   }
+   private TabGuiState state;
 
    public TabGUI() {
       super(Category.Client, "TabGUI", "Jello tab gui");
    }
 
-   public static class BackdropSampler {
-      public int topR;
-      public int topG;
-      public int topB;
-      public int previousTopR;
-      public int previousTopG;
-      public int previousTopB;
-      public int bottomR;
-      public int bottomG;
-      public int bottomB;
-      public int previousBottomR;
-      public int previousBottomG;
-      public int previousBottomB;
-      public int posX;
-      public int posY;
-      public int width;
-      public int height;
+   @Override
+   public void onEnable() {
+      state = new TabGuiState();
+      super.onEnable();
+   }
 
-      public void clampColors() {
-         this.previousTopR = this.topR;
-         this.previousTopG = this.topG;
-         this.previousTopB = this.topB;
-         this.previousBottomR = this.bottomR;
-         this.previousBottomG = this.bottomG;
-         this.previousBottomB = this.bottomB;
-         this.topR = Math.min(this.topR, 255);
-         this.topG = Math.min(this.topG, 255);
-         this.topB = Math.min(this.topB, 255);
-         this.topR = Math.max(this.topR, 0);
-         this.topG = Math.max(this.topG, 0);
-         this.topB = Math.max(this.topB, 0);
-         this.bottomR = Math.min(this.bottomR, 255);
-         this.bottomG = Math.min(this.bottomG, 255);
-         this.bottomB = Math.min(this.bottomB, 255);
-         this.bottomR = Math.max(this.bottomR, 0);
-         this.bottomG = Math.max(this.bottomG, 0);
-         this.bottomB = Math.max(this.bottomB, 0);
+   @Override
+   public void onDisable() {
+      state = null;
+      super.onDisable();
+   }
+
+   @EventHandler
+   public void onRender2D(Render2DEvent event) {
+      if (state == null) {
+         state = new TabGuiState();
+      }
+      CategoryTab selected = state.selectedTab();
+      List<Module> modules = modulesInCategory(selected.category);
+      selected.clampSelection(modules.size());
+      NanoVGHelper.INSTANCE.renderFrame(vg -> renderPanels(vg, event.getTickDelta(), selected, modules));
+   }
+
+   private void renderPanels(long vg, float tickDelta, CategoryTab selected, List<Module> modules) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      drawPanel(vg, tickDelta, state.categoryPanel, 5.0F, 75.0F, state.categories.size());
+      drawSelector(vg, SCALE * 5.0F, SCALE * (50.0F + state.selectorAnimation.getEasedValue()), SCALE * 75.0F);
+
+      for (int index = 0; index < state.categories.size(); index++) {
+         CategoryTab tab = state.categories.get(index);
+         renderer.drawTextLeftTop(
+            vg, tab.category.name(), SCALE * (10.5F + tab.highlight.getEasedValue()),
+            SCALE * (58.0F + index * ROW_HEIGHT), -1, 20.0F, Fonts.jelloLight
+         );
       }
 
-      public void setBounds(float f, float f2, float f3, float f4) {
-         this.posX = (int)f;
-         this.posY = (int)f2;
-         this.width = (int)f3;
-         this.height = (int)f4;
+      if (!state.moduleListOpen || modules.isEmpty()) {
+         return;
       }
+      drawPanel(vg, tickDelta, state.modulePanel, 85.5F, 84.0F, modules.size());
+      drawSelector(vg, SCALE * 85.0F, SCALE * (50.0F + selected.moduleSelector.getEasedValue()), SCALE * 85.0F);
 
-      public int lerpChannel(double d, double d2, float f) {
-         return (int)(d * (double)f + d2 * (double)(1.0F - f));
-      }
-
-      public void sampleAndDraw(long l, float f) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         if (!(TabGUI.getMinecraftClient().currentScreen instanceof ChatScreen)) {
-            int n = Math.min(this.posX, TabGUI.getMinecraftClient().getWindow().getFramebufferWidth());
-            int n2 = Math.min(this.posY, TabGUI.getMinecraftClient().getWindow().getFramebufferHeight());
-            int n3 = Math.min(n + this.width, TabGUI.getMinecraftClient().getWindow().getFramebufferWidth());
-            int n4 = Math.min(n2 + this.height, TabGUI.getMinecraftClient().getWindow().getFramebufferHeight());
-            int n5 = n3 - n;
-            int n6 = n4 - n2;
-            IntBuffer intBuffer = BufferUtils.createIntBuffer(n5 * n6);
-            GL11.glPixelStorei(3333, 1);
-            GL11.glPixelStorei(3317, 1);
-            GL11.glReadPixels(n, TabGUI.getMinecraftClient().getWindow().getFramebufferHeight() - n6 - n2, n5, n6, 32993, 33639, intBuffer);
-            int n7 = intBuffer.get(n5 * n6 - 1);
-            int n8 = intBuffer.get(n5 * (n6 - 1));
-            int n9 = intBuffer.get(n5 - 1);
-            int n10 = intBuffer.get(0);
-            intBuffer.clear();
-            Color color = GradientUtil.mixHalf(new Color(n7), new Color(n8));
-            Color color2 = GradientUtil.mixHalf(new Color(n10), new Color(n9));
-            this.bottomR = (int)((double)this.bottomR + (double)((color2.getRed() - this.bottomR) / 5) + 0.1);
-            this.bottomG = (int)((double)this.bottomG + (double)((color2.getGreen() - this.bottomG) / 5) + 0.1);
-            this.bottomB = (int)((double)this.bottomB + (double)((color2.getBlue() - this.bottomB) / 5) + 0.1);
-            this.topR = (int)((double)this.topR + (double)((color.getRed() - this.topR) / 5) + 0.1);
-            this.topG = (int)((double)this.topG + (double)((color.getGreen() - this.topG) / 5) + 0.1);
-            this.topB = (int)((double)this.topB + (double)((color.getBlue() - this.topB) / 5) + 0.1);
-         }
-
-         int n11 = this.lerpChannel((double)this.topR, (double)this.previousTopR, f);
-         int n12 = this.lerpChannel((double)this.topG, (double)this.previousTopG, f);
-         int n13 = this.lerpChannel((double)this.topB, (double)this.previousTopB, f);
-         int n14 = this.lerpChannel((double)this.bottomR, (double)this.previousBottomR, f);
-         int n15 = this.lerpChannel((double)this.bottomG, (double)this.previousBottomG, f);
-         int n16 = this.lerpChannel((double)this.bottomB, (double)this.previousBottomB, f);
-         instance.fillRectGradient(
-            l,
-            (float)this.posX,
-            (float)this.posY,
-            (float)this.width,
-            (float)this.height,
-            new Color(n11, n12, n13, 255).getRGB(),
-            new Color(n14, n15, n16, 255).getRGB(),
-            NanoVGRenderer.GradientDirection.DOWN
+      for (int index = 0; index < modules.size(); index++) {
+         Module module = modules.get(index);
+         renderer.drawTextLeftTop(
+            vg, module.getDisplayName(), SCALE * (90.5F + state.moduleOffset(module).getEasedValue()),
+            SCALE * (58.0F + index * ROW_HEIGHT), -1, 20.0F,
+            module.isEnabled() ? Fonts.jelloMedium : Fonts.jelloLight
          );
       }
    }
 
-   public static class TabGuiCategoryList extends java.util.ArrayList<TabGUI.TabGuiCategoryTab> {
-      public final TabGUI.TabGuiState model;
+   private static void drawPanel(long vg, float tickDelta, BackdropSampler panel,
+                                 float x, float width, int rows) {
+      panel.setBounds(SCALE * x, SCALE * 50.0F, SCALE * width, SCALE * ROW_HEIGHT * rows);
+      NanoVGHelper.INSTANCE.drawRoundedGlowShadow(
+         vg, panel.x, panel.y, panel.width, panel.height, 4.0F, 4.0F, 0.0F, PANEL_SHADOW
+      );
+      panel.sampleAndDraw(vg, tickDelta);
+   }
 
-      TabGuiCategoryList(TabGUI.TabGuiState tabGuiState) {
-         this.model = tabGuiState;
-         this.add(new TabGUI.TabGuiCategoryTab(Category.Combat, 0));
-         this.add(new TabGUI.TabGuiCategoryTab(Category.Misc, 1));
-         this.add(new TabGUI.TabGuiCategoryTab(Category.Movement, 2));
-         this.add(new TabGUI.TabGuiCategoryTab(Category.Player, 3));
-         this.add(new TabGUI.TabGuiCategoryTab(Category.World, 4));
+   private static void drawSelector(long vg, float x, float y, float width) {
+      AssetHelper assets = AssetHelper.INSTANCE;
+      if (!assets.loadImage(vg, SELECTOR_TEXTURE, TabGUI.class)) {
+         return;
+      }
+      NVGAsset image = assets.getBitmapTexture(SELECTOR_TEXTURE);
+      try (NVGPaint paint = NVGPaint.calloc()) {
+         NanoVG.nvgImagePattern(vg, x, y, width, SCALE * ROW_HEIGHT, 0.0F, image.getImageHandle(), 1.0F, paint);
+         NanoVG.nvgBeginPath(vg);
+         NanoVG.nvgRect(vg, x, y, width, SCALE * ROW_HEIGHT);
+         NanoVG.nvgFillPaint(vg, paint);
+         NanoVG.nvgFill(vg);
       }
    }
 
-   public static class TabGuiCategoryTab {
-      public final Category category;
-      public final int index;
-      public float highlightProgress;
-      public SmoothFloat tabAnimation = new SmoothFloat(0.0F);
-      public int selectedModuleIndex;
-      public SmoothFloat moduleListAnimation = new SmoothFloat(0.0F);
+   @EventHandler
+   public void onKeyPress(KeyPressEvent event) {
+      if (state == null || mc.currentScreen != null) {
+         return;
+      }
+      switch (event.getKeyCode()) {
+         case GLFW.GLFW_KEY_UP -> state.moveSelection(-1);
+         case GLFW.GLFW_KEY_DOWN -> state.moveSelection(1);
+         case GLFW.GLFW_KEY_RIGHT -> state.openOrToggleModule();
+         case GLFW.GLFW_KEY_LEFT -> state.moduleListOpen = false;
+         default -> { }
+      }
+   }
 
-      public TabGuiCategoryTab(Category category, int n) {
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (state == null) {
+         return;
+      }
+      state.categoryPanel.beginTick();
+      state.modulePanel.beginTick();
+      CategoryTab selected = state.selectedTab();
+      for (CategoryTab tab : state.categories) {
+         tab.highlight.animateTo(tab == selected ? 7.0F : 0.0F, -1.0);
+      }
+      state.selectorAnimation.animateTo(state.selectedCategory * ROW_HEIGHT, 3.0);
+
+      List<Module> modules = modulesInCategory(selected.category);
+      selected.clampSelection(modules.size());
+      selected.moduleSelector.animateTo(selected.selectedModule * ROW_HEIGHT, 3.0);
+      for (int index = 0; index < modules.size(); index++) {
+         state.moduleOffset(modules.get(index)).animateTo(index == selected.selectedModule ? 5.0F : 0.0F, 3.0);
+      }
+   }
+
+   private static List<Module> modulesInCategory(Category category) {
+      return Southside.INSTANCE.getModuleManager().modules.stream()
+         .filter(module -> module.getCategory() == category).toList();
+   }
+
+   private static final class CategoryTab {
+      private final Category category;
+      private final SmoothFloat highlight = new SmoothFloat(0.0F);
+      private final SmoothFloat moduleSelector = new SmoothFloat(0.0F);
+      private int selectedModule;
+
+      private CategoryTab(Category category) {
          this.category = category;
-         this.index = n;
+      }
+
+      private void clampSelection(int moduleCount) {
+         selectedModule = moduleCount == 0 ? 0 : MathHelper.clamp(selectedModule, 0, moduleCount - 1);
       }
    }
 
-   public static class TabGuiState {
-      public int selectedCategory;
-      public boolean active = true;
-      public float selectorY = 0.0F;
-      public boolean moduleListOpen;
-      public SmoothFloat selectorAnim = new SmoothFloat(0.0F);
-      public final TabGUI.BackdropSampler categoryPanel = new TabGUI.BackdropSampler();
-      public final TabGUI.BackdropSampler modulePanel = new TabGUI.BackdropSampler();
-      public List<TabGUI.TabGuiCategoryTab> categories = new TabGUI.TabGuiCategoryList(this);
-      public Map<Module, TabGUI.TabModuleAnimation> moduleAnimations = new TabGUI.TabModuleAnimationMap(this);
+   private static final class TabGuiState {
+      private final List<CategoryTab> categories = List.of(
+         new CategoryTab(Category.Combat), new CategoryTab(Category.Misc),
+         new CategoryTab(Category.Movement), new CategoryTab(Category.Player), new CategoryTab(Category.World)
+      );
+      private final Map<Module, SmoothFloat> moduleOffsets = new HashMap<>();
+      private final SmoothFloat selectorAnimation = new SmoothFloat(0.0F);
+      private final BackdropSampler categoryPanel = new BackdropSampler();
+      private final BackdropSampler modulePanel = new BackdropSampler();
+      private int selectedCategory;
+      private boolean moduleListOpen;
 
-      public void moveUp() {
-         if (this.active) {
-            if (!this.moduleListOpen) {
-               if (this.selectedCategory > 0) {
-                  this.selectedCategory--;
-               } else {
-                  this.selectedCategory = this.categories.size() - 1;
-               }
-            } else if (this.categories.get(this.selectedCategory).selectedModuleIndex > 0) {
-               this.categories.get(this.selectedCategory).selectedModuleIndex--;
-            } else {
-               TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.categories.get(this.selectedCategory);
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Category category = this.categories.get(this.selectedCategory).category;
-               Category category2 = category;
-               tabGuiCategoryTab.selectedModuleIndex = moduleManager.modules
-                     .stream()
-                     .filter(var1 -> ModuleManager.isInCategory(category2, var1))
-                     .collect(Collectors.toCollection(java.util.ArrayList::new))
-                     .size()
-                  - 1;
-            }
-         }
+      private CategoryTab selectedTab() {
+         return categories.get(selectedCategory);
       }
 
-      public void moveRight() {
-         if (this.active) {
-            if (!this.moduleListOpen) {
-               this.moduleListOpen = true;
-               int selectedCategory = this.selectedCategory;
-               TabGUI.TabGuiCategoryTab tabGuiCategoryTab = this.categories.get(selectedCategory);
-               tabGuiCategoryTab.selectedModuleIndex = 0;
-            } else {
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Category category = this.categories.get(this.selectedCategory).category;
-               ModuleManager moduleManager2 = moduleManager;
-               Category category2 = category;
-               if (!moduleManager2.modules
-                  .stream()
-                  .filter(var1 -> ModuleManager.isInCategory(category2, var1))
-                  .collect(Collectors.toCollection(java.util.ArrayList::new))
-                  .isEmpty()) {
-                  moduleManager = Southside.INSTANCE.getModuleManager();
-                  Category category3 = this.categories.get(this.selectedCategory).category;
-                  moduleManager2 = moduleManager;
-                  Category category4 = category3;
-                  Module module = moduleManager2.modules
-                     .stream()
-                     .filter(var1 -> ModuleManager.isInCategory(category4, var1))
-                     .collect(Collectors.toCollection(java.util.ArrayList::new))
-                     .get(this.categories.get(this.selectedCategory).selectedModuleIndex);
-                  Module module2;
-                  boolean flag;
-                  if ((Boolean)module.enabledToggle.getValue()) {
-                     flag = false;
-                     module2 = module;
-                  } else {
-                     flag = true;
-                     module2 = module;
-                  }
-
-                  module2.setEnabled(flag);
-               }
-            }
-         }
+      private SmoothFloat moduleOffset(Module module) {
+         return moduleOffsets.computeIfAbsent(module, ignored -> new SmoothFloat(0.0F));
       }
 
-      public void moveDown() {
-         if (this.active) {
-            if (!this.moduleListOpen) {
-               if (this.selectedCategory < this.categories.size() - 1) {
-                  this.selectedCategory++;
-               } else {
-                  this.selectedCategory = 0;
-               }
-            } else {
-               int n = this.categories.get(this.selectedCategory).selectedModuleIndex;
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Category category = this.categories.get(this.selectedCategory).category;
-               Category category2 = category;
-               if (n
-                  < moduleManager.modules
-                        .stream()
-                        .filter(var1 -> ModuleManager.isInCategory(category2, var1))
-                        .collect(Collectors.toCollection(java.util.ArrayList::new))
-                        .size()
-                     - 1) {
-                  this.categories.get(this.selectedCategory).selectedModuleIndex++;
-               } else {
-                  this.categories.get(this.selectedCategory).selectedModuleIndex = 0;
-               }
-            }
+      private void moveSelection(int direction) {
+         if (!moduleListOpen) {
+            selectedCategory = Math.floorMod(selectedCategory + direction, categories.size());
+            return;
          }
+         CategoryTab selected = selectedTab();
+         int moduleCount = modulesInCategory(selected.category).size();
+         selected.selectedModule = moduleCount == 0
+            ? 0 : Math.floorMod(selected.selectedModule + direction, moduleCount);
       }
 
-      public void moveLeft() {
-         if (this.active && this.moduleListOpen) {
-            this.moduleListOpen = false;
+      private void openOrToggleModule() {
+         CategoryTab selected = selectedTab();
+         if (!moduleListOpen) {
+            moduleListOpen = true;
+            selected.selectedModule = 0;
+            return;
+         }
+         List<Module> modules = modulesInCategory(selected.category);
+         selected.clampSelection(modules.size());
+         if (!modules.isEmpty()) {
+            Module module = modules.get(selected.selectedModule);
+            module.setEnabled(!module.isEnabled());
          }
       }
    }
 
-   public static class TabModuleAnimation {
-      public SmoothFloat offsetAnim = new SmoothFloat(0.0F);
-   }
+   private static final class BackdropSampler {
+      private Color top = Color.BLACK;
+      private Color bottom = Color.BLACK;
+      private Color previousTop = Color.BLACK;
+      private Color previousBottom = Color.BLACK;
+      private IntBuffer pixels;
+      private int x;
+      private int y;
+      private int width;
+      private int height;
 
-   public static class TabModuleAnimationMap extends HashMap<Module, TabGUI.TabModuleAnimation> {
-      public final TabGUI.TabGuiState state;
+      private void beginTick() {
+         previousTop = top;
+         previousBottom = bottom;
+      }
 
-      TabModuleAnimationMap(TabGUI.TabGuiState tabGuiState) {
-         this.state = tabGuiState;
+      private void setBounds(float x, float y, float width, float height) {
+         this.x = (int) x;
+         this.y = (int) y;
+         this.width = (int) width;
+         this.height = (int) height;
+      }
 
-         for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-            this.put(module, new TabGUI.TabModuleAnimation());
+      private void sampleAndDraw(long vg, float tickDelta) {
+         if (!(mc.currentScreen instanceof ChatScreen)) {
+            sampleBackground();
          }
+         float progress = MathHelper.clamp(tickDelta, 0.0F, 1.0F);
+         NanoVGHelper.INSTANCE.fillRectGradient(
+            vg, x, y, width, height, interpolate(previousTop, top, progress).getRGB(),
+            interpolate(previousBottom, bottom, progress).getRGB(), NanoVGHelper.GradientDirection.DOWN
+         );
+      }
+
+      private void sampleBackground() {
+         int framebufferWidth = mc.getWindow().getFramebufferWidth();
+         int framebufferHeight = mc.getWindow().getFramebufferHeight();
+         int left = MathHelper.clamp(x, 0, framebufferWidth);
+         int topEdge = MathHelper.clamp(y, 0, framebufferHeight);
+         int right = MathHelper.clamp(x + width, 0, framebufferWidth);
+         int bottomEdge = MathHelper.clamp(y + height, 0, framebufferHeight);
+         int sampleWidth = right - left;
+         int sampleHeight = bottomEdge - topEdge;
+         if (sampleWidth <= 0 || sampleHeight <= 0) {
+            return;
+         }
+
+         int pixelCount = sampleWidth * sampleHeight;
+         if (pixels == null || pixels.capacity() < pixelCount) {
+            pixels = BufferUtils.createIntBuffer(pixelCount);
+         }
+         pixels.clear();
+         pixels.limit(pixelCount);
+         int previousAlignment = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
+         try {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            GL11.glReadPixels(left, framebufferHeight - bottomEdge, sampleWidth, sampleHeight,
+               GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
+         } finally {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, previousAlignment);
+         }
+
+         Color sampledTop = GradientUtil.mixHalf(
+            new Color(pixels.get(pixelCount - 1)), new Color(pixels.get(sampleWidth * (sampleHeight - 1)))
+         );
+         Color sampledBottom = GradientUtil.mixHalf(new Color(pixels.get(0)), new Color(pixels.get(sampleWidth - 1)));
+         top = approach(top, sampledTop);
+         bottom = approach(bottom, sampledBottom);
+      }
+
+      private static Color approach(Color current, Color target) {
+         return new Color(
+            current.getRed() + (target.getRed() - current.getRed()) / 5,
+            current.getGreen() + (target.getGreen() - current.getGreen()) / 5,
+            current.getBlue() + (target.getBlue() - current.getBlue()) / 5
+         );
+      }
+
+      private static Color interpolate(Color previous, Color current, float progress) {
+         return new Color(
+            (int) MathHelper.lerp(progress, previous.getRed(), current.getRed()),
+            (int) MathHelper.lerp(progress, previous.getGreen(), current.getGreen()),
+            (int) MathHelper.lerp(progress, previous.getBlue(), current.getBlue())
+         );
       }
    }
 }

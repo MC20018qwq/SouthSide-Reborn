@@ -1,7 +1,7 @@
 package cc.polyfrost.oneconfig.config.options.impl;
 
 import cc.polyfrost.oneconfig.config.options.Option;
-import dev.southside.setting.SettingType;
+import cc.polyfrost.oneconfig.config.data.OptionType;
 
 import java.util.Arrays;
 import net.minecraft.util.math.MathHelper;
@@ -9,30 +9,38 @@ import org.jetbrains.annotations.NotNull;
 
 public class Dropdown extends Option<Integer> {
    public final String[] options;
-   public final String description;
-   public final int columnSpan;
+   private final String description;
+   private final int size;
 
-   public Dropdown(@NotNull String str, String[] strs, String str2, int n, @NotNull Integer integer) {
-      super(str, normalizeIndex(strs, integer));
-      this.options = strs;
-      this.description = str2;
-      this.columnSpan = n;
+   public Dropdown(@NotNull String label, String[] options, String description, int size, @NotNull Integer defaultValue) {
+      super(label, normalizeIndex(options, defaultValue));
+      this.options = options;
+      this.description = description;
+      this.size = size;
    }
 
    public String getDescription() {
       return this.description;
    }
 
-   public String[] getAllOptions() {
+   public String[] getOptions() {
       return this.options;
    }
 
-   public Dropdown(String str, String str2, String... strs) {
-      this(str, strs, "", 1, Arrays.asList(strs).indexOf(str2));
+   public Dropdown(String label, String defaultOption, String... options) {
+      this(label, options, "", 1, Arrays.asList(options).indexOf(defaultOption));
    }
 
    public String getCurrentValue() {
       return this.options[this.getValue()];
+   }
+
+   public String getMode() {
+      return this.getCurrentValue();
+   }
+
+   public boolean isMode(String mode) {
+      return this.getMode().equalsIgnoreCase(mode);
    }
 
    @Override
@@ -63,11 +71,11 @@ public class Dropdown extends Option<Integer> {
    }
 
    @Override
-   public SettingType widgetType() {
-      return SettingType.DROPDOWN;
+   public OptionType widgetType() {
+      return OptionType.DROPDOWN;
    }
 
-   public int getColumnSpan() {
-      return this.columnSpan;
+   public int getSize() {
+      return this.size;
    }
 }

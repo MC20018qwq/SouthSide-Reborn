@@ -1,528 +1,124 @@
 package dev.southside.module.impl.combat;
 
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.data.OneColor;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickInvokeEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.Render3DEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.event.impl.Render3DEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.Targets;
-import dev.southside.module.impl.misc.AntiBot;
-import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.NoSlowTest;
 import dev.southside.module.impl.player.AutoTool;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.player.FakePlayerEntity;
-import dev.southside.player.FriendManager;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.AttackCounter;
-import dev.southside.util.Pair;
-import dev.southside.util.RandomUtil;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.math.RayBoxIntersection;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.player.AimRotationUtil;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.render.ColorUtil;
-import dev.southside.util.render.EntityEffectRenderer;
-import dev.southside.util.render.MeshBuffers;
-import dev.southside.util.render.ScissorBatcher;
-import dev.southside.util.world.BlockRaycastUtil;
+import dev.southside.utils.AttackCounter;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.math.RandomUtils;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.TimerUtil;
+import dev.southside.utils.combat.TargetFilter;
+import dev.southside.utils.math.RayBoxIntersection;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.player.AimRotationUtil;
+import dev.southside.utils.player.PlayerUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.render.ColorUtil;
+import dev.southside.utils.render.EntityEffectRenderer;
+import dev.southside.render.Render3D;
+import dev.southside.utils.render.ScissorBatcher;
+import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-import wtf.southside.OnlineUser;
-import wtf.southside.UserUUIDList;
 
 public class KillAura extends Module {
-   public static KillAura killAura;
+   private static final int MAX_ATTACK_COUNT = 20;
+   private static KillAura instance;
    public Slider range = new Slider("Range", 3.0, 3.0, 8.0, 0.01);
-   public Slider discoverOffset = new Slider("Discover Offset", 1.0, 1.0, 3.0, 0.01);
-   public Slider minCPS = new Slider("Min CPS", 8, 0, 20, 1);
-   public Slider maxCPS = new Slider("Max CPS", 10, 0, 20, 1);
+   public Slider searchRangeOffset = new Slider("Discover Offset", 1.0, 1.0, 3.0, 0.01);
+   public Slider minCps = new Slider("Min CPS", 8, 0, 20, 1);
+   public Slider maxCps = new Slider("Max CPS", 10, 0, 20, 1);
    public Dropdown targetMode = new Dropdown("Target Mode", "Switch", "Switch", "Single", "Multi");
    public Slider switchDelay = new Slider("Switch delay", 500.0, 0.0, 1000.0, 10.0);
    public Dropdown rotationMode = new Dropdown("Rotation Mode", "Normal", "Normal", "Legit", "Better", "Smart", "None");
-   public Dropdown sortedBy = new Dropdown("Sorted by", "Closest Distance", "Closest Distance", "Lowest Armor", "Lowest Health");
-   public Switch fixRotation = new Switch("Fix Rotation", true);
-   public Switch attackCooldown = new Switch("Attack Cooldown", false);
-   public Switch checkAutoFishRod = new Switch("Check Auto FishRod", true);
-   public Switch rayCast = new Switch("RayCast", true);
-   public Switch rotationOnlyRayCast = new Switch("Rotation Only RayCast", true);
-   public Switch noise = new Switch("Noise", false);
-   public static final Switch booleanSetting = new Switch("Keep Sprint", false);
+   public Dropdown targetPriority = new Dropdown("Sorted by", "Closest Distance", "Closest Distance", "Lowest Armor", "Lowest Health");
+   public Switch quantizeRotation = new Switch("Fix Rotation", true);
+   public Switch useAttackCooldown = new Switch("Attack Cooldown", false);
+   public Switch waitForRod = new Switch("Check Auto FishRod", true);
+   public Switch raycast = new Switch("RayCast", true);
+   public Switch requireRaycastForRotation = new Switch("Rotation Only RayCast", true);
+   public Switch rotationNoise = new Switch("Noise", false);
+   public static final Switch keepSprint = new Switch("Keep Sprint", false);
    public final Switch autoDisable = new Switch("Auto Disable", false);
-   public Dropdown markMode = new Dropdown("Mark Mode", "NurikZapen", "NurikZapen", "ThunderHack2", "Box", "None");
+   public Dropdown targetMarker = new Dropdown("Mark Mode", "NurikZapen", "NurikZapen", "ThunderHack2", "Box", "None");
    public Switch blockingAnimation = new Switch("Blocking Animation", true);
    public final Switch healthColor = new Switch("Health Color", false);
-   public final ColorSetting sideColor = new ColorSetting("Side Color", true, new OneColor(255, 10, 10, 70));
-   public final ColorSetting lineColor = new ColorSetting("Line Color", true, new OneColor(255, 10, 10, 150));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color sideColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Side Color", true, new OneColor(255, 10, 10, 70));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color lineColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Line Color", true, new OneColor(255, 10, 10, 150));
    public static List<Entity> targetList = new ArrayList<>();
-   public static Map<Entity, Rotation> targetRotationMap = new HashMap<>();
-   public final Stopwatch switchStopwatch = new Stopwatch();
+   private static final Map<Entity, Rotation> targetRotations = new HashMap<>();
+   private final Stopwatch switchTimer = new Stopwatch();
    public static final TimerUtil attackTimer = new TimerUtil();
-   public static Rotation currentRotation = new Rotation(0.0F, 0.0F);
-   public boolean attackReady = false;
-   public boolean hasTarget = false;
-   public boolean keepSprint = true;
-   public static boolean wasSprinting = false;
-   public double currentCps;
-   public static Entity entity;
-   public int targetIndex = 0;
+   private Rotation targetRotation = new Rotation(0.0F, 0.0F);
+   private boolean attackReady;
+   private boolean hasTarget;
+   private boolean canKeepSprinting = true;
+   public static boolean wasSprinting;
+   private double currentCps;
+   public static Entity target;
+   private int targetIndex;
+
+   public KillAura() {
+      super(Category.Combat, "KillAura", "Automatically attacks entities", 82);
+      instance = this;
+   }
+
+   @Override
+   public int rotationPriority() {
+      return 1;
+   }
 
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.hideIf(this.switchDelay.getLabel(), this::shouldRayCastTarget);
-      this.hideIf(this.blockingAnimation.getLabel(), KillAura::isOldHittingDisabled);
-      this.hideIf(this.healthColor.getLabel(), this::shouldUseHealthColor);
-      this.hideIf(this.sideColor.getLabel(), this::shouldUseCustomMark);
-      this.hideIf(this.lineColor.getLabel(), this::shouldUseCustomMark2);
-      this.hideIf(this.noise.getLabel(), this::shouldUseCustomRotation);
-      this.linkMinMax(this.minCPS, this.maxCPS);
+      this.hideIf(this.switchDelay.getLabel(), () -> !this.targetMode.getCurrentValue().equals("Switch"));
+      this.hideIf(this.blockingAnimation.getLabel(), () -> !Southside.INSTANCE.getModuleManager().getModuleByClass(OldHitting.class).isEnabled());
+      this.hideIf(this.healthColor.getLabel(), this::isBoxMarkerDisabled);
+      this.hideIf(this.sideColor.getLabel(), this::isBoxMarkerDisabled);
+      this.hideIf(this.lineColor.getLabel(), this::isBoxMarkerDisabled);
+      this.hideIf(this.rotationNoise.getLabel(), () -> !this.rotationMode.getCurrentValue().equalsIgnoreCase("Normal"));
+      this.linkMinMax(this.minCps, this.maxCps);
    }
 
-   @EventTarget(
-      priority = -200
-   )
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         boolean flag2 = (Module.minecraftClient.player != null
-            && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-               || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
-
-         if (!flag2) {
-            if (entity != null && entity.isAlive() && Module.minecraftClient.player.canSee(entity)) {
-               if (this.rayCast.getValue() && !this.canAttackThroughRaycast(entity)) {
-                  Dropdown targetMode = this.targetMode;
-                  String str = "Multi";
-                  if (!targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
-                     return;
-                  }
-               }
-
-               if (!Module.minecraftClient.player.isUsingItem()) {
-                  ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                  Class<KBController> clazz = KBController.class;
-                  ModuleManager moduleManager2 = moduleManager;
-                  Class clazz2 = clazz;
-                  KBController kbController = (KBController)moduleManager2.modules
-                     .stream()
-                     .filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x))
-                     .findFirst()
-                     .orElseThrow();
-                  if (kbController.hasActiveRotation()) {
-                     return;
-                  }
-
-                  if (this.attackReady) {
-                     if (Module.minecraftClient.player != null && !Module.minecraftClient.player.isUsingItem()) {
-                        boolean flag3 = (Module.minecraftClient.player != null
-                           && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-                              || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
-
-                        label98:
-                        if (!flag3 && Module.minecraftClient.player.getMainHandStack().getItem() != Items.ENDER_PEARL) {
-                           if (this.checkAutoFishRod.getValue()) {
-                              moduleManager = Southside.INSTANCE.getModuleManager();
-                              Class<AutoRod> clazz3 = AutoRod.class;
-                              ModuleManager moduleManager3 = moduleManager;
-                              Class clazz4 = clazz3;
-                              if (((AutoRod)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).rodThrown
-                                 )
-                               {
-                                 break label98;
-                              }
-                           }
-
-                           label127:
-                           if ((!this.attackCooldown.getValue() || !(Module.minecraftClient.player.getAttackCooldownProgress(0.0F) < 1.0F))
-                              && entity != null
-                              && entity.isAlive()) {
-                              moduleManager = Southside.INSTANCE.getModuleManager();
-                              Class<AutoTool> clazz5 = AutoTool.class;
-                              ModuleManager moduleManager4 = moduleManager;
-                              Class clazz6 = clazz5;
-                              AutoTool autoTool = (AutoTool)moduleManager4.modules
-                                 .stream()
-                                 .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
-                                 .findFirst()
-                                 .orElseThrow();
-                              if (autoTool.isEnabled()) {
-                                 autoTool.switchAutoWeapon();
-                              }
-
-                              if (attackTimer.hasPassed((long)(1000.0 / this.currentCps))) {
-                                 double d = (double)this.minCPS.getValue().intValue();
-                                 double d2 = (double)this.maxCPS.getValue().intValue();
-                                 double d3 = d;
-                                 double d4 = d3 != d2 && !(d2 - d3 <= 0.0) ? d3 + (d2 - d3) * RandomUtil.random.nextDouble() : d3;
-
-                                 Double doubleValue = d4;
-                                 this.currentCps = doubleValue;
-                                 Dropdown targetMode2 = this.targetMode;
-                                 String str2 = "Multi";
-                                 if (targetMode2.options[targetMode2.getValue()].equalsIgnoreCase(str2) && !targetRotationMap.isEmpty()) {
-                                    targetRotationMap.forEach(this::attackWithRotation);
-                                    attackTimer.reset();
-                                    break label127;
-                                 }
-
-                                 if (booleanSetting.getValue()
-                                    && !this.keepSprint
-                                    && Module.minecraftClient.player.isSprinting()
-                                    && Velocity.pendingAttackTicks <= 0
-                                    && !Velocity.velocityHeld
-                                    && (!Module.minecraftClient.player.isOnGround() || !Module.minecraftClient.options.jumpKey.isPressed())) {
-                                    MovementUtil.client.player.setSprinting(false);
-                                    MovementUtil.client.options.sprintKey.setPressed(false);
-                                    break label127;
-                                 }
-
-                                 this.attackEntity(entity);
-                                 attackTimer.reset();
-                                 wasSprinting = Module.minecraftClient.player.lastSprinting;
-                              }
-
-                              Dropdown modeSetting3 = Criticals.modeSetting;
-                              String str3 = "Packet";
-                              if (modeSetting3.options[modeSetting3.getValue()].equalsIgnoreCase(str3)
-                                 && Velocity.pendingAttackTicks <= 0
-                                 && Module.minecraftClient.player.getVelocity().y < 0.0) {
-                                 moduleManager = Southside.INSTANCE.getModuleManager();
-                                 Class<Criticals> clazz7 = Criticals.class;
-                                 moduleManager4 = moduleManager;
-                                 Class clazz8 = clazz7;
-                                 Class clazz9 = clazz8;
-                                 if (moduleManager4.modules
-                                       .stream()
-                                       .filter(var1x -> ModuleManager.hasExactClass(clazz9, var1x))
-                                       .findFirst()
-                                       .orElseThrow()
-                                       .isEnabled()
-                                    && !Module.minecraftClient.player.isOnGround()) {
-                                    MovementUtil.client.player.setSprinting(false);
-                                    MovementUtil.client.options.sprintKey.setPressed(false);
-                                 }
-                              }
-                           }
-                        }
-                     }
-
-                     this.attackReady = false;
-                  }
-
-                  return;
-               }
-            }
-         }
-      }
+   private boolean isBoxMarkerDisabled() {
+      return !this.targetMarker.getCurrentValue().equalsIgnoreCase("Box");
    }
 
-   @EventTarget(
-      priority = -100
-   )
-   public void onUpdate(UpdateEvent updateEvent) {
-      EntityEffectRenderer.updateAnimation();
-      boolean flag = (entity != null);
+   private boolean isMultiTarget() {
+      return this.targetMode.getCurrentValue().equalsIgnoreCase("Multi");
+   }
 
-      this.hasTarget = flag;
-      boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag2) {
-         boolean flag3 = (Module.minecraftClient.player != null
-            && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-               || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
-
-         if (flag3) {
-            entity = null;
-            this.keepSprint = true;
-            targetRotationMap.clear();
-            this.attackReady = false;
-         } else {
-            this.findTargets();
-            if (!targetList.isEmpty()) {
-               this.updateCurrentTarget();
-               if (entity != null && entity.isAlive() && Module.minecraftClient.player.canSee(entity)) {
-                  if (entity != null && Module.minecraftClient.player != null) {
-                     Rotation rotation = null;
-                     Dropdown targetMode = this.targetMode;
-                     String str = "Multi";
-                     if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str)) {
-                        if (!targetRotationMap.isEmpty()) {
-                           Rotation rotation2 = targetRotationMap.get(entity);
-                           currentRotation = rotation2;
-                           int keyIndex = this.getKeyIndex();
-                           RotationUtil.rotationCandidates.add(new Pair<>(rotation2, keyIndex));
-                        }
-                     } else {
-                        label255: {
-                           String currentValue = this.rotationMode.getCurrentValue();
-                           switch (currentValue) {
-                              case "Normal":
-                                 rotation = RotationUtil.getRotationToPoint(
-                                    Module.minecraftClient.player.getEyePos(),
-                                    RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), entity.getBoundingBox()),
-                                    this.noise.getValue()
-                                 );
-                                 break;
-                              case "Legit":
-                                 rotation = RotationUtil.getRotationToEntityInRange(entity, this.range.getValue().doubleValue(), 0.0, 1.0F, 0.0F);
-                                 break;
-                              case "Better":
-                                 Entity entity2 = entity;
-                                 double d = this.range.getValue().doubleValue();
-                                 Entity entity3 = entity2;
-                                 Entity entity4 = entity3;
-                                 rotation = RotationUtil.findVisibleRotationToEntity(RotationUtil.client.player, entity4, d);
-                                 break;
-                              case "Smart":
-                                 rotation = AimRotationUtil.toRotation(
-                                    AimRotationUtil.findBestRotation(
-                                       Module.minecraftClient.player, entity, Module.minecraftClient.getRenderTickCounter().getTickDelta(false)
-                                    )
-                                 );
-                           }
-
-                           if (this.fixRotation.getValue() && rotation != null) {
-                              float f = Module.minecraftClient.options.getMouseSensitivity().getValue().floatValue();
-                              float f2 = f * 0.6F + 0.2F;
-                              float f3 = f2 * f2 * f2 * 1.2F;
-                              rotation.yaw = rotation.yaw - rotation.yaw % f3;
-                              rotation.pitch = rotation.pitch - rotation.pitch % f3;
-                           }
-
-                           currentRotation = rotation;
-                           if (this.rotationOnlyRayCast.getValue() && rotation != null) {
-                              float yaw = rotation.yaw;
-                              float pitch = rotation.pitch;
-                              double d2 = (double)this.range.getValue().floatValue();
-                              Entity entity5 = entity;
-                              double d3 = d2;
-                              float f4 = pitch;
-                              float f5 = yaw;
-                              Box boundingBox = entity5.getBoundingBox();
-                              boolean flag4;
-                              if (boundingBox == null) {
-                                 flag4 = false;
-                              } else {
-                                 Vec3d eyePos = BlockRaycastUtil.eyePos;
-                                 ClientWorld clientWorld = MinecraftClient.getInstance().world;
-                                 Vec3d vec3d = Vec3d.fromPolar(f4, f5).normalize();
-                                 if (vec3d.lengthSquared() < 1.0E-12) {
-                                    flag4 = false;
-                                 } else {
-                                    double d4 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
-                                    if (Double.isFinite(d4) && !(d4 < 0.0) && !(d4 > d3)) {
-                                       ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-                                       World world = clientWorld;
-                                       double d5 = d4;
-                                       Entity entity7 = player;
-                                       int n = MathHelper.floor(eyePos.x);
-                                       int n2 = MathHelper.floor(eyePos.y);
-                                       int n3 = MathHelper.floor(eyePos.z);
-                                       byte b;
-                                       if (vec3d.x > 0.0) {
-                                          b = 1;
-                                       } else if (vec3d.x < 0.0) {
-                                          b = -1;
-                                       } else {
-                                          b = 0;
-                                       }
-
-                                       byte b2 = b;
-                                       byte b3;
-                                       if (vec3d.y > 0.0) {
-                                          b3 = 1;
-                                       } else if (vec3d.y < 0.0) {
-                                          b3 = -1;
-                                       } else {
-                                          b3 = 0;
-                                       }
-
-                                       byte b4 = b3;
-                                       byte b5;
-                                       if (vec3d.z > 0.0) {
-                                          b5 = 1;
-                                       } else if (vec3d.z < 0.0) {
-                                          b5 = -1;
-                                       } else {
-                                          b5 = 0;
-                                       }
-
-                                       byte b6 = b5;
-                                       double d6 = vec3d.x;
-                                       double d7 = eyePos.x;
-                                       double d8;
-                                       if (b == 0) {
-                                          d8 = Double.POSITIVE_INFINITY;
-                                       } else {
-                                          double d9 = b > 0 ? (double)(n + 1) : (double)n;
-
-                                          d8 = (d9 - d7) / d6;
-                                       }
-
-                                       double d10 = d8;
-                                       double d11 = vec3d.y;
-                                       double d12 = eyePos.y;
-                                       double d13;
-                                       if (b3 == 0) {
-                                          d13 = Double.POSITIVE_INFINITY;
-                                       } else {
-                                          double d14 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
-
-                                          d13 = (d14 - d12) / d11;
-                                       }
-
-                                       double d15 = d13;
-                                       double d16 = vec3d.z;
-                                       double d17 = eyePos.z;
-                                       double d18;
-                                       if (b5 == 0) {
-                                          d18 = Double.POSITIVE_INFINITY;
-                                       } else {
-                                          double d19 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
-
-                                          d18 = (d19 - d17) / d16;
-                                       }
-
-                                       double d20 = d18;
-                                       double d21 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
-
-                                       double d22 = d21;
-                                       double d23 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
-
-                                       double d24 = d23;
-                                       double d25 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
-
-                                       double d26 = d25;
-                                       double d27 = Math.min(d4, d3);
-                                       boolean flag5;
-                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d4, entity7)) {
-                                          flag5 = true;
-                                       } else {
-                                          label268: {
-                                             while (true) {
-                                                if (d10 < d15) {
-                                                   if (d10 < d20) {
-                                                      if (d10 > d27) {
-                                                         break;
-                                                      }
-
-                                                      n += b2;
-                                                      if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
-                                                         flag5 = true;
-                                                         break label268;
-                                                      }
-
-                                                      d10 += d22;
-                                                   } else {
-                                                      if (d20 > d27) {
-                                                         break;
-                                                      }
-
-                                                      n3 += b6;
-                                                      if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
-                                                         flag5 = true;
-                                                         break label268;
-                                                      }
-
-                                                      d20 += d26;
-                                                   }
-                                                } else if (d15 < d20) {
-                                                   if (d15 > d27) {
-                                                      break;
-                                                   }
-
-                                                   n2 += b4;
-                                                   if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
-                                                      flag5 = true;
-                                                      break label268;
-                                                   }
-
-                                                   d15 += d24;
-                                                } else {
-                                                   if (d20 > d27) {
-                                                      break;
-                                                   }
-
-                                                   n3 += b6;
-                                                   if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d5, entity7)) {
-                                                      flag5 = true;
-                                                      break label268;
-                                                   }
-
-                                                   d20 += d26;
-                                                }
-                                             }
-
-                                             flag5 = false;
-                                          }
-                                       }
-
-                                       if (flag5) {
-                                          flag4 = false;
-                                       } else {
-                                          flag4 = true;
-                                       }
-                                    } else {
-                                       flag4 = false;
-                                    }
-                                 }
-                              }
-
-                              if (!flag4) {
-                                 break label255;
-                              }
-                           }
-
-                           int keyIndex2 = this.getKeyIndex();
-                           Rotation rotation4 = rotation;
-                           RotationUtil.rotationCandidates.add(new Pair<>(rotation4, keyIndex2));
-                        }
-                     }
-                  }
-
-                  this.attackReady = true;
-               }
-            }
-         }
-      }
+   private boolean isHoldingCrystal() {
+      return minecraftClient.player != null
+         && (minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL) || minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL));
    }
 
    @Override
@@ -530,869 +126,304 @@ public class KillAura extends Module {
       this.hasTarget = false;
       this.attackReady = false;
       targetList.clear();
-      this.switchStopwatch.reset();
-      entity = null;
-      this.keepSprint = true;
-      targetRotationMap.clear();
+      this.switchTimer.reset();
+      target = null;
+      this.canKeepSprinting = true;
+      targetRotations.clear();
       this.targetIndex = 0;
-      double d = (double)this.minCPS.getValue().intValue();
-      double d2 = (double)this.maxCPS.getValue().intValue();
-      double d3 = d;
-      double d4 = d3 != d2 && !(d2 - d3 <= 0.0) ? d3 + (d2 - d3) * RandomUtil.random.nextDouble() : d3;
-
-      Double doubleValue = d4;
-      this.currentCps = doubleValue;
+      this.currentCps = this.nextCps();
       super.onEnable();
-   }
-
-   public Boolean shouldRayCastTarget() {
-      boolean flag = !this.targetMode.getCurrentValue().equals("Switch");
-
-      return flag;
-   }
-
-   public Boolean shouldUseHealthColor() {
-      Dropdown markMode = this.markMode;
-      String str = "Box";
-      boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public static Boolean isOldHittingDisabled() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<OldHitting> clazz = OldHitting.class;
-      Class clazz2 = clazz;
-      boolean flag = !((OldHitting)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).isEnabled();
-
-      return flag;
-   }
-
-   public void findTargets() {
-      targetList.clear();
-      if (!this.isScaffoldOrNoSlowActive()) {
-         for (Entity entity2 : Module.minecraftClient.world.getEntities()) {
-            boolean flag = true;
-            boolean flag2 = true;
-            boolean flag3;
-            if (entity2 instanceof LivingEntity livingEntity) {
-               if (entity2 == MinecraftClient.getInstance().player) {
-                  flag3 = false;
-               } else {
-                  boolean flag4;
-                  label301: {
-                     if (flag) {
-                        boolean flag5;
-                        if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
-                           Targets targets = Targets.targets;
-                           if (entity2 instanceof PlayerEntity) {
-                              flag5 = targets.players.getValue();
-                           } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
-                              flag5 = targets.mobs.getValue();
-                           } else if (entity2 instanceof VillagerEntity) {
-                              flag5 = targets.villagers.getValue();
-                           } else if (entity2 instanceof AnimalEntity) {
-                              flag5 = targets.animals.getValue();
-                           } else {
-                              flag5 = false;
-                           }
-                        } else {
-                           flag5 = false;
-                        }
-
-                        if (!flag5) {
-                           flag4 = false;
-                           break label301;
-                        }
-                     }
-
-                     flag4 = true;
-                  }
-
-                  if (!flag4) {
-                     flag3 = false;
-                  } else if (!(entity2 instanceof PlayerEntity)) {
-                     flag3 = true;
-                  } else {
-                     label383: {
-                        if (flag2) {
-                           Entity entity5 = livingEntity;
-                           boolean flag6;
-                           if (!(entity5 instanceof PlayerEntity)) {
-                              flag6 = false;
-                           } else if (Module.minecraftClient.player == null) {
-                              flag6 = false;
-                           } else {
-                              ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                              Class<Teams> clazz = Teams.class;
-                              Class clazz2 = clazz;
-                              Class clazz3 = clazz2;
-                              if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
-                                 flag6 = false;
-                              } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                                 int teamColorValue = entity5.getTeamColorValue();
-                                 int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                 boolean flag7 = teamColorValue == teamColorValue2;
-
-                                 flag6 = flag7;
-                              } else {
-                                 String scoreboardTeamName = Teams.getScoreboardTeamName(entity5);
-                                 String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                                 flag6 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                              }
-                           }
-
-                           if (flag6) {
-                              flag3 = false;
-                              break label383;
-                           }
-                        }
-
-                        for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                           if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
-                              flag3 = false;
-                              break label383;
-                           }
-                        }
-
-                        FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-                        String string = livingEntity.getName().getString();
-                        if (friendManager.friends.contains(string)) {
-                           flag3 = false;
-                        } else {
-                           Entity entity6 = livingEntity;
-                           ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                           Class<AntiBot> clazz4 = AntiBot.class;
-                           Class clazz5 = clazz4;
-                           Class clazz6 = clazz5;
-                           boolean flag8;
-                           if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
-                              flag8 = false;
-                           } else if (entity6 instanceof PlayerEntity playerEntity) {
-                              if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                                 flag8 = true;
-                              } else {
-                                 label395: {
-                                    if (AntiBot.checkLatestBot.getValue()) {
-                                       if (AntiBot.latestBotList.contains(entity6)) {
-                                          flag8 = false;
-                                          break label395;
-                                       }
-
-                                       boolean flag9 = true;
-
-                                       for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                                          if (!itemStack.isEmpty()) {
-                                             flag9 = false;
-                                             break;
-                                          }
-                                       }
-
-                                       boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                                       if (flag9 && flag10) {
-                                          float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                          boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                                          if (flag11) {
-                                             flag8 = true;
-                                             break label395;
-                                          }
-
-                                          AntiBot.latestBotList.add(entity6);
-                                       }
-                                    }
-
-                                    if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                                       flag8 = false;
-                                    } else {
-                                       flag8 = true;
-                                    }
-                                 }
-                              }
-                           } else {
-                              flag8 = true;
-                           }
-
-                           boolean flag12 = !flag8;
-
-                           flag3 = flag12;
-                        }
-                     }
-                  }
-               }
-            } else {
-               flag3 = false;
-            }
-
-            if (flag3
-               && RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), entity2.getBoundingBox())
-                     .distanceTo(Module.minecraftClient.player.getEyePos())
-                  <= this.range.getValue().doubleValue() + this.discoverOffset.getValue().doubleValue()) {
-               targetList.add(entity2);
-               Dropdown targetMode = this.targetMode;
-               String str2 = "Multi";
-               if (targetMode.options[targetMode.getValue()].equalsIgnoreCase(str2)) {
-                  Rotation rotation = AimRotationUtil.toRotation(
-                     AimRotationUtil.findBestRotation(Module.minecraftClient.player, entity2, Module.minecraftClient.getRenderTickCounter().getTickDelta(false))
-                  );
-                  float yaw = rotation.yaw;
-                  float pitch = rotation.pitch;
-                  double d = this.range.getValue().doubleValue();
-                  float f2 = pitch;
-                  float f3 = yaw;
-                  Box boundingBox = entity2.getBoundingBox();
-                  boolean flag13;
-                  if (boundingBox == null) {
-                     flag13 = false;
-                  } else {
-                     Vec3d eyePos = BlockRaycastUtil.eyePos;
-                     ClientWorld clientWorld = MinecraftClient.getInstance().world;
-                     Vec3d vec3d = Vec3d.fromPolar(f2, f3).normalize();
-                     if (vec3d.lengthSquared() < 1.0E-12) {
-                        flag13 = false;
-                     } else {
-                        double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
-                        if (Double.isFinite(d2) && !(d2 < 0.0) && !(d2 > d)) {
-                           ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-                           World world = clientWorld;
-                           double d3 = d2;
-                           Entity entity8 = player;
-                           int n = MathHelper.floor(eyePos.x);
-                           int n2 = MathHelper.floor(eyePos.y);
-                           int n3 = MathHelper.floor(eyePos.z);
-                           byte b;
-                           if (vec3d.x > 0.0) {
-                              b = 1;
-                           } else if (vec3d.x < 0.0) {
-                              b = -1;
-                           } else {
-                              b = 0;
-                           }
-
-                           byte b2 = b;
-                           byte b3;
-                           if (vec3d.y > 0.0) {
-                              b3 = 1;
-                           } else if (vec3d.y < 0.0) {
-                              b3 = -1;
-                           } else {
-                              b3 = 0;
-                           }
-
-                           byte b4 = b3;
-                           byte b5;
-                           if (vec3d.z > 0.0) {
-                              b5 = 1;
-                           } else if (vec3d.z < 0.0) {
-                              b5 = -1;
-                           } else {
-                              b5 = 0;
-                           }
-
-                           byte b6 = b5;
-                           double d4 = vec3d.x;
-                           double d5 = eyePos.x;
-                           double d6;
-                           if (b == 0) {
-                              d6 = Double.POSITIVE_INFINITY;
-                           } else {
-                              double d7 = b > 0 ? (double)(n + 1) : (double)n;
-
-                              d6 = (d7 - d5) / d4;
-                           }
-
-                           double d8 = d6;
-                           double d9 = vec3d.y;
-                           double d10 = eyePos.y;
-                           double d11;
-                           if (b3 == 0) {
-                              d11 = Double.POSITIVE_INFINITY;
-                           } else {
-                              double d12 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
-
-                              d11 = (d12 - d10) / d9;
-                           }
-
-                           double d13 = d11;
-                           double d14 = vec3d.z;
-                           double d15 = eyePos.z;
-                           double d16;
-                           if (b5 == 0) {
-                              d16 = Double.POSITIVE_INFINITY;
-                           } else {
-                              double d17 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
-
-                              d16 = (d17 - d15) / d14;
-                           }
-
-                           double d18 = d16;
-                           double d19 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
-
-                           double d20 = d19;
-                           double d21 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
-
-                           double d22 = d21;
-                           double d23 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
-
-                           double d24 = d23;
-                           double d25 = Math.min(d2, d);
-                           boolean flag14;
-                           if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity8)) {
-                              flag14 = true;
-                           } else {
-                              label387: {
-                                 while (true) {
-                                    if (d8 < d13) {
-                                       if (d8 < d18) {
-                                          if (d8 > d25) {
-                                             break;
-                                          }
-
-                                          n += b2;
-                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
-                                             flag14 = true;
-                                             break label387;
-                                          }
-
-                                          d8 += d20;
-                                       } else {
-                                          if (d18 > d25) {
-                                             break;
-                                          }
-
-                                          n3 += b6;
-                                          if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
-                                             flag14 = true;
-                                             break label387;
-                                          }
-
-                                          d18 += d24;
-                                       }
-                                    } else if (d13 < d18) {
-                                       if (d13 > d25) {
-                                          break;
-                                       }
-
-                                       n2 += b4;
-                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
-                                          flag14 = true;
-                                          break label387;
-                                       }
-
-                                       d13 += d22;
-                                    } else {
-                                       if (d18 > d25) {
-                                          break;
-                                       }
-
-                                       n3 += b6;
-                                       if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity8)) {
-                                          flag14 = true;
-                                          break label387;
-                                       }
-
-                                       d18 += d24;
-                                    }
-                                 }
-
-                                 flag14 = false;
-                              }
-                           }
-
-                           if (flag14) {
-                              flag13 = false;
-                           } else {
-                              flag13 = true;
-                           }
-                        } else {
-                           flag13 = false;
-                        }
-                     }
-                  }
-
-                  if (flag13) {
-                     targetRotationMap.put(entity2, rotation);
-                  }
-               } else if (!targetRotationMap.isEmpty()) {
-                  targetRotationMap.clear();
-               }
-            }
-         }
-      }
-
-      if (targetList.isEmpty()) {
-         entity = null;
-         this.keepSprint = true;
-         targetRotationMap.clear();
-      } else {
-         targetList.sort(Comparator.comparingDouble(this::getSortValue));
-      }
-   }
-
-   public Boolean shouldUseCustomRotation() {
-      Dropdown rotationMode = this.rotationMode;
-      String str = "Normal";
-      boolean flag = !rotationMode.options[rotationMode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public Boolean shouldUseCustomMark() {
-      Dropdown markMode = this.markMode;
-      String str = "Box";
-      boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public boolean canAttackThroughRaycast(Entity entity) {
-      if (entity == null) {
-         return false;
-      } else {
-         Float floatValue = (RotationUtil.client.player == null && RotationUtil.currentRotation != null
-               ? RotationUtil.currentRotation
-               : (
-                  RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                     ? new Rotation(0.0F, 0.0F)
-                     : (
-                        RotationUtil.currentRotation == null
-                           ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                           : RotationUtil.currentRotation
-                     )
-               ))
-            .yaw;
-         Rotation rotation = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
-            : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
-                  )
-            );
-         float f = floatValue;
-         float pitch = rotation.pitch;
-         double d = this.range.asDouble();
-         float f2 = pitch;
-         float f3 = f;
-         Box boundingBox = entity.getBoundingBox();
-         boolean flag;
-         if (boundingBox == null) {
-            flag = false;
-         } else {
-            Vec3d eyePos = BlockRaycastUtil.eyePos;
-            ClientWorld clientWorld = MinecraftClient.getInstance().world;
-            Vec3d vec3d = Vec3d.fromPolar(f2, f3).normalize();
-            if (vec3d.lengthSquared() < 1.0E-12) {
-               flag = false;
-            } else {
-               double d2 = BlockRaycastUtil.rayIntersectsBox(eyePos, vec3d, boundingBox);
-               if (Double.isFinite(d2) && !(d2 < 0.0) && !(d2 > d)) {
-                  ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-                  World world = clientWorld;
-                  double d3 = d2;
-                  Entity entity3 = player;
-                  int n = MathHelper.floor(eyePos.x);
-                  int n2 = MathHelper.floor(eyePos.y);
-                  int n3 = MathHelper.floor(eyePos.z);
-                  byte b;
-                  if (vec3d.x > 0.0) {
-                     b = 1;
-                  } else if (vec3d.x < 0.0) {
-                     b = -1;
-                  } else {
-                     b = 0;
-                  }
-
-                  byte b2 = b;
-                  byte b3;
-                  if (vec3d.y > 0.0) {
-                     b3 = 1;
-                  } else if (vec3d.y < 0.0) {
-                     b3 = -1;
-                  } else {
-                     b3 = 0;
-                  }
-
-                  byte b4 = b3;
-                  byte b5;
-                  if (vec3d.z > 0.0) {
-                     b5 = 1;
-                  } else if (vec3d.z < 0.0) {
-                     b5 = -1;
-                  } else {
-                     b5 = 0;
-                  }
-
-                  byte b6 = b5;
-                  double d4 = vec3d.x;
-                  double d5 = eyePos.x;
-                  double d6;
-                  if (b == 0) {
-                     d6 = Double.POSITIVE_INFINITY;
-                  } else {
-                     double d7 = b > 0 ? (double)(n + 1) : (double)n;
-
-                     d6 = (d7 - d5) / d4;
-                  }
-
-                  double d8 = d6;
-                  double d9 = vec3d.y;
-                  double d10 = eyePos.y;
-                  double d11;
-                  if (b3 == 0) {
-                     d11 = Double.POSITIVE_INFINITY;
-                  } else {
-                     double d12 = b3 > 0 ? (double)(n2 + 1) : (double)n2;
-
-                     d11 = (d12 - d10) / d9;
-                  }
-
-                  double d13 = d11;
-                  double d14 = vec3d.z;
-                  double d15 = eyePos.z;
-                  double d16;
-                  if (b5 == 0) {
-                     d16 = Double.POSITIVE_INFINITY;
-                  } else {
-                     double d17 = b5 > 0 ? (double)(n3 + 1) : (double)n3;
-
-                     d16 = (d17 - d15) / d14;
-                  }
-
-                  double d18 = d16;
-                  double d19 = b != 0 ? 1.0 / Math.abs(vec3d.x) : Double.POSITIVE_INFINITY;
-
-                  double d20 = d19;
-                  double d21 = b3 != 0 ? 1.0 / Math.abs(vec3d.y) : Double.POSITIVE_INFINITY;
-
-                  double d22 = d21;
-                  double d23 = b5 != 0 ? 1.0 / Math.abs(vec3d.z) : Double.POSITIVE_INFINITY;
-
-                  double d24 = d23;
-                  double d25 = Math.min(d2, d);
-                  boolean flag2;
-                  if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d2, entity3)) {
-                     flag2 = true;
-                  } else {
-                     label210: {
-                        while (true) {
-                           if (d8 < d13) {
-                              if (d8 < d18) {
-                                 if (d8 > d25) {
-                                    break;
-                                 }
-
-                                 n += b2;
-                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
-                                    flag2 = true;
-                                    break label210;
-                                 }
-
-                                 d8 += d20;
-                              } else {
-                                 if (d18 > d25) {
-                                    break;
-                                 }
-
-                                 n3 += b6;
-                                 if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
-                                    flag2 = true;
-                                    break label210;
-                                 }
-
-                                 d18 += d24;
-                              }
-                           } else if (d13 < d18) {
-                              if (d13 > d25) {
-                                 break;
-                              }
-
-                              n2 += b4;
-                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
-                                 flag2 = true;
-                                 break label210;
-                              }
-
-                              d13 += d22;
-                           } else {
-                              if (d18 > d25) {
-                                 break;
-                              }
-
-                              n3 += b6;
-                              if (BlockRaycastUtil.isBlockOutlineBlockingRay(world, eyePos, vec3d, new BlockPos(n, n2, n3), d3, entity3)) {
-                                 flag2 = true;
-                                 break label210;
-                              }
-
-                              d18 += d24;
-                           }
-                        }
-
-                        flag2 = false;
-                     }
-                  }
-
-                  if (flag2) {
-                     flag = false;
-                  } else {
-                     flag = true;
-                  }
-               } else {
-                  flag = false;
-               }
-            }
-         }
-
-         return flag && Module.minecraftClient.currentScreen == null;
-      }
-   }
-
-   public void attackEntity(Entity entity) {
-      AttackCounter instance = AttackCounter.instance;
-      boolean flag = instance.getAttackCount() >= 20;
-
-      if (!flag) {
-         Module.minecraftClient.interactionManager.attackEntity(Module.minecraftClient.player, entity);
-         Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-         AttackCounter.instance.recordAttack();
-      }
-
-      this.keepSprint = false;
-   }
-
-   public void attackWithRotation(Entity entity, Rotation rotation) {
-      PacketDispatcher.switchRotationAndUseItem(rotation);
-      this.attackEntity(entity);
-   }
-
-   public KillAura() {
-      super(Category.Combat, "KillAura", "Automatically attacks entities", 82);
-      killAura = this;
-   }
-
-   @Override
-   public int getKeyIndex() {
-      return 1;
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      this.setInfoText(this.targetMode.getCurrentValue());
-   }
-
-   public boolean isScaffoldOrNoSlowActive() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<Scaffold> clazz = Scaffold.class;
-      Class clazz2 = clazz;
-      Class clazz3 = clazz2;
-      return (moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled() || NoSlowTest.holding);
-   }
-
-   public Boolean shouldUseCustomMark2() {
-      Dropdown markMode = this.markMode;
-      String str = "Box";
-      boolean flag = !markMode.options[markMode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public static boolean isBlockingAnimationActive() {
-      return killAura.isEnabled() && killAura.hasTarget && killAura.blockingAnimation.getValue();
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         boolean flag = (Module.minecraftClient.player != null
-            && (Module.minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL)
-               || Module.minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL)));
-
-         if (flag) {
-            entity = null;
-            this.keepSprint = true;
-            targetRotationMap.clear();
-            this.attackReady = false;
-         }
-
-         if (this.autoDisable.getValue() && Module.minecraftClient.world != null) {
-            if (!Module.minecraftClient.player.isAlive()) {
-               this.setEnabled(false);
-               return;
-            }
-
-            if (Module.minecraftClient.player.age <= 1) {
-               this.setEnabled(false);
-            }
-         }
-      }
-   }
-
-   public double getSortValue(Entity entity) {
-      if (Module.minecraftClient.player == null) {
-         return Double.MAX_VALUE;
-      } else if (entity instanceof LivingEntity livingEntity) {
-         String currentValue = this.sortedBy.getCurrentValue();
-
-         return switch (currentValue) {
-            case "Lowest Health" -> (double)livingEntity.getHealth();
-            case "Lowest Armor" -> (double)livingEntity.getArmor();
-            case "Closest Distance" -> (double)Module.minecraftClient.player.distanceTo(entity);
-            default -> (double)Module.minecraftClient.player.distanceTo(entity);
-         };
-      } else {
-         return Double.MAX_VALUE;
-      }
    }
 
    @Override
    public void onDisable() {
       this.hasTarget = false;
-      entity = null;
-      this.keepSprint = true;
-      targetRotationMap.clear();
+      target = null;
+      this.canKeepSprinting = true;
+      targetRotations.clear();
       targetList.clear();
       this.targetIndex = 0;
    }
 
-   public void updateCurrentTarget() {
-      if (!targetList.isEmpty()) {
-         if (this.targetIndex >= targetList.size()) {
-            this.targetIndex = 0;
-         }
+   @EventHandler(priority = -200)
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null
+         || this.isHoldingCrystal() || target == null || !target.isAlive() || !minecraftClient.player.canSee(target)) {
+         return;
+      }
+      if (this.raycast.getValue() && !this.canAttackThroughRaycast(target) && !this.isMultiTarget()) {
+         return;
+      }
+      if (minecraftClient.player.isUsingItem() || Southside.INSTANCE.getModuleManager().getModuleByClass(KBController.class).hasActiveRotation()) {
+         return;
+      }
+      if (this.attackReady) {
+         this.performScheduledAttack();
+         this.attackReady = false;
+      }
+   }
 
-         if (RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), targetList.get(this.targetIndex).getBoundingBox())
-               .distanceTo(Module.minecraftClient.player.getEyePos())
-            <= this.range.getValue().doubleValue()) {
-            entity = targetList.get(this.targetIndex);
-         } else {
-            entity = targetList.getFirst();
+   private void performScheduledAttack() {
+      if (minecraftClient.player == null || minecraftClient.player.isUsingItem() || this.isHoldingCrystal()
+         || minecraftClient.player.getMainHandStack().getItem() == Items.ENDER_PEARL) {
+         return;
+      }
+      if (this.waitForRod.getValue() && Southside.INSTANCE.getModuleManager().getModuleByClass(AutoRod.class).rodThrown) {
+         return;
+      }
+      if (this.useAttackCooldown.getValue() && minecraftClient.player.getAttackCooldownProgress(0.0F) < 1.0F
+         || target == null || !target.isAlive()) {
+         return;
+      }
+      AutoTool autoTool = Southside.INSTANCE.getModuleManager().getModuleByClass(AutoTool.class);
+      if (autoTool.isEnabled()) {
+         autoTool.switchAutoWeapon();
+      }
+      if (attackTimer.hasPassed((long)(1000.0 / this.currentCps))) {
+         this.currentCps = this.nextCps();
+         if (this.isMultiTarget() && !targetRotations.isEmpty()) {
+            targetRotations.forEach(this::attackWithRotation);
+            attackTimer.reset();
+            return;
          }
-
-         if (targetList.size() > 1
-            && this.targetMode.getCurrentValue().equals("Switch")
-            && this.switchStopwatch.hasElapsed(this.switchDelay.getValue().doubleValue())) {
-            this.targetIndex++;
-            this.switchStopwatch.reset();
+         if (keepSprint.getValue() && !this.canKeepSprinting && minecraftClient.player.isSprinting()
+            && Velocity.pendingAttacks <= 0 && !Velocity.velocityHeld
+            && (!minecraftClient.player.isOnGround() || !minecraftClient.options.jumpKey.isPressed())) {
+            this.stopSprinting();
+            return;
          }
+         this.attackEntity(target);
+         attackTimer.reset();
+         wasSprinting = minecraftClient.player.lastSprinting;
+      }
+      if (Criticals.mode.getCurrentValue().equalsIgnoreCase("Packet") && Velocity.pendingAttacks <= 0
+         && minecraftClient.player.getVelocity().y < 0.0
+         && Southside.INSTANCE.getModuleManager().getModuleByClass(Criticals.class).isEnabled() && !minecraftClient.player.isOnGround()) {
+         this.stopSprinting();
+      }
+   }
 
-         if (targetList.size() > 1 && this.targetMode.getCurrentValue().equals("Single")) {
-            if (RayBoxIntersection.clampToBox(Module.minecraftClient.player.getEyePos(), entity.getBoundingBox())
-                  .distanceTo(Module.minecraftClient.player.getEyePos())
-               > this.range.getValue().doubleValue() + this.discoverOffset.getValue().doubleValue()) {
-               this.targetIndex++;
-            } else if (!entity.isAlive()) {
-               this.targetIndex++;
+   private double nextCps() {
+      double minimum = (double)this.minCps.getValue().intValue();
+      double maximum = (double)this.maxCps.getValue().intValue();
+      return minimum < maximum ? minimum + (maximum - minimum) * RandomUtils.random.nextDouble() : minimum;
+   }
+
+   private void stopSprinting() {
+      PlayerUtils.client.player.setSprinting(false);
+      PlayerUtils.client.options.sprintKey.setPressed(false);
+   }
+
+   private void attackEntity(Entity candidate) {
+      if (AttackCounter.instance.getAttackCount() < MAX_ATTACK_COUNT) {
+         minecraftClient.interactionManager.attackEntity(minecraftClient.player, candidate);
+         minecraftClient.player.swingHand(Hand.MAIN_HAND);
+         AttackCounter.instance.recordAttack();
+      }
+      this.canKeepSprinting = false;
+   }
+
+   private void attackWithRotation(Entity candidate, Rotation rotation) {
+      PacketUtils.switchRotationAndUseItem(rotation);
+      this.attackEntity(candidate);
+   }
+
+   @EventHandler(priority = -100)
+   public void onUpdate(RotationEvent event) {
+      EntityEffectRenderer.updateAnimation();
+      this.hasTarget = target != null;
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+         return;
+      }
+      if (this.isHoldingCrystal()) {
+         this.clearTargetForCrystal();
+         return;
+      }
+      this.findTargets();
+      if (targetList.isEmpty()) {
+         return;
+      }
+      this.updateCurrentTarget();
+      if (target != null && target.isAlive() && minecraftClient.player.canSee(target)) {
+         this.updateTargetRotation();
+         this.attackReady = true;
+      }
+   }
+
+   private void updateTargetRotation() {
+      if (this.isMultiTarget()) {
+         if (!targetRotations.isEmpty()) {
+            this.targetRotation = targetRotations.get(target);
+            if (this.targetRotation != null) {
+               RotationUtils.rotationList.add(new Pair<>(this.targetRotation, this.rotationPriority()));
             }
+         }
+         return;
+      }
+      Rotation rotation = switch (this.rotationMode.getCurrentValue()) {
+         case "Normal" -> RotationUtils.getRotationByVector(minecraftClient.player.getEyePos(),
+            RayBoxIntersection.clampToBox(minecraftClient.player.getEyePos(), target.getBoundingBox()), this.rotationNoise.getValue());
+         case "Legit" -> RotationUtils.getRotationToEntityInRange(target, this.range.getValue().doubleValue(), 0.0, 1.0F);
+         case "Better" -> RotationUtils.findVisibleRotationToEntity(RotationUtils.client.player, target, this.range.getValue().doubleValue());
+         case "Smart" -> AimRotationUtil.toRotation(AimRotationUtil.findBestRotation(
+            minecraftClient.player, target, minecraftClient.getRenderTickCounter().getTickDelta(false)));
+         default -> null;
+      };
+      if (this.quantizeRotation.getValue() && rotation != null) {
+         float sensitivity = minecraftClient.options.getMouseSensitivity().getValue().floatValue();
+         float factor = sensitivity * 0.6F + 0.2F;
+         float step = factor * factor * factor * 1.2F;
+         rotation.yaw -= rotation.yaw % step;
+         rotation.pitch -= rotation.pitch % step;
+      }
+      this.targetRotation = rotation;
+      if (rotation == null) {
+         return;
+      }
+      if (this.requireRaycastForRotation.getValue()
+         && !ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, (double)this.range.getValue().floatValue(), target.getBoundingBox())) {
+         return;
+      }
+      RotationUtils.rotationList.add(new Pair<>(rotation, this.rotationPriority()));
+   }
+
+   private void findTargets() {
+      targetList.clear();
+      targetRotations.clear();
+      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !NoSlowTest.holding) {
+         for (Entity candidate : minecraftClient.world.getEntities()) {
+            if (TargetFilter.isValidTarget(candidate)
+               && this.distanceToTargetBox(candidate) <= this.range.getValue().doubleValue() + this.searchRangeOffset.getValue().doubleValue()) {
+               targetList.add(candidate);
+               if (this.isMultiTarget()) {
+                  Rotation rotation = AimRotationUtil.toRotation(AimRotationUtil.findBestRotation(
+                     minecraftClient.player, candidate, minecraftClient.getRenderTickCounter().getTickDelta(false)));
+                  if (ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, this.range.getValue().doubleValue(), candidate.getBoundingBox())) {
+                     targetRotations.put(candidate, rotation);
+                  }
+               }
+            }
+         }
+      }
+      if (targetList.isEmpty()) {
+         target = null;
+         this.canKeepSprinting = true;
+         targetRotations.clear();
+      } else {
+         targetList.sort(Comparator.comparingDouble(this::getSortValue));
+      }
+   }
+
+   private double distanceToTargetBox(Entity candidate) {
+      return RayBoxIntersection.clampToBox(minecraftClient.player.getEyePos(), candidate.getBoundingBox()).distanceTo(minecraftClient.player.getEyePos());
+   }
+
+   private double getSortValue(Entity candidate) {
+      if (minecraftClient.player == null || !(candidate instanceof LivingEntity living)) {
+         return Double.MAX_VALUE;
+      }
+      return switch (this.targetPriority.getCurrentValue()) {
+         case "Lowest Health" -> (double)living.getHealth();
+         case "Lowest Armor" -> (double)living.getArmor();
+         default -> (double)minecraftClient.player.distanceTo(candidate);
+      };
+   }
+
+   private void updateCurrentTarget() {
+      if (targetList.isEmpty()) {
+         return;
+      }
+      if (this.targetIndex >= targetList.size()) {
+         this.targetIndex = 0;
+      }
+      target = this.distanceToTargetBox(targetList.get(this.targetIndex)) <= this.range.getValue().doubleValue()
+         ? targetList.get(this.targetIndex) : targetList.getFirst();
+      if (targetList.size() > 1 && this.targetMode.getCurrentValue().equals("Switch") && this.switchTimer.hasElapsed(this.switchDelay.getValue().doubleValue())) {
+         this.targetIndex++;
+         this.switchTimer.reset();
+      }
+      if (targetList.size() > 1 && this.targetMode.getCurrentValue().equals("Single")
+         && (this.distanceToTargetBox(target) > this.range.getValue().doubleValue() + this.searchRangeOffset.getValue().doubleValue() || !target.isAlive())) {
+         this.targetIndex++;
+      }
+   }
+
+   public boolean canAttackThroughRaycast(Entity candidate) {
+      if (candidate == null) {
+         return false;
+      }
+      Rotation rotation = RotationUtils.getRotationSafely();
+      return ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, this.range.asDouble(), candidate.getBoundingBox()) && minecraftClient.currentScreen == null;
+   }
+
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      this.setSuffix(this.targetMode.getCurrentValue());
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null) {
+         return;
+      }
+      if (this.isHoldingCrystal()) {
+         this.clearTargetForCrystal();
+      }
+      if (this.autoDisable.getValue() && minecraftClient.world != null) {
+         if (!minecraftClient.player.isAlive()) {
+            this.setEnabled(false);
+            return;
+         }
+         if (minecraftClient.player.age <= 1) {
+            this.setEnabled(false);
          }
       }
    }
 
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (entity != null) {
-         float health = ((LivingEntity)entity).getHealth();
-         float f = 20.0F;
-         float f2 = health;
-         float f3 = f2 * (20.0F / f);
-         float[] fs = new float[]{0.0F, 0.3F, 0.7F, 1.0F};
-         Color[] colors = new Color[]{Color.RED, Color.RED, Color.YELLOW, Color.GREEN};
-         float f4 = MathHelper.clamp(f3 / 20.0F, 0.0F, 1.0F);
-         if (fs.length != colors.length) {
-            throw new IllegalArgumentException("Fractions and colours must have equal number of elements");
-         }
+   private void clearTargetForCrystal() {
+      target = null;
+      this.canKeepSprinting = true;
+      targetRotations.clear();
+      this.attackReady = false;
+   }
 
-         int[] ns = ColorUtil.findGradientSegment(fs, f4);
-         float[] fs2 = new float[]{fs[ns[0]], fs[ns[1]]};
-         Color color = colors[ns[0]];
-         Color color2 = colors[ns[1]];
-         float f5 = fs2[1] - fs2[0];
-         float f6 = f4 - fs2[0];
-         float f7 = f6 / f5;
-         Color color3 = ColorUtil.blend(color, color2, 1.0F - f7);
-         Color color4 = color3.brighter();
-         double prevX = entity.getX() - entity.prevX;
-         double prevY = entity.getY() - entity.prevY;
-         double prevZ = entity.getZ() - entity.prevZ;
-         float tickDelta = render3DEvent.tickDelta;
-         String currentValue = this.markMode.getCurrentValue();
-         switch (currentValue) {
-            case "None":
-            case "ThunderHack":
-            case "CelkaPasta":
-            default:
-               break;
-            case "NurikZapen":
-               ScissorBatcher.end();
-               EntityEffectRenderer.renderCaptureMarker(entity);
-               ScissorBatcher.begin(render3DEvent.getMatrixStack());
-               break;
-            case "ThunderHack2":
-               ScissorBatcher.end();
-               EntityEffectRenderer.renderFireflySwirl(14, 8, 1.8F, 3.0F, entity);
-               ScissorBatcher.begin(render3DEvent.getMatrixStack());
-               break;
-            case "Box":
-               Box box = entity.getBoundingBox()
-                  .expand(0.1, 0.2, 0.1)
-                  .offset(-prevX + prevX * (double)tickDelta, -prevY + prevY * (double)tickDelta, -prevZ + prevZ * (double)tickDelta);
-               Color color5 = this.healthColor.getValue()
-                  ? new Color(color4.getRed(), color4.getGreen(), color4.getBlue(), 50)
-                  : this.sideColor.getValue().toAwtColor();
-               Color color6 = this.healthColor.getValue()
-                  ? new Color(color4.getRed(), color4.getGreen(), color4.getBlue(), 90)
-                  : this.lineColor.getValue().toAwtColor();
-               double maxZ = box.maxZ;
-               double maxY = box.maxY;
-               double maxX = box.maxX;
-               double minZ = box.minZ;
-               double minY = box.minY;
-               double minX = box.minX;
-               int n = MeshBuffers.quadBatch.addVertex(minX, minY, minZ).color(color5).vertex();
-               int n2 = MeshBuffers.quadBatch.addVertex(minX, minY, maxZ).color(color5).vertex();
-               int n3 = MeshBuffers.quadBatch.addVertex(maxX, minY, minZ).color(color5).vertex();
-               int n4 = MeshBuffers.quadBatch.addVertex(maxX, minY, maxZ).color(color5).vertex();
-               int n5 = MeshBuffers.quadBatch.addVertex(minX, maxY, minZ).color(color5).vertex();
-               int n6 = MeshBuffers.quadBatch.addVertex(minX, maxY, maxZ).color(color5).vertex();
-               int n7 = MeshBuffers.quadBatch.addVertex(maxX, maxY, minZ).color(color5).vertex();
-               int n8 = MeshBuffers.quadBatch.addVertex(maxX, maxY, maxZ).color(color5).vertex();
-               MeshBuffers.quadBatch.addQuad(n, n2, n6, n5);
-               MeshBuffers.quadBatch.addQuad(n3, n7, n8, n4);
-               MeshBuffers.quadBatch.addQuad(n, n5, n7, n3);
-               MeshBuffers.quadBatch.addQuad(n2, n4, n8, n6);
-               MeshBuffers.quadBatch.addQuad(n, n3, n4, n2);
-               MeshBuffers.quadBatch.addQuad(n5, n6, n8, n7);
-               maxZ = box.maxZ;
-               maxY = box.maxY;
-               maxX = box.maxX;
-               minZ = box.minZ;
-               minY = box.minY;
-               minX = box.minX;
-               n = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color6).vertex();
-               n2 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color6).vertex();
-               n3 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color6).vertex();
-               n4 = MeshBuffers.lineBatch.addVertex(maxX, minY, maxZ).color(color6).vertex();
-               n5 = MeshBuffers.lineBatch.addVertex(minX, maxY, minZ).color(color6).vertex();
-               n6 = MeshBuffers.lineBatch.addVertex(minX, maxY, maxZ).color(color6).vertex();
-               n7 = MeshBuffers.lineBatch.addVertex(maxX, maxY, minZ).color(color6).vertex();
-               n8 = MeshBuffers.lineBatch.addVertex(maxX, maxY, maxZ).color(color6).vertex();
-               MeshBuffers.lineBatch.addLine(n, n5);
-               MeshBuffers.lineBatch.addLine(n2, n6);
-               MeshBuffers.lineBatch.addLine(n3, n7);
-               MeshBuffers.lineBatch.addLine(n4, n8);
-               MeshBuffers.lineBatch.addLine(n, n2);
-               MeshBuffers.lineBatch.addLine(n3, n4);
-               MeshBuffers.lineBatch.addLine(n, n3);
-               MeshBuffers.lineBatch.addLine(n2, n4);
-               MeshBuffers.lineBatch.addLine(n5, n6);
-               MeshBuffers.lineBatch.addLine(n7, n8);
-               MeshBuffers.lineBatch.addLine(n5, n7);
-               MeshBuffers.lineBatch.addLine(n6, n8);
+   public static boolean isBlockingAnimationActive() {
+      return instance.isEnabled() && instance.hasTarget && instance.blockingAnimation.getValue();
+   }
+
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      Entity renderedTarget = target;
+      if (!(renderedTarget instanceof LivingEntity living)) {
+         return;
+      }
+      Color targetHealthColor = ColorUtil.getHealthColor(living.getHealth(), 20.0F);
+      double motionX = renderedTarget.getX() - renderedTarget.prevX;
+      double motionY = renderedTarget.getY() - renderedTarget.prevY;
+      double motionZ = renderedTarget.getZ() - renderedTarget.prevZ;
+      float tickDelta = event.tickDelta;
+      switch (this.targetMarker.getCurrentValue()) {
+         case "NurikZapen" -> {
+            ScissorBatcher.end();
+            EntityEffectRenderer.renderCaptureMarker(renderedTarget);
+            ScissorBatcher.begin(event.getMatrixStack());
          }
+         case "ThunderHack2" -> {
+            ScissorBatcher.end();
+            EntityEffectRenderer.renderFireflySwirl(14, 8, 1.8F, 3.0F, renderedTarget);
+            ScissorBatcher.begin(event.getMatrixStack());
+         }
+         case "Box" -> {
+            Box bounds = renderedTarget.getBoundingBox().expand(0.1, 0.2, 0.1)
+               .offset(-motionX + motionX * (double)tickDelta, -motionY + motionY * (double)tickDelta, -motionZ + motionZ * (double)tickDelta);
+            Color fill = this.healthColor.getValue()
+               ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 50) : this.sideColor.getValue().toAwtColor();
+            Color outline = this.healthColor.getValue()
+               ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 90) : this.lineColor.getValue().toAwtColor();
+            Render3D.quadBatch.addBoxFaces(bounds, fill);
+            Render3D.lineBatch.addBoxEdges(bounds, outline);
+         }
+         default -> { }
       }
    }
 }

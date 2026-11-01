@@ -2,7 +2,7 @@ package dev.southside.config;
 
 import dev.southside.hud.HudManager;
 import dev.southside.module.ModuleDescriptor;
-import dev.southside.util.KeybindManager;
+import dev.southside.utils.KeybindManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;

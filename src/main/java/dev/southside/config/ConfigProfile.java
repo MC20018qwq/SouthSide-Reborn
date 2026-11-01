@@ -1,6 +1,6 @@
 package dev.southside.config;
 
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import java.util.ArrayList;
 import java.util.List;
 

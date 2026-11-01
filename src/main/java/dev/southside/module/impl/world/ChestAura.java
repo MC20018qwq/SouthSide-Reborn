@@ -1,39 +1,35 @@
 package dev.southside.module.impl.world;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
-import dev.southside.event.impl.SetWorldEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.AttackEntityEvent;
+import dev.southside.event.events.MovementInputEvent;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.movement.NoSlowTest;
 import dev.southside.module.impl.player.Blink;
-import dev.southside.module.impl.player.Stealer2;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.InventoryUtil;
-import dev.southside.util.Pair;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.world.BlockRaycastUtil;
-import dev.southside.world.ChestTracker;
+import dev.southside.module.impl.player.Stealer;
+import dev.southside.utils.InventoryUtil;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.TimerUtil;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.util.Random;
-import java.util.function.Predicate;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.block.EnderChestBlock;
 import net.minecraft.block.LeavesBlock;
 import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -49,293 +45,33 @@ public class ChestAura extends Module {
    public final Switch rayCast = new Switch("RayCast", true);
    public final Switch enderChest = new Switch("Ender Chest", false);
    public final Switch noMove = new Switch("NoMove", false);
-   public final TimerUtil delayTimer = new TimerUtil();
-   public final Random random = new Random();
-   public long nextDelay = 0L;
-   public BlockPos blockPos;
-   public int openDelayTicks = 0;
-   public boolean playerMoving = false;
-   public Rotation lastAimRotation = null;
-
-   @EventTarget
-   public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      this.openDelayTicks = 10;
-   }
-
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.playerMoving = false;
-   }
-
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         if (this.openDelayTicks > 0) {
-            this.openDelayTicks--;
-         } else if (this.delayTimer.hasPassed(this.nextDelay)) {
-            if (KillAura.entity != null) {
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<KillAura> clazz = KillAura.class;
-               Class clazz2 = clazz;
-               if (((KillAura)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-                  return;
-               }
-            }
-
-            if (!Module.minecraftClient.player.isUsingItem()) {
-               ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-               Class<Scaffold> clazz3 = Scaffold.class;
-               ModuleManager moduleManager4 = moduleManager3;
-               Class clazz4 = clazz3;
-               if (!((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
-                  moduleManager3 = Southside.INSTANCE.getModuleManager();
-                  Class<Blink> clazz5 = Blink.class;
-                  moduleManager4 = moduleManager3;
-                  Class clazz6 = clazz5;
-                  if (!((Blink)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow()).isEnabled()
-                     && Module.minecraftClient.player.hurtTime == 0) {
-                     if (!(Module.minecraftClient.player.fallDistance > 3.0F) && !NoSlowTest.holding) {
-                        if (Module.minecraftClient.currentScreen == null && !InventoryUtil.isInventoryFull(Module.minecraftClient.player.getInventory())) {
-                           if (this.noMove.getValue() && this.playerMoving) {
-                              return;
-                           }
-
-                           ChestAura chestAura = this;
-                           BlockPos blockPos;
-                           if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-                              BlockPos blockPos2 = Module.minecraftClient.player.getBlockPos();
-                              Vec3d pos = Module.minecraftClient.player.getPos();
-                              int n = (int)Math.ceil((double)this.range.getValue().floatValue());
-                              BlockPos blockPos3 = null;
-                              double d = Double.MAX_VALUE;
-
-                              for (int i = -n; i <= n; i++) {
-                                 for (int j = -n; j <= n; j++) {
-                                    for (int k = -n; k <= n; k++) {
-                                       BlockPos blockPos4 = blockPos2.add(i, j, k);
-                                       double d2 = pos.distanceTo(Vec3d.ofCenter(blockPos4));
-                                       ChestTracker chestTracker = Southside.INSTANCE.getChestTracker();
-                                       if (!chestTracker.chestPositions.contains(blockPos4) && chestAura.isTargetContainer(blockPos4) && !chestAura.ne(blockPos4) && d2 < d) {
-                                          blockPos3 = blockPos4;
-                                          d = d2;
-                                       }
-                                    }
-                                 }
-                              }
-
-                              blockPos = blockPos3;
-                           } else {
-                              blockPos = null;
-                           }
-
-                           if (blockPos != null) {
-                              moduleManager3 = Southside.INSTANCE.getModuleManager();
-                              Class<Stealer2> clazz7 = Stealer2.class;
-                              moduleManager4 = moduleManager3;
-                              Class clazz8 = clazz7;
-                              if (!((Stealer2)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x)).findFirst().orElseThrow())
-                                 .isEnabled()) {
-                                 return;
-                              }
-
-                              moduleManager3 = Southside.INSTANCE.getModuleManager();
-                              Class<Scaffold> clazz9 = Scaffold.class;
-                              moduleManager4 = moduleManager3;
-                              Class clazz10 = clazz9;
-                              if (((Scaffold)moduleManager4.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz10, var1x)).findFirst().orElseThrow())
-                                 .isEnabled()) {
-                                 return;
-                              }
-
-                              this.aimAtChest(blockPos);
-                              this.blockPos = blockPos;
-                           }
-
-                           return;
-                        }
-
-                        return;
-                     }
-
-                     return;
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   @EventTarget
-   public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      if (!this.noMove.getValue()) {
-         this.playerMoving = false;
-      } else {
-         boolean flag = (keyboardInputTickEvent.isForward() || keyboardInputTickEvent.isBackward() || keyboardInputTickEvent.isLeft() || keyboardInputTickEvent.isRight() || keyboardInputTickEvent.isJump() || keyboardInputTickEvent.isSneak());
-
-         this.playerMoving = flag;
-      }
-   }
-
-   public static Packet createInteractPacket(BlockHitResult blockHitResult, int n) {
-      return new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, blockHitResult, n);
-   }
-
-   public boolean isTargetContainer(BlockPos blockPos) {
-      if (Module.minecraftClient.world == null) {
-         return false;
-      } else {
-         BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-         return (blockState.getBlock() instanceof ChestBlock
-            || blockState.getBlock() instanceof EnderChestBlock && this.enderChest.getValue()
-            || blockState.getBlock() instanceof ShulkerBoxBlock);
-      }
-   }
-
-   public boolean isNonContainerBlockState(BlockState blockState) {
-      return !this.isContainerBlockState(blockState);
-   }
-
-   public boolean ne(BlockPos blockPos) {
-      if (Module.minecraftClient.world == null) {
-         return false;
-      } else {
-         BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos.up());
-         return blockState.getBlock() instanceof LeavesBlock ? false : ChestWreck.hasSolidBlockAbove(blockPos);
-      }
-   }
-
-   @Override
-   public void onEnable() {
-      this.delayTimer.reset();
-      int n = this.minDelay.getValue().intValue();
-      int n2 = this.maxDelay.getValue().intValue();
-      if (n > n2) {
-         this.nextDelay = (long)n;
-      } else {
-         this.nextDelay = (long)(n + this.random.nextInt(n2 - n + 1));
-      }
-
-      this.playerMoving = false;
-   }
-
-   public Direction nc(Vec3d vec3d, Vec3d vec3d2) {
-      Vec3d vec3d3 = vec3d.subtract(vec3d2);
-      double d = Math.abs(vec3d3.x);
-      double d2 = Math.abs(vec3d3.y);
-      double d3 = Math.abs(vec3d3.z);
-      if (d > d2 && d > d3) {
-         return vec3d3.x > 0.0 ? Direction.EAST : Direction.WEST;
-      } else if (d2 > d3) {
-         return vec3d3.y > 0.0 ? Direction.UP : Direction.DOWN;
-      } else {
-         return vec3d3.z > 0.0 ? Direction.SOUTH : Direction.NORTH;
-      }
-   }
+   private final TimerUtil delayTimer = new TimerUtil();
+   private final Random random = new Random();
+   private long nextDelay;
+   private BlockPos pendingChest;
+   private int attackCooldownTicks;
+   private boolean playerMoving;
+   private Rotation lastAimRotation;
 
    public ChestAura() {
       super(Category.World, "ChestAura");
    }
 
-   public boolean isNonContainerState(BlockState blockState) {
-      return !this.isContainerBlockState(blockState);
+   @EventHandler
+   public void onAttackEntity(AttackEntityEvent event) {
+      this.attackCooldownTicks = 10;
    }
 
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (this.blockPos != null) {
-         BlockPos blockPos = this.blockPos;
-         if (Module.minecraftClient.player != null && Module.minecraftClient.getNetworkHandler() != null) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<Stealer2> clazz = Stealer2.class;
-            ModuleManager moduleManager2 = moduleManager;
-            Class clazz2 = clazz;
-            if (((Stealer2)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-               moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<Scaffold> clazz3 = Scaffold.class;
-               moduleManager2 = moduleManager;
-               Class clazz4 = clazz3;
-               if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
-                  BlockHitResult blockHitResult = BlockRaycastUtil.raycast(
-                     RotationUtil.getCurrentRotation().yaw, RotationUtil.getCurrentRotation().pitch, this::isNonContainerBlockState
-                  );
-                  boolean flag = blockHitResult != null
-                     && blockHitResult.getBlockPos().getX() == blockPos.getX()
-                     && blockHitResult.getBlockPos().getY() == blockPos.getY()
-                     && blockHitResult.getBlockPos().getZ() == blockPos.getZ();
-
-                  if (flag || !this.rayCast.getValue()) {
-                     PacketDispatcher.sendSequencedPacket(var1x -> createInteractPacket(blockHitResult, var1x));
-                     ChestTracker chestTracker = Southside.INSTANCE.getChestTracker();
-                     chestTracker.openedChests.offer(blockPos);
-                  }
-               }
-            }
-         }
-
-         this.playerMoving = false;
-         this.delayTimer.reset();
-         int n = this.minDelay.getValue().intValue();
-         int n2 = this.maxDelay.getValue().intValue();
-         if (n > n2) {
-            this.nextDelay = (long)n;
-         } else {
-            this.nextDelay = (long)(n + this.random.nextInt(n2 - n + 1));
-         }
-
-         this.blockPos = null;
-      }
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      this.playerMoving = false;
    }
 
-   public void aimAtChest(BlockPos blockPos) {
-      if (Module.minecraftClient.player != null) {
-         Direction direction = Direction.UP;
-         ClientPlayerEntity player = RotationUtil.client.player;
-         Rotation rotation;
-         if (blockPos != null && direction != null && player != null) {
-            Vec3d eyePos = player.getEyePos();
-            Vec3d randomPointOnBlockFace = RotationUtil.getRandomPointOnBlockFace(blockPos, direction);
-            Vec3d vec3d3 = randomPointOnBlockFace.subtract(eyePos);
-            double d = vec3d3.x;
-            double d2 = vec3d3.y;
-            double d3 = vec3d3.z;
-            float f = (float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F;
-            float f2 = (float)Math.toDegrees(-Math.atan2(d2, Math.sqrt(d * d + d3 * d3)));
-            rotation = new Rotation(f, f2);
-         } else {
-            rotation = new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch());
-         }
-
-         ClientPlayerEntity player2 = Module.minecraftClient.player;
-         float yaw = rotation.yaw;
-         float pitch = rotation.pitch;
-         Direction direction2 = Direction.UP;
-         Predicate<BlockState> blockStates = this::isNonContainerState;
-         float f3 = pitch;
-         float f4 = yaw;
-         PlayerEntity playerEntity = player2;
-         boolean flag = false;
-         boolean flag2;
-         if (playerEntity != null && direction2 != null) {
-            BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f4, f3, blockStates);
-            if (blockHitResult != null
-               && blockPos.getX() == blockHitResult.getBlockPos().getX()
-               && blockPos.getY() == blockHitResult.getBlockPos().getY()
-               && blockPos.getZ() == blockHitResult.getBlockPos().getZ()
-               && (direction2 == blockHitResult.getSide() || !flag)) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
-         } else {
-            flag2 = false;
-         }
-
-         if (flag2) {
-            this.lastAimRotation = rotation;
-            Rotation lastAimRotation = this.lastAimRotation;
-            RotationUtil.rotationCandidates.add(new Pair<>(lastAimRotation, 1));
-         }
-      }
+   @Override
+   public void onEnable() {
+      this.delayTimer.reset();
+      this.updateDelay();
+      this.playerMoving = false;
    }
 
    @Override
@@ -343,7 +79,138 @@ public class ChestAura extends Module {
       this.playerMoving = false;
    }
 
-   public boolean isContainerBlockState(BlockState blockState) {
-      return (blockState.getBlock() instanceof ChestBlock || blockState.getBlock() instanceof EnderChestBlock || blockState.getBlock() instanceof ShulkerBoxBlock);
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null) {
+         return;
+      }
+      if (this.attackCooldownTicks > 0) {
+         this.attackCooldownTicks--;
+         return;
+      }
+      if (!this.delayTimer.hasPassed(this.nextDelay)) {
+         return;
+      }
+      ModuleManager modules = Southside.INSTANCE.getModuleManager();
+      if (KillAura.target != null && modules.getModuleByClass(KillAura.class).isEnabled()
+         || minecraftClient.player.isUsingItem() || modules.getModuleByClass(Scaffold.class).isEnabled()
+         || modules.getModuleByClass(Blink.class).isEnabled() || minecraftClient.player.hurtTime != 0
+         || minecraftClient.player.fallDistance > 3.0F || NoSlowTest.holding || minecraftClient.currentScreen != null
+         || InventoryUtil.isInventoryFull(minecraftClient.player.getInventory()) || this.noMove.getValue() && this.playerMoving) {
+         return;
+      }
+      BlockPos chest = this.findNearestChest();
+      if (chest == null || !modules.getModuleByClass(Stealer.class).isEnabled() || modules.getModuleByClass(Scaffold.class).isEnabled()) {
+         return;
+      }
+      this.aimAtChest(chest);
+      this.pendingChest = chest;
+   }
+
+   private BlockPos findNearestChest() {
+      BlockPos origin = minecraftClient.player.getBlockPos();
+      Vec3d playerPosition = minecraftClient.player.getPos();
+      int radius = (int)Math.ceil((double)this.range.getValue().floatValue());
+      BlockPos nearest = null;
+      double nearestDistance = Double.MAX_VALUE;
+      for (int x = -radius; x <= radius; x++) {
+         for (int y = -radius; y <= radius; y++) {
+            for (int z = -radius; z <= radius; z++) {
+               BlockPos candidate = origin.add(x, y, z);
+               double distance = playerPosition.distanceTo(Vec3d.ofCenter(candidate));
+               if (!Southside.INSTANCE.getChestTracker().chestPositions.contains(candidate) && this.isTargetContainer(candidate)
+                  && !this.isBlockedAbove(candidate) && distance < nearestDistance) {
+                  nearest = candidate;
+                  nearestDistance = distance;
+               }
+            }
+         }
+      }
+      return nearest;
+   }
+
+   @EventHandler
+   public void onKeyboardInputTick(MovementInputEvent event) {
+      this.playerMoving = this.noMove.getValue()
+         && (event.isForward() || event.isBackward() || event.isLeft() || event.isRight() || event.isJump() || event.isSneak());
+   }
+
+   private boolean isTargetContainer(BlockPos pos) {
+      if (minecraftClient.world == null) {
+         return false;
+      }
+      BlockState state = minecraftClient.world.getBlockState(pos);
+      return state.getBlock() instanceof ChestBlock || state.getBlock() instanceof EnderChestBlock && this.enderChest.getValue()
+         || state.getBlock() instanceof ShulkerBoxBlock;
+   }
+
+   private boolean isNonContainerBlockState(BlockState state) {
+      return !(state.getBlock() instanceof ChestBlock || state.getBlock() instanceof EnderChestBlock || state.getBlock() instanceof ShulkerBoxBlock);
+   }
+
+   private boolean isBlockedAbove(BlockPos pos) {
+      if (minecraftClient.world == null) {
+         return false;
+      }
+      BlockState above = minecraftClient.world.getBlockState(pos.up());
+      return !(above.getBlock() instanceof LeavesBlock) && ChestWreck.hasSolidBlockAbove(pos);
+   }
+
+   private void updateDelay() {
+      int minimum = this.minDelay.getValue().intValue();
+      int maximum = this.maxDelay.getValue().intValue();
+      this.nextDelay = minimum > maximum ? (long)minimum : (long)(minimum + this.random.nextInt(maximum - minimum + 1));
+   }
+
+   @EventHandler
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (this.pendingChest == null) {
+         return;
+      }
+      this.openPendingChest();
+      this.playerMoving = false;
+      this.delayTimer.reset();
+      this.updateDelay();
+      this.pendingChest = null;
+   }
+
+   private void openPendingChest() {
+      if (minecraftClient.player == null || minecraftClient.getNetworkHandler() == null) {
+         return;
+      }
+      ModuleManager modules = Southside.INSTANCE.getModuleManager();
+      if (!modules.getModuleByClass(Stealer.class).isEnabled() || modules.getModuleByClass(Scaffold.class).isEnabled()) {
+         return;
+      }
+      Rotation rotation = RotationUtils.getRotation();
+      if (rotation == null) {
+         return;
+      }
+      BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, this::isNonContainerBlockState);
+      if (hit != null && (hit.getBlockPos().equals(this.pendingChest) || !this.rayCast.getValue())) {
+         PacketUtils.sendSequencedPacket(sequence -> new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hit, sequence));
+         Southside.INSTANCE.getChestTracker().openedChests.offer(this.pendingChest);
+      }
+   }
+
+   private void aimAtChest(BlockPos pos) {
+      if (minecraftClient.player == null) {
+         return;
+      }
+      ClientPlayerEntity player = RotationUtils.client.player;
+      if (pos == null || player == null) {
+         return;
+      }
+      Vec3d eyePosition = player.getEyePos();
+      Vec3d point = RotationUtils.getRandomPointOnBlockFace(pos, Direction.UP);
+      Vec3d offset = point.subtract(eyePosition);
+      float yaw = (float)Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90.0F;
+      float pitch = (float)Math.toDegrees(-Math.atan2(offset.y, Math.sqrt(offset.x * offset.x + offset.z * offset.z)));
+      Rotation rotation = new Rotation(yaw, pitch);
+      BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, this::isNonContainerBlockState);
+      if (hit != null && hit.getBlockPos().equals(pos)) {
+         this.lastAimRotation = rotation;
+         RotationUtils.rotationList.add(new Pair<>(this.lastAimRotation, 1));
+      }
    }
 }

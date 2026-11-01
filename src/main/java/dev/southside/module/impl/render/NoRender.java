@@ -1,10 +1,12 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.MotionEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.Entity.RemovalReason;
 import net.minecraft.entity.decoration.ArmorStandEntity;
@@ -24,18 +26,21 @@ public class NoRender extends Module {
    public final Switch vanillaEffects = new Switch("Vanilla Effects", false);
    public final Switch fishingHook = new Switch("Fishing Hook", true);
 
-   @EventTarget
+   @EventHandler
    public void onMotion(MotionEvent motionEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         for (Entity entity : Module.minecraftClient.world.getEntities()) {
-            if (entity instanceof PotionEntity && this.potions.getValue()) {
-               Module.minecraftClient.world.removeEntity(entity.getId(), RemovalReason.KILLED);
-            }
-
-            if (entity instanceof ArmorStandEntity && this.noArmorStands.getValue()) {
-               Module.minecraftClient.world.removeEntity(entity.getId(), RemovalReason.KILLED);
-            }
+      boolean hidePotions = potions.getValue();
+      boolean hideArmorStands = noArmorStands.getValue();
+      if (mc.player == null || mc.world == null || !hidePotions && !hideArmorStands) {
+         return;
+      }
+      List<Entity> hiddenEntities = new ArrayList<>();
+      for (Entity entity : mc.world.getEntities()) {
+         if (hidePotions && entity instanceof PotionEntity || hideArmorStands && entity instanceof ArmorStandEntity) {
+            hiddenEntities.add(entity);
          }
+      }
+      for (Entity entity : hiddenEntities) {
+         mc.world.removeEntity(entity.getId(), RemovalReason.KILLED);
       }
    }
 

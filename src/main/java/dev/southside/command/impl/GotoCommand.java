@@ -3,9 +3,9 @@ package dev.southside.command.impl;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.command.Command;
-import dev.southside.util.path.PathFinder;
+import dev.southside.utils.path.PathFinder;
+import net.minecraft.command.CommandSource;
 import net.minecraft.util.math.BlockPos;
 
 public class GotoCommand extends Command {
@@ -13,40 +13,31 @@ public class GotoCommand extends Command {
       super("goto", "走路到指定坐标");
    }
 
-   public static void startPathTo(int n, int n2, int n3) {
-      PathFinder.cia$k(new BlockPos(n, n2, n3));
-   }
-
-   public static int stopPath(CommandContext commandContext) throws CommandSyntaxException {
+   private static int stopPath(CommandContext<CommandSource> context) {
       PathFinder.stop();
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
-   public static int gotoCoordinates(CommandContext commandContext) throws CommandSyntaxException {
-      int integer = IntegerArgumentType.getInteger(commandContext, "x");
-      int integer2 = IntegerArgumentType.getInteger(commandContext, "y");
-      int integer3 = IntegerArgumentType.getInteger(commandContext, "z");
-      client.execute(() -> startPathTo(integer, integer2, integer3));
-      return 1;
+   private static int gotoCoordinates(CommandContext<CommandSource> context) {
+      int x = IntegerArgumentType.getInteger(context, "x");
+      int y = IntegerArgumentType.getInteger(context, "y");
+      int z = IntegerArgumentType.getInteger(context, "z");
+      client.execute(() -> PathFinder.navigateTo(new BlockPos(x, y, z)));
+      return SINGLE_SUCCESS;
    }
 
-   public void printUsage() {
-      String str = "Usage: .goto <x> <y> <z>";
-      this.sendChatPrefix(str, new Object[0]);
-   }
-
-   public int onGotoCommand(CommandContext commandContext) throws CommandSyntaxException {
-      this.printUsage();
-      return 1;
+   private int printUsage(CommandContext<CommandSource> context) {
+      this.sendChatPrefix("Usage: .goto <x> <y> <z>");
+      return SINGLE_SUCCESS;
    }
 
    @Override
-   public void build(LiteralArgumentBuilder literalArgumentBuilder) {
-      literalArgumentBuilder.executes(this::onGotoCommand);
-      literalArgumentBuilder.then(
+   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+      builder.executes(this::printUsage);
+      builder.then(
          argument("x", IntegerArgumentType.integer())
             .then(argument("y", IntegerArgumentType.integer()).then(argument("z", IntegerArgumentType.integer()).executes(GotoCommand::gotoCoordinates)))
       );
-      literalArgumentBuilder.then(literal("stop").executes(GotoCommand::stopPath));
+      builder.then(literal("stop").executes(GotoCommand::stopPath));
    }
 }

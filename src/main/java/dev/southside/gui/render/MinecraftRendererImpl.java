@@ -2,8 +2,8 @@ package dev.southside.gui.render;
 
 import dev.southside.render.ImmediateVertexBuffer;
 import dev.southside.render.RenderBuffers;
-import dev.southside.util.MinecraftUtil;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.MinecraftUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.font.TextRenderer.TextLayerType;
 import net.minecraft.client.render.RenderLayer;

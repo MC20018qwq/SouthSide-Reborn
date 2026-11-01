@@ -1,12 +1,12 @@
 package dev.southside.hud.targethud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.hud.HudElement;
 import dev.southside.module.impl.render.TargetHUD;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -52,7 +52,7 @@ public class PercentTargetHudElement extends HudElement {
             float f5 = 88.0F * f;
             float f6 = 16.0F * f;
             float f7 = 18.0F * f;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             int n = Math.round(51.0F);
             instance.drawRoundedRect(l, f2, offsetAnimation, f4, f5, new Color(0, 0, 0, n).getRGB(), f6);
             instance.drawRoundedRect(
@@ -72,12 +72,12 @@ public class PercentTargetHudElement extends HudElement {
             String string = this.abstractClientPlayerEntity.getDisplayName().getString();
             float f10 = 18.0F * f;
             float f11 = 15.0F * f;
-            float lineHeight = instance.getLineHeight(l, f10, FontRegistry.interSemiBold);
+            float lineHeight = instance.getLineHeight(l, f10, Fonts.SEMIBOLD);
             float f12 = offsetAnimation + f7 + lineHeight / 2.0F;
-            instance.drawTextLeftTop(l, string, f2 + f7, f12, Color.WHITE.getRGB(), f10, FontRegistry.interSemiBold);
+            instance.drawTextLeftTop(l, string, f2 + f7, f12, Color.WHITE.getRGB(), f10, Fonts.SEMIBOLD);
             String str = n2 + "%";
-            float textWidth = instance.getTextWidth(l, str, f11, FontRegistry.interSemiBold);
-            instance.drawTextLeftTop(l, str, f2 + f4 - f7 - textWidth, f12, Color.WHITE.getRGB(), f11, FontRegistry.interSemiBold);
+            float textWidth = instance.getTextWidth(l, str, f11, Fonts.SEMIBOLD);
+            instance.drawTextLeftTop(l, str, f2 + f4 - f7 - textWidth, f12, Color.WHITE.getRGB(), f11, Fonts.SEMIBOLD);
             float f13 = f4 - f7 * 2.0F;
             float f14 = 8.0F * f;
             float f15 = f2 + f7;

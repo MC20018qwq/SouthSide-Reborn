@@ -1,612 +1,257 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.Southside;
-import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.Render3DEvent;
-import dev.southside.event.impl.UpdateEvent;
-import dev.southside.module.Category;
-import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.Targets;
-import dev.southside.module.impl.misc.AntiBot;
-import dev.southside.module.impl.misc.Teams;
-import dev.southside.module.impl.movement.StrafeFix;
-import dev.southside.player.FakePlayerEntity;
-import dev.southside.player.FriendManager;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.Pair;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.render.ColorUtil;
-import dev.southside.util.render.MeshBuffers;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.Southside;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.Stage;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.Render3DEvent;
+import dev.southside.event.events.TickEvent;
+import dev.southside.event.events.RotationEvent;
+import dev.southside.module.Category;
+import dev.southside.module.Module;
+import dev.southside.module.impl.movement.StrafeFix;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.combat.TargetFilter;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.render.ColorUtil;
+import dev.southside.render.Render3D;
 import java.awt.Color;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import wtf.southside.OnlineUser;
-import wtf.southside.UserUUIDList;
 
 public class BowAimAssist extends Module {
+   private static final int SHOT_ALIGNMENT_TICKS = 3;
+   private static final double PROJECTILE_DRAG = 0.99;
    public final Slider fov = new Slider("Fov", 180, 10, 360);
    public final Slider range = new Slider("Range", 100, 1, 200);
    public final Dropdown priority = new Dropdown("Priority", "Range", "Angle", "Range");
    public final Switch autoRelease = new Switch("AutoRelease", true);
    public final Switch rotationShot = new Switch("RotationShot", true);
    public final Switch prediction = new Switch("Prediction", true);
-   public LivingEntity livingEntity;
-   public Vec3d vec3d;
-   public int shotTicks = 0;
-   public boolean shotInProgress = false;
-   public static final int INT_VALUE = 3;
-   public static final double DOUBLE_VALUE = 0.99;
-
-   public Vec3d predictTargetPos(LivingEntity livingEntity) {
-      Vec3d lerpPos = this.getLerpPos(livingEntity);
-      Vec3d vec3d = lerpPos.add(0.0, (double)livingEntity.getHeight() / 2.0, 0.0);
-      Vec3d eyePos = Module.minecraftClient.player.getEyePos();
-      double d = eyePos.distanceTo(vec3d);
-      double d2 = 3.15;
-      int n = this.predictTravelTicks(d, d2);
-      Vec3d vec3d2 = new Vec3d(livingEntity.getX() - livingEntity.prevX, livingEntity.getY() - livingEntity.prevY, livingEntity.getZ() - livingEntity.prevZ);
-      double d3 = lerpPos.x + vec3d2.x * (double)n;
-      double d4 = lerpPos.y + vec3d2.y * (double)n;
-      double d5 = lerpPos.z + vec3d2.z * (double)n;
-      return new Vec3d(d3, d4 + (double)livingEntity.getHeight() / 2.0, d5);
-   }
+   private LivingEntity target;
+   private Vec3d predictedPosition;
+   private int shotAlignmentTicks;
+   private boolean shotInProgress;
 
    public BowAimAssist() {
       super(Category.Combat, "BowAimAssist");
    }
 
-   public static LivingEntity asLivingEntity(Entity entity) {
-      return (LivingEntity)entity;
-   }
-
-   public boolean isInFov(LivingEntity livingEntity) {
-      float f = this.fov.getValue().floatValue();
-      Entity entity = livingEntity;
-      float f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F : Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-
-      return f2 <= f;
-   }
-
-   public Rotation calcArrowRotation(LivingEntity livingEntity) {
-      Vec3d lerpPos = this.getLerpPos(livingEntity);
-      double d = (double)Module.minecraftClient.player.distanceTo(livingEntity);
-      Vec3d vec3d = new Vec3d(livingEntity.getX() - livingEntity.lastRenderX, livingEntity.getY() - livingEntity.lastRenderY, livingEntity.getZ() - livingEntity.lastRenderZ);
-      double d2 = lerpPos.x + vec3d.x * d * 0.8;
-      double d3 = lerpPos.z + vec3d.z * d * 0.8;
-      double x = d2 - Module.minecraftClient.player.getX();
-      double z = d3 - Module.minecraftClient.player.getZ();
-      double d4 = lerpPos.y
-         + 1.0
-         - (Module.minecraftClient.player.getY() + (double)Module.minecraftClient.player.getEyeHeight(Module.minecraftClient.player.getPose()));
-      double d5 = Math.sqrt(x * x + z * z);
-      float f = (float)(Math.atan2(z, x) * 180.0 / Math.PI) - 90.0F;
-      float f2 = (float)d5;
-      float f3 = (float)d4;
-      float f4 = 1.0F;
-      float f5 = f3;
-      float f6 = f2;
-      float f7 = 0.006F;
-      float f8 = f4 * f4 * f4 * f4 - f7 * (f7 * f6 * f6 + 2.0F * f5 * f4 * f4);
-      float f9 = -((float)Math.toDegrees(Math.atan(((double)(f4 * f4) - Math.sqrt((double)f8)) / (double)(f7 * f6))));
-      return new Rotation(f, f9);
-   }
-
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (this.livingEntity != null) {
-         float health = this.livingEntity.getHealth();
-         float f = 20.0F;
-         float f2 = health;
-         float f3 = f2 * (20.0F / f);
-         float[] fs = new float[]{0.0F, 0.3F, 0.7F, 1.0F};
-         Color[] colors = new Color[]{Color.RED, Color.RED, Color.YELLOW, Color.GREEN};
-         float f4 = MathHelper.clamp(f3 / 20.0F, 0.0F, 1.0F);
-         if (fs.length == colors.length) {
-            int[] ns = ColorUtil.findGradientSegment(fs, f4);
-            float[] fs2 = new float[]{fs[ns[0]], fs[ns[1]]};
-            Color color = colors[ns[0]];
-            Color color2 = colors[ns[1]];
-            float f5 = fs2[1] - fs2[0];
-            float f6 = f4 - fs2[0];
-            float f7 = f6 / f5;
-            Color color3 = ColorUtil.blend(color, color2, 1.0F - f7);
-            Color color4 = color3.brighter();
-            float tickDelta = render3DEvent.tickDelta;
-            if (this.prediction.getValue() && this.vec3d != null) {
-               double d = (double)this.livingEntity.getWidth() / 2.0;
-               double height = (double)this.livingEntity.getHeight();
-               Box box = new Box(this.vec3d.x - d, this.vec3d.y, this.vec3d.z - d, this.vec3d.x + d, this.vec3d.y + height, this.vec3d.z + d);
-               Color color5 = new Color(100, 200, 255, 70);
-               double maxZ = box.maxZ;
-               double maxY = box.maxY;
-               double maxX = box.maxX;
-               double minZ = box.minZ;
-               double minY = box.minY;
-               double minX = box.minX;
-               int n = MeshBuffers.quadBatch.addVertex(minX, minY, minZ).color(color5).vertex();
-               int n2 = MeshBuffers.quadBatch.addVertex(minX, minY, maxZ).color(color5).vertex();
-               int n3 = MeshBuffers.quadBatch.addVertex(maxX, minY, minZ).color(color5).vertex();
-               int n4 = MeshBuffers.quadBatch.addVertex(maxX, minY, maxZ).color(color5).vertex();
-               int n5 = MeshBuffers.quadBatch.addVertex(minX, maxY, minZ).color(color5).vertex();
-               int n6 = MeshBuffers.quadBatch.addVertex(minX, maxY, maxZ).color(color5).vertex();
-               int n7 = MeshBuffers.quadBatch.addVertex(maxX, maxY, minZ).color(color5).vertex();
-               int n8 = MeshBuffers.quadBatch.addVertex(maxX, maxY, maxZ).color(color5).vertex();
-               MeshBuffers.quadBatch.addQuad(n, n2, n6, n5);
-               MeshBuffers.quadBatch.addQuad(n3, n7, n8, n4);
-               MeshBuffers.quadBatch.addQuad(n, n5, n7, n3);
-               MeshBuffers.quadBatch.addQuad(n2, n4, n8, n6);
-               MeshBuffers.quadBatch.addQuad(n, n3, n4, n2);
-               MeshBuffers.quadBatch.addQuad(n5, n6, n8, n7);
-               Color color6 = new Color(100, 200, 255, 150);
-               maxZ = box.maxZ;
-               maxY = box.maxY;
-               maxX = box.maxX;
-               minZ = box.minZ;
-               minY = box.minY;
-               minX = box.minX;
-               n = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color6).vertex();
-               n2 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color6).vertex();
-               n3 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color6).vertex();
-               n4 = MeshBuffers.lineBatch.addVertex(maxX, minY, maxZ).color(color6).vertex();
-               n5 = MeshBuffers.lineBatch.addVertex(minX, maxY, minZ).color(color6).vertex();
-               n6 = MeshBuffers.lineBatch.addVertex(minX, maxY, maxZ).color(color6).vertex();
-               n7 = MeshBuffers.lineBatch.addVertex(maxX, maxY, minZ).color(color6).vertex();
-               n8 = MeshBuffers.lineBatch.addVertex(maxX, maxY, maxZ).color(color6).vertex();
-               MeshBuffers.lineBatch.addLine(n, n5);
-               MeshBuffers.lineBatch.addLine(n2, n6);
-               MeshBuffers.lineBatch.addLine(n3, n7);
-               MeshBuffers.lineBatch.addLine(n4, n8);
-               MeshBuffers.lineBatch.addLine(n, n2);
-               MeshBuffers.lineBatch.addLine(n3, n4);
-               MeshBuffers.lineBatch.addLine(n, n3);
-               MeshBuffers.lineBatch.addLine(n2, n4);
-               MeshBuffers.lineBatch.addLine(n5, n6);
-               MeshBuffers.lineBatch.addLine(n7, n8);
-               MeshBuffers.lineBatch.addLine(n5, n7);
-               MeshBuffers.lineBatch.addLine(n6, n8);
-            }
-
-            double prevX = this.livingEntity.getX() - this.livingEntity.prevX;
-            double prevY = this.livingEntity.getY() - this.livingEntity.prevY;
-            double prevZ = this.livingEntity.getZ() - this.livingEntity.prevZ;
-            Box box2 = this.livingEntity
-               .getBoundingBox()
-               .expand(0.2)
-               .offset(-prevX + prevX * (double)tickDelta, -prevY + prevY * (double)tickDelta, -prevZ + prevZ * (double)tickDelta);
-            Color color7 = new Color(color4.getRed(), color4.getGreen(), color4.getBlue(), 100);
-            double maxZ2 = box2.maxZ;
-            double maxY2 = box2.maxY;
-            double maxX2 = box2.maxX;
-            double minZ2 = box2.minZ;
-            double minY2 = box2.minY;
-            double minX2 = box2.minX;
-            int n9 = MeshBuffers.quadBatch.addVertex(minX2, minY2, minZ2).color(color7).vertex();
-            int n10 = MeshBuffers.quadBatch.addVertex(minX2, minY2, maxZ2).color(color7).vertex();
-            int n11 = MeshBuffers.quadBatch.addVertex(maxX2, minY2, minZ2).color(color7).vertex();
-            int n12 = MeshBuffers.quadBatch.addVertex(maxX2, minY2, maxZ2).color(color7).vertex();
-            int n13 = MeshBuffers.quadBatch.addVertex(minX2, maxY2, minZ2).color(color7).vertex();
-            int n14 = MeshBuffers.quadBatch.addVertex(minX2, maxY2, maxZ2).color(color7).vertex();
-            int n15 = MeshBuffers.quadBatch.addVertex(maxX2, maxY2, minZ2).color(color7).vertex();
-            int n16 = MeshBuffers.quadBatch.addVertex(maxX2, maxY2, maxZ2).color(color7).vertex();
-            MeshBuffers.quadBatch.addQuad(n9, n10, n14, n13);
-            MeshBuffers.quadBatch.addQuad(n11, n15, n16, n12);
-            MeshBuffers.quadBatch.addQuad(n9, n13, n15, n11);
-            MeshBuffers.quadBatch.addQuad(n10, n12, n16, n14);
-            MeshBuffers.quadBatch.addQuad(n9, n11, n12, n10);
-            MeshBuffers.quadBatch.addQuad(n13, n14, n16, n15);
-            Color color8 = new Color(color4.getRed(), color4.getGreen(), color4.getBlue(), 150);
-            maxZ2 = box2.maxZ;
-            maxY2 = box2.maxY;
-            maxX2 = box2.maxX;
-            minZ2 = box2.minZ;
-            minY2 = box2.minY;
-            minX2 = box2.minX;
-            n9 = MeshBuffers.lineBatch.addVertex(minX2, minY2, minZ2).color(color8).vertex();
-            n10 = MeshBuffers.lineBatch.addVertex(minX2, minY2, maxZ2).color(color8).vertex();
-            n11 = MeshBuffers.lineBatch.addVertex(maxX2, minY2, minZ2).color(color8).vertex();
-            n12 = MeshBuffers.lineBatch.addVertex(maxX2, minY2, maxZ2).color(color8).vertex();
-            n13 = MeshBuffers.lineBatch.addVertex(minX2, maxY2, minZ2).color(color8).vertex();
-            n14 = MeshBuffers.lineBatch.addVertex(minX2, maxY2, maxZ2).color(color8).vertex();
-            n15 = MeshBuffers.lineBatch.addVertex(maxX2, maxY2, minZ2).color(color8).vertex();
-            n16 = MeshBuffers.lineBatch.addVertex(maxX2, maxY2, maxZ2).color(color8).vertex();
-            MeshBuffers.lineBatch.addLine(n9, n13);
-            MeshBuffers.lineBatch.addLine(n10, n14);
-            MeshBuffers.lineBatch.addLine(n11, n15);
-            MeshBuffers.lineBatch.addLine(n12, n16);
-            MeshBuffers.lineBatch.addLine(n9, n10);
-            MeshBuffers.lineBatch.addLine(n11, n12);
-            MeshBuffers.lineBatch.addLine(n9, n11);
-            MeshBuffers.lineBatch.addLine(n10, n12);
-            MeshBuffers.lineBatch.addLine(n13, n14);
-            MeshBuffers.lineBatch.addLine(n15, n16);
-            MeshBuffers.lineBatch.addLine(n13, n15);
-            MeshBuffers.lineBatch.addLine(n14, n16);
-         } else {
-            throw new IllegalArgumentException("Fractions and colours must have equal number of elements");
-         }
-      }
-   }
-
-   public static Boolean neverTick() {
-      return false;
-   }
-
-   public Vec3d getLerpPos(LivingEntity livingEntity) {
-      return new Vec3d(livingEntity.getLerpTargetX(), livingEntity.getLerpTargetY(), livingEntity.getLerpTargetZ());
-   }
-
-   public LivingEntity findTarget() {
-      Stream stream = StreamSupport.stream(Module.minecraftClient.world.getEntities().spliterator(), false)
-         .filter(BowAimAssist::isLiving)
-         .map(BowAimAssist::asLivingEntity)
-         .filter(BowAimAssist::isValidTarget)
-         .filter(this::isInRange)
-         .filter(Module.minecraftClient.player::canSee)
-         .filter(this::isInFov);
-      Dropdown priority = this.priority;
-      Dropdown modeSetting = priority;
-      String str = "Range";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         stream = stream.sorted(Comparator.comparingDouble(BowAimAssist::sortKeyDistance));
-      } else {
-         priority = this.priority;
-         modeSetting = priority;
-         str = "Angle";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-            stream = stream.sorted(Comparator.comparingDouble(RotationUtil::getAngleDifferenceToEntity));
-         }
-      }
-
-      List list = stream.toList();
-      return list.isEmpty() ? null : (LivingEntity)list.get(0);
-   }
-
-   public static double sortKeyDistance(LivingEntity livingEntity) {
-      return (double)livingEntity.distanceTo(Module.minecraftClient.player);
-   }
-
-   public static Boolean neverRelease() {
-      return false;
-   }
-
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.hideIf(this.autoRelease.getLabel(), BowAimAssist::neverRelease);
-      this.hideIf(this.rotationShot.getLabel(), BowAimAssist::neverTick);
-      this.hideIf(this.prediction.getLabel(), BowAimAssist::neverPredict);
+      this.hideIf(this.autoRelease.getLabel(), () -> false);
+      this.hideIf(this.rotationShot.getLabel(), () -> false);
+      this.hideIf(this.prediction.getLabel(), () -> false);
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-         boolean flag2 = mainHandStack != null && mainHandStack.getItem() == Items.BOW && Module.minecraftClient.player.isUsingItem();
-
-         boolean flag3 = mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack);
-
-         if (!flag2 && !flag3) {
-            this.livingEntity = null;
-            this.vec3d = null;
-            this.shotTicks = 0;
-            this.shotInProgress = false;
-         } else {
-            this.livingEntity = this.findTarget();
-            if (this.livingEntity == null) {
-               this.vec3d = null;
-               this.shotTicks = 0;
-               this.shotInProgress = false;
-            } else {
-               if (flag2) {
-                  Rotation rotation = this.calcArrowRotation(this.livingEntity);
-                  this.vec3d = null;
-                  RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
-                  ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                  Class<StrafeFix> clazz = StrafeFix.class;
-                  Class clazz2 = clazz;
-                  RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules
-                        .stream()
-                        .filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x))
-                        .findFirst()
-                        .orElseThrow())
-                     .resolveMoveFixMode();
-                  if (this.autoRelease.getValue() && Module.minecraftClient.player.getItemUseTime() >= 20) {
-                     Module.minecraftClient.interactionManager.stopUsingItem(Module.minecraftClient.player);
-                  }
-               } else {
-                  Rotation rotation4;
-                  if (this.prediction.getValue()) {
-                     this.vec3d = this.predictTargetPos(this.livingEntity);
-                     Vec3d eyePos = Module.minecraftClient.player.getEyePos();
-                     Vec3d vec3d = this.vec3d;
-                     double d = vec3d.getX() - eyePos.x;
-                     double d2 = vec3d.getY() - eyePos.y;
-                     double d3 = vec3d.getZ() - eyePos.z;
-                     double d4 = Math.sqrt(d * d + d3 * d3);
-                     float f = (float)(Math.atan2(d3, d) * 180.0 / Math.PI) - 90.0F;
-                     float f2 = (float)(-(Math.atan2(d2, d4) * 180.0 / Math.PI));
-                     rotation4 = new Rotation(f, f2);
-                  } else {
-                     this.vec3d = null;
-                     rotation4 = this.calcArrowRotation(this.livingEntity);
-                  }
-
-                  if (this.rotationShot.getValue()) {
-                     if (this.shotInProgress) {
-                        this.shotTicks++;
-                        Rotation rotation5 = rotation4;
-                        RotationUtil.rotationCandidates.add(new Pair<>(rotation5, 0));
-                        ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                        Class<StrafeFix> clazz3 = StrafeFix.class;
-                        Class clazz4 = clazz3;
-                        RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager3.modules
-                              .stream()
-                              .filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x))
-                              .findFirst()
-                              .orElseThrow())
-                           .resolveMoveFixMode();
-                        Module.minecraftClient.options.useKey.setPressed(false);
-                     }
-                  } else {
-                     Rotation rotation7 = rotation4;
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation7, 0));
-                     ModuleManager moduleManager5 = Southside.INSTANCE.getModuleManager();
-                     Class<StrafeFix> clazz5 = StrafeFix.class;
-                     Class clazz6 = clazz5;
-                     RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager5.modules
-                           .stream()
-                           .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
-                           .findFirst()
-                           .orElseThrow())
-                        .resolveMoveFixMode();
-                  }
-               }
-            }
-         }
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+         return;
       }
-   }
+      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      boolean drawingBow = mainHand != null && mainHand.getItem() == Items.BOW && minecraftClient.player.isUsingItem();
+      boolean chargedCrossbow = mainHand != null && mainHand.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHand);
+      if (!drawingBow && !chargedCrossbow) {
+         this.target = null;
+         this.resetShot();
+         return;
+      }
+      this.target = this.findTarget();
+      if (this.target == null) {
+         this.resetShot();
+         return;
+      }
+      if (drawingBow) {
+         Rotation rotation = this.calculateArrowRotation(this.target);
+         this.predictedPosition = null;
+         this.requestRotation(rotation);
+         if (this.autoRelease.getValue() && minecraftClient.player.getItemUseTime() >= 20) {
+            minecraftClient.interactionManager.stopUsingItem(minecraftClient.player);
+         }
+         return;
+      }
 
-   public static boolean isValidTarget(LivingEntity livingEntity) {
-      Entity entity = livingEntity;
-      boolean flag = true;
-      boolean flag2 = true;
-      boolean flag3;
-      if (entity instanceof LivingEntity livingEntity2) {
-         if (entity == MinecraftClient.getInstance().player) {
-            flag3 = false;
-         } else {
-            boolean flag4;
-            label169: {
-               if (flag) {
-                  boolean flag5;
-                  if (entity != null && !(entity instanceof FakePlayerEntity)) {
-                     Targets targets = Targets.targets;
-                     if (entity instanceof PlayerEntity) {
-                        flag5 = targets.players.getValue();
-                     } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
-                        flag5 = targets.mobs.getValue();
-                     } else if (entity instanceof VillagerEntity) {
-                        flag5 = targets.villagers.getValue();
-                     } else if (entity instanceof AnimalEntity) {
-                        flag5 = targets.animals.getValue();
-                     } else {
-                        flag5 = false;
-                     }
-                  } else {
-                     flag5 = false;
-                  }
-
-                  if (!flag5) {
-                     flag4 = false;
-                     break label169;
-                  }
-               }
-
-               flag4 = true;
-            }
-
-            if (!flag4) {
-               flag3 = false;
-            } else if (entity instanceof PlayerEntity) {
-               if (flag2) {
-                  Entity entity3 = livingEntity2;
-                  boolean flag6;
-                  if (!(entity3 instanceof PlayerEntity)) {
-                     flag6 = false;
-                  } else if (Module.minecraftClient.player == null) {
-                     flag6 = false;
-                  } else {
-                     ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                     Class<Teams> clazz = Teams.class;
-                     Class clazz2 = clazz;
-                     Class clazz3 = clazz2;
-                     if (!moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz3, var1)).findFirst().orElseThrow().isEnabled()) {
-                        flag6 = false;
-                     } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                        int teamColorValue = entity3.getTeamColorValue();
-                        int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                        boolean flag7 = teamColorValue == teamColorValue2;
-
-                        flag6 = flag7;
-                     } else {
-                        String scoreboardTeamName = Teams.getScoreboardTeamName(entity3);
-                        String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                        flag6 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                     }
-                  }
-
-                  if (flag6) {
-                     flag3 = false;
-                     return flag3;
-                  }
-               }
-
-               Iterator<OnlineUser> onlineUserIterator = UserUUIDList.onlineUsers.iterator();
-
-               while (true) {
-                  if (!onlineUserIterator.hasNext()) {
-                     FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-                     String string = livingEntity2.getName().getString();
-                     if (friendManager.friends.contains(string)) {
-                        flag3 = false;
-                     } else {
-                        Entity entity4 = livingEntity2;
-                        ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                        Class<AntiBot> clazz4 = AntiBot.class;
-                        Class clazz5 = clazz4;
-                        Class clazz6 = clazz5;
-                        boolean flag8;
-                        if (!moduleManager3.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow().isEnabled()) {
-                           flag8 = false;
-                        } else if (entity4 instanceof PlayerEntity playerEntity) {
-                           if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                              flag8 = true;
-                           } else {
-                              label184: {
-                                 if (AntiBot.checkLatestBot.getValue()) {
-                                    if (AntiBot.latestBotList.contains(entity4)) {
-                                       flag8 = false;
-                                       break label184;
-                                    }
-
-                                    boolean flag9 = true;
-
-                                    for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                                       if (!itemStack.isEmpty()) {
-                                          flag9 = false;
-                                          break;
-                                       }
-                                    }
-
-                                    boolean flag10 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                                    if (flag9 && flag10) {
-                                       float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                                       boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                                       if (flag11) {
-                                          flag8 = true;
-                                          break label184;
-                                       }
-
-                                       AntiBot.latestBotList.add(entity4);
-                                    }
-                                 }
-
-                                 if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                                    flag8 = false;
-                                 } else {
-                                    flag8 = true;
-                                 }
-                              }
-                           }
-                        } else {
-                           flag8 = true;
-                        }
-
-                        boolean flag12 = !flag8;
-
-                        flag3 = flag12;
-                     }
-                     break;
-                  }
-
-                  OnlineUser onlineUser = onlineUserIterator.next();
-                  if (onlineUser.getUuids().contains(entity.getUuid().toString())) {
-                     flag3 = false;
-                     break;
-                  }
-               }
-            } else {
-               flag3 = true;
-            }
+      Rotation rotation;
+      if (this.prediction.getValue()) {
+         this.predictedPosition = this.predictTargetPosition(this.target);
+         Vec3d eyePos = minecraftClient.player.getEyePos();
+         double deltaX = this.predictedPosition.x - eyePos.x;
+         double deltaY = this.predictedPosition.y - eyePos.y;
+         double deltaZ = this.predictedPosition.z - eyePos.z;
+         double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+         float yaw = (float)(Math.atan2(deltaZ, deltaX) * 180.0 / Math.PI) - 90.0F;
+         float pitch = (float)(-(Math.atan2(deltaY, horizontalDistance) * 180.0 / Math.PI));
+         rotation = new Rotation(yaw, pitch);
+      } else {
+         this.predictedPosition = null;
+         rotation = this.calculateArrowRotation(this.target);
+      }
+      if (this.rotationShot.getValue()) {
+         if (this.shotInProgress) {
+            this.shotAlignmentTicks++;
+            this.requestRotation(rotation);
+            minecraftClient.options.useKey.setPressed(false);
          }
       } else {
-         flag3 = false;
-      }
-
-      return flag3;
-   }
-
-   public int predictTravelTicks(double d, double d2) {
-      double d3 = 0.0;
-      double d4 = d2;
-
-      int n;
-      for (n = 0; d3 < d && n < 100; n++) {
-         d3 += d4;
-         d4 *= 0.99;
-      }
-
-      return n;
-   }
-
-   public static Boolean neverPredict() {
-      return false;
-   }
-
-   public boolean isInRange(LivingEntity livingEntity) {
-      return (double)Module.minecraftClient.player.distanceTo(livingEntity) <= this.range.getValue().doubleValue();
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.PRE && Module.minecraftClient.player != null) {
-         ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-         boolean flag = mainHandStack != null && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack);
-
-         if (this.rotationShot.getValue() && flag && Module.minecraftClient.options.useKey.isPressed() && this.livingEntity != null && !this.shotInProgress) {
-            this.shotInProgress = true;
-            this.shotTicks = 0;
-            Module.minecraftClient.options.useKey.setPressed(false);
-         }
+         this.requestRotation(rotation);
       }
    }
 
-   @EventTarget(
-      priority = -200
-   )
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (Module.minecraftClient.player != null) {
-         ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-         if (mainHandStack != null) {
-            if (this.shotInProgress && mainHandStack.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHandStack) && this.shotTicks >= 3) {
-               this.shotInProgress = false;
-               this.shotTicks = 0;
-               Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-            }
-         }
+   private void resetShot() {
+      this.predictedPosition = null;
+      this.shotAlignmentTicks = 0;
+      this.shotInProgress = false;
+   }
+
+   private void requestRotation(Rotation rotation) {
+      RotationUtils.rotationList.add(new Pair<>(rotation, 0));
+      RotationUtils.strafeFixMode = Southside.INSTANCE.getModuleManager().getModuleByClass(StrafeFix.class).resolveMoveFixMode();
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() != Stage.PRE || minecraftClient.player == null) {
+         return;
+      }
+      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      boolean chargedCrossbow = mainHand != null && mainHand.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHand);
+      if (this.rotationShot.getValue() && chargedCrossbow && minecraftClient.options.useKey.isPressed() && this.target != null && !this.shotInProgress) {
+         this.shotInProgress = true;
+         this.shotAlignmentTicks = 0;
+         minecraftClient.options.useKey.setPressed(false);
       }
    }
 
-   public static boolean isLiving(Entity entity) {
-      return entity instanceof LivingEntity;
+   @EventHandler(priority = -200)
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (minecraftClient.player == null) {
+         return;
+      }
+      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      if (mainHand != null && this.shotInProgress && mainHand.getItem() == Items.CROSSBOW
+         && CrossbowItem.isCharged(mainHand) && this.shotAlignmentTicks >= SHOT_ALIGNMENT_TICKS) {
+         this.shotInProgress = false;
+         this.shotAlignmentTicks = 0;
+         minecraftClient.interactionManager.interactItem(minecraftClient.player, Hand.MAIN_HAND);
+      }
+   }
+
+   public LivingEntity findTarget() {
+      Stream<LivingEntity> candidates = StreamSupport.stream(minecraftClient.world.getEntities().spliterator(), false)
+         .filter(LivingEntity.class::isInstance)
+         .map(LivingEntity.class::cast)
+         .filter(TargetFilter::isValidTarget)
+         .filter(this::isInRange)
+         .filter(minecraftClient.player::canSee)
+         .filter(this::isInFov);
+      if (this.priority.options[this.priority.getValue()].equalsIgnoreCase("Range")) {
+         candidates = candidates.sorted(Comparator.comparingDouble(entity -> entity.distanceTo(minecraftClient.player)));
+      } else if (this.priority.options[this.priority.getValue()].equalsIgnoreCase("Angle")) {
+         candidates = candidates.sorted(Comparator.comparingDouble(RotationUtils::getAngleDifferenceToEntity));
+      }
+      List<LivingEntity> targets = candidates.toList();
+      return targets.isEmpty() ? null : targets.get(0);
+   }
+
+   private boolean isInRange(LivingEntity entity) {
+      return (double)minecraftClient.player.distanceTo(entity) <= this.range.getValue().doubleValue();
+   }
+
+   private boolean isInFov(LivingEntity entity) {
+      float maxAngle = this.fov.getValue().floatValue();
+      return RotationUtils.getAngleDifferenceToEntity(entity) <= maxAngle;
+   }
+
+   private Vec3d getLerpTargetPosition(LivingEntity entity) {
+      return new Vec3d(entity.getLerpTargetX(), entity.getLerpTargetY(), entity.getLerpTargetZ());
+   }
+
+   public Vec3d predictTargetPosition(LivingEntity entity) {
+      Vec3d lerpPosition = this.getLerpTargetPosition(entity);
+      Vec3d center = lerpPosition.add(0.0, (double)entity.getHeight() / 2.0, 0.0);
+      double distance = minecraftClient.player.getEyePos().distanceTo(center);
+      int travelTicks = this.predictTravelTicks(distance, 3.15);
+      Vec3d velocity = new Vec3d(entity.getX() - entity.prevX, entity.getY() - entity.prevY, entity.getZ() - entity.prevZ);
+      double x = lerpPosition.x + velocity.x * (double)travelTicks;
+      double y = lerpPosition.y + velocity.y * (double)travelTicks;
+      double z = lerpPosition.z + velocity.z * (double)travelTicks;
+      return new Vec3d(x, y + (double)entity.getHeight() / 2.0, z);
+   }
+
+   public int predictTravelTicks(double distance, double initialSpeed) {
+      double travelled = 0.0;
+      double speed = initialSpeed;
+      int ticks = 0;
+      while (travelled < distance && ticks < 100) {
+         travelled += speed;
+         speed *= PROJECTILE_DRAG;
+         ticks++;
+      }
+      return ticks;
+   }
+
+   public Rotation calculateArrowRotation(LivingEntity entity) {
+      Vec3d lerpPosition = this.getLerpTargetPosition(entity);
+      double distance = minecraftClient.player.distanceTo(entity);
+      Vec3d velocity = new Vec3d(entity.getX() - entity.lastRenderX, entity.getY() - entity.lastRenderY, entity.getZ() - entity.lastRenderZ);
+      double predictedX = lerpPosition.x + velocity.x * distance * 0.8;
+      double predictedZ = lerpPosition.z + velocity.z * distance * 0.8;
+      double deltaX = predictedX - minecraftClient.player.getX();
+      double deltaZ = predictedZ - minecraftClient.player.getZ();
+      double deltaY = lerpPosition.y + 1.0
+         - (minecraftClient.player.getY() + (double)minecraftClient.player.getEyeHeight(minecraftClient.player.getPose()));
+      double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+      float yaw = (float)(Math.atan2(deltaZ, deltaX) * 180.0 / Math.PI) - 90.0F;
+      float horizontalRange = (float)horizontalDistance;
+      float heightDifference = (float)deltaY;
+      float speed = 1.0F;
+      float gravity = 0.006F;
+      float discriminant = speed * speed * speed * speed
+         - gravity * (gravity * horizontalRange * horizontalRange + 2.0F * heightDifference * speed * speed);
+      float pitch = -((float)Math.toDegrees(Math.atan(((double)(speed * speed) - Math.sqrt((double)discriminant)) / (double)(gravity * horizontalRange))));
+      return new Rotation(yaw, pitch);
+   }
+
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      if (this.target == null) {
+         return;
+      }
+      Color healthColor = ColorUtil.getHealthColor(this.target.getHealth(), 20.0F);
+      float tickDelta = event.tickDelta;
+      if (this.prediction.getValue() && this.predictedPosition != null) {
+         double halfWidth = (double)this.target.getWidth() / 2.0;
+         double height = this.target.getHeight();
+         Box predictedBox = new Box(
+            this.predictedPosition.x - halfWidth, this.predictedPosition.y, this.predictedPosition.z - halfWidth,
+            this.predictedPosition.x + halfWidth, this.predictedPosition.y + height, this.predictedPosition.z + halfWidth
+         );
+         Render3D.quadBatch.addBoxFaces(predictedBox, new Color(100, 200, 255, 70));
+         Render3D.lineBatch.addBoxEdges(predictedBox, new Color(100, 200, 255, 150));
+      }
+      double deltaX = this.target.getX() - this.target.prevX;
+      double deltaY = this.target.getY() - this.target.prevY;
+      double deltaZ = this.target.getZ() - this.target.prevZ;
+      Box targetBox = this.target.getBoundingBox().expand(0.2).offset(
+         -deltaX + deltaX * (double)tickDelta, -deltaY + deltaY * (double)tickDelta, -deltaZ + deltaZ * (double)tickDelta
+      );
+      Render3D.quadBatch.addBoxFaces(targetBox, new Color(healthColor.getRed(), healthColor.getGreen(), healthColor.getBlue(), 100));
+      Render3D.lineBatch.addBoxEdges(targetBox, new Color(healthColor.getRed(), healthColor.getGreen(), healthColor.getBlue(), 150));
    }
 }

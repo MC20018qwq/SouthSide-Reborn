@@ -1,12 +1,12 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.impl.client.Theme;
 import dev.southside.module.impl.render.TargetHUD;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -63,7 +63,7 @@ public class TargetHudBarTextElement extends HudElement {
       public void render(long l, float f, float f2, float f3) {
          if (!(this.offsetAnimation.getValue() < -(40.0F * f))) {
             float f4 = this.offsetAnimation.getValue() + f3;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             float f5 = 20.0F * f;
             float f6 = 6.0F * f;
             double health = (double)this.abstractClientPlayerEntity.getHealth();
@@ -72,8 +72,8 @@ public class TargetHudBarTextElement extends HudElement {
             bigDecimal = bigDecimal.setScale(1, RoundingMode.HALF_UP);
             Double doubleValue = bigDecimal.doubleValue();
             String str = string + " " + doubleValue + " HP";
-            float textWidth = instance.getTextWidth(l, str, f5, FontRegistry.interSemiBold);
-            float lineHeight = instance.getLineHeight(l, f5, FontRegistry.interSemiBold);
+            float textWidth = instance.getTextWidth(l, str, f5, Fonts.SEMIBOLD);
+            float lineHeight = instance.getLineHeight(l, f5, Fonts.SEMIBOLD);
             float f7 = f6 * 2.0F + textWidth + 40.0F * f;
             float f8 = 40.0F * f;
             instance.drawRoundedRect(l, f2, f4, f7, f8, new Color(0, 0, 0, 100).getRGB(), 8.0F * f);
@@ -84,7 +84,7 @@ public class TargetHudBarTextElement extends HudElement {
             Float floatValue = f10;
             Float floatValue2 = f9;
             Long longValue = l;
-            String currentValue = Theme.modeSetting.getCurrentValue();
+            String currentValue = Theme.colorMode.getCurrentValue();
             byte b = -1;
             switch (currentValue.hashCode()) {
                case 83201:
@@ -94,7 +94,7 @@ public class TargetHudBarTextElement extends HudElement {
                default:
                   instance.drawTextLeftTop(longValue, str, floatValue2, floatValue, (switch (b) {
                      case 0 -> {
-                        int n = Theme.numberSetting.getValue().intValue();
+                        int n = Theme.colorSpeed.getValue().intValue();
                         int n2 = n;
                         int n3 = (int)((System.currentTimeMillis() / (long)n2 + 0L) % 360L);
                         n3 %= 360;
@@ -103,7 +103,7 @@ public class TargetHudBarTextElement extends HudElement {
                         yield Color.getHSBColor(f11, 0.5F, 1.0F);
                      }
                      default -> Color.WHITE;
-                  }).getRGB(), f5, FontRegistry.interSemiBold);
+                  }).getRGB(), f5, Fonts.SEMIBOLD);
                   float f12 = f2 + f6 + 40.0F * f;
                   float f13 = f4 + f8 - f6 - 6.0F * f;
                   float f14 = 6.0F * f;

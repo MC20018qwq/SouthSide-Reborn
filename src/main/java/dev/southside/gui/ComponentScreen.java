@@ -1,9 +1,9 @@
 package dev.southside.gui;
 
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
 import net.minecraft.client.gui.DrawContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,7 +30,7 @@ public abstract class ComponentScreen extends GuiScreenBase implements Toggleabl
          this.renderContext.setScale((double)WindowUtil.getScaleFactor(), (double)WindowUtil.getScaleFactor());
       }
 
-      NanoVGRenderer.instance.beginFrame(this.enableScaling, var2x -> this.renderComponents(f, var2x));
+      NanoVGHelper.INSTANCE.beginFrame(this.enableScaling, var2x -> this.renderComponents(f, var2x));
    }
 
    @Override

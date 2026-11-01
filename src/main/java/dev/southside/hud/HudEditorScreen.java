@@ -5,15 +5,15 @@ import dev.southside.gui.GuiScreenBase;
 import dev.southside.gui.ScreenManager;
 import dev.southside.gui.ToggleableScreen;
 import dev.southside.gui.clickgui.ClickGuiScreen;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.setting.HudSetting;
-import dev.southside.util.KeyUtil;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.math.InterpolationUtil;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.NvgTexture;
-import dev.southside.util.render.TextureCache;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.config.options.impl.HUD;
+import dev.southside.utils.KeyUtil;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.math.InterpolationUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.renderer.asset.NVGAsset;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -88,7 +88,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       }
    }
 
-   public void drawSelectionRect(NanoVGRenderer nanoVGRenderer, int n, int n2, long l) {
+   public void drawSelectionRect(NanoVGHelper nanoVGRenderer, int n, int n2, long l) {
       nanoVGRenderer.drawRect(
          l,
          this.dragStartX,
@@ -99,7 +99,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       );
    }
 
-   public static void drawElementOverlay(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, long l) {
+   public static void drawElementOverlay(NanoVGHelper nanoVGRenderer, HudPosition hudPosition, long l) {
       nanoVGRenderer.drawRect(l, hudPosition.getX(), hudPosition.getY(), hudPosition.getWidth(), hudPosition.getHeight(), new Color(238, 36, 36, 60).getRGB());
    }
 
@@ -111,7 +111,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       }
    }
 
-   public static void drawSelectedOverlay(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, long l) {
+   public static void drawSelectedOverlay(NanoVGHelper nanoVGRenderer, HudPosition hudPosition, long l) {
       nanoVGRenderer.drawRect(l, hudPosition.getX(), hudPosition.getY(), hudPosition.getWidth(), hudPosition.getHeight(), new Color(0, 128, 128, 60).getRGB());
    }
 
@@ -176,7 +176,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       }
    }
 
-   public static void drawSelectionBorder(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, float f, int n, long l) {
+   public static void drawSelectionBorder(NanoVGHelper nanoVGRenderer, HudPosition hudPosition, float f, int n, long l) {
       nanoVGRenderer.drawLine(
          l,
          hudPosition.getX() * f - (float)n / 2.0F,
@@ -282,7 +282,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       hudElement.applyScaleAndResize(InterpolationUtil.clamp(f5, f4, f3), true);
    }
 
-   public static void loadTextureAsync(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
+   public static void loadTextureAsync(AtomicBoolean atomicBoolean, AssetHelper textureCache, String str, long l) {
       atomicBoolean.set(textureCache.loadImage(l, str, HudEditorScreen.class));
    }
 
@@ -300,7 +300,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
 
    @Override
    public void draw(@NotNull MatrixStackWrapper matrixStackWrapper, DrawContext drawContext, int n, int n2, float f) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       int n3 = Math.max(1, Math.round(Math.min((float)WindowUtil.getFramebufferWidth() / 1920.0F, (float)WindowUtil.getFramebufferHeight() / 1080.0F)));
       if (this.dragging) {
          instance.renderFrame(var4x -> this.drawDraggingSelection(n, n2, n3, var4x));
@@ -374,24 +374,24 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
 
          this.secretInput = "";
          AtomicBoolean atomicBoolean = new AtomicBoolean();
-         TextureCache textureCache = TextureCache.instance;
+         AssetHelper textureCache = AssetHelper.INSTANCE;
          String str2 = str;
-         NanoVGRenderer.instance.renderFrame(var3 -> loadTextureAsync(atomicBoolean, textureCache, str2, var3));
+         NanoVGHelper.INSTANCE.renderFrame(var3 -> loadTextureAsync(atomicBoolean, textureCache, str2, var3));
          if (atomicBoolean.get()) {
-            NvgTexture image2 = textureCache.getBitmapTexture(str);
+            NVGAsset image2 = textureCache.getBitmapTexture(str);
             int width = image2.getWidth();
             int height = image2.getHeight();
             float f = Math.min(300.0F / (float)width, 300.0F / (float)height);
             float f2 = (float)width * f;
             float f3 = (float)height * f;
-            HudManager.elements.put(new HudSetting("bigrat", null), new HudEditorScreen.TextHudElement(this, str, f2, f3));
+            HudManager.elements.put(new HUD("bigrat", null), new HudEditorScreen.TextHudElement(this, str, f2, f3));
          }
       }
    }
 
-   public static void drawElementOutline(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, float f, long l) {
+   public static void drawElementOutline(NanoVGHelper nanoVGRenderer, HudPosition hudPosition, float f, long l) {
       nanoVGRenderer.drawTextLeftTop(
-         l, hudPosition.anchor.toString(), (hudPosition.getX() + 2.0F) * f, (hudPosition.getY() - 6.0F) * f, -16777216, 10.0F * f, FontRegistry.minecraftRegular
+         l, hudPosition.anchor.toString(), (hudPosition.getX() + 2.0F) * f, (hudPosition.getY() - 6.0F) * f, -16777216, 10.0F * f, Fonts.minecraftRegular
       );
    }
 
@@ -433,7 +433,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       }
    }
 
-   public static void drawResizeHandle(NanoVGRenderer nanoVGRenderer, HudPosition hudPosition, long l) {
+   public static void drawResizeHandle(NanoVGHelper nanoVGRenderer, HudPosition hudPosition, long l) {
       nanoVGRenderer.drawRect(l, hudPosition.getRight() - 4.0F, hudPosition.getBottom() - 4.0F, 8.0F, 8.0F, new Color(0, 128, 128, 200).getRGB());
    }
 
@@ -483,7 +483,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
       }
 
       public static void drawScaledText(String str, float f, float f2, float f3, float f4, float f5, long l) {
-         NanoVGRenderer.instance.drawImage(l, str, f, f2, f3 * f4, f5 * f4);
+         NanoVGHelper.INSTANCE.drawImage(l, str, f, f2, f3 * f4, f5 * f4);
       }
 
       @Override
@@ -496,7 +496,7 @@ public class HudEditorScreen extends GuiScreenBase implements ToggleableScreen {
          String str = null;
          float f4 = 0.0F;
          float f5 = 0.0F;
-         NanoVGRenderer.instance.beginFrame(true, var6x -> drawScaledText(str, f, f2, f4, f3, f5, var6x));
+         NanoVGHelper.INSTANCE.beginFrame(true, var6x -> drawScaledText(str, f, f2, f4, f3, f5, var6x));
       }
 
       TextHudElement(HudEditorScreen hudEditorScreen, String str, float f, float f2) {

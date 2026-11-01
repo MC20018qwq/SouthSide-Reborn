@@ -9,13 +9,12 @@ import dev.southside.config.ConfigSaveHandler;
 import dev.southside.event.EventBus;
 import dev.southside.event.EventManager;
 import dev.southside.event.IEventBus;
-import dev.southside.gui.render.SvgIcon;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.ClientIdentitySync;
+import dev.southside.ai.GptPromptSync;
 import dev.southside.player.FriendManager;
 import dev.southside.render.FontManager;
-import dev.southside.render.FontRenderer2;
+import dev.southside.render.nanovg.NanoVgFontRenderer;
 import dev.southside.render.GlProgram;
 import dev.southside.render.ImmediateVertexBuffer;
 import dev.southside.render.RenderBuffers;
@@ -24,19 +23,19 @@ import dev.southside.render.ShaderStage;
 import dev.southside.render.ShaderType;
 import dev.southside.render.StickerManager;
 import dev.southside.render.nanovg.NanoVgCleanup;
-import dev.southside.util.AttackCounter;
-import dev.southside.util.IrcManager;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.NameProtectManager;
-import dev.southside.util.OwnBedTracker;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.network.BlinkPacketQueue;
-import dev.southside.util.path.PathFinder;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.render.MeshBuffers;
-import dev.southside.util.render.MeshBuilder;
-import dev.southside.util.render.NanoVg;
+import dev.southside.utils.AttackCounter;
+import dev.southside.irc.IrcManager;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.text.NameProtectManager;
+import dev.southside.utils.OwnBedTracker;
+import dev.southside.utils.player.MovementUtils;
+import dev.southside.utils.misc.BlinkUtils;
+import dev.southside.utils.path.PathFinder;
+import dev.southside.utils.player.PlayerUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.render.Render3D;
+import dev.southside.utils.render.MeshBuilder;
+import cc.polyfrost.oneconfig.renderer.font.FontHelper;
 import dev.southside.world.ChestTracker;
 import java.io.File;
 import java.io.IOException;
@@ -150,12 +149,12 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    private void registerEventListeners() {
       Objects.requireNonNull(this.eventBus).registerListenerObject(this);
       subscribeEventListener(this.eventBus, OwnBedTracker.instance);
-      subscribeEventListener(this.eventBus, FreecamBridge.INSTANCE);
-      subscribeEventListener(this.eventBus, BlinkPacketQueue.instance);
+      subscribeEventListener(this.eventBus, MovementUtils.INSTANCE);
+      subscribeEventListener(this.eventBus, BlinkUtils.instance);
       subscribeEventListener(this.eventBus, PathFinder.INSTANCE);
       subscribeEventListener(this.eventBus, AttackCounter.instance);
-      subscribeEventListener(this.eventBus, ClientIdentitySync.INSTANCE);
-      subscribeEventListener(this.eventBus, IrcManager.instance);
+      subscribeEventListener(this.eventBus, GptPromptSync.INSTANCE);
+      subscribeEventListener(this.eventBus, IrcManager.INSTANCE);
 
       this.chestTracker = new ChestTracker();
       subscribeEventListener(this.eventBus, this.chestTracker);
@@ -172,19 +171,19 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
          Identifier.of("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT
       );
       GlProgram positionColorProgram = ShaderRegistry.createShader(vertexShader, fragmentShader);
-      MeshBuffers.quadBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
-      MeshBuffers.lineBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
+      Render3D.quadBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
+      Render3D.lineBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
 
       NanoVgCleanup.nvgContextHandle = NanoVGGL3.nvgCreate(3);
       NanoVG.nvgShapeAntiAlias(NanoVgCleanup.nvgContextHandle, true);
       GL.createCapabilities();
-      NanoVg fontManager = NanoVg.fontManager;
+      FontHelper fontHelper = FontHelper.INSTANCE;
       long context = NanoVgCleanup.nvgContextHandle;
-      Objects.requireNonNull(fontManager).init(context);
+      Objects.requireNonNull(fontHelper).initialize(context);
 
-      FontManager.defaultFont = new FontRenderer2("harmony", "harmony");
-      List<FontRenderer2> fonts = FontManager.fonts;
-      FontRenderer2 defaultFont = FontManager.defaultFont;
+      FontManager.defaultFont = new NanoVgFontRenderer("harmony", "harmony");
+      List<NanoVgFontRenderer> fonts = FontManager.fonts;
+      NanoVgFontRenderer defaultFont = FontManager.defaultFont;
       Objects.requireNonNull(fonts).add(defaultFont);
       log("Initializing GUI vertex buffer");
       RenderBuffers.guiQuadBuffer = new ImmediateVertexBuffer(16384);
@@ -204,8 +203,8 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    private void initializeClientUtilities() {
       DeepSeekChatClient.initialize();
-      new RotationUtil();
-      Objects.requireNonNull(new MovementUtil()).resetToDefaults();
+      new RotationUtils();
+      Objects.requireNonNull(new PlayerUtils()).resetToDefaults();
       NameProtectManager.initialize();
       Objects.requireNonNull(ConfigSaveHandler.instance).onClientInit();
    }
@@ -229,7 +228,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    static {
       NAME = "Southside";
-      new SvgIcon("logo.svg");
       VERSION = "2.3.3";
       LOGGER = LogManager.getLogger("Southside");
       DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen");

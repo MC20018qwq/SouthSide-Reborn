@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -21,7 +21,7 @@ public class ItemMixin {
    )
    private static float modifyRaycast2(float f, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
       if (playerEntity == MinecraftClient.getInstance().player) {
-         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
+         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
       } else {
          return f;
       }
@@ -36,7 +36,7 @@ public class ItemMixin {
    )
    private static float modifyRaycast(float f, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
       if (playerEntity == MinecraftClient.getInstance().player) {
-         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().pitch : f;
+         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().pitch : f;
       } else {
          return f;
       }

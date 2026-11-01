@@ -4,36 +4,35 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import dev.southside.util.KeyedLogger;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.utils.ChatLogger;
+import dev.southside.utils.MinecraftInstance;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import lombok.Generated;
 import net.minecraft.command.CommandRegistryAccess;
+import net.minecraft.command.CommandSource;
 import net.minecraft.registry.BuiltinRegistries;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class Command implements KeyedLogger, Comparable<Command>, MinecraftInstance {
-   public static final CommandRegistryAccess commandRegistryAccess = net.minecraft.server.command.CommandManager.createRegistryAccess(
+public abstract class Command implements ChatLogger, Comparable<Command>, MinecraftInstance {
+   public static final CommandRegistryAccess REGISTRY_ACCESS = net.minecraft.server.command.CommandManager.createRegistryAccess(
       BuiltinRegistries.createWrapperLookup()
    );
-   public static final int INT_VALUE = 1;
+   public static final int SINGLE_SUCCESS = com.mojang.brigadier.Command.SINGLE_SUCCESS;
    public final String name;
    public final String description;
    public final List<String> aliases = new ArrayList<>();
 
-   public static LiteralArgumentBuilder literal(String name) {
+   public static LiteralArgumentBuilder<CommandSource> literal(String name) {
       return LiteralArgumentBuilder.literal(name);
    }
 
-   @Generated
    public String getDescription() {
       return this.description;
    }
 
-   public final void register(CommandDispatcher dispatcher) {
+   public final void register(CommandDispatcher<CommandSource> dispatcher) {
       this.registerAlias(dispatcher, this.name);
 
       for (String alias : this.aliases) {
@@ -41,11 +40,12 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
       }
    }
 
+   @Override
    public int compareTo(@NotNull Command other) {
       return this.name.compareTo(other.name);
    }
 
-   public static RequiredArgumentBuilder argument(String name, ArgumentType argumentType) {
+   public static <T> RequiredArgumentBuilder<CommandSource, T> argument(String name, ArgumentType<T> argumentType) {
       return RequiredArgumentBuilder.argument(name, argumentType);
    }
 
@@ -55,13 +55,12 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
       Collections.addAll(this.aliases, aliases);
    }
 
-   @Generated
    public List<String> getAliases() {
       return this.aliases;
    }
 
-   public void registerAlias(CommandDispatcher dispatcher, String alias) {
-      LiteralArgumentBuilder builder = LiteralArgumentBuilder.literal(alias);
+   public void registerAlias(CommandDispatcher<CommandSource> dispatcher, String alias) {
+      LiteralArgumentBuilder<CommandSource> builder = LiteralArgumentBuilder.literal(alias);
       this.build(builder);
       dispatcher.register(builder);
    }
@@ -83,11 +82,10 @@ public abstract class Command implements KeyedLogger, Comparable<Command>, Minec
       }
    }
 
-   @Generated
    public String getName() {
       return this.name;
    }
 
-   public abstract void build(LiteralArgumentBuilder builder);
+   public abstract void build(LiteralArgumentBuilder<CommandSource> builder);
 
 }

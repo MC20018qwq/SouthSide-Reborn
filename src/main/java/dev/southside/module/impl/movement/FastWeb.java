@@ -1,102 +1,36 @@
 package dev.southside.module.impl.movement;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.EntityCollisionEvent;
+import dev.southside.event.events.EntityCollisionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.util.player.MovementUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.player.PlayerUtils;
 
 public class FastWeb extends Module {
-   @EventTarget
-   public void onEntityCollision(EntityCollisionEvent entityCollisionEvent) {
-      if (entityCollisionEvent.getEntity().getId() == Module.minecraftClient.player.getId()) {
-         boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-         if (!flag) {
-            if (MovementUtil.groundTicks >= 2) {
-               Float floatValue = 0.5F;
-               if (MovementUtil.client.player != null) {
-                  boolean flag2;
-                  if (MovementUtil.client.player == null) {
-                     flag2 = false;
-                  } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-                     flag2 = false;
-                  } else {
-                     flag2 = true;
-                  }
-
-                  if (flag2) {
-                     double d = Math.toRadians((double)MovementUtil.getMovementYaw());
-                     double d2 = -Math.sin(d);
-                     double d3 = Math.cos(d);
-                     double d4 = Math.sqrt(d2 * d2 + d3 * d3);
-                     if (d4 > 0.0) {
-                        d2 /= d4;
-                        d3 /= d4;
-                     }
-
-                     MovementUtil.client
-                        .player
-                        .setVelocity(d2 * (double)floatValue.floatValue(), MovementUtil.client.player.getVelocity().y, d3 * (double)floatValue.floatValue());
-                  } else {
-                     MovementUtil.resetMotion();
-                  }
-               }
-            } else {
-               Float floatValue3 = 0.35F;
-               if (MovementUtil.client.player != null) {
-                  boolean flag3;
-                  if (MovementUtil.client.player == null) {
-                     flag3 = false;
-                  } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-                     flag3 = false;
-                  } else {
-                     flag3 = true;
-                  }
-
-                  if (flag3) {
-                     double d5 = Math.toRadians((double)MovementUtil.getMovementYaw());
-                     double d6 = -Math.sin(d5);
-                     double d7 = Math.cos(d5);
-                     double d8 = Math.sqrt(d6 * d6 + d7 * d7);
-                     if (d8 > 0.0) {
-                        d6 /= d8;
-                        d7 /= d8;
-                     }
-
-                     MovementUtil.client
-                        .player
-                        .setVelocity(d6 * (double)floatValue3.floatValue(), MovementUtil.client.player.getVelocity().y, d7 * (double)floatValue3.floatValue());
-                  } else {
-                     MovementUtil.resetMotion();
-                  }
-               }
-            }
-
-            ClientPlayerEntity player = Module.minecraftClient.player;
-            double d9 = Module.minecraftClient.player.getVelocity().x;
-            ClientPlayerEntity clientPlayerEntity;
-            double d10;
-            double d11;
-            if (!Module.minecraftClient.options.jumpKey.isPressed()) {
-               double d12 = d9;
-               d11 = -3.6;
-               d10 = d12;
-               clientPlayerEntity = player;
-            } else {
-               d11 = 1.4;
-               d10 = d9;
-               clientPlayerEntity = player;
-            }
-
-            clientPlayerEntity.setVelocity(d10, d11, Module.minecraftClient.player.getVelocity().z);
-         }
-      }
-   }
-
    public FastWeb() {
       super(Category.Movement, "FastWeb", "Fast Web");
+   }
+
+   @EventHandler
+   public void onEntityCollision(EntityCollisionEvent event) {
+      if (mc.player == null || mc.world == null || event.getEntity().getId() != mc.player.getId()) {
+         return;
+      }
+      if (PlayerUtils.isMoving()) {
+         double speed = PlayerUtils.onGroundTicks >= 2 ? 0.5F : 0.35F;
+         double yaw = Math.toRadians(PlayerUtils.getMovementYaw());
+         double x = -Math.sin(yaw);
+         double z = Math.cos(yaw);
+         double length = Math.sqrt(x * x + z * z);
+         if (length > 0.0) {
+            x /= length;
+            z /= length;
+         }
+         mc.player.setVelocity(x * speed, mc.player.getVelocity().y, z * speed);
+      } else {
+         PlayerUtils.resetMotion();
+      }
+      mc.player.setVelocity(mc.player.getVelocity().x, mc.options.jumpKey.isPressed() ? 1.4 : -3.6,
+         mc.player.getVelocity().z);
    }
 }

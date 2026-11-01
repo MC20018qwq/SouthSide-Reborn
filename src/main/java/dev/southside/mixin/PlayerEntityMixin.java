@@ -3,14 +3,14 @@ package dev.southside.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.southside.Southside;
-import dev.southside.event.impl.PlayerEntityTickEvent;
+import dev.southside.event.events.PlayerEntityTickEvent;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.movement.KeepSprint;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
-import dev.southside.util.player.MoveFixMode;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.rotation.MoveFixMode;
+import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -74,9 +74,9 @@ public abstract class PlayerEntityMixin extends Entity {
          boolean flag;
          if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
-         } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
+         } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;
-         } else if (RotationUtil.getCurrentRotation() != null) {
+         } else if (RotationUtils.getRotation() != null) {
             flag = true;
          } else {
             flag = false;
@@ -85,7 +85,7 @@ public abstract class PlayerEntityMixin extends Entity {
          if (!flag) {
             return f;
          } else {
-            return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
+            return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
          }
       }
    }
@@ -103,7 +103,7 @@ public abstract class PlayerEntityMixin extends Entity {
    )
    private void modifyAttack(Args args) {
       if ((Object)this == MinecraftClient.getInstance().player) {
-         if (KeepSprint.shouldKeepSprint() || KillAura.booleanSetting.getValue()) {
+         if (KeepSprint.shouldKeepSprint() || KillAura.keepSprint.getValue()) {
             args.set(0, true);
          }
       }

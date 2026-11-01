@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.EntityCollisionEvent;
+import dev.southside.event.events.EntityCollisionEvent;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.CobwebBlock;
 import net.minecraft.entity.Entity;

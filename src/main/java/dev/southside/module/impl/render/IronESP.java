@@ -1,24 +1,21 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.data.OneColor;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.Render3DEvent;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.render.MeshBuffers;
-import dev.southside.util.render.WorldToScreen;
+import dev.southside.orbit.EventHandler;
+import dev.southside.render.Render3D;
+import dev.southside.utils.render.WorldToScreen;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
@@ -31,168 +28,125 @@ import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.WorldChunk;
 
 public class IronESP extends Module {
+   private static final Set<Block> IRON_BLOCKS =
+      Set.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.RAW_IRON_BLOCK, Blocks.IRON_BLOCK);
+
    public final Slider range = new Slider("Range", 32, 16, 64, 1);
    public final Switch boxLines = new Switch("Box Lines", true);
    public final Switch boxSides = new Switch("Box Sides", true);
    public final Switch tag = new Switch("Tag", true);
-   public final ColorSetting lineColor = new ColorSetting("Line Color", new OneColor(255, 255, 255, 200));
-   public final ColorSetting sideColor = new ColorSetting("Side Color", new OneColor(255, 255, 255, 50));
-   public static final Set<Block> IRON_BLOCKS = Set.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.RAW_IRON_BLOCK, Blocks.IRON_BLOCK);
-   public final List<BlockPos> ironOrePositions = new ArrayList<>();
-   public final List<String> ironOreLabels = new ArrayList<>();
+   public final cc.polyfrost.oneconfig.config.options.impl.Color lineColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Line Color", new OneColor(255, 255, 255, 200));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color sideColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Side Color", new OneColor(255, 255, 255, 50));
 
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-         this.ironOrePositions.clear();
-         this.ironOreLabels.clear();
-         int n = this.range.getValue().intValue();
-         int n2 = n * n;
-         Vec3d pos = Module.minecraftClient.player.getPos();
-         ChunkPos chunkPos = Module.minecraftClient.player.getChunkPos();
-         int n3 = (n >> 4) + 1;
+   private final List<OreLabel> labels = new ArrayList<>();
 
-         for (int i = chunkPos.x - n3; i <= chunkPos.x + n3; i++) {
-            for (int j = chunkPos.z - n3; j <= chunkPos.z + n3; j++) {
-               if (Module.minecraftClient.world.getChunkManager().isChunkLoaded(i, j)) {
-                  WorldChunk chunk = Module.minecraftClient.world.getChunk(i, j);
-                  ChunkSection[] sectionArray = chunk.getSectionArray();
+   public IronESP() {
+      super(Category.Render, "IronESP", "铁矿石透视");
+   }
 
-                  for (int k = 0; k < sectionArray.length; k++) {
-                     ChunkSection chunkSection = sectionArray[k];
-                     if (!chunkSection.isEmpty()) {
-                        int n4 = chunk.getBottomY() + (k << 4);
-
-                        for (int l = 0; l < 16; l++) {
-                           for (int m = 0; m < 16; m++) {
-                              for (int index = 0; index < 16; index++) {
-                                 BlockState blockState = chunkSection.getBlockState(l, m, index);
-                                 Block block = blockState.getBlock();
-                                 if (IRON_BLOCKS.contains(block)) {
-                                    int n5 = (i << 4) + l;
-                                    int n6 = n4 + m;
-                                    int n7 = (j << 4) + index;
-                                    double d = (double)n5 + 0.5 - pos.x;
-                                    double d2 = (double)n6 + 0.5 - pos.y;
-                                    double d3 = (double)n7 + 0.5 - pos.z;
-                                    if (!(d * d + d2 * d2 + d3 * d3 > (double)n2)) {
-                                       BlockPos blockPos = new BlockPos(n5, n6, n7);
-                                       Box box = new Box(blockPos);
-                                       if (this.boxLines.getValue()) {
-                                          Color color = this.lineColor.getValue().toAwtColor();
-                                          double maxZ = box.maxZ;
-                                          double maxY = box.maxY;
-                                          double maxX = box.maxX;
-                                          double minZ = box.minZ;
-                                          double minY = box.minY;
-                                          double minX = box.minX;
-                                          int n8 = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color).vertex();
-                                          int n9 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color).vertex();
-                                          int n10 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color).vertex();
-                                          int n11 = MeshBuffers.lineBatch.addVertex(maxX, minY, maxZ).color(color).vertex();
-                                          int n12 = MeshBuffers.lineBatch.addVertex(minX, maxY, minZ).color(color).vertex();
-                                          int n13 = MeshBuffers.lineBatch.addVertex(minX, maxY, maxZ).color(color).vertex();
-                                          int n14 = MeshBuffers.lineBatch.addVertex(maxX, maxY, minZ).color(color).vertex();
-                                          int n15 = MeshBuffers.lineBatch.addVertex(maxX, maxY, maxZ).color(color).vertex();
-                                          MeshBuffers.lineBatch.addLine(n8, n12);
-                                          MeshBuffers.lineBatch.addLine(n9, n13);
-                                          MeshBuffers.lineBatch.addLine(n10, n14);
-                                          MeshBuffers.lineBatch.addLine(n11, n15);
-                                          MeshBuffers.lineBatch.addLine(n8, n9);
-                                          MeshBuffers.lineBatch.addLine(n10, n11);
-                                          MeshBuffers.lineBatch.addLine(n8, n10);
-                                          MeshBuffers.lineBatch.addLine(n9, n11);
-                                          MeshBuffers.lineBatch.addLine(n12, n13);
-                                          MeshBuffers.lineBatch.addLine(n14, n15);
-                                          MeshBuffers.lineBatch.addLine(n12, n14);
-                                          MeshBuffers.lineBatch.addLine(n13, n15);
-                                       }
-
-                                       if (this.boxSides.getValue()) {
-                                          Color color2 = this.sideColor.getValue().toAwtColor();
-                                          double maxZ2 = box.maxZ;
-                                          double maxY2 = box.maxY;
-                                          double maxX2 = box.maxX;
-                                          double minZ2 = box.minZ;
-                                          double minY2 = box.minY;
-                                          double minX2 = box.minX;
-                                          int n16 = MeshBuffers.quadBatch.addVertex(minX2, minY2, minZ2).color(color2).vertex();
-                                          int n17 = MeshBuffers.quadBatch.addVertex(minX2, minY2, maxZ2).color(color2).vertex();
-                                          int n18 = MeshBuffers.quadBatch.addVertex(maxX2, minY2, minZ2).color(color2).vertex();
-                                          int n19 = MeshBuffers.quadBatch.addVertex(maxX2, minY2, maxZ2).color(color2).vertex();
-                                          int n20 = MeshBuffers.quadBatch.addVertex(minX2, maxY2, minZ2).color(color2).vertex();
-                                          int n21 = MeshBuffers.quadBatch.addVertex(minX2, maxY2, maxZ2).color(color2).vertex();
-                                          int n22 = MeshBuffers.quadBatch.addVertex(maxX2, maxY2, minZ2).color(color2).vertex();
-                                          int n23 = MeshBuffers.quadBatch.addVertex(maxX2, maxY2, maxZ2).color(color2).vertex();
-                                          MeshBuffers.quadBatch.addQuad(n16, n17, n21, n20);
-                                          MeshBuffers.quadBatch.addQuad(n18, n22, n23, n19);
-                                          MeshBuffers.quadBatch.addQuad(n16, n20, n22, n18);
-                                          MeshBuffers.quadBatch.addQuad(n17, n19, n23, n21);
-                                          MeshBuffers.quadBatch.addQuad(n16, n18, n19, n17);
-                                          MeshBuffers.quadBatch.addQuad(n20, n21, n23, n22);
-                                       }
-
-                                       if (this.tag.getValue()) {
-                                          this.ironOrePositions.add(blockPos);
-                                          this.ironOreLabels.add(this.getBlockDisplayName(block));
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-                        }
-                     }
-                  }
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      if (mc.world == null || mc.player == null) {
+         return;
+      }
+      labels.clear();
+      int renderRange = range.getValue().intValue();
+      int squaredRange = renderRange * renderRange;
+      Vec3d playerPosition = mc.player.getPos();
+      ChunkPos playerChunk = mc.player.getChunkPos();
+      int chunkRadius = (renderRange >> 4) + 1;
+      Color lines = boxLines.getValue() ? lineColor.getValue().toJavaColor() : null;
+      Color sides = boxSides.getValue() ? sideColor.getValue().toJavaColor() : null;
+      for (int chunkX = playerChunk.x - chunkRadius; chunkX <= playerChunk.x + chunkRadius; chunkX++) {
+         for (int chunkZ = playerChunk.z - chunkRadius; chunkZ <= playerChunk.z + chunkRadius; chunkZ++) {
+            if (!mc.world.getChunkManager().isChunkLoaded(chunkX, chunkZ)) {
+               continue;
+            }
+            WorldChunk chunk = mc.world.getChunk(chunkX, chunkZ);
+            ChunkSection[] sections = chunk.getSectionArray();
+            for (int sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+               ChunkSection section = sections[sectionIndex];
+               if (!section.isEmpty()) {
+                  scanSection(section, chunkX << 4, chunk.getBottomY() + (sectionIndex << 4),
+                     chunkZ << 4, playerPosition, squaredRange, lines, sides);
                }
             }
          }
       }
    }
 
-   public IronESP() {
-      super(Category.Render, "IronESP", "铁矿石透视");
-   }
-
-   public String getBlockDisplayName(Block block) {
-      if (block == Blocks.IRON_ORE) {
-         return "铁矿";
-      } else if (block == Blocks.DEEPSLATE_IRON_ORE) {
-         return "深层铁矿";
-      } else if (block == Blocks.RAW_IRON_BLOCK) {
-         return "粗铁块";
-      } else {
-         return block == Blocks.IRON_BLOCK ? "铁块" : "铁矿";
-      }
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null && this.tag.getValue()) {
-         DrawContext drawContext = gameRendererRenderEvent.getDrawContext();
-         TextRenderer textRenderer = Module.minecraftClient.textRenderer;
-
-         for (int i = 0; i < this.ironOrePositions.size(); i++) {
-            BlockPos blockPos = this.ironOrePositions.get(i);
-            String str = this.ironOreLabels.get(i);
-            Vec3d vec3d = blockPos.toCenterPos().add(0.0, 0.5, 0.0);
-            double d = vec3d.x;
-            double d2 = vec3d.y;
-            double d3 = vec3d.z;
-            Vec2f boxScreenCenter = WorldToScreen.getBoxScreenCenter(d, d2, d3, 0.0, 0.0);
-            if (boxScreenCenter != null) {
-               int width = textRenderer.getWidth(str);
-               float f = 0.8F;
-               MatrixStack matrices = drawContext.getMatrices();
-               matrices.push();
-               matrices.translate(boxScreenCenter.x, boxScreenCenter.y, 0.0F);
-               matrices.scale(f, f, 1.0F);
-               int n = -width / 2 - 3;
-               int n2 = width / 2 + 3;
-               drawContext.fill(n, -12, n2, 3, 1711276032);
-               drawContext.drawText(textRenderer, Text.literal(str), -width / 2, -9, -1, true);
-               matrices.pop();
+   private void scanSection(ChunkSection section, int startX, int startY, int startZ,
+                            Vec3d playerPosition, int squaredRange, Color lines, Color sides) {
+      for (int localX = 0; localX < 16; localX++) {
+         for (int localY = 0; localY < 16; localY++) {
+            for (int localZ = 0; localZ < 16; localZ++) {
+               Block block = section.getBlockState(localX, localY, localZ).getBlock();
+               if (!IRON_BLOCKS.contains(block)) {
+                  continue;
+               }
+               int x = startX + localX;
+               int y = startY + localY;
+               int z = startZ + localZ;
+               double offsetX = x + 0.5 - playerPosition.x;
+               double offsetY = y + 0.5 - playerPosition.y;
+               double offsetZ = z + 0.5 - playerPosition.z;
+               if (offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ > squaredRange) {
+                  continue;
+               }
+               BlockPos position = new BlockPos(x, y, z);
+               Box bounds = new Box(position);
+               if (lines != null) {
+                  Render3D.boxLines(bounds, lines);
+               }
+               if (sides != null) {
+                  Render3D.boxSides(bounds, sides);
+               }
+               if (tag.getValue()) {
+                  labels.add(new OreLabel(position, getBlockDisplayName(block)));
+               }
             }
          }
       }
+   }
+
+   private static String getBlockDisplayName(Block block) {
+      if (block == Blocks.DEEPSLATE_IRON_ORE) {
+         return "深层铁矿";
+      }
+      if (block == Blocks.RAW_IRON_BLOCK) {
+         return "粗铁块";
+      }
+      return block == Blocks.IRON_BLOCK ? "铁块" : "铁矿";
+   }
+
+   @EventHandler
+   public void onRender2D(Render2DEvent event) {
+      if (mc.world == null || mc.player == null || !tag.getValue()) {
+         return;
+      }
+      DrawContext context = event.getDrawContext();
+      for (OreLabel label : labels) {
+         Vec3d position = label.position.toCenterPos().add(0.0, 0.5, 0.0);
+         Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
+         if (screenPosition == null) {
+            continue;
+         }
+         int width = mc.textRenderer.getWidth(label.text);
+         MatrixStack matrices = context.getMatrices();
+         matrices.push();
+         try {
+            matrices.translate(screenPosition.x, screenPosition.y, 0.0F);
+            matrices.scale(0.8F, 0.8F, 1.0F);
+            context.fill(-width / 2 - 3, -12, width / 2 + 3, 3, 0x66000000);
+            context.drawText(mc.textRenderer, Text.literal(label.text), -width / 2, -9, -1, true);
+         } finally {
+            matrices.pop();
+         }
+      }
+   }
+
+   private record OreLabel(BlockPos position, String text) {
    }
 }

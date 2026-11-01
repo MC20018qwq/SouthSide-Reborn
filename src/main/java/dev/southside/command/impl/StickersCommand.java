@@ -2,67 +2,67 @@ package dev.southside.command.impl;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.command.Command;
-import dev.southside.command.arg.StickerArgumentType;
+import dev.southside.command.argument.StickerArgumentType;
 import dev.southside.render.StickerManager;
 import java.util.List;
+import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
 
 public class StickersCommand extends Command {
-   public int disableSticker(CommandContext commandContext) throws CommandSyntaxException {
+   private int disableSticker(CommandContext<CommandSource> context) {
       Southside.INSTANCE.getStickerManager().clearSelection();
       this.sendMessage("§7Sticker disabled");
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
-   public int listStickers(CommandContext commandContext) throws CommandSyntaxException {
+   private int listStickers(CommandContext<CommandSource> context) {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
-      List<String> strings = stickerManager.getStickerNames();
-      if (strings.isEmpty()) {
+      List<String> names = stickerManager.getStickerNames();
+      if (names.isEmpty()) {
          this.sendMessage("§cNo stickers found. Place .png/.gif files in Southside-nextgen/stickers/");
       } else {
-         this.sendMessage("§eAvailable stickers (" + strings.size() + "):");
-         String str = stickerManager.getSelectedStickerName();
+         this.sendMessage("§eAvailable stickers (" + names.size() + "):");
+         String selectedName = stickerManager.getSelectedStickerName();
 
-         for (String str2 : strings) {
-            if (str2.equals(str)) {
-               this.sendMessage("§a  ▶ " + str2 + " §7(active)");
+         for (String name : names) {
+            if (name.equals(selectedName)) {
+               this.sendMessage("§a  ▶ " + name + " §7(active)");
             } else {
-               this.sendMessage("§7  • " + str2);
+               this.sendMessage("§7  • " + name);
             }
          }
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
-   public int reloadStickers(CommandContext commandContext) throws CommandSyntaxException {
+   private int reloadStickers(CommandContext<CommandSource> context) {
       Southside.INSTANCE.getStickerManager().reload();
-      List list = Southside.INSTANCE.getStickerManager().getStickerNames();
-      this.sendMessage("§aReloaded! Found " + list.size() + " sticker(s)");
-      return 1;
+      List<String> names = Southside.INSTANCE.getStickerManager().getStickerNames();
+      this.sendMessage("§aReloaded! Found " + names.size() + " sticker(s)");
+      return SINGLE_SUCCESS;
    }
 
-   public int useSticker(CommandContext commandContext) throws CommandSyntaxException {
-      String str = ((String)commandContext.getArgument("name", String.class)).trim();
+   private int useSticker(CommandContext<CommandSource> context) {
+      String name = context.getArgument("name", String.class).trim();
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
-      List list2 = stickerManager.getStickerNames();
-      if (list2.contains(str)) {
-         stickerManager.selectSticker(str);
-         this.sendMessage("§aSticker set to: §f" + str);
+      List<String> names = stickerManager.getStickerNames();
+      if (names.contains(name)) {
+         stickerManager.selectSticker(name);
+         this.sendMessage("§aSticker set to: §f" + name);
       } else {
-         this.sendMessage("§cSticker not found: §f" + str);
+         this.sendMessage("§cSticker not found: §f" + name);
          this.sendMessage("§7Use .stickers list to see available stickers");
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
-   public void sendMessage(String str) {
+   private void sendMessage(String message) {
       if (client.player != null) {
-         client.player.sendMessage(Text.literal(str), false);
+         client.player.sendMessage(Text.literal(message), false);
       }
    }
 
@@ -70,21 +70,21 @@ public class StickersCommand extends Command {
       super("stickers", "Manage HUD stickers", "sticker");
    }
 
-   public int printUsage(CommandContext commandContext) throws CommandSyntaxException {
+   private int printUsage(CommandContext<CommandSource> context) {
       this.sendMessage("§eUsage:");
       this.sendMessage("§7  .stickers list §8- List available stickers");
       this.sendMessage("§7  .stickers use <name> §8- Show a sticker");
       this.sendMessage("§7  .stickers off §8- Hide current sticker");
       this.sendMessage("§7  .stickers reload §8- Reload stickers folder");
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
    @Override
-   public void build(LiteralArgumentBuilder literalArgumentBuilder) {
-      literalArgumentBuilder.executes(this::printUsage);
-      literalArgumentBuilder.then(literal("list").executes(this::listStickers));
-      literalArgumentBuilder.then(literal("use").then(argument("name", StickerArgumentType.getInstance()).executes(this::useSticker)));
-      literalArgumentBuilder.then(literal("off").executes(this::disableSticker));
-      literalArgumentBuilder.then(literal("reload").executes(this::reloadStickers));
+   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+      builder.executes(this::printUsage);
+      builder.then(literal("list").executes(this::listStickers));
+      builder.then(literal("use").then(argument("name", StickerArgumentType.getInstance()).executes(this::useSticker)));
+      builder.then(literal("off").executes(this::disableSticker));
+      builder.then(literal("reload").executes(this::reloadStickers));
    }
 }

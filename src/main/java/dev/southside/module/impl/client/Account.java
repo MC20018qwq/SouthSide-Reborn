@@ -1,453 +1,53 @@
 package dev.southside.module.impl.client;
 
+import cc.polyfrost.oneconfig.config.options.impl.Button;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.Event_zw;
-import dev.southside.event.impl.SetScreenEvent;
-import dev.southside.gui.ComponentScreen;
-import dev.southside.hud.NotificationManager;
+import dev.southside.event.events.GameJoinPostEvent;
+import dev.southside.event.events.SetScreenEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ButtonSetting;
-import dev.southside.util.anim.EaseInOutQuadAnimation;
-import dev.southside.util.http.HttpRequestFactory;
+import dev.southside.orbit.EventHandler;
 import java.awt.Desktop;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.Base64;
+import java.util.HexFormat;
+import java.util.Locale;
 import java.util.UUID;
-import java.util.function.Consumer;
-import net.minecraft.client.MinecraftClient;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
-import org.apache.http.HttpResponse;
-import org.jetbrains.annotations.Nullable;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class Account extends Module {
-   public Switch debug = new Switch("debug", false);
-   public Switch autoGetWhenDisconnected = new Switch("AutoGetWhenDisconnected", false);
-   public ButtonSetting buttonSetting = new ButtonSetting("豁免账号", "获取", "不保证账号质量。", 2, this.getFetchRunnable());
-   public boolean autoFetchTriggered = false;
+   private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+      .connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build();
+   private static final SecureRandom RANDOM = new SecureRandom();
+   private static final String NONCE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+   private static final String SIGNING_PREFIX = "69eup3qrvihqwryjbgoxfnow4pxdp7nfdfq9zws92kb5ub9dxtk14rjm2tt89ecq2jqnxdvsldyuw7mutebmt9x4s6m5p2c9h8huoygvqf5u2468f1mycdwysho8k1o1";
 
-   public void fetchAccountAsync(Consumer consumer, Consumer consumer2) {
-      try {
-         String str = "";
+   public final Switch debug = new Switch("debug", false);
+   public final Switch autoGetWhenDisconnected = new Switch("AutoGetWhenDisconnected", false);
+   public final Button fetchAccountButton = new Button("豁免账号", "获取", "不保证账号质量。", 2, this::onFetchButtonPressed);
 
-         try {
-            label225: {
-               if (Module.minecraftClient.player != null) {
-                  UUID uuid = Module.minecraftClient.player.getUuid();
-                  if (uuid != null) {
-                     String str2 = Module.minecraftClient.player.getUuid().toString();
-                     OnlineUser onlineUser = UserUUIDList.onlineUsers.stream().filter(var1x -> matchesOnlineUser(str2, var1x)).findFirst().orElse(null);
-                     if (onlineUser != null && onlineUser.getUsername() != null) {
-                        String username = onlineUser.getUsername();
-                        str = username;
-                     }
-                     break label225;
-                  }
-               }
+   private final AtomicBoolean fetching = new AtomicBoolean();
+   private boolean autoFetchTriggered;
+   private UUID lastPlayerId;
 
-               String str3 = "没有玩家信息";
-               if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(str3, new Object[0]);
-               }
-
-               return;
-            }
-         } catch (Exception exception) {
-         }
-
-         String str4 = URLEncoder.encode(str, StandardCharsets.UTF_8);
-         Object[] objs2 = new Object[]{
-            "69eup3qrvihqwryjbgoxfnow4pxdp7nfdfq9zws92kb5ub9dxtk14rjm2tt89ecq2jqnxdvsldyuw7mutebmt9x4s6m5p2c9h8huoygvqf5u2468f1mycdwysho8k1o1",
-            str,
-            97076816889468L
-         };
-         Account account = this;
-         String str5 = "69eup3qrvihqwryjbgoxfnow4pxdp7nfdfq9zws92kb5ub9dxtk14rjm2tt89ecq2jqnxdvsldyuw7mutebmt9x4s6m5p2c9h8huoygvqf5u2468f1mycdwysho8k1o1";
-         String str6 = (String)objs2[1];
-
-         String str7;
-         label197: {
-            String str8;
-            try {
-               long l = System.currentTimeMillis() / 1000L - 10L;
-               String str9 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-               StringBuilder stringBuilder = new StringBuilder();
-               SecureRandom secureRandom = new SecureRandom();
-
-               for (int i = 0; i < 32; i++) {
-                  stringBuilder.append(str9.charAt(secureRandom.nextInt(str9.length())));
-               }
-
-               String string = stringBuilder.toString();
-               String str10 = String.valueOf(l);
-               String str14 = str10 + string + str6;
-
-               String str17;
-               label173: {
-                  String str18;
-                  try {
-                     MessageDigest instance = MessageDigest.getInstance("SHA-256");
-                     byte[] bs = instance.digest(str14.getBytes("UTF-8"));
-                     StringBuilder stringBuilder2 = new StringBuilder();
-
-                     for (byte b : bs) {
-                        String str19 = Integer.toHexString(255 & b);
-                        if (str19.length() == 1) {
-                           stringBuilder2.append('0');
-                        }
-
-                        stringBuilder2.append(str19);
-                     }
-
-                     str18 = stringBuilder2.toString();
-                  } catch (Exception exception2) {
-                     String message = "SHA256计算失败: " + exception2.getMessage();
-                     if (account.debug.getValue() && Module.minecraftClient.player != null) {
-                        account.sendChatInfo(message, new Object[0]);
-                     }
-
-                     str17 = "";
-                     break label173;
-                  }
-
-                  str17 = str18;
-               }
-
-               int n = (int)(Long.parseLong(str17.substring(0, 8), 16) % 10L);
-               String str21 = str10.substring(0, str10.length() - 1) + n;
-               String str22 = "69eup3qrvihqwryjbgoxfnow4pxdp7nfdfq9zws92kb5ub9dxtk14rjm2tt89ecq2jqnxdvsldyuw7mutebmt9x4s6m5p2c9h8huoygvqf5u2468f1mycdwysho8k1o1"
-                  + str21
-                  + string
-                  + str6;
-
-               String str24;
-               label188: {
-                  String str25;
-                  try {
-                     MessageDigest instance2 = MessageDigest.getInstance("SHA-256");
-                     byte[] bs2 = instance2.digest(str22.getBytes("UTF-8"));
-                     StringBuilder stringBuilder3 = new StringBuilder();
-
-                     for (byte b2 : bs2) {
-                        String str26 = Integer.toHexString(255 & b2);
-                        if (str26.length() == 1) {
-                           stringBuilder3.append('0');
-                        }
-
-                        stringBuilder3.append(str26);
-                     }
-
-                     str25 = stringBuilder3.toString();
-                  } catch (Exception exception3) {
-                     String message2 = "SHA256计算失败: " + exception3.getMessage();
-                     if (account.debug.getValue() && Module.minecraftClient.player != null) {
-                        account.sendChatInfo(message2, new Object[0]);
-                     }
-
-                     str24 = "";
-                     break label188;
-                  }
-
-                  str24 = str25;
-               }
-
-               String str28 = str21 + ":" + string + ":" + str6 + ":" + str24;
-               str8 = Base64.getEncoder().encodeToString(str28.getBytes());
-            } catch (Exception exception4) {
-               String message3 = "生成Token时发生异常: " + exception4.getMessage();
-               if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(message3, new Object[0]);
-               }
-
-               str7 = "";
-               break label197;
-            }
-
-            str7 = str8;
-         }
-
-         String str30 = "生成的Token: " + str7;
-         String str31 = str30;
-         if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(str31, new Object[0]);
-         }
-
-         String str32 = "https://freecookies.fisproxy.org/api/v2/freecookie/heypassed?token=" + str7 + "&ircuser=" + str4;
-         String str33 = "请求URL: " + str32;
-         str31 = str33;
-         if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(str31, new Object[0]);
-         }
-
-         HttpRequestFactory.createGet(str32)
-            .setUserAgent("Minecraft-Southside-Client")
-            .executeWithResponseMapper(var3 -> this.handleHttpResponse(consumer, consumer2, var3));
-      } catch (Exception exception5) {
-         this.sendChatInfo("未知错误", new Object[0]);
-         String message4 = "异常信息: " + exception5.getMessage();
-         if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(message4, new Object[0]);
-         }
-
-         exception5.printStackTrace();
-         String str35 = "未知错误";
-         if (consumer != null) {
-            MinecraftClient minecraftClient = MinecraftClient.getInstance();
-            Runnable runnable = () -> acceptStringCallback(consumer, "未知错误");
-            if (minecraftClient != null) {
-               minecraftClient.execute(runnable);
-            } else {
-               runnable.run();
-            }
-         }
-      }
-   }
-
-   public static void acceptStringCallback(Consumer consumer, String str) {
-      consumer.accept(str);
-   }
-
-   @EventTarget
-   public void onSetScreen(SetScreenEvent setScreenEvent) {
-      try {
-         if (!this.autoGetWhenDisconnected.getValue()) {
-            return;
-         }
-
-         if (setScreenEvent.screen instanceof DisconnectedScreen) {
-            boolean autoFetchTriggered = this.autoFetchTriggered;
-            if (!autoFetchTriggered) {
-               this.autoFetchTriggered = true;
-               Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-               if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                  double d = Notification.notification.keepTime.getValue().doubleValue();
-                  if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                     System.currentTimeMillis();
-                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-                     NotificationManager instance = NotificationManager.instance;
-
-                     instance.show("Powered BY FreeCookie", "检测到断开，正在自动获取账号...", switch (notificationType) {
-                        case INFO -> Notification.iconInfo;
-                        case WARN -> Notification.iconWarn;
-                        case ERROR -> Notification.iconError;
-                        case ENABLED -> Notification.iconEnabled;
-                        case DISABLED -> Notification.iconDisabled;
-                     }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-                  }
-               }
-
-               this.getFetchRunnable().run();
-            }
-         }
-      } catch (Exception exception) {
-      }
-   }
-
-   public static boolean matchesOnlineUser(String str, OnlineUser onlineUser) {
-      return onlineUser.getUuids().contains(str);
-   }
-
-   public Object handleHttpResponse(Consumer consumer, Consumer consumer2, HttpResponse httpResponse) {
-      try {
-         BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(httpResponse.getEntity().getContent()));
-         StringBuilder stringBuilder = new StringBuilder();
-
-         while (true) {
-            String line = bufferedReader.readLine();
-            if (line == null) {
-               bufferedReader.close();
-               int statusCode = httpResponse.getStatusLine().getStatusCode();
-               String str = "HTTP响应: " + statusCode;
-               String str2 = str;
-               if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(str2, new Object[0]);
-               }
-
-               String str3 = "原始响应: " + stringBuilder;
-               str2 = str3;
-               if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(str2, new Object[0]);
-               }
-
-               JsonObject jsonObject;
-               try {
-                  jsonObject = JsonParser.parseString(stringBuilder.toString()).getAsJsonObject();
-               } catch (Exception exception) {
-                  String message = "JSON解析失败: " + exception.getMessage();
-                  str2 = message;
-                  if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                     this.sendChatInfo(str2, new Object[0]);
-                  }
-
-                  String str4 = "服务器错误: " + statusCode;
-                  String str5 = str4;
-                  if (consumer != null) {
-                     MinecraftClient minecraftClient = MinecraftClient.getInstance();
-                     Runnable runnable = () -> acceptStringCallback(consumer, str5);
-                     if (minecraftClient != null) {
-                        minecraftClient.execute(runnable);
-                     } else {
-                        runnable.run();
-                     }
-                  }
-
-                  return null;
-               }
-
-               if (!jsonObject.has("code")) {
-                  this.sendChatInfo("响应缺少code字段", new Object[0]);
-                  String str6 = "完整响应: " + jsonObject;
-                  str2 = str6;
-                  if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                     this.sendChatInfo(str2, new Object[0]);
-                  }
-
-                  String str7 = "响应缺少code字段";
-                  if (consumer != null) {
-                     MinecraftClient minecraftClient2 = MinecraftClient.getInstance();
-                     Runnable runnable2 = () -> acceptStringCallback(consumer, "响应缺少code字段");
-                     if (minecraftClient2 != null) {
-                        minecraftClient2.execute(runnable2);
-                     } else {
-                        runnable2.run();
-                     }
-                  }
-
-                  return null;
-               }
-
-               int asInt = jsonObject.get("code").getAsInt();
-               String str8 = "响应code: " + asInt;
-               str2 = str8;
-               if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                  this.sendChatInfo(str2, new Object[0]);
-               }
-
-               if (asInt == 0) {
-                  boolean flag = jsonObject.has("account");
-                  if (flag) {
-                     String str9 = "password";
-                     boolean flag2 = jsonObject.has(str9);
-                     if (flag2) {
-                        String asString = jsonObject.get("account").getAsString();
-                        String asString2 = jsonObject.get("password").getAsString();
-                        Account.AccountCredentials accountCredentials = new Account.AccountCredentials(asString, asString2);
-                        if (consumer2 != null) {
-                           MinecraftClient minecraftClient3 = MinecraftClient.getInstance();
-                           Runnable runnable3 = () -> acceptCredentialsCallback(consumer2, accountCredentials);
-                           if (minecraftClient3 != null) {
-                              minecraftClient3.execute(runnable3);
-                           } else {
-                              runnable3.run();
-                           }
-                        }
-                        break;
-                     }
-                  }
-
-                  this.sendChatInfo("响应缺少账号或密码字段", new Object[0]);
-                  String str10 = "完整响应: " + jsonObject;
-                  str2 = str10;
-                  if (this.debug.getValue() && Module.minecraftClient.player != null) {
-                     this.sendChatInfo(str2, new Object[0]);
-                  }
-
-                  String str11 = "响应缺少账号或密码字段";
-                  if (consumer != null) {
-                     MinecraftClient minecraftClient4 = MinecraftClient.getInstance();
-                     Runnable runnable4 = () -> acceptStringCallback(consumer, "响应缺少账号或密码字段");
-                     if (minecraftClient4 != null) {
-                        minecraftClient4.execute(runnable4);
-                     } else {
-                        runnable4.run();
-                     }
-                  }
-
-                  return null;
-               } else {
-                  boolean flag3 = jsonObject.has("msg");
-                  String str12 = flag3 ? jsonObject.get("msg").getAsString() : "未知错误 (code=" + asInt + ")";
-
-                  String str13 = str12;
-                  if (consumer != null) {
-                     MinecraftClient minecraftClient5 = MinecraftClient.getInstance();
-                     Runnable runnable5 = () -> acceptStringCallback(consumer, str13);
-                     if (minecraftClient5 != null) {
-                        minecraftClient5.execute(runnable5);
-                     } else {
-                        runnable5.run();
-                     }
-                  }
-                  break;
-               }
-            }
-
-            stringBuilder.append(line);
-         }
-      } catch (Exception exception2) {
-         this.sendChatInfo("未知错误", new Object[0]);
-         String message2 = "异常信息: " + exception2.getMessage();
-         if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(message2, new Object[0]);
-         }
-
-         exception2.printStackTrace();
-         String str15 = "未知错误";
-         if (consumer != null) {
-            MinecraftClient minecraftClient6 = MinecraftClient.getInstance();
-            Runnable runnable6 = () -> acceptStringCallback(consumer, "未知错误");
-            if (minecraftClient6 != null) {
-               minecraftClient6.execute(runnable6);
-            } else {
-               runnable6.run();
-            }
-         }
-      }
-
-      return null;
-   }
-
-   public Runnable getFetchRunnable() {
-      return this::onFetchButtonPressed;
-   }
-
-   public void onFetchButtonPressed() {
-      Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-      if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-         double d = Notification.notification.keepTime.getValue().doubleValue();
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-            NotificationManager instance = NotificationManager.instance;
-
-            instance.show("FreeCookie", "正在获取...", switch (notificationType) {
-               case INFO -> Notification.iconInfo;
-               case WARN -> Notification.iconWarn;
-               case ERROR -> Notification.iconError;
-               case ENABLED -> Notification.iconEnabled;
-               case DISABLED -> Notification.iconDisabled;
-            }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-         }
-      }
-
-      String str = "正在发送请求...";
-      if (this.debug.getValue() && Module.minecraftClient.player != null) {
-         this.sendChatInfo(str, new Object[0]);
-      }
-
-      this.startFetchThread(this::onCredentialsReceived, Account::notifyFreeCookie);
+   public Account() {
+      super(Category.Client, "Account", "妈妈我不要哈维哈");
    }
 
    @Override
@@ -456,139 +56,204 @@ public class Account extends Module {
       Southside.INSTANCE.getEventBus().subscribe(this);
    }
 
-   public void startFetchThread(@Nullable Consumer<Account.AccountCredentials> consumer, @Nullable Consumer<String> consumer2) {
-      new Thread(() -> this.fetchAccountAsync(consumer2, consumer), "Account-Fetch-Thread").start();
-   }
-
-   public boolean openUrl(String str) {
-      try {
-         String str2 = System.getProperty("os.name").toLowerCase();
-         if (str2.contains("win")) {
-            Runtime.getRuntime().exec(new String[]{"cmd", "/c", "start", str});
-         } else {
-            boolean flag = str2.contains("mac");
-            if (flag) {
-               Runtime.getRuntime().exec(new String[]{"open", str});
-            } else {
-               boolean flag2 = str2.contains("nix");
-               if (!flag2) {
-                  boolean flag3 = str2.contains("nux");
-                  if (!flag3) {
-                     Desktop.getDesktop().browse(new URI(str));
-                     return true;
-                  }
-               }
-
-               Runtime.getRuntime().exec(new String[]{"xdg-open", str});
-            }
-         }
-
-         return true;
-      } catch (Exception exception) {
-         String message = "系统命令打开URL失败: " + exception.getMessage();
-         String str3 = message;
-         if (this.debug.getValue() && Module.minecraftClient.player != null) {
-            this.sendChatInfo(str3, new Object[0]);
-         }
-
-         try {
-            Desktop.getDesktop().browse(new URI(str));
-            return true;
-         } catch (Exception exception2) {
-            String message2 = "Desktop打开URL也失败: " + exception2.getMessage();
-            str3 = message2;
-            if (this.debug.getValue() && Module.minecraftClient.player != null) {
-               this.sendChatInfo(str3, new Object[0]);
-            }
-
-            return false;
-         }
-      }
-   }
-
-   public void onCredentialsReceived(Account.AccountCredentials accountCredentials) {
-      String str = accountCredentials.account();
-      String str2 = accountCredentials.password();
-      String str3 = "https://freecookies.fisproxy.org/heypassed.html#" + str + ":" + str2;
-      this.sendChatInfo("浏览器打开此链接查看您获取的账号: " + str3, new Object[0]);
-      boolean flag = this.openUrl(str3);
-      if (flag) {
-         Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            double d = Notification.notification.keepTime.getValue().doubleValue();
-            if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-               System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-               NotificationManager instance = NotificationManager.instance;
-
-               instance.show("FreeCookie", "获取成功！请检查浏览器。", switch (notificationType) {
-                  case INFO -> Notification.iconInfo;
-                  case WARN -> Notification.iconWarn;
-                  case ERROR -> Notification.iconError;
-                  case ENABLED -> Notification.iconEnabled;
-                  case DISABLED -> Notification.iconDisabled;
-               }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-            }
-         }
-      } else {
-         Notification.NotificationType notificationType5 = Notification.NotificationType.INFO;
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-               System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
-               NotificationManager instance2 = NotificationManager.instance;
-
-               instance2.show("FreeCookie", "复制账号失败", switch (notificationType5) {
-                  case INFO -> Notification.iconInfo;
-                  case WARN -> Notification.iconWarn;
-                  case ERROR -> Notification.iconError;
-                  case ENABLED -> Notification.iconEnabled;
-                  case DISABLED -> Notification.iconDisabled;
-               }, (float)(d2 * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation2));
-            }
-         }
-      }
-   }
-
-   public static void notifyFreeCookie(String str) {
-      Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-      if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-         double d = Notification.notification.keepTime.getValue().doubleValue();
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-            NotificationManager instance = NotificationManager.instance;
-
-            instance.show("FreeCookie", str, switch (notificationType) {
-               case INFO -> Notification.iconInfo;
-               case WARN -> Notification.iconWarn;
-               case ERROR -> Notification.iconError;
-               case ENABLED -> Notification.iconEnabled;
-               case DISABLED -> Notification.iconDisabled;
-            }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-         }
-      }
-   }
-
-   public Account() {
-      super(Category.Client, "Account", "妈妈我不要哈维哈");
-   }
-
-   public static void acceptCredentialsCallback(Consumer consumer, Account.AccountCredentials accountCredentials) {
-      consumer.accept(accountCredentials);
-   }
-
-   @EventTarget
-   public void onEventzw(Event_zw event_zw) {
-      this.autoFetchTriggered = false;
-   }
-
    @Override
    public void onEnable() {
-      this.setEnabled(false);
+      setEnabled(false);
+      Southside.INSTANCE.getEventBus().subscribe(this);
    }
 
-   public static record AccountCredentials(String account, String password) {
+   @EventHandler
+   public void onGameJoin(GameJoinPostEvent event) {
+      autoFetchTriggered = false;
+      if (mc.player != null) {
+         lastPlayerId = mc.player.getUuid();
+      }
+   }
+
+   @EventHandler
+   public void onSetScreen(SetScreenEvent event) {
+      if (autoGetWhenDisconnected.getValue() && !autoFetchTriggered && event.screen instanceof DisconnectedScreen) {
+         autoFetchTriggered = true;
+         Notification.show("Powered BY FreeCookie", "检测到断开，正在自动获取账号...", Notification.NotificationType.INFO);
+         startFetch();
+      }
+   }
+
+   private void onFetchButtonPressed() {
+      Notification.show("FreeCookie", "正在获取...", Notification.NotificationType.INFO);
+      debugMessage("正在发送请求...");
+      startFetch();
+   }
+
+   private void startFetch() {
+      if (fetching.get()) {
+         return;
+      }
+      String username = resolveUsername();
+      if (username == null) {
+         notifyFailure("没有玩家信息");
+         return;
+      }
+      if (!fetching.compareAndSet(false, true)) {
+         return;
+      }
+      Thread worker = new Thread(() -> fetchAccount(username), "Account-Fetch-Thread");
+      worker.setDaemon(true);
+      worker.setPriority(Thread.MIN_PRIORITY);
+      worker.start();
+   }
+
+   private String resolveUsername() {
+      if (mc.player != null) {
+         lastPlayerId = mc.player.getUuid();
+      }
+      if (lastPlayerId == null) {
+         return null;
+      }
+      String playerId = lastPlayerId.toString();
+      for (OnlineUser user : UserUUIDList.onlineUsers) {
+         if (user != null && user.getUuids() != null && user.getUuids().contains(playerId) && user.getUsername() != null) {
+            return user.getUsername();
+         }
+      }
+      return "";
+   }
+
+   private void fetchAccount(String username) {
+      try {
+         String token = generateToken(username);
+         String url = "https://freecookies.fisproxy.org/api/v2/freecookie/heypassed?token=" + encodeQueryValue(token) + "&ircuser=" + encodeQueryValue(username);
+         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+            .timeout(Duration.ofSeconds(30)).header("User-Agent", "Minecraft-Southside-Client").GET().build();
+         HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+         mc.execute(() -> {
+            fetching.set(false);
+            handleResponse(response.statusCode(), response.body());
+         });
+      } catch (InterruptedException exception) {
+         Thread.currentThread().interrupt();
+         finishFailure("未知错误");
+      } catch (Exception exception) {
+         debugMessage("异常信息: " + exception.getClass().getSimpleName());
+         finishFailure("未知错误");
+      }
+   }
+
+   private static String generateToken(String username) throws NoSuchAlgorithmException {
+      String timestamp = Long.toString(System.currentTimeMillis() / 1000L - 10L);
+      StringBuilder nonceBuilder = new StringBuilder(32);
+      for (int index = 0; index < 32; index++) {
+         nonceBuilder.append(NONCE_ALPHABET.charAt(RANDOM.nextInt(NONCE_ALPHABET.length())));
+      }
+      String nonce = nonceBuilder.toString();
+      String timestampHash = digestHex("SHA-256", timestamp + nonce + username, Charset.forName("UTF-8"));
+      long checkDigit = Long.parseLong(timestampHash.substring(0, 8), 16) % 10L;
+      String signedTimestamp = timestamp.substring(0, timestamp.length() - 1) + checkDigit;
+      String signature = digestHex("SHA-256", SIGNING_PREFIX + signedTimestamp + nonce + username, Charset.forName("UTF-8"));
+      String payload = signedTimestamp + ":" + nonce + ":" + username + ":" + signature;
+      return Base64.getEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+   }
+
+   private static String digestHex(String algorithm, String value, Charset charset) throws NoSuchAlgorithmException {
+      return HexFormat.of().formatHex(MessageDigest.getInstance(algorithm).digest(value.getBytes(charset)));
+   }
+
+   private void handleResponse(int statusCode, String body) {
+      debugMessage("HTTP响应: " + statusCode);
+      JsonObject response;
+      try {
+         response = JsonParser.parseString(body).getAsJsonObject();
+      } catch (RuntimeException exception) {
+         debugMessage("JSON解析失败: " + exception.getClass().getSimpleName());
+         notifyFailure("服务器错误: " + statusCode);
+         return;
+      }
+
+      try {
+         if (!response.has("code")) {
+            notifyFailure("响应缺少code字段");
+            return;
+         }
+         int code = response.get("code").getAsInt();
+         debugMessage("响应code: " + code);
+         if (code != 0) {
+            String message = response.has("msg") && !response.get("msg").isJsonNull()
+               ? response.get("msg").getAsString() : "未知错误 (code=" + code + ")";
+            notifyFailure(message);
+            return;
+         }
+         if (!response.has("account") || response.get("account").isJsonNull()
+            || !response.has("password") || response.get("password").isJsonNull()) {
+            notifyFailure("响应缺少账号或密码字段");
+            return;
+         }
+         onCredentialsReceived(new AccountCredentials(response.get("account").getAsString(), response.get("password").getAsString()));
+      } catch (RuntimeException exception) {
+         debugMessage("异常信息: " + exception.getClass().getSimpleName());
+         notifyFailure("未知错误");
+      }
+   }
+
+   private void finishFailure(String message) {
+      mc.execute(() -> {
+         fetching.set(false);
+         notifyFailure(message);
+      });
+   }
+
+   private static void notifyFailure(String message) {
+      Notification.show("FreeCookie", message, Notification.NotificationType.INFO);
+   }
+
+   private void debugMessage(String message) {
+      mc.execute(() -> {
+         if (debug.getValue() && mc.player != null) {
+            sendChatInfo(message);
+         }
+      });
+   }
+
+   private void onCredentialsReceived(AccountCredentials credentials) {
+      String url = "https://freecookies.fisproxy.org/heypassed.html#" + encodeQueryValue(credentials.account()) + ":" + encodeQueryValue(credentials.password());
+      sendChatInfo("浏览器打开此链接查看您获取的账号: " + url);
+      if (openUrl(url)) {
+         Notification.show("FreeCookie", "获取成功！请检查浏览器。", Notification.NotificationType.INFO);
+      } else {
+         Notification.show("FreeCookie", "复制账号失败", Notification.NotificationType.INFO);
+      }
+   }
+
+   private boolean openUrl(String url) {
+      URI uri = URI.create(url);
+      try {
+         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            Desktop.getDesktop().browse(uri);
+            return true;
+         }
+      } catch (Exception exception) {
+         debugMessage("系统命令打开URL失败: " + exception.getClass().getSimpleName());
+      }
+
+      try {
+         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+         if (os.contains("win")) {
+            new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", uri.toString()).start();
+         } else if (os.contains("mac")) {
+            new ProcessBuilder("open", uri.toString()).start();
+         } else {
+            new ProcessBuilder("xdg-open", uri.toString()).start();
+         }
+         return true;
+      } catch (Exception exception) {
+         debugMessage("Desktop打开URL也失败: " + exception.getClass().getSimpleName());
+         return false;
+      }
+   }
+
+   private static String encodeQueryValue(String value) {
+      return URLEncoder.encode(value, StandardCharsets.UTF_8);
+   }
+
+   private record AccountCredentials(String account, String password) {
    }
 }

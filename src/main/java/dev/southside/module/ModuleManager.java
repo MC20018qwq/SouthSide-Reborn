@@ -50,7 +50,6 @@ import dev.southside.module.impl.misc.FuckOffHand;
 import dev.southside.module.impl.misc.GodItemDetector;
 import dev.southside.module.impl.misc.HackerDetector;
 import dev.southside.module.impl.misc.MatchingBypass;
-import dev.southside.module.impl.misc.MineGame;
 import dev.southside.module.impl.misc.MurderFinder;
 import dev.southside.module.impl.misc.ServerCrasher;
 import dev.southside.module.impl.misc.Teams;
@@ -87,7 +86,7 @@ import dev.southside.module.impl.player.HealthBypass;
 import dev.southside.module.impl.player.InvManager;
 import dev.southside.module.impl.player.KeyPearl;
 import dev.southside.module.impl.player.NoFall;
-import dev.southside.module.impl.player.Stealer2;
+import dev.southside.module.impl.player.Stealer;
 import dev.southside.module.impl.player.Stuck;
 import dev.southside.module.impl.render.BedShow;
 import dev.southside.module.impl.render.Chatting;
@@ -109,7 +108,7 @@ import dev.southside.module.impl.render.ItemHud;
 import dev.southside.module.impl.render.ItemPhysics;
 import dev.southside.module.impl.render.ItemTag;
 import dev.southside.module.impl.render.KillEffect;
-import dev.southside.module.impl.render.LineBreakFormattor;
+import dev.southside.module.impl.render.LineBreakFormatter;
 import dev.southside.module.impl.render.NameProtect;
 import dev.southside.module.impl.render.NameTags;
 import dev.southside.module.impl.render.NoRender;
@@ -196,7 +195,6 @@ public class ModuleManager {
       this.registerModule(new AntiBot());
       this.registerModule(new Teams());
       this.registerModule(new MCF());
-      this.registerModule(new MineGame());
       this.registerModule(new BlockHunter());
       this.registerModule(new InventoryMove());
       this.registerModule(new NoJumpDelay());
@@ -220,7 +218,7 @@ public class ModuleManager {
       this.registerModule(new AutoBucket());
       this.registerModule(new GhostHand());
       this.registerModule(new AutoTotem());
-      this.registerModule(new Stealer2());
+      this.registerModule(new Stealer());
       this.registerModule(new AutoTrap());
       this.registerModule(new AntiVoid());
       this.registerModule(new AutoTool());
@@ -238,7 +236,7 @@ public class ModuleManager {
       this.registerModule(new FastPlace());
       this.registerModule(new Scaffold());
       this.registerModule(new EntityEditor());
-      this.registerModule(new LineBreakFormattor());
+      this.registerModule(new LineBreakFormatter());
       this.registerModule(new PlayerAppearance());
       this.registerModule(new PotionEffects());
       this.registerModule(new ItemHighlight());
@@ -297,8 +295,12 @@ public class ModuleManager {
       module.deserialize(configuration);
    }
 
-   public static boolean hasExactClass(Class moduleClass, Module module) {
+   public static boolean hasExactClass(Class<?> moduleClass, Module module) {
       return module.getClass().equals(moduleClass);
+   }
+
+   public <T extends Module> T getModuleByClass(Class<T> moduleClass) {
+      return moduleClass.cast(this.modules.stream().filter(module -> hasExactClass(moduleClass, module)).findFirst().orElseThrow());
    }
 
    @SneakyThrows

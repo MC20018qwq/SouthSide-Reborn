@@ -1,54 +1,48 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
+import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.MovementInputEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.UpdateEvent;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.movement.NoSlowTest;
 import dev.southside.module.impl.world.Scaffold;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.EnchantmentUtil;
-import dev.southside.util.ItemUtil;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.StealerItemUtil;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.EnchantmentUtil;
+import dev.southside.utils.ItemUtil;
+import dev.southside.utils.TimerUtil;
+import dev.southside.utils.player.InventoryItemSearch;
+import dev.southside.utils.player.StealerItemUtil;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 import net.minecraft.block.FlowerBlock;
 import net.minecraft.block.PressurePlateBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.StairsBlock;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.world.ClientWorld;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.BlockItem;
@@ -67,2862 +61,650 @@ import net.minecraft.item.ShovelItem;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.WritableBookItem;
 import net.minecraft.item.WrittenBookItem;
-import net.minecraft.item.equipment.EquipmentAssetKeys;
 import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockView;
 import net.minecraft.world.EmptyBlockView;
-import org.apache.commons.lang3.tuple.Pair;
 
 public class InvManager extends Module {
    public static final TimerUtil clickDelay = new TimerUtil();
    public final Slider delay = new Slider("Delay", 50.0F, 0.0F, 200.0F, 1.0F);
    public final Dropdown offhandItems = new Dropdown("Offhand Items", "None", "Golden Apple", "Projectile", "Fishing Rod", "Block", "None");
-   public final Switch autoArmor;
-   public final Switch inventoryOnly;
-   public final Switch noMove;
-   public final Switch switchSword;
-   public final Switch switchBlock;
-   public final Switch switchPickaxe;
-   public final Switch switchAxe;
-   public final Switch switchBowOrCrossbow;
-   public final Dropdown bowPriority;
-   public final Switch switchWaterBucket;
-   public final Switch switchEnderPearl;
-   public final Switch switchFireball;
-   public final Switch switchGoldenApple;
-   public final Switch throwItems;
-   public static final Switch booleanSetting;
-   public final Switch switchEggsSnowballs;
-   public final Switch switchRod;
-   public final Switch autoDisable;
-   public final Slider swordSlot;
-   public final Slider blockSlot;
-   public static final Slider numberSetting;
-   public final Slider pickaxeSlot;
-   public final Slider axeSlot;
-   public final Slider bowSlot;
-   public static final Slider maxArrowSize;
-   public final Slider waterBucketSlot;
-   public final Slider enderPearlSlot;
-   public final Slider fireballSlot;
-   public final Slider goldenAppleSlot;
-   public static final Slider maxWaterBucketCount;
-   public static final Slider maxLavaBucketCount;
-   public static final Slider maxCobwebCount;
-   public final Slider eggsSnowballsSlot;
-   public static final Slider maxEggsSnowballsSize;
-   public final Slider rodSlot;
-   public int idleTickCounter;
-   public boolean hotbarGoldenApplePickupPending;
-   public boolean inventoryChanged;
-   public int useItemTickCounter;
-   public boolean wasUsingItemRecently;
-   public static boolean inventoryClickSent = false;
-   public static boolean blockSprintWhileManaging;
+   public final Switch autoArmor = new Switch("AutoArmor", true);
+   public final Switch inventoryOnly = new Switch("Inventory Only", true);
+   public final Switch noMove = new Switch("No Move", false);
+   public final Switch switchSword = new Switch("Switch Sword", true);
+   public final Switch switchBlock = new Switch("Switch Block", true);
+   public final Switch switchPickaxe = new Switch("Switch Pickaxe", true);
+   public final Switch switchAxe = new Switch("Switch Axe", true);
+   public final Switch switchBowOrCrossbow = new Switch("Switch Bow or Crossbow", true);
+   public final Dropdown bowPriority = new Dropdown("Bow Priority", "Crossbow", "Power Bow", "Punch Bow", "Crossbow");
+   public final Switch switchWaterBucket = new Switch("Switch Water Bucket", true);
+   public final Switch switchEnderPearl = new Switch("Switch Ender Pearl", true);
+   public final Switch switchFireball = new Switch("Switch Fireball", true);
+   public final Switch switchGoldenApple = new Switch("Switch Golden Apple", true);
+   public final Switch throwItems = new Switch("Throw Items", true);
+   public static final Switch keepEggsSnowballs = new Switch("Keep Eggs & Snowballs", true);
+   public final Switch switchEggsSnowballs = new Switch("Switch Eggs & Snowballs", false);
+   public final Switch switchRod = new Switch("Switch Rod", false);
+   public final Switch autoDisable = new Switch("Auto Disable", false);
+   public final Slider swordSlot = new Slider("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
+   public final Slider blockSlot = new Slider("Block Slot", 2.0F, 1.0F, 9.0F, 1.0F);
+   public static final Slider maxBlockSize = new Slider("Max Block Size", 256.0F, 64.0F, 1024.0F, 64.0F);
+   public final Slider pickaxeSlot = new Slider("Pickaxe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
+   public final Slider axeSlot = new Slider("Axe Slot", 4.0F, 1.0F, 9.0F, 1.0F);
+   public final Slider bowSlot = new Slider("Bow Slot", 5.0F, 1.0F, 9.0F, 1.0F);
+   public static final Slider maxArrowSize = new Slider("Max Arrow Size", 256.0F, 64.0F, 512.0F, 64.0F);
+   public final Slider waterBucketSlot = new Slider("Water Bucket Slot", 6.0F, 1.0F, 9.0F, 1.0F);
+   public final Slider enderPearlSlot = new Slider("Ender Pearl Slot", 7.0F, 1.0F, 9.0F, 1.0F);
+   public final Slider fireballSlot = new Slider("Fireball Slot", 8.0F, 1.0F, 9.0F, 1.0F);
+   public final Slider goldenAppleSlot = new Slider("Golden Apple Slot", 9.0F, 1.0F, 9.0F, 1.0F);
+   public static final Slider maxWaterBucketCount = new Slider("Keep Water Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
+   public static final Slider maxLavaBucketCount = new Slider("Keep Lava Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
+   public static final Slider maxCobwebCount = new Slider("Keep Cobweb", 1.0F, 0.0F, 10.0F, 1.0F);
+   public final Slider eggsSnowballsSlot = new Slider("Eggs & Snowballs Slot", 9.0F, 1.0F, 9.0F, 1.0F);
+   public static final Slider maxEggsSnowballsSize = new Slider("Max Eggs & Snowballs Size", 64.0F, 16.0F, 256.0F, 16.0F);
+   public final Slider rodSlot = new Slider("Rod Slot", 9.0F, 1.0F, 9.0F, 1.0F);
 
-   public void clickSlotGuarded(int n, int n2, int n3, SlotActionType slotActionType, PlayerEntity playerEntity) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<Scaffold> clazz = Scaffold.class;
-      Class clazz2 = clazz;
-      Class clazz3 = clazz2;
-      if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
-         && !this.noMove.getValue()) {
+   private boolean goldenAppleMergePending;
+   private boolean usedItemRecently;
+   private int ticksSinceItemUse;
+   private boolean blockSprintWhileManaging;
+
+   public InvManager() {
+      super(Category.Player, "InvManager", "欣欣哥！");
+   }
+
+   public Set<Integer> getManagedHotbarSlots() {
+      Set<Integer> slots = new HashSet<>();
+      if (!isEnabled()) {
+         return slots;
+      }
+      reserveHotbarSlot(slots, switchSword.getValue(), swordSlot);
+      reserveHotbarSlot(slots, switchBlock.getValue(), blockSlot);
+      reserveHotbarSlot(slots, switchPickaxe.getValue(), pickaxeSlot);
+      reserveHotbarSlot(slots, switchAxe.getValue(), axeSlot);
+      reserveHotbarSlot(slots, switchBowOrCrossbow.getValue(), bowSlot);
+      reserveHotbarSlot(slots, switchWaterBucket.getValue(), waterBucketSlot);
+      reserveHotbarSlot(slots, switchEnderPearl.getValue(), enderPearlSlot);
+      reserveHotbarSlot(slots, switchFireball.getValue(), fireballSlot);
+      reserveHotbarSlot(slots, switchGoldenApple.getValue() && !offhandItems.isMode("Golden Apple"), goldenAppleSlot);
+      reserveHotbarSlot(slots, switchEggsSnowballs.getValue() && keepEggsSnowballs.getValue()
+         && !offhandItems.isMode("Projectile"), eggsSnowballsSlot);
+      reserveHotbarSlot(slots, switchRod.getValue() && !offhandItems.isMode("Fishing Rod"), rodSlot);
+      return slots;
+   }
+
+   private static void reserveHotbarSlot(Set<Integer> slots, boolean enabled, Slider slot) {
+      if (enabled) {
+         slots.add(slot.getValue().intValue() - 1);
+      }
+   }
+
+   @Override
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      hideIf(noMove.getLabel(), inventoryOnly::getValue);
+      hideIf(switchBlock.getLabel(), () -> offhandItems.isMode("Block"));
+      hideIf(blockSlot.getLabel(), () -> !switchBlock.getValue() || offhandItems.isMode("Block"));
+      hideIf(maxBlockSize.getLabel(), () -> !switchBlock.getValue());
+      hideIf(pickaxeSlot.getLabel(), () -> !switchPickaxe.getValue());
+      hideIf(axeSlot.getLabel(), () -> !switchAxe.getValue());
+      hideIf(bowSlot.getLabel(), () -> !switchBowOrCrossbow.getValue());
+      hideIf(bowPriority.getLabel(), () -> !switchBowOrCrossbow.getValue());
+      hideIf(maxArrowSize.getLabel(), () -> !switchBowOrCrossbow.getValue());
+      hideIf(waterBucketSlot.getLabel(), () -> !switchWaterBucket.getValue());
+      hideIf(enderPearlSlot.getLabel(), () -> !switchEnderPearl.getValue());
+      hideIf(fireballSlot.getLabel(), () -> !switchFireball.getValue());
+      hideIf(switchGoldenApple.getLabel(), () -> offhandItems.isMode("Golden Apple"));
+      hideIf(goldenAppleSlot.getLabel(), () -> !switchGoldenApple.getValue() || offhandItems.isMode("Golden Apple"));
+      hideIf(maxWaterBucketCount.getLabel(), () -> !throwItems.getValue());
+      hideIf(maxLavaBucketCount.getLabel(), () -> !throwItems.getValue());
+      hideIf(maxCobwebCount.getLabel(), () -> !throwItems.getValue());
+      hideIf(switchEggsSnowballs.getLabel(), () -> !keepEggsSnowballs.getValue() || offhandItems.isMode("Projectile"));
+      hideIf(eggsSnowballsSlot.getLabel(), () -> !switchEggsSnowballs.getValue() || !keepEggsSnowballs.getValue() || offhandItems.isMode("Projectile"));
+      hideIf(maxEggsSnowballsSize.getLabel(), () -> !keepEggsSnowballs.getValue());
+      hideIf(switchRod.getLabel(), () -> offhandItems.isMode("Fishing Rod"));
+      hideIf(rodSlot.getLabel(), () -> !switchRod.getValue() || offhandItems.isMode("Fishing Rod"));
+   }
+
+   @EventHandler
+   public void onMovementInput(MovementInputEvent event) {
+      if (blockSprintWhileManaging && mc.player != null) {
+         if (mc.options.jumpKey.isPressed() && mc.player.isOnGround()) {
+            return;
+         }
+         mc.options.sprintKey.setPressed(false);
+         mc.player.setSprinting(false);
+         event.setSprint(false);
+      }
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() == Stage.POST) {
+         blockSprintWhileManaging = false;
+      }
+   }
+
+   @EventHandler(priority = 1)
+   public void onMotion(MotionEvent event) {
+      if (event.getPhase() == Stage.PRE && autoDisable.getValue() && mc.world != null && mc.player != null) {
+         if (!mc.player.isAlive()) {
+            setEnabled(false);
+            return;
+         }
+         if (mc.player.age <= 1) {
+            setEnabled(false);
+         }
+      }
+   }
+
+   @EventHandler
+   public void onRotation(RotationEvent event) {
+      if (mc.player == null || mc.world == null) {
+         return;
+      }
+      if (!(mc.currentScreen instanceof ClickGuiScreen) && !areHotbarSlotsUnique()) {
+         sendChatInfo("[Inv]配置错误请检查");
+         toggle();
+         return;
+      }
+      boolean bucketBusy = Southside.INSTANCE.getModuleManager().getModuleByClass(AutoBucket.class).updatePendingAction();
+      if (NoSlowTest.holding || inventoryStacks().anyMatch(ItemUtil::isGuiButtonItem) || bucketBusy) {
+         return;
+      }
+
+      if (mc.player.isUsingItem()) {
+         ticksSinceItemUse = 0;
+         usedItemRecently = true;
+      } else if (usedItemRecently && ++ticksSinceItemUse >= 5) {
+         ticksSinceItemUse = 0;
+         usedItemRecently = false;
+      }
+      boolean busy = mc.player.isUsingItem() || usedItemRecently
+         || KillAura.target != null && delay.getDouble() != 0.0 && mc.currentScreen == null;
+      boolean canManage = !Stealer.hasClickedRecently()
+         && !Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()
+         && (inventoryOnly.getValue() ? mc.currentScreen instanceof InventoryScreen : !busy);
+      if (!canManage) {
+         goldenAppleMergePending = false;
+         return;
+      }
+      if (mc.currentScreen instanceof HandledScreen<?> screen && screen.getScreenHandler().syncId != mc.player.playerScreenHandler.syncId) {
+         return;
+      }
+
+      if (autoArmor.getValue()) {
+         equipArmor();
+      }
+      manageOffhand();
+      sortHotbar();
+      if (throwItems.getValue()) {
+         discardUnwantedItems();
+      }
+   }
+
+   public boolean areHotbarSlotsUnique() {
+      if (!keepEggsSnowballs.getValue()) {
+         switchEggsSnowballs.setValue(false);
+      }
+      Set<Integer> usedSlots = new HashSet<>();
+      return reserveSlot(usedSlots, switchSword.getValue(), swordSlot)
+         && reserveSlot(usedSlots, switchPickaxe.getValue(), pickaxeSlot)
+         && reserveSlot(usedSlots, switchAxe.getValue(), axeSlot)
+         && reserveSlot(usedSlots, switchBowOrCrossbow.getValue(), bowSlot)
+         && reserveSlot(usedSlots, switchWaterBucket.getValue(), waterBucketSlot)
+         && reserveSlot(usedSlots, switchEnderPearl.getValue(), enderPearlSlot)
+         && reserveSlot(usedSlots, switchFireball.getValue(), fireballSlot)
+         && reserveSlot(usedSlots, switchGoldenApple.getValue() && !offhandItems.isMode("Golden Apple"), goldenAppleSlot)
+         && reserveSlot(usedSlots, switchEggsSnowballs.getValue() && !offhandItems.isMode("Projectile"), eggsSnowballsSlot)
+         && reserveSlot(usedSlots, switchRod.getValue() && !offhandItems.isMode("Fishing Rod"), rodSlot)
+         && reserveSlot(usedSlots, switchBlock.getValue() && !offhandItems.isMode("Block"), blockSlot);
+   }
+
+   private static boolean reserveSlot(Set<Integer> usedSlots, boolean enabled, Slider setting) {
+      return !enabled || usedSlots.add(hotbarSlot(setting));
+   }
+
+   private void clickSlot(int slot, int button, SlotActionType action) {
+      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !noMove.getValue()) {
          blockSprintWhileManaging = true;
       }
+      if (!clickDelay.hasElapsed(delay.getValue().longValue()) && delay.getDouble() != 0.0) {
+         return;
+      }
+      if (!inventoryOnly.getValue() && mc.player.lastSprinting) {
+         return;
+      }
+      mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, button, action, mc.player);
+      clickDelay.reset();
+      if (!inventoryOnly.getValue()) {
+         mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(mc.player.playerScreenHandler.syncId));
+      }
+   }
 
-      if (clickDelay.hasElapsed(this.delay.getValue().longValue()) || this.delay.getValue().doubleValue() == 0.0) {
-         if (!this.inventoryOnly.getValue() && Module.minecraftClient.player.lastSprinting) {
-            return;
+   private void equipArmor() {
+      for (int armorSlot = 0; armorSlot < mc.player.getInventory().armor.size(); armorSlot++) {
+         ItemStack worn = mc.player.getInventory().armor.get(armorSlot);
+         if (!worn.isEmpty() && worn.getItem() instanceof ArmorItem) {
+            EquipmentSlot equipmentSlot = Objects.requireNonNull(worn.get(DataComponentTypes.EQUIPPABLE)).slot();
+            if (bestArmorScore(equipmentSlot) > ItemUtil.getArmorScore(worn)) {
+               clickSlot(8 - armorSlot, 1, SlotActionType.THROW);
+            }
          }
-
-         Module.minecraftClient.interactionManager.clickSlot(n, n2, n3, slotActionType, playerEntity);
-         clickDelay.reset();
-         inventoryClickSent = true;
-         if (!this.inventoryOnly.getValue()) {
-            Module.minecraftClient.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(Module.minecraftClient.player.playerScreenHandler.syncId));
+      }
+      for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
+         ItemStack candidate = mc.player.getInventory().main.get(slot);
+         if (!candidate.isEmpty() && candidate.getItem() instanceof ArmorItem) {
+            EquipmentSlot equipmentSlot = Objects.requireNonNull(candidate.get(DataComponentTypes.EQUIPPABLE)).slot();
+            float score = ItemUtil.getArmorScore(candidate);
+            if (bestArmorScore(equipmentSlot) == score && StealerItemUtil.getArmorScoreByEquipmentSlot(equipmentSlot) < score) {
+               clickSlot(toScreenSlot(slot), 0, SlotActionType.QUICK_MOVE);
+            }
          }
       }
    }
 
-   public Boolean isCrossbowPriorityHidden() {
-      boolean flag = !this.switchBowOrCrossbow.getValue();
-
-      return flag;
-   }
-
-   public Boolean isEggsSnowballsSlotVisible() {
-      if (this.switchEggsSnowballs.getValue() && booleanSetting.getValue()) {
-         Dropdown offhandItems = this.offhandItems;
-         String str = "Projectile";
-         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
+   private void manageOffhand() {
+      if (goldenAppleMergePending) {
+         clickSlot(45, 0, SlotActionType.PICKUP);
+         goldenAppleMergePending = false;
+      }
+      ItemStack offhand = mc.player.getOffHandStack();
+      if (offhandItems.isMode("Golden Apple")) {
+         int slot = findItem(Items.GOLDEN_APPLE);
+         if (slot != -1) {
+            if (offhand.isOf(Items.GOLDEN_APPLE)) {
+               if (offhand.getCount() + mc.player.getInventory().main.get(slot).getCount() <= 64) {
+                  clickSlot(toScreenSlot(slot), 0, SlotActionType.PICKUP);
+                  goldenAppleMergePending = true;
+               }
+            } else {
+               swapToOffhand(slot);
+            }
+         }
+      } else if (offhandItems.isMode("Projectile")) {
+         ItemStack best = bestStack(ItemUtil::isUsableThrowable, ItemStack::getCount);
+         if (best != null && (!(offhand.isOf(Items.EGG) || offhand.isOf(Items.SNOWBALL)) || offhand.getCount() < best.getCount())) {
+            swapToOffhand(findStack(best));
+         }
+      } else if (offhandItems.isMode("Fishing Rod")) {
+         int slot = findItem(Items.FISHING_ROD);
+         if (slot != -1 && !offhand.isOf(Items.FISHING_ROD)) {
+            swapToOffhand(slot);
+         }
+      } else if (offhandItems.isMode("Block")) {
+         ItemStack best = bestStack(ItemUtil::isValidPlacementBlock, ItemStack::getCount);
+         if (best != null && (isRejectedBlock(offhand) || offhand.getCount() < best.getCount())) {
+            swapToOffhand(findStack(best));
          }
       }
-
-      boolean flag2 = true;
-      return flag2;
    }
 
-   public Boolean isArrowSizeHidden() {
-      boolean flag = !this.throwItems.getValue();
-
-      return flag;
+   private void sortHotbar() {
+      if (switchGoldenApple.getValue() && !offhandItems.isMode("Golden Apple")) {
+         moveItemToSlot(hotbarSlot(goldenAppleSlot), Items.GOLDEN_APPLE);
+      }
+      if (switchBlock.getValue()) {
+         int slot = hotbarSlot(blockSlot);
+         ItemStack current = mc.player.getInventory().main.get(slot);
+         ItemStack best = bestStack(ItemUtil::isValidPlacementBlock, ItemStack::getCount);
+         if (best != null && (best.getCount() > current.getCount() || isRejectedBlock(current)) && !offhandItems.isMode("Block")) {
+            swapItemIntoSlot(slot, best);
+         }
+         if (inventoryStacks().filter(ItemUtil::isValidScaffoldBlock).mapToInt(ItemStack::getCount).sum() > maxBlockSize.getValue().intValue()) {
+            dropItem(inventoryStacks().filter(ItemUtil::isValidPlacementBlock).min(Comparator.comparingInt(ItemStack::getCount)).orElse(null));
+         }
+      }
+      if (switchSword.getValue()) {
+         sortWeapon();
+      }
+      if (switchPickaxe.getValue()) {
+         sortMiningTool(pickaxeSlot, ItemUtil::isUsablePickaxe, ItemUtil::getToolMiningScore, item -> item instanceof PickaxeItem);
+      }
+      if (switchAxe.getValue()) {
+         sortMiningTool(axeSlot, ItemUtil::isUsableAxe, ItemUtil::getToolMiningScore, item -> item instanceof AxeItem);
+      }
+      if (switchRod.getValue() && !offhandItems.isMode("Fishing Rod")) {
+         int slot = hotbarSlot(rodSlot);
+         ItemStack rod = inventoryStacks().filter(ItemUtil::isUsableFishingRod).findAny().orElse(null);
+         if (!(mc.player.getInventory().main.get(slot).getItem() instanceof FishingRodItem)) {
+            swapItemIntoSlot(slot, rod);
+         }
+      }
+      if (switchBowOrCrossbow.getValue()) {
+         sortBow();
+         if (itemCount(Items.ARROW) > maxArrowSize.getValue().intValue()) {
+            dropItem(inventoryStacks().filter(ItemUtil::isUsableArrow).min(Comparator.comparingInt(ItemStack::getCount)).orElse(null));
+         }
+      }
+      if (switchEnderPearl.getValue()) {
+         moveItemToSlot(hotbarSlot(enderPearlSlot), Items.ENDER_PEARL);
+      }
+      if (switchWaterBucket.getValue()) {
+         moveItemToSlot(hotbarSlot(waterBucketSlot), Items.WATER_BUCKET);
+      }
+      if (switchFireball.getValue()) {
+         moveItemToSlot(hotbarSlot(fireballSlot), Items.FIRE_CHARGE);
+      }
+      if (keepEggsSnowballs.getValue()) {
+         if (itemCount(Items.EGG) + itemCount(Items.SNOWBALL) > maxEggsSnowballsSize.getValue().intValue()) {
+            dropItem(inventoryStacks().filter(ItemUtil::isThrowableItem).min(Comparator.comparingInt(ItemStack::getCount)).orElse(null));
+         }
+         if (switchEggsSnowballs.getValue() && !offhandItems.isMode("Projectile")) {
+            int slot = hotbarSlot(eggsSnowballsSlot);
+            if (itemCount(Items.EGG) > 0) {
+               moveItemToSlot(slot, Items.EGG);
+            } else if (itemCount(Items.SNOWBALL) > 0) {
+               moveItemToSlot(slot, Items.SNOWBALL);
+            }
+         }
+      }
    }
 
-   public Boolean isWaterBucketSlotHidden() {
-      boolean flag = !this.switchWaterBucket.getValue();
-
-      return flag;
+   private void sortWeapon() {
+      int slot = hotbarSlot(swordSlot);
+      ItemStack current = mc.player.getInventory().main.get(slot);
+      ItemStack best = bestStack(ItemUtil::isSword, ItemUtil::getSwordAttackScore);
+      ItemStack axe = bestStack(ItemUtil::isUsableSharpnessAxe, ItemUtil::getSharpnessAxeAttackScore);
+      if (weaponScore(axe) > weaponScore(best)) {
+         best = axe;
+      }
+      if (best != null && weaponScore(best) > weaponScore(current)) {
+         swapItemIntoSlot(slot, best);
+      }
    }
 
-   public void swapToHotbarSlot(int n) {
-      if (n < 9) {
-         this.clickSlotGuarded(Module.minecraftClient.player.playerScreenHandler.syncId, n + 36, 40, SlotActionType.SWAP, Module.minecraftClient.player);
+   private void sortMiningTool(Slider setting, Predicate<ItemStack> filter, ToIntFunction<ItemStack> score, Predicate<Item> matchesToolType) {
+      int slot = hotbarSlot(setting);
+      ItemStack best = bestStack(filter, score);
+      ItemStack current = mc.player.getInventory().main.get(slot);
+      if (best != null && matchesToolType.test(best.getItem())
+         && (ItemUtil.getToolMiningSpeed(best) > ItemUtil.getToolMiningSpeed(current) || !matchesToolType.test(current.getItem()))) {
+         swapItemIntoSlot(slot, best);
+      }
+   }
+
+   private void sortBow() {
+      BowChoice choice;
+      if (bowPriority.isMode("Crossbow")) {
+         choice = findCrossbow();
+      } else if (bowPriority.isMode("Power Bow")) {
+         choice = findPowerBow();
       } else {
-         this.clickSlotGuarded(Module.minecraftClient.player.playerScreenHandler.syncId, n, 40, SlotActionType.SWAP, Module.minecraftClient.player);
+         choice = findPunchBow();
       }
-
-      this.inventoryChanged = true;
+      if (choice.stack == null) {
+         choice = findCrossbow();
+      }
+      if (choice.stack == null) {
+         choice = findPowerBow();
+      }
+      if (choice.stack == null) {
+         choice = findPunchBow();
+      }
+      int slot = hotbarSlot(bowSlot);
+      ItemStack current = mc.player.getInventory().main.get(slot);
+      if (choice.stack != null && choice.score.apply(choice.stack) > choice.score.apply(current)) {
+         swapItemIntoSlot(slot, choice.stack);
+      }
    }
 
-   @EventTarget
-   public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      if (blockSprintWhileManaging) {
-         if (Module.minecraftClient.options.jumpKey.isPressed() && Module.minecraftClient.player.isOnGround()) {
-            return;
-         }
+   private static BowChoice findCrossbow() {
+      return new BowChoice(bestStack(ItemUtil::isUsableCrossbow, ItemUtil::getCrossbowScoreInt), ItemUtil::getCrossbowScore);
+   }
 
-         Module.minecraftClient.options.sprintKey.setPressed(false);
-         Module.minecraftClient.player.setSprinting(false);
-         keyboardInputTickEvent.setSprint(false);
+   private static BowChoice findPowerBow() {
+      return new BowChoice(bestStack(ItemUtil::isUsableBow, ItemUtil::getBowPowerScoreInt), ItemUtil::getBowPowerScore);
+   }
+
+   private static BowChoice findPunchBow() {
+      return new BowChoice(bestStack(ItemUtil::isUsableBow, ItemUtil::getBowPunchScoreInt), ItemUtil::getBowPunchScore);
+   }
+
+   private void discardUnwantedItems() {
+      List<Integer> slots = new ArrayList<>();
+      for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
+         slots.add(slot);
       }
+      Collections.shuffle(slots);
+      for (int slot : slots) {
+         ItemStack stack = mc.player.getInventory().main.get(slot);
+         if (!stack.isEmpty() && !shouldKeepItem(stack)) {
+            dropItem(stack);
+         }
+      }
+   }
+
+   private void swapToOffhand(int inventorySlot) {
+      if (inventorySlot != -1) {
+         clickSlot(toScreenSlot(inventorySlot), 40, SlotActionType.SWAP);
+      }
+   }
+
+   private void moveItemToSlot(int targetSlot, Item item) {
+      ItemStack current = mc.player.getInventory().main.get(targetSlot);
+      if (!canMoveInventoryStack(current)) {
+         return;
+      }
+      int sourceSlot = findItem(item);
+      if (sourceSlot != -1) {
+         ItemStack candidate = mc.player.getInventory().main.get(sourceSlot);
+         if (current.getItem() != item || current.getCount() < candidate.getCount()) {
+            clickSlot(toScreenSlot(sourceSlot), targetSlot, SlotActionType.SWAP);
+         }
+      }
+   }
+
+   private void swapItemIntoSlot(int targetSlot, ItemStack stack) {
+      ItemStack current = mc.player.getInventory().main.get(targetSlot);
+      if (canMoveInventoryStack(current) && stack != current) {
+         int sourceSlot = findStack(stack);
+         if (sourceSlot != -1) {
+            clickSlot(toScreenSlot(sourceSlot), targetSlot, SlotActionType.SWAP);
+         }
+      }
+   }
+
+   private void dropItem(ItemStack stack) {
+      if (stack != null && canMoveInventoryStack(stack)) {
+         int slot = findStack(stack);
+         if (slot != -1) {
+            clickSlot(toScreenSlot(slot), 1, SlotActionType.THROW);
+         }
+      }
+   }
+
+   public static boolean shouldKeepItem(ItemStack stack) {
+      Item item = stack.getItem();
+      if (stack.isEmpty() || item == Items.BOOK || item == Items.BOOKSHELF || item == Items.WRITABLE_BOOK) {
+         return false;
+      }
+      if (StealerItemUtil.isValuableSpecialItem(stack)) {
+         return true;
+      }
+      if (stack.getName().getString().contains("点击使用")) {
+         return false;
+      }
+      if (item instanceof ArmorItem) {
+         EquipmentSlot slot = Objects.requireNonNull(stack.get(DataComponentTypes.EQUIPPABLE)).slot();
+         float score = ItemUtil.getArmorScore(stack);
+         if (StealerItemUtil.getArmorScoreByEquipmentSlot(slot) >= score) {
+            return false;
+         }
+         return !(score < bestArmorScore(slot));
+      }
+      if (item instanceof SwordItem) {
+         return bestStack(ItemUtil::isSword, ItemUtil::getSwordAttackScore) == stack;
+      }
+      if (item instanceof PickaxeItem) {
+         return bestStack(ItemUtil::isUsablePickaxe, ItemUtil::getToolMiningScore) == stack;
+      }
+      if (item instanceof AxeItem && !ItemUtil.isSharpness8To49Axe(stack)) {
+         return bestStack(ItemUtil::isUsableAxe, ItemUtil::getToolMiningScore) == stack;
+      }
+      if (item instanceof ShovelItem) {
+         return bestStack(ItemUtil::isUsableShovel, ItemUtil::getToolMiningScore) == stack;
+      }
+      if (item instanceof HoeItem) {
+         return false;
+      }
+      if (item instanceof CrossbowItem) {
+         return bestStack(ItemUtil::isUsableCrossbow, ItemUtil::getCrossbowScoreInt) == stack;
+      }
+      if (item instanceof BowItem) {
+         return shouldKeepBow(stack);
+      }
+      if (item == Items.WATER_BUCKET && itemCount(item) > maxWaterBucketCount.getValue().intValue()
+         || item == Items.LAVA_BUCKET && itemCount(item) > maxLavaBucketCount.getValue().intValue()
+         || item == Items.COBWEB && itemCount(item) > maxCobwebCount.getValue().intValue()
+         || item instanceof FishingRodItem && itemCount(Items.FISHING_ROD) > 1) {
+         return false;
+      }
+      if ((item == Items.SNOWBALL || item == Items.EGG) && !keepEggsSnowballs.getValue()) {
+         return false;
+      }
+      if (item == Items.TNT) {
+         return true;
+      }
+      if (item instanceof BlockItem block && (block.getBlock() instanceof SlabBlock || block.getBlock() instanceof FlowerBlock
+         || block.getBlock() instanceof PressurePlateBlock || block.getBlock() instanceof StairsBlock)) {
+         return false;
+      }
+      return !(item == Items.PRISMARINE_SHARD || item == Items.GRAVEL || item == Items.FLINT
+         || item instanceof WrittenBookItem || item instanceof WritableBookItem
+         || item instanceof ExperienceBottleItem || item instanceof FireworkRocketItem
+         || item == Items.CHEST || item == Items.ANVIL || item == Items.ENCHANTING_TABLE || item == Items.COBWEB
+         || item == Items.WHEAT_SEEDS || item == Items.BEETROOT_SEEDS || item == Items.MELON_SEEDS
+         || item == Items.PUMPKIN_SEEDS || item == Items.TORCHFLOWER_SEEDS || item == Items.FLINT_AND_STEEL);
+   }
+
+   private static boolean shouldKeepBow(ItemStack stack) {
+      if (canMoveInventoryStack(stack)) {
+         if (ItemUtil.getBowPunchScore(stack) > 10.0F
+            && bestStack(ItemUtil::isUsableBow, ItemUtil::getBowPunchScoreInt) == stack) {
+            return true;
+         }
+         if (ItemUtil.getBowPowerScore(stack) > 10.0F
+            && bestStack(ItemUtil::isUsableBow, ItemUtil::getBowPowerScoreInt) == stack) {
+            return true;
+         }
+         if (ItemUtil.getBowFlameScore(stack) > 10.0F
+            && bestStack(ItemUtil::isUsableBow, ItemUtil::getBowFlameScoreInt) == stack) {
+            return true;
+         }
+      }
+      return itemCount(Items.BOW) <= 1;
+   }
+
+   private static Stream<ItemStack> inventoryStacks() {
+      return Stream.concat(mc.player.getInventory().main.stream(), mc.player.getInventory().armor.stream());
+   }
+
+   private static ItemStack bestStack(Predicate<ItemStack> filter, ToIntFunction<ItemStack> score) {
+      return inventoryStacks().filter(filter).max(Comparator.comparingInt(score)).orElse(null);
+   }
+
+   private static float bestArmorScore(EquipmentSlot slot) {
+      return inventoryStacks().filter(stack -> ItemUtil.isArmorForSlot(slot, stack)).map(ItemUtil::getArmorScore).max(Float::compareTo).orElse(0.0F);
+   }
+
+   private static int itemCount(Item item) {
+      return inventoryStacks().filter(stack -> stack.getItem() == item).mapToInt(ItemStack::getCount).sum();
+   }
+
+   private static boolean canMoveInventoryStack(ItemStack stack) {
+      if (stack.isEmpty()) {
+         return true;
+      }
+      if (stack.getItem() instanceof PlayerHeadItem) {
+         return false;
+      }
+      String name = stack.getName().getString();
+      return !name.contains("Click") && !name.contains("Right") && !name.contains("点击") && !name.contains("Teleport")
+         && !name.contains("使用") && !name.contains("传送") && !name.contains("再来");
+   }
+
+   private static boolean isRejectedBlock(ItemStack stack) {
+      return stack != null && !stack.isEmpty() && stack.getItem() instanceof BlockItem block
+         && (!block.getBlock().getDefaultState().isFullCube(mc.world != null ? mc.world : EmptyBlockView.INSTANCE, BlockPos.ORIGIN)
+            || Scaffold.invalidBlocks.contains(block.getBlock()));
+   }
+
+   private static float weaponScore(ItemStack stack) {
+      if (stack == null || stack.isEmpty()) {
+         return 0.0F;
+      }
+      float score = 0.0F;
+      if (stack.getItem() instanceof SwordItem || ItemUtil.isSharpness8To49Axe(stack)) {
+         double baseDamage = mc.player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE)
+            ? mc.player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE) : 0.0;
+         score += (float)stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT)
+            .applyOperations(baseDamage, EquipmentSlot.MAINHAND);
+      }
+      int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
+      if (sharpness > 0) {
+         score += 1.25F * sharpness;
+      }
+      return score;
+   }
+
+   private static int hotbarSlot(Slider setting) {
+      return (int)(setting.getValue().floatValue() - 1.0F);
+   }
+
+   private static int toScreenSlot(int inventorySlot) {
+      return inventorySlot < 9 ? inventorySlot + 36 : inventorySlot;
+   }
+
+   private static int findItem(Item item) {
+      return InventoryItemSearch.findSlotWithItem(0, mc.player.getInventory().main.size(), item);
+   }
+
+   private static int findStack(ItemStack stack) {
+      if (stack != null) {
+         for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
+            if (mc.player.getInventory().main.get(slot) == stack) {
+               return slot;
+            }
+         }
+      }
+      return -1;
    }
 
    public static boolean isClickDelayActive() {
       return !clickDelay.hasElapsed(200L);
    }
 
-   public static int getMaxEggsSnowballsSize() {
-      return maxEggsSnowballsSize.getValue().intValue();
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      packetEvent.getDirection();
-   }
-
-   public Boolean isLavaBucketLimitHidden() {
-      boolean flag = !this.throwItems.getValue();
-
-      return flag;
-   }
-
-   public Boolean isRodSlotVisible() {
-      if (this.switchRod.getValue()) {
-         Dropdown offhandItems = this.offhandItems;
-         String str = "Fishing Rod";
-         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
-         }
-      }
-
-      boolean flag2 = true;
-      return flag2;
-   }
-
-   public Boolean isBowSlotHidden() {
-      boolean flag = !this.switchBowOrCrossbow.getValue();
-
-      return flag;
-   }
-
-   @Override
-   public void initPostRunnable() {
-      super.initPostRunnable();
-      this.hideIf(this.noMove.getLabel(), this::isInventoryOnlyHidden);
-      this.hideIf(this.switchBlock.getLabel(), this::isBlockOffhandSelected);
-      this.hideIf(this.blockSlot.getLabel(), this::isBlockSlotVisible);
-      this.hideIf(numberSetting.getLabel(), this::isMaxBlockSizeHidden);
-      this.hideIf(this.pickaxeSlot.getLabel(), this::isPickaxeSlotHidden);
-      this.hideIf(this.axeSlot.getLabel(), this::isAxeSlotHidden);
-      this.hideIf(this.bowSlot.getLabel(), this::isBowSlotHidden);
-      this.hideIf(this.bowPriority.getLabel(), this::isCrossbowPriorityHidden);
-      this.hideIf(maxArrowSize.getLabel(), this::isArrowSizeSettingHidden);
-      this.hideIf(this.waterBucketSlot.getLabel(), this::isWaterBucketSlotHidden);
-      this.hideIf(this.enderPearlSlot.getLabel(), this::isEnderPearlSlotHidden);
-      this.hideIf(this.fireballSlot.getLabel(), this::isFireballSlotHidden);
-      this.hideIf(this.switchGoldenApple.getLabel(), this::isGoldenAppleOffhandSelected);
-      this.hideIf(this.goldenAppleSlot.getLabel(), this::isGoldenAppleSlotVisible);
-      this.hideIf(maxWaterBucketCount.getLabel(), this::isWaterBucketLimitHidden);
-      this.hideIf(maxLavaBucketCount.getLabel(), this::isLavaBucketLimitHidden);
-      this.hideIf(maxCobwebCount.getLabel(), this::isArrowSizeHidden);
-      this.hideIf(this.switchEggsSnowballs.getLabel(), this::isEggsSnowballsModeVisible);
-      this.hideIf(this.eggsSnowballsSlot.getLabel(), this::isEggsSnowballsSlotVisible);
-      this.hideIf(maxEggsSnowballsSize.getLabel(), InvManager::isEggsSnowballsToggleDisabled);
-      this.hideIf(this.switchRod.getLabel(), this::isRodOffhandSelected);
-      this.hideIf(this.rodSlot.getLabel(), this::isRodSlotVisible);
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState().equals(Stage.POST)) {
-         inventoryClickSent = false;
-         blockSprintWhileManaging = false;
-      }
-   }
-
-   public Boolean isGoldenAppleOffhandSelected() {
-      Dropdown offhandItems = this.offhandItems;
-      String str = "Golden Apple";
-      return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
-   }
-
-   public static Boolean isEggsSnowballsToggleDisabled() {
-      boolean flag = !booleanSetting.getValue();
-
-      return flag;
-   }
-
-   public void moveItemToSlot(int n, Item item) {
-      ItemStack itemStack;
-      boolean flag;
-      label74: {
-         itemStack = Module.minecraftClient.player.getInventory().main.get(n);
-         ItemStack itemStack2 = itemStack;
-         if (!itemStack2.isEmpty()) {
-            if (itemStack2.getItem() instanceof PlayerHeadItem) {
-               flag = false;
-               break label74;
-            }
-
-            String string = itemStack2.getName().getString();
-            if (string.contains("Click")) {
-               flag = false;
-               break label74;
-            }
-
-            if (string.contains("Right")) {
-               flag = false;
-               break label74;
-            }
-
-            if (string.contains("点击")) {
-               flag = false;
-               break label74;
-            }
-
-            if (string.contains("Teleport")) {
-               flag = false;
-               break label74;
-            }
-
-            if (string.contains("使用")) {
-               flag = false;
-               break label74;
-            }
-
-            if (string.contains("传送")) {
-               flag = false;
-               break label74;
-            }
-
-            if (string.contains("再来")) {
-               flag = false;
-               break label74;
-            }
-         }
-
-         flag = true;
-      }
-
-      if (flag) {
-         int n2 = 0;
-
-         int n3;
-         while (true) {
-            if (n2 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-               n3 = -1;
-               break;
-            }
-
-            ItemStack itemStack3 = ItemUtil.minecraftClient.player.getInventory().main.get(n2);
-            if (itemStack3.getItem() == item) {
-               n3 = n2;
-               break;
-            }
-
-            n2++;
-         }
-
-         if (n3 != -1) {
-            ItemStack itemStack4 = Module.minecraftClient.player.getInventory().main.get(n3);
-            if (itemStack.getItem() != item || itemStack.getItem() == item && itemStack.getCount() < itemStack4.getCount()) {
-               if (n3 < 9) {
-                  this.clickSlotGuarded(
-                     Module.minecraftClient.player.playerScreenHandler.syncId, n3 + 36, n, SlotActionType.SWAP, Module.minecraftClient.player
-                  );
-               } else {
-                  this.clickSlotGuarded(
-                     Module.minecraftClient.player.playerScreenHandler.syncId, n3, n, SlotActionType.SWAP, Module.minecraftClient.player
-                  );
-               }
-
-               this.inventoryChanged = true;
-            }
-         }
-      }
-   }
-
-   public InvManager() {
-      super(Category.Player, "InvManager", "欣欣哥！");
-      this.autoArmor = new Switch("AutoArmor", true);
-      this.inventoryOnly = new Switch("Inventory Only", true);
-      this.noMove = new Switch("No Move", false);
-      this.switchSword = new Switch("Switch Sword", true);
-      this.switchBlock = new Switch("Switch Block", true);
-      this.switchPickaxe = new Switch("Switch Pickaxe", true);
-      this.switchAxe = new Switch("Switch Axe", true);
-      this.switchBowOrCrossbow = new Switch("Switch Bow or Crossbow", true);
-      this.bowPriority = new Dropdown("Bow Priority", "Crossbow", "Power Bow", "Punch Bow", "Crossbow");
-      this.switchWaterBucket = new Switch("Switch Water Bucket", true);
-      this.switchEnderPearl = new Switch("Switch Ender Pearl", true);
-      this.switchFireball = new Switch("Switch Fireball", true);
-      this.switchGoldenApple = new Switch("Switch Golden Apple", true);
-      this.throwItems = new Switch("Throw Items", true);
-      this.switchEggsSnowballs = new Switch("Switch Eggs & Snowballs", false);
-      this.switchRod = new Switch("Switch Rod", false);
-      this.autoDisable = new Switch("Auto Disable", false);
-      this.swordSlot = new Slider("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
-      this.blockSlot = new Slider("Block Slot", 2.0F, 1.0F, 9.0F, 1.0F);
-      this.pickaxeSlot = new Slider("Pickaxe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
-      this.axeSlot = new Slider("Axe Slot", 4.0F, 1.0F, 9.0F, 1.0F);
-      this.bowSlot = new Slider("Bow Slot", 5.0F, 1.0F, 9.0F, 1.0F);
-      this.waterBucketSlot = new Slider("Water Bucket Slot", 6.0F, 1.0F, 9.0F, 1.0F);
-      this.enderPearlSlot = new Slider("Ender Pearl Slot", 7.0F, 1.0F, 9.0F, 1.0F);
-      this.fireballSlot = new Slider("Fireball Slot", 8.0F, 1.0F, 9.0F, 1.0F);
-      this.goldenAppleSlot = new Slider("Golden Apple Slot", 9.0F, 1.0F, 9.0F, 1.0F);
-      this.eggsSnowballsSlot = new Slider("Eggs & Snowballs Slot", 9.0F, 1.0F, 9.0F, 1.0F);
-      this.rodSlot = new Slider("Rod Slot", 9.0F, 1.0F, 9.0F, 1.0F);
-      this.idleTickCounter = 0;
-      this.hotbarGoldenApplePickupPending = false;
-      this.inventoryChanged = false;
-      this.useItemTickCounter = 0;
-      this.wasUsingItemRecently = false;
-   }
-
-   public Boolean isWaterBucketLimitHidden() {
-      boolean flag = !this.throwItems.getValue();
-
-      return flag;
-   }
-
-   public static int getMaxLavaBucketCount() {
-      return maxCobwebCount.getValue().intValue();
-   }
-
-   public Boolean isRodOffhandSelected() {
-      Dropdown offhandItems = this.offhandItems;
-      String str = "Fishing Rod";
-      return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
-   }
-
-   public Boolean isBlockOffhandSelected() {
-      Dropdown offhandItems = this.offhandItems;
-      String str = "Block";
-      return offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str);
-   }
-
-   public boolean areHotbarSlotsUnique() {
-      ArrayList<Pair> pairs = new ArrayList<>();
-      if (!booleanSetting.getValue()) {
-         this.switchEggsSnowballs.setValue(Boolean.valueOf(false));
-      }
-
-      pairs.add(Pair.of(this.switchSword.getValue(), this.swordSlot.getValue().floatValue()));
-      pairs.add(Pair.of(this.switchPickaxe.getValue(), this.pickaxeSlot.getValue().floatValue()));
-      pairs.add(Pair.of(this.switchAxe.getValue(), this.axeSlot.getValue().floatValue()));
-      pairs.add(Pair.of(this.switchBowOrCrossbow.getValue(), this.bowSlot.getValue().floatValue()));
-      pairs.add(Pair.of(this.switchWaterBucket.getValue(), this.waterBucketSlot.getValue().floatValue()));
-      pairs.add(Pair.of(this.switchEnderPearl.getValue(), this.enderPearlSlot.getValue().floatValue()));
-      pairs.add(Pair.of(this.switchFireball.getValue(), this.fireballSlot.getValue().floatValue()));
-      Dropdown offhandItems = this.offhandItems;
-      Dropdown modeSetting = offhandItems;
-      String str = "Golden Apple";
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         pairs.add(Pair.of(this.switchGoldenApple.getValue(), this.goldenAppleSlot.getValue().floatValue()));
-      }
-
-      offhandItems = this.offhandItems;
-      modeSetting = offhandItems;
-      str = "Projectile";
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         pairs.add(Pair.of(this.switchEggsSnowballs.getValue(), this.eggsSnowballsSlot.getValue().floatValue()));
-      }
-
-      offhandItems = this.offhandItems;
-      modeSetting = offhandItems;
-      str = "Fishing Rod";
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         pairs.add(Pair.of(this.switchRod.getValue(), this.rodSlot.getValue().floatValue()));
-      }
-
-      offhandItems = this.offhandItems;
-      modeSetting = offhandItems;
-      str = "Block";
-      if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         pairs.add(Pair.of(this.switchBlock.getValue(), this.blockSlot.getValue().floatValue()));
-      }
-
-      HashSet hashSet = new HashSet();
-
-      for (Pair pair : pairs) {
-         if ((Boolean)pair.getKey()) {
-            int n = (int)((Float)pair.getValue() - 1.0F);
-            if (hashSet.contains(n)) {
-               return false;
-            }
-
-            hashSet.add(n);
-         }
-      }
-
-      return true;
-   }
-
-   public Boolean isFireballSlotHidden() {
-      boolean flag = !this.switchFireball.getValue();
-
-      return flag;
-   }
-
-   public Boolean isPickaxeSlotHidden() {
-      boolean flag = !this.switchPickaxe.getValue();
-
-      return flag;
-   }
-
-   public Boolean isBlockSlotVisible() {
-      if (this.switchBlock.getValue()) {
-         Dropdown offhandItems = this.offhandItems;
-         String str = "Block";
-         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
-         }
-      }
-
-      boolean flag2 = true;
-      return flag2;
-   }
-
    public static boolean isKeepEggsSnowballsEnabled() {
-      return booleanSetting.getValue();
-   }
-
-   public Boolean isArrowSizeSettingHidden() {
-      boolean flag = !this.switchBowOrCrossbow.getValue();
-
-      return flag;
-   }
-
-   public Boolean isEnderPearlSlotHidden() {
-      boolean flag = !this.switchEnderPearl.getValue();
-
-      return flag;
-   }
-
-   public void dropItem(ItemStack itemStack) {
-      boolean flag;
-      label69: {
-         if (!itemStack.isEmpty()) {
-            if (itemStack.getItem() instanceof PlayerHeadItem) {
-               flag = false;
-               break label69;
-            }
-
-            String string = itemStack.getName().getString();
-            if (string.contains("Click")) {
-               flag = false;
-               break label69;
-            }
-
-            if (string.contains("Right")) {
-               flag = false;
-               break label69;
-            }
-
-            if (string.contains("点击")) {
-               flag = false;
-               break label69;
-            }
-
-            if (string.contains("Teleport")) {
-               flag = false;
-               break label69;
-            }
-
-            if (string.contains("使用")) {
-               flag = false;
-               break label69;
-            }
-
-            if (string.contains("传送")) {
-               flag = false;
-               break label69;
-            }
-
-            if (string.contains("再来")) {
-               flag = false;
-               break label69;
-            }
-         }
-
-         flag = true;
-      }
-
-      if (flag) {
-         int n;
-         if (itemStack == null) {
-            n = -1;
-         } else {
-            int n2 = 0;
-
-            while (true) {
-               if (n2 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                  n = -1;
-                  break;
-               }
-
-               if (ItemUtil.minecraftClient.player.getInventory().main.get(n2) == itemStack) {
-                  n = n2;
-                  break;
-               }
-
-               n2++;
-            }
-         }
-
-         if (n != -1) {
-            if (n < 9) {
-               this.clickSlotGuarded(
-                  Module.minecraftClient.player.playerScreenHandler.syncId, n + 36, 1, SlotActionType.THROW, Module.minecraftClient.player
-               );
-            } else {
-               this.clickSlotGuarded(Module.minecraftClient.player.playerScreenHandler.syncId, n, 1, SlotActionType.THROW, Module.minecraftClient.player);
-            }
-
-            this.inventoryChanged = true;
-         }
-      }
-   }
-
-   @EventTarget(
-      priority = 1
-   )
-   public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == Stage.PRE && this.autoDisable.getValue() && Module.minecraftClient.world != null) {
-         if (Module.minecraftClient.player != null && !Module.minecraftClient.player.isAlive()) {
-            this.setEnabled(false);
-            return;
-         }
-
-         if (Module.minecraftClient.player.age <= 1) {
-            this.setEnabled(false);
-         }
-      }
-   }
-
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (!(Module.minecraftClient.currentScreen instanceof ClickGuiScreen) && !this.areHotbarSlotsUnique()) {
-         this.sendChatInfo("[Inv]配置错误请检查", new Object[0]);
-         this.toggle();
-      } else {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<AutoBucket> clazz = AutoBucket.class;
-         ModuleManager moduleManager2 = moduleManager;
-         Class clazz2 = clazz;
-         AutoBucket autoBucket = (AutoBucket)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow();
-         boolean flag;
-         if (!autoBucket.mlgRotationPending && !autoBucket.bucketThrown) {
-            autoBucket.unusedInt = 0;
-            flag = false;
-         } else {
-            autoBucket.unusedInt++;
-            if (autoBucket.unusedInt > 20) {
-               autoBucket.bucketThrown = false;
-               autoBucket.mlgRotationPending = false;
-               autoBucket.unusedInt = 0;
-               if (autoBucket.previousSlot != -1) {
-                  Module.minecraftClient.player.getInventory().selectedSlot = autoBucket.previousSlot;
-                  autoBucket.previousSlot = -1;
-               }
-
-               flag = false;
-            } else {
-               flag = true;
-            }
-         }
-
-         boolean flag2;
-         if (NoSlowTest.holding) {
-            flag2 = true;
-         } else {
-            ArrayList<ItemStack> itemStacks17 = new ArrayList<>(40);
-            itemStacks17.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks17.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            flag2 = itemStacks17.stream().anyMatch(ItemUtil::isGuiButtonItem);
-         }
-
-         if (!flag2 && !flag) {
-            boolean flag3;
-            if (MovementUtil.client.player == null) {
-               flag3 = false;
-            } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-               flag3 = false;
-            } else {
-               flag3 = true;
-            }
-
-            if (flag3) {
-               this.idleTickCounter = 0;
-            } else {
-               this.idleTickCounter++;
-            }
-
-            if (Module.minecraftClient.player != null && Module.minecraftClient.player.isUsingItem()) {
-               this.useItemTickCounter = 0;
-               this.wasUsingItemRecently = true;
-            } else if (this.wasUsingItemRecently) {
-               this.useItemTickCounter++;
-               if (this.useItemTickCounter >= 5) {
-                  this.useItemTickCounter = 0;
-                  this.wasUsingItemRecently = false;
-               }
-            }
-
-            boolean flag4 = (Module.minecraftClient.player.isUsingItem()
-               || this.wasUsingItemRecently
-               || KillAura.entity != null && this.delay.getValue().doubleValue() != 0.0 && Module.minecraftClient.currentScreen == null);
-
-            if (!Stealer2.hasClickedRecently()) {
-               moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<Scaffold> clazz3 = Scaffold.class;
-               moduleManager2 = moduleManager;
-               Class clazz4 = clazz3;
-               Class clazz5 = clazz4;
-               if (!moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow().isEnabled()
-                  && (this.inventoryOnly.getValue() ? Module.minecraftClient.currentScreen instanceof InventoryScreen : !flag4)) {
-                  if (Module.minecraftClient.currentScreen instanceof HandledScreen handledScreen
-                     && handledScreen.getScreenHandler().syncId != Module.minecraftClient.player.playerScreenHandler.syncId) {
-                     return;
-                  }
-
-                  if (this.autoArmor.getValue()) {
-                     for (int integers = 0; integers < Module.minecraftClient.player.getInventory().armor.size(); integers++) {
-                        ItemStack itemStack = Module.minecraftClient.player.getInventory().armor.get(integers);
-                        if (itemStack.getItem() instanceof ArmorItem) {
-                           itemStack.getItem();
-                           if (!itemStack.isEmpty()) {
-                              EquipmentSlot equipmentSlot = Objects.requireNonNull(itemStack.get(DataComponentTypes.EQUIPPABLE)).slot();
-                              EquipmentSlot equipmentSlot2 = equipmentSlot;
-                              ArrayList<ItemStack> itemStacks3 = new ArrayList<>(40);
-                              itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                              itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                              Float floatValue = itemStacks3.stream()
-                                 .filter(var1x -> ItemUtil.isArmorForSlot(equipmentSlot2, var1x))
-                                 .map(ItemUtil::getArmorScore)
-                                 .max(Float::compareTo)
-                                 .orElse(0.0F);
-                              short s = 0;
-                              float f;
-                              if (itemStack == null) {
-                                 f = 0.0F;
-                              } else if (itemStack.isEmpty()) {
-                                 f = 0.0F;
-                              } else {
-                                 if (itemStack.getItem() instanceof ArmorItem) {
-                                    EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
-                                    RegistryKey registryKey;
-                                    if (equippableComponent != null) {
-                                       registryKey = equippableComponent.assetId().orElse(null);
-                                    } else {
-                                       registryKey = null;
-                                    }
-
-                                    if (registryKey != null) {
-                                       if (EquipmentAssetKeys.LEATHER.equals(registryKey)) {
-                                          s += 100;
-                                       } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey)) {
-                                          s += 200;
-                                       } else if (EquipmentAssetKeys.IRON.equals(registryKey)) {
-                                          s += 400;
-                                       } else if (EquipmentAssetKeys.GOLD.equals(registryKey)) {
-                                          s += 300;
-                                       } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey)) {
-                                          s += 500;
-                                       } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey)) {
-                                          s += 600;
-                                       }
-                                    }
-                                 }
-
-                                 int level = s + EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack);
-                                 f = (float)level;
-                              }
-
-                              Float floatValue2 = f;
-                              if (floatValue > floatValue2) {
-                                 this.clickSlotGuarded(
-                                    Module.minecraftClient.player.playerScreenHandler.syncId,
-                                    4 + (4 - integers),
-                                    1,
-                                    SlotActionType.THROW,
-                                    Module.minecraftClient.player
-                                 );
-                                 this.inventoryChanged = true;
-                              }
-                           }
-                        }
-                     }
-
-                     for (int i = 0; i < Module.minecraftClient.player.getInventory().main.size(); i++) {
-                        ItemStack itemStack4 = Module.minecraftClient.player.getInventory().main.get(i);
-                        if (!itemStack4.isEmpty() && itemStack4.getItem() instanceof ArmorItem) {
-                           itemStack4.getItem();
-                           int n = 0;
-                           float f2;
-                           if (itemStack4 == null) {
-                              f2 = 0.0F;
-                           } else if (itemStack4.isEmpty()) {
-                              f2 = 0.0F;
-                           } else {
-                              if (itemStack4.getItem() instanceof ArmorItem) {
-                                 EquippableComponent equippableComponent2 = itemStack4.get(DataComponentTypes.EQUIPPABLE);
-                                 RegistryKey registryKey2;
-                                 if (equippableComponent2 != null) {
-                                    registryKey2 = equippableComponent2.assetId().orElse(null);
-                                 } else {
-                                    registryKey2 = null;
-                                 }
-
-                                 if (registryKey2 != null) {
-                                    if (EquipmentAssetKeys.LEATHER.equals(registryKey2)) {
-                                       n += 100;
-                                    } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey2)) {
-                                       n += 200;
-                                    } else if (EquipmentAssetKeys.IRON.equals(registryKey2)) {
-                                       n += 400;
-                                    } else if (EquipmentAssetKeys.GOLD.equals(registryKey2)) {
-                                       n += 300;
-                                    } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey2)) {
-                                       n += 500;
-                                    } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey2)) {
-                                       n += 600;
-                                    }
-                                 }
-                              }
-
-                              n += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack4);
-                              f2 = (float)n;
-                           }
-
-                           ItemStack itemStack6 = itemStack4;
-                           EquipmentSlot equipmentSlot3 = Objects.requireNonNull(itemStack6.get(DataComponentTypes.EQUIPPABLE)).slot();
-                           EquipmentSlot equipmentSlot4 = equipmentSlot3;
-                           ArrayList<ItemStack> itemStacks24 = new ArrayList<>(40);
-                           itemStacks24.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                           itemStacks24.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                           boolean flag5 = itemStacks24.stream()
-                                 .filter(var1x -> ItemUtil.isArmorForSlot(equipmentSlot4, var1x))
-                                 .map(ItemUtil::getArmorScore)
-                                 .max(Float::compareTo)
-                                 .orElse(0.0F)
-                              == f2;
-
-                           itemStack6 = itemStack4;
-                           EquipmentSlot equipmentSlot5 = Objects.requireNonNull(itemStack6.get(DataComponentTypes.EQUIPPABLE)).slot();
-                           float f3;
-                           if (equipmentSlot5 == EquipmentSlot.HEAD) {
-                              ItemStack itemStack7 = ItemUtil.minecraftClient.player.getInventory().armor.get(3);
-                              int n2 = 0;
-                              float f4;
-                              if (itemStack7 == null) {
-                                 f4 = 0.0F;
-                              } else if (itemStack7.isEmpty()) {
-                                 f4 = 0.0F;
-                              } else {
-                                 if (itemStack7.getItem() instanceof ArmorItem) {
-                                    EquippableComponent equippableComponent3 = itemStack7.get(DataComponentTypes.EQUIPPABLE);
-                                    RegistryKey registryKey3;
-                                    if (equippableComponent3 != null) {
-                                       registryKey3 = equippableComponent3.assetId().orElse(null);
-                                    } else {
-                                       registryKey3 = null;
-                                    }
-
-                                    if (registryKey3 != null) {
-                                       if (EquipmentAssetKeys.LEATHER.equals(registryKey3)) {
-                                          n2 += 100;
-                                       } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey3)) {
-                                          n2 += 200;
-                                       } else if (EquipmentAssetKeys.IRON.equals(registryKey3)) {
-                                          n2 += 400;
-                                       } else if (EquipmentAssetKeys.GOLD.equals(registryKey3)) {
-                                          n2 += 300;
-                                       } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey3)) {
-                                          n2 += 500;
-                                       } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey3)) {
-                                          n2 += 600;
-                                       }
-                                    }
-                                 }
-
-                                 n2 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack7);
-                                 f4 = (float)n2;
-                              }
-
-                              f3 = f4;
-                           } else if (equipmentSlot5 == EquipmentSlot.CHEST) {
-                              ItemStack itemStack9 = ItemUtil.minecraftClient.player.getInventory().armor.get(2);
-                              int n3 = 0;
-                              float f5;
-                              if (itemStack9 == null) {
-                                 f5 = 0.0F;
-                              } else if (itemStack9.isEmpty()) {
-                                 f5 = 0.0F;
-                              } else {
-                                 if (itemStack9.getItem() instanceof ArmorItem) {
-                                    EquippableComponent equippableComponent4 = itemStack9.get(DataComponentTypes.EQUIPPABLE);
-                                    RegistryKey registryKey4;
-                                    if (equippableComponent4 != null) {
-                                       registryKey4 = equippableComponent4.assetId().orElse(null);
-                                    } else {
-                                       registryKey4 = null;
-                                    }
-
-                                    if (registryKey4 != null) {
-                                       if (EquipmentAssetKeys.LEATHER.equals(registryKey4)) {
-                                          n3 += 100;
-                                       } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey4)) {
-                                          n3 += 200;
-                                       } else if (EquipmentAssetKeys.IRON.equals(registryKey4)) {
-                                          n3 += 400;
-                                       } else if (EquipmentAssetKeys.GOLD.equals(registryKey4)) {
-                                          n3 += 300;
-                                       } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey4)) {
-                                          n3 += 500;
-                                       } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey4)) {
-                                          n3 += 600;
-                                       }
-                                    }
-                                 }
-
-                                 n3 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack9);
-                                 f5 = (float)n3;
-                              }
-
-                              f3 = f5;
-                           } else if (equipmentSlot5 == EquipmentSlot.LEGS) {
-                              ItemStack itemStack11 = ItemUtil.minecraftClient.player.getInventory().armor.get(1);
-                              int n4 = 0;
-                              float f6;
-                              if (itemStack11 == null) {
-                                 f6 = 0.0F;
-                              } else if (itemStack11.isEmpty()) {
-                                 f6 = 0.0F;
-                              } else {
-                                 if (itemStack11.getItem() instanceof ArmorItem) {
-                                    EquippableComponent equippableComponent5 = itemStack11.get(DataComponentTypes.EQUIPPABLE);
-                                    RegistryKey registryKey5;
-                                    if (equippableComponent5 != null) {
-                                       registryKey5 = equippableComponent5.assetId().orElse(null);
-                                    } else {
-                                       registryKey5 = null;
-                                    }
-
-                                    if (registryKey5 != null) {
-                                       if (EquipmentAssetKeys.LEATHER.equals(registryKey5)) {
-                                          n4 += 100;
-                                       } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey5)) {
-                                          n4 += 200;
-                                       } else if (EquipmentAssetKeys.IRON.equals(registryKey5)) {
-                                          n4 += 400;
-                                       } else if (EquipmentAssetKeys.GOLD.equals(registryKey5)) {
-                                          n4 += 300;
-                                       } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey5)) {
-                                          n4 += 500;
-                                       } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey5)) {
-                                          n4 += 600;
-                                       }
-                                    }
-                                 }
-
-                                 n4 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack11);
-                                 f6 = (float)n4;
-                              }
-
-                              f3 = f6;
-                           } else if (equipmentSlot5 == EquipmentSlot.FEET) {
-                              ItemStack itemStack13 = ItemUtil.minecraftClient.player.getInventory().armor.get(0);
-                              int n5 = 0;
-                              float f7;
-                              if (itemStack13 == null) {
-                                 f7 = 0.0F;
-                              } else if (itemStack13.isEmpty()) {
-                                 f7 = 0.0F;
-                              } else {
-                                 if (itemStack13.getItem() instanceof ArmorItem) {
-                                    EquippableComponent equippableComponent6 = itemStack13.get(DataComponentTypes.EQUIPPABLE);
-                                    RegistryKey registryKey6;
-                                    if (equippableComponent6 != null) {
-                                       registryKey6 = equippableComponent6.assetId().orElse(null);
-                                    } else {
-                                       registryKey6 = null;
-                                    }
-
-                                    if (registryKey6 != null) {
-                                       if (EquipmentAssetKeys.LEATHER.equals(registryKey6)) {
-                                          n5 += 100;
-                                       } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey6)) {
-                                          n5 += 200;
-                                       } else if (EquipmentAssetKeys.IRON.equals(registryKey6)) {
-                                          n5 += 400;
-                                       } else if (EquipmentAssetKeys.GOLD.equals(registryKey6)) {
-                                          n5 += 300;
-                                       } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey6)) {
-                                          n5 += 500;
-                                       } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey6)) {
-                                          n5 += 600;
-                                       }
-                                    }
-                                 }
-
-                                 n5 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack13);
-                                 f7 = (float)n5;
-                              }
-
-                              f3 = f7;
-                           } else {
-                              f3 = 0.0F;
-                           }
-
-                           boolean flag6 = f3 < f2;
-
-                           if (flag5 && flag6) {
-                              if (i < 9) {
-                                 this.clickSlotGuarded(
-                                    Module.minecraftClient.player.playerScreenHandler.syncId,
-                                    i + 36,
-                                    0,
-                                    SlotActionType.QUICK_MOVE,
-                                    Module.minecraftClient.player
-                                 );
-                              } else {
-                                 this.clickSlotGuarded(
-                                    Module.minecraftClient.player.playerScreenHandler.syncId,
-                                    i,
-                                    0,
-                                    SlotActionType.QUICK_MOVE,
-                                    Module.minecraftClient.player
-                                 );
-                              }
-
-                              this.inventoryChanged = true;
-                           }
-                        }
-                     }
-                  }
-
-                  if (this.hotbarGoldenApplePickupPending) {
-                     this.clickSlotGuarded(
-                        Module.minecraftClient.player.playerScreenHandler.syncId, 45, 0, SlotActionType.PICKUP, Module.minecraftClient.player
-                     );
-                     this.inventoryChanged = true;
-                     this.hotbarGoldenApplePickupPending = false;
-                  }
-
-                  Dropdown offhandItems = this.offhandItems;
-                  String str = "Golden Apple";
-                  if (offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-                     ItemStack itemStack15 = Module.minecraftClient.player.getInventory().offHand.get(0);
-                     Item item = Items.GOLDEN_APPLE;
-                     int n6 = 0;
-
-                     int n7;
-                     while (true) {
-                        if (n6 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                           n7 = -1;
-                           break;
-                        }
-
-                        ItemStack itemStack16 = ItemUtil.minecraftClient.player.getInventory().main.get(n6);
-                        if (itemStack16.getItem() == item) {
-                           n7 = n6;
-                           break;
-                        }
-
-                        n6++;
-                     }
-
-                     if (n7 != -1) {
-                        if (itemStack15.getItem() == Items.GOLDEN_APPLE) {
-                           ItemStack itemStack17 = Module.minecraftClient.player.getInventory().main.get(n7);
-                           if (itemStack15.getCount() + itemStack17.getCount() <= 64) {
-                              if (n7 < 9) {
-                                 this.clickSlotGuarded(
-                                    Module.minecraftClient.player.playerScreenHandler.syncId,
-                                    n7 + 36,
-                                    0,
-                                    SlotActionType.PICKUP,
-                                    Module.minecraftClient.player
-                                 );
-                              } else {
-                                 this.clickSlotGuarded(
-                                    Module.minecraftClient.player.playerScreenHandler.syncId, n7, 0, SlotActionType.PICKUP, Module.minecraftClient.player
-                                 );
-                              }
-
-                              this.inventoryChanged = true;
-                              this.hotbarGoldenApplePickupPending = true;
-                           }
-                        } else {
-                           this.swapToHotbarSlot(n7);
-                        }
-                     }
-                  } else {
-                     Dropdown offhandItems2 = this.offhandItems;
-                     String str2 = "Projectile";
-                     if (offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
-                        ItemStack itemStack18 = Module.minecraftClient.player.getInventory().offHand.get(0);
-                        ArrayList<ItemStack> itemStacks14 = new ArrayList<>(40);
-                        itemStacks14.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks14.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        ItemStack itemStack19 = itemStacks14.stream()
-                           .filter(ItemUtil::isUsableThrowable)
-                           .max(Comparator.comparingInt(ItemStack::getCount))
-                           .orElse(null);
-                        if (itemStack19 != null) {
-                           int n8;
-                           if (itemStack19 == null) {
-                              n8 = -1;
-                           } else {
-                              int n9 = 0;
-
-                              while (true) {
-                                 if (n9 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                                    n8 = -1;
-                                    break;
-                                 }
-
-                                 if (ItemUtil.minecraftClient.player.getInventory().main.get(n9) == itemStack19) {
-                                    n8 = n9;
-                                    break;
-                                 }
-
-                                 n9++;
-                              }
-                           }
-
-                           boolean flag7 = false;
-                           if (itemStack18.getItem() != Items.EGG && itemStack18.getItem() != Items.SNOWBALL) {
-                              flag7 = true;
-                           } else if (itemStack18.getCount() < itemStack19.getCount()) {
-                              flag7 = true;
-                           }
-
-                           if (flag7 && n8 != -1) {
-                              this.swapToHotbarSlot(n8);
-                           }
-                        }
-                     } else {
-                        Dropdown offhandItems3 = this.offhandItems;
-                        String str3 = "Fishing Rod";
-                        if (offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
-                           ItemStack itemStack21 = Module.minecraftClient.player.getInventory().offHand.get(0);
-                           Item item3 = Items.FISHING_ROD;
-                           int n10 = 0;
-
-                           int n11;
-                           while (true) {
-                              if (n10 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                                 n11 = -1;
-                                 break;
-                              }
-
-                              ItemStack itemStack22 = ItemUtil.minecraftClient.player.getInventory().main.get(n10);
-                              if (itemStack22.getItem() == item3) {
-                                 n11 = n10;
-                                 break;
-                              }
-
-                              n10++;
-                           }
-
-                           if (n11 != -1 && itemStack21.getItem() != Items.FISHING_ROD) {
-                              this.swapToHotbarSlot(n11);
-                           }
-                        } else {
-                           Dropdown offhandItems4 = this.offhandItems;
-                           String str4 = "Block";
-                           if (offhandItems4.options[offhandItems4.getValue()].equalsIgnoreCase(str4)) {
-                              ItemStack itemStack23 = Module.minecraftClient.player.getInventory().offHand.get(0);
-                              ArrayList<ItemStack> itemStacks19 = new ArrayList<>(40);
-                              itemStacks19.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                              itemStacks19.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                              ItemStack itemStack24 = itemStacks19.stream()
-                                 .filter(ItemUtil::isValidPlacementBlock)
-                                 .max(Comparator.comparingInt(ItemStack::getCount))
-                                 .orElse(null);
-                              if (itemStack24 != null) {
-                                 int n12;
-                                 if (itemStack24 == null) {
-                                    n12 = -1;
-                                 } else {
-                                    int n13 = 0;
-
-                                    while (true) {
-                                       if (n13 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                                          n12 = -1;
-                                          break;
-                                       }
-
-                                       if (ItemUtil.minecraftClient.player.getInventory().main.get(n13) == itemStack24) {
-                                          n12 = n13;
-                                          break;
-                                       }
-
-                                       n13++;
-                                    }
-                                 }
-
-                                 boolean flag8 = false;
-                                 boolean flag9;
-                                 if (itemStack23 != null && !itemStack23.isEmpty()) {
-                                    if (itemStack23.getItem() instanceof BlockItem blockItem) {
-                                       BlockState defaultState = blockItem.getBlock().getDefaultState();
-                                       ClientWorld clientWorld = MinecraftClient.getInstance().world;
-                                       Object obj;
-                                       if (clientWorld != null) {
-                                          obj = clientWorld;
-                                       } else {
-                                          obj = EmptyBlockView.INSTANCE;
-                                       }
-
-                                       boolean flag10 = (!defaultState.isFullCube((BlockView)obj, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem.getBlock()));
-
-                                       flag9 = flag10;
-                                    } else {
-                                       flag9 = false;
-                                    }
-                                 } else {
-                                    flag9 = false;
-                                 }
-
-                                 if (!flag9) {
-                                    if (itemStack23.getCount() < itemStack24.getCount()) {
-                                       flag8 = true;
-                                    }
-                                 } else {
-                                    flag8 = true;
-                                 }
-
-                                 if (flag8 && n12 != -1) {
-                                    this.swapToHotbarSlot(n12);
-                                 }
-                              }
-                           }
-                        }
-                     }
-                  }
-
-                  if (this.switchGoldenApple.getValue()) {
-                     Dropdown offhandItems5 = this.offhandItems;
-                     String str5 = "Golden Apple";
-                     if (!offhandItems5.options[offhandItems5.getValue()].equalsIgnoreCase(str5)) {
-                        this.moveItemToSlot((int)(this.goldenAppleSlot.getValue().floatValue() - 1.0F), Items.GOLDEN_APPLE);
-                     }
-                  }
-
-                  if (this.switchBlock.getValue()) {
-                     int n14 = (int)(this.blockSlot.getValue().floatValue() - 1.0F);
-                     ItemStack itemStack27 = Module.minecraftClient.player.getInventory().main.get(n14);
-                     ArrayList<ItemStack> itemStacks23 = new ArrayList<>(40);
-                     itemStacks23.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks23.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     ItemStack itemStack28 = itemStacks23.stream()
-                        .filter(ItemUtil::isValidPlacementBlock)
-                        .max(Comparator.comparingInt(ItemStack::getCount))
-                        .orElse(null);
-                     label1091:
-                     if (itemStack28 != null) {
-                        if (itemStack28.getCount() <= itemStack27.getCount()) {
-                           boolean flag11;
-                           if (itemStack27 != null && !itemStack27.isEmpty()) {
-                              if (itemStack27.getItem() instanceof BlockItem blockItem2) {
-                                 BlockState defaultState2 = blockItem2.getBlock().getDefaultState();
-                                 ClientWorld clientWorld2 = MinecraftClient.getInstance().world;
-                                 Object obj2;
-                                 if (clientWorld2 != null) {
-                                    obj2 = clientWorld2;
-                                 } else {
-                                    obj2 = EmptyBlockView.INSTANCE;
-                                 }
-
-                                 boolean flag12 = (!defaultState2.isFullCube((BlockView)obj2, BlockPos.ORIGIN) || Scaffold.excludedBlocks.contains(blockItem2.getBlock()));
-
-                                 flag11 = flag12;
-                              } else {
-                                 flag11 = false;
-                              }
-                           } else {
-                              flag11 = false;
-                           }
-
-                           if (!flag11) {
-                              break label1091;
-                           }
-                        }
-
-                        Dropdown offhandItems6 = this.offhandItems;
-                        String str6 = "Block";
-                        if (!offhandItems6.options[offhandItems6.getValue()].equalsIgnoreCase(str6)) {
-                           this.swapItemIntoSlot(n14, itemStack28);
-                        }
-                     }
-
-                     itemStacks23 = new ArrayList<>(40);
-                     itemStacks23.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks23.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     if (itemStacks23.stream().filter(ItemUtil::isValidScaffoldBlock).mapToInt(ItemStack::getCount).sum() > numberSetting.getValue().intValue()
-                        )
-                      {
-                        itemStacks23 = new ArrayList<>(40);
-                        itemStacks23.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks23.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        ItemStack itemStack30 = itemStacks23.stream()
-                           .filter(ItemUtil::isPlaceableBlockItem)
-                           .min(Comparator.comparingInt(ItemStack::getCount))
-                           .orElse(null);
-                        this.dropItem(itemStack30);
-                     }
-                  }
-
-                  if (this.switchSword.getValue()) {
-                     int n15 = (int)(this.swordSlot.getValue().floatValue() - 1.0F);
-                     ItemStack itemStack31 = Module.minecraftClient.player.getInventory().main.get(n15);
-                     ArrayList<ItemStack> itemStacks22 = new ArrayList<>(40);
-                     itemStacks22.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks22.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     ItemStack itemStack32 = itemStacks22.stream()
-                        .filter(ItemUtil::isSword)
-                        .max(Comparator.comparingInt(ItemUtil::getSwordAttackScore))
-                        .orElse(null);
-                     itemStacks22 = new ArrayList<>(40);
-                     itemStacks22.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks22.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     ItemStack itemStack33 = itemStacks22.stream()
-                        .filter(ItemUtil::isNormalAxe)
-                        .max(Comparator.comparingInt(ItemUtil::getGoldenAxeAttackScore))
-                        .orElse(null);
-                     ItemStack itemStack34 = itemStack33;
-                     float f8 = 0.0F;
-                     float f9;
-                     if (itemStack34 == null) {
-                        f9 = 0.0F;
-                     } else if (itemStack34.isEmpty()) {
-                        f9 = 0.0F;
-                     } else {
-                        if (itemStack34.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack34)) {
-                           Hand hand = Hand.MAIN_HAND;
-                           RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
-                           Float floatValue3 = f8;
-                           ItemStack itemStack35 = itemStack34;
-                           EquipmentSlot equipmentSlot7 = hand.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-                           double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry) : 0.0;
-
-                           AttributeModifiersComponent orDefault = itemStack35.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-                           Double doubleValue = orDefault.applyOperations(d, equipmentSlot7);
-                           f8 = floatValue3 + (float)doubleValue.doubleValue();
-                        }
-
-                        int level2 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack34);
-                        if (level2 > 0) {
-                           f8 += 1.25F * (float)level2;
-                        }
-
-                        f9 = f8;
-                     }
-
-                     Float floatValue4 = f9;
-                     float f10 = 0.0F;
-                     float f11;
-                     if (itemStack32 == null) {
-                        f11 = 0.0F;
-                     } else if (itemStack32.isEmpty()) {
-                        f11 = 0.0F;
-                     } else {
-                        if (itemStack32.getItem() instanceof SwordItem) {
-                           Hand hand3 = Hand.MAIN_HAND;
-                           RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
-                           Float floatValue5 = f10;
-                           ItemStack itemStack36 = itemStack32;
-                           EquipmentSlot equipmentSlot8 = hand3.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-                           double d2 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry3) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry3) : 0.0;
-
-                           AttributeModifiersComponent orDefault2 = itemStack36.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-                           Double doubleValue2 = orDefault2.applyOperations(d2, equipmentSlot8);
-                           f10 = floatValue5 + (float)doubleValue2.doubleValue();
-                        }
-
-                        int level3 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack32);
-                        if (level3 > 0) {
-                           f10 += 1.25F * (float)level3;
-                        }
-
-                        f11 = f10;
-                     }
-
-                     Float floatValue6 = f11;
-                     if (floatValue4 > floatValue6) {
-                        itemStack32 = itemStack33;
-                     }
-
-                     if (itemStack32 != null) {
-                        float f12;
-                        if (itemStack31.getItem() instanceof SwordItem) {
-                           f10 = 0.0F;
-                           float f13;
-                           if (itemStack31 == null) {
-                              f13 = 0.0F;
-                           } else if (itemStack31.isEmpty()) {
-                              f13 = 0.0F;
-                           } else {
-                              if (itemStack31.getItem() instanceof SwordItem) {
-                                 Hand hand5 = Hand.MAIN_HAND;
-                                 RegistryEntry registryEntry5 = EntityAttributes.ATTACK_DAMAGE;
-                                 Float floatValue7 = f10;
-                                 EquipmentSlot equipmentSlot9 = hand5.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-                                 double d3 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry5) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry5) : 0.0;
-
-                                 AttributeModifiersComponent orDefault3 = itemStack31.getOrDefault(
-                                    DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
-                                 );
-                                 Double doubleValue3 = orDefault3.applyOperations(d3, equipmentSlot9);
-                                 f10 = floatValue7 + (float)doubleValue3.doubleValue();
-                              }
-
-                              int level4 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack31);
-                              if (level4 > 0) {
-                                 f10 += 1.25F * (float)level4;
-                              }
-
-                              f13 = f10;
-                           }
-
-                           f12 = f13;
-                        } else {
-                           itemStack34 = itemStack31;
-                           f8 = 0.0F;
-                           if (itemStack34 == null) {
-                              f12 = 0.0F;
-                           } else if (itemStack34.isEmpty()) {
-                              f12 = 0.0F;
-                           } else {
-                              if (itemStack34.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack34)) {
-                                 Hand hand7 = Hand.MAIN_HAND;
-                                 RegistryEntry registryEntry7 = EntityAttributes.ATTACK_DAMAGE;
-                                 Float floatValue8 = f8;
-                                 ItemStack itemStack38 = itemStack34;
-                                 EquipmentSlot equipmentSlot10 = hand7.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-                                 double d4 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry7) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry7) : 0.0;
-
-                                 AttributeModifiersComponent orDefault4 = itemStack38.getOrDefault(
-                                    DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
-                                 );
-                                 Double doubleValue4 = orDefault4.applyOperations(d4, equipmentSlot10);
-                                 f8 = floatValue8 + (float)doubleValue4.doubleValue();
-                              }
-
-                              int level5 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack34);
-                              if (level5 > 0) {
-                                 f8 += 1.25F * (float)level5;
-                              }
-
-                              f12 = f8;
-                           }
-                        }
-
-                        float f14;
-                        if (itemStack32.getItem() instanceof SwordItem) {
-                           f10 = 0.0F;
-                           float f15;
-                           if (itemStack32 == null) {
-                              f15 = 0.0F;
-                           } else if (itemStack32.isEmpty()) {
-                              f15 = 0.0F;
-                           } else {
-                              if (itemStack32.getItem() instanceof SwordItem) {
-                                 Hand hand9 = Hand.MAIN_HAND;
-                                 RegistryEntry registryEntry9 = EntityAttributes.ATTACK_DAMAGE;
-                                 Float floatValue9 = f10;
-                                 ItemStack itemStack39 = itemStack32;
-                                 EquipmentSlot equipmentSlot11 = hand9.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-                                 double d5 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry9) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry9) : 0.0;
-
-                                 AttributeModifiersComponent orDefault5 = itemStack39.getOrDefault(
-                                    DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
-                                 );
-                                 Double doubleValue5 = orDefault5.applyOperations(d5, equipmentSlot11);
-                                 f10 = floatValue9 + (float)doubleValue5.doubleValue();
-                              }
-
-                              int level6 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack32);
-                              if (level6 > 0) {
-                                 f10 += 1.25F * (float)level6;
-                              }
-
-                              f15 = f10;
-                           }
-
-                           f14 = f15;
-                        } else {
-                           itemStack34 = itemStack32;
-                           f8 = 0.0F;
-                           if (itemStack34 == null) {
-                              f14 = 0.0F;
-                           } else if (itemStack34.isEmpty()) {
-                              f14 = 0.0F;
-                           } else {
-                              if (itemStack34.getItem() instanceof AxeItem && ItemUtil.isSharpness8To49Axe(itemStack34)) {
-                                 Hand hand11 = Hand.MAIN_HAND;
-                                 RegistryEntry registryEntry11 = EntityAttributes.ATTACK_DAMAGE;
-                                 Float floatValue10 = f8;
-                                 ItemStack itemStack40 = itemStack34;
-                                 EquipmentSlot equipmentSlot12 = hand11.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-                                 double d6 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry11) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry11) : 0.0;
-
-                                 AttributeModifiersComponent orDefault6 = itemStack40.getOrDefault(
-                                    DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
-                                 );
-                                 Double doubleValue6 = orDefault6.applyOperations(d6, equipmentSlot12);
-                                 f8 = floatValue10 + (float)doubleValue6.doubleValue();
-                              }
-
-                              int level7 = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack34);
-                              if (level7 > 0) {
-                                 f8 += 1.25F * (float)level7;
-                              }
-
-                              f14 = f8;
-                           }
-                        }
-
-                        if (f14 > f12) {
-                           this.swapItemIntoSlot(n15, itemStack32);
-                        }
-                     }
-                  }
-
-                  if (this.switchPickaxe.getValue()) {
-                     int n16 = (int)(this.pickaxeSlot.getValue().floatValue() - 1.0F);
-                     ArrayList<ItemStack> itemStacks8 = new ArrayList<>(40);
-                     itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     ItemStack itemStack41 = itemStacks8.stream()
-                        .filter(ItemUtil::isUsablePickaxe)
-                        .max(Comparator.comparingInt(ItemUtil::getToolScoreInt))
-                        .orElse(null);
-                     ItemStack itemStack42 = Module.minecraftClient.player.getInventory().main.get(n16);
-                     if (itemStack41 != null && itemStack41.getItem() instanceof PickaxeItem) {
-                        float f16 = 0.0F;
-                        float f17;
-                        if (itemStack41 == null) {
-                           f17 = 0.0F;
-                        } else if (itemStack41.isEmpty()) {
-                           f17 = 0.0F;
-                        } else {
-                           boolean flag13;
-                           if (itemStack41.isEmpty()) {
-                              flag13 = false;
-                           } else if (itemStack41.getItem() instanceof AxeItem
-                              && itemStack41.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack41) > 100) {
-                              flag13 = true;
-                           } else if (itemStack41.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack41) > 1) {
-                              flag13 = true;
-                           } else if (itemStack41.getItem() == Items.TOTEM_OF_UNDYING) {
-                              flag13 = true;
-                           } else if (itemStack41.getItem() == Items.END_CRYSTAL) {
-                              flag13 = true;
-                           } else {
-                              flag13 = false;
-                           }
-
-                           if (flag13) {
-                              f17 = 0.0F;
-                           } else if (ItemUtil.isSharpness8To49Axe(itemStack41)) {
-                              f17 = 0.0F;
-                           } else {
-                              label1293: {
-                                 if (itemStack41.getItem() instanceof PickaxeItem) {
-                                    f16 += itemStack41.getMiningSpeedMultiplier(Blocks.STONE.getDefaultState());
-                                 } else if (itemStack41.getItem() instanceof AxeItem) {
-                                    f16 += itemStack41.getMiningSpeedMultiplier(Blocks.OAK_LOG.getDefaultState());
-                                 } else {
-                                    if (!(itemStack41.getItem() instanceof ShovelItem)) {
-                                       f17 = 0.0F;
-                                       break label1293;
-                                    }
-
-                                    f16 += itemStack41.getMiningSpeedMultiplier(Blocks.DIRT.getDefaultState());
-                                 }
-
-                                 int level8 = EnchantmentUtil.getLevel(Enchantments.EFFICIENCY, itemStack41);
-                                 if (level8 > 0) {
-                                    f16 += (float)level8 * 0.0075F;
-                                 }
-
-                                 f17 = f16;
-                              }
-                           }
-                        }
-
-                        Float floatValue11 = f17;
-                        f16 = 0.0F;
-                        float f18;
-                        if (itemStack42 == null) {
-                           f18 = 0.0F;
-                        } else if (itemStack42.isEmpty()) {
-                           f18 = 0.0F;
-                        } else {
-                           boolean flag14;
-                           if (itemStack42.isEmpty()) {
-                              flag14 = false;
-                           } else if (itemStack42.getItem() instanceof AxeItem
-                              && itemStack42.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack42) > 100) {
-                              flag14 = true;
-                           } else if (itemStack42.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack42) > 1) {
-                              flag14 = true;
-                           } else if (itemStack42.getItem() == Items.TOTEM_OF_UNDYING) {
-                              flag14 = true;
-                           } else if (itemStack42.getItem() == Items.END_CRYSTAL) {
-                              flag14 = true;
-                           } else {
-                              flag14 = false;
-                           }
-
-                           if (flag14) {
-                              f18 = 0.0F;
-                           } else if (ItemUtil.isSharpness8To49Axe(itemStack42)) {
-                              f18 = 0.0F;
-                           } else {
-                              label1297: {
-                                 if (itemStack42.getItem() instanceof PickaxeItem) {
-                                    f16 += itemStack42.getMiningSpeedMultiplier(Blocks.STONE.getDefaultState());
-                                 } else if (itemStack42.getItem() instanceof AxeItem) {
-                                    f16 += itemStack42.getMiningSpeedMultiplier(Blocks.OAK_LOG.getDefaultState());
-                                 } else {
-                                    if (!(itemStack42.getItem() instanceof ShovelItem)) {
-                                       f18 = 0.0F;
-                                       break label1297;
-                                    }
-
-                                    f16 += itemStack42.getMiningSpeedMultiplier(Blocks.DIRT.getDefaultState());
-                                 }
-
-                                 int level9 = EnchantmentUtil.getLevel(Enchantments.EFFICIENCY, itemStack42);
-                                 if (level9 > 0) {
-                                    f16 += (float)level9 * 0.0075F;
-                                 }
-
-                                 f18 = f16;
-                              }
-                           }
-                        }
-
-                        Float floatValue12 = f18;
-                        if (floatValue11 > floatValue12 || !(itemStack42.getItem() instanceof PickaxeItem)) {
-                           this.swapItemIntoSlot(n16, itemStack41);
-                        }
-                     }
-                  }
-
-                  if (this.switchAxe.getValue()) {
-                     int n17 = (int)(this.axeSlot.getValue().floatValue() - 1.0F);
-                     ArrayList<ItemStack> itemStacks13 = new ArrayList<>(40);
-                     itemStacks13.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks13.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     ItemStack itemStack45 = itemStacks13.stream()
-                        .filter(ItemUtil::isUsableAxeClean)
-                        .max(Comparator.comparingInt(ItemUtil::getToolMiningScore))
-                        .orElse(null);
-                     ItemStack itemStack46 = Module.minecraftClient.player.getInventory().main.get(n17);
-                     if (itemStack45 != null && itemStack45.getItem() instanceof AxeItem) {
-                        float f19 = 0.0F;
-                        float f20;
-                        if (itemStack45 == null) {
-                           f20 = 0.0F;
-                        } else if (itemStack45.isEmpty()) {
-                           f20 = 0.0F;
-                        } else {
-                           boolean flag15;
-                           if (itemStack45.isEmpty()) {
-                              flag15 = false;
-                           } else if (itemStack45.getItem() instanceof AxeItem
-                              && itemStack45.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack45) > 100) {
-                              flag15 = true;
-                           } else if (itemStack45.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack45) > 1) {
-                              flag15 = true;
-                           } else if (itemStack45.getItem() == Items.TOTEM_OF_UNDYING) {
-                              flag15 = true;
-                           } else if (itemStack45.getItem() == Items.END_CRYSTAL) {
-                              flag15 = true;
-                           } else {
-                              flag15 = false;
-                           }
-
-                           if (flag15) {
-                              f20 = 0.0F;
-                           } else if (ItemUtil.isSharpness8To49Axe(itemStack45)) {
-                              f20 = 0.0F;
-                           } else {
-                              label1301: {
-                                 if (itemStack45.getItem() instanceof PickaxeItem) {
-                                    f19 += itemStack45.getMiningSpeedMultiplier(Blocks.STONE.getDefaultState());
-                                 } else if (itemStack45.getItem() instanceof AxeItem) {
-                                    f19 += itemStack45.getMiningSpeedMultiplier(Blocks.OAK_LOG.getDefaultState());
-                                 } else {
-                                    if (!(itemStack45.getItem() instanceof ShovelItem)) {
-                                       f20 = 0.0F;
-                                       break label1301;
-                                    }
-
-                                    f19 += itemStack45.getMiningSpeedMultiplier(Blocks.DIRT.getDefaultState());
-                                 }
-
-                                 int level10 = EnchantmentUtil.getLevel(Enchantments.EFFICIENCY, itemStack45);
-                                 if (level10 > 0) {
-                                    f19 += (float)level10 * 0.0075F;
-                                 }
-
-                                 f20 = f19;
-                              }
-                           }
-                        }
-
-                        Float floatValue13 = f20;
-                        f19 = 0.0F;
-                        float f21;
-                        if (itemStack46 == null) {
-                           f21 = 0.0F;
-                        } else if (itemStack46.isEmpty()) {
-                           f21 = 0.0F;
-                        } else {
-                           boolean flag16;
-                           if (itemStack46.isEmpty()) {
-                              flag16 = false;
-                           } else if (itemStack46.getItem() instanceof AxeItem
-                              && itemStack46.getItem() == Items.GOLDEN_AXE
-                              && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack46) > 100) {
-                              flag16 = true;
-                           } else if (itemStack46.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack46) > 1) {
-                              flag16 = true;
-                           } else if (itemStack46.getItem() == Items.TOTEM_OF_UNDYING) {
-                              flag16 = true;
-                           } else if (itemStack46.getItem() == Items.END_CRYSTAL) {
-                              flag16 = true;
-                           } else {
-                              flag16 = false;
-                           }
-
-                           if (flag16) {
-                              f21 = 0.0F;
-                           } else if (ItemUtil.isSharpness8To49Axe(itemStack46)) {
-                              f21 = 0.0F;
-                           } else {
-                              label1305: {
-                                 if (itemStack46.getItem() instanceof PickaxeItem) {
-                                    f19 += itemStack46.getMiningSpeedMultiplier(Blocks.STONE.getDefaultState());
-                                 } else if (itemStack46.getItem() instanceof AxeItem) {
-                                    f19 += itemStack46.getMiningSpeedMultiplier(Blocks.OAK_LOG.getDefaultState());
-                                 } else {
-                                    if (!(itemStack46.getItem() instanceof ShovelItem)) {
-                                       f21 = 0.0F;
-                                       break label1305;
-                                    }
-
-                                    f19 += itemStack46.getMiningSpeedMultiplier(Blocks.DIRT.getDefaultState());
-                                 }
-
-                                 int level11 = EnchantmentUtil.getLevel(Enchantments.EFFICIENCY, itemStack46);
-                                 if (level11 > 0) {
-                                    f19 += (float)level11 * 0.0075F;
-                                 }
-
-                                 f21 = f19;
-                              }
-                           }
-                        }
-
-                        Float floatValue14 = f21;
-                        if (floatValue13 > floatValue14 || !(itemStack46.getItem() instanceof AxeItem)) {
-                           this.swapItemIntoSlot(n17, itemStack45);
-                        }
-                     }
-                  }
-
-                  if (this.switchRod.getValue()) {
-                     Dropdown offhandItems7 = this.offhandItems;
-                     String str7 = "Fishing Rod";
-                     if (!offhandItems7.options[offhandItems7.getValue()].equalsIgnoreCase(str7)) {
-                        int n18 = (int)(this.rodSlot.getValue().floatValue() - 1.0F);
-                        ArrayList<ItemStack> itemStacks7 = new ArrayList<>(40);
-                        itemStacks7.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks7.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        ItemStack itemStack49 = itemStacks7.stream().filter(ItemUtil::isUsableFishingRod).findAny().orElse(null);
-                        ItemStack itemStack50 = Module.minecraftClient.player.getInventory().main.get(n18);
-                        if (!(itemStack50.getItem() instanceof FishingRodItem)) {
-                           this.swapItemIntoSlot(n18, itemStack49);
-                        }
-                     }
-                  }
-
-                  if (this.switchBowOrCrossbow.getValue()) {
-                     int n19 = (int)(this.bowSlot.getValue().floatValue() - 1.0F);
-                     ItemStack itemStack51 = Module.minecraftClient.player.getInventory().main.get(n19);
-                     Dropdown bowPriority = this.bowPriority;
-                     String str8 = "Crossbow";
-                     float f22;
-                     ItemStack itemStack52;
-                     float f23;
-                     if (bowPriority.options[bowPriority.getValue()].equalsIgnoreCase(str8)) {
-                        ArrayList<ItemStack> itemStacks15 = new ArrayList<>(40);
-                        itemStacks15.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks15.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        itemStack52 = itemStacks15.stream()
-                           .filter(ItemUtil::isUsableCrossbowVariant)
-                           .max(Comparator.comparingInt(ItemUtil::getCrossbowScore))
-                           .orElse(null);
-                        f23 = StealerItemUtil.getCrossbowScore(itemStack52);
-                        f22 = StealerItemUtil.getCrossbowScore(itemStack51);
-                     } else {
-                        Dropdown bowPriority2 = this.bowPriority;
-                        String str9 = "Power Bow";
-                        if (bowPriority2.options[bowPriority2.getValue()].equalsIgnoreCase(str9)) {
-                           ArrayList<ItemStack> itemStacks21 = new ArrayList<>(40);
-                           itemStacks21.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                           itemStacks21.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                           itemStack52 = itemStacks21.stream()
-                              .filter(ItemUtil::isUsableBowHitbox)
-                              .max(Comparator.comparingInt(ItemUtil::getBowEnchantScoreInt))
-                              .orElse(null);
-                           float f24;
-                           if (itemStack52 == null) {
-                              f24 = 0.0F;
-                           } else if (itemStack52.isEmpty()) {
-                              f24 = 0.0F;
-                           } else if (itemStack52.getItem() instanceof BowItem) {
-                              float f25 = 10.0F;
-                              f25 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack52) / 10.0F;
-                              f25 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack52);
-                              f25 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack52);
-                              f25 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack52);
-                              f24 = f25 + (float)itemStack52.getDamage() / (float)itemStack52.getMaxDamage();
-                           } else {
-                              f24 = 0.0F;
-                           }
-
-                           f23 = f24;
-                           float f26;
-                           if (itemStack51 == null) {
-                              f26 = 0.0F;
-                           } else if (itemStack51.isEmpty()) {
-                              f26 = 0.0F;
-                           } else if (itemStack51.getItem() instanceof BowItem) {
-                              float f27 = 10.0F;
-                              f27 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack51) / 10.0F;
-                              f27 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack51);
-                              f27 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack51);
-                              f27 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack51);
-                              f26 = f27 + (float)itemStack51.getDamage() / (float)itemStack51.getMaxDamage();
-                           } else {
-                              f26 = 0.0F;
-                           }
-
-                           f22 = f26;
-                        } else {
-                           ArrayList<ItemStack> itemStacks10 = new ArrayList<>(40);
-                           itemStacks10.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                           itemStacks10.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                           itemStack52 = itemStacks10.stream()
-                              .filter(ItemUtil::isUsableBowVariant)
-                              .max(Comparator.comparingInt(ItemUtil::getBowScorePunch))
-                              .orElse(null);
-                           float f28;
-                           if (itemStack52 == null) {
-                              f28 = 0.0F;
-                           } else if (itemStack52.isEmpty()) {
-                              f28 = 0.0F;
-                           } else if (itemStack52.getItem() instanceof BowItem) {
-                              float f29 = 10.0F;
-                              f29 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack52);
-                              f29 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack52);
-                              f29 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack52);
-                              f29 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack52) / 10.0F;
-                              f28 = f29 + (float)itemStack52.getDamage() / (float)itemStack52.getMaxDamage();
-                           } else {
-                              f28 = 0.0F;
-                           }
-
-                           f23 = f28;
-                           float f30;
-                           if (itemStack51 == null) {
-                              f30 = 0.0F;
-                           } else if (itemStack51.isEmpty()) {
-                              f30 = 0.0F;
-                           } else if (itemStack51.getItem() instanceof BowItem) {
-                              float f31 = 10.0F;
-                              f31 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack51);
-                              f31 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack51);
-                              f31 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack51);
-                              f31 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack51) / 10.0F;
-                              f30 = f31 + (float)itemStack51.getDamage() / (float)itemStack51.getMaxDamage();
-                           } else {
-                              f30 = 0.0F;
-                           }
-
-                           f22 = f30;
-                        }
-                     }
-
-                     if (itemStack52 == null) {
-                        ArrayList<ItemStack> itemStacks4 = new ArrayList<>(40);
-                        itemStacks4.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks4.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        itemStack52 = itemStacks4.stream()
-                           .filter(ItemUtil::isUsableCrossbowVariant)
-                           .max(Comparator.comparingInt(ItemUtil::getCrossbowScore))
-                           .orElse(null);
-                        f23 = StealerItemUtil.getCrossbowScore(itemStack52);
-                        f22 = StealerItemUtil.getCrossbowScore(itemStack51);
-                     }
-
-                     if (itemStack52 == null) {
-                        ArrayList<ItemStack> itemStacks9 = new ArrayList<>(40);
-                        itemStacks9.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks9.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        itemStack52 = itemStacks9.stream()
-                           .filter(ItemUtil::isUsableBowHitbox)
-                           .max(Comparator.comparingInt(ItemUtil::getBowEnchantScoreInt))
-                           .orElse(null);
-                        float f32;
-                        if (itemStack52 == null) {
-                           f32 = 0.0F;
-                        } else if (itemStack52.isEmpty()) {
-                           f32 = 0.0F;
-                        } else if (itemStack52.getItem() instanceof BowItem) {
-                           float f33 = 10.0F;
-                           f33 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack52) / 10.0F;
-                           f33 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack52);
-                           f33 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack52);
-                           f33 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack52);
-                           f32 = f33 + (float)itemStack52.getDamage() / (float)itemStack52.getMaxDamage();
-                        } else {
-                           f32 = 0.0F;
-                        }
-
-                        f23 = f32;
-                        float f34;
-                        if (itemStack51 == null) {
-                           f34 = 0.0F;
-                        } else if (itemStack51.isEmpty()) {
-                           f34 = 0.0F;
-                        } else if (itemStack51.getItem() instanceof BowItem) {
-                           float f35 = 10.0F;
-                           f35 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack51) / 10.0F;
-                           f35 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack51);
-                           f35 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack51);
-                           f35 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack51);
-                           f34 = f35 + (float)itemStack51.getDamage() / (float)itemStack51.getMaxDamage();
-                        } else {
-                           f34 = 0.0F;
-                        }
-
-                        f22 = f34;
-                     }
-
-                     if (itemStack52 == null) {
-                        ArrayList<ItemStack> itemStacks6 = new ArrayList<>(40);
-                        itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        itemStack52 = itemStacks6.stream()
-                           .filter(ItemUtil::isUsableBowVariant)
-                           .max(Comparator.comparingInt(ItemUtil::getBowScorePunch))
-                           .orElse(null);
-                        float f36;
-                        if (itemStack52 == null) {
-                           f36 = 0.0F;
-                        } else if (itemStack52.isEmpty()) {
-                           f36 = 0.0F;
-                        } else if (itemStack52.getItem() instanceof BowItem) {
-                           float f37 = 10.0F;
-                           f37 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack52);
-                           f37 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack52);
-                           f37 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack52);
-                           f37 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack52) / 10.0F;
-                           f36 = f37 + (float)itemStack52.getDamage() / (float)itemStack52.getMaxDamage();
-                        } else {
-                           f36 = 0.0F;
-                        }
-
-                        f23 = f36;
-                        float f38;
-                        if (itemStack51 == null) {
-                           f38 = 0.0F;
-                        } else if (itemStack51.isEmpty()) {
-                           f38 = 0.0F;
-                        } else if (itemStack51.getItem() instanceof BowItem) {
-                           float f39 = 10.0F;
-                           f39 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack51);
-                           f39 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack51);
-                           f39 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack51);
-                           f39 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack51) / 10.0F;
-                           f38 = f39 + (float)itemStack51.getDamage() / (float)itemStack51.getMaxDamage();
-                        } else {
-                           f38 = 0.0F;
-                        }
-
-                        f22 = f38;
-                     }
-
-                     if (itemStack52 != null && f23 > f22) {
-                        this.swapItemIntoSlot(n19, itemStack52);
-                     }
-
-                     Item item5 = Items.ARROW;
-                     Item item6 = item5;
-                     ArrayList<ItemStack> itemStacks26 = new ArrayList<>(40);
-                     itemStacks26.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks26.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     if (itemStacks26.stream().filter(var1x -> ItemUtil.isStackOfItem(item6, var1x)).mapToInt(ItemStack::getCount).sum()
-                        > maxArrowSize.getValue().intValue()) {
-                        ArrayList<ItemStack> itemStacks25 = new ArrayList<>(40);
-                        itemStacks25.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks25.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        ItemStack itemStack53 = itemStacks25.stream().filter(ItemUtil::isUsableArrow).min(Comparator.comparingInt(ItemStack::getCount)).orElse(null);
-                        this.dropItem(itemStack53);
-                     }
-                  }
-
-                  if (this.switchEnderPearl.getValue()) {
-                     this.moveItemToSlot((int)(this.enderPearlSlot.getValue().floatValue() - 1.0F), Items.ENDER_PEARL);
-                  }
-
-                  if (this.switchWaterBucket.getValue()) {
-                     this.moveItemToSlot((int)(this.waterBucketSlot.getValue().floatValue() - 1.0F), Items.WATER_BUCKET);
-                  }
-
-                  if (this.switchFireball.getValue()) {
-                     this.moveItemToSlot((int)(this.fireballSlot.getValue().floatValue() - 1.0F), Items.FIRE_CHARGE);
-                  }
-
-                  if (booleanSetting.getValue()) {
-                     Item item7 = Items.EGG;
-                     Item item8 = item7;
-                     ArrayList<ItemStack> itemStacks5 = new ArrayList<>(40);
-                     itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     int n20 = itemStacks5.stream().filter(var1x -> ItemUtil.isStackOfItem(item8, var1x)).mapToInt(ItemStack::getCount).sum();
-                     Item item9 = Items.SNOWBALL;
-                     Item item10 = item9;
-                     itemStacks5 = new ArrayList<>(40);
-                     int n21 = n20;
-                     itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                     itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                     if (n21 + itemStacks5.stream().filter(var1x -> ItemUtil.isStackOfItem(item10, var1x)).mapToInt(ItemStack::getCount).sum()
-                        > maxEggsSnowballsSize.getValue().intValue()) {
-                        ArrayList<ItemStack> itemStacks11 = new ArrayList<>(40);
-                        itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                        itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                        ItemStack itemStack54 = itemStacks11.stream()
-                           .filter(ItemUtil::isThrowableItem)
-                           .min(Comparator.comparingInt(ItemStack::getCount))
-                           .orElse(null);
-                        this.dropItem(itemStack54);
-                     }
-
-                     if (this.switchEggsSnowballs.getValue()) {
-                        Dropdown offhandItems8 = this.offhandItems;
-                        String str10 = "Projectile";
-                        if (!offhandItems8.options[offhandItems8.getValue()].equalsIgnoreCase(str10)) {
-                           int n22 = (int)(this.eggsSnowballsSlot.getValue().floatValue() - 1.0F);
-                           Item item11 = Items.EGG;
-                           Item item12 = item11;
-                           itemStacks5 = new ArrayList<>(40);
-                           itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                           itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                           if (itemStacks5.stream().filter(var1x -> ItemUtil.isStackOfItem(item12, var1x)).mapToInt(ItemStack::getCount).sum() > 0) {
-                              this.moveItemToSlot(n22, Items.EGG);
-                           } else {
-                              Item item13 = Items.SNOWBALL;
-                              Item item14 = item13;
-                              itemStacks5 = new ArrayList<>(40);
-                              itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-                              itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-                              if (itemStacks5.stream().filter(var1x -> ItemUtil.isStackOfItem(item14, var1x)).mapToInt(ItemStack::getCount).sum() > 0) {
-                                 this.moveItemToSlot(n22, Items.SNOWBALL);
-                              }
-                           }
-                        }
-                     }
-                  }
-
-                  if (this.throwItems.getValue()) {
-                     List<Integer> integersx = IntStream.range(0, Module.minecraftClient.player.getInventory().main.size())
-                        .boxed()
-                        .collect(Collectors.toList());
-                     Collections.shuffle(integersx);
-
-                     for (Integer integer : integersx) {
-                        ItemStack itemStack55 = Module.minecraftClient.player.getInventory().main.get(integer);
-                        if (!itemStack55.isEmpty() && !shouldKeepItem(itemStack55)) {
-                           this.dropItem(itemStack55);
-                        }
-                     }
-                  }
-
-                  return;
-               }
-            }
-
-            this.hotbarGoldenApplePickupPending = false;
-         }
-      }
-   }
-
-   public Boolean isGoldenAppleSlotVisible() {
-      if (this.switchGoldenApple.getValue()) {
-         Dropdown offhandItems = this.offhandItems;
-         String str = "Golden Apple";
-         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
-         }
-      }
-
-      boolean flag2 = true;
-      return flag2;
-   }
-
-   public Boolean isAxeSlotHidden() {
-      boolean flag = !this.switchAxe.getValue();
-
-      return flag;
+      return keepEggsSnowballs.getValue();
    }
 
    public static int getMaxBlockSize() {
-      return numberSetting.getValue().intValue();
-   }
-
-   public Boolean isInventoryOnlyHidden() {
-      return this.inventoryOnly.getValue();
-   }
-
-   public Boolean isEggsSnowballsModeVisible() {
-      if (booleanSetting.getValue()) {
-         Dropdown offhandItems = this.offhandItems;
-         String str = "Projectile";
-         if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
-         }
-      }
-
-      boolean flag2 = true;
-      return flag2;
-   }
-
-   public void swapItemIntoSlot(int n, ItemStack itemStack) {
-      ItemStack itemStack2;
-      boolean flag;
-      label71: {
-         itemStack2 = Module.minecraftClient.player.getInventory().main.get(n);
-         ItemStack itemStack3 = itemStack2;
-         if (!itemStack3.isEmpty()) {
-            if (itemStack3.getItem() instanceof PlayerHeadItem) {
-               flag = false;
-               break label71;
-            }
-
-            String string = itemStack3.getName().getString();
-            if (string.contains("Click")) {
-               flag = false;
-               break label71;
-            }
-
-            if (string.contains("Right")) {
-               flag = false;
-               break label71;
-            }
-
-            if (string.contains("点击")) {
-               flag = false;
-               break label71;
-            }
-
-            if (string.contains("Teleport")) {
-               flag = false;
-               break label71;
-            }
-
-            if (string.contains("使用")) {
-               flag = false;
-               break label71;
-            }
-
-            if (string.contains("传送")) {
-               flag = false;
-               break label71;
-            }
-
-            if (string.contains("再来")) {
-               flag = false;
-               break label71;
-            }
-         }
-
-         flag = true;
-      }
-
-      if (flag && itemStack != itemStack2) {
-         int n2;
-         if (itemStack == null) {
-            n2 = -1;
-         } else {
-            int n3 = 0;
-
-            while (true) {
-               if (n3 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                  n2 = -1;
-                  break;
-               }
-
-               if (ItemUtil.minecraftClient.player.getInventory().main.get(n3) == itemStack) {
-                  n2 = n3;
-                  break;
-               }
-
-               n3++;
-            }
-         }
-
-         if (n2 != -1) {
-            if (n2 < 9) {
-               this.clickSlotGuarded(
-                  Module.minecraftClient.player.playerScreenHandler.syncId, n2 + 36, n, SlotActionType.SWAP, Module.minecraftClient.player
-               );
-            } else {
-               this.clickSlotGuarded(Module.minecraftClient.player.playerScreenHandler.syncId, n2, n, SlotActionType.SWAP, Module.minecraftClient.player);
-            }
-
-            this.inventoryChanged = true;
-         }
-      }
-   }
-
-   public static boolean shouldKeepItem(ItemStack itemStack) {
-      if (itemStack.isEmpty()) {
-         return false;
-      } else if (!itemStack.getItem().equals(Items.BOOK) && !itemStack.getItem().equals(Items.BOOKSHELF) && !itemStack.getItem().equals(Items.WRITABLE_BOOK)) {
-         ItemStack itemStack2 = itemStack;
-         boolean flag;
-         if (itemStack2.isEmpty()) {
-            flag = false;
-         } else if (itemStack2.getItem() instanceof AxeItem && itemStack2.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2) > 100) {
-            flag = true;
-         } else if (itemStack2.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack2) > 1) {
-            flag = true;
-         } else if (itemStack2.getItem() == Items.TOTEM_OF_UNDYING) {
-            flag = true;
-         } else if (itemStack2.getItem() == Items.END_CRYSTAL) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         if (flag) {
-            return true;
-         } else if (itemStack.getName().getString().contains("点击使用")) {
-            return false;
-         } else if (itemStack.getItem() instanceof ArmorItem) {
-            int n = 0;
-            float f;
-            if (itemStack == null) {
-               f = 0.0F;
-            } else if (itemStack.isEmpty()) {
-               f = 0.0F;
-            } else {
-               if (itemStack.getItem() instanceof ArmorItem) {
-                  EquippableComponent equippableComponent = itemStack.get(DataComponentTypes.EQUIPPABLE);
-                  RegistryKey registryKey;
-                  if (equippableComponent != null) {
-                     registryKey = equippableComponent.assetId().orElse(null);
-                  } else {
-                     registryKey = null;
-                  }
-
-                  if (registryKey != null) {
-                     if (EquipmentAssetKeys.LEATHER.equals(registryKey)) {
-                        n += 100;
-                     } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey)) {
-                        n += 200;
-                     } else if (EquipmentAssetKeys.IRON.equals(registryKey)) {
-                        n += 400;
-                     } else if (EquipmentAssetKeys.GOLD.equals(registryKey)) {
-                        n += 300;
-                     } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey)) {
-                        n += 500;
-                     } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey)) {
-                        n += 600;
-                     }
-                  }
-               }
-
-               n += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack);
-               f = (float)n;
-            }
-
-            itemStack2 = itemStack;
-            EquipmentSlot equipmentSlot = Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot();
-            float f2;
-            if (equipmentSlot == EquipmentSlot.HEAD) {
-               ItemStack itemStack4 = ItemUtil.minecraftClient.player.getInventory().armor.get(3);
-               int n2 = 0;
-               float f3;
-               if (itemStack4 == null) {
-                  f3 = 0.0F;
-               } else if (itemStack4.isEmpty()) {
-                  f3 = 0.0F;
-               } else {
-                  if (itemStack4.getItem() instanceof ArmorItem) {
-                     EquippableComponent equippableComponent2 = itemStack4.get(DataComponentTypes.EQUIPPABLE);
-                     RegistryKey registryKey2;
-                     if (equippableComponent2 != null) {
-                        registryKey2 = equippableComponent2.assetId().orElse(null);
-                     } else {
-                        registryKey2 = null;
-                     }
-
-                     if (registryKey2 != null) {
-                        if (EquipmentAssetKeys.LEATHER.equals(registryKey2)) {
-                           n2 += 100;
-                        } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey2)) {
-                           n2 += 200;
-                        } else if (EquipmentAssetKeys.IRON.equals(registryKey2)) {
-                           n2 += 400;
-                        } else if (EquipmentAssetKeys.GOLD.equals(registryKey2)) {
-                           n2 += 300;
-                        } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey2)) {
-                           n2 += 500;
-                        } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey2)) {
-                           n2 += 600;
-                        }
-                     }
-                  }
-
-                  n2 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack4);
-                  f3 = (float)n2;
-               }
-
-               f2 = f3;
-            } else if (equipmentSlot == EquipmentSlot.CHEST) {
-               ItemStack itemStack6 = ItemUtil.minecraftClient.player.getInventory().armor.get(2);
-               int n3 = 0;
-               float f4;
-               if (itemStack6 == null) {
-                  f4 = 0.0F;
-               } else if (itemStack6.isEmpty()) {
-                  f4 = 0.0F;
-               } else {
-                  if (itemStack6.getItem() instanceof ArmorItem) {
-                     EquippableComponent equippableComponent3 = itemStack6.get(DataComponentTypes.EQUIPPABLE);
-                     RegistryKey registryKey3;
-                     if (equippableComponent3 != null) {
-                        registryKey3 = equippableComponent3.assetId().orElse(null);
-                     } else {
-                        registryKey3 = null;
-                     }
-
-                     if (registryKey3 != null) {
-                        if (EquipmentAssetKeys.LEATHER.equals(registryKey3)) {
-                           n3 += 100;
-                        } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey3)) {
-                           n3 += 200;
-                        } else if (EquipmentAssetKeys.IRON.equals(registryKey3)) {
-                           n3 += 400;
-                        } else if (EquipmentAssetKeys.GOLD.equals(registryKey3)) {
-                           n3 += 300;
-                        } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey3)) {
-                           n3 += 500;
-                        } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey3)) {
-                           n3 += 600;
-                        }
-                     }
-                  }
-
-                  n3 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack6);
-                  f4 = (float)n3;
-               }
-
-               f2 = f4;
-            } else if (equipmentSlot == EquipmentSlot.LEGS) {
-               ItemStack itemStack8 = ItemUtil.minecraftClient.player.getInventory().armor.get(1);
-               int n4 = 0;
-               float f5;
-               if (itemStack8 == null) {
-                  f5 = 0.0F;
-               } else if (itemStack8.isEmpty()) {
-                  f5 = 0.0F;
-               } else {
-                  if (itemStack8.getItem() instanceof ArmorItem) {
-                     EquippableComponent equippableComponent4 = itemStack8.get(DataComponentTypes.EQUIPPABLE);
-                     RegistryKey registryKey4;
-                     if (equippableComponent4 != null) {
-                        registryKey4 = equippableComponent4.assetId().orElse(null);
-                     } else {
-                        registryKey4 = null;
-                     }
-
-                     if (registryKey4 != null) {
-                        if (EquipmentAssetKeys.LEATHER.equals(registryKey4)) {
-                           n4 += 100;
-                        } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey4)) {
-                           n4 += 200;
-                        } else if (EquipmentAssetKeys.IRON.equals(registryKey4)) {
-                           n4 += 400;
-                        } else if (EquipmentAssetKeys.GOLD.equals(registryKey4)) {
-                           n4 += 300;
-                        } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey4)) {
-                           n4 += 500;
-                        } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey4)) {
-                           n4 += 600;
-                        }
-                     }
-                  }
-
-                  n4 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack8);
-                  f5 = (float)n4;
-               }
-
-               f2 = f5;
-            } else if (equipmentSlot == EquipmentSlot.FEET) {
-               ItemStack itemStack10 = ItemUtil.minecraftClient.player.getInventory().armor.get(0);
-               int n5 = 0;
-               float f6;
-               if (itemStack10 == null) {
-                  f6 = 0.0F;
-               } else if (itemStack10.isEmpty()) {
-                  f6 = 0.0F;
-               } else {
-                  if (itemStack10.getItem() instanceof ArmorItem) {
-                     EquippableComponent equippableComponent5 = itemStack10.get(DataComponentTypes.EQUIPPABLE);
-                     RegistryKey registryKey5;
-                     if (equippableComponent5 != null) {
-                        registryKey5 = equippableComponent5.assetId().orElse(null);
-                     } else {
-                        registryKey5 = null;
-                     }
-
-                     if (registryKey5 != null) {
-                        if (EquipmentAssetKeys.LEATHER.equals(registryKey5)) {
-                           n5 += 100;
-                        } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey5)) {
-                           n5 += 200;
-                        } else if (EquipmentAssetKeys.IRON.equals(registryKey5)) {
-                           n5 += 400;
-                        } else if (EquipmentAssetKeys.GOLD.equals(registryKey5)) {
-                           n5 += 300;
-                        } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey5)) {
-                           n5 += 500;
-                        } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey5)) {
-                           n5 += 600;
-                        }
-                     }
-                  }
-
-                  n5 += EnchantmentUtil.getLevel(Enchantments.PROTECTION, itemStack10);
-                  f6 = (float)n5;
-               }
-
-               f2 = f6;
-            } else {
-               f2 = 0.0F;
-            }
-
-            if (f2 >= f) {
-               return false;
-            } else {
-               itemStack2 = itemStack;
-               EquipmentSlot equipmentSlot3 = Objects.requireNonNull(itemStack2.get(DataComponentTypes.EQUIPPABLE)).slot();
-               EquipmentSlot equipmentSlot4 = equipmentSlot3;
-               ArrayList<ItemStack> itemStacks4 = new ArrayList<>(40);
-               itemStacks4.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks4.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               float f7 = itemStacks4.stream()
-                  .filter(var1 -> ItemUtil.isArmorForSlot(equipmentSlot4, var1))
-                  .map(ItemUtil::getArmorScore)
-                  .max(Float::compareTo)
-                  .orElse(0.0F);
-               return !(f < f7);
-            }
-         } else if (itemStack.getItem() instanceof SwordItem) {
-            ArrayList<ItemStack> itemStacks2 = new ArrayList<>(40);
-            itemStacks2.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks2.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            return itemStacks2.stream().filter(ItemUtil::isSword).max(Comparator.comparingInt(ItemUtil::getSwordAttackScore)).orElse(null) == itemStack;
-         } else if (itemStack.getItem() instanceof PickaxeItem) {
-            ArrayList<ItemStack> itemStacks = new ArrayList<>(40);
-            itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            return itemStacks.stream().filter(ItemUtil::isUsablePickaxe).max(Comparator.comparingInt(ItemUtil::getToolScoreInt)).orElse(null) == itemStack;
-         } else if (itemStack.getItem() instanceof AxeItem && !ItemUtil.isSharpness8To49Axe(itemStack)) {
-            ArrayList<ItemStack> itemStacks6 = new ArrayList<>(40);
-            itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks6.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            return itemStacks6.stream().filter(ItemUtil::isUsableAxeClean).max(Comparator.comparingInt(ItemUtil::getToolMiningScore)).orElse(null) == itemStack;
-         } else if (itemStack.getItem() instanceof ShovelItem) {
-            ArrayList<ItemStack> itemStacks3 = new ArrayList<>(40);
-            itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks3.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            return itemStacks3.stream().filter(ItemUtil::isUsableShovelVariant).max(Comparator.comparingInt(ItemUtil::getToolDigScore)).orElse(null) == itemStack;
-         } else if (itemStack.getItem() instanceof HoeItem) {
-            return false;
-         } else if (itemStack.getItem() instanceof CrossbowItem) {
-            ArrayList<ItemStack> itemStacks11 = new ArrayList<>(40);
-            itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks11.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            return itemStacks11.stream().filter(ItemUtil::isUsableCrossbowVariant).max(Comparator.comparingInt(ItemUtil::getCrossbowScore)).orElse(null) == itemStack;
-         } else if (itemStack.getItem() instanceof BowItem) {
-            itemStack2 = itemStack;
-            float f8;
-            if (itemStack2 == null) {
-               f8 = 0.0F;
-            } else if (itemStack2.isEmpty()) {
-               f8 = 0.0F;
-            } else if (itemStack2.getItem() instanceof BowItem) {
-               float f9 = 10.0F;
-               f9 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack2);
-               f9 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack2);
-               f9 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack2);
-               f9 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack2) / 10.0F;
-               f8 = f9 + (float)itemStack2.getDamage() / (float)itemStack2.getMaxDamage();
-            } else {
-               f8 = 0.0F;
-            }
-
-            boolean flag8;
-            label549: {
-               if (f8 > 10.0F) {
-                  boolean flag9;
-                  label546: {
-                     ItemStack itemStacks14 = itemStack2;
-                     if (!itemStacks14.isEmpty()) {
-                        if (itemStacks14.getItem() instanceof PlayerHeadItem) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        String string = itemStacks14.getName().getString();
-                        if (string.contains("Click")) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        if (string.contains("Right")) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        if (string.contains("点击")) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        if (string.contains("Teleport")) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        if (string.contains("使用")) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        if (string.contains("传送")) {
-                           flag9 = false;
-                           break label546;
-                        }
-
-                        if (string.contains("再来")) {
-                           flag9 = false;
-                           break label546;
-                        }
-                     }
-
-                     flag9 = true;
-                  }
-
-                  if (flag9) {
-                     flag8 = true;
-                     break label549;
-                  }
-               }
-
-               flag8 = false;
-            }
-
-            if (flag8) {
-               ArrayList<ItemStack> itemStacks10 = new ArrayList<>(40);
-               itemStacks10.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks10.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks10.stream().filter(ItemUtil::isUsableBowVariant).max(Comparator.comparingInt(ItemUtil::getBowScorePunch)).orElse(null) == itemStack) {
-                  return true;
-               }
-            }
-
-            ItemStack itemStack12 = itemStack;
-            float f10;
-            if (itemStack12 == null) {
-               f10 = 0.0F;
-            } else if (itemStack12.isEmpty()) {
-               f10 = 0.0F;
-            } else if (itemStack12.getItem() instanceof BowItem) {
-               float f11 = 10.0F;
-               f11 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack12) / 10.0F;
-               f11 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack12);
-               f11 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack12);
-               f11 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack12);
-               f10 = f11 + (float)itemStack12.getDamage() / (float)itemStack12.getMaxDamage();
-            } else {
-               f10 = 0.0F;
-            }
-
-            boolean flag10;
-            label522: {
-               if (f10 > 10.0F) {
-                  boolean flag11;
-                  label519: {
-                     ItemStack itemStack13 = itemStack12;
-                     if (!itemStack13.isEmpty()) {
-                        if (itemStack13.getItem() instanceof PlayerHeadItem) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        String string2 = itemStack13.getName().getString();
-                        if (string2.contains("Click")) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        if (string2.contains("Right")) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        if (string2.contains("点击")) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        if (string2.contains("Teleport")) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        if (string2.contains("使用")) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        if (string2.contains("传送")) {
-                           flag11 = false;
-                           break label519;
-                        }
-
-                        if (string2.contains("再来")) {
-                           flag11 = false;
-                           break label519;
-                        }
-                     }
-
-                     flag11 = true;
-                  }
-
-                  if (flag11) {
-                     flag10 = true;
-                     break label522;
-                  }
-               }
-
-               flag10 = false;
-            }
-
-            if (flag10) {
-               ArrayList<ItemStack> itemStacks9 = new ArrayList<>(40);
-               itemStacks9.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks9.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks9.stream().filter(ItemUtil::isUsableBowHitbox).max(Comparator.comparingInt(ItemUtil::getBowEnchantScoreInt)).orElse(null) == itemStack) {
-                  return true;
-               }
-            }
-
-            itemStack12 = itemStack;
-            float f12;
-            if (itemStack12 == null) {
-               f12 = 0.0F;
-            } else if (itemStack12.isEmpty()) {
-               f12 = 0.0F;
-            } else if (itemStack12.getItem() instanceof BowItem) {
-               float f13 = 10.0F;
-               f13 += (float)EnchantmentUtil.getLevel(Enchantments.FLAME, itemStack12) * 2.0F;
-               f13 += (float)EnchantmentUtil.getLevel(Enchantments.INFINITY, itemStack12);
-               f13 += (float)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack12) / 10.0F;
-               f13 += (float)EnchantmentUtil.getLevel(Enchantments.PUNCH, itemStack12) / 10.0F;
-               f12 = f13 + (float)itemStack12.getDamage() / (float)itemStack12.getMaxDamage();
-            } else {
-               f12 = 0.0F;
-            }
-
-            boolean flag12;
-            label495: {
-               if (f12 > 10.0F) {
-                  boolean flag13;
-                  label492: {
-                     ItemStack itemStack14 = itemStack12;
-                     if (!itemStack14.isEmpty()) {
-                        if (itemStack14.getItem() instanceof PlayerHeadItem) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        String string3 = itemStack14.getName().getString();
-                        if (string3.contains("Click")) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        if (string3.contains("Right")) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        if (string3.contains("点击")) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        if (string3.contains("Teleport")) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        if (string3.contains("使用")) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        if (string3.contains("传送")) {
-                           flag13 = false;
-                           break label492;
-                        }
-
-                        if (string3.contains("再来")) {
-                           flag13 = false;
-                           break label492;
-                        }
-                     }
-
-                     flag13 = true;
-                  }
-
-                  if (flag13) {
-                     flag12 = true;
-                     break label495;
-                  }
-               }
-
-               flag12 = false;
-            }
-
-            if (flag12) {
-               ArrayList<ItemStack> itemStacks14 = new ArrayList<>(40);
-               itemStacks14.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks14.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks14.stream().filter(ItemUtil::isUsableBowNonGui).max(Comparator.comparingInt(ItemUtil::getBowScoreFlame)).orElse(null) == itemStack) {
-                  return true;
-               }
-            }
-
-            Item item = Items.BOW;
-            Item item2 = item;
-            ArrayList<ItemStack> itemStacks8 = new ArrayList<>(40);
-            itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-            itemStacks8.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-            return itemStacks8.stream().filter(var1 -> ItemUtil.isStackOfItem(item2, var1)).mapToInt(ItemStack::getCount).sum() <= 1;
-         } else {
-            if (itemStack.getItem() == Items.WATER_BUCKET) {
-               Item item3 = Items.WATER_BUCKET;
-               Item item4 = item3;
-               ArrayList<ItemStack> itemStacks7 = new ArrayList<>(40);
-               itemStacks7.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks7.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks7.stream().filter(var1 -> ItemUtil.isStackOfItem(item4, var1)).mapToInt(ItemStack::getCount).sum()
-                  > maxWaterBucketCount.getValue().intValue()) {
-                  return false;
-               }
-            }
-
-            if (itemStack.getItem() == Items.LAVA_BUCKET) {
-               Item item5 = Items.LAVA_BUCKET;
-               Item item6 = item5;
-               ArrayList<ItemStack> itemStacks5 = new ArrayList<>(40);
-               itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks5.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks5.stream().filter(var1 -> ItemUtil.isStackOfItem(item6, var1)).mapToInt(ItemStack::getCount).sum()
-                  > maxLavaBucketCount.getValue().intValue()) {
-                  return false;
-               }
-            }
-
-            if (itemStack.getItem() == Items.COBWEB) {
-               Item item7 = Items.COBWEB;
-               Item item8 = item7;
-               ArrayList<ItemStack> itemStacks13 = new ArrayList<>(40);
-               itemStacks13.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks13.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks13.stream().filter(var1 -> ItemUtil.isStackOfItem(item8, var1)).mapToInt(ItemStack::getCount).sum()
-                  > maxCobwebCount.getValue().intValue()) {
-                  return false;
-               }
-            }
-
-            if (itemStack.getItem() instanceof FishingRodItem) {
-               Item item9 = Items.FISHING_ROD;
-               Item item10 = item9;
-               ArrayList<ItemStack> itemStacks12 = new ArrayList<>(40);
-               itemStacks12.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-               itemStacks12.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-               if (itemStacks12.stream().filter(var1 -> ItemUtil.isStackOfItem(item10, var1)).mapToInt(ItemStack::getCount).sum() > 1) {
-                  return false;
-               }
-            }
-
-            if ((itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG) && !booleanSetting.getValue()) {
-               return false;
-            } else if (itemStack.getItem() == Items.TNT) {
-               return true;
-            } else {
-               if (itemStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof SlabBlock) {
-                  return false;
-               }
-
-               if (itemStack.getItem() == Items.PRISMARINE_SHARD) {
-                  return false;
-               } else if (itemStack.getItem() != Items.GRAVEL && itemStack.getItem() != Items.FLINT) {
-                  if (itemStack.getItem() instanceof BlockItem blockItem2 && blockItem2.getBlock() instanceof FlowerBlock) {
-                     return false;
-                  }
-
-                  if (itemStack.getItem() instanceof BlockItem blockItem3 && blockItem3.getBlock() instanceof PressurePlateBlock) {
-                     return false;
-                  }
-
-                  if (itemStack.getItem() instanceof BlockItem blockItem4 && blockItem4.getBlock() instanceof StairsBlock) {
-                     return false;
-                  }
-
-                  itemStack2 = itemStack;
-                  boolean flag15;
-                  if (itemStack2.isEmpty()) {
-                     flag15 = true;
-                  } else {
-                     Item item11 = itemStack2.getItem();
-                     if (item11 instanceof WrittenBookItem) {
-                        flag15 = false;
-                     } else if (item11 instanceof WritableBookItem) {
-                        flag15 = false;
-                     } else if (item11 instanceof ExperienceBottleItem) {
-                        flag15 = false;
-                     } else if (item11 instanceof FireworkRocketItem) {
-                        flag15 = false;
-                     } else if (item11.equals(Items.CHEST) || item11.equals(Items.ANVIL) || item11.equals(Items.ENCHANTING_TABLE) || item11.equals(Items.COBWEB)) {
-                        flag15 = false;
-                     } else if (item11 == Items.WHEAT_SEEDS
-                        || item11 == Items.BEETROOT_SEEDS
-                        || item11 == Items.MELON_SEEDS
-                        || item11 == Items.PUMPKIN_SEEDS
-                        || item11 == Items.TORCHFLOWER_SEEDS) {
-                        flag15 = false;
-                     } else if (item11 == Items.FLINT_AND_STEEL) {
-                        flag15 = false;
-                     } else {
-                        flag15 = true;
-                     }
-                  }
-
-                  return flag15;
-               } else {
-                  return false;
-               }
-            }
-         }
-      } else {
-         return false;
-      }
-   }
-
-   public static int getMaxLavaBucketSlotCount() {
-      return maxLavaBucketCount.getValue().intValue();
-   }
-
-   public static int getMaxWaterBucketCount() {
-      return maxWaterBucketCount.getValue().intValue();
-   }
-
-   public Boolean isMaxBlockSizeHidden() {
-      boolean flag = !this.switchBlock.getValue();
-
-      return flag;
+      return maxBlockSize.getValue().intValue();
    }
 
    public static int getMaxArrowSize() {
       return maxArrowSize.getValue().intValue();
    }
 
-   static {
-      booleanSetting = new Switch("Keep Eggs & Snowballs", true);
-      numberSetting = new Slider("Max Block Size", 256.0F, 64.0F, 1024.0F, 64.0F);
-      maxArrowSize = new Slider("Max Arrow Size", 256.0F, 64.0F, 512.0F, 64.0F);
-      maxWaterBucketCount = new Slider("Keep Water Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
-      maxLavaBucketCount = new Slider("Keep Lava Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
-      maxCobwebCount = new Slider("Keep Cobweb", 1.0F, 0.0F, 10.0F, 1.0F);
-      maxEggsSnowballsSize = new Slider("Max Eggs & Snowballs Size", 64.0F, 16.0F, 256.0F, 16.0F);
+   public static int getMaxWaterBucketCount() {
+      return maxWaterBucketCount.getValue().intValue();
    }
+
+   public static int getMaxLavaBucketCount() {
+      return maxLavaBucketCount.getValue().intValue();
+   }
+
+   public static int getMaxCobwebCount() {
+      return maxCobwebCount.getValue().intValue();
+   }
+
+   public static int getMaxEggsSnowballsSize() {
+      return maxEggsSnowballsSize.getValue().intValue();
+   }
+
+   private record BowChoice(ItemStack stack, Function<ItemStack, Float> score) {}
 }
+

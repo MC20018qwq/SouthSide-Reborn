@@ -1,56 +1,50 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Text;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.setting.TextSetting;
-import java.awt.Color;
+import dev.southside.orbit.EventHandler;
 
 public class FakerVSBin extends Module {
-   public TextSetting scrollText = new TextSetting("Scroll Text", "请输入滚动文本", false, false, "在屏幕上方滚动显示的文本内容", 2, "本影片由東方紅對戰平臺傾情贊助  本影片資源僅供學習交流使用,切勿用於其他用途");
-   public Slider fontSize = new Slider("Font Size", 14.0F, 8.0F, 30.0F, 1.0F);
-   public Slider scrollSpeed = new Slider("Scroll Speed", 2.0F, 0.5F, 10.0F, 0.5F);
-   public float scrollOffset = 0.0F;
+   public final Text scrollText = new Text("Scroll Text", "请输入滚动文本", false, false, "在屏幕上方滚动显示的文本内容", 2, "本影片由東方紅對戰平臺傾情贊助  本影片資源僅供學習交流使用,切勿用於其他用途");
+   public final Slider fontSize = new Slider("Font Size", 14.0F, 8.0F, 30.0F, 1.0F);
+   public final Slider scrollSpeed = new Slider("Scroll Speed", 2.0F, 0.5F, 10.0F, 0.5F);
+   private float scrollOffset;
 
-   public void drawScrollingText(NanoVGRenderer nanoVGRenderer, String str, float f, int n, float f2, float f3, long l) {
-      float textWidth = nanoVGRenderer.getTextWidth(l, str, f, FontRegistry.wqyMicrohei);
-      float lineHeight = nanoVGRenderer.getLineHeight(l, f, FontRegistry.wqyMicrohei);
-      float scrollOffset = (float)n - this.scrollOffset;
-      nanoVGRenderer.drawTextLeftTop(l, str, scrollOffset + 1.0F, f2 - lineHeight / 2.0F + 1.0F, new Color(0, 0, 0, 150).getRGB(), f, FontRegistry.wqyMicrohei);
-      nanoVGRenderer.drawTextLeftTop(l, str, scrollOffset, f2 - lineHeight / 2.0F, new Color(255, 255, 255, 230).getRGB(), f, FontRegistry.wqyMicrohei);
-      this.scrollOffset += f3;
-      if (this.scrollOffset > (float)n + textWidth) {
-         this.scrollOffset = 0.0F;
-      }
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (Module.minecraftClient.getWindow() != null) {
-         String scrollText = this.scrollText.getValue();
-         if (scrollText != null && !scrollText.isEmpty()) {
-            float f = this.fontSize.getValue().floatValue();
-            float f2 = this.scrollSpeed.getValue().floatValue();
-            int scaledWidth = Module.minecraftClient.getWindow().getScaledWidth();
-            int scaledHeight = Module.minecraftClient.getWindow().getScaledHeight();
-            float f3 = (float)scaledHeight / 5.0F;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
-            instance.beginFrame(true, var7x -> this.drawScrollingText(instance, scrollText, f, scaledWidth, f3, f2, var7x));
-         }
-      }
+   public FakerVSBin() {
+      super(Category.Render, "FakerVSBin", "滚动字幕赞助商广告。");
    }
 
    @Override
    public void onEnable() {
-      super.onEnable();
-      this.scrollOffset = 0.0F;
+      scrollOffset = 0.0F;
    }
 
-   public FakerVSBin() {
-      super(Category.Render, "FakerVSBin", "滚动字幕赞助商广告。");
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      String text = scrollText.getValue();
+      if (mc.getWindow() == null || text == null || text.isEmpty()) {
+         return;
+      }
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.beginFrame(true, context -> drawScrollingText(renderer, context, text));
+   }
+
+   private void drawScrollingText(NanoVGHelper renderer, long context, String text) {
+      float size = fontSize.getValue().floatValue();
+      int width = mc.getWindow().getScaledWidth();
+      float textWidth = renderer.getTextWidth(context, text, size, Fonts.wqyMicrohei);
+      float x = width - scrollOffset;
+      float y = mc.getWindow().getScaledHeight() / 5.0F - renderer.getLineHeight(context, size, Fonts.wqyMicrohei) / 2.0F;
+      renderer.drawTextLeftTop(context, text, x + 1.0F, y + 1.0F, 0x96000000, size, Fonts.wqyMicrohei);
+      renderer.drawTextLeftTop(context, text, x, y, 0xE6FFFFFF, size, Fonts.wqyMicrohei);
+      scrollOffset += scrollSpeed.getValue().floatValue();
+      if (scrollOffset > width + textWidth) {
+         scrollOffset = 0.0F;
+      }
    }
 }

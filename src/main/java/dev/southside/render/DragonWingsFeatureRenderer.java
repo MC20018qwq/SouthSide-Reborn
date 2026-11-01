@@ -1,7 +1,6 @@
 package dev.southside.render;
 
 import dev.southside.Southside;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.PlayerAppearance;
 import java.awt.Color;
 import net.minecraft.client.MinecraftClient;
@@ -12,7 +11,6 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
@@ -48,10 +46,7 @@ public class DragonWingsFeatureRenderer extends FeatureRenderer<PlayerEntityRend
    }
 
    public void renderWings(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<PlayerAppearance> appearanceClass = PlayerAppearance.class;
-      Class filterClass = appearanceClass;
-      PlayerAppearance appearance = (PlayerAppearance)moduleManager.modules.stream().filter(module -> ModuleManager.hasExactClass(filterClass, module)).findFirst().orElseThrow();
+      PlayerAppearance appearance = Southside.INSTANCE.getModuleManager().getModuleByClass(PlayerAppearance.class);
       if (appearance.dragonWings.getValue() && appearance.isEnabled() && !state.invisible && state.id == MinecraftClient.getInstance().player.getId()) {
          matrices.push();
          this.getContextModel().body.rotate(matrices);

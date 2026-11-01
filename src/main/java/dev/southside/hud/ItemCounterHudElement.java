@@ -2,8 +2,8 @@ package dev.southside.hud;
 
 import dev.southside.module.impl.world.Scaffold;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.ContainerSlotMapper;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.player.SlotUtils;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
@@ -245,7 +245,7 @@ public class ItemCounterHudElement extends HudElement {
          if (!(itemStack.getItem() instanceof BlockItem blockItem)) {
             return false;
          } else {
-            return !Scaffold.excludedBlocks.contains(blockItem.getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(itemStack.getItem());
+            return !Scaffold.invalidBlocks.contains(blockItem.getBlock()) && SlotUtils.isGoodForBridging(itemStack.getItem());
          }
       } else {
          return false;

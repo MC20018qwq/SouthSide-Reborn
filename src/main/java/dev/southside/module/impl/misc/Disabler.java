@@ -1,527 +1,323 @@
 package dev.southside.module.impl.misc;
 
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.SetWorldEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.manager.ServerPacketManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.GrimFly;
 import dev.southside.module.impl.player.NoFall;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.RandomUtil;
-import dev.southside.util.math.DeltaThreshold;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.network.PacketWrapper;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ChatUtils;
+import dev.southside.utils.math.DeltaThreshold;
+import dev.southside.utils.math.RandomUtils;
+import dev.southside.utils.network.PacketUtils;
 import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
 import net.minecraft.entity.player.PlayerPosition;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.SlotChangedStateC2SPacket;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 
 public class Disabler extends Module {
-   public static boolean sprintingStarted = false;
-   public boolean duplicateCommandSeen = false;
-   public int previousSelectedSlot;
-   public int lastSelectedSlot;
-   public final Switch badPacketsA = new Switch("BadPackets A", true);
-   public final Switch badPacketsB = new Switch("BadPackets B", true);
-   public final Switch badPacketsD = new Switch("BadPackets D", true);
-   public final Switch badPacketsF = new Switch("BadPackets F", true);
-   public final Switch badPacketsP = new Switch("BadPackets P", true);
-   public final Switch badPacketsW = new Switch("BadPackets W", true);
-   public final Switch badPacketsX = new Switch("BadPackets X", true);
-   public final Switch badPacketsY = new Switch("BadPackets Y", true);
-   public final Switch inventory = new Switch("Inventory", false);
-   public final Switch aimDuplicateLook = new Switch("AimDuplicateLook", true);
-   public final Switch fastSwitch = new Switch("FastSwitch", false);
-   public final Switch aimStep = new Switch("AimStep", true);
-   public final Switch equalRotation = new Switch("equalRotation", true);
-   public static final Switch booleanSetting = new Switch("GrimPost", true);
-   public final Switch showLogging = new Switch("ShowLogging", true);
-   public final Switch loggingLag = new Switch("LoggingLag", false);
-   public final ConcurrentLinkedQueue<Packet<?>> concurrentLinkedQueue = new ConcurrentLinkedQueue<>();
-   public long longValue = 0L;
-   public float lastYaw = 0.0F;
-   public float lastPitch = 0.0F;
-   public double doubleValue;
-   public float floatValue3;
-   public float floatValue4;
-   public float floatValue5;
-   public boolean pendingBlockInteract = false;
-   public boolean lastOnGround = false;
-   public static float lastSentYaw;
-   public static boolean disableActive = false;
-   public static List<Packet> bufferedPackets = new CopyOnWriteArrayList<>();
-   public static boolean flag6 = false;
-   public boolean pendingPositionLook = false;
-   public Queue<Mode> queue = new LinkedBlockingQueue<>();
+    public final Switch badPacketsA = new Switch("BadPackets A", true);
+    public final Switch badPacketsB = new Switch("BadPackets B", true);
+    public final Switch badPacketsD = new Switch("BadPackets D", true);
+    public final Switch badPacketsF = new Switch("BadPackets F", true);
+    public final Switch badPacketsP = new Switch("BadPackets P", true);
+    public final Switch badPacketsW = new Switch("BadPackets W", true);
+    public final Switch badPacketsX = new Switch("BadPackets X", true);
+    public final Switch badPacketsY = new Switch("BadPackets Y", true);
+    public final Switch inventory = new Switch("Inventory", false);
+    public final Switch aimDuplicateLook = new Switch("AimDuplicateLook", true);
+    public final Switch fastSwitch = new Switch("FastSwitch", false);
+    public final Switch aimStep = new Switch("AimStep", true);
+    public final Switch equalRotation = new Switch("equalRotation", true);
+    public static final Switch grimPost = new Switch("GrimPost", true);
+    public final Switch showLogging = new Switch("ShowLogging", true);
+    public final Switch loggingLag = new Switch("LoggingLag", false);
 
-   public static float wrapAngleTo(float f, float f2) {
-      float f3 = f;
+    private static final List<Packet<?>> bufferedPackets = new CopyOnWriteArrayList<>();
+    private static boolean inboundDelayActive;
+    private static boolean rotationAdjustmentsSuppressed;
+    private static boolean sprintingStarted;
+    private static float lastSentYaw;
+    private boolean sprintCommandSeen;
+    private int previousSelectedSlot;
+    private int lastSelectedSlot;
+    private float lastYaw;
+    private float lastPitch;
 
-      float f4;
-      for (f4 = f - f2; f4 > 180.0F; f4 = f3 - f2) {
-         f3 -= 360.0F;
-      }
+    public Disabler() {
+        super(Category.Misc, "Disabler", "ABCDEFG");
+    }
 
-      while (f4 < -180.0F) {
-         f3 += 360.0F;
-         f4 = f3 - f2;
-      }
+    public static float wrapAngleTo(float angle, float reference) {
+        while (angle - reference > 180.0F) {
+            angle -= 360.0F;
+        }
+        while (angle - reference < -180.0F) {
+            angle += 360.0F;
+        }
+        return angle;
+    }
 
-      return f3;
-   }
+    public static void setRotationAdjustmentsSuppressed(boolean suppressed) {
+        rotationAdjustmentsSuppressed = suppressed;
+    }
 
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-   }
+    public static boolean shouldDelayInboundPackets() {
+        ModuleManager modules = Southside.INSTANCE.getModuleManager();
+        NoFall noFall = modules.getModuleByClass(NoFall.class);
+        GrimFly grimFly = modules.getModuleByClass(GrimFly.class);
+        Disabler disabler = modules.getModuleByClass(Disabler.class);
+        boolean flyingWithoutDelay = grimFly.isEnabled() && grimFly.tickCounter % 2 == 0
+                && (grimFly.tickCounter >= 20 || grimFly.tickCounter % 4 == 0);
+        boolean shouldDelay = disabler.isEnabled() && grimPost.getValue()
+                && !flyingWithoutDelay && !(noFall.isEnabled() && noFall.isJumpPending());
+        if (inboundDelayActive && !shouldDelay) {
+            inboundDelayActive = false;
+            mc.execute(Disabler::flushBufferedPackets);
+        }
+        inboundDelayActive = shouldDelay;
+        return shouldDelay;
+    }
 
-   @Override
-   public void onDisable() {
-      this.queue.clear();
-   }
+    public static boolean isGameplayScreen() {
+        return mc.player != null
+                && !(mc.currentScreen instanceof DownloadingTerrainScreen)
+                && !(mc.currentScreen instanceof DeathScreen);
+    }
 
-   public static boolean shouldDisable() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NoFall> clazz = NoFall.class;
-      ModuleManager moduleManager2 = moduleManager;
-      Class clazz2 = clazz;
-      NoFall noFall = (NoFall)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-      moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<GrimFly> clazz3 = GrimFly.class;
-      moduleManager2 = moduleManager;
-      Class clazz4 = clazz3;
-      GrimFly grimFly = (GrimFly)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz4, var1)).findFirst().orElseThrow();
-      moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<Disabler> clazz5 = Disabler.class;
-      moduleManager2 = moduleManager;
-      Class clazz6 = clazz5;
-      boolean flag = !(!((Disabler)moduleManager2.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz6, var1)).findFirst().orElseThrow()).isEnabled()
-         || !booleanSetting.getValue()
-         || grimFly.isEnabled() && grimFly.tickCounter % 2 == 0 && (grimFly.tickCounter >= 20 || grimFly.tickCounter % 4 == 0)
-         || noFall.isEnabled() && noFall.resetSprintNextTick);
+    public static void bufferInboundPacket(Packet<?> packet) {
+        bufferedPackets.add(packet);
+    }
 
-      if (disableActive && !flag) {
-         disableActive = false;
-         Module.minecraftClient.execute(Disabler::flushBufferedPackets);
-      }
-
-      disableActive = flag;
-      return flag;
-   }
-
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      sprintingStarted = false;
-      this.lastSelectedSlot = -1;
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (Module.minecraftClient.player != null) {
-         Packet packet = packetEvent.getPacket();
-         if (packetEvent.getDirection() != PacketDirection.SEND) {
-            if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
-               this.pendingPositionLook = true;
-               if (this.loggingLag.getValue()) {
-                  PlayerPosition playerPosition = playerPositionLookS2CPacket.change();
-                  Vec3d vec3d = playerPosition.position();
-                  Vec3d vec3d2 = playerPosition.deltaMovement();
-                  Object[] objs = new Object[]{
-                     "§fPos §7%.1f %.1f %.1f §7| §fVel §7%.2f %.2f %.2f §7| §fYaw §7%.1f §fPitch §7%.1f",
-                     73378380643652L,
-                     new Object[]{vec3d.x, vec3d.y, vec3d.z, vec3d2.x, vec3d2.y, vec3d2.z, playerPosition.yaw(), playerPosition.pitch()}
-                  };
-                  String str = "§fPos §7%.1f %.1f %.1f §7| §fVel §7%.2f %.2f %.2f §7| §fYaw §7%.1f §fPitch §7%.1f";
-                  Object[] objs2 = (Object[])objs[2];
-                  Object[] objs3 = new Object[]{str, 134674692530958L, objs2};
-                  String str2 = "§fPos §7%.1f %.1f %.1f §7| §fVel §7%.2f %.2f %.2f §7| §fYaw §7%.1f §fPitch §7%.1f";
-                  Object[] objs4 = (Object[])objs3[2];
-                  if (MinecraftClient.getInstance().inGameHud != null) {
-                     MinecraftClient.getInstance()
-                        .inGameHud
-                        .getChatHud()
-                        .addMessage(Text.empty().append(ChatUtil.chatPrefix).append(Text.literal(String.format(str2, objs4))));
-                  }
-               }
+    public static void flushBufferedPackets() {
+        for (Packet<?> packet : bufferedPackets) {
+            if (mc.getNetworkHandler() == null || ServerPacketManager.queuePacket(packet)) {
+                continue;
             }
-         } else {
-            label400: {
-               if (packet instanceof PlayerMoveC2SPacket playerMoveC2SPacket && !flag6) {
-                  if (!playerMoveC2SPacket.changesLook()) {
-                     return;
-                  }
-
-                  if (this.badPacketsD.getValue() && (playerMoveC2SPacket.pitch > 90.0F || playerMoveC2SPacket.pitch < -90.0F)) {
-                     if (this.showLogging.getValue()) {
-                        this.sendChatPrefix("§7BadPacketD detected!", new Object[0]);
-                     }
-
-                     packetEvent.setCancelled(true);
-                  }
-
-                  if (this.aimStep.getValue()) {
-                     double d = (double)lastSentYaw;
-                     double yaw = (double)playerMoveC2SPacket.yaw;
-                     double d2 = d;
-                     double d3 = d2 - yaw;
-                     double d4 = Math.abs(((d3 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
-                     float pitch = playerMoveC2SPacket.pitch;
-                     float lastPitch = this.lastPitch;
-                     RandomUtil.getString();
-                     double d5 = lastPitch > pitch ? (double)(lastPitch - pitch) : (double)(pitch - lastPitch);
-
-                     if (DeltaThreshold.isSuspicious(d4, d5)) {
-                        playerMoveC2SPacket.yaw += 1.0E-4F;
-                        if (this.showLogging.getValue()) {
-                           this.sendChatPrefix("§7AimStep detected!", new Object[0]);
-                        }
-                     }
-
-                     if (DeltaThreshold.isSuspicious(d5, d4)) {
-                        if (playerMoveC2SPacket.pitch == 90.0F) {
-                           playerMoveC2SPacket.pitch -= 1.0E-4F;
-                        } else {
-                           playerMoveC2SPacket.pitch += 1.0E-4F;
-                        }
-                     }
-                  }
-
-                  if (this.equalRotation.getValue() && this.lastYaw - playerMoveC2SPacket.yaw == 0.0F && this.lastPitch - playerMoveC2SPacket.pitch == 0.0F) {
-                     playerMoveC2SPacket.yaw += 0.001F;
-                     if (playerMoveC2SPacket.pitch == 90.0F) {
-                        playerMoveC2SPacket.pitch -= 1.0E-4F;
-                     } else {
-                        playerMoveC2SPacket.pitch += 1.0E-4F;
-                     }
-
-                     if (this.showLogging.getValue()) {
-                        this.sendChatPrefix("§7equalRotation detected!", new Object[0]);
-                     }
-                  }
-
-                  if (this.aimDuplicateLook.getValue() && playerMoveC2SPacket.yaw == this.lastYaw && playerMoveC2SPacket.pitch == this.lastPitch && playerMoveC2SPacket.yaw != 0.0F) {
-                     playerMoveC2SPacket.yaw = playerMoveC2SPacket.yaw + RandomUtil.randomOffset(1.0E-4F, 0.001F);
-                  }
-
-                  if (this.pendingPositionLook) {
-                     this.pendingPositionLook = false;
-                  }
-
-                  if (playerMoveC2SPacket.changeLook) {
-                     this.lastPitch = playerMoveC2SPacket.pitch;
-                     lastSentYaw = playerMoveC2SPacket.yaw;
-                  }
-
-                  this.lastYaw = playerMoveC2SPacket.yaw;
-                  this.lastOnGround = playerMoveC2SPacket.onGround;
-                  break label400;
-               }
-
-               if (packetEvent.getPacket() instanceof PlayerInteractBlockC2SPacket && this.pendingBlockInteract) {
-                  this.floatValue3 = this.floatValue5;
-                  this.pendingBlockInteract = false;
-               }
+            PacketEvent event = new PacketEvent(
+                    PacketDirection.RECEIVE, packet, mc.getNetworkHandler().getConnection());
+            Southside.INSTANCE.getEventBus().postCancellable(event);
+            if (!event.isCancelled()) {
+                try {
+                    PacketUtils.sendOrQueuePacket(packet);
+                } catch (IllegalStateException exception) {
+                    Southside.LOGGER.warn(
+                            "Failed to handle packet (likely team-related): {}", exception.getMessage());
+                }
             }
+        }
+        bufferedPackets.clear();
+    }
 
-            if (packet instanceof ClickSlotC2SPacket clickSlotC2SPacket && this.badPacketsP.getValue()) {
-               SlotActionType actionType = clickSlotC2SPacket.getActionType();
-               int button = clickSlotC2SPacket.getButton();
+    @EventHandler
+    public void onSetWorld(SetWorldEvent event) {
+        sprintingStarted = false;
+        lastSelectedSlot = -1;
+    }
 
-               if (switch (actionType) {
-                  case PICKUP, QUICK_MOVE, CLONE -> {
-                     if (button <= 2 && button >= 0) {
-                        yield false;
-                     }
-
-                     yield true;
-                  }
-                  case SWAP -> {
-                     if ((button > 8 || button < 0) && button != 40) {
-                        yield true;
-                     } else {
-                        yield false;
-                     }
-                  }
-                  case THROW -> {
-                     if (button != 0 && button != 1) {
-                        yield true;
-                     }
-
-                     yield false;
-                  }
-                  case QUICK_CRAFT -> {
-                     if (button != 3 && button != 7 && button <= 10 && button >= 0) {
-                        yield false;
-                     }
-
-                     yield true;
-                  }
-                  case PICKUP_ALL -> {
-                     if (button != 0) {
-                        yield true;
-                     } else {
-                        yield false;
-                     }
-                  }
-                  default -> false;
-               }) {
-                  if (this.showLogging.getValue()) {
-                     this.sendChatCaution("§7BadPacketP detected!", new Object[0]);
-                  }
-
-                  packetEvent.setCancelled(true);
-               }
+    @EventHandler
+    public void onPacket(PacketEvent event) {
+        if (mc.player == null) {
+            return;
+        }
+        Packet<?> packet = event.getPacket();
+        if (event.getDirection() != PacketDirection.SEND) {
+            if (packet instanceof PlayerPositionLookS2CPacket correction && loggingLag.getValue()) {
+                logPositionCorrection(correction.change());
             }
-
-            if (packet instanceof PlayerInteractEntityC2SPacket playerInteractEntityC2SPacket) {
-               int entityId = playerInteractEntityC2SPacket.entityId;
-               if (entityId == Module.minecraftClient.player.getId() && this.badPacketsB.getValue()) {
-                  if (this.showLogging.getValue()) {
-                     this.sendChatCaution("§7BadPacketB detected!", new Object[0]);
-                  }
-
-                  packetEvent.setCancelled(true);
-               }
-
-               if (this.badPacketsW.getValue() && Module.minecraftClient.world != null && Module.minecraftClient.world.getEntityById(entityId) == null) {
-                  if (this.showLogging.getValue()) {
-                     this.sendChatCaution("§7BadPacketsW detected!", new Object[0]);
-                  }
-
-                  packetEvent.setCancelled(true);
-               }
+            return;
+        }
+        if (packet instanceof PlayerMoveC2SPacket movement && !rotationAdjustmentsSuppressed) {
+            if (!movement.changesLook()) {
+                return;
             }
+            adjustRotation(movement, event);
+        }
+        if (packet instanceof ClickSlotC2SPacket click && badPacketsP.getValue()
+                && !isValidClickButton(click.getActionType(), click.getButton())) {
+            cancelWithCaution(event, "§7BadPacketP detected!");
+        }
+        if (packet instanceof PlayerInteractEntityC2SPacket interaction) {
+            filterEntityInteraction(interaction, event);
+        }
+        if (packet instanceof SlotChangedStateC2SPacket slot && badPacketsY.getValue()
+                && (slot.slotId() < 0 || slot.slotId() > 8)) {
+            cancelWithCaution(event, "§7BadPacketsY detected!");
+        }
+        if (packet instanceof UpdateSelectedSlotC2SPacket slot) {
+            handleSelectedSlot(slot, event);
+        }
+        if (packet instanceof UpdateSelectedSlotS2CPacket slot
+                && (badPacketsA.getValue() || fastSwitch.getValue())) {
+            lastSelectedSlot = slot.slot();
+        }
+        if (inventory.getValue() && isPlayerInventoryPacket(packet)) {
+            resendInventoryPacket(packet, event);
+        }
+        if (packet instanceof ClientCommandC2SPacket command) {
+            filterSprintCommand(command.getMode(), event);
+        }
+    }
 
-            if (packet instanceof SlotChangedStateC2SPacket slotChangedStateC2SPacket && this.badPacketsY.getValue() && (slotChangedStateC2SPacket.slotId() < 0 || slotChangedStateC2SPacket.slotId() > 8)) {
-               if (this.showLogging.getValue()) {
-                  this.sendChatCaution("§7BadPacketsY detected!", new Object[0]);
-               }
-
-               packetEvent.setCancelled(true);
+    private void adjustRotation(PlayerMoveC2SPacket packet, PacketEvent event) {
+        if (badPacketsD.getValue() && (packet.pitch > 90.0F || packet.pitch < -90.0F)) {
+            logRotationIssue("§7BadPacketD detected!");
+            event.cancel();
+        }
+        if (aimStep.getValue()) {
+            double yawDifference = (double) lastSentYaw - packet.yaw;
+            double yawDelta = Math.abs(((yawDifference + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
+            double pitchDelta = Math.abs(lastPitch - packet.pitch);
+            if (DeltaThreshold.isSuspicious(yawDelta, pitchDelta)) {
+                packet.yaw += 1.0E-4F;
+                logRotationIssue("§7AimStep detected!");
             }
-
-            if (packet instanceof UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket && (this.badPacketsA.getValue() || this.fastSwitch.getValue())) {
-               if (this.lastSelectedSlot == updateSelectedSlotC2SPacket.getSelectedSlot() && !this.fastSwitch.getValue()) {
-                  packetEvent.setCancelled(true);
-               }
-
-               this.lastSelectedSlot = updateSelectedSlotC2SPacket.getSelectedSlot();
+            if (DeltaThreshold.isSuspicious(pitchDelta, yawDelta)) {
+                nudgePitch(packet);
             }
+        }
+        if (equalRotation.getValue() && lastYaw - packet.yaw == 0.0F && lastPitch - packet.pitch == 0.0F) {
+            packet.yaw += 0.001F;
+            nudgePitch(packet);
+            logRotationIssue("§7equalRotation detected!");
+        }
+        if (aimDuplicateLook.getValue() && packet.yaw == lastYaw && packet.pitch == lastPitch && packet.yaw != 0.0F) {
+            packet.yaw += RandomUtils.generateRandomFloat(1.0E-4F, 0.001F);
+        }
+        if (packet.changeLook) {
+            lastPitch = packet.pitch;
+            lastSentYaw = packet.yaw;
+        }
+        lastYaw = packet.yaw;
+    }
 
-            if (packet instanceof UpdateSelectedSlotS2CPacket updateSelectedSlotS2CPacket) {
-               UpdateSelectedSlotS2CPacket updateSelectedSlotS2CPacket2 = updateSelectedSlotS2CPacket;
+    private static void nudgePitch(PlayerMoveC2SPacket packet) {
+        packet.pitch += packet.pitch == 90.0F ? -1.0E-4F : 1.0E-4F;
+    }
 
-               int n;
-               try {
-                  n = updateSelectedSlotS2CPacket2.slot();
-               } catch (Throwable throwable) {
-                  throw new MatchException(throwable.toString(), throwable);
-               }
+    private static boolean isValidClickButton(SlotActionType action, int button) {
+        return switch (action) {
+            case PICKUP, QUICK_MOVE, CLONE -> button >= 0 && button <= 2;
+            case SWAP -> button >= 0 && button <= 8 || button == 40;
+            case THROW -> button == 0 || button == 1;
+            case QUICK_CRAFT -> button >= 0 && button <= 10 && button != 3 && button != 7;
+            case PICKUP_ALL -> button == 0;
+        };
+    }
 
-               if (this.badPacketsA.getValue() || this.fastSwitch.getValue()) {
-                  this.lastSelectedSlot = n;
-               }
+    private void filterEntityInteraction(PlayerInteractEntityC2SPacket packet, PacketEvent event) {
+        if (badPacketsB.getValue() && packet.entityId == mc.player.getId()) {
+            cancelWithCaution(event, "§7BadPacketB detected!");
+        }
+        if (badPacketsW.getValue() && mc.world != null && mc.world.getEntityById(packet.entityId) == null) {
+            cancelWithCaution(event, "§7BadPacketsW detected!");
+        }
+    }
+
+    private void handleSelectedSlot(UpdateSelectedSlotC2SPacket packet, PacketEvent event) {
+        int selectedSlot = packet.getSelectedSlot();
+        if (badPacketsA.getValue() || fastSwitch.getValue()) {
+            if (lastSelectedSlot == selectedSlot && !fastSwitch.getValue()) {
+                event.cancel();
             }
+            lastSelectedSlot = selectedSlot;
+        }
+        if (!fastSwitch.getValue()) {
+            return;
+        }
+        lastSelectedSlot = previousSelectedSlot;
+        previousSelectedSlot = selectedSlot;
+        if (lastSelectedSlot == selectedSlot
+                || lastSelectedSlot == 0 && selectedSlot == 8
+                || lastSelectedSlot == 8 && selectedSlot == 0) {
+            return;
+        }
+        event.cancel();
+        int direction = Integer.compare(selectedSlot, lastSelectedSlot);
+        for (int slot = lastSelectedSlot + direction; slot != selectedSlot; slot += direction) {
+            PacketUtils.sendPacketNoEvent(new UpdateSelectedSlotC2SPacket(slot));
+        }
+        PacketUtils.sendPacketNoEvent(packet);
+    }
 
-            if (packet instanceof UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket2 && this.fastSwitch.getValue()) {
-               this.lastSelectedSlot = this.previousSelectedSlot;
-               this.previousSelectedSlot = updateSelectedSlotC2SPacket2.getSelectedSlot();
-               if ((this.lastSelectedSlot != 0 || this.previousSelectedSlot != 8) && (this.lastSelectedSlot != 8 || this.previousSelectedSlot != 0)) {
-                  int lastSelectedSlot = this.lastSelectedSlot;
-                  if (this.lastSelectedSlot < this.previousSelectedSlot) {
-                     packetEvent.cancel();
+    private boolean isPlayerInventoryPacket(Packet<?> packet) {
+        int syncId = mc.player.playerScreenHandler.syncId;
+        return packet instanceof ClickSlotC2SPacket click && click.getSyncId() == syncId
+                || packet instanceof CloseHandledScreenC2SPacket close && close.getSyncId() == syncId;
+    }
 
-                     while (lastSelectedSlot != this.previousSelectedSlot - 1) {
-                        UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket3 = new UpdateSelectedSlotC2SPacket(++lastSelectedSlot);
-                        if (PacketDispatcher.client.getNetworkHandler() != null) {
-                           PacketDispatcher.client.getNetworkHandler().getConnection().send(updateSelectedSlotC2SPacket3, null);
-                           Southside.INSTANCE.getEventBus().post(new PacketWrapper(updateSelectedSlotC2SPacket3));
-                        }
-                     }
+    private void resendInventoryPacket(Packet<?> packet, PacketEvent event) {
+        event.cancel();
+        if (mc.player.lastSprinting) {
+            PacketUtils.sendPacket(new ClientCommandC2SPacket(mc.player, Mode.STOP_SPRINTING));
+        }
+        PacketUtils.sendPacketNoEvent(packet);
+        if (mc.player.lastSprinting && mc.player.isSprinting()) {
+            PacketUtils.sendPacket(new ClientCommandC2SPacket(mc.player, Mode.START_SPRINTING));
+        }
+    }
 
-                     if (PacketDispatcher.client.getNetworkHandler() != null) {
-                        PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
-                     }
-                  }
-
-                  if (this.lastSelectedSlot > this.previousSelectedSlot) {
-                     packetEvent.cancel();
-
-                     while (lastSelectedSlot != this.previousSelectedSlot + 1) {
-                        UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket4 = new UpdateSelectedSlotC2SPacket(--lastSelectedSlot);
-                        if (PacketDispatcher.client.getNetworkHandler() != null) {
-                           PacketDispatcher.client.getNetworkHandler().getConnection().send(updateSelectedSlotC2SPacket4, null);
-                           Southside.INSTANCE.getEventBus().post(new PacketWrapper(updateSelectedSlotC2SPacket4));
-                        }
-                     }
-
-                     if (PacketDispatcher.client.getNetworkHandler() != null) {
-                        PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                        Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
-                     }
-                  }
-               }
+    private void filterSprintCommand(Mode mode, PacketEvent event) {
+        if (mode != Mode.START_SPRINTING && mode != Mode.STOP_SPRINTING) {
+            return;
+        }
+        boolean starting = mode == Mode.START_SPRINTING;
+        if (badPacketsF.getValue()) {
+            if (sprintingStarted == starting) {
+                cancelWithCaution(event, starting
+                        ? "§7BadPacketF(BadSprintingPacket) detected!"
+                        : "§7BadPacketF(BadStopSprintingPacket) detected!");
+                return;
             }
-
-            if (this.inventory.getValue()
-               && (
-                  packet instanceof ClickSlotC2SPacket clickSlotC2SPacket2 && clickSlotC2SPacket2.getSyncId() == Module.minecraftClient.player.playerScreenHandler.syncId
-                     || packet instanceof CloseHandledScreenC2SPacket closeHandledScreenC2SPacket && closeHandledScreenC2SPacket.getSyncId() == Module.minecraftClient.player.playerScreenHandler.syncId
-               )) {
-               packetEvent.setCancelled(true);
-               if (Module.minecraftClient.player.lastSprinting) {
-                  PacketDispatcher.sendPacket(new ClientCommandC2SPacket(Module.minecraftClient.player, Mode.STOP_SPRINTING));
-               }
-
-               if (PacketDispatcher.client.getNetworkHandler() != null) {
-                  PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                  Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
-               }
-
-               if (Module.minecraftClient.player.lastSprinting && Module.minecraftClient.player.isSprinting()) {
-                  PacketDispatcher.sendPacket(new ClientCommandC2SPacket(Module.minecraftClient.player, Mode.START_SPRINTING));
-               }
+            sprintingStarted = starting;
+        }
+        if (badPacketsX.getValue()) {
+            if (sprintCommandSeen) {
+                cancelWithCaution(event, "§7BadPacketX detected!");
             }
+            sprintCommandSeen = true;
+        }
+    }
 
-            if (packet instanceof ClientCommandC2SPacket clientCommandC2SPacket) {
-               if (clientCommandC2SPacket.getMode() == Mode.START_SPRINTING) {
-                  if (this.badPacketsF.getValue()) {
-                     if (sprintingStarted) {
-                        packetEvent.setCancelled(true);
-                        if (this.showLogging.getValue()) {
-                           this.sendChatCaution("§7BadPacketF(BadSprintingPacket) detected!", new Object[0]);
-                        }
+    private void cancelWithCaution(PacketEvent event, String message) {
+        if (showLogging.getValue()) {
+            sendChatCaution(message);
+        }
+        event.cancel();
+    }
 
-                        return;
-                     }
+    private void logRotationIssue(String message) {
+        if (showLogging.getValue()) {
+            sendChatPrefix(message);
+        }
+    }
 
-                     sprintingStarted = true;
-                  }
-
-                  if (this.badPacketsX.getValue()) {
-                     if (this.duplicateCommandSeen) {
-                        if (this.showLogging.getValue()) {
-                           this.sendChatCaution("§7BadPacketX detected!", new Object[0]);
-                        }
-
-                        this.enqueueCommandMode(Mode.START_SPRINTING);
-                        packetEvent.setCancelled(true);
-                     }
-
-                     this.duplicateCommandSeen = true;
-                  }
-               } else if (clientCommandC2SPacket.getMode() == Mode.STOP_SPRINTING) {
-                  if (this.badPacketsF.getValue()) {
-                     if (!sprintingStarted) {
-                        if (this.showLogging.getValue()) {
-                           this.sendChatCaution("§7BadPacketF(BadStopSprintingPacket) detected!", new Object[0]);
-                        }
-
-                        packetEvent.setCancelled(true);
-                        return;
-                     }
-
-                     sprintingStarted = false;
-                  }
-
-                  if (this.badPacketsX.getValue()) {
-                     if (this.duplicateCommandSeen) {
-                        if (this.showLogging.getValue()) {
-                           this.sendChatCaution("§7BadPacketX detected!", new Object[0]);
-                        }
-
-                        this.enqueueCommandMode(Mode.STOP_SPRINTING);
-                        packetEvent.setCancelled(true);
-                     }
-
-                     this.duplicateCommandSeen = true;
-                  }
-               }
-            }
-
-            if (this.inventory.getValue()
-               && (
-                  packet instanceof ClickSlotC2SPacket clickSlotC2SPacket3 && clickSlotC2SPacket3.getSyncId() == Module.minecraftClient.player.playerScreenHandler.syncId
-                     || packet instanceof CloseHandledScreenC2SPacket closeHandledScreenC2SPacket2 && closeHandledScreenC2SPacket2.getSyncId() == Module.minecraftClient.player.playerScreenHandler.syncId
-               )) {
-               packetEvent.setCancelled(true);
-               if (Module.minecraftClient.player.lastSprinting) {
-                  PacketDispatcher.sendPacket(new ClientCommandC2SPacket(Module.minecraftClient.player, Mode.STOP_SPRINTING));
-               }
-
-               if (PacketDispatcher.client.getNetworkHandler() != null) {
-                  PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-                  Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
-               }
-
-               if (Module.minecraftClient.player.lastSprinting && Module.minecraftClient.player.isSprinting()) {
-                  PacketDispatcher.sendPacket(new ClientCommandC2SPacket(Module.minecraftClient.player, Mode.START_SPRINTING));
-               }
-            }
-         }
-      }
-   }
-
-   public static boolean isGameplayScreen() {
-      if (Module.minecraftClient.player == null) {
-         return false;
-      } else {
-         return !(Module.minecraftClient.currentScreen instanceof DownloadingTerrainScreen) && !(Module.minecraftClient.currentScreen instanceof DeathScreen);
-      }
-   }
-
-   public Disabler() {
-      super(Category.Misc, "Disabler", "ABCDEFG");
-   }
-
-   public static void flushBufferedPackets() {
-      if (!bufferedPackets.isEmpty()) {
-         for (Packet packet2 : bufferedPackets) {
-            if (Module.minecraftClient.getNetworkHandler() != null && !OutboundPacketQueue.queuePacket(packet2)) {
-               PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet2, Module.minecraftClient.getNetworkHandler().getConnection());
-               Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
-               if (!packetEvent.isCancelled()) {
-                  try {
-                     PacketDispatcher.sendOrQueuePacket(packet2);
-                  } catch (IllegalStateException illegalStateException) {
-                     Southside.LOGGER.warn("Failed to handle packet (likely team-related): {}", illegalStateException.getMessage());
-                  }
-               }
-            }
-         }
-
-         bufferedPackets.clear();
-      }
-   }
-
-   public void enqueueCommandMode(Mode mode) {
-      this.queue.add(mode);
-   }
+    private static void logPositionCorrection(PlayerPosition correction) {
+        Vec3d position = correction.position();
+        Vec3d velocity = correction.deltaMovement();
+        ChatUtils.info(String.format(
+                "§fPos §7%.1f %.1f %.1f §7| §fVel §7%.2f %.2f %.2f §7| §fYaw §7%.1f §fPitch §7%.1f",
+                position.x, position.y, position.z, velocity.x, velocity.y, velocity.z,
+                correction.yaw(), correction.pitch()));
+    }
 }

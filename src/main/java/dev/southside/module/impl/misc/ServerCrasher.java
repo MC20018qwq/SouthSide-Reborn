@@ -2,8 +2,8 @@ package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.MotionEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
@@ -73,7 +73,7 @@ public class ServerCrasher extends Module {
       super(Category.Misc, "ServerCrasher", "Crashes the server");
    }
 
-   @EventTarget
+   @EventHandler
    public void onMotion(MotionEvent motionEvent) {
       if (motionEvent.getPhase() == Stage.PRE) {
          Dropdown mode = this.mode;

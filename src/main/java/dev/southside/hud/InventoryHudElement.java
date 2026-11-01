@@ -4,7 +4,7 @@ import dev.southside.module.impl.render.InventoryHUD;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.render.MatrixStackWrapper;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerInventory;

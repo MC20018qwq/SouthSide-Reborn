@@ -1,15 +1,13 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ItemEntityRenderEvent;
-import dev.southside.event.impl.ItemTransformEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.ItemEntityRenderEvent;
+import dev.southside.event.events.ItemTransformEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.render.EntityRenderStateAccessor;
-import lombok.SneakyThrows;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.render.EntityRenderStateAccessor;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.state.ItemEntityRenderState;
 import net.minecraft.client.render.item.ItemRenderState;
 import net.minecraft.client.render.model.json.Transformation;
@@ -20,99 +18,77 @@ import net.minecraft.util.math.random.Random;
 
 public class ItemPhysics extends Module {
    public final Switch randomRotation = new Switch("RandomRotation", true);
-   public final Random random = Random.createLocal();
-   public static final float FLOAT_VALUE = 0.0625F;
-   public boolean cancelVanillaTransform;
-
-   public void applyWaterOffset(MatrixStack matrixStack, ItemEntityRenderState itemEntityRenderState) {
-      if (itemEntityRenderState instanceof EntityRenderStateAccessor entityRenderStateAccessor && entityRenderStateAccessor.getEntity() instanceof ItemEntity itemEntity && itemEntity.isTouchingWater()) {
-         matrixStack.translate(0.0F, 0.333F, 0.0F);
-      }
-   }
-
-   @EventTarget
-   public void onItemTransform(ItemTransformEvent itemTransformEvent) {
-      if (this.cancelVanillaTransform) {
-         itemTransformEvent.cancel();
-      }
-   }
+   private final Random random = Random.createLocal();
+   private boolean cancelVanillaTransform;
 
    public ItemPhysics() {
       super(Category.Render, "ItemPhysics");
    }
 
-   @EventTarget
-   @SneakyThrows
-   public void onItemEntityRender(ItemEntityRenderEvent itemEntityRenderEvent) {
-      ItemEntityRenderState renderState = (ItemEntityRenderState)itemEntityRenderEvent.renderState;
-      MatrixStack matrixStack = itemEntityRenderEvent.matrixStack;
-      VertexConsumerProvider vertexConsumerProvider = itemEntityRenderEvent.vertexConsumerProvider;
-      int n = itemEntityRenderEvent.number.intValue();
-      ItemRenderState itemRenderState = renderState.itemRenderState;
-      if (!itemRenderState.isEmpty()) {
-         boolean flag = !itemRenderState.hasDepth();
-
-         boolean flag2 = flag;
-         Transformation transformation = itemRenderState.getTransformation();
-         matrixStack.push();
-
-         try {
-            this.random.setSeed((long)renderState.seed);
-            this.applyTransformationFlat(matrixStack, transformation);
-            float f = transformation.scale.y();
-            matrixStack.translate(0.0F, 0.25F * f, 0.0F);
-            this.applyWaterOffset(matrixStack, renderState);
-            matrixStack.translate(0.0F, 0.001F, 0.0F);
-            if (flag2) {
-               matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0F));
-            }
-
-            if (this.randomRotation.getValue()) {
-               RotationAxis rotationAxis = flag2 ? RotationAxis.POSITIVE_Z : RotationAxis.POSITIVE_Y;
-
-               float f2 = (this.random.nextFloat() * 2.0F - 1.0F) * 90.0F;
-               matrixStack.multiply(rotationAxis.rotationDegrees(f2));
-            }
-
-            this.cancelVanillaTransform = true;
-            int renderedAmount = renderState.renderedAmount;
-
-            for (int i = 0; i < renderedAmount; i++) {
-               matrixStack.push();
-               if (i > 0) {
-                  float f3 = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F;
-                  float f4 = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F;
-                  if (flag2) {
-                     matrixStack.translate(f3, f4, 0.0F);
-                  } else {
-                     matrixStack.translate(f3, 0.0F, f4);
-                  }
-               }
-
-               itemRenderState.render(matrixStack, vertexConsumerProvider, n, OverlayTexture.DEFAULT_UV);
-               matrixStack.pop();
-               float f5 = Math.max(this.random.nextFloat() * 0.0625F, 0.03125F);
-               if (flag2) {
-                  matrixStack.translate(0.0F, 0.0F, -f5);
-               } else {
-                  matrixStack.translate(0.0F, f5, 0.0F);
-               }
-            }
-
-            this.cancelVanillaTransform = false;
-         } finally {
-            this.cancelVanillaTransform = false;
-            matrixStack.pop();
-         }
-
-         itemEntityRenderEvent.cancel();
+   @EventHandler
+   public void onItemTransform(ItemTransformEvent event) {
+      if (cancelVanillaTransform) {
+         event.cancel();
       }
    }
 
-   public void applyTransformationFlat(MatrixStack matrixStack, Transformation transformation) {
-      float f = transformation.translation.y;
-      transformation.translation.y = 0.0F;
-      transformation.apply(false, matrixStack);
-      transformation.translation.y = f;
+   @EventHandler
+   public void onItemEntityRender(ItemEntityRenderEvent event) {
+      if (!(event.renderState instanceof ItemEntityRenderState state) || state.itemRenderState.isEmpty()) {
+         return;
+      }
+      ItemRenderState item = state.itemRenderState;
+      MatrixStack matrices = event.matrixStack;
+      boolean flat = !item.hasDepth();
+      boolean previousTransformState = cancelVanillaTransform;
+      matrices.push();
+      try {
+         random.setSeed(state.seed);
+         Transformation transformation = item.getTransformation();
+         applyFlatTransformation(matrices, transformation);
+         matrices.translate(0.0F, 0.25F * transformation.scale.y(), 0.0F);
+         if (state instanceof EntityRenderStateAccessor accessor
+            && accessor.getEntity() instanceof ItemEntity entity && entity.isTouchingWater()) {
+            matrices.translate(0.0F, 0.333F, 0.0F);
+         }
+         matrices.translate(0.0F, 0.001F, 0.0F);
+         if (flat) {
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0F));
+         }
+         if (randomRotation.getValue()) {
+            RotationAxis axis = flat ? RotationAxis.POSITIVE_Z : RotationAxis.POSITIVE_Y;
+            matrices.multiply(axis.rotationDegrees((random.nextFloat() * 2.0F - 1.0F) * 90.0F));
+         }
+         cancelVanillaTransform = true;
+         for (int copy = 0; copy < state.renderedAmount; copy++) {
+            matrices.push();
+            try {
+               if (copy > 0) {
+                  float offsetX = (random.nextFloat() * 2.0F - 1.0F) * 0.15F;
+                  float offsetOther = (random.nextFloat() * 2.0F - 1.0F) * 0.15F;
+                  matrices.translate(offsetX, flat ? offsetOther : 0.0F, flat ? 0.0F : offsetOther);
+               }
+               item.render(matrices, event.vertexConsumerProvider, event.number.intValue(), OverlayTexture.DEFAULT_UV);
+            } finally {
+               matrices.pop();
+            }
+            float spacing = Math.max(random.nextFloat() * 0.0625F, 0.03125F);
+            matrices.translate(0.0F, flat ? 0.0F : spacing, flat ? -spacing : 0.0F);
+         }
+      } finally {
+         cancelVanillaTransform = previousTransformState;
+         matrices.pop();
+      }
+      event.cancel();
+   }
+
+   private void applyFlatTransformation(MatrixStack matrices, Transformation transformation) {
+      float translationY = transformation.translation.y;
+      try {
+         transformation.translation.y = 0.0F;
+         transformation.apply(false, matrices);
+      } finally {
+         transformation.translation.y = translationY;
+      }
    }
 }

@@ -1,27 +1,22 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.Southside;
-import dev.southside.event.EventTarget;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.event.PacketDirection;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
+import dev.southside.orbit.EventHandler;
 import dev.southside.player.FakePlayerEntity;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.network.PacketWrapper;
+import dev.southside.utils.network.PacketUtils;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Objects;
-import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.TntEntity;
 import net.minecraft.entity.Entity.RemovalReason;
+import net.minecraft.entity.TntEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
@@ -31,11 +26,11 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Full;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -45,308 +40,221 @@ import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 public class Blink extends Module {
-   public LinkedList<List<Packet<?>>> linkedList = new LinkedList<>();
-   public FakePlayerEntity fakePlayer;
    public final Slider maxPackets = new Slider("Max Packets", 1, 1, 200, 1);
-   public static final Switch booleanSetting = new Switch("Slow Release", false);
+   public static final Switch slowRelease = new Switch("Slow Release", false);
    public final Switch ignoreKeepAlive = new Switch("Ignore KeepAlive", false);
    public final Switch antiAim = new Switch("Anti Aim", true);
    public final Switch arrow = new Switch("Arrow", true);
    public final Switch projectile = new Switch("Projectile", true);
-   public final Switch TNT = new Switch("TNT", true);
+   public final Switch tnt = new Switch("TNT", true);
    public final Switch player = new Switch("Player", true);
-   public int ticks;
-   public List<Vec3d> positionHistory = new ArrayList<>();
 
-   public void sendPacket(Packet packet) {
-      if (PacketDispatcher.client.getNetworkHandler() != null) {
-         PacketDispatcher.client.getNetworkHandler().getConnection().send(packet, null);
-         Southside.INSTANCE.getEventBus().post(new PacketWrapper(packet));
-      }
-
-      this.syncFakePlayer(packet);
-   }
-
-   @Override
-   public void onEnable() {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         this.linkedList.clear();
-         this.linkedList.add(new ArrayList<>());
-         Module.minecraftClient.player.getAbilities().allowModifyWorld = true;
-         Module.minecraftClient.player.onGameModeChanged(GameMode.SURVIVAL);
-         this.fakePlayer = new FakePlayerEntity(Module.minecraftClient.player, Module.minecraftClient.player.getGameProfile().getName(), 20.0F, true);
-         this.fakePlayer.spawned = true;
-         this.fakePlayer.targeted = true;
-         this.fakePlayer.spawn();
-         this.ticks = 0;
-         this.positionHistory.add(new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ()));
-         super.onEnable();
-      } else {
-         this.setEnabled(false);
-      }
-   }
-
-   public void flushPacketList(List<Packet<?>> packets) {
-      if (Objects.requireNonNull(Module.minecraftClient.getNetworkHandler()).getConnection() != null) {
-         packets.forEach(this::sendPacket);
-      }
-
-      if (!this.positionHistory.isEmpty()) {
-         this.positionHistory.remove(0);
-      }
-   }
-
-   @Override
-   public void onDisable() {
-      this.linkedList.forEach(this::flushPacketList);
-      this.linkedList.clear();
-      this.positionHistory.clear();
-      this.ticks = 0;
-      if (this.fakePlayer != null) {
-         if (Module.minecraftClient.world != null) {
-            Module.minecraftClient.world.removeEntity(this.fakePlayer.getId(), RemovalReason.DISCARDED);
-         }
-
-         this.fakePlayer = null;
-      }
-
-      super.onDisable();
-   }
-
-   public boolean isEntityThreat(Entity entity) {
-      if (entity instanceof ProjectileEntity projectileEntity) {
-         float f2 = 0.99F;
-         float f3 = 1.2F;
-         float f4 = 0.05F;
-         if (!(projectileEntity instanceof ArrowEntity) && (projectileEntity instanceof SnowballEntity || projectileEntity instanceof EggEntity)) {
-            f4 = 1.2F;
-            f3 = 0.25F;
-         }
-
-         double x = entity.getX();
-         double y = entity.getY();
-         double z = entity.getZ();
-         double d = entity.getVelocity().x;
-         double d2 = entity.getVelocity().y;
-         double d3 = (double)f2;
-         double d4 = (double)f3;
-         double d5 = (double)f4;
-         float f5 = 2.2F;
-         float f6 = 0.6F;
-         List positionHistory = this.positionHistory;
-         double d6 = d5;
-         double d7 = d4;
-         double d8 = d3;
-         double d9 = entity.getVelocity().z;
-         double d10 = d2;
-         double d11 = d;
-         double d12 = z;
-         double d13 = y;
-         double d14 = x;
-         BlockHitResult blockHitResult = null;
-         int n = 0;
-         int n2 = 0;
-         int n3 = positionHistory.size();
-
-         boolean flag;
-         while (true) {
-            if (!(d13 > -60.0) || n >= positionHistory.size()) {
-               flag = false;
-               break;
-            }
-
-            Vec3d vec3d = new Vec3d(d14, d13, d12);
-            Vec3d vec3d2 = new Vec3d(d14 + d11, d13 + d10, d12 + d9);
-            RaycastContext raycastContext = new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, MinecraftInstance.client.player);
-            if (MinecraftInstance.client.world != null) {
-               blockHitResult = MinecraftInstance.client.world.raycast(raycastContext);
-            }
-
-            new Vec3d(d14, d13, d12);
-            new Vec3d(d14 + d11, d13 + d10, d12 + d9);
-            if (blockHitResult != null) {
-               flag = false;
-               break;
-            }
-
-            Box box = new Box(d14 - d7, d13 - d7, d12 - d7, d14 + d7, d13 + d7, d12 + d7);
-            Vec3d vec3d3 = (Vec3d)positionHistory.get(n2);
-            if (box.intersects(
-               new Box(
-                  vec3d3.x - (double)f6,
-                  vec3d3.y - (double)(f5 / 2.0F),
-                  vec3d3.z - (double)f6,
-                  vec3d3.x + (double)f6,
-                  vec3d3.y + (double)f5,
-                  vec3d3.z + (double)f6
-               )
-            )) {
-               flag = true;
-               break;
-            }
-
-            d14 += d11;
-            d13 += d10;
-            d12 += d9;
-            BlockPos blockPos = new BlockPos((int)d14, (int)d13, (int)d12);
-            Block block = MinecraftInstance.client.world.getBlockState(blockPos).getBlock();
-            if (block.getDefaultState().isLiquid()) {
-               d11 *= 0.6;
-               d10 *= 0.6;
-               d9 *= 0.6;
-            } else {
-               d11 *= d8;
-               d10 *= d8;
-               d9 *= d8;
-            }
-
-            d10 -= d6;
-            n++;
-            n3++;
-            n2 += resolveSlowReleaseStep(n, n3 - n2);
-         }
-
-         return flag;
-      } else if (entity instanceof TntEntity tntEntity) {
-         Vec3d vec3d4 = this.positionHistory.get(0);
-         return tntEntity.squaredDistanceTo(vec3d4.x, vec3d4.y, vec3d4.z) <= 30.0 && tntEntity.getFuse() <= 10;
-      } else if (!(entity instanceof PlayerEntity playerEntity)) {
-         return false;
-      } else {
-         Vec3d vec3d5 = this.positionHistory.get(0);
-         return playerEntity.squaredDistanceTo(vec3d5.x, vec3d5.y, vec3d5.z) <= 25.0 && playerEntity.getUuid() != Module.minecraftClient.player.getUuid();
-      }
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      Packet packet = packetEvent.getPacket();
-      if (!this.ignoreKeepAlive.getValue() || !(packet instanceof KeepAliveC2SPacket)) {
-         if (packetEvent.getDirection() == PacketDirection.SEND) {
-            if (this.linkedList.isEmpty()) {
-               this.linkedList.add(new LinkedList<>());
-            }
-
-            this.linkedList.getLast().add(packet);
-            packetEvent.setCancelled(true);
-         }
-      }
-   }
-
-   public void flushOnePacketGroup() {
-      if (!this.linkedList.isEmpty()) {
-         this.flushPacketList(this.linkedList.getFirst());
-         this.linkedList.removeFirst();
-      }
-   }
+   private final LinkedList<List<Packet<?>>> packetGroups = new LinkedList<>();
+   private final List<Vec3d> positionHistory = new ArrayList<>();
+   private FakePlayerEntity fakePlayer;
+   private int bufferedTicks;
 
    public Blink() {
       super(Category.Player, "Blink", "666开瞬移了。。");
    }
 
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      this.ticks++;
-      this.linkedList.add(new ArrayList<>());
-      if (Module.minecraftClient.player != null) {
-         this.positionHistory.add(new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ()));
+   @Override
+   public void onEnable() {
+      if (mc.player == null || mc.world == null) {
+         setEnabled(false);
+         return;
       }
+      packetGroups.clear();
+      packetGroups.add(new ArrayList<>());
+      mc.player.getAbilities().allowModifyWorld = true;
+      mc.player.onGameModeChanged(GameMode.SURVIVAL);
+      fakePlayer = new FakePlayerEntity(mc.player, mc.player.getGameProfile().getName(), 20.0F, true);
+      fakePlayer.spawned = true;
+      fakePlayer.targeted = true;
+      fakePlayer.spawn();
+      bufferedTicks = 0;
+      positionHistory.add(mc.player.getPos());
+      super.onEnable();
+   }
 
-      if (this.linkedList.size() >= this.maxPackets.getValue().intValue() || this.ticks % 10 == 0 && booleanSetting.getValue()) {
-         this.flushOnePacketGroup();
+   @Override
+   public void onDisable() {
+      while (!packetGroups.isEmpty()) {
+         releaseOldestGroup();
       }
+      positionHistory.clear();
+      bufferedTicks = 0;
+      if (fakePlayer != null) {
+         if (mc.world != null) {
+            mc.world.removeEntity(fakePlayer.getId(), RemovalReason.DISCARDED);
+         }
+         fakePlayer = null;
+      }
+      super.onDisable();
+   }
 
-      if (this.antiAim.getValue()) {
-         while (true) {
-            boolean flag = false;
-            if (Module.minecraftClient.world != null) {
-               for (Entity entity : Module.minecraftClient.world.getEntities()) {
-                  if (Module.minecraftClient.player != null
-                     && (
-                        this.arrow.getValue() && entity instanceof ArrowEntity arrowEntity && !arrowEntity.isInGround()
-                           || this.projectile.getValue() && entity instanceof SnowballEntity
-                           || entity instanceof EggEntity
-                           || this.TNT.getValue() && entity instanceof TntEntity
-                           || this.player.getValue()
-                              && entity instanceof PlayerEntity playerEntity
-                              && this.fakePlayer != null
-                              && entity.getId() != this.fakePlayer.getId()
-                              && playerEntity.getId() != Module.minecraftClient.player.getId()
-                     )
-                     && this.isEntityThreat(entity)) {
-                     flag = true;
-                     break;
-                  }
-               }
-            }
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (event.getDirection() != PacketDirection.SEND
+         || ignoreKeepAlive.getValue() && event.getPacket() instanceof KeepAliveC2SPacket) {
+         return;
+      }
+      if (packetGroups.isEmpty()) {
+         packetGroups.add(new ArrayList<>());
+      }
+      packetGroups.getLast().add(event.getPacket());
+      event.setCancelled(true);
+   }
 
-            if (!flag || this.linkedList.size() < 3) {
-               break;
-            }
-
-            this.flushOnePacketGroup();
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (mc.player == null || mc.world == null) {
+         setEnabled(false);
+         return;
+      }
+      bufferedTicks++;
+      packetGroups.add(new ArrayList<>());
+      positionHistory.add(mc.player.getPos());
+      if (packetGroups.size() >= maxPackets.getValue().intValue() || bufferedTicks % 10 == 0 && slowRelease.getValue()) {
+         releaseOldestGroup();
+      }
+      if (antiAim.getValue()) {
+         while (packetGroups.size() >= 3 && hasNearbyThreat()) {
+            releaseOldestGroup();
          }
       }
    }
 
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.setEnabled(false);
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      setEnabled(false);
    }
 
-   public void syncFakePlayer(Packet packet) {
-      if (packet instanceof PositionAndOnGround positionAndOnGround) {
-         this.fakePlayer.setPosition(positionAndOnGround.x, positionAndOnGround.y, positionAndOnGround.z);
-         this.fakePlayer.setYaw(this.fakePlayer.getYaw());
-         this.fakePlayer.setPitch(this.fakePlayer.getPitch());
-         this.fakePlayer.setOnGround(positionAndOnGround.isOnGround());
-      } else if (packet instanceof LookAndOnGround lookAndOnGround) {
-         this.fakePlayer.setPosition(this.fakePlayer.getX(), this.fakePlayer.getY(), this.fakePlayer.getZ());
-         this.fakePlayer.setHeadYaw(lookAndOnGround.getYaw(this.fakePlayer.getYaw()));
-         this.fakePlayer.setPitch(lookAndOnGround.getPitch(this.fakePlayer.getPitch()));
-         this.fakePlayer.setOnGround(lookAndOnGround.isOnGround());
-         this.fakePlayer.setHeadYaw(lookAndOnGround.getYaw(this.fakePlayer.getYaw()));
-         this.fakePlayer.setYaw(lookAndOnGround.getYaw(this.fakePlayer.getYaw()));
-         this.fakePlayer.setPitch(lookAndOnGround.pitch);
-      } else if (packet instanceof Full full) {
-         this.fakePlayer.setPosition(full.x, full.y, full.z);
-         this.fakePlayer.setYaw(full.yaw);
-         this.fakePlayer.setPitch(full.pitch);
-         this.fakePlayer.setOnGround(full.isOnGround());
-         this.fakePlayer.setHeadYaw(full.getYaw(this.fakePlayer.getYaw()));
-         this.fakePlayer.setYaw(full.getYaw(this.fakePlayer.getYaw()));
-         this.fakePlayer.setPitch(full.pitch);
-      } else if (packet instanceof ClientCommandC2SPacket clientCommandC2SPacket) {
-         if (clientCommandC2SPacket.getMode() == Mode.START_SPRINTING) {
-            this.fakePlayer.setSprinting(true);
-         } else if (clientCommandC2SPacket.getMode() == Mode.STOP_SPRINTING) {
-            this.fakePlayer.setSprinting(false);
-         } else if (clientCommandC2SPacket.getMode() == Mode.PRESS_SHIFT_KEY) {
-            this.fakePlayer.setSneaking(true);
-         } else if (clientCommandC2SPacket.getMode() == Mode.RELEASE_SHIFT_KEY) {
-            this.fakePlayer.setSneaking(false);
-         }
-      } else if (packet instanceof HandSwingC2SPacket handSwingC2SPacket) {
-         this.fakePlayer.swingHand(handSwingC2SPacket.getHand());
+   private void releaseOldestGroup() {
+      if (packetGroups.isEmpty()) {
+         return;
+      }
+      for (Packet<?> packet : packetGroups.removeFirst()) {
+         PacketUtils.sendPacketNoEvent(packet);
+         updateFakePlayer(packet);
+      }
+      if (!positionHistory.isEmpty()) {
+         positionHistory.removeFirst();
       }
    }
 
-   public static int resolveSlowReleaseStep(int n, int n2) {
-      if (n2 >= 195) {
-         return 1;
-      } else {
-         byte b;
-         if (booleanSetting.getValue()) {
-            if (n % 10 == 0) {
-               b = 1;
-            } else {
-               b = 0;
-            }
-         } else {
-            b = 0;
+   private boolean hasNearbyThreat() {
+      if (positionHistory.isEmpty()) {
+         return false;
+      }
+      for (Entity entity : mc.world.getEntities()) {
+         if (isTrackedThreat(entity) && threatensBufferedPosition(entity)) {
+            return true;
          }
+      }
+      return false;
+   }
 
-         return b;
+   private boolean isTrackedThreat(Entity entity) {
+      return arrow.getValue() && entity instanceof ArrowEntity arrowEntity && !arrowEntity.isInGround()
+         || projectile.getValue() && (entity instanceof SnowballEntity || entity instanceof EggEntity)
+         || tnt.getValue() && entity instanceof TntEntity
+         || player.getValue() && entity instanceof PlayerEntity && fakePlayer != null
+            && entity.getId() != fakePlayer.getId() && entity.getId() != mc.player.getId();
+   }
+
+   private boolean threatensBufferedPosition(Entity entity) {
+      if (entity instanceof ProjectileEntity flyingEntity) {
+         return projectileIntersectsHistory(flyingEntity);
+      }
+      Vec3d serverPosition = positionHistory.getFirst();
+      if (entity instanceof TntEntity explosive) {
+         return explosive.squaredDistanceTo(serverPosition) <= 30.0 && explosive.getFuse() <= 10;
+      }
+      return entity instanceof PlayerEntity otherPlayer && otherPlayer.squaredDistanceTo(serverPosition) <= 25.0
+         && !otherPlayer.getUuid().equals(mc.player.getUuid());
+   }
+
+   private boolean projectileIntersectsHistory(ProjectileEntity entity) {
+      double collisionRadius = 1.2F;
+      double gravity = 0.05F;
+      if (!(entity instanceof ArrowEntity) && (entity instanceof SnowballEntity || entity instanceof EggEntity)) {
+         collisionRadius = 0.25F;
+         gravity = 1.2F;
+      }
+      double x = entity.getX();
+      double y = entity.getY();
+      double z = entity.getZ();
+      double velocityX = entity.getVelocity().x;
+      double velocityY = entity.getVelocity().y;
+      double velocityZ = entity.getVelocity().z;
+      int historyIndex = 0;
+      int projectedHistorySize = positionHistory.size();
+      for (int tick = 0; y > -60.0 && tick < positionHistory.size() && historyIndex < positionHistory.size(); tick++) {
+         Vec3d start = new Vec3d(x, y, z);
+         Vec3d end = new Vec3d(x + velocityX, y + velocityY, z + velocityZ);
+         BlockHitResult hit = mc.world.raycast(new RaycastContext(start, end, ShapeType.COLLIDER, FluidHandling.NONE, mc.player));
+         if (hit != null && hit.getType() == Type.BLOCK) {
+            return false;
+         }
+         Box projectileBounds = new Box(x - collisionRadius, y - collisionRadius, z - collisionRadius,
+            x + collisionRadius, y + collisionRadius, z + collisionRadius);
+         Vec3d bufferedPosition = positionHistory.get(historyIndex);
+         float playerHeight = 2.2F;
+         float playerHalfWidth = 0.6F;
+         Box playerBounds = new Box(
+            bufferedPosition.x - playerHalfWidth, bufferedPosition.y - playerHeight / 2.0F, bufferedPosition.z - playerHalfWidth,
+            bufferedPosition.x + playerHalfWidth, bufferedPosition.y + playerHeight, bufferedPosition.z + playerHalfWidth);
+         if (projectileBounds.intersects(playerBounds)) {
+            return true;
+         }
+         x += velocityX;
+         y += velocityY;
+         z += velocityZ;
+         BlockPos position = new BlockPos((int)x, (int)y, (int)z);
+         double drag = mc.world.getBlockState(position).getBlock().getDefaultState().isLiquid() ? 0.6 : (double)0.99F;
+         velocityX *= drag;
+         velocityY *= drag;
+         velocityZ *= drag;
+         velocityY -= gravity;
+         projectedHistorySize++;
+         historyIndex += releaseStep(tick + 1, projectedHistorySize - historyIndex);
+      }
+      return false;
+   }
+
+   private static int releaseStep(int tick, int queuedPositions) {
+      return queuedPositions >= 195 || slowRelease.getValue() && tick % 10 == 0 ? 1 : 0;
+   }
+
+   private void updateFakePlayer(Packet<?> packet) {
+      if (fakePlayer == null) {
+         return;
+      }
+      if (packet instanceof PositionAndOnGround movement) {
+         fakePlayer.setPosition(movement.x, movement.y, movement.z);
+         fakePlayer.setOnGround(movement.isOnGround());
+      } else if (packet instanceof LookAndOnGround look) {
+         fakePlayer.setHeadYaw(look.getYaw(fakePlayer.getYaw()));
+         fakePlayer.setYaw(look.getYaw(fakePlayer.getYaw()));
+         fakePlayer.setPitch(look.pitch);
+         fakePlayer.setOnGround(look.isOnGround());
+      } else if (packet instanceof Full movement) {
+         fakePlayer.setPosition(movement.x, movement.y, movement.z);
+         fakePlayer.setYaw(movement.yaw);
+         fakePlayer.setHeadYaw(movement.getYaw(fakePlayer.getYaw()));
+         fakePlayer.setPitch(movement.pitch);
+         fakePlayer.setOnGround(movement.isOnGround());
+      } else if (packet instanceof ClientCommandC2SPacket command) {
+         switch (command.getMode()) {
+            case START_SPRINTING -> fakePlayer.setSprinting(true);
+            case STOP_SPRINTING -> fakePlayer.setSprinting(false);
+            case PRESS_SHIFT_KEY -> fakePlayer.setSneaking(true);
+            case RELEASE_SHIFT_KEY -> fakePlayer.setSneaking(false);
+            default -> { }
+         }
+      } else if (packet instanceof HandSwingC2SPacket swing) {
+         fakePlayer.swingHand(swing.getHand());
       }
    }
 }

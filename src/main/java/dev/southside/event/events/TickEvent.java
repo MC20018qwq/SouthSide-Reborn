@@ -4,7 +4,6 @@ import dev.southside.event.Stage;
 import lombok.Generated;
 
 public class TickEvent {
-   public static Object unusedPlaceholder = new Object[0][9];
    public Stage state;
 
    @Generated

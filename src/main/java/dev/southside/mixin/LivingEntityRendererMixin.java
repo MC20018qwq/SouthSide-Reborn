@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory.Context;
@@ -34,9 +34,9 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extend
 
       this.U = flag;
       if (this.U) {
-         RotationUtil.applyBodyYawToRenderState((PlayerEntityRenderState)s, f);
-         RotationUtil.applyYawToRenderState((PlayerEntityRenderState)s, f);
-         RotationUtil.applyPitchToRenderState((PlayerEntityRenderState)s, f);
+         RotationUtils.applyBodyYawToRenderState((PlayerEntityRenderState)s, f);
+         RotationUtils.applyYawToRenderState((PlayerEntityRenderState)s, f);
+         RotationUtils.applyPitchToRenderState((PlayerEntityRenderState)s, f);
       }
    }
 }

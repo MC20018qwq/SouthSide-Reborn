@@ -1,7 +1,7 @@
 package dev.southside.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.Render3DEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.Render3DEvent;
 import lombok.Generated;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
@@ -57,7 +57,7 @@ public class EntityTextureCache {
       return cachedEntity;
    }
 
-   @EventTarget
+   @EventHandler
    public void onRender3D(Render3DEvent render3DEvent) {
       if (targetEntity != null) {
          if (cachedEntity != targetEntity) {

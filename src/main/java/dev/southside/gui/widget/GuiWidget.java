@@ -1,10 +1,10 @@
 package dev.southside.gui.widget;
 
-import dev.southside.data.ColorPalette;
-import dev.southside.gui.render.AnimatedPalette;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.util.ClientPlatform;
+import dev.southside.utils.ClientPlatform;
 import org.jetbrains.annotations.NotNull;
 
 public class GuiWidget {
@@ -22,7 +22,7 @@ public class GuiWidget {
    public int fillColor;
    public final float cornerRadius;
    public boolean clickThrough = false;
-   public AnimatedPalette palette;
+   public ColorAnimation palette;
 
    public int getHeight() {
       return this.height;
@@ -65,7 +65,7 @@ public class GuiWidget {
    }
 
    public GuiWidget(int width, int height, boolean hoverEffectsEnabled) {
-      this(width, height, ColorPalette.transparent, hoverEffectsEnabled, 12.0F);
+      this(width, height, ColorPalette.TRANSPARENT, hoverEffectsEnabled, 12.0F);
    }
 
    public void setHoverOffset(int offsetX, int offsetY) {
@@ -74,7 +74,7 @@ public class GuiWidget {
    }
 
    public void setPalette(ColorPalette colorPalette) {
-      if (this.colorPalette.equals(ColorPalette.outline) || this.colorPalette.equals(ColorPalette.dangerTertiary)) {
+      if (this.colorPalette.equals(ColorPalette.TERTIARY) || this.colorPalette.equals(ColorPalette.TERTIARY_DESTRUCTIVE)) {
          this.palette.setColors(colorPalette.getNormalColorComponents());
       }
 
@@ -103,7 +103,7 @@ public class GuiWidget {
       this.colorPalette = colorPalette;
       this.hoverEffectsEnabled = hoverEffectsEnabled;
       this.cornerRadius = cornerRadius;
-      this.palette = new AnimatedPalette(colorPalette);
+      this.palette = new ColorAnimation(colorPalette);
    }
 
    public void setSelected(boolean selected) {
@@ -139,14 +139,14 @@ public class GuiWidget {
       if (this.hoverEffectsEnabled) {
          boolean pressed = this.pressed;
          boolean hovered = this.hovered;
-         this.fillColor = this.palette.getStateColor(hovered, pressed);
+         this.fillColor = this.palette.getColor(hovered, pressed);
       } else {
-         this.fillColor = this.palette.getStateColor(false, false);
+         this.fillColor = this.palette.getColor(false, false);
       }
    }
 
    public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
       this.updateMouseState(x, y, renderContext);
-      NanoVGRenderer.instance.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
+      NanoVGHelper.INSTANCE.drawRoundedRect(nvgContext, x, y, (float)this.width, (float)this.height, this.fillColor, this.cornerRadius);
    }
 }

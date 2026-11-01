@@ -6,7 +6,7 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 
 public class Renders extends Module {
    public static Renders renders;
-   public final Switch MSAA = new Switch("MSAA", "抗锯齿。", true);
+   public final Switch msaa = new Switch("MSAA", "抗锯齿。", true);
 
    @Override
    public void onEnable() {

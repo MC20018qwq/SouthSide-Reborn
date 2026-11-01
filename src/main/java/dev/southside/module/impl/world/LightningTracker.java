@@ -1,20 +1,21 @@
 package dev.southside.module.impl.world;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PacketEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
+import cc.polyfrost.oneconfig.utils.Notifications;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.PacketEvent;
 import dev.southside.gui.ComponentScreen;
-import dev.southside.hud.NotificationManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.anim.EaseInOutQuadAnimation;
 import net.minecraft.entity.EntityType;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
 import net.minecraft.sound.SoundEvents;
 
 public class LightningTracker extends Module {
+   private static final int NOTIFICATION_DURATION_MS = 10000;
    public final Switch useAddEntity = new Switch("Use AddEntity", false);
    public final Switch useSound = new Switch("Use Sound", false);
 
@@ -22,54 +23,28 @@ public class LightningTracker extends Module {
       super(Category.World, "LightningTracker");
    }
 
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (this.useAddEntity.getValue() && packetEvent.getPacket() instanceof EntitySpawnS2CPacket entitySpawnS2CPacket && entitySpawnS2CPacket.getEntityType() == EntityType.LIGHTNING_BOLT) {
-         double x = entitySpawnS2CPacket.getX();
-         double y = entitySpawnS2CPacket.getY();
-         double z = entitySpawnS2CPacket.getZ();
-         String str = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x, y, z);
-         this.sendChatCaution(str, new Object[0]);
-         double d = 10.0;
-         Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-            NotificationManager instance = NotificationManager.instance;
-
-            instance.show("LightningTracker", str, switch (notificationType) {
-               case INFO -> Notification.iconInfo;
-               case WARN -> Notification.iconWarn;
-               case ERROR -> Notification.iconError;
-               case ENABLED -> Notification.iconEnabled;
-               case DISABLED -> Notification.iconDisabled;
-            }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-         }
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (this.useAddEntity.getValue() && event.getPacket() instanceof EntitySpawnS2CPacket spawn
+         && spawn.getEntityType() == EntityType.LIGHTNING_BOLT) {
+         this.reportStrike(spawn.getX(), spawn.getY(), spawn.getZ());
       }
+      if (this.useSound.getValue() && event.getPacket() instanceof PlaySoundS2CPacket sound
+         && (sound.getSound().equals(SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER)
+            || sound.getSound().equals(SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT))) {
+         this.reportStrike(sound.getX(), sound.getY(), sound.getZ());
+      }
+   }
 
-      if (this.useSound.getValue()
-         && packetEvent.getPacket() instanceof PlaySoundS2CPacket playSoundS2CPacket
-         && (playSoundS2CPacket.getSound().equals(SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER) || playSoundS2CPacket.getSound().equals(SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT))) {
-         double x2 = playSoundS2CPacket.getX();
-         double y2 = playSoundS2CPacket.getY();
-         double z2 = playSoundS2CPacket.getZ();
-         String str3 = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x2, y2, z2);
-         this.sendChatCaution(str3, new Object[0]);
-         double d2 = 10.0;
-         Notification.NotificationType notificationType4 = Notification.NotificationType.WARN;
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            System.currentTimeMillis();
-            EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
-            NotificationManager instance2 = NotificationManager.instance;
-
-            instance2.show("LightningTracker", str3, switch (notificationType4) {
-               case INFO -> Notification.iconInfo;
-               case WARN -> Notification.iconWarn;
-               case ERROR -> Notification.iconError;
-               case ENABLED -> Notification.iconEnabled;
-               case DISABLED -> Notification.iconDisabled;
-            }, (float)(d2 * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation2));
-         }
+   private void reportStrike(double x, double y, double z) {
+      String message = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x, y, z);
+      this.sendChatCaution(message);
+      if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
+         EaseInOutQuad animation = new EaseInOutQuad(NOTIFICATION_DURATION_MS, 0.0F, 1.0F, false);
+         Notifications.INSTANCE.show(
+            "LightningTracker", message, Notification.iconWarn, (float)NOTIFICATION_DURATION_MS,
+            () -> Notification.getAnimationProgress(animation)
+         );
       }
    }
 }

@@ -1,23 +1,23 @@
 package dev.southside.hud;
 
 import dev.southside.Southside;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.gui.render.SvgIcon;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.Theme;
 import dev.southside.module.impl.client.Watermark;
 import dev.southside.render.FontManager;
-import dev.southside.render.FontRenderer2;
+import dev.southside.render.nanovg.NanoVgFontRenderer;
 import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.render.nanovg.NanoVgPainter;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.AsyncExecutor;
-import dev.southside.util.http.HttpRequestFactory;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.SvgIcons;
-import dev.southside.util.render.TextureCache;
+import dev.southside.utils.AsyncExecutor;
+import dev.southside.utils.http.HttpRequestFactory;
+import dev.southside.utils.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import java.awt.Color;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.SneakyThrows;
@@ -100,7 +100,7 @@ public class WatermarkElement extends HudElement {
       }
 
       if (client.getNetworkHandler() != null) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
+         NanoVGHelper instance = NanoVGHelper.INSTANCE;
          instance.beginFrame(true, var6x -> this.drawPanel(instance, f3, flag, f, f2, var6x));
       }
    }
@@ -146,7 +146,7 @@ public class WatermarkElement extends HudElement {
       }
    }
 
-   public static void loadTexture(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
+   public static void loadTexture(AtomicBoolean atomicBoolean, AssetHelper textureCache, String str, long l) {
       atomicBoolean.set(textureCache.loadImage(l, str, Watermark.class));
    }
 
@@ -213,7 +213,7 @@ public class WatermarkElement extends HudElement {
       return 200.0F * scale;
    }
 
-   public void drawPanel(NanoVGRenderer nanoVGRenderer, float f, boolean flag, float f2, float f3, long l) {
+   public void drawPanel(NanoVGHelper nanoVGRenderer, float f, boolean flag, float f2, float f3, long l) {
       String currentValue = this.watermarkModule.getStyle().getCurrentValue();
       switch (currentValue) {
          case "Southside":
@@ -234,9 +234,9 @@ public class WatermarkElement extends HudElement {
                str2 = str + " NextGen · " + subtitle;
             }
 
-            SvgIcon brandLogoIcon = SvgIcons.brandLogoIcon;
-            this.targetPanelWidth = nanoVGRenderer.getTextWidth(l, str2, 10.0F, FontRegistry.interSemiBold) + 6.0F + 22.0F;
-            this.panelHeight = nanoVGRenderer.getLineHeight(l, 10.0F, FontRegistry.interSemiBold) * 2.0F;
+            SVG brandLogoIcon = SVGs.SOUTHSIDE;
+            this.targetPanelWidth = nanoVGRenderer.getTextWidth(l, str2, 10.0F, Fonts.SEMIBOLD) + 6.0F + 22.0F;
+            this.panelHeight = nanoVGRenderer.getLineHeight(l, 10.0F, Fonts.SEMIBOLD) * 2.0F;
             float f4 = 0.15F;
             this.animatedPanelWidth = this.lerp(this.animatedPanelWidth, this.targetPanelWidth, f4);
             float contentWidth = this.getContentWidth(f, flag);
@@ -248,10 +248,10 @@ public class WatermarkElement extends HudElement {
 
             nanoVGRenderer.drawSvgIconTinted(l, brandLogoIcon, f2 + 5.0F * f, f3 + 2.0F * f, 15.0F * f, 15.0F * f, Color.WHITE.getRGB(), 3.0F);
             int n = new Color(255, 255, 255, (int)(255.0F * this.subtitleFade)).getRGB();
-            nanoVGRenderer.drawTextLeftTop(l, str2, f2 + 22.0F * f, f3 + 10.5F * f, n, 10.0F * f, FontRegistry.interSemiBold);
+            nanoVGRenderer.drawTextLeftTop(l, str2, f2 + 22.0F * f, f3 + 10.5F * f, n, 10.0F * f, Fonts.SEMIBOLD);
             break;
          case "SigmaJello":
-            TextureCache textureCache = TextureCache.instance;
+            AssetHelper textureCache = AssetHelper.INSTANCE;
             AtomicBoolean atomicBoolean = new AtomicBoolean(false);
             String str3 = "/assets/southside/textures/gui/hud/watermark/watermark.png";
             float f5 = 1.0F;
@@ -263,7 +263,7 @@ public class WatermarkElement extends HudElement {
             nanoVGRenderer.drawImage(l, str3, 0.0F, 0.0F, 170.0F * f5, 104.0F * f5, Watermark.class);
             break;
          case "Retro":
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             Watermark watermarkModule2 = this.watermarkModule;
             String clientName2 = watermarkModule2.clientName.getValue();
             String str4;
@@ -273,18 +273,18 @@ public class WatermarkElement extends HudElement {
                str4 = "Southside";
             }
 
-            float textWidth = instance.getTextWidth(l, str4, 25.0F * f, FontRegistry.interSemiBold);
+            float textWidth = instance.getTextWidth(l, str4, 25.0F * f, Fonts.SEMIBOLD);
             float f6 = Math.max(240.0F * f, 89.0F * f + textWidth);
             float f7 = 75.0F * f;
             this.panelWidth = f6 / f;
             this.panelHeight = f7 / f;
             float f8 = 12.0F * f;
             float f9 = 65.0F * f;
-            SvgIcon brandLogoIcon2 = SvgIcons.brandLogoIcon;
+            SVG brandLogoIcon2 = SVGs.SOUTHSIDE;
             instance.drawRoundedRectVarying(l, f2 + f9, f3, f6 - f9, f7, new Color(0, 0, 0, 127).getRGB(), 0.0F, f8, f8, 0.0F);
             instance.drawRoundedRectVarying(l, f2, f3, f9, f7, Color.WHITE.getRGB(), f8, 0.0F, 0.0F, f8);
             instance.drawTextLeftTop(
-               l, str4, f2 + f9 + 12.0F * f, f3 + 31.0F * f, Color.WHITE.getRGB(), 25.0F * f, FontRegistry.interSemiBold
+               l, str4, f2 + f9 + 12.0F * f, f3 + 31.0F * f, Color.WHITE.getRGB(), 25.0F * f, Fonts.SEMIBOLD
             );
             instance.drawTextLeftTop(
                l,
@@ -293,7 +293,7 @@ public class WatermarkElement extends HudElement {
                f3 + 53.0F * f,
                new Color(200, 200, 200).getRGB(),
                18.0F * f,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
             float f10 = 50.0F * f;
             float f11 = f2 + (f9 - f10) / 2.0F;
@@ -357,15 +357,15 @@ public class WatermarkElement extends HudElement {
             NanoVG.nvgFillPaint(NanoVgCleanup.nvgContextHandle, nvgPaint);
             NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
             nvgPaint.free();
-            FontRenderer2 defaultFont = FontManager.defaultFont;
+            NanoVgFontRenderer defaultFont = FontManager.defaultFont;
             f16 = f2 + f15;
             f17 = f3 + f15;
             new Object[]{null, 0}[0] = 100853705404629L;
             Float floatValue = f13;
             Float floatValue2 = f17;
             Float floatValue3 = f16;
-            FontRenderer2 fontRenderer2 = defaultFont;
-            String currentValue2 = Theme.modeSetting.getCurrentValue();
+            NanoVgFontRenderer fontRenderer2 = defaultFont;
+            String currentValue2 = Theme.colorMode.getCurrentValue();
             byte b = -1;
             switch (currentValue2.hashCode()) {
                case 83201:
@@ -375,7 +375,7 @@ public class WatermarkElement extends HudElement {
                default:
                   fontRenderer2.drawTextLeftAligned(str6, floatValue3, floatValue2, floatValue, switch (b) {
                      case 0 -> {
-                        int n2 = Theme.numberSetting.getValue().intValue();
+                        int n2 = Theme.colorSpeed.getValue().intValue();
                         nvgContextHandle = 76251396676858L;
                         int n3 = n2;
                         int n4 = (int)((System.currentTimeMillis() / (long)n3 + 0L) % 360L);
@@ -386,13 +386,13 @@ public class WatermarkElement extends HudElement {
                      }
                      default -> Color.WHITE;
                   });
-                  FontRenderer2 defaultFont2 = FontManager.defaultFont;
+                   NanoVgFontRenderer defaultFont2 = FontManager.defaultFont;
                   f16 = f2 + f15 + textWidth3;
                   f17 = f3 + FontManager.defaultFont.getFontHeight(f13) / 2.0F + f15 - FontManager.defaultFont.getFontHeight(f14) / 2.0F;
                   Color color3 = Color.WHITE;
                   f20 = f17;
                   f21 = f16;
-                  FontRenderer2 fontRenderer22 = defaultFont2;
+                   NanoVgFontRenderer fontRenderer22 = defaultFont2;
                   int rgb = color3.getRGB();
                   int n5 = (rgb & 16579836) >> 2 | rgb & 0xFF000000;
                   fontRenderer22.drawTextTopLeft(str7, f21 + 0.5F, f20 + 0.5F, f14, new Color(n5));

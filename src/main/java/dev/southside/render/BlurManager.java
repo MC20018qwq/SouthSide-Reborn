@@ -2,13 +2,13 @@ package dev.southside.render;
 
 import dev.southside.config.ClientPreferences;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientRenderEvent;
-import dev.southside.event.impl.SetScreenEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.ClientRenderEvent;
+import dev.southside.event.events.SetScreenEvent;
 import dev.southside.gui.BlurScreen;
 import dev.southside.mixin.GameRendererAccessor;
-import dev.southside.util.MinecraftUtil;
-import dev.southside.util.render.BlurRenderer;
+import dev.southside.utils.MinecraftUtil;
+import dev.southside.utils.render.BlurRenderer;
 import net.minecraft.client.gl.PostEffectProcessor;
 import net.minecraft.client.render.DefaultFramebufferSet;
 import net.minecraft.util.Identifier;
@@ -77,7 +77,7 @@ public class BlurManager implements BlurRenderer {
       }
    }
 
-   @EventTarget
+   @EventHandler
    public void onSetScreen(SetScreenEvent event) {
       this.setBlurScreen(event.screen);
    }
@@ -152,7 +152,7 @@ public class BlurManager implements BlurRenderer {
       return postProcessorId != null && postProcessorId.equals(BLUR_SHADER_ID);
    }
 
-   @EventTarget
+   @EventHandler
    public void onClientRender(ClientRenderEvent event) {
       if (event.phase == Stage.PRE) {
          long nowNanos = System.nanoTime();

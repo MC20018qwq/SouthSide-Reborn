@@ -1,54 +1,45 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.config.options.impl.Text;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.hud.StickerHudElement;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.HudSetting;
-import dev.southside.setting.TextSetting;
+import dev.southside.orbit.EventHandler;
 
 public class HUD extends Module {
-   public Switch hotbar = new Switch("Hotbar", true);
-   public Switch hotbarAnimation = new Switch("Hotbar Animation", true);
-   public Switch info = new Switch("Info", true);
-   public TextSetting userName = new TextSetting("User Name", "请输入文本", false, false, "", 1, "Player");
-   public TextSetting serverReplaceTo = new TextSetting("Server Replace to", "布吉岛", false, false, "打几把", 1, "南极岛");
-   public final HudSetting sticker = new HudSetting("Sticker", new StickerHudElement());
-   public static double lastFrameTime = 0.0;
-   public static double doubleValue2 = 0.0;
+   public final Switch hotbar = new Switch("Hotbar", true);
+   public final Switch hotbarAnimation = new Switch("Hotbar Animation", true);
+   public final Switch info = new Switch("Info", true);
+   public final Text userName = new Text("User Name", "请输入文本", false, false, "", 1, "Player");
+   public final Text serverReplaceTo = new Text("Server Replace to", "布吉岛", false, false, "打几把", 1, "南极岛");
+   public final cc.polyfrost.oneconfig.config.options.impl.HUD sticker =
+      new cc.polyfrost.oneconfig.config.options.impl.HUD("Sticker", new StickerHudElement());
 
-   public static void drawBottomRightText(NanoVGRenderer nanoVGRenderer, String str, long l) {
-      nanoVGRenderer.drawTextCenteredTop(
-         l,
-         str,
-         (float)Module.minecraftClient.getWindow().getScaledWidth() - nanoVGRenderer.getTextWidth(l, str, 10.0F, FontRegistry.wqyMicrohei),
-         (float)Module.minecraftClient.getWindow().getScaledHeight() - nanoVGRenderer.getLineHeight(l, 10.0F, FontRegistry.wqyMicrohei) / 2.0F,
-         -1,
-         10.0F,
-         FontRegistry.wqyMicrohei
-      );
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (this.info.getValue()) {
-         String userName = this.userName.getValue();
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var2 -> drawBottomRightText(instance, userName, var2));
-      }
+   public HUD() {
+      super(Category.Render, "HUD", "请输入文本。", true);
    }
 
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.addOptionDependsOnOption(this.userName.getLabel(), this.info.getLabel());
+      addOptionDependsOnOption(userName.getLabel(), info.getLabel());
    }
 
-   public HUD() {
-      super(Category.Render, "HUD", "请输入文本。", true);
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (info.getValue()) {
+         NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+         renderer.beginFrame(true, context -> drawBottomRightText(renderer, userName.getValue(), context));
+      }
+   }
+
+   public static void drawBottomRightText(NanoVGHelper renderer, String text, long context) {
+      float x = mc.getWindow().getScaledWidth() - renderer.getTextWidth(context, text, 10.0F, Fonts.wqyMicrohei);
+      float y = mc.getWindow().getScaledHeight() - renderer.getLineHeight(context, 10.0F, Fonts.wqyMicrohei) / 2.0F;
+      renderer.drawTextCenteredTop(context, text, x, y, -1, 10.0F, Fonts.wqyMicrohei);
    }
 }

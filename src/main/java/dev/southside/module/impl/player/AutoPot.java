@@ -1,34 +1,35 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ElapsedTimer;
-import dev.southside.util.Pair;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.player.RotationUtil;
-import java.util.HashSet;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ElapsedTimer;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.PotionContentsComponent;
+import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
+import net.minecraft.potion.Potion;
 import net.minecraft.potion.Potions;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult.Success;
 import net.minecraft.util.ActionResult.SwingSource;
+import net.minecraft.util.Hand;
 
 public class AutoPot extends Module {
    public final Slider health = new Slider("Health", 15, 0, 20, 1);
@@ -39,313 +40,181 @@ public class AutoPot extends Module {
    public final Switch onlyGround = new Switch("Only Ground", true);
    public final Switch autoRefill = new Switch("Auto Refill", false);
    public final Slider delay = new Slider("Delay", 500, 100, 2000, 50);
-   public final ElapsedTimer elapsedTimer = new ElapsedTimer();
-   public final ElapsedTimer refillTimer = new ElapsedTimer();
-   public boolean shouldThrow = false;
-   public int potionSlot = -1;
-   public int previousSlot = -1;
-   public int id = -1;
-   public int healingPotionSlot = -1;
-   public int speedPotionSlot = -1;
-   public int jumpBoostPotionSlot = -1;
-   public int fireResistancePotionSlot = -1;
 
-   public int findPotionTypeSlot(int n, RegistryEntry... registryEntries) {
-      if (n == -1) {
-         return -1;
-      } else {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n);
-         return this.isPotionOfType(stack, registryEntries) ? n : -1;
-      }
-   }
-
-   public int findPotionSlotInInventory(RegistryEntry... registryEntries) {
-      for (int i = 9; i < 36; i++) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (this.isPotionOfType(stack, registryEntries)) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
+   private final ElapsedTimer throwTimer = new ElapsedTimer();
+   private final ElapsedTimer refillTimer = new ElapsedTimer();
+   private final Map<PotionKind, Integer> refillSlots = new EnumMap<>(PotionKind.class);
+   private boolean throwPending;
+   private int potionSlot = -1;
+   private int postThrowTicks = -1;
 
    public AutoPot() {
       super(Category.Player, "AutoPot", "Auto throw splash potions");
    }
 
-   public Set getLockedHotbarSlots() {
-      HashSet hashSet = new HashSet();
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<InvManager> clazz = InvManager.class;
-      Class clazz2 = clazz;
-      InvManager invManager = (InvManager)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-      if (invManager != null && invManager.isEnabled()) {
-         if (invManager.switchSword.getValue()) {
-            hashSet.add(invManager.swordSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchBlock.getValue()) {
-            hashSet.add(invManager.blockSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchPickaxe.getValue()) {
-            hashSet.add(invManager.pickaxeSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchAxe.getValue()) {
-            hashSet.add(invManager.axeSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchBowOrCrossbow.getValue()) {
-            hashSet.add(invManager.bowSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchWaterBucket.getValue()) {
-            hashSet.add(invManager.waterBucketSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchEnderPearl.getValue()) {
-            hashSet.add(invManager.enderPearlSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchFireball.getValue()) {
-            hashSet.add(invManager.fireballSlot.getValue().intValue() - 1);
-         }
-
-         if (invManager.switchGoldenApple.getValue()) {
-            Dropdown offhandItems = invManager.offhandItems;
-            String str = "Golden Apple";
-            if (!offhandItems.options[offhandItems.getValue()].equalsIgnoreCase(str)) {
-               hashSet.add(invManager.goldenAppleSlot.getValue().intValue() - 1);
-            }
-         }
-
-         if (invManager.switchEggsSnowballs.getValue() && InvManager.booleanSetting.getValue()) {
-            Dropdown offhandItems2 = invManager.offhandItems;
-            String str2 = "Projectile";
-            if (!offhandItems2.options[offhandItems2.getValue()].equalsIgnoreCase(str2)) {
-               hashSet.add(invManager.eggsSnowballsSlot.getValue().intValue() - 1);
-            }
-         }
-
-         if (invManager.switchRod.getValue()) {
-            Dropdown offhandItems3 = invManager.offhandItems;
-            String str3 = "Fishing Rod";
-            if (!offhandItems3.options[offhandItems3.getValue()].equalsIgnoreCase(str3)) {
-               hashSet.add(invManager.rodSlot.getValue().intValue() - 1);
-            }
-         }
-
-         return hashSet;
-      } else {
-         return hashSet;
-      }
-   }
-
-   public boolean isPotionOfType(ItemStack itemStack, RegistryEntry... registryEntries) {
-      if (!itemStack.isEmpty() && itemStack.getItem() == Items.SPLASH_POTION) {
-         PotionContentsComponent potionContentsComponent = itemStack.get(DataComponentTypes.POTION_CONTENTS);
-         if (potionContentsComponent == null) {
-            return false;
-         } else {
-            for (RegistryEntry registryEntry : registryEntries) {
-               if (potionContentsComponent.matches(registryEntry)) {
-                  return true;
-               }
-            }
-
-            return false;
-         }
-      } else {
-         return false;
-      }
-   }
-
-   public int findHealingPotionInHotbar() {
-      return this.findPotionInHotbar(Potions.HEALING, Potions.STRONG_HEALING);
-   }
-
-   public int findPotionInHotbar(RegistryEntry... registryEntries) {
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (this.isPotionOfType(stack, registryEntries)) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (this.shouldThrow && this.potionSlot != -1 && Module.minecraftClient.player != null) {
-         this.shouldThrow = false;
-         this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-         Module.minecraftClient.player.getInventory().selectedSlot = this.potionSlot;
-         if (Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND) instanceof Success success
-            && success.swingSource() == SwingSource.CLIENT) {
-            PacketDispatcher.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
-         }
-
-         Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-         Module.minecraftClient.interactionManager.syncSelectedSlot();
-         this.potionSlot = -1;
-         this.previousSlot = -1;
-         this.id = 1;
-         this.elapsedTimer.reset();
-      } else {
-         this.shouldThrow = false;
-      }
-   }
-
-   public int findFreeHotbarSlot(Set set) {
-      for (int i = 0; i < 9; i++) {
-         if (!set.contains(i) && Module.minecraftClient.player.getInventory().getStack(i).isEmpty()) {
-            return i;
-         }
-      }
-
-      for (int j = 0; j < 9; j++) {
-         if (!set.contains(j)) {
-            return j;
-         }
-      }
-
-      return -1;
-   }
-
    @Override
    public void onDisable() {
-      this.shouldThrow = false;
-      this.potionSlot = -1;
-      this.previousSlot = -1;
-      this.id = -1;
-      this.healingPotionSlot = -1;
-      this.speedPotionSlot = -1;
-      this.jumpBoostPotionSlot = -1;
-      this.fireResistancePotionSlot = -1;
+      throwPending = false;
+      potionSlot = -1;
+      postThrowTicks = -1;
+      refillSlots.clear();
+      super.onDisable();
    }
 
-   public void refillPotionsToHotbar() {
-      Set lockedHotbarSlots = this.getLockedHotbarSlots();
-      HashSet hashSet = new HashSet(lockedHotbarSlots);
-      if (this.healingPotionSlot != -1) {
-         hashSet.add(this.healingPotionSlot);
+   @EventHandler
+   public void onRotation(RotationEvent event) {
+      if (mc.player == null || mc.world == null) {
+         return;
       }
-
-      if (this.speedPotionSlot != -1) {
-         hashSet.add(this.speedPotionSlot);
-      }
-
-      if (this.jumpBoostPotionSlot != -1) {
-         hashSet.add(this.jumpBoostPotionSlot);
-      }
-
-      if (this.fireResistancePotionSlot != -1) {
-         hashSet.add(this.fireResistancePotionSlot);
-      }
-
-      this.healingPotionSlot = this.findPotionTypeSlot(this.healingPotionSlot, Potions.HEALING, Potions.STRONG_HEALING);
-      this.speedPotionSlot = this.findPotionTypeSlot(this.speedPotionSlot, Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS);
-      this.jumpBoostPotionSlot = this.findPotionTypeSlot(this.jumpBoostPotionSlot, Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING);
-      this.fireResistancePotionSlot = this.findPotionTypeSlot(this.fireResistancePotionSlot, Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE);
-      if (this.healing.getValue() && this.findHealingPotionInHotbar() == -1) {
-         int n = this.findPotionSlotInInventory(Potions.HEALING, Potions.STRONG_HEALING);
-         if (n != -1) {
-            int n2 = this.findFreeHotbarSlot(hashSet);
-            if (n2 != -1) {
-               Module.minecraftClient.interactionManager.clickSlot(0, n, n2, SlotActionType.SWAP, Module.minecraftClient.player);
-               this.healingPotionSlot = n2;
-               return;
-            }
+      if (postThrowTicks >= 0) {
+         if (postThrowTicks > 0) {
+            lookDown(89.0F);
          }
+         postThrowTicks--;
+         return;
       }
-
-      if (this.speed.getValue() && this.findPotionInHotbar(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS) == -1) {
-         int n3 = this.findPotionSlotInInventory(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS);
-         if (n3 != -1) {
-            int n4 = this.findFreeHotbarSlot(hashSet);
-            if (n4 != -1) {
-               Module.minecraftClient.interactionManager.clickSlot(0, n3, n4, SlotActionType.SWAP, Module.minecraftClient.player);
-               this.speedPotionSlot = n4;
-               return;
-            }
-         }
+      if (mc.player.age <= 10 || onlyGround.getValue() && !mc.player.isOnGround()
+         || !throwTimer.hasElapsed(delay.getValue().longValue())) {
+         return;
       }
-
-      if (this.jumpBoost.getValue() && this.findPotionInHotbar(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING) == -1) {
-         int n5 = this.findPotionSlotInInventory(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING);
-         if (n5 != -1) {
-            int n6 = this.findFreeHotbarSlot(hashSet);
-            if (n6 != -1) {
-               Module.minecraftClient.interactionManager.clickSlot(0, n5, n6, SlotActionType.SWAP, Module.minecraftClient.player);
-               this.jumpBoostPotionSlot = n6;
-               return;
-            }
-         }
+      if (autoRefill.getValue() && !mc.player.lastSprinting && refillTimer.hasElapsed(50L)) {
+         refillHotbar();
+         refillTimer.reset();
       }
-
-      if (this.fireResistance.getValue() && this.findPotionInHotbar(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE) == -1) {
-         int n7 = this.findPotionSlotInInventory(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE);
-         if (n7 != -1) {
-            int n8 = this.findFreeHotbarSlot(hashSet);
-            if (n8 != -1) {
-               Module.minecraftClient.interactionManager.clickSlot(0, n7, n8, SlotActionType.SWAP, Module.minecraftClient.player);
-               this.fireResistancePotionSlot = n8;
-            }
-         }
+      potionSlot = findNeededPotionSlot();
+      throwPending = potionSlot != -1;
+      if (throwPending) {
+         lookDown(80.0F);
       }
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         if (this.id >= 0) {
-            if (this.id > 0) {
-               Rotation rotation = new Rotation(Module.minecraftClient.player.getYaw(), 89.0F);
-               int keyIndex = this.getKeyIndex();
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation, keyIndex));
-               this.id--;
-            } else {
-               this.id = -1;
-            }
-         } else if (Module.minecraftClient.player.age > 10) {
-            if (!this.onlyGround.getValue() || Module.minecraftClient.player.isOnGround()) {
-               if (this.elapsedTimer.hasElapsed(this.delay.getValue().longValue())) {
-                  if (this.autoRefill.getValue() && !Module.minecraftClient.player.lastSprinting && this.refillTimer.hasElapsed(50L)) {
-                     this.refillPotionsToHotbar();
-                     this.refillTimer.reset();
-                  }
+   @EventHandler
+   public void onRotationApplied(RotationAppliedEvent event) {
+      if (!throwPending || potionSlot == -1 || mc.player == null || mc.interactionManager == null) {
+         throwPending = false;
+         return;
+      }
+      throwPending = false;
+      int previousSlot = mc.player.getInventory().selectedSlot;
+      mc.player.getInventory().selectedSlot = potionSlot;
+      try {
+         if (mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND) instanceof Success success
+            && success.swingSource() == SwingSource.CLIENT) {
+            PacketUtils.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+         }
+      } finally {
+         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.interactionManager.syncSelectedSlot();
+      }
+      potionSlot = -1;
+      postThrowTicks = 1;
+      throwTimer.reset();
+   }
 
-                  this.potionSlot = -1;
-                  if (this.healing.getValue() && Module.minecraftClient.player.getHealth() < this.health.getValue().floatValue()) {
-                     this.potionSlot = this.findHealingPotionInHotbar();
-                  }
+   private void lookDown(float pitch) {
+      RotationUtils.setRotation(new Rotation(mc.player.getYaw(), pitch), rotationPriority());
+   }
 
-                  if (this.potionSlot == -1 && this.speed.getValue() && !Module.minecraftClient.player.hasStatusEffect(StatusEffects.SPEED)) {
-                     this.potionSlot = this.findPotionInHotbar(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS);
-                  }
-
-                  if (this.potionSlot == -1 && this.jumpBoost.getValue() && !Module.minecraftClient.player.hasStatusEffect(StatusEffects.JUMP_BOOST)) {
-                     this.potionSlot = this.findPotionInHotbar(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING);
-                  }
-
-                  if (this.potionSlot == -1 && this.fireResistance.getValue() && !Module.minecraftClient.player.hasStatusEffect(StatusEffects.FIRE_RESISTANCE)) {
-                     this.potionSlot = this.findPotionInHotbar(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE);
-                  }
-
-                  if (this.potionSlot == -1) {
-                     this.shouldThrow = false;
-                  } else {
-                     Rotation rotation4 = new Rotation(Module.minecraftClient.player.getYaw(), 80.0F);
-                     int keyIndex2 = this.getKeyIndex();
-                     RotationUtil.rotationCandidates.add(new Pair<>(rotation4, keyIndex2));
-                     this.shouldThrow = true;
-                  }
-               }
+   private int findNeededPotionSlot() {
+      for (PotionKind kind : PotionKind.values()) {
+         if (!isPotionEnabled(kind)) {
+            continue;
+         }
+         boolean needed = kind == PotionKind.HEALING
+            ? mc.player.getHealth() < health.getValue().floatValue()
+            : !mc.player.hasStatusEffect(kind.effect);
+         if (needed) {
+            int slot = findPotionSlot(kind, 0, 9);
+            if (slot != -1) {
+               return slot;
             }
          }
+      }
+      return -1;
+   }
+
+   private boolean isPotionEnabled(PotionKind kind) {
+      return switch (kind) {
+         case HEALING -> healing.getValue();
+         case SPEED -> speed.getValue();
+         case JUMP_BOOST -> jumpBoost.getValue();
+         case FIRE_RESISTANCE -> fireResistance.getValue();
+      };
+   }
+
+   private int findPotionSlot(PotionKind kind, int from, int to) {
+      for (int slot = from; slot < to; slot++) {
+         if (kind.matches(mc.player.getInventory().getStack(slot))) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private void refillHotbar() {
+      if (mc.interactionManager == null) {
+         return;
+      }
+      Set<Integer> reserved = Southside.INSTANCE.getModuleManager().getModuleByClass(InvManager.class).getManagedHotbarSlots();
+      // Keep the previous assignments reserved for this refill pass.
+      reserved.addAll(refillSlots.values());
+      for (PotionKind kind : PotionKind.values()) {
+         Integer slot = refillSlots.get(kind);
+         if (slot != null && !kind.matches(mc.player.getInventory().getStack(slot))) {
+            refillSlots.remove(kind);
+         }
+      }
+      for (PotionKind kind : PotionKind.values()) {
+         if (!isPotionEnabled(kind) || findPotionSlot(kind, 0, 9) != -1) {
+            continue;
+         }
+         int sourceSlot = findPotionSlot(kind, 9, 36);
+         if (sourceSlot == -1) {
+            continue;
+         }
+         int targetSlot = findFreeHotbarSlot(reserved);
+         if (targetSlot != -1) {
+            mc.interactionManager.clickSlot(0, sourceSlot, targetSlot, SlotActionType.SWAP, mc.player);
+            refillSlots.put(kind, targetSlot);
+            return;
+         }
+      }
+   }
+
+   private int findFreeHotbarSlot(Set<Integer> reserved) {
+      for (int slot = 0; slot < 9; slot++) {
+         if (!reserved.contains(slot) && mc.player.getInventory().getStack(slot).isEmpty()) {
+            return slot;
+         }
+      }
+      for (int slot = 0; slot < 9; slot++) {
+         if (!reserved.contains(slot)) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private enum PotionKind {
+      HEALING(null, List.of(Potions.HEALING, Potions.STRONG_HEALING)),
+      SPEED(StatusEffects.SPEED, List.of(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS)),
+      JUMP_BOOST(StatusEffects.JUMP_BOOST, List.of(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING)),
+      FIRE_RESISTANCE(StatusEffects.FIRE_RESISTANCE, List.of(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE));
+
+      private final RegistryEntry<StatusEffect> effect;
+      private final List<RegistryEntry<Potion>> variants;
+
+      PotionKind(RegistryEntry<StatusEffect> effect, List<RegistryEntry<Potion>> variants) {
+         this.effect = effect;
+         this.variants = variants;
+      }
+
+      private boolean matches(ItemStack stack) {
+         if (stack.isEmpty() || stack.getItem() != Items.SPLASH_POTION) {
+            return false;
+         }
+         PotionContentsComponent contents = stack.get(DataComponentTypes.POTION_CONTENTS);
+         return contents != null && variants.stream().anyMatch(contents::matches);
       }
    }
 }

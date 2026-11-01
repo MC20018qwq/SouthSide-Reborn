@@ -1,25 +1,21 @@
 package dev.southside.module.impl.render;
 
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.event.impl.Render3DEvent;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.render.SampleFramebuffer;
-import net.minecraft.client.MinecraftClient;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.render.MultisampleFramebuffer;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.VertexFormat.DrawMode;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -27,124 +23,75 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 public class Compass extends Module {
-   public Switch compassOnly = new Switch("Compass Only", true);
-   public Switch noPlayerOnly = new Switch("No Player Only", true);
-   public boolean hasCompass = false;
-   public BlockPos blockPos;
-   public float lerpedYaw;
-   public double lerpedX;
-   public double lerpedZ;
+   public final Switch compassOnly = new Switch("Compass Only", true);
+   public final Switch noPlayerOnly = new Switch("No Player Only", true);
+   private boolean hasCompass;
+   private BlockPos spawnPosition;
+   private float interpolatedYaw;
+   private double interpolatedX;
+   private double interpolatedZ;
 
    public Compass() {
       super(Category.Render, "Compass");
    }
 
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      this.renderCompass(gameRendererRenderEvent.getDrawContext().getMatrices());
-   }
-
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         this.lerpedX = MathHelper.lerp((double)render3DEvent.tickDelta, Module.minecraftClient.player.lastRenderX, Module.minecraftClient.player.getX());
-         this.lerpedZ = MathHelper.lerp((double)render3DEvent.tickDelta, Module.minecraftClient.player.lastRenderZ, Module.minecraftClient.player.getZ());
-         this.lerpedYaw = MathHelper.lerp(render3DEvent.tickDelta, Module.minecraftClient.player.lastRenderYaw, Module.minecraftClient.player.renderYaw);
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      if (mc.player != null && mc.world != null) {
+         interpolatedX = MathHelper.lerp(event.tickDelta, mc.player.lastRenderX, mc.player.getX());
+         interpolatedZ = MathHelper.lerp(event.tickDelta, mc.player.lastRenderZ, mc.player.getZ());
+         interpolatedYaw = MathHelper.lerp(event.tickDelta, mc.player.lastRenderYaw, mc.player.renderYaw);
       }
    }
 
-   public static void drawTriangle(MatrixStack matrixStack, float f, float f2, float f3, float f4, float f5) {
-      Matrix4f positionMatrix = matrixStack.peek().getPositionMatrix();
-      float f6 = (float)255 / 255.0F;
-      float f7 = (float)255 / 255.0F;
-      float f8 = (float)255 / 255.0F;
-      float f9 = (float)255 / 255.0F;
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-      BufferBuilder bufferBuilder = Tessellator.getInstance().begin(DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-      bufferBuilder.vertex(positionMatrix, f, f2, 0.0F).color(f7, f8, f9, f6);
-      bufferBuilder.vertex(positionMatrix, f - f3 / f4, f2 + f3, 0.0F).color(f7, f8, f9, f6);
-      bufferBuilder.vertex(positionMatrix, f, f2 + f3 / f5, 0.0F).color(f7, f8, f9, f6);
-      bufferBuilder.vertex(positionMatrix, f + f3 / f4, f2 + f3, 0.0F).color(f7, f8, f9, f6);
-      bufferBuilder.vertex(positionMatrix, f, f2, 0.0F).color(f7, f8, f9, f6);
-      BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-   }
-
-   public boolean hasOtherPlayers() {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (flag) {
-         return false;
-      } else {
-         for (Entity entity : Module.minecraftClient.world.getEntities()) {
-            if (entity != Module.minecraftClient.player && entity instanceof PlayerEntity) {
-               return true;
-            }
-         }
-
-         return false;
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (mc.player == null || mc.world == null) {
+         hasCompass = false;
+         spawnPosition = null;
+         return;
       }
-   }
-
-   public void renderCompass(MatrixStack matrixStack) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         if (this.hasCompass || !this.compassOnly.getValue()) {
-            if (!this.hasOtherPlayers() || !this.noPlayerOnly.getValue()) {
-               if (this.blockPos != null) {
-                  float f = (float)(
-                     Math.toDegrees(Math.atan2((double)this.blockPos.getZ() - this.lerpedZ, (double)this.blockPos.getX() - this.lerpedX))
-                        - 90.0
-                        - (double)this.lerpedYaw
-                  );
-                  float f2 = (float)Module.minecraftClient.getWindow().getScaledWidth() / 2.0F;
-                  float f3 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F;
-                  SampleFramebuffer.runWithMsaa(() -> renderRotatedPointer(matrixStack, f2, f3, f));
-               }
-            }
+      spawnPosition = mc.world.getSpawnPos().toImmutable();
+      hasCompass = false;
+      for (int slot = 0; slot < mc.player.getInventory().size(); slot++) {
+         if (mc.player.getInventory().getStack(slot).isOf(Items.COMPASS)) {
+            hasCompass = true;
+            break;
          }
       }
    }
 
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         this.blockPos = this.getWorldSpawnPos(Module.minecraftClient.world);
-
-         for (int i = 0; i <= 44; i++) {
-            if (Module.minecraftClient.player.getInventory().getStack(i).getItem() == Items.COMPASS) {
-               this.hasCompass = true;
-               return;
-            }
-         }
-
-         this.hasCompass = false;
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (mc.player == null || mc.world == null || spawnPosition == null || compassOnly.getValue() && !hasCompass
+         || noPlayerOnly.getValue() && mc.world.getPlayers().stream().anyMatch(player -> player != mc.player)) {
+         return;
       }
+      float angle = (float)(Math.toDegrees(Math.atan2(spawnPosition.getZ() - interpolatedZ,
+         spawnPosition.getX() - interpolatedX)) - 90.0 - interpolatedYaw);
+      float centerX = mc.getWindow().getScaledWidth() / 2.0F;
+      float centerY = mc.getWindow().getScaledHeight() / 2.0F;
+      MultisampleFramebuffer.runWithMsaa(() -> drawPointer(event.getDrawContext().getMatrices(), centerX, centerY, angle));
    }
 
-   public BlockPos getWorldSpawnPos(ClientWorld clientWorld) {
-      return new BlockPos(clientWorld.getSpawnPos().getX(), clientWorld.getSpawnPos().getY(), clientWorld.getSpawnPos().getZ());
-   }
-
-   public static void renderRotatedPointer(MatrixStack matrixStack, float f, float f2, float f3) {
-      matrixStack.push();
-      matrixStack.translate(f, f2, 0.0F);
-      matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f3));
-      matrixStack.translate(-f, -f2, 0.0F);
-      float f4 = f2 - 45.0F;
-      float f5 = 1.0F;
-      float f6 = 2.0F;
-      float f7 = 10.0F;
-      float f8 = f4;
-      drawTriangle(matrixStack, f, f8, f7, f6, f5);
-      matrixStack.translate(f, f2, 0.0F);
-      matrixStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-f3));
-      matrixStack.translate(-f, -f2, 0.0F);
-      matrixStack.pop();
+   private void drawPointer(MatrixStack matrices, float centerX, float centerY, float angle) {
+      matrices.push();
+      try {
+         matrices.translate(centerX, centerY, 0.0F);
+         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle));
+         matrices.translate(-centerX, -centerY, 0.0F);
+         Matrix4f matrix = matrices.peek().getPositionMatrix();
+         float top = centerY - 45.0F;
+         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+         BufferBuilder buffer = Tessellator.getInstance().begin(DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+         buffer.vertex(matrix, centerX, top, 0.0F).color(-1);
+         buffer.vertex(matrix, centerX - 5.0F, top + 10.0F, 0.0F).color(-1);
+         buffer.vertex(matrix, centerX, top + 10.0F, 0.0F).color(-1);
+         buffer.vertex(matrix, centerX + 5.0F, top + 10.0F, 0.0F).color(-1);
+         BufferRenderer.drawWithGlobalProgram(buffer.end());
+      } finally {
+         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+         matrices.pop();
+      }
    }
 }

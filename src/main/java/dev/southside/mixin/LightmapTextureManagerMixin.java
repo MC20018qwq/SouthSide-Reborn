@@ -1,7 +1,6 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.FullBright;
 import net.minecraft.client.render.LightmapTextureManager;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,10 +19,8 @@ public abstract class LightmapTextureManagerMixin {
       )
    )
    private void modifyUpdate(Args args) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<FullBright> clazz = FullBright.class;
-      Class clazz2 = clazz;
-      if (((FullBright)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled2()) {
+      FullBright fullBright = Southside.INSTANCE.getModuleManager().getModuleByClass(FullBright.class);
+      if (fullBright.isEnabled()) {
          args.set(0, 114514.0F);
       }
    }

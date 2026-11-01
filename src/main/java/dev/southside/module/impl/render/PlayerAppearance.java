@@ -1,18 +1,17 @@
 package dev.southside.module.impl.render;
 
+import cc.polyfrost.oneconfig.config.options.impl.Button;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ButtonSetting;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import lombok.Generated;
-import lombok.SneakyThrows;
-import net.minecraft.client.MinecraftClient;
+import java.util.Locale;
+import java.util.function.Consumer;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
@@ -21,182 +20,155 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class PlayerAppearance extends Module {
-   public Switch clientCape = new Switch("Client Cape", true);
-   public Switch playerSkin = new Switch("Player Skin", true);
-   public Switch dragonWings = new Switch("Dragon Wings", true);
-   public ButtonSetting setCape = new ButtonSetting("Set Cape", "File Selector", "cnm", 1, this.getCapeFileDialogAction());
-   public ButtonSetting setSkin = new ButtonSetting("Set Skin", "File Selector", "cnm", 1, this.getSkinFileDialogAction());
-   public Identifier identifier;
-   public Identifier identifier2;
+   private static final String TEXTURE_NAMESPACE = Southside.NAME.toLowerCase(Locale.ROOT);
+   private static final Identifier DEFAULT_CAPE = Identifier.of(TEXTURE_NAMESPACE, "textures/cape/peiban.png");
+   private static final Identifier DEFAULT_SKIN = Identifier.of(TEXTURE_NAMESPACE, "textures/skin/skin.png");
+   private static final Identifier CUSTOM_CAPE = customTextureId("cape");
+   private static final Identifier CUSTOM_SKIN = customTextureId("skin");
 
-   @SneakyThrows
-   public void openCapeFileDialog() {
-      String str = "Select Cape";
+   public final Switch clientCape = new Switch("Client Cape", true);
+   public final Switch playerSkin = new Switch("Player Skin", true);
+   public final Switch dragonWings = new Switch("Dragon Wings", true);
+   public final Button setCape = new Button("Set Cape", "File Selector", "cnm", 1, this::openCapeFileDialog);
+   public final Button setSkin = new Button("Set Skin", "File Selector", "cnm", 1, this::openSkinFileDialog);
 
-      String str2;
-      try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-         PointerBuffer pointerBuffer = memoryStack.mallocPointer(1);
-         pointerBuffer.put(memoryStack.UTF8("*.png")).flip();
-         str2 = TinyFileDialogs.tinyfd_openFileDialog(str, null, pointerBuffer, "PNG (*.png)", false);
-      }
-
-      String str3 = str2;
-      if (str3 != null) {
-         File file = new File(str3);
-         if (file.isFile()) {
-            File file2 = Southside.DIRECTORY;
-            if (!file2.exists()) {
-               file2.mkdirs();
-            }
-
-            File file3 = new File(file2, "cape.png");
-
-            try {
-               Files.copy(file.toPath(), file3.toPath(), StandardCopyOption.REPLACE_EXISTING);
-               if (this.identifier != null) {
-                  MinecraftClient.getInstance().getTextureManager().destroyTexture(this.identifier);
-               }
-
-               this.identifier = this.registerLocalTexture("cape", "custom_cape", file3.getAbsolutePath());
-            } catch (Exception exception) {
-            }
-         }
-      }
-   }
-
-   @SneakyThrows
-   public static void loadTexture(File file, Identifier identifier) {
-      try (FileInputStream fileInputStream = new FileInputStream(file)) {
-         NativeImage nativeImage = NativeImage.read(fileInputStream);
-         NativeImageBackedTexture nativeImageBackedTexture = new NativeImageBackedTexture(nativeImage);
-         MinecraftClient.getInstance().getTextureManager().registerTexture(identifier, nativeImageBackedTexture);
-         System.out.println("Successfully loaded custom texture: " + identifier);
-      } catch (IOException ioException) {
-         System.err.println("Failed to load texture: " + file.getAbsolutePath());
-         ioException.printStackTrace();
-      }
-   }
-
-   public Runnable getCapeFileDialogAction() {
-      return this::openCapeFileDialog;
-   }
-
-   public Runnable getSkinFileDialogAction() {
-      return this::openSkinFileDialog;
-   }
+   private Identifier capeTexture;
+   private Identifier skinTexture;
+   private int textureGeneration;
 
    public PlayerAppearance() {
       super(Category.Render, "Player Appearance", "Allows you to change your player's appearance.");
    }
 
-   @SneakyThrows
-   public void openSkinFileDialog() {
-      String str = "Select Skin";
+   private void openCapeFileDialog() {
+      selectTexture("Select Cape", "cape", texture -> capeTexture = texture);
+   }
 
-      String str2;
-      try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-         PointerBuffer pointerBuffer = memoryStack.mallocPointer(1);
-         pointerBuffer.put(memoryStack.UTF8("*.png")).flip();
-         str2 = TinyFileDialogs.tinyfd_openFileDialog(str, null, pointerBuffer, "PNG (*.png)", false);
+   private void openSkinFileDialog() {
+      selectTexture("Select Skin", "skin", texture -> skinTexture = texture);
+   }
+
+   private static String choosePngFile(String title) {
+      try (MemoryStack stack = MemoryStack.stackPush()) {
+         PointerBuffer filters = stack.mallocPointer(1);
+         filters.put(stack.UTF8("*.png")).flip();
+         return TinyFileDialogs.tinyfd_openFileDialog(title, null, filters, "PNG (*.png)", false);
+      }
+   }
+
+   private void selectTexture(String title, String category, Consumer<Identifier> updateTexture) {
+      String selectedPath = choosePngFile(title);
+      if (selectedPath == null) {
+         return;
       }
 
-      String str3 = str2;
-      if (str3 != null) {
-         File file = new File(str3);
-         if (file.isFile()) {
-            File file2 = Southside.DIRECTORY;
-            if (!file2.exists()) {
-               file2.mkdirs();
-            }
+      NativeImage image = null;
+      try {
+         Path source = Path.of(selectedPath);
+         image = readImage(source);
+         Path destination = Southside.DIRECTORY.toPath().resolve(category + ".png");
+         Files.createDirectories(destination.getParent());
+         if (!Files.exists(destination) || !Files.isSameFile(source, destination)) {
+            Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
+         }
+         if (isEnabled()) {
+            NativeImage selectedImage = image;
+            image = null;
+            updateTexture.accept(registerTexture(category, selectedImage));
+         }
+      } catch (Exception exception) {
+         Southside.LOGGER.warn("Failed to select custom {} texture: {}", category, selectedPath, exception);
+      } finally {
+         if (image != null) {
+            image.close();
+         }
+      }
+   }
 
-            File file3 = new File(file2, "skin.png");
+   private static NativeImage readImage(Path path) throws IOException {
+      try (InputStream input = Files.newInputStream(path)) {
+         return NativeImage.read(input);
+      }
+   }
 
-            try {
-               Files.copy(file.toPath(), file3.toPath(), StandardCopyOption.REPLACE_EXISTING);
-               if (this.identifier2 != null) {
-                  MinecraftClient.getInstance().getTextureManager().destroyTexture(this.identifier2);
-               }
+   private static Identifier customTextureId(String category) {
+      return Identifier.of(TEXTURE_NAMESPACE, "textures/" + category + "/custom_" + category);
+   }
 
-               this.identifier2 = this.registerLocalTexture("skin", "custom_skin", file3.getAbsolutePath());
-            } catch (Exception exception) {
+   private static Identifier registerTexture(String category, NativeImage image) {
+      NativeImageBackedTexture texture = null;
+      boolean registered = false;
+      try {
+         texture = new NativeImageBackedTexture(image);
+         Identifier id = customTextureId(category);
+         mc.getTextureManager().registerTexture(id, texture);
+         registered = true;
+         return id;
+      } finally {
+         if (!registered) {
+            if (texture != null) {
+               texture.close();
+            } else {
+               image.close();
             }
          }
       }
    }
 
-   public Identifier registerLocalTexture(String str, String str2, String str3) {
-      try {
-         String lowerCase = Southside.NAME.toLowerCase();
-         String str4 = "textures/" + str + "/" + str2;
-         Identifier identifier = Identifier.of(lowerCase, str4);
-         this.loadTextureAsync(identifier, new File(str3));
-         return identifier;
-      } catch (Exception exception) {
-         System.err.println("Failed to load texture from: " + str3);
-         exception.printStackTrace();
-         return null;
+   private static Identifier loadSavedTexture(String category, Identifier fallback) {
+      Path path = Southside.DIRECTORY.toPath().resolve(category + ".png");
+      if (!Files.isRegularFile(path)) {
+         return fallback;
       }
-   }
-
-   @Generated
-   public Identifier getCapeTexture() {
-      return this.identifier;
-   }
-
-   @Generated
-   public Identifier getSkinTexture() {
-      return this.identifier2;
+      try {
+         return registerTexture(category, readImage(path));
+      } catch (Exception exception) {
+         Southside.LOGGER.warn("Failed to load custom {} texture: {}", category, path, exception);
+         return fallback;
+      }
    }
 
    @Override
    public void onEnable() {
-      if (Southside.DIRECTORY.exists() && Southside.DIRECTORY.isDirectory()) {
-         File[] files = Southside.DIRECTORY.listFiles();
-         if (files != null) {
-            for (File file : files) {
-               String str = file.getName().toLowerCase();
-               if (str.equals("cape.png")) {
-                  this.identifier = this.registerLocalTexture("cape", "custom_cape", file.getAbsolutePath());
-               } else if (str.equals("skin.png")) {
-                  this.identifier2 = this.registerLocalTexture("skin", "custom_skin", file.getAbsolutePath());
-               }
-            }
+      int generation = ++textureGeneration;
+      mc.execute(() -> {
+         if (generation != textureGeneration) {
+            return;
          }
-      }
-
-      if (this.identifier2 == null) {
-         this.identifier2 = Identifier.of(Southside.NAME.toLowerCase(), "textures/skin/skin.png");
-      }
-
-      if (this.identifier == null) {
-         this.identifier = Identifier.of(Southside.NAME.toLowerCase(), "textures/cape/peiban.png");
-      }
-
+         releaseTextures();
+         capeTexture = loadSavedTexture("cape", DEFAULT_CAPE);
+         skinTexture = loadSavedTexture("skin", DEFAULT_SKIN);
+      });
       super.onEnable();
    }
 
    @Override
    public void onDisable() {
-      if (Southside.DIRECTORY.exists() && Southside.DIRECTORY.isDirectory()) {
-         File[] files = Southside.DIRECTORY.listFiles();
-         if (files != null) {
-            for (File file : files) {
-               String str = file.getName().toLowerCase();
-               if (str.equals("cape.png")) {
-                  MinecraftClient.getInstance().getTextureManager().destroyTexture(this.identifier);
-               } else if (str.equals("skin.png")) {
-                  MinecraftClient.getInstance().getTextureManager().destroyTexture(this.identifier2);
-               }
-            }
+      int generation = ++textureGeneration;
+      mc.execute(() -> {
+         if (generation == textureGeneration) {
+            releaseTextures();
          }
-      }
-
-      this.identifier = null;
-      this.identifier2 = null;
+      });
       super.onDisable();
    }
 
-   public void loadTextureAsync(Identifier identifier, File file) {
-      MinecraftClient.getInstance().execute(() -> loadTexture(file, identifier));
+   private void releaseTextures() {
+      if (CUSTOM_CAPE.equals(capeTexture)) {
+         mc.getTextureManager().destroyTexture(CUSTOM_CAPE);
+      }
+      if (CUSTOM_SKIN.equals(skinTexture)) {
+         mc.getTextureManager().destroyTexture(CUSTOM_SKIN);
+      }
+      capeTexture = null;
+      skinTexture = null;
+   }
+
+   public Identifier getCapeTexture() {
+      return capeTexture;
+   }
+
+   public Identifier getSkinTexture() {
+      return skinTexture;
    }
 }

@@ -4,14 +4,14 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PlayerMoveEvent;
-import dev.southside.event.impl.PlayerTickEvent;
-import dev.southside.event.impl.SprintPacketEvent;
-import dev.southside.event.impl.TickMovementEvent;
+import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.PlayerMoveEvent;
+import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.SprintPacketEvent;
+import dev.southside.event.events.PlayerSlowdownEvent;
 import dev.southside.module.impl.misc.Disabler;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.player.MovementUtil;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.player.PlayerUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -75,12 +75,12 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
    @Overwrite
    private void sendMovementPackets() {
       if (!this.isOnGround()) {
-         MovementUtil.airTicks++;
-         MovementUtil.groundTicks = 0;
+         PlayerUtils.offGroundTicks++;
+         PlayerUtils.onGroundTicks = 0;
       } else {
-         MovementUtil.airTicks = 0;
-         MovementUtil.groundTicks++;
-         MovementUtil.lastGroundTicks = MovementUtil.groundTicks;
+         PlayerUtils.offGroundTicks = 0;
+         PlayerUtils.onGroundTicks++;
+         PlayerUtils.lastGroundTicks = PlayerUtils.onGroundTicks;
       }
 
       this.sendSprintingPacket();
@@ -95,7 +95,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          double deltaZ = motionEvent.getZ() - this.lastZ;
          double deltaYaw = (double)(packetYaw - this.lastYaw);
          double deltaPitch = (double)(motionEvent.getPitch() - this.lastPitch);
-         MovementUtil.lastPitchDelta = Math.abs(deltaPitch);
+         PlayerUtils.lastPitchDiff = Math.abs(deltaPitch);
          this.ticksSinceLastPositionPacketSent++;
          boolean positionChanged = MathHelper.squaredMagnitude(deltaX, deltaY, deltaZ) > MathHelper.square(2.0E-4)
             || this.ticksSinceLastPositionPacketSent >= POSITION_PACKET_INTERVAL_TICKS;
@@ -114,7 +114,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          } else if (motionEvent.isForceGroundPacket()) {
             this.networkHandler.sendPacket(new OnGroundOnly(motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
          } else {
-            PacketDispatcher.ceh$k(new OnGroundOnly(motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
+            PacketUtils.trackMovementPacket(new OnGroundOnly(motionEvent.isOnGround(), motionEvent.isHorizontalCollision()));
          }
 
          Disabler.flushBufferedPackets();
@@ -149,12 +149,12 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
       cancellable = true
    )
    private void onTickInvoke(CallbackInfo callbackInfo) {
-      MovementUtil.setbackTickCounter++;
+      PlayerUtils.setbackTickCounter++;
       PlayerTickEvent playerTickEvent = new PlayerTickEvent();
       Southside.INSTANCE.getEventBus().postCancellable(playerTickEvent);
       MinecraftClient.getInstance().handleInputEvents();
-      if (MovementUtil.jumpCooldownTicks > 0) {
-         MovementUtil.jumpCooldownTicks--;
+      if (PlayerUtils.jumpCooldownTicks > 0) {
+         PlayerUtils.jumpCooldownTicks--;
          callbackInfo.cancel();
       }
    }
@@ -203,7 +203,7 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
       )}
    )
    private boolean modifyTickMovement(boolean flag) {
-      TickMovementEvent tickMovementEvent = new TickMovementEvent();
+      PlayerSlowdownEvent tickMovementEvent = new PlayerSlowdownEvent();
       Southside.INSTANCE.getEventBus().postCancellable(tickMovementEvent);
       return tickMovementEvent.isCancelled() ? false : flag;
    }

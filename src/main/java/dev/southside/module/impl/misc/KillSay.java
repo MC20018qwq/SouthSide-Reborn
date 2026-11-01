@@ -2,339 +2,166 @@ package dev.southside.module.impl.misc;
 
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.AttackEntityEvent;
+import dev.southside.event.events.AttackEntityEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.RemoveEntityEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.RemoveEntityEvent;
-import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileOutputStream;
+import dev.southside.orbit.EventHandler;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import lombok.SneakyThrows;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.util.math.MathHelper;
 
 public class KillSay extends Module {
-   public static final File configFile;
-   public static final Pattern pattern;
-   public final Map<Integer, Long> lastAttackTimes = new ConcurrentHashMap<>();
-   public final Random random = new Random();
-   public List<String> killMessages = new ArrayList<>();
+    private static final Path CONFIG_FILE = Southside.DIRECTORY.toPath().resolve("killsay.txt");
+    private static final Pattern RANDOM_PLACEHOLDER = Pattern.compile("\\{random(?::(\\d+))?}");
+    private static final String RANDOM_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final long ATTACK_TIMEOUT_MS = 15000L;
+    private static final List<String> DEFAULT_MESSAGES = List.of(
+            "# KillSay新建文本文档。{name} 是击杀玩家名称占位符, {random} 随机5个字符, {random:10} 随机10个字符",
+            "Ｌ {name}!",
+            "ＦＷ {name}",
+            "{name} 不要忘记每天朗读《欣欣茎》！",
+            "{name} 一破！卧龙出山 你已被 southside 客户端击毙",
+            "{name} 双连！一战成名 你已被 southside 客户端击毙",
+            "{name} 三连！举世皆惊 你已被 southside 客户端击毙",
+            "{name} 四连！天下无敌 你已被 southside 客户端击毙",
+            "{name} 五连！诛天灭地 你已被 southside 客户端击毙");
 
-   public void ensureConfigFileExists() {
-      try {
-         if (!configFile.exists()) {
-            this.createDefaultConfigFile();
-         }
-      } catch (IOException ioException) {
-         Southside.LOGGER.warn("Failed to create killsay.txt", (Throwable)ioException);
-      }
-   }
+    private final Map<Integer, Long> lastAttackTimes = new ConcurrentHashMap<>();
+    private final Random random = new Random();
+    private volatile List<String> killMessages = List.of();
 
-   @SneakyThrows
-   public void createDefaultConfigFile() throws IOException {
-      if (!configFile.getParentFile().exists()) {
-         configFile.getParentFile().mkdirs();
-      }
+    public KillSay() {
+        super(Category.Misc, "KillSay", "击杀玩家后发送自定义消息");
+        createConfigIfMissing();
+    }
 
-      try (BufferedWriter bufferedWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(configFile), StandardCharsets.UTF_8))) {
-         bufferedWriter.write("# KillSay新建文本文档。{name} 是击杀玩家名称占位符, {random} 随机5个字符, {random:10} 随机10个字符");
-         bufferedWriter.newLine();
-         bufferedWriter.write("Ｌ {name}!");
-         bufferedWriter.newLine();
-         bufferedWriter.write("ＦＷ {name}");
-         bufferedWriter.newLine();
-         bufferedWriter.write("{name} 不要忘记每天朗读《欣欣茎》！");
-         bufferedWriter.newLine();
-         bufferedWriter.write("{name} 一破！卧龙出山 你已被 southside 客户端击毙");
-         bufferedWriter.newLine();
-         bufferedWriter.write("{name} 双连！一战成名 你已被 southside 客户端击毙");
-         bufferedWriter.newLine();
-         bufferedWriter.write("{name} 三连！举世皆惊 你已被 southside 客户端击毙");
-         bufferedWriter.newLine();
-         bufferedWriter.write("{name} 四连！天下无敌 你已被 southside 客户端击毙");
-         bufferedWriter.newLine();
-         bufferedWriter.write("{name} 五连！诛天灭地 你已被 southside 客户端击毙");
-         bufferedWriter.newLine();
-      }
-   }
-
-   @Override
-   public void onEnable() {
-      this.loadMessagesFromFile();
-      this.lastAttackTimes.clear();
-   }
-
-   public KillSay() {
-      super(Category.Misc, "KillSay", "击杀玩家后发送自定义消息");
-      this.ensureConfigFileExists();
-   }
-
-   static {
-      Path path = Southside.DIRECTORY.toPath();
-      configFile = path.resolve("killsay.txt").toFile();
-      pattern = Pattern.compile("\\{random(?::(\\d+))?}");
-   }
-
-   public String replaceRandomPlaceholders(String str) {
-      Matcher matcher = pattern.matcher(str);
-      StringBuilder stringBuilder = new StringBuilder();
-
-      while (matcher.find()) {
-         String str2 = matcher.group(1);
-         int n = str2 != null && !str2.isEmpty() ? Integer.parseInt(str2) : 5;
-
-         int n2 = Math.max(1, Math.min(n, 50));
-         StringBuilder stringBuilder2 = new StringBuilder(n2);
-
-         for (int i = 0; i < n2; i++) {
-            stringBuilder2.append(
-               "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-                  .charAt(this.random.nextInt("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".length()))
-            );
-         }
-
-         matcher.appendReplacement(stringBuilder, stringBuilder2.toString());
-      }
-
-      matcher.appendTail(stringBuilder);
-      return stringBuilder.toString();
-   }
-
-   @EventTarget
-   public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == Stage.POST) {
-         if (attackEntityEvent.entity != null && attackEntityEvent.entity instanceof PlayerEntity) {
-            if (attackEntityEvent.entity != Module.minecraftClient.player) {
-               Entity entity = attackEntityEvent.entity;
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<AntiBot> clazz = AntiBot.class;
-               Class clazz2 = clazz;
-               Class clazz3 = clazz2;
-               boolean flag;
-               if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-                  flag = false;
-               } else if (entity instanceof PlayerEntity playerEntity) {
-                  if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                     flag = true;
-                  } else {
-                     label103: {
-                        if (AntiBot.checkLatestBot.getValue()) {
-                           if (AntiBot.latestBotList.contains(entity)) {
-                              flag = false;
-                              break label103;
-                           }
-
-                           boolean flag2 = true;
-
-                           for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                              if (!itemStack.isEmpty()) {
-                                 flag2 = false;
-                                 break;
-                              }
-                           }
-
-                           boolean flag3 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                           if (flag2 && flag3) {
-                              float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                              boolean flag4 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                              if (flag4) {
-                                 flag = true;
-                                 break label103;
-                              }
-
-                              AntiBot.latestBotList.add(entity);
-                           }
-                        }
-
-                        if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                           flag = false;
-                        } else {
-                           flag = true;
-                        }
-                     }
-                  }
-               } else {
-                  flag = true;
-               }
-
-               if (!flag) {
-                  this.lastAttackTimes.put(attackEntityEvent.entity.getId(), System.currentTimeMillis());
-               }
-            }
-         }
-      }
-   }
-
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.lastAttackTimes.clear();
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof EntityStatusS2CPacket entityStatusS2CPacket) {
-         if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-            if (entityStatusS2CPacket.getStatus() == 3) {
-               Entity entity = entityStatusS2CPacket.getEntity(Module.minecraftClient.world);
-               if (this.shouldSendKillMessage(entity)) {
-                  this.sendKillMessage(entity);
-               }
-            }
-         }
-      }
-   }
-
-   public void sendKillMessage(Entity entity) {
-      if (this.lastAttackTimes.containsKey(entity.getId())) {
-         this.lastAttackTimes.remove(entity.getId());
-         if (Module.minecraftClient.getNetworkHandler() != null) {
-            if (!this.killMessages.isEmpty()) {
-               String string = entity.getName().getString();
-               if (entity instanceof PlayerEntity playerEntity && playerEntity.getGameProfile() != null) {
-                  string = playerEntity.getGameProfile().getName();
-               }
-
-               String str = this.killMessages.get(this.random.nextInt(this.killMessages.size()));
-               str = str.replace("{name}", string);
-               str = this.replaceRandomPlaceholders(str);
-               Module.minecraftClient.getNetworkHandler().sendChatMessage(str);
-            }
-         }
-      }
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.POST) {
-         if (!this.lastAttackTimes.isEmpty()) {
-            long l = System.currentTimeMillis();
-            this.lastAttackTimes.entrySet().removeIf(var2 -> isEntryExpired(l, var2));
-         }
-      }
-   }
-
-   public void loadMessagesFromFile() {
-      this.killMessages.clear();
-
-      try {
-         if (!configFile.exists()) {
+    private void createConfigIfMissing() {
+        if (Files.exists(CONFIG_FILE)) {
             return;
-         }
+        }
+        try {
+            Files.createDirectories(CONFIG_FILE.getParent());
+            Files.write(CONFIG_FILE, DEFAULT_MESSAGES, StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        } catch (IOException exception) {
+            Southside.LOGGER.warn("Failed to create killsay.txt", exception);
+        }
+    }
 
-         for (String str : Files.readAllLines(configFile.toPath(), StandardCharsets.UTF_8)) {
-            String str2 = str.trim();
-            boolean empty = str2.isEmpty();
-            if (!empty) {
-               boolean flag = str2.startsWith("#");
-               if (!flag) {
-                  boolean flag2 = this.killMessages.add(str2);
-               }
+    @Override
+    public void onEnable() {
+        loadMessages();
+        lastAttackTimes.clear();
+    }
+
+    private void loadMessages() {
+        List<String> loaded = new ArrayList<>();
+        try {
+            if (Files.exists(CONFIG_FILE)) {
+                for (String line : Files.readAllLines(CONFIG_FILE, StandardCharsets.UTF_8)) {
+                    String message = line.trim();
+                    if (!message.isEmpty() && !message.startsWith("#")) {
+                        loaded.add(message);
+                    }
+                }
             }
-         }
-      } catch (IOException ioException) {
-         Southside.LOGGER.warn("Failed to load killsay.txt", (Throwable)ioException);
-      }
-   }
+        } catch (IOException exception) {
+            Southside.LOGGER.warn("Failed to load killsay.txt", exception);
+        }
+        killMessages = List.copyOf(loaded);
+    }
 
-   public boolean shouldSendKillMessage(Entity entity) {
-      if (entity == null || Module.minecraftClient.world == null || Module.minecraftClient.player == null) {
-         return false;
-      } else if (!(entity instanceof PlayerEntity)) {
-         return false;
-      } else if (entity == Module.minecraftClient.player) {
-         return false;
-      } else {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<AntiBot> clazz = AntiBot.class;
-         Class clazz2 = clazz;
-         Class clazz3 = clazz2;
-         boolean flag;
-         if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-            flag = false;
-         } else if (entity instanceof PlayerEntity playerEntity) {
-            if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-               flag = true;
-            } else {
-               if (AntiBot.checkLatestBot.getValue()) {
-                  if (AntiBot.latestBotList.contains(entity)) {
-                     flag = false;
-                     return flag ? false : this.lastAttackTimes.containsKey(entity.getId());
-                  }
-
-                  boolean flag2 = true;
-
-                  for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                     if (!itemStack.isEmpty()) {
-                        flag2 = false;
-                        break;
-                     }
-                  }
-
-                  boolean flag3 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                  if (flag2 && flag3) {
-                     float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                     boolean flag4 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                     if (flag4) {
-                        flag = true;
-                        return flag ? false : this.lastAttackTimes.containsKey(entity.getId());
-                     }
-
-                     AntiBot.latestBotList.add(entity);
-                  }
-               }
-
-               if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                  flag = false;
-               } else {
-                  flag = true;
-               }
+    private String replaceRandomPlaceholders(String message) {
+        Matcher matcher = RANDOM_PLACEHOLDER.matcher(message);
+        StringBuilder output = new StringBuilder();
+        while (matcher.find()) {
+            int length = 5;
+            if (matcher.group(1) != null) {
+                try {
+                    length = Integer.parseInt(matcher.group(1));
+                } catch (NumberFormatException ignored) {
+                    length = 50;
+                }
             }
-         } else {
-            flag = true;
-         }
+            length = Math.max(1, Math.min(length, 50));
+            StringBuilder replacement = new StringBuilder(length);
+            for (int index = 0; index < length; index++) {
+                replacement.append(RANDOM_CHARACTERS.charAt(random.nextInt(RANDOM_CHARACTERS.length())));
+            }
+            matcher.appendReplacement(output, replacement.toString());
+        }
+        matcher.appendTail(output);
+        return output.toString();
+    }
 
-         return flag ? false : this.lastAttackTimes.containsKey(entity.getId());
-      }
-   }
+    @EventHandler
+    public void onAttackEntity(AttackEntityEvent event) {
+        if (event.phase == Stage.POST && event.entity instanceof PlayerEntity
+                && event.entity != mc.player && !AntiBot.isBot(event.entity)) {
+            lastAttackTimes.put(event.entity.getId(), System.currentTimeMillis());
+        }
+    }
 
-   @EventTarget
-   public void onRemoveEntity(RemoveEntityEvent removeEntityEvent) {
-      if (this.shouldSendKillMessage(removeEntityEvent.entity)) {
-         this.sendKillMessage(removeEntityEvent.entity);
-      }
-   }
+    @EventHandler
+    public void onPacket(PacketEvent event) {
+        if (mc.world != null && mc.player != null
+                && event.getPacket() instanceof EntityStatusS2CPacket status && status.getStatus() == 3) {
+            sendKillMessage(status.getEntity(mc.world));
+        }
+    }
 
-   @Override
-   public void onDisable() {
-      this.lastAttackTimes.clear();
-   }
+    @EventHandler
+    public void onRemoveEntity(RemoveEntityEvent event) {
+        sendKillMessage(event.entity);
+    }
 
-   public static boolean isEntryExpired(long l, Entry entry) {
-      return l - (Long)entry.getValue() > 15000L;
-   }
+    private void sendKillMessage(Entity entity) {
+        if (!(entity instanceof PlayerEntity player) || mc.world == null || mc.player == null
+                || player == mc.player || AntiBot.isBot(player)
+                || lastAttackTimes.remove(player.getId()) == null) {
+            return;
+        }
+        List<String> messages = killMessages;
+        if (mc.getNetworkHandler() == null || messages.isEmpty()) {
+            return;
+        }
+        String name = player.getGameProfile() != null
+                ? player.getGameProfile().getName() : player.getName().getString();
+        String template = messages.get(random.nextInt(messages.size())).replace("{name}", name);
+        mc.getNetworkHandler().sendChatMessage(replaceRandomPlaceholders(template));
+    }
+
+    @EventHandler
+    public void onTick(TickEvent event) {
+        if (event.getState() == Stage.POST && !lastAttackTimes.isEmpty()) {
+            long now = System.currentTimeMillis();
+            lastAttackTimes.entrySet().removeIf(entry -> now - entry.getValue() > ATTACK_TIMEOUT_MS);
+        }
+    }
+
+    @EventHandler
+    public void onSetWorld(SetWorldEvent event) {
+        lastAttackTimes.clear();
+    }
+
+    @Override
+    public void onDisable() {
+        lastAttackTimes.clear();
+    }
 }

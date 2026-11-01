@@ -1,68 +1,75 @@
 package dev.southside.module.impl.client;
 
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
+import dev.southside.event.events.MouseButtonEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.MouseButtonEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
+import dev.southside.orbit.EventHandler;
 import dev.southside.player.FriendManager;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.StringUtil;
+import dev.southside.utils.Stopwatch;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult.Type;
+import org.lwjgl.glfw.GLFW;
 
 public class MCF extends Module {
-   public final Stopwatch clickStopwatch = new Stopwatch();
-   public boolean middleClickPending;
+   private final Stopwatch clickTimer = new Stopwatch();
+   private boolean middleClickPending;
 
    public MCF() {
       super(Category.Client, "MCF", "鼠标中键添加Friend");
    }
 
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (Module.minecraftClient.isWindowFocused() && this.middleClickPending) {
-         if (this.clickStopwatch.hasElapsed(200.0)) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<KillAura> clazz = KillAura.class;
-            Class clazz2 = clazz;
-            Class clazz3 = clazz2;
-            if ((
-                  !moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()
-                     || KillAura.entity == null
-               )
-               && Module.minecraftClient.crosshairTarget != null
-               && Module.minecraftClient.crosshairTarget.getType() == Type.ENTITY
-               && Module.minecraftClient.crosshairTarget instanceof EntityHitResult entityHitResult
-               && entityHitResult.getEntity() instanceof PlayerEntity playerEntity) {
-               String str = StringUtil.stripColors(playerEntity.getName().getString());
-               FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-               if (friendManager.friends.contains(str)) {
-                  friendManager.toggleFriend(str);
-                  this.sendChatPrefix("Removed " + str + " from friends", new Object[0]);
-               } else {
-                  friendManager.addFriend(str);
-                  this.sendChatPrefix("Added " + str + " to friends", new Object[0]);
-               }
-            }
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (!middleClickPending) {
+         return;
+      }
+      middleClickPending = false;
+      if (!mc.isWindowFocused() || mc.currentScreen != null || mc.player == null
+         || mc.world == null || !clickTimer.hasElapsed(200.0)) {
+         return;
+      }
+      clickTimer.reset();
 
-            this.clickStopwatch.reset();
+      KillAura killAura = Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class);
+      if (killAura.isEnabled() && KillAura.target != null) {
+         return;
+      }
+      if (mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof PlayerEntity player) {
+         String name = Formatting.strip(player.getName().getString());
+         if (name == null || name.isBlank()) {
+            return;
          }
-
-         this.middleClickPending = false;
+         FriendManager friends = Southside.INSTANCE.getFriendManager();
+         if (friends.friends.contains(name)) {
+            friends.removeFriend(name);
+            sendChatPrefix("Removed " + name + " from friends");
+         } else {
+            friends.addFriend(name);
+            sendChatPrefix("Added " + name + " to friends");
+         }
       }
    }
 
-   @EventTarget
-   public void onMouseButton(MouseButtonEvent mouseButtonEvent) {
-      if (mouseButtonEvent.getAction() == 0) {
-         boolean flag = (mouseButtonEvent.getButton() == 2);
-
-         this.middleClickPending = flag;
+   @EventHandler
+   public void onMouseButton(MouseButtonEvent event) {
+      if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && event.getAction() == GLFW.GLFW_RELEASE) {
+         middleClickPending = true;
       }
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      middleClickPending = false;
+   }
+
+   @Override
+   public void onDisable() {
+      middleClickPending = false;
+      super.onDisable();
    }
 }

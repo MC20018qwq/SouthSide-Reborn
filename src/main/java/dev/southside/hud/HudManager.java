@@ -1,15 +1,15 @@
 package dev.southside.hud;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.setting.HudSetting;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.Render2DEvent;
+import cc.polyfrost.oneconfig.config.options.impl.HUD;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class HudManager {
-   public static final ConcurrentHashMap<HudSetting, HudElement> elements = new ConcurrentHashMap<>();
+   public static final ConcurrentHashMap<HUD, HudElement> elements = new ConcurrentHashMap<>();
    public static final ArrayList<BasicOption> options = new ArrayList<>();
    public static boolean renderingDisabled = false;
 
@@ -17,7 +17,7 @@ public class HudManager {
 
    public static void rebuildHudElements() {
 
-      for (HudSetting hudSetting : elements.keySet()) {
+      for (HUD hudSetting : elements.keySet()) {
          if (hudSetting != null && hudSetting.getValue() != null) {
             HudElement hudElement = elements.get(hudSetting);
             HudElement hudElement2 = hudSetting.getValue();
@@ -34,8 +34,8 @@ public class HudManager {
       }
    }
 
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
+   @EventHandler
+   public void onGameRendererRender(Render2DEvent gameRendererRenderEvent) {
       MatrixStackWrapper matrixStackWrapper = new MatrixStackWrapper();
       if (!renderingDisabled) {
          for (HudElement hudElement : elements.values()) {

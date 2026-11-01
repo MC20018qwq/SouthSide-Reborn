@@ -1,12 +1,12 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.impl.render.TargetHUD;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
@@ -96,7 +96,7 @@ public class TargetHudLegacyElement extends HudElement {
          this.blockHistory = (l2 | l3) & 1048575L;
       }
 
-      public static String truncateToWidth(NanoVGRenderer nanoVGRenderer, long l, String str, float f, float f2, Font font) {
+      public static String truncateToWidth(NanoVGHelper nanoVGRenderer, long l, String str, float f, float f2, Font font) {
          if (str == null) {
             return "";
          } else if (nanoVGRenderer.getTextWidth(l, str, f2, font) <= f) {
@@ -127,7 +127,7 @@ public class TargetHudLegacyElement extends HudElement {
       public void render(long l, float f, float f2, float f3) {
          float offsetAnimation = this.offsetAnimation.getValue();
          if (!(offsetAnimation < -(50.0F * f))) {
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             float f4 = f3 + offsetAnimation;
             float f5 = 120.0F * f;
             float f6 = 28.0F * f;
@@ -145,9 +145,9 @@ public class TargetHudLegacyElement extends HudElement {
             String string = this.abstractClientPlayerEntity.getDisplayName().getString();
             float f14 = 9.0F * f;
             float f15 = f2 + f5 - f13 - f11;
-            string = truncateToWidth(instance, l, string, f15, f14, FontRegistry.interSemiBold);
+            string = truncateToWidth(instance, l, string, f15, f14, Fonts.SEMIBOLD);
             float f16 = f4 + 4.0F * f - -5.5F * f;
-            instance.drawTextLeftTop(l, string, f13, f16, Color.WHITE.getRGB(), f14, FontRegistry.interSemiBold);
+            instance.drawTextLeftTop(l, string, f13, f16, Color.WHITE.getRGB(), f14, Fonts.SEMIBOLD);
             float f17 = Math.max(this.abstractClientPlayerEntity.getMaxHealth(), 1.0F);
             float f18 = this.abstractClientPlayerEntity.getHealth() / f17;
             float f19 = 1.0F;
@@ -177,7 +177,7 @@ public class TargetHudLegacyElement extends HudElement {
             float f28 = 8.0F * f;
             float f29 = f2 + f11;
             float f30 = f9 + (f8 - f28) / 2.0F - -5.0F * f;
-            instance.drawTextLeftTop(l, str, f29, f30, new Color(220, 220, 220).getRGB(), f28, FontRegistry.interRegular);
+            instance.drawTextLeftTop(l, str, f29, f30, new Color(220, 220, 220).getRGB(), f28, Fonts.REGULAR);
          }
       }
 

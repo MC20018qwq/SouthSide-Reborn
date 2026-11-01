@@ -1,7 +1,8 @@
 package dev.southside.player;
 
-import dev.southside.data.PlacementTarget;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.utils.BlockData;
+
+import dev.southside.utils.MinecraftInstance;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -38,8 +39,8 @@ public class PlacementHelper implements MinecraftInstance {
       ).contains(block);
    }
 
-   public PlacementTarget findPlacementTarget(BlockPos targetPos, Vec3d position) {
-      PlacementTarget target = this.findAdjacentPlacement(targetPos);
+   public BlockData findPlacementTarget(BlockPos targetPos, Vec3d position) {
+      BlockData target = this.findAdjacentPlacement(targetPos);
       if (target == null) {
          BlockPos supportPos = this.findPlacementPos(position);
          if (supportPos == null) {
@@ -51,7 +52,7 @@ public class PlacementHelper implements MinecraftInstance {
             return null;
          }
 
-         target = new PlacementTarget(supportPos, face);
+         target = new BlockData(supportPos, face);
       }
 
       return this.isReplaceable(target.getPos().offset(target.getFace())) ? target : null;
@@ -61,7 +62,7 @@ public class PlacementHelper implements MinecraftInstance {
       return pos.getSquaredDistance(origin);
    }
 
-   public PlacementTarget findPlacementTarget(Vec3d position, float targetY) {
+   public BlockData findPlacementTarget(Vec3d position, float targetY) {
       BlockPos currentPos = BlockPos.ofFloored(position);
       if (!this.isReplaceable(currentPos)) {
          return null;
@@ -70,7 +71,7 @@ public class PlacementHelper implements MinecraftInstance {
       return this.findPlacementTarget(targetPos, position);
    }
 
-   public static boolean isTargetOccupied(PlacementTarget target) {
+   public static boolean isTargetOccupied(BlockData target) {
       return !client.world.getBlockState(target.getPos().offset(target.getFace())).isAir();
    }
 
@@ -100,21 +101,21 @@ public class PlacementHelper implements MinecraftInstance {
       return blocks;
    }
 
-   public static double squaredDistance(BlockPos origin, PlacementTarget target) {
+   public static double squaredDistance(BlockPos origin, BlockData target) {
       return target.getPos().getSquaredDistance(origin);
    }
 
-   public PlacementTarget findAdjacentPlacement(BlockPos pos) {
+   public BlockData findAdjacentPlacement(BlockPos pos) {
       if (this.isPlaceable(pos.add(-1, 0, 0))) {
-         return new PlacementTarget(pos.add(-1, 0, 0), Direction.EAST);
+         return new BlockData(pos.add(-1, 0, 0), Direction.EAST);
       } else if (this.isPlaceable(pos.add(1, 0, 0))) {
-         return new PlacementTarget(pos.add(1, 0, 0), Direction.WEST);
+         return new BlockData(pos.add(1, 0, 0), Direction.WEST);
       } else if (this.isPlaceable(pos.add(0, 0, 1))) {
-         return new PlacementTarget(pos.add(0, 0, 1), Direction.NORTH);
+         return new BlockData(pos.add(0, 0, 1), Direction.NORTH);
       } else if (this.isPlaceable(pos.add(0, 0, -1))) {
-         return new PlacementTarget(pos.add(0, 0, -1), Direction.SOUTH);
+         return new BlockData(pos.add(0, 0, -1), Direction.SOUTH);
       } else {
-         return this.isPlaceable(pos.add(0, -1, 0)) ? new PlacementTarget(pos.add(0, -1, 0), Direction.UP) : null;
+         return this.isPlaceable(pos.add(0, -1, 0)) ? new BlockData(pos.add(0, -1, 0), Direction.UP) : null;
       }
    }
 
@@ -140,22 +141,22 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public Direction getPlaceSide(BlockPos blockPos, Vec3d vec3d) {
-      ArrayList<PlacementTarget> placementTargets = new ArrayList<>();
+      ArrayList<BlockData> placementTargets = new ArrayList<>();
       BlockPos blockPos2 = new BlockPos((int)Math.floor(vec3d.getX()), (int)Math.floor(vec3d.getY()), (int)Math.floor(vec3d.getZ()));
       if (this.isReplaceable(blockPos.east()) && !blockPos.east().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.east(), Direction.EAST));
+         placementTargets.add(new BlockData(blockPos.east(), Direction.EAST));
       }
 
       if (this.isReplaceable(blockPos.north()) && !blockPos.north().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.north(), Direction.NORTH));
+         placementTargets.add(new BlockData(blockPos.north(), Direction.NORTH));
       }
 
       if (this.isReplaceable(blockPos.south()) && !blockPos.south().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.south(), Direction.SOUTH));
+         placementTargets.add(new BlockData(blockPos.south(), Direction.SOUTH));
       }
 
       if (this.isReplaceable(blockPos.west()) && !blockPos.west().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.west(), Direction.WEST));
+         placementTargets.add(new BlockData(blockPos.west(), Direction.WEST));
       }
 
       placementTargets.sort(Comparator.comparingDouble(target -> squaredDistance(blockPos2, target)));

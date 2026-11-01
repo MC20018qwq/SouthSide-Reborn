@@ -1,18 +1,17 @@
 package cc.polyfrost.oneconfig.config.elements;
 
-import dev.southside.data.ColorPalette;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import dev.southside.gui.ScreenManager;
-import dev.southside.gui.animation.Animation;
-import dev.southside.gui.animation.InstantAnimation;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
 import dev.southside.gui.clickgui.TooltipRenderer;
-import dev.southside.gui.render.AnimatedPalette;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.render.SvgIcon;
 import cc.polyfrost.oneconfig.config.options.Option;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.color.ColorUtil;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.color.ColorUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,9 +29,9 @@ public abstract class BasicOption {
    public Object boundObject;
    public final String displayName;
    public final String tooltipText;
-   public String groupName;
-   public String categoryName;
-   public final AnimatedPalette hoverPalette;
+   public String category;
+   public String subcategory;
+   public final ColorAnimation hoverPalette;
    public int textColor;
    public final Map<String, Supplier<Boolean>> visibilityConditions;
    public final List<Runnable> changeListeners;
@@ -134,21 +133,21 @@ public abstract class BasicOption {
    public void onMouseClicked(double mouseX, double mouseY, int button) {
    }
 
-   public BasicOption(Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn) {
+   public BasicOption(Field field, Object boundObject, String displayName, String tooltipText, String category, String subcategory, int layoutColumn) {
       super();
-      this.hoverPalette = new AnimatedPalette(new ColorPalette(-436207617, -1, -436207617));
+      this.hoverPalette = new ColorAnimation(new ColorPalette(-436207617, -1, -436207617));
       this.textColor = -436207617;
       this.visibilityConditions = new HashMap<>();
       this.changeListeners = new ArrayList<>();
       this.hideConditions = new ArrayList<>();
-      this.animation = new InstantAnimation(0.0F);
+      this.animation = new DummyAnimation(0.0F);
       this.hoverTime = 0.0F;
       this.field = field;
       this.boundObject = boundObject;
       this.displayName = displayName;
       this.tooltipText = ColorUtil.stripFormatCodes(tooltipText);
-      this.groupName = groupName;
-      this.categoryName = categoryName;
+      this.category = category;
+      this.subcategory = subcategory;
       this.layoutColumn = layoutColumn;
       if (field != null) {
          field.setAccessible(true);
@@ -174,10 +173,10 @@ public abstract class BasicOption {
          boolean hovered = renderContext.isMouseOverDirect(
             this.getContentOffsetX(x),
             (float)y,
-            NanoVGRenderer.instance.getTextWidth(context, this.displayName, 14.0F, FontRegistry.defaultFont),
+            NanoVGHelper.INSTANCE.getTextWidth(context, this.displayName, 14.0F, Fonts.defaultFont),
             32.0F
          );
-         this.textColor = this.hoverPalette.getStateColor(hovered, false);
+         this.textColor = this.hoverPalette.getColor(hovered, false);
          if (hovered) {
             this.hoverTime = this.hoverTime + ScreenManager.getFrameDelta();
          } else {

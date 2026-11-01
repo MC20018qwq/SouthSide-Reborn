@@ -1,26 +1,22 @@
 package dev.southside.module.impl.render;
 
 import dev.southside.Southside;
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
-import dev.southside.setting.TextSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Color;
+import cc.polyfrost.oneconfig.config.options.impl.Text;
 
 public class NameProtect extends Module {
-   public final TextSetting name = new TextSetting("Name", "请输入文本", false, false, "", 1, "Hidden");
-   public final ColorSetting color = new ColorSetting("Color", new OneColor(-10878977));
-   public final Switch protectIRC = new Switch("Protect IRC", "保护irc用户", true);
-   public static final ColorSetting colorSetting = new ColorSetting("IRC Color", new OneColor(-10878977));
+   public final Text replacementName = new Text("Name", "请输入文本", false, false, "", 1, "Hidden");
+   public final Color replacementColor = new Color("Color", new OneColor(-10878977));
+   public final Switch protectIrc = new Switch("Protect IRC", "保护irc用户", true);
+   public static final Color ircColor = new Color("IRC Color", new OneColor(-10878977));
 
    public static boolean isIrcProtectionActive() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NameProtect> clazz = NameProtect.class;
-      Class clazz2 = clazz;
-      NameProtect nameProtect = (NameProtect)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-      return nameProtect.isEnabled() && nameProtect.protectIRC.getValue();
+      NameProtect nameProtect = Southside.INSTANCE.getModuleManager().getModuleByClass(NameProtect.class);
+      return nameProtect.isEnabled() && nameProtect.protectIrc.getValue();
    }
 
    public NameProtect() {

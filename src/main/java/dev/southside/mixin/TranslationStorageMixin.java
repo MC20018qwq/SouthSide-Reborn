@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.util.NameProtectManager;
+import dev.southside.utils.text.NameProtectManager;
 import net.minecraft.client.resource.language.TranslationStorage;
 import net.minecraft.text.OrderedText;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +16,7 @@ public class TranslationStorageMixin {
       cancellable = true
    )
    private void onReorderReturn(CallbackInfoReturnable<OrderedText> callbackInfoReturnable) {
-      OrderedText returnValue = (OrderedText)callbackInfoReturnable.getReturnValue();
+      OrderedText returnValue = callbackInfoReturnable.getReturnValue();
       if (returnValue != null) {
          callbackInfoReturnable.setReturnValue(new NameProtectManager.TextReplacer(returnValue));
       }

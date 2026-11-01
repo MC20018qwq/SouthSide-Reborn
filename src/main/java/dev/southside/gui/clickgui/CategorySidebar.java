@@ -1,24 +1,25 @@
 package dev.southside.gui.clickgui;
 
+import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import dev.southside.config.ClientPreferences;
-import dev.southside.data.ColorPalette;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import dev.southside.gui.ScreenManager;
-import dev.southside.gui.animation.Animation;
-import dev.southside.gui.animation.EaseOutExpoAnimation;
-import dev.southside.gui.animation.InstantAnimation;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
 import dev.southside.gui.widget.IconButton;
 import dev.southside.hud.HudEditorScreen;
-import dev.southside.util.render.SvgIcons;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CategorySidebar {
    public final List<IconButton> tabs = new CategorySidebar.SidebarTabList();
-   public final IconButton editHudButton = new IconButton(192, 36, "Edit HUD", SvgIcons.editHudIcon, null, 0, ColorPalette.outline);
-   public final IconButton closeButton = new IconButton(192, 36, "Close", SvgIcons.closeIcon, null, 0, ColorPalette.dangerTertiary);
+   public final IconButton editHudButton = new IconButton(192, 36, "Edit HUD", SVGs.LAYOUT_ALT, null, 0, ColorPalette.TERTIARY);
+   public final IconButton closeButton = new IconButton(192, 36, "Close", SVGs.X_CLOSE, null, 0, ColorPalette.TERTIARY_DESTRUCTIVE);
    public int selectedIndex = 1;
    public Animation selectionAnimation = null;
    public Animation selectionSizeAnimation = null;
@@ -27,16 +28,16 @@ public class CategorySidebar {
 
    public void selectCategory(IconButton tab, boolean immediate) {
       if (!tab.equals(this.tabs.get(this.selectedIndex))) {
-         this.tabs.get(this.selectedIndex).setPalette(ColorPalette.outline);
+         this.tabs.get(this.selectedIndex).setPalette(ColorPalette.TERTIARY);
          if (immediate) {
-            this.selectionAnimation = new InstantAnimation(tab.drawY - (float)this.panelY);
+            this.selectionAnimation = new DummyAnimation(tab.drawY - (float)this.panelY);
          } else {
-            this.selectionAnimation = new EaseOutExpoAnimation(
+            this.selectionAnimation = new EaseOutExpo(
                300, this.tabs.get(this.selectedIndex).drawY - (float)this.panelY, tab.drawY - (float)this.panelY, false
             );
          }
 
-         this.selectionSizeAnimation = new InstantAnimation(36.0F);
+         this.selectionSizeAnimation = new DummyAnimation(36.0F);
          this.selectedIndex = this.tabs.indexOf(tab);
       }
    }
@@ -58,7 +59,7 @@ public class CategorySidebar {
          this.tabs.get(tabIndex).setTargetPage(new ModuleCategoryPage(categoryIndex));
       }
 
-      this.tabs.get(8).setTargetPage(new CategoryPage(ClientPreferences.getInstance().descriptor.settings, true));
+      this.tabs.get(8).setTargetPage(new ModConfigPage(ClientPreferences.getInstance().descriptor.settings, true));
       this.editHudButton.setClickAction(CategorySidebar::openHudEditor);
       this.closeButton.setClickAction(ScreenManager::closeCurrentScreen);
 
@@ -87,7 +88,7 @@ public class CategorySidebar {
    }
 
    public void renderSidebar(long nvgContext, int panelX, int panelY, RenderContext renderContext) {
-      NanoVGRenderer renderer = NanoVGRenderer.instance;
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       this.panelY = panelY;
 
       for (IconButton tab : this.tabs) {
@@ -105,14 +106,14 @@ public class CategorySidebar {
          if (this.selectionAnimation.isFinished() && this.selectionSizeAnimation.isFinished()) {
             this.selectionAnimation = null;
             this.selectionSizeAnimation = null;
-            this.tabs.get(this.selectedIndex).setPalette(ColorPalette.primary);
+            this.tabs.get(this.selectedIndex).setPalette(ColorPalette.PRIMARY);
          }
       }
 
       this.layoutCursor = panelY + 44;
       this.tabs.get(0).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       renderer.drawTextLeftTop(
-         nvgContext, "MOD CONFIG", (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
+         nvgContext, "MOD CONFIG", (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, Fonts.SEMIBOLD
       );
       this.layoutCursor -= 26;
       this.tabs.get(1).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
@@ -123,7 +124,7 @@ public class CategorySidebar {
       this.tabs.get(6).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       this.tabs.get(7).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
       renderer.drawTextLeftTop(
-         nvgContext, "PERSONALIZATION", (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, FontRegistry.interSemiBold
+         nvgContext, "PERSONALIZATION", (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor + 26), Integer.MAX_VALUE, 12.0F, Fonts.SEMIBOLD
       );
       this.layoutCursor -= 26;
       this.tabs.get(8).draw(nvgContext, (float)(panelX + 16), (float)this.nextLayoutY(this.layoutCursor), renderContext);
@@ -134,15 +135,15 @@ public class CategorySidebar {
 
    public class SidebarTabList extends ArrayList<IconButton> {
       SidebarTabList() {
-         this.add(new IconButton(192, 36, "Credits", SvgIcons.creditsIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "Client", SvgIcons.clientCategoryIcon, null, 0, ColorPalette.primary));
-         this.add(new IconButton(192, 36, "Combat", SvgIcons.combatCategoryIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "Misc", SvgIcons.miscCategoryIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "Movement", SvgIcons.movementCategoryIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "Player", SvgIcons.playerCategoryIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "Render", SvgIcons.renderCategoryIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "World", SvgIcons.worldCategoryIcon, null, 0, ColorPalette.outline));
-         this.add(new IconButton(192, 36, "Preferences", SvgIcons.preferencesIcon, null, 0, ColorPalette.outline));
+         this.add(new IconButton(192, 36, "Credits", SVGs.COPYRIGHT_FILL, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "Client", SVGs.CLIENT, null, 0, ColorPalette.PRIMARY));
+         this.add(new IconButton(192, 36, "Combat", SVGs.COMBAT, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "Misc", SVGs.MISC, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "Movement", SVGs.MOVEMENT, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "Player", SVGs.PLAYER, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "Render", SVGs.RENDER, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "World", SVGs.WORLD, null, 0, ColorPalette.TERTIARY));
+         this.add(new IconButton(192, 36, "Preferences", SVGs.SETTINGS_02, null, 0, ColorPalette.TERTIARY));
       }
    }
 }

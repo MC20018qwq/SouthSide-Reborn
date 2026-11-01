@@ -1,42 +1,30 @@
 package dev.southside.module.impl.combat;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import net.minecraft.util.ActionResult;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickInvokeEvent;
+import dev.southside.event.events.RotationAppliedEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.Targets;
-import dev.southside.module.impl.misc.AntiBot;
-import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.player.KeyPearl;
 import dev.southside.module.impl.world.Scaffold;
-import dev.southside.player.FakePlayerEntity;
-import dev.southside.player.FriendManager;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.Pair;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.TrajectoryUtil;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.TrajectoryUtil;
+import dev.southside.utils.combat.TargetFilter;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.rotation.RotationUtils;
 import java.util.ArrayDeque;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.CrossbowItem;
@@ -45,10 +33,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import wtf.southside.OnlineUser;
-import wtf.southside.UserUUIDList;
 
 public class AutoKnockBack extends Module {
    public Slider minRange = new Slider("Min Range", 3, 2, 10, 0.1F);
@@ -60,513 +45,165 @@ public class AutoKnockBack extends Module {
    public Slider predictTicks = new Slider("Predict Ticks", 4, 1, 10, 1);
    public Switch wallCheck = new Switch("Wall Check", true);
    public Stopwatch throwTimer = new Stopwatch();
-   public LivingEntity livingEntity;
+   public PlayerEntity target;
    public int previousSlot = -1;
    public boolean throwQueued;
 
-   public static Optional findNearestPlayerInRange(float f, float f2) {
-      double d = (double)(f * f);
-      double d2 = (double)(f2 * f2);
-      PlayerEntity playerEntity = null;
-      double d3 = Double.MAX_VALUE;
+   public AutoKnockBack() {
+      super(Category.Combat, "AutoKnockBack", "test");
+   }
 
+   public static Optional<PlayerEntity> findNearestPlayerInRange(float minRange, float maxRange) {
+      double minDistanceSquared = (double)(minRange * minRange);
+      double maxDistanceSquared = (double)(maxRange * maxRange);
+      PlayerEntity nearestPlayer = null;
+      double nearestDistanceSquared = Double.MAX_VALUE;
       for (Entity entity : Module.minecraftClient.world.getEntities()) {
-         if (entity instanceof PlayerEntity) {
-            PlayerEntity playerEntity2 = (PlayerEntity)entity;
-            if (playerEntity2.isAlive()) {
-               Entity entity2 = playerEntity2;
-               boolean flag = true;
-               boolean flag2 = true;
-               boolean flag3;
-               if (entity2 instanceof LivingEntity livingEntity) {
-                  if (entity2 == MinecraftClient.getInstance().player) {
-                     flag3 = false;
-                  } else {
-                     boolean flag4;
-                     label197: {
-                        if (flag) {
-                           boolean flag5;
-                           if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
-                              Targets targets = Targets.targets;
-                              if (entity2 instanceof PlayerEntity) {
-                                 flag5 = targets.players.getValue();
-                              } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
-                                 flag5 = targets.mobs.getValue();
-                              } else if (entity2 instanceof VillagerEntity) {
-                                 flag5 = targets.villagers.getValue();
-                              } else if (entity2 instanceof AnimalEntity) {
-                                 flag5 = targets.animals.getValue();
-                              } else {
-                                 flag5 = false;
-                              }
-                           } else {
-                              flag5 = false;
-                           }
-
-                           if (!flag5) {
-                              flag4 = false;
-                              break label197;
-                           }
-                        }
-
-                        flag4 = true;
-                     }
-
-                     if (!flag4) {
-                        flag3 = false;
-                     } else if (!(entity2 instanceof PlayerEntity)) {
-                        flag3 = true;
-                     } else {
-                        label214: {
-                           if (flag2) {
-                              Entity entity4 = livingEntity;
-                              boolean flag6;
-                              if (!(entity4 instanceof PlayerEntity)) {
-                                 flag6 = false;
-                              } else if (Module.minecraftClient.player == null) {
-                                 flag6 = false;
-                              } else {
-                                 ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                                 Class<Teams> clazz = Teams.class;
-                                 Class clazz2 = clazz;
-                                 Class clazz3 = clazz2;
-                                 if (!moduleManager.modules
-                                    .stream()
-                                    .filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x))
-                                    .findFirst()
-                                    .orElseThrow()
-                                    .isEnabled()) {
-                                    flag6 = false;
-                                 } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                                    int teamColorValue = entity4.getTeamColorValue();
-                                    int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                    boolean flag7 = teamColorValue == teamColorValue2;
-
-                                    flag6 = flag7;
-                                 } else {
-                                    String scoreboardTeamName = Teams.getScoreboardTeamName(entity4);
-                                    String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                                    flag6 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                                 }
-                              }
-
-                              if (flag6) {
-                                 flag3 = false;
-                                 break label214;
-                              }
-                           }
-
-                           for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                              if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
-                                 flag3 = false;
-                                 break label214;
-                              }
-                           }
-
-                           FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-                           String string = livingEntity.getName().getString();
-                           if (friendManager.friends.contains(string)) {
-                              flag3 = false;
-                           } else {
-                              Entity entity5 = livingEntity;
-                              ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                              Class<AntiBot> clazz4 = AntiBot.class;
-                              Class clazz5 = clazz4;
-                              Class clazz6 = clazz5;
-                              boolean flag8;
-                              if (!moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow().isEnabled()) {
-                                 flag8 = false;
-                              } else if (entity5 instanceof PlayerEntity playerEntity3) {
-                                 if (playerEntity3.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                                    flag8 = true;
-                                 } else {
-                                    label218: {
-                                       if (AntiBot.checkLatestBot.getValue()) {
-                                          if (AntiBot.latestBotList.contains(entity5)) {
-                                             flag8 = false;
-                                             break label218;
-                                          }
-
-                                          boolean flag9 = true;
-
-                                          for (ItemStack itemStack : playerEntity3.getInventory().armor) {
-                                             if (!itemStack.isEmpty()) {
-                                                flag9 = false;
-                                                break;
-                                             }
-                                          }
-
-                                          boolean flag10 = playerEntity3.getMainHandStack().isEmpty() && playerEntity3.getOffHandStack().isEmpty();
-
-                                          if (flag9 && flag10) {
-                                             float f3 = Math.abs(MathHelper.wrapDegrees(playerEntity3.getYaw()));
-                                             boolean flag11 = (f3 <= 0.0F || Math.abs(f3 - 90.0F) <= 0.0F || Math.abs(f3 - 180.0F) <= 0.0F);
-
-                                             if (flag11) {
-                                                flag8 = true;
-                                                break label218;
-                                             }
-
-                                             AntiBot.latestBotList.add(entity5);
-                                          }
-                                       }
-
-                                       if (playerEntity3.isAlive() && !playerEntity3.isInvisible() && playerEntity3.getHealth() != 0.0F) {
-                                          flag8 = false;
-                                       } else {
-                                          flag8 = true;
-                                       }
-                                    }
-                                 }
-                              } else {
-                                 flag8 = true;
-                              }
-
-                              boolean flag12 = !flag8;
-
-                              flag3 = flag12;
-                           }
-                        }
-                     }
-                  }
-               } else {
-                  flag3 = false;
-               }
-
-               if (flag3) {
-                  double d4 = Module.minecraftClient.player.squaredDistanceTo(playerEntity2);
-                  if (d4 <= d2 && d4 >= d && d4 < d3) {
-                     d3 = d4;
-                     playerEntity = playerEntity2;
-                  }
-               }
+         if (entity instanceof PlayerEntity player && player.isAlive() && TargetFilter.isValidTarget(player)) {
+            double distanceSquared = Module.minecraftClient.player.squaredDistanceTo(player);
+            if (distanceSquared <= maxDistanceSquared && distanceSquared >= minDistanceSquared && distanceSquared < nearestDistanceSquared) {
+               nearestDistanceSquared = distanceSquared;
+               nearestPlayer = player;
             }
          }
       }
-
-      return Optional.ofNullable(playerEntity);
+      return Optional.ofNullable(nearestPlayer);
    }
 
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.PRE) {
-         if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && this.prediction.getValue()) {
-            for (Entity entity : Module.minecraftClient.world.getEntities()) {
-               if (entity instanceof PlayerEntity) {
-                  PlayerEntity playerEntity = (PlayerEntity)entity;
-                  if (playerEntity.isAlive()) {
-                     Entity entity2 = playerEntity;
-                     boolean flag = true;
-                     boolean flag2 = true;
-                     boolean flag3;
-                     if (entity2 instanceof LivingEntity livingEntity) {
-                        if (entity2 == MinecraftClient.getInstance().player) {
-                           flag3 = false;
-                        } else {
-                           boolean flag4;
-                           label200: {
-                              if (flag) {
-                                 boolean flag5;
-                                 if (entity2 != null && !(entity2 instanceof FakePlayerEntity)) {
-                                    Targets targets = Targets.targets;
-                                    if (entity2 instanceof PlayerEntity) {
-                                       flag5 = targets.players.getValue();
-                                    } else if (entity2 instanceof MobEntity && !(entity2 instanceof VillagerEntity) && !(entity2 instanceof AnimalEntity)) {
-                                       flag5 = targets.mobs.getValue();
-                                    } else if (entity2 instanceof VillagerEntity) {
-                                       flag5 = targets.villagers.getValue();
-                                    } else if (entity2 instanceof AnimalEntity) {
-                                       flag5 = targets.animals.getValue();
-                                    } else {
-                                       flag5 = false;
-                                    }
-                                 } else {
-                                    flag5 = false;
-                                 }
-
-                                 if (!flag5) {
-                                    flag4 = false;
-                                    break label200;
-                                 }
-                              }
-
-                              flag4 = true;
-                           }
-
-                           if (!flag4) {
-                              flag3 = false;
-                           } else if (!(entity2 instanceof PlayerEntity)) {
-                              flag3 = true;
-                           } else {
-                              label238: {
-                                 if (flag2) {
-                                    Entity entity4 = livingEntity;
-                                    boolean flag6;
-                                    if (!(entity4 instanceof PlayerEntity)) {
-                                       flag6 = false;
-                                    } else if (Module.minecraftClient.player == null) {
-                                       flag6 = false;
-                                    } else {
-                                       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-                                       Class<Teams> clazz = Teams.class;
-                                       Class clazz2 = clazz;
-                                       Class clazz3 = clazz2;
-                                       if (!moduleManager.modules
-                                          .stream()
-                                          .filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x))
-                                          .findFirst()
-                                          .orElseThrow()
-                                          .isEnabled()) {
-                                          flag6 = false;
-                                       } else if (Teams.getColorMode() == Teams.TeamColorMode.COLOR) {
-                                          int teamColorValue = entity4.getTeamColorValue();
-                                          int teamColorValue2 = Module.minecraftClient.player.getTeamColorValue();
-                                          boolean flag7 = teamColorValue == teamColorValue2;
-
-                                          flag6 = flag7;
-                                       } else {
-                                          String scoreboardTeamName = Teams.getScoreboardTeamName(entity4);
-                                          String scoreboardTeamName2 = Teams.getScoreboardTeamName(Module.minecraftClient.player);
-                                          flag6 = Objects.equals(scoreboardTeamName, scoreboardTeamName2);
-                                       }
-                                    }
-
-                                    if (flag6) {
-                                       flag3 = false;
-                                       break label238;
-                                    }
-                                 }
-
-                                 for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-                                    if (onlineUser.getUuids().contains(entity2.getUuid().toString())) {
-                                       flag3 = false;
-                                       break label238;
-                                    }
-                                 }
-
-                                 FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-                                 String string = livingEntity.getName().getString();
-                                 if (friendManager.friends.contains(string)) {
-                                    flag3 = false;
-                                 } else {
-                                    Entity entity5 = livingEntity;
-                                    ModuleManager moduleManager3 = Southside.INSTANCE.getModuleManager();
-                                    Class<AntiBot> clazz4 = AntiBot.class;
-                                    Class clazz5 = clazz4;
-                                    Class clazz6 = clazz5;
-                                    boolean flag8;
-                                    if (!moduleManager3.modules
-                                       .stream()
-                                       .filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x))
-                                       .findFirst()
-                                       .orElseThrow()
-                                       .isEnabled()) {
-                                       flag8 = false;
-                                    } else if (entity5 instanceof PlayerEntity playerEntity2) {
-                                       if (playerEntity2.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                                          flag8 = true;
-                                       } else {
-                                          label242: {
-                                             if (AntiBot.checkLatestBot.getValue()) {
-                                                if (AntiBot.latestBotList.contains(entity5)) {
-                                                   flag8 = false;
-                                                   break label242;
-                                                }
-
-                                                boolean flag9 = true;
-
-                                                for (ItemStack itemStack : playerEntity2.getInventory().armor) {
-                                                   if (!itemStack.isEmpty()) {
-                                                      flag9 = false;
-                                                      break;
-                                                   }
-                                                }
-
-                                                boolean flag10 = playerEntity2.getMainHandStack().isEmpty() && playerEntity2.getOffHandStack().isEmpty();
-
-                                                if (flag9 && flag10) {
-                                                   float f = Math.abs(MathHelper.wrapDegrees(playerEntity2.getYaw()));
-                                                   boolean flag11 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                                                   if (flag11) {
-                                                      flag8 = true;
-                                                      break label242;
-                                                   }
-
-                                                   AntiBot.latestBotList.add(entity5);
-                                                }
-                                             }
-
-                                             if (playerEntity2.isAlive() && !playerEntity2.isInvisible() && playerEntity2.getHealth() != 0.0F) {
-                                                flag8 = false;
-                                             } else {
-                                                flag8 = true;
-                                             }
-                                          }
-                                       }
-                                    } else {
-                                       flag8 = true;
-                                    }
-
-                                    boolean flag12 = !flag8;
-
-                                    flag3 = flag12;
-                                 }
-                              }
-                           }
-                        }
-                     } else {
-                        flag3 = false;
-                     }
-
-                     if (flag3) {
-                        double d = Module.minecraftClient.player.squaredDistanceTo(playerEntity);
-                        double d2 = (double)this.maxRange.getValue().floatValue();
-                        if (d <= d2 * d2) {
-                           LivingEntity livingEntity2 = playerEntity;
-                           UUID uuid = livingEntity2.getUuid();
-                           ArrayDeque arrayDeque = TrajectoryUtil.positionHistory.computeIfAbsent(uuid, TrajectoryUtil::createHistory);
-                           arrayDeque.addLast(livingEntity2.getPos());
-
-                           while (arrayDeque.size() > 5) {
-                              arrayDeque.removeFirst();
-                           }
-                        }
-                     }
-                  }
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() != Stage.PRE || Module.minecraftClient.player == null || Module.minecraftClient.world == null || !this.prediction.getValue()) {
+         return;
+      }
+      for (Entity entity : Module.minecraftClient.world.getEntities()) {
+         if (entity instanceof PlayerEntity player && player.isAlive() && TargetFilter.isValidTarget(player)) {
+            double distanceSquared = Module.minecraftClient.player.squaredDistanceTo(player);
+            double maximumDistance = this.maxRange.getValue().floatValue();
+            if (distanceSquared <= maximumDistance * maximumDistance) {
+               UUID uuid = player.getUuid();
+               ArrayDeque<Vec3d> history = TrajectoryUtil.positionHistory.computeIfAbsent(uuid, TrajectoryUtil::createHistory);
+               history.addLast(player.getPos());
+               while (history.size() > 5) {
+                  history.removeFirst();
                }
             }
          }
       }
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && !Module.minecraftClient.player.isUsingItem()) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Scaffold> clazz = Scaffold.class;
-         ModuleManager moduleManager2 = moduleManager;
-         Class clazz2 = clazz;
-         if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
-            && Module.minecraftClient.currentScreen == null
-            && !Module.minecraftClient.options.attackKey.isPressed()) {
-            if (BowSpammer.active) {
-               return;
-            }
-
-            if (KeyPearl.isPearlActionPending()) {
-               return;
-            }
-
-            Optional optional = findNearestPlayerInRange(this.minRange.getValue().floatValue(), this.maxRange.getValue().floatValue());
-            this.livingEntity = null;
-            if (optional.isEmpty()) {
-               return;
-            }
-
-            this.livingEntity = (LivingEntity)optional.get();
-            PlayerEntity playerEntity = (PlayerEntity)optional.get();
-            Rotation rotation;
-            if (this.prediction.getValue()) {
-               int n = this.predictTicks.getValue().intValue();
-               Vec3d vec3d = TrajectoryUtil.predictPosition(playerEntity, n, this.wallCheck.getValue());
-               rotation = TrajectoryUtil.getRotationTo(vec3d);
-            } else {
-               rotation = RotationUtil.getRotationToEntityPredictive(playerEntity);
-            }
-
-            if (!Module.minecraftClient.player.canSee(playerEntity)) {
-               return;
-            }
-
-            if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())) {
-               label76: {
-                  if (this.autoSwitchOnlyMainHand.getValue()) {
-                     int n2;
-                     AutoKnockBack autoKnockBack = this;
-                     label72:
-                     if (!(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof EnderPearlItem)
-                        && !(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof BowItem)
-                        && !(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof CrossbowItem)) {
-                        int n3 = 0;
-
-                        while (true) {
-                           if (n3 >= 9) {
-                              n2 = -1;
-                              break label72;
-                           }
-
-                           ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n3);
-                           ItemStack itemStack = stack;
-                           boolean flag = (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG);
-
-                           if (flag) {
-                              if (!autoKnockBack.noSpecialItems.getValue()) {
-                                 break;
-                              }
-
-                              itemStack = stack;
-                              if (!itemStack.contains(DataComponentTypes.CUSTOM_NAME)) {
-                                 break;
-                              }
-                           }
-
-                           n3++;
-                        }
-
-                        n2 = n3;
-                     } else {
-                        n2 = -1;
-                     }
-
-                     if (n2 != -1) {
-                        break label76;
-                     }
-                  }
-
-                  if (this.isOffhandUsable()) {
-                     return;
-                  }
-               }
-
-               Rotation rotation2 = rotation;
-               RotationUtil.rotationCandidates.add(new Pair<>(rotation2, 0));
-               moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<StrafeFix> clazz3 = StrafeFix.class;
-               ModuleManager moduleManager3 = moduleManager;
-               Class clazz4 = clazz3;
-               RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager3.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
-                  .resolveMoveFixMode();
-               this.throwQueued = true;
-            }
-
-            return;
-         }
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (Module.minecraftClient.player == null || Module.minecraftClient.world == null || Module.minecraftClient.player.isUsingItem()) {
+         return;
       }
-   }
+      if (Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()
+         || Module.minecraftClient.currentScreen != null || Module.minecraftClient.options.attackKey.isPressed()) {
+         return;
+      }
+      if (BowSpammer.active || KeyPearl.isPearlActionPending()) {
+         return;
+      }
 
-   public Boolean isPredictionDisabled() {
-      boolean flag = !this.prediction.getValue();
-
-      return flag;
-   }
-
-   public boolean isOffhandUsable() {
-      ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-      ItemStack itemStack = offHandStack;
-      boolean flag = (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG);
-
-      if (!flag) {
-         return true;
+      Optional<PlayerEntity> nearestPlayer = findNearestPlayerInRange(this.minRange.getValue().floatValue(), this.maxRange.getValue().floatValue());
+      this.target = null;
+      if (nearestPlayer.isEmpty()) {
+         return;
+      }
+      this.target = nearestPlayer.get();
+      PlayerEntity player = nearestPlayer.get();
+      Rotation rotation;
+      if (this.prediction.getValue()) {
+         int predictionTicks = this.predictTicks.getValue().intValue();
+         Vec3d predictedPosition = TrajectoryUtil.predictPosition(player, predictionTicks, this.wallCheck.getValue());
+         rotation = TrajectoryUtil.getRotationTo(predictedPosition);
       } else {
-         if (this.noSpecialItems.getValue()) {
-            itemStack = offHandStack;
-            if (itemStack.contains(DataComponentTypes.CUSTOM_NAME)) {
-               return true;
+         rotation = RotationUtils.getRotationToEntityPredictive(player);
+      }
+      if (!Module.minecraftClient.player.canSee(player)) {
+         return;
+      }
+      if (!this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())) {
+         return;
+      }
+
+      boolean mainHandAvailable = this.autoSwitchOnlyMainHand.getValue() && this.findProjectileSlot() != -1;
+      if (!mainHandAvailable && !this.hasUsableOffhandProjectile()) {
+         return;
+      }
+      RotationUtils.rotationList.add(new Pair<>(rotation, 0));
+      RotationUtils.strafeFixMode = Southside.INSTANCE.getModuleManager().getModuleByClass(StrafeFix.class).resolveMoveFixMode();
+      this.throwQueued = true;
+   }
+
+   private static boolean isProjectileItem(ItemStack stack) {
+      return stack.getItem() == Items.SNOWBALL || stack.getItem() == Items.EGG;
+   }
+
+   private boolean isUsableProjectile(ItemStack stack) {
+      return isProjectileItem(stack) && (!this.noSpecialItems.getValue() || !stack.contains(DataComponentTypes.CUSTOM_NAME));
+   }
+
+   public boolean hasUsableOffhandProjectile() {
+      return this.isUsableProjectile(Module.minecraftClient.player.getOffHandStack());
+   }
+
+   private int findProjectileSlot() {
+      if (Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof EnderPearlItem
+         || Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof BowItem
+         || Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof CrossbowItem) {
+         return -1;
+      }
+      for (int slot = 0; slot < 9; slot++) {
+         if (this.isUsableProjectile(Module.minecraftClient.player.getInventory().getStack(slot))) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   @EventHandler
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (Module.minecraftClient.player == null) {
+         return;
+      }
+      if (this.previousSlot != -1) {
+         Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+         this.previousSlot = -1;
+      }
+      if (!this.throwQueued || Module.minecraftClient.player.usingItem) {
+         return;
+      }
+
+      if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())
+         && this.hasUsableOffhandProjectile() && !this.autoSwitchOnlyMainHand.getValue()) {
+         this.throwProjectile(Hand.OFF_HAND);
+      }
+      if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())) {
+         int projectileSlot = this.findProjectileSlot();
+         if (projectileSlot != -1 && this.autoSwitchOnlyMainHand.getValue()) {
+            if (KillAura.targetList.isEmpty() && Module.minecraftClient.player.getInventory().getMainHandStack().getItem() != Items.BOW) {
+               int slotToSwitch = this.findProjectileSlot();
+               if (slotToSwitch != -1) {
+                  this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
+                  Module.minecraftClient.player.getInventory().selectedSlot = slotToSwitch;
+               }
+            }
+            if (isProjectileItem(Module.minecraftClient.player.getMainHandStack())) {
+               this.throwProjectile(Hand.MAIN_HAND);
             }
          }
+      }
+   }
 
-         return false;
+   private void throwProjectile(Hand hand) {
+      ClientPlayerEntity player = Module.minecraftClient.player;
+      ActionResult result = Module.minecraftClient.interactionManager != null
+         ? Module.minecraftClient.interactionManager.interactItem(player, hand)
+         : ActionResult.FAIL;
+      if (result.isAccepted()) {
+         Module.minecraftClient.player.swingHand(hand);
+         this.throwTimer.reset();
+         this.throwQueued = false;
       }
    }
 
@@ -576,154 +213,10 @@ public class AutoKnockBack extends Module {
       TrajectoryUtil.clearHistory();
    }
 
-   public Boolean isWallCheckHidden() {
-      boolean flag = !this.prediction.getValue();
-
-      return flag;
-   }
-
-   public AutoKnockBack() {
-      super(Category.Combat, "AutoKnockBack", "test");
-   }
-
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (Module.minecraftClient.player != null) {
-         if (this.previousSlot != -1) {
-            Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-            this.previousSlot = -1;
-         }
-
-         if (this.throwQueued && !Module.minecraftClient.player.usingItem) {
-            if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue()) && !this.isOffhandUsable() && !this.autoSwitchOnlyMainHand.getValue()) {
-               Hand hand = Hand.OFF_HAND;
-               ClientPlayerEntity player = Module.minecraftClient.player;
-               PlayerEntity playerEntity = player;
-               ActionResult actionResult;
-               if (Module.minecraftClient.interactionManager != null) {
-                  actionResult = Module.minecraftClient.interactionManager.interactItem(playerEntity, hand);
-               } else {
-                  actionResult = ActionResult.FAIL;
-               }
-
-               if (actionResult.isAccepted()) {
-                  Module.minecraftClient.player.swingHand(Hand.OFF_HAND);
-                  this.throwTimer.reset();
-                  this.throwQueued = false;
-               }
-            }
-
-            if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())) {
-               int n;
-               AutoKnockBack autoKnockBack = this;
-               label132:
-               if (!(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof EnderPearlItem)
-                  && !(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof BowItem)
-                  && !(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof CrossbowItem)) {
-                  int n2 = 0;
-
-                  while (true) {
-                     if (n2 >= 9) {
-                        n = -1;
-                        break label132;
-                     }
-
-                     ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n2);
-                     ItemStack itemStack = stack;
-                     boolean flag = (itemStack.getItem() == Items.SNOWBALL || itemStack.getItem() == Items.EGG);
-
-                     if (flag) {
-                        if (!autoKnockBack.noSpecialItems.getValue()) {
-                           break;
-                        }
-
-                        itemStack = stack;
-                        if (!itemStack.contains(DataComponentTypes.CUSTOM_NAME)) {
-                           break;
-                        }
-                     }
-
-                     n2++;
-                  }
-
-                  n = n2;
-               } else {
-                  n = -1;
-               }
-
-               if (n != -1 && this.autoSwitchOnlyMainHand.getValue()) {
-                  if (KillAura.targetList.isEmpty() && Module.minecraftClient.player.getInventory().getMainHandStack().getItem() != Items.BOW) {
-                     int n3;
-                     autoKnockBack = this;
-                     label106:
-                     if (!(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof EnderPearlItem)
-                        && !(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof BowItem)
-                        && !(Module.minecraftClient.player.getInventory().getMainHandStack().getItem() instanceof CrossbowItem)) {
-                        int n4 = 0;
-
-                        while (true) {
-                           if (n4 >= 9) {
-                              n3 = -1;
-                              break label106;
-                           }
-
-                           ItemStack stack2 = Module.minecraftClient.player.getInventory().getStack(n4);
-                           ItemStack itemStack2 = stack2;
-                           boolean flag2 = (itemStack2.getItem() == Items.SNOWBALL || itemStack2.getItem() == Items.EGG);
-
-                           if (flag2) {
-                              if (!autoKnockBack.noSpecialItems.getValue()) {
-                                 break;
-                              }
-
-                              itemStack2 = stack2;
-                              if (!itemStack2.contains(DataComponentTypes.CUSTOM_NAME)) {
-                                 break;
-                              }
-                           }
-
-                           n4++;
-                        }
-
-                        n3 = n4;
-                     } else {
-                        n3 = -1;
-                     }
-
-                     if (n3 != -1) {
-                        this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-                        Module.minecraftClient.player.getInventory().selectedSlot = n3;
-                     }
-                  }
-
-                  if (Module.minecraftClient.player.getMainHandStack().getItem() == Items.SNOWBALL
-                     || Module.minecraftClient.player.getMainHandStack().getItem() == Items.EGG) {
-                     Hand hand3 = Hand.MAIN_HAND;
-                     ClientPlayerEntity player2 = Module.minecraftClient.player;
-                     PlayerEntity playerEntity2 = player2;
-                     ActionResult actionResult2;
-                     if (Module.minecraftClient.interactionManager != null) {
-                        actionResult2 = Module.minecraftClient.interactionManager.interactItem(playerEntity2, hand3);
-                     } else {
-                        actionResult2 = ActionResult.FAIL;
-                     }
-
-                     if (actionResult2.isAccepted()) {
-                        Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-                        this.throwTimer.reset();
-                        this.throwQueued = false;
-                     }
-                  }
-               }
-            }
-         }
-      }
-   }
-
    @Override
    public void initPostRunnable() {
       this.linkMinMax(this.minRange, this.maxRange);
-      this.hideIf(this.predictTicks.getLabel(), this::isWallCheckHidden);
-      this.hideIf(this.wallCheck.getLabel(), this::isPredictionDisabled);
+      this.hideIf(this.predictTicks.getLabel(), () -> !this.prediction.getValue());
+      this.hideIf(this.wallCheck.getLabel(), () -> !this.prediction.getValue());
    }
 }

@@ -1,11 +1,11 @@
 package dev.southside.gui;
 
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.widget.CustomButton;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.compat.IasAccountScreenFactory;
-import dev.southside.util.render.SvgIcons;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.compat.IasAccountScreenFactory;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import java.awt.Color;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
@@ -30,7 +30,7 @@ public class SouthsideTitleScreen extends Screen {
    }
 
    public void renderLogoPanel(
-      NanoVGRenderer nanoVGRenderer,
+      NanoVGHelper nanoVGRenderer,
       int n,
       int n2,
       int n3,
@@ -57,7 +57,7 @@ public class SouthsideTitleScreen extends Screen {
       );
       nanoVGRenderer.drawSvgIconTinted(
          l,
-         SvgIcons.brandLogoIcon,
+         SVGs.SOUTHSIDE,
          f,
          f2,
          (float)n7,
@@ -72,16 +72,16 @@ public class SouthsideTitleScreen extends Screen {
          (float)this.height / 2.0F - (float)this.scalePx(12),
          new Color(255, 255, 255, 220).getRGB(),
          (float)n9,
-         FontRegistry.interSemiBold
+         Fonts.SEMIBOLD
       );
       nanoVGRenderer.drawTextLeftTop(
          l,
          "Next Generation",
          f + (float)n8,
-         (float)this.height / 2.0F - (float)this.scalePx(12) + nanoVGRenderer.getLineHeight(l, (float)n9, FontRegistry.interSemiBold) * 0.9F,
+         (float)this.height / 2.0F - (float)this.scalePx(12) + nanoVGRenderer.getLineHeight(l, (float)n9, Fonts.SEMIBOLD) * 0.9F,
          new Color(255, 255, 255, 140).getRGB(),
          (float)n10,
-         FontRegistry.interRegular
+         Fonts.REGULAR
       );
    }
 
@@ -138,7 +138,7 @@ public class SouthsideTitleScreen extends Screen {
       int n15 = this.scalePxClamped(34);
       int n16 = this.scalePxClamped(22);
       int n17 = this.scalePx(74);
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(
          true, var14 -> this.renderLogoPanel(instance, n3, n9, n4, n8, n13, n12, f2, f3, n14, n17, n15, n16, var14)
       );

@@ -1,6 +1,9 @@
 package dev.southside.config;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
+import cc.polyfrost.oneconfig.config.elements.OptionPage;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigHeader;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigKeyBind;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -9,25 +12,25 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.southside.Southside;
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.gui.ScreenManager;
-import dev.southside.gui.clickgui.CategoryPage;
+import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import dev.southside.gui.clickgui.GuiPage;
-import dev.southside.gui.clickgui.ObjectSettingEntry;
-import dev.southside.gui.clickgui.OptionGroup;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigPageButton;
+import cc.polyfrost.oneconfig.config.elements.OptionSubcategory;
 import dev.southside.hud.BackgroundHudElement;
 import dev.southside.hud.HudManager;
 import dev.southside.hud.HudPosition;
 import dev.southside.module.Keybind;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleDescriptor;
-import dev.southside.setting.HudSetting;
-import dev.southside.setting.ObjectSetting;
-import dev.southside.setting.OptionPlacement;
+import cc.polyfrost.oneconfig.config.options.impl.HUD;
+import cc.polyfrost.oneconfig.config.options.impl.Page;
+import cc.polyfrost.oneconfig.config.data.PageLocation;
 import cc.polyfrost.oneconfig.config.options.Option;
-import dev.southside.util.KeybindManager;
-import dev.southside.util.WindowUtil;
+import dev.southside.utils.KeybindManager;
+import dev.southside.utils.WindowUtil;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -59,7 +62,7 @@ public class Configurable {
 
    public void openSettingsScreen() {
       if (this.descriptor != null) {
-         ScreenManager.openScreen(new ClickGuiScreen(new CategoryPage(this.descriptor.settings)));
+         ScreenManager.openScreen(new ClickGuiScreen(new ModConfigPage(this.descriptor.settings)));
       }
    }
 
@@ -88,13 +91,13 @@ public class Configurable {
    }
 
    public final ArrayList buildOptionList(
-      ArrayList options, Object instance, Class type, ModuleSettings moduleSettings, ModuleDescriptor descriptor, Object... groupingOverride
+      ArrayList options, Object instance, Class type, OptionPage optionPage, ModuleDescriptor descriptor, Object... groupingOverride
    ) {
       this.optionsByName.clear();
       this.logger.trace("Generating option list for {}... (targetting={})", descriptor.name, type.getName());
       Class superclass = type.getSuperclass();
       if (superclass != Object.class) {
-         options.addAll(this.buildOptionList(new ArrayList(), instance, superclass, moduleSettings, descriptor, groupingOverride));
+         options.addAll(this.buildOptionList(new ArrayList(), instance, superclass, optionPage, descriptor, groupingOverride));
       }
 
       for (Field field : type.getDeclaredFields()) {
@@ -115,12 +118,12 @@ public class Configurable {
          }
 
          if (fieldValue instanceof Option setting) {
-            if (fieldValue instanceof HudSetting hudSetting) {
+            if (fieldValue instanceof HUD hudSetting) {
                ((HudPosition)hudSetting.getValue().positionSetting.getValue()).setOwner(hudSetting.getValue());
                hudSetting.getValue().setConfigurable(this);
                HudManager.elements.put(hudSetting, hudSetting.getValue());
                ArrayList hudOptions = this.buildOptionList(
-                  new Configurable.HudOptionList(hudSetting), hudSetting.getValue(), hudSetting.getValue().getClass(), moduleSettings, descriptor, hudSetting.category(), hudSetting.group()
+                  new Configurable.HudOptionList(hudSetting), hudSetting.getValue(), hudSetting.getValue().getClass(), optionPage, descriptor, hudSetting.category(), hudSetting.group()
                );
                HudManager.options.addAll(hudOptions);
                if (hudSetting.getValue() instanceof BackgroundHudElement backgroundHudElement) {
@@ -139,24 +142,24 @@ public class Configurable {
                   }
                }
 
-               OptionFactory.getOrCreateOptionGroup(moduleSettings, setting.category(), setting.group()).options.addAll(hudOptions);
-            } else if (fieldValue instanceof ObjectSetting objectSetting) {
-               OptionGroup group = OptionFactory.getOrCreateOptionGroup(moduleSettings, objectSetting.category(), objectSetting.group());
-               Object nestedValue = objectSetting.getValue();
+               OptionFactory.getOrCreateSubcategory(optionPage, setting.category(), setting.group()).options.addAll(hudOptions);
+            } else if (fieldValue instanceof Page page) {
+               OptionSubcategory subcategory = OptionFactory.getOrCreateSubcategory(optionPage, page.category(), page.group());
+               Object nestedValue = page.getValue();
                if (nestedValue != null) {
-                  ObjectSettingEntry nestedEntry;
-                  if (nestedValue instanceof GuiPage) {
-                     nestedEntry = new ObjectSettingEntry(field, instance, objectSetting.getLabel(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), (GuiPage)nestedValue);
+                  ConfigPageButton nestedEntry;
+                  if (nestedValue instanceof GuiPage nestedPage) {
+                     nestedEntry = new ConfigPageButton(field, instance, page.getLabel(), page.getDescription(), page.category(), page.group(), nestedPage);
                   } else {
-                     ModuleSettings nestedSettings = new ModuleSettings(objectSetting.getLabel(), descriptor);
+                     OptionPage nestedSettings = new OptionPage(page.getLabel(), descriptor);
                      this.buildOptionsFor(nestedValue, nestedSettings, descriptor);
-                     nestedEntry = new ObjectSettingEntry(field, instance, objectSetting.getLabel(), objectSetting.getDescription(), objectSetting.category(), objectSetting.group(), nestedSettings);
+                     nestedEntry = new ConfigPageButton(field, instance, page.getLabel(), page.getDescription(), page.category(), page.group(), nestedSettings);
                   }
 
-                  if (objectSetting.getPlacement() == OptionPlacement.TOP) {
-                     group.topEntries.add(nestedEntry);
+                  if (page.getLocation() == PageLocation.TOP) {
+                     subcategory.topButtons.add(nestedEntry);
                   } else {
-                     group.bottomEntries.add(nestedEntry);
+                     subcategory.bottomButtons.add(nestedEntry);
                   }
                }
             } else {
@@ -165,7 +168,7 @@ public class Configurable {
                   option = OptionFactory.createOptionForSetting(setting, (String)groupingOverride[0], (String)groupingOverride[1]);
                   this.optionsByName.put(setting.getLabel(), option);
                } else {
-                  option = OptionFactory.registerOption(moduleSettings, setting);
+                  option = OptionFactory.registerOption(optionPage, setting);
                   this.optionsByName.put(setting.getLabel(), option);
                }
 
@@ -179,7 +182,7 @@ public class Configurable {
    }
 
    public boolean isEnabled() {
-      return (Boolean)this.enabledToggle.getValue();
+      return this.enabledToggle.getValue();
    }
 
    @Deprecated
@@ -195,8 +198,8 @@ public class Configurable {
       enabledToggle.setValue(enabledValue);
    }
 
-   public final ArrayList buildOptionsFor(Object instance, ModuleSettings moduleSettings, ModuleDescriptor descriptor) {
-      return this.buildOptionList(new ArrayList(), instance, instance.getClass(), moduleSettings, descriptor);
+   public final ArrayList buildOptionsFor(Object instance, OptionPage optionPage, ModuleDescriptor descriptor) {
+      return this.buildOptionList(new ArrayList(), instance, instance.getClass(), optionPage, descriptor);
    }
 
    public JsonObject save() {
@@ -221,7 +224,7 @@ public class Configurable {
       Object receiver = null;
 
       for (BasicOption option : this.optionsByName.values()) {
-         if (option instanceof KeybindOption) {
+         if (option instanceof ConfigKeyBind) {
             try {
                Field candidateField = option.getField();
                Keybind candidateKeybind = (Keybind)option.readFieldValue();
@@ -308,9 +311,9 @@ public class Configurable {
             String settingName = setting.getLabel();
             Object settingValue = setting.getValue();
             if (settingValue != null) {
-               if (entryValue instanceof HudSetting) {
+               if (entryValue instanceof HUD) {
                   output.add(settingName, writeToJson(new JsonObject(), settingValue));
-               } else if (entryValue instanceof ObjectSetting) {
+               } else if (entryValue instanceof Page) {
                   Object nestedValue = setting.getValue();
                   if (!(nestedValue instanceof GuiPage)) {
                      output.add(settingName, writeToJson(new JsonObject(), settingValue));
@@ -334,7 +337,7 @@ public class Configurable {
                         JsonObject colorObject = new JsonObject();
                         JsonArray hsba = new JsonArray();
 
-                        for (short channel : color.shortValueArray) {
+                        for (short channel : color.getHsbaChannels()) {
                            hsba.add(channel);
                         }
 
@@ -375,7 +378,7 @@ public class Configurable {
       }
    }
 
-   public void addEnabledListener(Consumer listener) {
+   public void addEnabledListener(Consumer<Boolean> listener) {
       this.enabledListeners.add(listener);
    }
 
@@ -408,7 +411,6 @@ public class Configurable {
 
    @SneakyThrows
    public static void readFromJson(JsonObject input, Object instance) throws Exception {
-      long colorKey = 111526118803162L;
       List<Field> fields = collectConfigFields(instance.getClass());
 
       for (Field field : fields) {
@@ -491,9 +493,9 @@ public class Configurable {
          } else if (entryValue instanceof Option setting) {
             String settingName = setting.getLabel();
             if (input == null) {
-               if (entryValue instanceof HudSetting) {
+               if (entryValue instanceof HUD) {
                   readFromJson(null, setting.getValue());
-               } else if (entryValue instanceof ObjectSetting) {
+               } else if (entryValue instanceof Page) {
                   Object defaultNestedValue = setting.getValue();
                   if (!(defaultNestedValue instanceof GuiPage)) {
                      readFromJson(null, setting.getValue());
@@ -509,9 +511,9 @@ public class Configurable {
 
             JsonElement settingElement = input.get(settingName);
             if (settingElement != null) {
-               if (entryValue instanceof HudSetting) {
+               if (entryValue instanceof HUD) {
                   readFromJson(settingElement.getAsJsonObject(), setting.getValue());
-               } else if (entryValue instanceof ObjectSetting) {
+               } else if (entryValue instanceof Page) {
                   Object nestedValue = setting.getValue();
                   if (!(nestedValue instanceof GuiPage)) {
                      readFromJson(settingElement.getAsJsonObject(), setting.getValue());
@@ -539,7 +541,6 @@ public class Configurable {
                            hsba.get(1).getAsNumber().intValue(),
                            hsba.get(2).getAsNumber().intValue(),
                            hsba.get(3).getAsNumber().intValue(),
-                           colorKey,
                            chromaPeriod.getAsInt()
                         );
                         setting.setValue(color);
@@ -682,11 +683,11 @@ public class Configurable {
    }
 
    public class HudOptionList extends ArrayList<BasicOption> {
-      public final HudSetting hudSetting;
+      public final HUD hudSetting;
 
-      HudOptionList(HudSetting hudSetting) {
+      HudOptionList(HUD hudSetting) {
          this.hudSetting = hudSetting;
-         this.add(new StringOption(null, null, this.hudSetting.getLabel(), this.hudSetting.category(), this.hudSetting.group(), 2));
+         this.add(new ConfigHeader(null, null, this.hudSetting.getLabel(), this.hudSetting.category(), this.hudSetting.group(), 2));
       }
    }
 }

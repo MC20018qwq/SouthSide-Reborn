@@ -1,14 +1,14 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.KeyboardInputPostEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
+import dev.southside.event.events.KeyboardInputPostEvent;
+import dev.southside.event.events.MovementInputEvent;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.StrafeFix;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.MoveFixMode;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.rotation.MoveFixMode;
+import dev.southside.utils.player.PlayerUtils;
+import dev.southside.utils.rotation.RotationUtils;
 import java.util.ArrayList;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.Input;
@@ -49,10 +49,10 @@ public abstract class KeyboardInputMixin extends Input {
       );
       this.movementForward = getMovementMultiplier(this.playerInput.forward(), this.playerInput.backward());
       this.movementSideways = getMovementMultiplier(this.playerInput.left(), this.playerInput.right());
-      KeyboardInputTickEvent keyboardInputTickEvent = (KeyboardInputTickEvent)Southside.INSTANCE
+      MovementInputEvent keyboardInputTickEvent = (MovementInputEvent)Southside.INSTANCE
          .getEventBus()
          .postCancellableEvent(
-            new KeyboardInputTickEvent(
+            new MovementInputEvent(
                this.playerInput.forward(),
                this.playerInput.backward(),
                this.playerInput.left(),
@@ -78,7 +78,7 @@ public abstract class KeyboardInputMixin extends Input {
    }
 
    @Unique
-   private void r(KeyboardInputTickEvent keyboardInputTickEvent) {
+   private void r(MovementInputEvent keyboardInputTickEvent) {
       if (!keyboardInputTickEvent.isModified()) {
          ClientPlayerEntity clientPlayerEntity = MinecraftClient.getInstance().player;
          if (clientPlayerEntity != null) {
@@ -89,9 +89,9 @@ public abstract class KeyboardInputMixin extends Input {
             boolean flag;
             if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
                flag = false;
-            } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Silent) {
+            } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Silent) {
                flag = false;
-            } else if (RotationUtil.getCurrentRotation() != null) {
+            } else if (RotationUtils.getRotation() != null) {
                flag = true;
             } else {
                flag = false;
@@ -105,32 +105,32 @@ public abstract class KeyboardInputMixin extends Input {
                boolean flag2;
                if (!((StrafeFix)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).isEnabled()) {
                   flag2 = false;
-               } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
+               } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
                   flag2 = false;
-               } else if (RotationUtil.getCurrentRotation() != null) {
+               } else if (RotationUtils.getRotation() != null) {
                   flag2 = true;
                } else {
                   flag2 = false;
                }
 
                if (flag2) {
-                  if (RotationUtil.getCurrentRotation() != null) {
-                     Rotation rotation = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-                        ? RotationUtil.currentRotation
+                  if (RotationUtils.getRotation() != null) {
+                     Rotation rotation = RotationUtils.client.player == null && RotationUtils.rotation != null
+                        ? RotationUtils.rotation
                         : (
-                           RotationUtil.client.player == null && RotationUtil.currentRotation == null
+                           RotationUtils.client.player == null && RotationUtils.rotation == null
                               ? new Rotation(0.0F, 0.0F)
                               : (
-                                 RotationUtil.currentRotation == null
-                                    ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                                    : RotationUtil.currentRotation
+                                 RotationUtils.rotation == null
+                                    ? new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch())
+                                    : RotationUtils.rotation
                               )
                         );
                      float movementForward = this.movementForward;
                      float movementSideways = this.movementSideways;
                      float f = 22.5F;
                      float f2 = Math.max(Math.abs(movementForward), Math.abs(movementSideways));
-                     double d = (double)MovementUtil.wrapDegrees(MovementUtil.getMovementYawFromInput(movementForward, movementSideways) - rotation.yaw);
+                     double d = (double)PlayerUtils.wrapDegrees(PlayerUtils.getMovementYawFromInput(movementForward, movementSideways) - rotation.yaw);
                      double d2 = Math.abs(d);
                      movementForward = 0.0F;
                      movementSideways = 0.0F;

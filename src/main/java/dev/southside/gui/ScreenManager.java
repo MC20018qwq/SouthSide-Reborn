@@ -2,11 +2,11 @@ package dev.southside.gui;
 
 import dev.southside.event.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientRenderEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.ClientRenderEvent;
 import dev.southside.gui.clickgui.ClickGuiScreen;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.DelayedTickTask;
+import dev.southside.utils.ClientPlatform;
+import cc.polyfrost.oneconfig.utils.TickDelay;
 import java.util.Deque;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -23,7 +23,7 @@ public final class ScreenManager {
       EventManager.instance.register(new ScreenManager());
    }
 
-   @EventTarget
+   @EventHandler
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
       if (clientRenderEvent.phase == Stage.PRE) {
          if (lastFrameTime == -1L) {
@@ -46,7 +46,7 @@ public final class ScreenManager {
    public static void openScreenDelayed(Screen screen, int delayTicks) {
       Optional<Screen> pendingScreen = Optional.ofNullable(screen);
       pendingScreens.add(pendingScreen);
-      new DelayedTickTask(() -> openScreenOptional(pendingScreen), delayTicks);
+      new TickDelay(() -> openScreenOptional(pendingScreen), delayTicks);
    }
 
    public static float getFrameDelta() {

@@ -4,128 +4,117 @@ import java.util.LinkedList;
 import net.minecraft.entity.player.PlayerEntity;
 
 public class ScaffoldRotationCheck implements PlayerCheck {
-   public static final double rotationDeltaThreshold = 35.0;
-   public static final double rotationSumThreshold = 360.0;
-   public static final double rotationVarianceThreshold = 70.0;
-   public static final double largeDeltaThreshold = 20.0;
-   public static final int yawHistorySize = 10;
-   public static final int sampleCooldownTicks = 40;
+   private static final double SNAP_THRESHOLD = 35.0;
+   private static final double TOTAL_ROTATION_THRESHOLD = 360.0;
+   private static final double VARIANCE_THRESHOLD = 70.0;
+   private static final double LARGE_DELTA_THRESHOLD = 20.0;
+   private static final int YAW_HISTORY_SIZE = 10;
+   private static final int SAMPLE_COOLDOWN_TICKS = 40;
    public static boolean enabled = true;
 
-   public boolean hasActiveSample(HackerProfile hackerProfile) {
-      return hackerProfile.getTargetBlockPos() != null && !hackerProfile.getEventTimestamps().isEmpty();
+   public boolean hasActiveSample(HackerProfile profile) {
+      return profile.getTargetBlockPos() != null && !profile.getPlacementTimestamps().isEmpty();
    }
 
    @Override
-   public void checkPlayer(HackerProfile hackerProfile) {
-      PlayerEntity player = hackerProfile.getPlayer();
+   public void checkPlayer(HackerProfile profile) {
+      PlayerEntity player = profile.getPlayer();
       int age = player.age;
       float yaw = player.getYaw();
-      LinkedList yawHistory = hackerProfile.getYawHistory();
-      yawHistory.addLast(yaw);
-      if (yawHistory.size() > 10) {
-         yawHistory.removeFirst();
+      LinkedList<Float> history = profile.getYawHistory();
+      history.addLast(yaw);
+      if (history.size() > YAW_HISTORY_SIZE) {
+         history.removeFirst();
+      }
+      if (!hasActiveSample(profile) || history.size() < 4) {
+         return;
+      }
+      if (!(age - profile.getLastTowerFlagTick() >= SAMPLE_COOLDOWN_TICKS
+         || age - profile.getLastScaffoldSpeedFlagTick() >= SAMPLE_COOLDOWN_TICKS)) {
+         return;
+      }
+      double[] deltas = new double[history.size() - 1];
+      for (int index = 0; index < deltas.length; index++) {
+         deltas[index] = wrapDegrees((double) (history.get(index + 1) - history.get(index)));
       }
 
-      if (this.hasActiveSample(hackerProfile)) {
-         if (yawHistory.size() >= 4) {
-            if (age - hackerProfile.getLastTowerFlagTick() >= 40 || age - hackerProfile.getScaffoldSampleTick() >= 40) {
-               double[] ds = new double[yawHistory.size() - 1];
-
-               for (int i = 0; i < ds.length; i++) {
-                  ds[i] = wrapDegrees((double)((Float)yawHistory.get(i + 1) - (Float)yawHistory.get(i)));
-               }
-
-               boolean flag = false;
-
-               for (int j = Math.max(0, ds.length - 2); j < ds.length; j++) {
-                  if (Math.abs(ds[j]) > 35.0) {
-                     flag = true;
-                     break;
-                  }
-               }
-
-               if (flag) {
-                  hackerProfile.setRotationSnapCounter(hackerProfile.getRotationSnapCounter() + 1);
-                  if (hackerProfile.getRotationSnapCounter() >= 3) {
-                     hackerProfile.flagPlayer(3.0F, "Scaffold (Rotation Snap)");
-                     hackerProfile.setRotationSnapCounter(0);
-                  }
-               } else if (hackerProfile.getRotationSnapCounter() > 0) {
-                  hackerProfile.setRotationSnapCounter(hackerProfile.getRotationSnapCounter() - 1);
-               }
-
-               double d = 0.0;
-
-               for (double d2 : ds) {
-                  d += Math.abs(d2);
-               }
-
-               if (d > 360.0) {
-                  hackerProfile.setRotationSumFlags(hackerProfile.getRotationSumFlags() + 1);
-                  if (hackerProfile.getRotationSumFlags() >= 2) {
-                     hackerProfile.flagPlayer(2.0F, "Scaffold (Rotation Sum)");
-                     hackerProfile.setRotationSumFlags(0);
-                  }
-               } else if (hackerProfile.getRotationSumFlags() > 0) {
-                  hackerProfile.setRotationSumFlags(hackerProfile.getRotationSumFlags() - 1);
-               }
-
-               double length = d / (double)ds.length;
-               double d3 = 0.0;
-
-               for (double d4 : ds) {
-                  double d5 = Math.abs(d4) - length;
-                  d3 += d5 * d5;
-               }
-
-               double length2 = d3 / (double)ds.length;
-               if (length2 > 70.0) {
-                  hackerProfile.setRotationVarianceFlags(hackerProfile.getRotationVarianceFlags() + 1);
-                  if (hackerProfile.getRotationVarianceFlags() >= 3) {
-                     hackerProfile.flagPlayer(1.5F, "Scaffold (Rotation Variance)");
-                     hackerProfile.setRotationVarianceFlags(0);
-                  }
-               } else if (hackerProfile.getRotationVarianceFlags() > 0) {
-                  hackerProfile.setRotationVarianceFlags(hackerProfile.getRotationVarianceFlags() - 1);
-               }
-
-               int n = 0;
-
-               for (double d6 : ds) {
-                  if (Math.abs(d6) > 20.0) {
-                     n++;
-                  }
-               }
-
-               if (n > 4) {
-                  hackerProfile.setRotationSwitchCounter(hackerProfile.getRotationSwitchCounter() + 1);
-                  if (hackerProfile.getRotationSwitchCounter() >= 2) {
-                     hackerProfile.flagPlayer(1.5F, "Scaffold (Rotation Switch)");
-                     hackerProfile.setRotationSwitchCounter(0);
-                  }
-               } else if (hackerProfile.getRotationSwitchCounter() > 0) {
-                  hackerProfile.setRotationSwitchCounter(hackerProfile.getRotationSwitchCounter() - 1);
-               }
-            }
+      boolean snapped = false;
+      for (int index = Math.max(0, deltas.length - 2); index < deltas.length; index++) {
+         if (Math.abs(deltas[index]) > SNAP_THRESHOLD) {
+            snapped = true;
+            break;
          }
       }
-   }
-
-   public static void setCheckEnabled(boolean flag) {
-      enabled = flag;
-   }
-
-   public static double wrapDegrees(double d) {
-      double d2 = d % 360.0;
-      if (d2 > 180.0) {
-         d2 -= 360.0;
+      if (snapped) {
+         profile.setRotationSnapCounter(profile.getRotationSnapCounter() + 1);
+         if (profile.getRotationSnapCounter() >= 3) {
+            profile.flagPlayer(3.0F, "Scaffold (Rotation Snap)");
+            profile.setRotationSnapCounter(0);
+         }
+      } else if (profile.getRotationSnapCounter() > 0) {
+         profile.setRotationSnapCounter(profile.getRotationSnapCounter() - 1);
       }
 
-      if (d2 < -180.0) {
-         d2 += 360.0;
+      double totalRotation = 0.0;
+      for (double delta : deltas) {
+         totalRotation += Math.abs(delta);
+      }
+      if (totalRotation > TOTAL_ROTATION_THRESHOLD) {
+         profile.setRotationSumFlags(profile.getRotationSumFlags() + 1);
+         if (profile.getRotationSumFlags() >= 2) {
+            profile.flagPlayer(2.0F, "Scaffold (Rotation Sum)");
+            profile.setRotationSumFlags(0);
+         }
+      } else if (profile.getRotationSumFlags() > 0) {
+         profile.setRotationSumFlags(profile.getRotationSumFlags() - 1);
       }
 
-      return d2;
+      double mean = totalRotation / (double) deltas.length;
+      double squaredDeviation = 0.0;
+      for (double delta : deltas) {
+         double deviation = Math.abs(delta) - mean;
+         squaredDeviation += deviation * deviation;
+      }
+      double variance = squaredDeviation / (double) deltas.length;
+      if (variance > VARIANCE_THRESHOLD) {
+         profile.setRotationVarianceFlags(profile.getRotationVarianceFlags() + 1);
+         if (profile.getRotationVarianceFlags() >= 3) {
+            profile.flagPlayer(1.5F, "Scaffold (Rotation Variance)");
+            profile.setRotationVarianceFlags(0);
+         }
+      } else if (profile.getRotationVarianceFlags() > 0) {
+         profile.setRotationVarianceFlags(profile.getRotationVarianceFlags() - 1);
+      }
+
+      int largeDeltas = 0;
+      for (double delta : deltas) {
+         if (Math.abs(delta) > LARGE_DELTA_THRESHOLD) {
+            largeDeltas++;
+         }
+      }
+      if (largeDeltas > 4) {
+         profile.setRotationSwitchCounter(profile.getRotationSwitchCounter() + 1);
+         if (profile.getRotationSwitchCounter() >= 2) {
+            profile.flagPlayer(1.5F, "Scaffold (Rotation Switch)");
+            profile.setRotationSwitchCounter(0);
+         }
+      } else if (profile.getRotationSwitchCounter() > 0) {
+         profile.setRotationSwitchCounter(profile.getRotationSwitchCounter() - 1);
+      }
+   }
+
+   public static void setCheckEnabled(boolean enabled) {
+      ScaffoldRotationCheck.enabled = enabled;
+   }
+
+   public static double wrapDegrees(double angle) {
+      double wrapped = angle % 360.0;
+      if (wrapped > 180.0) {
+         wrapped -= 360.0;
+      }
+      if (wrapped < -180.0) {
+         wrapped += 360.0;
+      }
+      return wrapped;
    }
 }

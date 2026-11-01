@@ -1,35 +1,37 @@
 package dev.southside.gui.clickgui;
 
 import dev.southside.config.ClientPreferences;
-import dev.southside.config.FocusableOption;
-import dev.southside.config.ModuleSettings;
+import cc.polyfrost.oneconfig.gui.elements.IFocusable;
+import cc.polyfrost.oneconfig.config.elements.OptionPage;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import dev.southside.config.OptionGroupList;
-import dev.southside.data.ColorPalette;
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.elements.OptionCategory;
+import cc.polyfrost.oneconfig.config.elements.OptionSubcategory;
+import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.event.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientRenderEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.ClientRenderEvent;
 import dev.southside.gui.ComponentScreen;
 import dev.southside.gui.ScreenManager;
-import dev.southside.gui.animation.Animation;
-import dev.southside.gui.animation.BackOverShootAnimation;
-import dev.southside.gui.animation.EaseOutExpoAnimation;
-import dev.southside.gui.animation.InstantAnimation;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.EaseInBack;
+import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
 import dev.southside.gui.component.ColorPickerPopup;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
 import dev.southside.gui.widget.GuiWidget;
 import dev.southside.gui.widget.TextInputWidget;
 import dev.southside.hud.NotificationToastManager;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.math.InterpolationUtil;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
-import dev.southside.util.render.SvgIcons;
+import dev.southside.utils.ClientPlatform;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.math.InterpolationUtil;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import java.util.ArrayList;
 import org.jetbrains.annotations.NotNull;
 
@@ -37,18 +39,18 @@ public class ClickGuiScreen extends ComponentScreen {
    public static final RenderContext screenRenderContext = new RenderContext();
    public static ClickGuiScreen instance;
    public final CategorySidebar sidebar = new CategorySidebar();
-   public final TextInputWidget searchField = new TextInputWidget(248, 40, "Search...", false, false, SvgIcons.searchIcon, 12.0F);
+   public final TextInputWidget searchField = new TextInputWidget(248, 40, "Search...", false, false, SVGs.SEARCH_SM, 12.0F);
    public final ArrayList<GuiPage> backHistory = new ArrayList<>();
    public final ArrayList<GuiPage> forwardHistory = new ArrayList<>();
-   public final GuiWidget backButton = new GuiWidget(40, 40, ColorPalette.outline, true);
-   public final GuiWidget forwardButton = new GuiWidget(40, 40, ColorPalette.outline, true);
+   public final GuiWidget backButton = new GuiWidget(40, 40, ColorPalette.TERTIARY, true);
+   public final GuiWidget forwardButton = new GuiWidget(40, 40, ColorPalette.TERTIARY, true);
    public ColorPickerPopup activeColorPicker;
    public boolean guiKeysEnabled = true;
    public GuiPage currentPage;
    public GuiPage previousPage;
    public Animation pageTransitionAnimation;
    public long lastOpenTime = -1L;
-   public Animation openingAnimation = new InstantAnimation(0.0F);
+   public Animation openingAnimation = new DummyAnimation(0.0F);
    public boolean pendingOpening = true;
    public boolean closing = false;
    public float currentAlpha = 0.0F;
@@ -84,7 +86,7 @@ public class ClickGuiScreen extends ComponentScreen {
    }
 
    public void openPageInstant(@NotNull GuiPage guiPage, boolean flag) {
-      this.switchPage(guiPage, new InstantAnimation(2128.0F), flag);
+      this.switchPage(guiPage, new DummyAnimation(2128.0F), flag);
    }
 
    public static boolean isOpen() {
@@ -98,7 +100,7 @@ public class ClickGuiScreen extends ComponentScreen {
    public void pushPageAnimated(@NotNull GuiPage guiPage, boolean flag) {
       this.switchPage(
          guiPage,
-         new EaseOutExpoAnimation((int)(ClientPreferences.instance.pageAnimationDuration.getValue().floatValue() * 1000.0F), 224.0F, 2128.0F, false),
+         new EaseOutExpo((int)(ClientPreferences.instance.pageAnimationDuration.getValue().floatValue() * 1000.0F), 224.0F, 2128.0F, false),
          flag
       );
    }
@@ -107,8 +109,8 @@ public class ClickGuiScreen extends ComponentScreen {
    public void renderComponents(long l, RenderContext renderContext) {
       RenderContext renderContext2 = renderContext;
       this.rendering = true;
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      ScissorStack instance2 = ScissorStack.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
+      ScissorHelper instance2 = ScissorHelper.INSTANCE;
       boolean flag = renderContext == null;
 
       if (ClientPreferences.instance.openingAnimation.getValue()) {
@@ -121,13 +123,13 @@ public class ClickGuiScreen extends ComponentScreen {
                      float f2 = 0.1F;
                      float f3 = 0.0F;
                      float f4 = f;
-                     this.openingAnimation = new EaseOutExpoAnimation(n, InterpolationUtil.clamp(f4, f3, f2), 0.0F, false);
+                     this.openingAnimation = new EaseOutExpo(n, InterpolationUtil.clamp(f4, f3, f2), 0.0F, false);
                      break;
                   case 1:
                      float f5 = 1.0F;
                      float f6 = 0.0F;
                      float currentScale = this.currentScale;
-                     this.openingAnimation = new BackOverShootAnimation(n, InterpolationUtil.clamp(currentScale, f6, f5), 0.0F, false);
+                     this.openingAnimation = new EaseInBack(n, InterpolationUtil.clamp(currentScale, f6, f5), 0.0F, false);
                }
             }
          } else if (!flag && this.pendingOpening) {
@@ -151,7 +153,7 @@ public class ClickGuiScreen extends ComponentScreen {
                   boolean flag3 = false;
                   float f11 = 0.1F;
                   float f12 = f10;
-                  this.openingAnimation = new EaseOutExpoAnimation(n2, f12, f11, flag3);
+                  this.openingAnimation = new EaseOutExpo(n2, f12, f11, flag3);
                   break;
                case 1:
                   int n3;
@@ -170,7 +172,7 @@ public class ClickGuiScreen extends ComponentScreen {
                   boolean flag4 = false;
                   float f17 = 1.0F;
                   float f18 = f16;
-                  this.openingAnimation = new EaseOutExpoAnimation(n3, f18, f17, flag4);
+                  this.openingAnimation = new EaseOutExpo(n3, f18, f17, flag4);
             }
 
             this.pendingOpening = false;
@@ -220,16 +222,16 @@ public class ClickGuiScreen extends ComponentScreen {
       instance.scale(l, currentScale2, currentScale2);
       renderContext2.setScale((double)currentScale2, (double)currentScale2);
       instance.drawGlowShadow(l, (float)n4, (float)n5, 1280.0F, 800.0F, 64.0F, 0.0F, 20.0F);
-      Rect rect = instance2.pushScissor(l, (float)n4, (float)n5, 224.0F, 800.0F);
+      Scissor rect = instance2.scissor(l, (float)n4, (float)n5, 224.0F, 800.0F);
       instance.drawRoundedRect(l, (float)n4, (float)n5, 244.0F, 800.0F, -233499113, 20.0F);
-      instance2.removeScissor(l, rect);
-      Rect rect2 = instance2.pushScissor(l, (float)(n4 + 224), (float)n5, 1056.0F, 800.0F);
+      instance2.resetScissor(l, rect);
+      Scissor rect2 = instance2.scissor(l, (float)(n4 + 224), (float)n5, 1056.0F, 800.0F);
       instance.drawRoundedRect(l, (float)(n4 + 224 - 20), (float)n5, 1076.0F, 800.0F, -15395305, 20.0F);
-      instance2.removeScissor(l, rect2);
+      instance2.resetScissor(l, rect2);
       instance.drawLine(l, (float)(n4 + 224), (float)(n5 + 72), (float)(n4 + 1280), (float)(n5 + 72), 1.0F, -14539994);
       instance.drawLine(l, (float)(n4 + 224), (float)n5, (float)(n4 + 222), (float)(n5 + 800), 1.0F, -14539994);
-      instance.drawSvgIcon(l, SvgIcons.brandLogoIcon, (float)n4 + 27.0F, (float)n5 + 18.0F, 40.0F, 40.0F);
-      instance.drawTextLeftTop(l, "SOUTHSIDE", (float)n4 + 67.0F, (float)n5 + 40.0F, -1, 15.0F, FontRegistry.interBold);
+      instance.drawSvgIcon(l, SVGs.SOUTHSIDE, (float)n4 + 27.0F, (float)n5 + 18.0F, 40.0F, 40.0F);
+      instance.drawTextLeftTop(l, "SOUTHSIDE", (float)n4 + 67.0F, (float)n5 + 40.0F, -1, 15.0F, Fonts.BOLD);
       this.searchField.draw(l, (float)(n4 + 1020), (float)(n5 + 16), renderContext2);
       this.sidebar.renderSidebar(l, n4, n5, renderContext2);
       this.backButton.updateMouseState((float)(n4 + 240), (float)(n5 + 16), renderContext2);
@@ -244,7 +246,7 @@ public class ClickGuiScreen extends ComponentScreen {
          }
       }
 
-      instance.drawSvgIconTinted(l, SvgIcons.backArrowIcon, (float)(n4 + 250), (float)(n5 + 26), 20.0F, 20.0F, this.backButton.fillColor);
+      instance.drawSvgIconTinted(l, SVGs.ARROW_LEFT, (float)(n4 + 250), (float)(n5 + 26), 20.0F, 20.0F, this.backButton.fillColor);
       instance.setAlpha(l, 1.0F);
       if (this.forwardHistory.isEmpty()) {
          this.forwardButton.setWidgetDisabled(true);
@@ -256,11 +258,11 @@ public class ClickGuiScreen extends ComponentScreen {
          }
       }
 
-      instance.drawSvgIconTinted(l, SvgIcons.forwardArrowIcon, (float)(n4 + 290), (float)(n5 + 26), 20.0F, 20.0F, this.forwardButton.fillColor);
+      instance.drawSvgIconTinted(l, SVGs.ARROW_RIGHT, (float)(n4 + 290), (float)(n5 + 26), 20.0F, 20.0F, this.forwardButton.fillColor);
       instance.setAlpha(l, 1.0F);
       this.handleHistoryNavigation(this.backButton.wasClicked(), this.forwardButton.wasClicked());
-      instance2.pushScissor(l, (float)(n4 + 224), (float)(n5 + 72), 1056.0F, 728.0F);
-      Rect rect3 = renderContext2.pushRegion((float)n4, (float)n5, 224.0F, 728.0F);
+      instance2.scissor(l, (float)(n4 + 224), (float)(n5 + 72), 1056.0F, 728.0F);
+      Scissor rect3 = renderContext2.pushRegion((float)n4, (float)n5, 224.0F, 728.0F);
       if (this.previousPage != null && this.pageTransitionAnimation != null) {
          float f30 = this.pageTransitionAnimation.advance(ScreenManager.getFrameDelta());
          if (!this.pageTransitionAnimation.isReversed()) {
@@ -299,7 +301,7 @@ public class ClickGuiScreen extends ComponentScreen {
 
       for (int i = 0; i < this.currentPage.history.size(); i++) {
          String title = this.currentPage.history.get(i).getTitle();
-         float textWidth = instance.getTextWidth(l, title, 24.0F, FontRegistry.interSemiBold);
+         float textWidth = instance.getTextWidth(l, title, 24.0F, Fonts.SEMIBOLD);
          boolean flag5 = renderContext2.isMouseOverDirect((float)((int)f31), (float)(n5 + 24), (float)((int)textWidth), 36.0F);
          int n19 = -1711276033;
          if (i == this.currentPage.history.size() - 1) {
@@ -308,9 +310,9 @@ public class ClickGuiScreen extends ComponentScreen {
             n19 = -855638017;
          }
 
-         instance.drawTextLeftTop(l, title, f31, (float)(n5 + 38), n19, 24.0F, FontRegistry.interSemiBold);
+         instance.drawTextLeftTop(l, title, f31, (float)(n5 + 38), n19, 24.0F, Fonts.SEMIBOLD);
          if (i != 0) {
-            instance.drawSvgIconTinted(l, SvgIcons.settingsIcon, f31 - 28.0F, (float)(n5 + 25), 24.0F, 24.0F, n19);
+            instance.drawSvgIconTinted(l, SVGs.CARET_RIGHT, f31 - 28.0F, (float)(n5 + 25), 24.0F, 24.0F, n19);
          }
 
          if (flag5 && renderContext2.isClickReady()) {
@@ -372,7 +374,7 @@ public class ClickGuiScreen extends ComponentScreen {
 
    public void switchPage(@NotNull GuiPage guiPage, Animation animation, boolean flag) {
       if (!ClientPreferences.instance.showPageAnimations.getValue()) {
-         animation = new InstantAnimation(((Animation)animation).getEndValue());
+         animation = new DummyAnimation(((Animation)animation).getEndValue());
       }
 
       if (guiPage != this.currentPage) {
@@ -401,7 +403,7 @@ public class ClickGuiScreen extends ComponentScreen {
             }
          }
 
-         this.sidebar.selectCategoryByName(guiPage.history.get(0).getTitle(), animation instanceof InstantAnimation);
+         this.sidebar.selectCategoryByName(guiPage.history.get(0).getTitle(), animation instanceof DummyAnimation);
          if (flag) {
             this.backHistory.add(0, this.currentPage);
             this.forwardHistory.clear();
@@ -459,11 +461,11 @@ public class ClickGuiScreen extends ComponentScreen {
       return (float)(Math.floor((double)(f2 / 0.05F)) * 0.05F);
    }
 
-   @EventTarget
+   @EventHandler
    public void onClientRender(ClientRenderEvent clientRenderEvent) {
       if (this.closing && clientRenderEvent.phase != Stage.PRE) {
          if (ClientPlatform.getScreenManager().getScreen() != this) {
-            NanoVGRenderer.instance.renderFrame(var2 -> this.onRenderTick(clientRenderEvent, var2));
+            NanoVGHelper.INSTANCE.renderFrame(var2 -> this.onRenderTick(clientRenderEvent, var2));
             if ((double)this.currentAlpha <= 0.01) {
                this.closing = false;
             }
@@ -499,7 +501,7 @@ public class ClickGuiScreen extends ComponentScreen {
                   this.backHistory.add(0, this.currentPage);
                   this.switchPage(
                      this.forwardHistory.get(0),
-                     new EaseOutExpoAnimation((int)(ClientPreferences.instance.pageAnimationDuration.getValue().floatValue() * 1000.0F), 224.0F, 2128.0F, true),
+                     new EaseOutExpo((int)(ClientPreferences.instance.pageAnimationDuration.getValue().floatValue() * 1000.0F), 224.0F, 2128.0F, true),
                      false
                   );
                   Object obj = this.forwardHistory.remove(0);
@@ -527,19 +529,13 @@ public class ClickGuiScreen extends ComponentScreen {
             return;
          }
 
-         if (this.currentPage instanceof CategoryPage categoryPage) {
-            OptionGroupList optionGroupList = categoryPage.getCategory().groups.get(categoryPage.getSelectedSubcategory());
-            if (optionGroupList != null) {
-               for (OptionGroup optionGroup : optionGroupList.groups) {
-                  for (BasicOption option : optionGroup.options) {
-                     if (option.isConditionMet()) {
-                        boolean flag = option instanceof FocusableOption;
-                        if (flag) {
-                           boolean flag2 = ((FocusableOption)option).hasActiveInput();
-                           if (flag2) {
-                              return;
-                           }
-                        }
+         if (this.currentPage instanceof ModConfigPage configPage) {
+            OptionCategory category = configPage.getPage().categories.get(configPage.getSelectedCategory());
+            if (category != null) {
+               for (OptionSubcategory subcategory : category.subcategories) {
+                  for (BasicOption option : subcategory.options) {
+                     if (option.isConditionMet() && option instanceof IFocusable focusable && focusable.hasFocus()) {
+                        return;
                      }
                   }
                }
@@ -584,11 +580,11 @@ public class ClickGuiScreen extends ComponentScreen {
             }
             break;
          case 1:
-            ModuleSettings settings = ClientPreferences.getInstance().descriptor.settings;
-            if (!(this.currentPage instanceof CategoryPage categoryPage) || categoryPage.getCategory() != settings) {
+            OptionPage settings = ClientPreferences.getInstance().descriptor.settings;
+            if (!(this.currentPage instanceof ModConfigPage configPage) || configPage.getPage() != settings) {
                this.backHistory.clear();
                this.navigateTo(
-                  new CategoryPage(ClientPreferences.getInstance().descriptor.settings, true), false, flag
+                  new ModConfigPage(ClientPreferences.getInstance().descriptor.settings, true), false, flag
                );
             }
          case 2:

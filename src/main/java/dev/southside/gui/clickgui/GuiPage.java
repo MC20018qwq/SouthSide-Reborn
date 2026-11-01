@@ -1,21 +1,21 @@
 package dev.southside.gui.clickgui;
 
-import dev.southside.data.ColorPalette;
-import dev.southside.gui.animation.Animation;
-import dev.southside.gui.animation.EaseOutQuadAnimation;
-import dev.southside.gui.render.AnimatedPalette;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.EaseOutQuad;
+import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
+import dev.southside.utils.ClientPlatform;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import java.util.ArrayList;
 import java.util.Objects;
 
 public abstract class GuiPage {
    public final String title;
    public Animation scrollAnimation;
-   public final AnimatedPalette scrollbarPalette = new AnimatedPalette(new ColorPalette(0, -1724433595, -1724433595), 200);
+   public final ColorAnimation scrollbarPalette = new ColorAnimation(new ColorPalette(0, -1724433595, -1724433595), 200);
    public float scrollOffset;
    public long lastScrollTime;
    public boolean mouseDown;
@@ -67,7 +67,7 @@ public abstract class GuiPage {
    }
 
    public void renderWithScrolling(long nvgContext, int x, int y, RenderContext renderContext) {
-      ScissorStack scissors = ScissorStack.instance;
+      ScissorHelper scissors = ScissorHelper.INSTANCE;
       int contentHeight = this.getContentHeight();
       int headerHeight = this.renderHeader(nvgContext, x, y, renderContext);
       if (ClickGuiScreen.instance != null && !Objects.equals(this.searchQuery, ClickGuiScreen.instance.getSearchText())) {
@@ -79,11 +79,11 @@ public abstract class GuiPage {
 
       this.animatedScroll = animatedOffset;
       float thumbHeight = 728.0F / (float)contentHeight * 728.0F;
-      Rect scissorRegion = scissors.pushScissor(nvgContext, (float)x, (float)(y + headerHeight), 1056.0F, (float)(728 - headerHeight));
-      Rect inputRegion = renderContext.pushRegion((float)x, (float)y, 1056.0F, (float)headerHeight);
+      Scissor scissorRegion = scissors.scissor(nvgContext, (float)x, (float)(y + headerHeight), 1056.0F, (float)(728 - headerHeight));
+      Scissor inputRegion = renderContext.pushRegion((float)x, (float)y, 1056.0F, (float)headerHeight);
       if (contentHeight <= 728) {
          this.renderPage(nvgContext, x, y, renderContext);
-         scissors.removeScissor(nvgContext, scissorRegion);
+         scissors.resetScissor(nvgContext, scissorRegion);
          renderContext.popRegion(inputRegion);
       } else {
          this.renderPage(nvgContext, x, (int)((float)y + this.animatedScroll), renderContext);
@@ -91,7 +91,7 @@ public abstract class GuiPage {
             this.draggingScrollbar = false;
          }
 
-         scissors.removeScissor(nvgContext, scissorRegion);
+         scissors.resetScissor(nvgContext, scissorRegion);
          renderContext.popRegion(inputRegion);
          float scrollDelta = (float)renderContext.getScrollDelta();
          if (scrollDelta != 0.0F) {
@@ -102,7 +102,7 @@ public abstract class GuiPage {
                this.scrollOffset = (float)(-contentHeight + 728);
             }
 
-            this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScroll, this.scrollOffset, false);
+            this.scrollAnimation = new EaseOutQuad(150, this.animatedScroll, this.scrollOffset, false);
             this.lastScrollTime = System.currentTimeMillis();
          } else if (this.scrollAnimation != null && this.scrollAnimation.isFinished()) {
             this.scrollAnimation = null;
@@ -128,14 +128,14 @@ public abstract class GuiPage {
                   this.scrollOffset = (float)(-contentHeight + 728);
                }
 
-               this.scrollAnimation = new EaseOutQuadAnimation(150, this.animatedScroll, this.scrollOffset, false);
+               this.scrollAnimation = new EaseOutQuad(150, this.animatedScroll, this.scrollOffset, false);
             }
 
             float thumbX = (float)(x + 1048);
             float thumbY = (float)y - thumbOffset;
-            AnimatedPalette thumbPalette = this.scrollbarPalette;
-            NanoVGRenderer thumbRenderer = NanoVGRenderer.instance;
-            int stateColor = thumbPalette.getStateColor(thumbHovered || recentlyScrolled, this.draggingScrollbar);
+            ColorAnimation thumbPalette = this.scrollbarPalette;
+            NanoVGHelper thumbRenderer = NanoVGHelper.INSTANCE;
+            int stateColor = thumbPalette.getColor(thumbHovered || recentlyScrolled, this.draggingScrollbar);
             thumbRenderer.drawRoundedRect(nvgContext, thumbX, thumbY, 4.0F, thumbHeight, stateColor, 4.0F);
          }
       }

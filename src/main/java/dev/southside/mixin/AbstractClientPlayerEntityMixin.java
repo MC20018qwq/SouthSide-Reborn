@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.GetFovMultiplierEvent;
+import dev.southside.event.events.UpdateFoVEvent;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +17,7 @@ public abstract class AbstractClientPlayerEntityMixin {
    )
    private void onGetFovMultiplierReturn(CallbackInfoReturnable<Float> callbackInfoReturnable) {
       Float returnValue = (Float)callbackInfoReturnable.getReturnValue();
-      GetFovMultiplierEvent getFovMultiplierEvent = new GetFovMultiplierEvent(returnValue);
+      UpdateFoVEvent getFovMultiplierEvent = new UpdateFoVEvent(returnValue);
       Southside.INSTANCE.getEventBus().postCancellable(getFovMultiplierEvent);
       callbackInfoReturnable.setReturnValue(getFovMultiplierEvent.getFovMultiplier());
    }

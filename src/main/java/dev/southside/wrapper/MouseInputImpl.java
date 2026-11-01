@@ -2,8 +2,8 @@ package dev.southside.wrapper;
 
 import dev.southside.mixin.MouseAccessor;
 import dev.southside.mixin.ScrollerAccessor;
-import dev.southside.util.MinecraftUtil;
-import dev.southside.util.input.MouseUtils;
+import dev.southside.utils.MinecraftUtil;
+import dev.southside.utils.input.MouseUtils;
 import org.lwjgl.glfw.GLFW;
 
 public class MouseInputImpl implements MouseInput {

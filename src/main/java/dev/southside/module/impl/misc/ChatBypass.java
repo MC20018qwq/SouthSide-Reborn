@@ -3,7 +3,6 @@ package dev.southside.module.impl.misc;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.awt.Color;
 import java.awt.Font;
@@ -11,22 +10,22 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
 public class ChatBypass extends Module {
+   private static final int BRAILLE_ROWS = 4;
    public final Switch addComma = new Switch("Add Comma", true);
+
    public static boolean isAddCommaEnabled() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<ChatBypass> clazz = ChatBypass.class;
-      Class clazz2 = clazz;
-      return ((ChatBypass)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow()).addComma.getValue();
+      ChatBypass chatBypass = Southside.INSTANCE.getModuleManager().getModuleByClass(ChatBypass.class);
+      return chatBypass.addComma.getValue();
    }
 
    public static String[] splitGlyphBits(char character) {
       int[][] bitmap = renderGlyphBitmap(character);
-      StringBuilder[] lines = new StringBuilder[4];
+      StringBuilder[] lines = new StringBuilder[BRAILLE_ROWS];
       for (int line = 0; line < lines.length; line++) {
          lines[line] = new StringBuilder();
       }
 
-      String[] result = new String[4];
+      String[] result = new String[BRAILLE_ROWS];
       for (int row = 0; row < 16; row += 4) {
          for (int column = 0; column < 16; column += 2) {
             // One output character contains a 4-by-2 cell, in Unicode braille dot order.
@@ -48,62 +47,52 @@ public class ChatBypass extends Module {
       return result;
    }
 
-   @Override
-   public void initPostRunnable() {
-      super.initPostRunnable();
-   }
+   public static String bypassFilter(String message) {
+      if (message.isEmpty() || message.startsWith("/") || message.startsWith(".")) {
+         return message;
+      }
 
-   public static String bypassFilter(String str) {
-      if (!str.startsWith("/") && !str.startsWith(".")) {
-         StringBuilder stringBuilder = new StringBuilder();
-
-         for (char c : str.toCharArray()) {
-            if (c == 'L') {
-               stringBuilder.append('Ｌ');
-            } else if (c == 'l') {
-               stringBuilder.append('ｌ');
-            } else {
-               stringBuilder.append(c);
-            }
-
-            if (isAddCommaEnabled()) {
-               stringBuilder.append(',');
-            }
+      boolean appendComma = isAddCommaEnabled();
+      StringBuilder output = new StringBuilder();
+      for (char character : message.toCharArray()) {
+         if (character == 'L') {
+            output.append('Ｌ');
+         } else if (character == 'l') {
+            output.append('ｌ');
+         } else {
+            output.append(character);
          }
 
-         return stringBuilder.toString();
-      } else {
-         return str;
+         if (appendComma) {
+            output.append(',');
+         }
       }
+      return output.toString();
    }
 
-   public static String[] bypassFilterMultiline(String str) {
-      String str2 = str.trim();
-      if (str2.isEmpty()) {
+   public static String[] bypassFilterMultiline(String message) {
+      String trimmed = message.trim();
+      if (trimmed.isEmpty()) {
          return null;
-      } else {
-         StringBuilder[] stringBuilders = new StringBuilder[4];
-
-         for (int i = 0; i < 4; i++) {
-            stringBuilders[i] = new StringBuilder();
-         }
-
-         String[] strs = new String[4];
-
-         for (int j = 0; j < str2.length(); j++) {
-            String[] strs2 = splitGlyphBits(str2.charAt(j));
-
-            for (int k = 0; k < 4; k++) {
-               stringBuilders[k].append(strs2[k]);
-            }
-         }
-
-         for (int m = 0; m < 4; m++) {
-            strs[m] = stringBuilders[m].toString();
-         }
-
-         return strs;
       }
+
+      StringBuilder[] lines = new StringBuilder[BRAILLE_ROWS];
+      for (int row = 0; row < lines.length; row++) {
+         lines[row] = new StringBuilder();
+      }
+
+      for (int index = 0; index < trimmed.length(); index++) {
+         String[] glyphLines = splitGlyphBits(trimmed.charAt(index));
+         for (int row = 0; row < lines.length; row++) {
+            lines[row].append(glyphLines[row]);
+         }
+      }
+
+      String[] result = new String[BRAILLE_ROWS];
+      for (int row = 0; row < result.length; row++) {
+         result[row] = lines[row].toString();
+      }
+      return result;
    }
 
    public static int[][] renderGlyphBitmap(char character) {

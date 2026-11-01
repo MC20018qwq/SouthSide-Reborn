@@ -1,1892 +1,1035 @@
 package dev.southside.module.impl.world;
 
-import dev.southside.Southside;
-import dev.southside.data.OneColor;
-import dev.southside.data.PlacementTarget;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.EntityUpdateVelocityInvokeEvent;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.GetFovMultiplierEvent;
-import dev.southside.event.impl.HandleInputEventsEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.Render3DEvent;
-import dev.southside.event.impl.TickMovementEvent;
-import dev.southside.event.impl.UpdateEvent;
-import dev.southside.event.impl.UpdateHeldItemsEvent;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import dev.southside.manager.PacketOrderManager;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.*;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
+
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.ContainerSlotMapper;
-import dev.southside.util.Pair;
-import dev.southside.util.RandomUtil;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.misc.StateFlags;
-import dev.southside.util.network.BlinkPacketQueue;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.network.PacketWrapper;
-import dev.southside.util.player.MoveFixMode;
-import dev.southside.utils.player.FallingPlayer;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.render.MeshBuffers;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
-import dev.southside.util.world.BlockRaycastUtil;
-import java.awt.Color;
-import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.function.Predicate;
-import lombok.SneakyThrows;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.FenceGateBlock;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.PlantBlock;
-import net.minecraft.block.ShortPlantBlock;
-import net.minecraft.block.SnowBlock;
-import net.minecraft.block.TrapdoorBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import dev.southside.render.Render3D;
+import dev.southside.utils.BlockData;
+import dev.southside.utils.ChatUtils;
+import dev.southside.utils.InventoryUtil;
+import dev.southside.utils.math.MathUtils;
+import dev.southside.utils.math.RandomUtils;
+import dev.southside.utils.misc.BlinkUtils;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.player.*;
+import dev.southside.utils.raytrace.ClientRayTraceUtil;
+import dev.southside.utils.rotation.MoveFixMode;
+import dev.southside.utils.rotation.Priority;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
+import net.minecraft.block.*;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.*;
+
+import java.awt.*;
+import java.util.*;
+import java.util.List;
+
+import static java.lang.Math.*;
 
 public class Scaffold extends Module {
-   public final Dropdown mode = new Dropdown("Mode", "Telly", "Telly", "Snap", "Normal");
-   public final Switch alwaysUpdateRotation = new Switch("Always Update Rotation", false);
-   public final Slider placeTick = new Slider("PlaceTick", 1, 1, 5, 1);
-   public final Slider rotationTick = new Slider("RotationTick", 1, 1, 5, 1);
-   public final Switch spoofItem = new Switch("Spoof Item", true);
-   public final Switch noSwing = new Switch("No Swing", false);
-   public final Switch eagle = new Switch("Eagle", false);
-   public final Switch snap = new Switch("Snap", false);
-   public final Switch noUptelly = new Switch("No Uptelly", true);
-   public final Switch godBridge = new Switch("GodBridge", false);
-   public final Switch heypixelUpTelly = new Switch("Heypixel UpTelly", true);
-   public final Switch safeMode = new Switch("Safe Mode", false);
-   public final Switch testOnGround = new Switch("Test OnGround", false);
-   public final Switch fixRotation = new Switch("Fix Rotation", true);
-   public final Switch slowUpTelly = new Switch("SlowUpTelly", false);
-   public final Switch blockFly = new Switch("Block Fly", false);
-   public final Switch abuseRotation = new Switch("Abuse Rotation", true);
-   public final Dropdown blockSlotMode = new Dropdown("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
-   public final Dropdown jumpMode = new Dropdown("Jump Mode", "Normal", "Parkour", "Normal", "None");
-   public final Slider clutchSafeDistance = new Slider("Clutch Safe Distance", 4.5, 1.0, 5.0, 0.25);
-   public final Slider eagleTick = new Slider("EagleTick", 1, 1, 5, 1);
-   public final Slider keepEagleTick = new Slider("KeepEagleTick", 1, 1, 5, 1);
-   public final Switch debug = new Switch("Debug", false);
-   public final Switch keepFoV = new Switch("Keep FoV", true);
-   public final Slider fov = new Slider("Fov", 1.1, 1.0, 2.1, 0.05);
-   public final Switch mark = new Switch("Mark", true);
-   public final Switch duplicateRotPlace = new Switch("DuplicateRotPlace", true);
-   public final Switch interactItemBeforePlace = new Switch("Interact Item Before Place", false);
-   public final ColorSetting markSideColor = new ColorSetting("Mark Side Color", true, new OneColor(255, 255, 255, 70));
-   public final ColorSetting markLineColor = new ColorSetting("Mark Line Color", true, new OneColor(255, 255, 255, 150));
-   public final Switch blockCount = new Switch("BlockCount", "BlockCount", true);
-   public final Dropdown blockCountStyle = new Dropdown("BlockCount Style", "Retro", "Retro", "Old");
-   public final Slider blockCountYOffset = new Slider("BlockCount Y Offset", 0, 0, 200, 1);
-   public static final List<Block> excludedBlocks = Arrays.asList(
-      Blocks.ENCHANTING_TABLE,
-      Blocks.OAK_SIGN,
-      Blocks.CHEST,
-      Blocks.ENDER_CHEST,
-      Blocks.TRAPPED_CHEST,
-      Blocks.ANVIL,
-      Blocks.SAND,
-      Blocks.COBWEB,
-      Blocks.TORCH,
-      Blocks.CRAFTING_TABLE,
-      Blocks.FURNACE,
-      Blocks.WATER_CAULDRON,
-      Blocks.DISPENSER,
-      Blocks.STONE_PRESSURE_PLATE,
-      Blocks.BAMBOO_PRESSURE_PLATE,
-      Blocks.NOTE_BLOCK,
-      Blocks.DROPPER,
-      Blocks.TNT,
-      Blocks.REDSTONE_TORCH,
-      Blocks.DAYLIGHT_DETECTOR,
-      Blocks.OAK_SIGN,
-      Blocks.BIRCH_SIGN,
-      Blocks.SPRUCE_SIGN,
-      Blocks.JUNGLE_SIGN,
-      Blocks.ACACIA_SIGN,
-      Blocks.DARK_OAK_SIGN,
-      Blocks.MANGROVE_SIGN,
-      Blocks.CHERRY_SIGN,
-      Blocks.BAMBOO_SIGN,
-      Blocks.CRIMSON_SIGN,
-      Blocks.WARPED_SIGN,
-      Blocks.OAK_HANGING_SIGN,
-      Blocks.BIRCH_HANGING_SIGN,
-      Blocks.SPRUCE_HANGING_SIGN,
-      Blocks.JUNGLE_HANGING_SIGN,
-      Blocks.ACACIA_HANGING_SIGN,
-      Blocks.DARK_OAK_HANGING_SIGN,
-      Blocks.MANGROVE_HANGING_SIGN,
-      Blocks.CHERRY_HANGING_SIGN,
-      Blocks.BAMBOO_HANGING_SIGN,
-      Blocks.CRIMSON_HANGING_SIGN,
-      Blocks.WARPED_HANGING_SIGN
-   );
-   public Scaffold.ScaffoldBlockSource blockSourceDefault;
-   public Scaffold.ScaffoldBlockSource blockSource;
-   public int blockCountOldValue;
-   public int blockCountLastDisplayed = 0;
-   public int maxBlockCount = 1;
-   public boolean shouldPlace;
-   public PlacementTarget currentTarget;
-   public PlacementTarget lastTarget;
-   public int noPlaceTicks = 0;
-   public double placeY;
-   public BlockPos blockPos = null;
-   public int eagleTickCounter;
-   public boolean eagleActive;
-   public Rotation lastRotation;
-   public Rotation targetRotation;
-   public double fovJitter = 0.15;
-   public int restoreSlot;
-   public int placeCount = 0;
-   public int slowUpTellyTick = 0;
+    public Scaffold() {
+        super(Category.World, "Scaffold", "自动打撸");
+    }
+    public final Dropdown mode = new Dropdown("Mode", "Telly", "Telly", "Snap", "Normal");
+    public final Switch alwaysUpdateRot = new Switch("Always Update Rotation", false);
+    public final Slider placeTick = new Slider("PlaceTick", 1, 1, 5, 1);
+    public final Slider rotTick = new Slider("RotationTick", 1, 1, 5, 1);
+    public final Switch spoofItem = new Switch("Spoof Item", true);
+    public final Switch noSwing = new Switch("No Swing", false);
+    public final Switch eagle = new Switch("Eagle", false);
+    public final Switch snap = new Switch("Snap", false);
+    public final Switch noUptelly = new Switch("No Uptelly", true);
+    public final Switch godBridge = new Switch("GodBridge", false);
+    public final Switch smoothed = new Switch("Heypixel UpTelly", true);
+    public final Switch safeMode = new Switch("Safe Mode", false);
+    public final Switch testOnGround = new Switch("Test OnGround", false);
+    public final Switch fixRotation = new Switch("Fix Rotation", true);
+    public final Switch randomSlow = new Switch("SlowUpTelly", false);
+    public final Switch blockFly = new Switch("Block Fly", false);
+//    public final Switch grimRotation = new Switch("Grim rotation", true);
+    public final Switch abuseRotation = new Switch("Abuse Rotation", true);
+    public final Dropdown blockSlotMode = new Dropdown("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
+    public final Dropdown jumpMode = new Dropdown("Jump Mode", "Normal", "Parkour", "Normal", "None");
+    public final Slider safeDistance = new Slider("Clutch Safe Distance", 4.5d, 1d, 5d, 0.25d);
+    public final Slider tellyEagleTick = new Slider("EagleTick", 1, 1, 5, 1);
+    public final Slider keepEagleSneakTick = new Slider("KeepEagleTick", 1, 1, 5, 1);
+    public final Switch dbgV = new Switch("Debug", false);
+    public final Switch keepFoV = new Switch("Keep FoV", true);
+    public final Slider fovValue = new Slider("Fov", 1.1, 1.0, 2.1, 0.05);
+    public final Switch mark = new Switch("Mark", true);
+    private final Switch duplicateRotPlace = new Switch("DuplicateRotPlace", true);
+    private final Switch interactItem = new Switch("Interact Item Before Place", false);
 
-   public boolean canReplaceAt(BlockPos blockPos) {
-      BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-      Block block = blockState.getBlock();
-      return (block instanceof PlantBlock
-         || block instanceof SnowBlock
-         || block instanceof AirBlock
-         || block instanceof ShortPlantBlock
-         || block instanceof FluidBlock);
-   }
+    private final cc.polyfrost.oneconfig.config.options.impl.Color markSideColor = new cc.polyfrost.oneconfig.config.options.impl.Color("Mark Side Color", true, new OneColor(255, 255, 255, 70));
+    private final cc.polyfrost.oneconfig.config.options.impl.Color markLineColor = new cc.polyfrost.oneconfig.config.options.impl.Color("Mark Line Color", true, new OneColor(255, 255, 255, 150));
 
-   public PlacementTarget findNeighborSupport(BlockPos blockPos) {
-      if (this.canPlaceAgainst(blockPos.add(-1, 0, 0))) {
-         return new PlacementTarget(blockPos.add(-1, 0, 0), Direction.EAST);
-      } else if (this.canPlaceAgainst(blockPos.add(1, 0, 0))) {
-         return new PlacementTarget(blockPos.add(1, 0, 0), Direction.WEST);
-      } else if (this.canPlaceAgainst(blockPos.add(0, 0, 1))) {
-         return new PlacementTarget(blockPos.add(0, 0, 1), Direction.NORTH);
-      } else if (this.canPlaceAgainst(blockPos.add(0, 0, -1))) {
-         return new PlacementTarget(blockPos.add(0, 0, -1), Direction.SOUTH);
-      } else {
-         return this.canPlaceAgainst(blockPos.add(0, -1, 0)) ? new PlacementTarget(blockPos.add(0, -1, 0), Direction.UP) : null;
-      }
-   }
+    public final Switch blockCount = new Switch("BlockCount", "BlockCount", true);
+    public final Dropdown blockCountStyle = new Dropdown("BlockCount Style", "Retro", "Retro", "Old");
+    public final Slider blockCountOffset = new Slider("BlockCount Y Offset", 0, 0, 200, 1);
+    public static final List<Block> invalidBlocks = Arrays.asList(
+            Blocks.ENCHANTING_TABLE, Blocks.OAK_SIGN, Blocks.CHEST, Blocks.ENDER_CHEST,
+            Blocks.TRAPPED_CHEST, Blocks.ANVIL, Blocks.SAND, Blocks.COBWEB, Blocks.TORCH,
+            Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.WATER_CAULDRON, Blocks.DISPENSER,
+            Blocks.STONE_PRESSURE_PLATE, Blocks.BAMBOO_PRESSURE_PLATE, Blocks.NOTE_BLOCK,
+            Blocks.DROPPER, Blocks.TNT, Blocks.REDSTONE_TORCH, Blocks.DAYLIGHT_DETECTOR,
+            Blocks.OAK_SIGN, Blocks.BIRCH_SIGN, Blocks.SPRUCE_SIGN, Blocks.JUNGLE_SIGN,
+            Blocks.ACACIA_SIGN, Blocks.DARK_OAK_SIGN, Blocks.MANGROVE_SIGN, Blocks.CHERRY_SIGN,
+            Blocks.BAMBOO_SIGN, Blocks.CRIMSON_SIGN, Blocks.WARPED_SIGN,
+            Blocks.OAK_HANGING_SIGN, Blocks.BIRCH_HANGING_SIGN, Blocks.SPRUCE_HANGING_SIGN, Blocks.JUNGLE_HANGING_SIGN,
+            Blocks.ACACIA_HANGING_SIGN, Blocks.DARK_OAK_HANGING_SIGN, Blocks.MANGROVE_HANGING_SIGN, Blocks.CHERRY_HANGING_SIGN,
+            Blocks.BAMBOO_HANGING_SIGN, Blocks.CRIMSON_HANGING_SIGN, Blocks.WARPED_HANGING_SIGN);
 
-   public int findBlockSlotMostBlocks() {
-      Dropdown blockSlotMode = this.blockSlotMode;
-      String str = "Most Blocks";
-      if (blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
-         return this.findBlockSlotMostBlocksInHotbar();
-      } else {
-         int n = -1;
+    private SlotData slot, blockSlot;
+    int count;
+    int lastCount = 0;
+    private int startHotbarCount = 1;
+    private boolean canPlace;
+    private BlockData blockData;
+    private BlockData lastBlockData;
+    private int rotateCount = 0;
+    private double posY;
+    private BlockPos lastPlacePosition = null;
+    private int tellyJumpTicks;
+    private boolean waitingForEagleSneak;
+    private Rotation lastRotation;
+    private Rotation rot;
+    private double boxExpand = 0.15;
+    int oldSlot;
+    int placeCount = 0;
+    int ups = 0;
 
-         for (int i = 0; i <= 8; i++) {
-            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-            Item item = stack.getItem();
-            boolean flag = item instanceof BlockItem;
+    @Override
+    public void onEnable() {
+        placeCount = 0;
+        ups = 0;
+        if (mc.player == null) return;
+        if (blockFly.getValue()) ServerPacketManager.reset(true);
+        this.boxExpand = RandomUtils.nextDouble(0.1, 0.2);
 
-            if (flag && this.isUsableBlockItem(stack.getItem())) {
-               n = i;
+        lastRotation = new Rotation(mc.player.getYaw(), mc.player.getPitch());
+        this.slot = new SlotData(mc.player.getInventory().selectedSlot, Hand.MAIN_HAND);
+        this.oldSlot = mc.player.getInventory().selectedSlot;
+        this.blockSlot = null;
+        startHotbarCount = Math.max(1, getBlockCountHotbar());
+        blockData = null;
+        canPlace = true;
+        lastPlacePosition = null;
+
+        tellyJumpTicks = 0;
+        waitingForEagleSneak = false;
+
+        rot = null;
+        super.onEnable();
+    }
+
+    @Override
+    public void initPostRunnable() {
+        super.initPostRunnable();
+        hideIf(jumpMode.getLabel(), () -> !mode.isMode("Telly"));
+        hideIf(placeTick.getLabel(), () -> !mode.isMode("Telly"));
+        hideIf(smoothed.getLabel(), () -> !mode.isMode("Telly"));
+        hideIf(safeMode.getLabel(), () -> !smoothed.getValue());
+        hideIf(godBridge.getLabel(), () -> !mode.isMode("Normal"));
+        hideIf(tellyEagleTick.getLabel(), () -> !eagle.getValue());
+        hideIf(keepEagleSneakTick.getLabel(), () -> !eagle.getValue());
+        hideIf(fovValue.getLabel(), () -> !keepFoV.getValue());
+        hideIf(markLineColor.getLabel(), () -> !mark.getValue());
+        hideIf(markSideColor.getLabel(), () -> !mark.getValue());
+        hideIf(blockCountStyle.getLabel(), () -> !blockCount.getValue());
+        hideIf(blockCountOffset.getLabel(), () -> !blockCount.getValue());
+    }
+
+    @Override
+    public void onDisable() {
+        if (mc.player == null) return;
+        mc.player.getInventory().selectedSlot = slot.slot();
+        mc.player.getInventory().selectedSlot = oldSlot;
+        mc.options.sneakKey.setPressed(false);
+        MovementUtils.resetMove();
+//        if (blockFly.getValue()) ServerPacketManager.reset();
+        super.onDisable();
+    }
+
+    @EventHandler
+    public void onFoV(UpdateFoVEvent event) {
+        if (keepFoV.getValue() && PlayerUtils.isMoving()) {
+            event.setFov(fovValue.getValue().floatValue() + PlayerUtils.getMoveSpeedEffectAmplifier() * 0.13F);
+        }
+    }
+
+    @EventHandler
+    public void onRender3D(Render3DEvent event) {
+        if (lastPlacePosition != null && mark.getValue()) {
+            var box = new Box(lastPlacePosition);
+
+            Render3D.boxLines(box, markLineColor.getValue().toJavaColor());
+            Render3D.boxSides(box, markSideColor.getValue().toJavaColor());
+        }
+    }
+
+    @EventHandler
+    public void onRender2D(Render2DEvent event) {
+        if (!this.isEnabled() || mc.player == null || !blockCount.getValue()) return;
+        int newCount = Math.max(0, getBlockCountHotbar());
+        if (newCount > startHotbarCount) {
+            startHotbarCount = newCount;
+        }
+        float rate = MathHelper.clamp((float) newCount / startHotbarCount, 0f, 1f);
+        float centerX = mc.getWindow().getScaledWidth() / 2f;
+        float centerY = mc.getWindow().getScaledHeight() / 2f;
+        float y = centerY + 15f + blockCountOffset.getValue().floatValue();
+
+        if (blockCountStyle.isMode("Old")) {
+            String text = newCount + " Blocks";
+            int x = Math.round(centerX - (mc.textRenderer.getWidth(text) / 2f));
+            event.getDrawContext().drawText(mc.textRenderer, text, x, Math.round(y), getBlockCountColor(newCount), true);
+            lastCount = newCount;
+            count = newCount;
+            return;
+        }
+        if (blockCountStyle.isMode("Retro")) {
+            ItemStack displayStack = getHeldBlockStack();
+
+            float scale = 1.0f;
+            float height = 26f * scale;
+            float radius = 5f * scale;
+            float pad = 5f * scale;
+            float itemSize = 18f * scale;
+            float itemOffsetX = 4f * scale;
+            float textSize = 10f * scale;
+            float labelSize = 10f * scale;
+            float textOffsetY = 0f * scale;
+
+            NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
+            ScissorHelper scissorHelper = ScissorHelper.INSTANCE;
+
+            float[] textWidth = {0f};
+            String label = "Blocks";
+            String countText = String.valueOf(newCount);
+            float gap = 3f * scale;
+
+            nanoVGHelper.setupAndDraw(true, vg -> {
+                float labelWidth = nanoVGHelper.getTextWidth(vg, label, labelSize, Fonts.REGULAR);
+                float countWidth = nanoVGHelper.getTextWidth(vg, countText, textSize, Fonts.SEMIBOLD);
+                textWidth[0] = labelWidth + gap + countWidth;
+
+                float width = itemOffsetX + itemSize + pad + textWidth[0] + pad;
+                float x = centerX - (width / 2f);
+
+                int bg = new Color(0, 0, 0, 90).getRGB();
+                int revert = new Color(255, 255, 255, 90).getRGB();
+                int textColor = getBlockCountColor(newCount);
+                int revertedTextColor = getBlockCountColor_Black(newCount);
+                labelWidth = nanoVGHelper.getTextWidth(vg, label, labelSize, Fonts.REGULAR);
+
+                float rightAreaLeft = x + itemOffsetX + itemSize + pad;
+                float rightAreaRight = x + width - pad;
+                float rightAreaWidth = Math.max(0f, rightAreaRight - rightAreaLeft);
+                float groupWidth = textWidth[0];
+                float groupX = rightAreaLeft + Math.max(0f, (rightAreaWidth - groupWidth) / 2f);
+
+                float labelY = y + (height / 2f) + textOffsetY;
+                float countY = y + (height / 2f) + textOffsetY;
+                var scissor = scissorHelper.scissor(vg, x + width * rate, y, width - width * rate, height);
+                // 先画底色
+                nanoVGHelper.drawRoundedRect(vg, x, y, width, height, bg, radius);
+                nanoVGHelper.drawText(vg, label, groupX, labelY, new Color(220, 220, 220).getRGB(), labelSize, Fonts.REGULAR);
+                nanoVGHelper.drawText(vg, countText, groupX + labelWidth + gap, countY, textColor, textSize, Fonts.SEMIBOLD);
+                scissorHelper.resetScissor(vg, scissor);
+                // 再用 scissor 画进度层（只裁切宽度，不裁切高度）
+                var scissor1 = scissorHelper.scissor(vg, x, y, width * rate, height);
+                nanoVGHelper.drawRoundedRect(vg, x, y, width, height, revert, radius);
+                nanoVGHelper.drawText(vg, label, groupX, labelY, new Color(0, 0, 0, 204).getRGB(), labelSize, Fonts.REGULAR);
+                nanoVGHelper.drawText(vg, countText, groupX + labelWidth + gap, countY, revertedTextColor, textSize, Fonts.SEMIBOLD);
+                scissorHelper.resetScissor(vg, scissor1);
+            });
+            if (!displayStack.isEmpty()) {
+                float width = itemOffsetX + itemSize + pad + textWidth[0] + pad;
+                float x = centerX - (width / 2f);
+                float itemX = x + itemOffsetX;
+                float itemY = y + ((height - itemSize) / 2f);
+                float itemScale = (itemSize / 16f);
+
+                var matrices = event.getDrawContext().getMatrices();
+                matrices.push();
+                matrices.translate(itemX, itemY, 0);
+                matrices.scale(itemScale, itemScale, 1f);
+                event.getDrawContext().drawItem(displayStack, 0, 0);
+                matrices.pop();
             }
-         }
+        }
 
-         return n;
-      }
-   }
+        lastCount = newCount;
+        count = newCount;
+    }
 
-   @EventTarget
-   public void onTickMovement(TickMovementEvent tickMovementEvent) {
-      if (MovementUtil.groundTicks == 1
-         && this.testOnGround.getValue()
-         && this.heypixelUpTelly.getValue()
-         && !this.noUptelly.getValue()
-         && this.safeMode.getValue()
-         && Module.minecraftClient.options.jumpKey.isPressed()) {
-         Module.minecraftClient.player.input.movementForward *= 0.2F;
-         Module.minecraftClient.player.input.movementSideways *= 0.2F;
-      }
-   }
+    @EventHandler
+    public void onHeldItem(UpdateHeldItemEvent event) {
+        if (spoofItem.getValue() && event.getHand() == Hand.MAIN_HAND) {
+            event.setItem(mc.player.getInventory().getStack(this.oldSlot));
+        }
+    }
 
-   public static boolean isNotBelow(BlockPos blockPos, BlockPos blockPos2) {
-      return blockPos2.getY() >= blockPos.getY();
-   }
+    @EventHandler
+    public void onMoveInput(StrafeEvent event) {
+        this.setSuffix(mode.getMode());
+        if (this.blockSlot == null || blockSlot.check()) {
+            return;
+        }
+        if (PlayerUtils.onGroundTicks > (smoothed.getValue() && safeMode.getValue() && !testOnGround.getValue() ? 1 : 0) && !mc.options.jumpKey.isPressed() && PlayerUtils.isMoving() && mode.isMode("Telly")) {
 
-   public boolean isUsableBlockStack(ItemStack itemStack) {
-      return itemStack != null && !itemStack.isEmpty() ? this.isUsableBlockItem(itemStack.getItem()) : false;
-   }
+            switch (jumpMode.getMode()) {
+                case "None" -> {
+                }
+                case "Normal" -> mc.player.jump();
+                case "Parkour" -> {
+                    double yaw = toRadians(mc.player.getYaw());
+                    double forwardX = -sin(yaw);
+                    double forwardZ = cos(yaw);
 
-   public Boolean isNotTellyMode() {
-      Dropdown mode = this.mode;
-      String str = "Telly";
-      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
+                    BlockPos frontPos1 = new BlockPos(
+                            (int) (mc.player.getX() + forwardX),
+                            (int) (mc.player.getY() - 0.1),
+                            (int) (mc.player.getZ() + forwardZ)
+                    );
+                    BlockPos frontPos2 = new BlockPos(
+                            (int) (mc.player.getX() + forwardX * 2),
+                            (int) (mc.player.getY() - 0.1),
+                            (int) (mc.player.getZ() + forwardZ * 2)
+                    );
 
-      return flag;
-   }
-
-   @Override
-   public int getKeyIndex() {
-      return 5;
-   }
-
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (this.blockPos != null && this.mark.getValue()) {
-         Box box = new Box(this.blockPos);
-         Color color = this.markLineColor.getValue().toAwtColor();
-         double maxZ = box.maxZ;
-         double maxY = box.maxY;
-         double maxX = box.maxX;
-         double minZ = box.minZ;
-         double minY = box.minY;
-         double minX = box.minX;
-         int n = MeshBuffers.lineBatch.addVertex(minX, minY, minZ).color(color).vertex();
-         int n2 = MeshBuffers.lineBatch.addVertex(minX, minY, maxZ).color(color).vertex();
-         int n3 = MeshBuffers.lineBatch.addVertex(maxX, minY, minZ).color(color).vertex();
-         int n4 = MeshBuffers.lineBatch.addVertex(maxX, minY, maxZ).color(color).vertex();
-         int n5 = MeshBuffers.lineBatch.addVertex(minX, maxY, minZ).color(color).vertex();
-         int n6 = MeshBuffers.lineBatch.addVertex(minX, maxY, maxZ).color(color).vertex();
-         int n7 = MeshBuffers.lineBatch.addVertex(maxX, maxY, minZ).color(color).vertex();
-         int n8 = MeshBuffers.lineBatch.addVertex(maxX, maxY, maxZ).color(color).vertex();
-         MeshBuffers.lineBatch.addLine(n, n5);
-         MeshBuffers.lineBatch.addLine(n2, n6);
-         MeshBuffers.lineBatch.addLine(n3, n7);
-         MeshBuffers.lineBatch.addLine(n4, n8);
-         MeshBuffers.lineBatch.addLine(n, n2);
-         MeshBuffers.lineBatch.addLine(n3, n4);
-         MeshBuffers.lineBatch.addLine(n, n3);
-         MeshBuffers.lineBatch.addLine(n2, n4);
-         MeshBuffers.lineBatch.addLine(n5, n6);
-         MeshBuffers.lineBatch.addLine(n7, n8);
-         MeshBuffers.lineBatch.addLine(n5, n7);
-         MeshBuffers.lineBatch.addLine(n6, n8);
-         color = this.markSideColor.getValue().toAwtColor();
-         maxZ = box.maxZ;
-         maxY = box.maxY;
-         maxX = box.maxX;
-         minZ = box.minZ;
-         minY = box.minY;
-         minX = box.minX;
-         n = MeshBuffers.quadBatch.addVertex(minX, minY, minZ).color(color).vertex();
-         n2 = MeshBuffers.quadBatch.addVertex(minX, minY, maxZ).color(color).vertex();
-         n3 = MeshBuffers.quadBatch.addVertex(maxX, minY, minZ).color(color).vertex();
-         n4 = MeshBuffers.quadBatch.addVertex(maxX, minY, maxZ).color(color).vertex();
-         n5 = MeshBuffers.quadBatch.addVertex(minX, maxY, minZ).color(color).vertex();
-         n6 = MeshBuffers.quadBatch.addVertex(minX, maxY, maxZ).color(color).vertex();
-         n7 = MeshBuffers.quadBatch.addVertex(maxX, maxY, minZ).color(color).vertex();
-         n8 = MeshBuffers.quadBatch.addVertex(maxX, maxY, maxZ).color(color).vertex();
-         MeshBuffers.quadBatch.addQuad(n, n2, n6, n5);
-         MeshBuffers.quadBatch.addQuad(n3, n7, n8, n4);
-         MeshBuffers.quadBatch.addQuad(n, n5, n7, n3);
-         MeshBuffers.quadBatch.addQuad(n2, n4, n8, n6);
-         MeshBuffers.quadBatch.addQuad(n, n3, n4, n2);
-         MeshBuffers.quadBatch.addQuad(n5, n6, n8, n7);
-      }
-   }
-
-   public Boolean isKeepFovDisabled() {
-      boolean flag = !this.keepFoV.getValue();
-
-      return flag;
-   }
-
-   @EventTarget
-   public void onGetFovMultiplier(GetFovMultiplierEvent getFovMultiplierEvent) {
-      if (this.keepFoV.getValue()) {
-         boolean flag;
-         if (MovementUtil.client.player == null) {
-            flag = false;
-         } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         if (flag) {
-            Float floatValue = this.fov.getValue().floatValue();
-            int n = MovementUtil.client.player.hasStatusEffect(StatusEffects.SPEED) ? MovementUtil.client.player.getStatusEffect(StatusEffects.SPEED).getAmplifier() + 1 : 0;
-
-            Integer integer = n;
-            getFovMultiplierEvent.setFovMultiplier(floatValue + (float)integer.intValue() * 0.13F);
-         }
-      }
-   }
-
-   public int countBlockItemsInMainInventory() {
-      int n = 0;
-
-      for (int i = 9; i < 45; i++) {
-         if (Module.minecraftClient.player == null) {
-            return -1;
-         }
-
-         if (Module.minecraftClient.player.getInventory().getStack(i).isStackable()) {
-            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-            if (stack.getItem() instanceof BlockItem blockItem && this.isUsableBlockItem(blockItem)) {
-               n += stack.getCount();
+                    if (mc.world.getBlockState(frontPos1).getBlock() instanceof AirBlock ||
+                            mc.world.getBlockState(frontPos2).getBlock() instanceof AirBlock) {
+                        mc.player.jump();
+                    }
+                }
             }
-         }
-      }
 
-      return n;
-   }
 
-   public static MinecraftClient getMinecraftClient() {
-      return Module.minecraftClient;
-   }
+            if (eagle.getValue() && mode.isMode("Telly")) {
+                waitingForEagleSneak = true;
+                tellyJumpTicks = 0;
+            }
+        }
+    }
 
-   public static Vec3d getHitVec(BlockPos blockPos, Direction direction) {
-      double d = (double)blockPos.getX() + 0.5;
-      double d2 = (double)blockPos.getY() + 0.5;
-      double d3 = (double)blockPos.getZ() + 0.5;
-      if (direction != Direction.UP && direction != Direction.DOWN) {
-         double d4 = -0.3;
-         double d5 = 0.3;
-         Double doubleValue = d2;
-         SecureRandom secureRandom = new SecureRandom();
-         double d6 = d5 == d4 ? d5 : secureRandom.nextDouble() * (d4 - d5) + d5;
-
-         Double doubleValue2 = d6;
-         d2 = doubleValue + doubleValue2;
-      } else {
-         double d7 = -0.3;
-         double d8 = 0.3;
-         Double doubleValue3 = d;
-         SecureRandom secureRandom2 = new SecureRandom();
-         double d9 = d8 == d7 ? d8 : secureRandom2.nextDouble() * (d7 - d8) + d8;
-
-         Double doubleValue4 = d9;
-         d = doubleValue3 + doubleValue4;
-         double d10 = -0.3;
-         double d11 = 0.3;
-         Double doubleValue5 = d3;
-         secureRandom2 = new SecureRandom();
-         double d12 = d11 == d10 ? d11 : secureRandom2.nextDouble() * (d10 - d11) + d11;
-
-         Double doubleValue6 = d12;
-         d3 = doubleValue5 + doubleValue6;
-      }
-
-      if (direction == Direction.WEST || direction == Direction.EAST) {
-         double d13 = -0.3;
-         double d14 = 0.3;
-         Double doubleValue7 = d3;
-         SecureRandom secureRandom3 = new SecureRandom();
-         double d15 = d14 == d13 ? d14 : secureRandom3.nextDouble() * (d13 - d14) + d14;
-
-         Double doubleValue8 = d15;
-         d3 = doubleValue7 + doubleValue8;
-      }
-
-      if (direction == Direction.SOUTH || direction == Direction.NORTH) {
-         double d16 = -0.3;
-         double d17 = 0.3;
-         Double doubleValue9 = d;
-         SecureRandom secureRandom4 = new SecureRandom();
-         double d18 = d17 == d16 ? d17 : secureRandom4.nextDouble() * (d16 - d17) + d17;
-
-         Double doubleValue10 = d18;
-         d = doubleValue9 + doubleValue10;
-      }
-
-      return new Vec3d(d, d2, d3);
-   }
-
-   public int findBlockSlotMostBlocksInHotbar() {
-      int n = Module.minecraftClient.player.getInventory().selectedSlot;
-      int n2 = -1;
-      int n3 = -1;
-      ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n);
-      ItemStack itemStack = stack;
-      Item item = itemStack.getItem();
-      boolean flag = item instanceof BlockItem;
-
-      if (flag && this.isUsableBlockItem(stack.getItem())) {
-         n2 = n;
-         n3 = stack.getCount();
-      }
-
-      for (int i = 0; i <= 8; i++) {
-         ItemStack stack2 = Module.minecraftClient.player.getInventory().getStack(i);
-         itemStack = stack2;
-         item = itemStack.getItem();
-         boolean flag2 = item instanceof BlockItem;
-
-         if (flag2 && this.isUsableBlockItem(stack2.getItem()) && stack2.getCount() > n3) {
-            n2 = i;
-            n3 = stack2.getCount();
-         }
-      }
-
-      return n2;
-   }
-
-   public static double getSquaredDistanceToTarget(BlockPos blockPos, PlacementTarget placementTarget) {
-      return placementTarget.getPos().getSquaredDistance(blockPos);
-   }
-
-   public Boolean isBlockCountStyleHidden() {
-      boolean flag = !this.blockCount.getValue();
-
-      return flag;
-   }
-
-   @EventTarget
-   public void onEntityUpdateVelocityInvoke(EntityUpdateVelocityInvokeEvent entityUpdateVelocityInvokeEvent) {
-      this.setInfoText(this.mode.getCurrentValue());
-      if (this.blockSource != null && !this.blockSource.isInvalid()) {
-         int n;
-         byte b;
-         label74: {
-            int groundTicks = MovementUtil.groundTicks;
-            int n2;
-            if (!this.heypixelUpTelly.getValue()) {
-               n2 = groundTicks;
-            } else if (!this.safeMode.getValue()) {
-               n2 = groundTicks;
+    private Rotation getBRot(boolean forceRotation) {
+        Rotation rotation = blockData != null ? RotationUtils.getClosestToBlockFace(blockData.pos(), blockData.facing(), RotationUtils.getServerRotation().yaw, RotationUtils.getServerRotation().pitch) : null;
+        if (rotation == null) {
+            if (RotationUtils.normalizeYawDiff(mc.player.getYaw() + 100f, RotationUtils.getServerRotation().yaw) < RotationUtils.normalizeYawDiff(mc.player.getYaw() - 100f, RotationUtils.getServerRotation().yaw)) {
+                rotation = new Rotation(mc.player.getYaw() + 100f, RotationUtils.getServerRotation().pitch);
             } else {
-               if (!this.testOnGround.getValue()) {
-                  b = 1;
-                  n = groundTicks;
-                  break label74;
-               }
-
-               n2 = groundTicks;
+                rotation = new Rotation(mc.player.getYaw() - 100f, RotationUtils.getServerRotation().pitch);
             }
-
-            b = 0;
-            n = n2;
-         }
-
-         if (n > b && !Module.minecraftClient.options.jumpKey.isPressed()) {
-            boolean flag;
-            if (MovementUtil.client.player == null) {
-               flag = false;
-            } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-               flag = false;
+        }
+        if (MovementUtils.cancelMove) {
+            return RotationUtils.getClosestToBlockFace(blockData.pos(), blockData.facing(), RotationUtils.getServerRotation().yaw, RotationUtils.getServerRotation().pitch);
+        }
+        double diff = RotationUtils.yawDiffDirectly(rotation.yaw, RotationUtils.getServerRotation().yaw);
+        if (mode.isMode("Telly")) {
+            if (mc.options.jumpKey.isPressed() && noUptelly.getValue()) {
+                return rotation;
+            }
+            if (mc.options.jumpKey.isPressed() && randomSlow.getValue()) {
+                ups++;
+                if (ups %2 == 0) {
+                    return rotation;
+                }
+            }
+            if (smoothed.getValue() && (PlayerUtils.offGroundTicks < rotTick.getValue().intValue() || safeMode.getValue())) {
+                if (PlayerUtils.onGroundTicks > 0) {
+                    if (safeMode.getValue() && (!testOnGround.getValue() || mc.options.jumpKey.isPressed())) {
+                        switch (PlayerUtils.onGroundTicks) {
+                            case 1 : {
+                                if (!forceRotation) {
+                                    rotation.yaw = RotationUtils.getServerRotation().getYaw() + RotationUtils.smooth((float) diff, (float) (diff / 2f));
+                                    rotation.pitch = 75.5f;
+                                } else {
+                                    rotation = RotationUtils.getClosestToBlockFace(blockData.pos(), blockData.facing(), mc.player.getYaw(), RotationUtils.getServerRotation().pitch);
+                                }
+                                mc.player.jumpingCooldown = 2;
+//                                MovementUtils.cancelMove();
+                                break;
+                            }
+                            case 2 : {
+                                return new Rotation(mc.player.getYaw(), 75.5f);
+                            }
+                        }
+                    } else {
+                        return new Rotation(mc.player.getYaw(), 75.5f);
+                    }
+                } else {
+                    float smooth = switch (PlayerUtils.offGroundTicks) {
+                        case 1 -> 80f;
+                        default -> 50.0f;
+                    };
+                    smooth -= RandomUtils.generateRandomFloat(0.001f, 0.005f);
+                    rotation.yaw = RotationUtils.getServerRotation().getYaw() + RotationUtils.smooth((float) diff, smooth);
+                }
             } else {
-               flag = true;
+                if (snap.getValue() && mc.options.jumpKey.isPressed()) {
+                    if (lastBlockData == null || PlayerUtils.offGroundTicks < rotTick.getValue().intValue()) {
+                        return new Rotation(mc.player.getYaw(), 85.0F + (float) Math.random());
+                    }
+                } else {
+                    if (PlayerUtils.offGroundTicks < rotTick.getValue().intValue()) {
+                        return new Rotation(mc.player.getYaw(), 85.0F + (float) Math.random());
+                    }
+                }
+            }
+        }
+        if (lastRotation != null && blockData != null && ClientRayTraceUtil.didHitBlockFace(mc.player, lastRotation.yaw, lastRotation.pitch, blockData.pos(), blockData.facing(), true)) {
+            return lastRotation;
+        }
+        if (blockData != null && !alwaysUpdateRot.getValue() && PlayerUtils.offGroundTicks >= rotTick.getValue().intValue()) {
+            if (!ClientRayTraceUtil.didHitBlockFace(mc.player, rotation.yaw, rotation.pitch, blockData.pos(), blockData.facing(), true) && PlayerUtils.offGroundTicks >= rotTick.getValue().intValue()) {
+                lastRotation.yaw += (float) Math.random();
+                return lastRotation;
+            }
+        }
+        lastRotation = rotation;
+        return rotation;
+    }
+
+    private void place() {
+        if (blockData != null && !BlinkUtils.blinking) {
+            if (RotationUtils.getRotation() == null) {
+                return;
             }
 
-            if (flag) {
-               Dropdown mode = this.mode;
-               Dropdown modeSetting = mode;
-               String str = "Telly";
-               if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-                  String currentValue = this.jumpMode.getCurrentValue();
-                  switch (currentValue) {
-                     case "None":
-                     default:
+            if (mc.interactionManager == null)
+            {
+                return;
+            }
+
+            if (!canPlace) {
+                return;
+            }
+            BlockHitResult block = ClientRayTraceUtil.getFacedBlock(RotationUtils.getRotation().yaw, RotationUtils.getRotation().pitch);
+            if (!ClientRayTraceUtil.didHitBlockFace(mc.player, RotationUtils.getRotation().yaw, RotationUtils.getRotation().pitch, blockData.pos(), blockData.facing(), true)) {
+                return;
+            }
+            if (this.blockSlot.hand().equals(Hand.MAIN_HAND)) {
+                mc.player.getInventory().selectedSlot = this.blockSlot.slot();
+            }
+            if (duplicateRotPlace.getValue() && PlayerUtils.lastPitchDiff > 2.0d) {
+                double xDiff = Math.abs(PlayerUtils.lastPitchDiff - PlayerUtils.lastPlacePitchDiff);
+                if (xDiff < 0.0001d) {
+                    return;
+                }
+            }
+            if (blockFly.getValue()) {
+                if (!ServerPacketManager.deSyncing) {
+                    ServerPacketManager.setup();
+                }
+                if (placeCount == 0) {
+                    PacketUtils.sendPacketNoEvent(new PlayerActionC2SPacket(
+                            PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
+                            new BlockPos(0, 0, 0),
+                            Direction.DOWN
+                    ));
+                    PacketOrderManager.swap = true;
+                }
+            }
+            if (interactItem.getValue()) {
+                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+//                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+            }
+            ActionResult result = mc.interactionManager.interactBlock(mc.player, this.blockSlot.hand(), block);
+            PacketOrderManager.rightClicking = true;
+            if (result == ActionResult.SUCCESS) {
+                placeCount++;
+                lastPlacePosition = blockData.pos().offset(blockData.facing());
+                if (PlayerUtils.lastPitchDiff > 0.0d) {
+                    PlayerUtils.lastPlacePitchDiff = PlayerUtils.lastPitchDiff;
+                }
+                if (noSwing.getValue()) {
+                    PacketUtils.sendPacket(new HandSwingC2SPacket(this.blockSlot.hand()));
+                } else {
+                    mc.player.swingHand(this.blockSlot.hand());
+                }
+            }
+        }
+    }
+
+    @EventHandler
+    public void onPlace(PlaceEvent event) {
+        event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onRotationApplied(RotationAppliedEvent event) {
+//        if (PlayerUtils.onGroundTicks == 1 && safeMode.getValue()) {
+//            double diff = RotationUtils.yawDiffDirectly(mc.player.getYaw(), RotationUtils.getServerRotation().yaw);
+//            ChatUtils.info("sp");
+//            PacketUtils.spoofRotation(new Rotation(RotationUtils.getServerRotation().getYaw() + RotationUtils.smooth((float) diff, (float) (diff / 2f)), mc.player.getPitch()));
+//        }
+        if (abuseRotation.getValue() && RotationUtils.rotation != null) {
+            rotationAbuse(30f, RotationUtils.rotation.yaw);
+        }
+        place();
+    }
+    @EventHandler
+    public void onPostTick(TickEvent event) {
+        if (event.getState().equals(Stage.POST)) {
+            if (blockFly.getValue() && ServerPacketManager.deSyncTick > 16) {
+                ServerPacketManager.releaseTick(true);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onRotation(RotationEvent event) {
+        this.blockSlot = null;
+
+        if (InventoryUtil.isFullBlock(mc.player.getOffHandStack()) && isValid(mc.player.getOffHandStack().getItem())) {
+            this.blockSlot = new SlotData(SlotUtils.OFFHAND, Hand.OFF_HAND);
+        }
+
+        if (blockSlot == null && !blockSlotMode.isMode("Most Blocks")) {
+            if (InventoryUtil.isFullBlock(mc.player.getMainHandStack()) && isValid(mc.player.getMainHandStack().getItem())) {
+                this.blockSlot = new SlotData(mc.player.getInventory().selectedSlot, Hand.MAIN_HAND);
+            }
+        }
+
+        if (blockSlot == null) {
+            int hotbarSlot = getHotbarBlockSlot();
+            if (hotbarSlot != -1) {
+                this.blockSlot = new SlotData(hotbarSlot, Hand.MAIN_HAND);
+            }
+        }
+
+        if (this.blockSlot == null || blockSlot.check()) {
+            return;
+        }
+        if (!RotationUtils.accepted(this.rotationPriority())) return;
+        if (mc.player.isOnGround()) {
+            posY = floor(mc.player.getY() - 1);
+        }
+
+        if (mc.options.jumpKey.isPressed()) {
+            posY = mc.player.getBlockY() - 1;
+        }
+        BlockData possible = ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(
+                new BlockPos(
+                        (int) floor(mc.player.getX()),
+                        (int) floor(mc.player.getY()),
+                        (int) floor(mc.player.getZ()))
+        )) ?
+                getBlockData(new BlockPos(
+                        (int) floor(mc.player.getX()),
+                        (int) posY,
+                        (int) floor(mc.player.getZ()))
+                ) : null;
+        if (possible != null) {
+            blockData = possible;
+        }
+
+        lastBlockData = possible;
+
+
+        if (mode.isMode("Normal")) {
+            canPlace = true;
+        } else if (mode.isMode("Snap")) {
+            canPlace = doesNotContainBlock(1);
+        } else {
+            canPlace = PlayerUtils.offGroundTicks >= placeTick.getValue().intValue();
+            if (safeMode.getValue() && testOnGround.getValue() && !canPlace && mc.options.jumpKey.isPressed()) {
+                canPlace = PlayerUtils.onGroundTicks == 1;
+            }
+        }
+
+        if (this.blockSlot.hand().equals(Hand.MAIN_HAND)) {
+            mc.player.getInventory().selectedSlot = this.blockSlot.slot;
+        }
+        FallingPlayer fallingPlayer = new FallingPlayer(mc.player); //玩家预测
+        boolean reachable = true;
+//                if (mc.player.getVelocity().getY() < -0.1) {
+        fallingPlayer.calculate(1);
+        Vec3d nextEyePos = fallingPlayer.getEyePos();//1tick后的eyepos
+        fallingPlayer.calculate(1); //再预测1tick
+        BlockData placement = getBlockData(new BlockPos((int) floor(mc.player.getX()), (mc.player.getBlockY() - 1), (int) floor(mc.player.getZ()))); //无samey搜寻方块
+        boolean forceRotation = false;
+        if (placement != null) {
+            if (safeMode.getValue() && testOnGround.getValue() && PlayerUtils.onGroundTicks == 1 && mc.options.jumpKey.isPressed()) {
+                forceRotation = true;
+            }
+            double distance = nextEyePos.distanceTo(placement.pos().toCenterPos());
+            if (distance >= safeDistance.getDouble() || placement.pos().getY() > fallingPlayer.getY()) { // 这是大kb自救逻辑
+                canPlace = true;
+                reachable = false;
+//                strict = true;
+                blockData = lastBlockData = placement;
+            }
+        }
+        if (blockData != null) {
+            var box = new Box(this.blockData.pos())
+                    .withMinY(this.blockData.pos().getY() - 1)
+                    .withMaxY(this.blockData.pos().getY() + 1);
+            if (blockData.pos().getY() > fallingPlayer.getY() && !box.contains(mc.player.getPos())) { //!box.contains(mc.player.getPos())这是防止碰撞箱冲突
+                canPlace = true;
+                reachable = false;
+                posY = mc.player.getBlockY() - 1;// 普通下落自救
+                blockData = lastBlockData = getBlockData(new BlockPos((int) floor(mc.player.getX()), (int) floor(posY), (int) floor(mc.player.getZ())));
+            }
+        }
+//                }
+        if (!reachable && rotateCount < 8) {
+            if (dbgV.getValue() && rotateCount == 1) {
+                ChatUtils.info("working");
+            }
+            MovementUtils.cancelMove();
+            rotateCount++;
+        } else {
+            rotateCount = 0;
+        }
+        rot = getBRot(forceRotation);
+        if (duplicateRotPlace.getValue()) {
+            rot.pitch -= RandomUtils.generateRandomFloat(0.001f, 0.003f);
+            rot.yaw -= RandomUtils.generateRandomFloat(0.0001f, 0.0003f);
+            do {
+                rot.pitch -= RandomUtils.generateRandomFloat(0.001f, 0.003f); //drp dis
+            } while (rot.pitch > 90f);
+            if (rot.pitch < -90f) {
+                rot.pitch = -90f;
+            }
+        }
+        if (didHitBlockFace(blockData, rot)) {
+            MovementUtils.resetMove();
+            rotateCount = 0;
+        }
+        if (fixRotation.getValue()) {
+            if (rot != null) {
+                rot.fixedSensitivity(mc.options.getMouseSensitivity().getValue().floatValue());
+            }
+        }
+        RotationUtils.setRotation(rot, rotationPriority(), MoveFixMode.Silent);
+        if (blockData == null) return;
+        if (mc.player.isSpectator()) {
+            this.setEnable(false);
+        }
+        if (mode.isMode("Telly")) {
+            return;
+        }
+        if (waitingForEagleSneak) {
+            tellyJumpTicks++;
+            if (tellyJumpTicks == tellyEagleTick.getValue().intValue() && !mc.options.sneakKey.isPressed()) {
+                mc.options.sneakKey.setPressed(true);
+            }
+            if (tellyJumpTicks == tellyEagleTick.getValue().intValue() + keepEagleSneakTick.getValue().intValue()) {
+                mc.options.sneakKey.setPressed(false);
+                waitingForEagleSneak = false;
+                tellyJumpTicks = 0;
+            }
+        }
+    }
+
+    private static boolean didHitBlockFace(BlockData blockData, Rotation rot) {
+        return blockData == null || !ClientRayTraceUtil.didHitBlockFace(rot, blockData.pos(), blockData.facing(), true);
+    }
+
+    @EventHandler
+    public void onMoveInput(MovementInputEvent event) {
+        if (mode.isMode("Telly") && eagle.getValue()) {
+            event.setSneak(placeCount % 4 == 0);
+        }
+    }
+    @EventHandler
+    public void onSlow(PlayerSlowdownEvent event) {
+        if (PlayerUtils.onGroundTicks == 1 && testOnGround.getValue() && smoothed.getValue() && !noUptelly.getValue() && safeMode.getValue() && mc.options.jumpKey.isPressed()) {
+            mc.player.input.movementForward *=0.2f;
+            mc.player.input.movementSideways *=0.2f;
+        }
+    }
+    public boolean doesNotContainBlock(int down) {
+        return PlayerUtils.blockRelativeToPlayer(0, -down, 0).getDefaultState().isTransparent();
+    }
+
+    public static Vec3d getVec3(BlockPos pos, Direction face) {
+        double x = (double) pos.getX() + 0.5;
+        double y = (double) pos.getY() + 0.5;
+        double z = (double) pos.getZ() + 0.5;
+        if (face == Direction.UP || face == Direction.DOWN) {
+            x += MathUtils.getRandomInRange(0.3, -0.3);
+            z += MathUtils.getRandomInRange(0.3, -0.3);
+        } else {
+            y += MathUtils.getRandomInRange(0.3, -0.3);
+        }
+        if (face == Direction.WEST || face == Direction.EAST) {
+            z += MathUtils.getRandomInRange(0.3, -0.3);
+        }
+        if (face == Direction.SOUTH || face == Direction.NORTH) {
+            x += MathUtils.getRandomInRange(0.3, -0.3);
+        }
+        return new Vec3d(x, y, z);
+    }
+
+    public void getBlock(int switchSlot) {
+        for (int i = 9; i < 45; ++i) {
+            if (mc.player.getInventory().getStack(i).isStackable()
+                    && (mc.currentScreen == null)) {
+                ItemStack is = mc.player.getInventory().getStack(i);
+                if (is.getItem() instanceof BlockItem block) {
+                    if (isValid(block)) {
+                        if (36 + switchSlot != i) {
+                            InventoryUtil.swap(i, switchSlot);
+                        }
                         break;
-                     case "Normal":
-                        Module.minecraftClient.player.jump();
-                        break;
-                     case "Parkour":
-                        double d = Math.toRadians((double)Module.minecraftClient.player.getYaw());
-                        double d2 = -Math.sin(d);
-                        double d3 = Math.cos(d);
-                        BlockPos blockPos = new BlockPos(
-                           (int)(Module.minecraftClient.player.getX() + d2),
-                           (int)(Module.minecraftClient.player.getY() - 0.1),
-                           (int)(Module.minecraftClient.player.getZ() + d3)
-                        );
-                        BlockPos blockPos2 = new BlockPos(
-                           (int)(Module.minecraftClient.player.getX() + d2 * 2.0),
-                           (int)(Module.minecraftClient.player.getY() - 0.1),
-                           (int)(Module.minecraftClient.player.getZ() + d3 * 2.0)
-                        );
-                        if (Module.minecraftClient.world.getBlockState(blockPos).getBlock() instanceof AirBlock
-                           || Module.minecraftClient.world.getBlockState(blockPos2).getBlock() instanceof AirBlock) {
-                           Module.minecraftClient.player.jump();
-                        }
-                  }
-
-                  if (this.eagle.getValue()) {
-                     mode = this.mode;
-                     modeSetting = mode;
-                     str = "Telly";
-                     if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-                        this.eagleActive = true;
-                        this.eagleTickCounter = 0;
-                     }
-                  }
-               }
+                    }
+                }
             }
-         }
-      }
-   }
+        }
+    }
+    public Rotation getRotation(Vec3d vec, Vec3d eyes) {
+        var diffX = vec.x - eyes.x;
+        var diffY = vec.y - eyes.y;
+        var diffZ = vec.z - eyes.z;
 
-   public int countBlockItemsIncludingOffhand() {
-      if (Module.minecraftClient.player == null) {
-         return 0;
-      } else {
-         int n = 0;
+        return new Rotation(
+                MathHelper.wrapDegrees((float) toDegrees(atan2(diffZ, diffX)) - 90.0f),
+                MathHelper.wrapDegrees(((float) -toDegrees(atan2(diffY, sqrt(diffX * diffX + diffZ * diffZ)))))
+        );
+    }
 
-         for (int i = 0; i <= 8; i++) {
-            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-            if (!stack.isEmpty()) {
-               Item item = stack.getItem();
-               if (item instanceof BlockItem) {
-                  BlockItem blockItem = (BlockItem)item;
-                  if (this.isUsableBlockItem(blockItem)) {
-                     n += stack.getCount();
-                  }
-               }
+    private boolean isValid(final Item item) {
+        return item instanceof BlockItem && !invalidBlocks.contains(((BlockItem) (item)).getBlock()) && SlotUtils.isGoodForBridging(item);
+    }
+
+    private int getHotbarBlockSlot() {
+        if (blockSlotMode.isMode("Most Blocks")) {
+            return getMostBlocksHotbarSlot();
+        }
+
+        int slot = -1;
+        for (int i = 0; i <= 8; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (InventoryUtil.isFullBlock(stack) && isValid(stack.getItem())) {
+                slot = i;
             }
-         }
+        }
+        return slot;
+    }
 
-         ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-         if (!offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem blockItem2 && this.isUsableBlockItem(blockItem2)) {
-            n += offHandStack.getCount();
-         }
+    private int getMostBlocksHotbarSlot() {
+        int selectedSlot = mc.player.getInventory().selectedSlot;
+        int bestSlot = -1;
+        int bestCount = -1;
 
-         return n;
-      }
-   }
+        ItemStack selectedStack = mc.player.getInventory().getStack(selectedSlot);
+        if (InventoryUtil.isFullBlock(selectedStack) && isValid(selectedStack.getItem())) {
+            bestSlot = selectedSlot;
+            bestCount = selectedStack.getCount();
+        }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      this.blockSource = null;
-      ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-      ItemStack itemStack = offHandStack;
-      Item item = itemStack.getItem();
-      boolean flag = item instanceof BlockItem;
-
-      if (flag && this.isUsableBlockItem(Module.minecraftClient.player.getOffHandStack().getItem())) {
-         this.blockSource = new Scaffold.ScaffoldBlockSource(45, Hand.OFF_HAND);
-      }
-
-      if (this.blockSource == null) {
-         Dropdown blockSlotMode = this.blockSlotMode;
-         String str = "Most Blocks";
-         if (!blockSlotMode.options[blockSlotMode.getValue()].equalsIgnoreCase(str)) {
-            ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-            itemStack = mainHandStack;
-            item = itemStack.getItem();
-            boolean flag2 = item instanceof BlockItem;
-
-            if (flag2 && this.isUsableBlockItem(Module.minecraftClient.player.getMainHandStack().getItem())) {
-               this.blockSource = new Scaffold.ScaffoldBlockSource(Module.minecraftClient.player.getInventory().selectedSlot, Hand.MAIN_HAND);
+        for (int i = 0; i <= 8; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (InventoryUtil.isFullBlock(stack) && isValid(stack.getItem()) && stack.getCount() > bestCount) {
+                bestSlot = i;
+                bestCount = stack.getCount();
             }
-         }
-      }
-
-      if (this.blockSource == null) {
-         int blockSlotMostBlocks = this.findBlockSlotMostBlocks();
-         if (blockSlotMostBlocks != -1) {
-            this.blockSource = new Scaffold.ScaffoldBlockSource(blockSlotMostBlocks, Hand.MAIN_HAND);
-         }
-      }
-
-      if (this.blockSource != null && !this.blockSource.isInvalid()) {
-         int keyIndex = this.getKeyIndex();
-         int n = keyIndex;
-         int n2 = RotationUtil.rotationCandidates.stream().mapToInt(p -> (Integer) p.getSecond()).max().orElse(Integer.MIN_VALUE);
-         boolean flag3 = n >= n2;
-
-         if (flag3) {
-            if (Module.minecraftClient.player.isOnGround()) {
-               this.placeY = Math.floor(Module.minecraftClient.player.getY() - 1.0);
-            }
-
-            if (Module.minecraftClient.options.jumpKey.isPressed()) {
-               this.placeY = (double)(Module.minecraftClient.player.getBlockY() - 1);
-            }
-
-            BlockState blockState = Module.minecraftClient
-               .world
-               .getBlockState(
-                  new BlockPos(
-                     (int)Math.floor(Module.minecraftClient.player.getX()),
-                     (int)Math.floor(Module.minecraftClient.player.getY()),
-                     (int)Math.floor(Module.minecraftClient.player.getZ())
-                  )
-               );
-            Block block = blockState.getBlock();
-            boolean flag4 = (block instanceof PlantBlock
-               || block instanceof SnowBlock
-               || block instanceof AirBlock
-               || block instanceof ShortPlantBlock
-               || block instanceof FluidBlock);
-
-            PlacementTarget placementTarget = null;
-            label530:
-            if (flag4) {
-               BlockPos blockPos = new BlockPos(
-                  (int)Math.floor(Module.minecraftClient.player.getX()), (int)this.placeY, (int)Math.floor(Module.minecraftClient.player.getZ())
-               );
-               PlacementTarget placementTarget2;
-               if (this.findNeighborSupport(blockPos) == null) {
-                  BlockPos nearestPlaceablePos = this.findNearestPlaceablePos();
-                  if (nearestPlaceablePos == null) {
-                     placementTarget = null;
-                     break label530;
-                  }
-
-                  Direction direction = this.findPlaceFaceTo(nearestPlaceablePos);
-                  if (direction == null) {
-                     placementTarget = null;
-                     break label530;
-                  }
-
-                  placementTarget2 = new PlacementTarget(nearestPlaceablePos, direction);
-               } else {
-                  placementTarget2 = this.findNeighborSupport(blockPos);
-               }
-
-               BlockState blockState2 = Module.minecraftClient.world.getBlockState(placementTarget2.getPos().offset(placementTarget2.getFace()));
-               Block blockStates = blockState2.getBlock();
-               boolean flag5 = (blockStates instanceof PlantBlock
-                  || blockStates instanceof SnowBlock
-                  || blockStates instanceof AirBlock
-                  || blockStates instanceof ShortPlantBlock
-                  || blockStates instanceof FluidBlock);
-
-               placementTarget = flag5 ? placementTarget2 : null;
-            } else {
-               placementTarget = null;
-            }
-
-            PlacementTarget placementTarget3 = placementTarget;
-            if (placementTarget3 != null) {
-               this.currentTarget = placementTarget3;
-            }
-
-            this.lastTarget = placementTarget3;
-            Dropdown mode = this.mode;
-            String str2 = "Normal";
-            if (mode.options[mode.getValue()].equalsIgnoreCase(str2)) {
-               this.shouldPlace = true;
-            } else {
-               Dropdown mode2 = this.mode;
-               str2 = "Snap";
-               if (mode2.options[mode2.getValue()].equalsIgnoreCase(str2)) {
-                  this.shouldPlace = this.isBelowHeadBlockTransparent();
-               } else {
-                  boolean flag6 = (MovementUtil.airTicks >= this.placeTick.getValue().intValue());
-
-                  this.shouldPlace = flag6;
-                  if (this.safeMode.getValue() && this.testOnGround.getValue() && !this.shouldPlace && Module.minecraftClient.options.jumpKey.isPressed()) {
-                     boolean flag7 = (MovementUtil.groundTicks == 1);
-
-                     this.shouldPlace = flag7;
-                  }
-               }
-            }
-
-            if (this.blockSource.getHand().equals(Hand.MAIN_HAND)) {
-               Module.minecraftClient.player.getInventory().selectedSlot = this.blockSource.slot;
-            }
-
-            FallingPlayer movementPredictor = new FallingPlayer(Module.minecraftClient.player);
-            boolean flag8 = true;
-            new Object[]{null, 1}[0] = 112447172555624L;
-
-            for (int i = 0; i < 1; i++) {
-               float f = 0.91F;
-               float f2 = 0.98F;
-               float acceleration = movementPredictor.acceleration;
-               movementPredictor.applyMovementInput(acceleration, new Vec3d((double)movementPredictor.movementSideways, 0.0, (double)movementPredictor.movementForward));
-               movementPredictor.posX = movementPredictor.posX + movementPredictor.velocity.x;
-               movementPredictor.posY = movementPredictor.posY + movementPredictor.velocity.y;
-               movementPredictor.posZ = movementPredictor.posZ + movementPredictor.velocity.z;
-               movementPredictor.updateOnGround();
-               double d = 0.08;
-               movementPredictor.velocity = movementPredictor.velocity.add(0.0, -d, 0.0);
-               movementPredictor.eyePos = new Vec3d(movementPredictor.posX, movementPredictor.posY + (double)movementPredictor.minecraftClient.player.dimensions.eyeHeight(), movementPredictor.posZ);
-               movementPredictor.velocity = new Vec3d(movementPredictor.velocity.x * (double)f, movementPredictor.velocity.y * (double)f2, movementPredictor.velocity.z * (double)f);
-            }
-
-            Vec3d eyePosition = movementPredictor.getEyePosition();
-            new Object[]{null, 1}[0] = 112447172555624L;
-
-            for (int j = 0; j < 1; j++) {
-               float f3 = 0.91F;
-               float f4 = 0.98F;
-               float acceleration2 = movementPredictor.acceleration;
-               movementPredictor.applyMovementInput(acceleration2, new Vec3d((double)movementPredictor.movementSideways, 0.0, (double)movementPredictor.movementForward));
-               movementPredictor.posX = movementPredictor.posX + movementPredictor.velocity.x;
-               movementPredictor.posY = movementPredictor.posY + movementPredictor.velocity.y;
-               movementPredictor.posZ = movementPredictor.posZ + movementPredictor.velocity.z;
-               movementPredictor.updateOnGround();
-               double d2 = 0.08;
-               movementPredictor.velocity = movementPredictor.velocity.add(0.0, -d2, 0.0);
-               movementPredictor.eyePos = new Vec3d(movementPredictor.posX, movementPredictor.posY + (double)movementPredictor.minecraftClient.player.dimensions.eyeHeight(), movementPredictor.posZ);
-               movementPredictor.velocity = new Vec3d(movementPredictor.velocity.x * (double)f3, movementPredictor.velocity.y * (double)f4, movementPredictor.velocity.z * (double)f3);
-            }
-
-            PlacementTarget placementTarget4 = null;
-            label594: {
-               BlockPos blockPos3 = new BlockPos(
-                  (int)Math.floor(Module.minecraftClient.player.getX()),
-                  Module.minecraftClient.player.getBlockY() - 1,
-                  (int)Math.floor(Module.minecraftClient.player.getZ())
-               );
-               PlacementTarget placementTarget5;
-               if (this.findNeighborSupport(blockPos3) == null) {
-                  BlockPos nearestPlaceablePos2 = this.findNearestPlaceablePos();
-                  if (nearestPlaceablePos2 == null) {
-                     placementTarget4 = null;
-                     break label594;
-                  }
-
-                  Direction direction2 = this.findPlaceFaceTo(nearestPlaceablePos2);
-                  if (direction2 == null) {
-                     placementTarget4 = null;
-                     break label594;
-                  }
-
-                  placementTarget5 = new PlacementTarget(nearestPlaceablePos2, direction2);
-               } else {
-                  placementTarget5 = this.findNeighborSupport(blockPos3);
-               }
-
-               BlockState blockState3 = Module.minecraftClient.world.getBlockState(placementTarget5.getPos().offset(placementTarget5.getFace()));
-               Block block2 = blockState3.getBlock();
-               boolean flag9 = (block2 instanceof PlantBlock
-                  || block2 instanceof SnowBlock
-                  || block2 instanceof AirBlock
-                  || block2 instanceof ShortPlantBlock
-                  || block2 instanceof FluidBlock);
-
-               placementTarget4 = flag9 ? placementTarget5 : null;
-            }
-
-            PlacementTarget placementTarget6 = placementTarget4;
-            boolean flag10 = false;
-            if (placementTarget6 != null) {
-               if (this.safeMode.getValue()
-                  && this.testOnGround.getValue()
-                  && MovementUtil.groundTicks == 1
-                  && Module.minecraftClient.options.jumpKey.isPressed()) {
-                  flag10 = true;
-               }
-
-               double d3 = eyePosition.distanceTo(placementTarget6.getPos().toCenterPos());
-               if (d3 >= this.clutchSafeDistance.asDouble() || (double)placementTarget6.getPos().getY() > movementPredictor.getY()) {
-                  this.shouldPlace = true;
-                  flag8 = false;
-                  this.currentTarget = this.lastTarget = placementTarget6;
-               }
-            }
-
-            if (this.currentTarget != null) {
-               Box box = new Box(this.currentTarget.getPos())
-                  .withMinY((double)(this.currentTarget.getPos().getY() - 1))
-                  .withMaxY((double)(this.currentTarget.getPos().getY() + 1));
-               if ((double)this.currentTarget.getPos().getY() > movementPredictor.getY() && !box.contains(Module.minecraftClient.player.getPos())) {
-                  PlacementTarget placementTarget7 = null;
-                  label595: {
-                     this.shouldPlace = true;
-                     flag8 = false;
-                     this.placeY = (double)(Module.minecraftClient.player.getBlockY() - 1);
-                     BlockPos blockPos5 = new BlockPos(
-                        (int)Math.floor(Module.minecraftClient.player.getX()),
-                        (int)Math.floor(this.placeY),
-                        (int)Math.floor(Module.minecraftClient.player.getZ())
-                     );
-                     PlacementTarget placementTarget8;
-                     if (this.findNeighborSupport(blockPos5) == null) {
-                        BlockPos nearestPlaceablePos3 = this.findNearestPlaceablePos();
-                        if (nearestPlaceablePos3 == null) {
-                           placementTarget7 = null;
-                           break label595;
-                        }
-
-                        Direction direction3 = this.findPlaceFaceTo(nearestPlaceablePos3);
-                        if (direction3 == null) {
-                           placementTarget7 = null;
-                           break label595;
-                        }
-
-                        placementTarget8 = new PlacementTarget(nearestPlaceablePos3, direction3);
-                     } else {
-                        placementTarget8 = this.findNeighborSupport(blockPos5);
-                     }
-
-                     BlockState blockState4 = Module.minecraftClient.world.getBlockState(placementTarget8.getPos().offset(placementTarget8.getFace()));
-                     Block block3 = blockState4.getBlock();
-                     boolean flag11 = (block3 instanceof PlantBlock
-                        || block3 instanceof SnowBlock
-                        || block3 instanceof AirBlock
-                        || block3 instanceof ShortPlantBlock
-                        || block3 instanceof FluidBlock);
-
-                     placementTarget7 = flag11 ? placementTarget8 : null;
-                  }
-
-                  PlacementTarget placementTarget9 = placementTarget7;
-                  this.currentTarget = this.lastTarget = placementTarget9;
-               }
-            }
-
-            if (!flag8 && this.noPlaceTicks < 8) {
-               if (this.debug.getValue() && this.noPlaceTicks == 1) {
-                  Object[] objs = new Object[]{68720743407206L, "working", new Object[0]};
-                  String str3 = "working";
-                  Object[] objs2 = (Object[])objs[2];
-                  Object[] objs3 = new Object[]{12982386259513L, str3, objs2};
-                  String str4 = "working";
-                  Object[] objs4 = (Object[])objs3[2];
-                  if (MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-                     Object[] objs5 = new Object[]{str4, 6303195427365L, objs4};
-                     String str5 = "working";
-                     Object[] objs6 = (Object[])objs5[2];
-                     String str6 = str5;
-
-                     for (Object obj : objs6) {
-                        String str7;
-                        String str8;
-                        String str9;
-                        if (obj != null) {
-                           String str10 = "\\{}";
-                           str9 = obj.toString();
-                           str8 = str10;
-                           str7 = str6;
-                        } else {
-                           str9 = "null";
-                           str8 = "\\{}";
-                           str7 = str6;
-                        }
-
-                        str6 = str7.replaceFirst(str8, str9);
-                     }
-
-                     chatHud.addMessage(mutableText.append(Text.literal(str6)));
-                  }
-               }
-
-               boolean flag12 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-               if (!flag12
-                  && FreecamBridge.minecraftClient.player.getVelocity() != null
-                  && !FreecamBridge.externalOverride
-                  && FreecamBridge.minecraftClient.player != null
-                  && !FreecamBridge.velocityHeld) {
-                  FreecamBridge.velocityHeld = true;
-                  FreecamBridge.cameraOffset = FreecamBridge.minecraftClient.player.getVelocity();
-                  FreecamBridge.savedFallDistance = FreecamBridge.minecraftClient.player.fallDistance;
-               }
-
-               this.noPlaceTicks++;
-            } else {
-               this.noPlaceTicks = 0;
-            }
-
-            Rotation rotation = this.currentTarget != null ? RotationUtil.getRotationTowardBlock(
-                  this.currentTarget.getPos(), this.currentTarget.getFace(), RotationUtil.getServerRotation().yaw, RotationUtil.getServerRotation().pitch
-               ) : null;
-
-            Rotation rotation2 = rotation;
-            if (rotation == null) {
-               float f5 = Module.minecraftClient.player.getYaw() + 100.0F;
-               float f6 = RotationUtil.getServerRotation().yaw;
-               float f7 = f5;
-               double d4 = (double)(f7 - f6);
-               double d5 = Math.abs(((d4 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
-               float f8 = Module.minecraftClient.player.getYaw() - 100.0F;
-               float f9 = RotationUtil.getServerRotation().yaw;
-               float f10 = f8;
-               d4 = (double)(f10 - f9);
-               if (d5 < Math.abs(((d4 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0)) {
-                  rotation2 = new Rotation(Module.minecraftClient.player.getYaw() + 100.0F, RotationUtil.getServerRotation().pitch);
-               } else {
-                  rotation2 = new Rotation(Module.minecraftClient.player.getYaw() - 100.0F, RotationUtil.getServerRotation().pitch);
-               }
-            }
-
-            Rotation rotation3;
-            if (FreecamBridge.velocityHeld) {
-               rotation3 = this.getTargetRotationOrFallback(
-                  RotationUtil.getServerRotation().yaw, RotationUtil.getServerRotation().pitch, rotation2
-               );
-            } else {
-               label604: {
-                  float yaw = rotation2.yaw;
-                  float f11 = RotationUtil.getServerRotation().yaw;
-                  float f12 = yaw;
-                  double d6 = (double)(f12 - f11);
-                  double d7 = ((d6 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
-                  Dropdown mode3 = this.mode;
-                  String str11 = "Telly";
-                  if (mode3.options[mode3.getValue()].equalsIgnoreCase(str11)) {
-                     if (Module.minecraftClient.options.jumpKey.isPressed() && this.noUptelly.getValue()) {
-                        rotation3 = rotation2;
-                        break label604;
-                     }
-
-                     if (Module.minecraftClient.options.jumpKey.isPressed() && this.slowUpTelly.getValue()) {
-                        this.slowUpTellyTick++;
-                        if (this.slowUpTellyTick % 2 == 0) {
-                           rotation3 = rotation2;
-                           break label604;
-                        }
-                     }
-
-                     if (!this.heypixelUpTelly.getValue() || MovementUtil.airTicks >= this.rotationTick.getValue().intValue() && !this.safeMode.getValue()) {
-                        if (this.snap.getValue() && Module.minecraftClient.options.jumpKey.isPressed()) {
-                           if (this.lastTarget == null || MovementUtil.airTicks < this.rotationTick.getValue().intValue()) {
-                              rotation3 = new Rotation(Module.minecraftClient.player.getYaw(), 85.0F + (float)Math.random());
-                              break label604;
-                           }
-                        } else if (MovementUtil.airTicks < this.rotationTick.getValue().intValue()) {
-                           rotation3 = new Rotation(Module.minecraftClient.player.getYaw(), 85.0F + (float)Math.random());
-                           break label604;
-                        }
-                     } else if (MovementUtil.groundTicks > 0) {
-                        if (!this.safeMode.getValue() || this.testOnGround.getValue() && !Module.minecraftClient.options.jumpKey.isPressed()) {
-                           rotation3 = new Rotation(Module.minecraftClient.player.getYaw(), 75.5F);
-                           break label604;
-                        }
-
-                        switch (MovementUtil.groundTicks) {
-                           case 1:
-                              if (!flag10) {
-                                 float yaw2 = RotationUtil.getServerRotation().getYaw();
-                                 float f13 = (float)d7;
-                                 float f14 = (float)(d7 / 2.0);
-                                 float f15 = f13;
-                                 rotation2.yaw = yaw2 + RotationUtil.clampAngleOffset(f15, f14);
-                                 rotation2.pitch = 75.5F;
-                              } else {
-                                 rotation2 = this.getTargetRotationOrFallback(
-                                    Module.minecraftClient.player.getYaw(), RotationUtil.getServerRotation().pitch, rotation2
-                                 );
-                              }
-
-                              Module.minecraftClient.player.jumpingCooldown = 2;
-                              break;
-                           case 2:
-                              rotation3 = new Rotation(Module.minecraftClient.player.getYaw(), 75.5F);
-                              break label604;
-                        }
-                     } else {
-                        float f16 = switch (MovementUtil.airTicks) {
-                           case 1 -> 80.0F;
-                           default -> 50.0F;
-                        } - RandomUtil.randomOffset(0.001F, 0.005F);
-                        float yaw3 = RotationUtil.getServerRotation().getYaw();
-                        float f17 = (float)d7;
-                        float f18 = f17;
-                        rotation2.yaw = yaw3 + RotationUtil.clampAngleOffset(f18, f16);
-                     }
-                  }
-
-                  if (this.lastRotation != null && this.currentTarget != null) {
-                     ClientPlayerEntity player = Module.minecraftClient.player;
-                     float yaw4 = this.lastRotation.yaw;
-                     float pitch = this.lastRotation.pitch;
-                     BlockPos pos = this.currentTarget.getPos();
-                     Direction face = this.currentTarget.getFace();
-                     float f19 = pitch;
-                     float f20 = yaw4;
-                     PlayerEntity playerEntity = player;
-                     boolean flag13 = true;
-                     Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-                     boolean flag14;
-                     if (playerEntity != null && face != null) {
-                        BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f20, f19, blockStates2);
-                        if (blockHitResult != null
-                           && pos.getX() == blockHitResult.getBlockPos().getX()
-                           && pos.getY() == blockHitResult.getBlockPos().getY()
-                           && pos.getZ() == blockHitResult.getBlockPos().getZ()
-                           && (face == blockHitResult.getSide() || !flag13)) {
-                           flag14 = true;
-                        } else {
-                           flag14 = false;
-                        }
-                     } else {
-                        flag14 = false;
-                     }
-
-                     if (flag14) {
-                        rotation3 = this.lastRotation;
-                        break label604;
-                     }
-                  }
-
-                  if (this.currentTarget != null && !this.alwaysUpdateRotation.getValue() && MovementUtil.airTicks >= this.rotationTick.getValue().intValue()) {
-                     ClientPlayerEntity player2 = Module.minecraftClient.player;
-                     float yaw5 = rotation2.yaw;
-                     float pitch2 = rotation2.pitch;
-                     BlockPos pos2 = this.currentTarget.getPos();
-                     Direction face2 = this.currentTarget.getFace();
-                     float f21 = pitch2;
-                     float f22 = yaw5;
-                     PlayerEntity playerEntity3 = player2;
-                     boolean flag15 = true;
-                     Predicate<BlockState> blockStates3 = BlockRaycastUtil::isReplaceableBlock;
-                     boolean flag16;
-                     if (playerEntity3 != null && face2 != null) {
-                        BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f22, f21, blockStates3);
-                        if (blockHitResult2 != null
-                           && pos2.getX() == blockHitResult2.getBlockPos().getX()
-                           && pos2.getY() == blockHitResult2.getBlockPos().getY()
-                           && pos2.getZ() == blockHitResult2.getBlockPos().getZ()
-                           && (face2 == blockHitResult2.getSide() || !flag15)) {
-                           flag16 = true;
-                        } else {
-                           flag16 = false;
-                        }
-                     } else {
-                        flag16 = false;
-                     }
-
-                     if (!flag16 && MovementUtil.airTicks >= this.rotationTick.getValue().intValue()) {
-                        this.lastRotation.yaw = this.lastRotation.yaw + (float)Math.random();
-                        rotation3 = this.lastRotation;
-                        break label604;
-                     }
-                  }
-
-                  this.lastRotation = rotation2;
-                  rotation3 = rotation2;
-               }
-            }
-
-            Rotation rotation4 = rotation3;
-            this.targetRotation = rotation4;
-            if (this.duplicateRotPlace.getValue()) {
-               this.targetRotation.pitch = this.targetRotation.pitch - RandomUtil.randomOffset(0.001F, 0.003F);
-               this.targetRotation.yaw = this.targetRotation.yaw - RandomUtil.randomOffset(1.0E-4F, 3.0E-4F);
-
-               do {
-                  this.targetRotation.pitch = this.targetRotation.pitch - RandomUtil.randomOffset(0.001F, 0.003F);
-               } while (this.targetRotation.pitch > 90.0F);
-
-               if (this.targetRotation.pitch < -90.0F) {
-                  this.targetRotation.pitch = -90.0F;
-               }
-            }
-
-            if (isRotationOffTarget(this.currentTarget, this.targetRotation)) {
-               FreecamBridge.releaseVelocity();
-               this.noPlaceTicks = 0;
-            }
-
-            if (this.fixRotation.getValue() && this.targetRotation != null) {
-               Rotation targetRotation = this.targetRotation;
-               float f23 = Module.minecraftClient.options.getMouseSensitivity().getValue().floatValue();
-               float f24 = f23 * 0.6F + 0.2F;
-               float f25 = f24 * f24 * f24 * 1.2F;
-               targetRotation.yaw = targetRotation.yaw - targetRotation.yaw % f25;
-               targetRotation.pitch = targetRotation.pitch - targetRotation.pitch % f25;
-            }
-
-            Rotation targetRotation2 = this.targetRotation;
-            keyIndex = this.getKeyIndex();
-            MoveFixMode moveFixMode = MoveFixMode.Silent;
-            int n3 = keyIndex;
-            RotationUtil.rotationCandidates.add(new Pair<>(targetRotation2, n3));
-            RotationUtil.currentMoveFixMode = moveFixMode;
-            if (this.currentTarget != null) {
-               if (Module.minecraftClient.player.isSpectator()) {
-                  this.setEnabled(false);
-               }
-
-               Dropdown mode4 = this.mode;
-               str2 = "Telly";
-               if (!mode4.options[mode4.getValue()].equalsIgnoreCase(str2)) {
-                  if (this.eagleActive) {
-                     this.eagleTickCounter++;
-                     if (this.eagleTickCounter == this.eagleTick.getValue().intValue() && !Module.minecraftClient.options.sneakKey.isPressed()) {
-                        Module.minecraftClient.options.sneakKey.setPressed(true);
-                     }
-
-                     if (this.eagleTickCounter == this.eagleTick.getValue().intValue() + this.keepEagleTick.getValue().intValue()) {
-                        Module.minecraftClient.options.sneakKey.setPressed(false);
-                        this.eagleActive = false;
-                        this.eagleTickCounter = 0;
-                     }
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   @Override
-   public void onDisable() {
-      if (Module.minecraftClient.player != null) {
-         Module.minecraftClient.player.getInventory().selectedSlot = this.blockSourceDefault.getSlot();
-         Module.minecraftClient.player.getInventory().selectedSlot = this.restoreSlot;
-         Module.minecraftClient.options.sneakKey.setPressed(false);
-         FreecamBridge.releaseVelocity();
-         super.onDisable();
-      }
-   }
-
-   public ItemStack getHeldBlockStack() {
-      if (Module.minecraftClient.player == null) {
-         return ItemStack.EMPTY;
-      } else {
-         ItemStack mainHandStack = Module.minecraftClient.player.getMainHandStack();
-         if (this.isUsableBlockStack(mainHandStack)) {
-            return mainHandStack;
-         } else {
-            ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-            return this.isUsableBlockStack(offHandStack) ? offHandStack : ItemStack.EMPTY;
-         }
-      }
-   }
-
-   public Boolean isMarkDisabled() {
-      boolean flag = !this.mark.getValue();
-
-      return flag;
-   }
-
-   public Map<BlockPos, Object> getNearbyBlockMap() {
-      HashMap<BlockPos, Object> valueMap = new HashMap<>();
-      ClientPlayerEntity player = Module.minecraftClient.player;
-      if (player == null) {
-         return valueMap;
-      } else {
-         for (int i = 5; i >= -4; i--) {
-            for (int j = 5; j >= -4; j--) {
-               for (int k = 5; k >= -4; k--) {
-                  BlockPos blockPos = new BlockPos(player.getBlockX() + i, player.getBlockY() + j, player.getBlockZ() + k);
-                  Block blockAt = this.getBlockAt(blockPos);
-                  if (blockAt != null) {
-                     valueMap.put(blockPos, blockAt);
-                  }
-               }
-            }
-         }
-
-         return valueMap;
-      }
-   }
-
-   public static boolean isRotationOffTarget(PlacementTarget placementTarget, Rotation rotation) {
-      if (placementTarget != null) {
-         BlockPos pos = placementTarget.getPos();
-         Direction face = placementTarget.getFace();
-         boolean flag = true;
-         ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-         float yaw = rotation.yaw;
-         float pitch = rotation.pitch;
-         Predicate<BlockState> blockStates2 = BlockRaycastUtil::isReplaceableBlock;
-         float f = pitch;
-         float f2 = yaw;
-         PlayerEntity playerEntity = player;
-         boolean flag2;
-         if (playerEntity != null && face != null) {
-            BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, blockStates2);
-            if (blockHitResult != null
-               && pos.getX() == blockHitResult.getBlockPos().getX()
-               && pos.getY() == blockHitResult.getBlockPos().getY()
-               && pos.getZ() == blockHitResult.getBlockPos().getZ()
-               && (face == blockHitResult.getSide() || !flag)) {
-               flag2 = true;
-            } else {
-               flag2 = false;
-            }
-         } else {
-            flag2 = false;
-         }
-
-         if (flag2) {
+        }
+        return bestSlot;
+    }
+
+    private ItemStack getHeldBlockStack() {
+        if (mc.player == null) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack main = mc.player.getMainHandStack();
+        if (isDisplayBlock(main)) {
+            return main;
+        }
+        ItemStack offhand = mc.player.getOffHandStack();
+        if (isDisplayBlock(offhand)) {
+            return offhand;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private boolean isDisplayBlock(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
             return false;
-         }
-      }
+        }
+        return isValid(stack.getItem());
+    }
 
-      return true;
-   }
+    private int getBlockCountColor(int count) {
+        if (count < 16) {
+            return new Color(255, 80, 80).getRGB();
+        }
+        if (count < 32) {
+            return new Color(255, 220, 80).getRGB();
+        }
+        return Color.WHITE.getRGB();
+    }
+    private int getBlockCountColor_Black(int count) {
+        if (count < 16) {
+            return new Color(255, 80, 80).getRGB();
+        }
+        if (count < 32) {
+            return new Color(255, 220, 80).getRGB();
+        }
+        return Color.BLACK.getRGB();
+    }
 
-   public Block getBlockAt(BlockPos blockPos) {
-      return Module.minecraftClient.world.getBlockState(blockPos).getBlock();
-   }
-
-   @EventTarget
-   public void onUpdateHeldItems(UpdateHeldItemsEvent updateHeldItemsEvent) {
-      if (this.spoofItem.getValue() && updateHeldItemsEvent.getHand() == Hand.MAIN_HAND) {
-         updateHeldItemsEvent.setItemStack(Module.minecraftClient.player.getInventory().getStack(this.restoreSlot));
-      }
-   }
-
-   public int getBlockCountColorOld(int n) {
-      if (n < 16) {
-         return new Color(255, 80, 80).getRGB();
-      } else {
-         return n < 32 ? new Color(255, 220, 80).getRGB() : Color.WHITE.getRGB();
-      }
-   }
-
-   @SneakyThrows
-   @Override
-   public void onEnable() {
-      this.placeCount = 0;
-      this.slowUpTellyTick = 0;
-      if (Module.minecraftClient.player != null) {
-         if (this.blockFly.getValue()) {
-            boolean flag = true;
-
-            try {
-               if (OutboundPacketQueue.client.getNetworkHandler() == null) {
-                  OutboundPacketQueue.releaseAll();
-               } else {
-                  while (true) {
-                     LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
-                     Packet packet;
-                     synchronized (packetQueue) {
-                        Object obj = OutboundPacketQueue.packetQueue.poll();
-                        if (obj instanceof Packet packet2) {
-                           packet = packet2;
-                        } else {
-                           if (obj instanceof Runnable runnable) {
-                              runnable.run();
-                              continue;
-                           }
-
-                           packet = null;
-                        }
-
-                        if (packet == null) {
-                           OutboundPacketQueue.holding = false;
-                           OutboundPacketQueue.flushRequested = 0;
-                           break;
-                        }
-                     }
-
-                     if (!(packet instanceof KeepAliveC2SPacket)) {
-                        if (flag) {
-                           PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet, OutboundPacketQueue.client.getNetworkHandler().getConnection());
-                           Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
-                           if (packetEvent.isCancelled()) {
-                              continue;
-                           }
-                        }
-
-                        FreecamBridge.onPacketReceived(packet);
-
-                        try {
-                           packet.apply(OutboundPacketQueue.client.getNetworkHandler());
-                        } catch (Exception exception) {
-                           exception.printStackTrace();
-                        }
-                     }
-                  }
-               }
-            } catch (Exception exception2) {
+    public int getBlockCountInventory() {
+        int blockCount = 0;
+        for (int i = 9; i < 45; ++i) {
+            if (mc.player == null) return -1;
+            if (mc.player.getInventory().getStack(i).isStackable()) {
+                ItemStack is = mc.player.getInventory().getStack(i);
+                if (is.getItem() instanceof BlockItem block) {
+                    if (isValid(block)) {
+                        blockCount += is.getCount();
+                    }
+                }
             }
-         }
+        }
+        return blockCount;
+    }
 
-         double d = 0.2;
-         double d2 = 0.1;
-         double d3 = d2 != d && !(d - d2 <= 0.0) ? d2 + (d - d2) * RandomUtil.random.nextDouble() : d2;
-
-         Double doubleValue = d3;
-         this.fovJitter = doubleValue;
-         this.lastRotation = new Rotation(Module.minecraftClient.player.getYaw(), Module.minecraftClient.player.getPitch());
-         this.blockSourceDefault = new Scaffold.ScaffoldBlockSource(Module.minecraftClient.player.getInventory().selectedSlot, Hand.MAIN_HAND);
-         this.restoreSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-         this.blockSource = null;
-         this.maxBlockCount = Math.max(1, this.countBlockItemsIncludingOffhand());
-         this.currentTarget = null;
-         this.shouldPlace = true;
-         this.blockPos = null;
-         this.eagleTickCounter = 0;
-         this.eagleActive = false;
-         this.targetRotation = null;
-         super.onEnable();
-      }
-   }
-
-   public void rotateAndInteractItem(float f, float f2) {
-      Rotation previousRotation = RotationUtil.getPreviousRotation();
-      if (previousRotation == null
-         || RotationUtil.currentRotation == null
-         || Module.minecraftClient.player == null
-         || Module.minecraftClient.interactionManager == null) {
-         return;
-      }
-
-      float f3 = previousRotation.yaw;
-      double d = (double)(f3 - f2);
-      double d2 = ((d + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
-      int n = (int)(Math.abs(d2) / (double)f);
-      float f4 = previousRotation.yaw;
-
-      for (int i = 0; i < n; i++) {
-         float f5 = (float)d2;
-         float f6 = f5;
-         float f7;
-         if (Math.abs(f6) < f) {
-            f7 = f6;
-         } else if (f6 > 0.0F) {
-            f7 = f;
-         } else if (f6 < 0.0F) {
-            f7 = -f;
-         } else {
-            f7 = 0.0F;
-         }
-
-         f4 += f7;
-         RotationUtil.currentRotation.yaw = f4;
-         Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-         StateFlags.skipSlotSync = true;
-      }
-
-      RotationUtil.currentRotation.yaw = f2;
-   }
-
-   private Rotation getTargetRotationOrFallback(float yaw, float pitch, Rotation fallback) {
-      PlacementTarget target = this.currentTarget;
-      if (target == null) {
-         return fallback;
-      }
-
-      Rotation rotation = RotationUtil.getRotationTowardBlock(target.getPos(), target.getFace(), yaw, pitch);
-      return rotation != null ? rotation : fallback;
-   }
-
-   public Scaffold() {
-      super(Category.World, "Scaffold", "自动打撸");
-   }
-
-   public boolean isBelowHeadBlockTransparent() {
-      return MovementUtil.getRelativeBlock(0.0, (double)-1, 0.0).getDefaultState().isTransparent();
-   }
-
-   public boolean canPlaceAgainst(BlockPos blockPos) {
-      Block block = Module.minecraftClient.world.getBlockState(blockPos).getBlock();
-      if (!(block instanceof TrapdoorBlock) && !(block instanceof DoorBlock) && !(block instanceof FenceGateBlock)) {
-         if (!Arrays.asList(
-               Blocks.ANVIL,
-               Blocks.AIR,
-               Blocks.WATER,
-               Blocks.FIRE,
-               Blocks.LAVA,
-               Blocks.SKELETON_SKULL,
-               Blocks.OAK_SIGN,
-               Blocks.TRAPPED_CHEST,
-               Blocks.CHEST,
-               Blocks.ENCHANTING_TABLE,
-               Blocks.ENDER_CHEST,
-               Blocks.CRAFTING_TABLE,
-               Blocks.DAYLIGHT_DETECTOR,
-               Blocks.COBWEB,
-               Blocks.SHORT_GRASS,
-               Blocks.FLOWER_POT,
-               Blocks.CHORUS_FLOWER,
-               Blocks.SUNFLOWER,
-               Blocks.CORNFLOWER,
-               Blocks.TORCHFLOWER,
-               Blocks.OAK_BUTTON,
-               Blocks.ACACIA_BUTTON,
-               Blocks.BIRCH_BUTTON,
-               Blocks.CRIMSON_BUTTON,
-               Blocks.CHERRY_BUTTON,
-               Blocks.DARK_OAK_BUTTON,
-               Blocks.JUNGLE_BUTTON,
-               Blocks.STONE_BUTTON,
-               Blocks.WARPED_BUTTON,
-               Blocks.SPRUCE_BUTTON,
-               Blocks.NOTE_BLOCK,
-               Blocks.PLAYER_HEAD
-            )
-            .contains(block)) {
-            BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos);
-            Block block2 = blockState.getBlock();
-            boolean flag = (block2 instanceof PlantBlock
-               || block2 instanceof SnowBlock
-               || block2 instanceof AirBlock
-               || block2 instanceof ShortPlantBlock
-               || block2 instanceof FluidBlock);
-
-            if (!flag) {
-               return true;
+    public int getBlockCountHotbar() {
+        if (mc.player == null) return 0;
+        int blockCount = 0;
+        for (int i = 0; i <= 8; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
+                if (isValid(blockItem)) {
+                    blockCount += stack.getCount();
+                }
             }
-         }
+        }
 
-         return false;
-      } else {
-         return false;
-      }
-   }
-
-   public Boolean isNotNormalMode() {
-      Dropdown mode = this.mode;
-      String str = "Normal";
-      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public Boolean isTellyOrSnapMode() {
-      Dropdown mode = this.mode;
-      String str = "Telly";
-      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public boolean isUsableBlockItem(Item item) {
-      return item instanceof BlockItem && !excludedBlocks.contains(((BlockItem)item).getBlock()) && ContainerSlotMapper.isFullCubeBlockItem(item);
-   }
-
-   @EventTarget
-   public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      Dropdown mode = this.mode;
-      String str = "Telly";
-      if (mode.options[mode.getValue()].equalsIgnoreCase(str) && this.eagle.getValue()) {
-         KeyboardInputTickEvent keyboardInputTickEvent2;
-         boolean flag;
-         if (this.placeCount % 4 != 0) {
-            flag = false;
-            keyboardInputTickEvent2 = keyboardInputTickEvent;
-         } else {
-            flag = true;
-            keyboardInputTickEvent2 = keyboardInputTickEvent;
-         }
-
-         keyboardInputTickEvent2.setSneak(flag);
-      }
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState().equals(Stage.POST)) {
-         this.blockFly.getValue();
-      }
-   }
-
-   public Rotation getRotationTo(Vec3d vec3d, Vec3d vec3d2) {
-      double d = vec3d.x - vec3d2.x;
-      double d2 = vec3d.y - vec3d2.y;
-      double d3 = vec3d.z - vec3d2.z;
-      return new Rotation(
-         MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(d3, d)) - 90.0F),
-         MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(d2, Math.sqrt(d * d + d3 * d3)))))
-      );
-   }
-
-   public int getBlockCountColor(int n) {
-      if (n < 16) {
-         return new Color(255, 80, 80).getRGB();
-      } else {
-         return n < 32 ? new Color(255, 220, 80).getRGB() : Color.BLACK.getRGB();
-      }
-   }
-
-   public Boolean isMarkHidden() {
-      boolean flag = !this.mark.getValue();
-
-      return flag;
-   }
-
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (this.abuseRotation.getValue() && RotationUtil.currentRotation != null) {
-         this.rotateAndInteractItem(30.0F, RotationUtil.currentRotation.yaw);
-      }
-
-      if (this.currentTarget != null
-         && !BlinkPacketQueue.lagging
-         && RotationUtil.getCurrentRotation() != null
-         && Module.minecraftClient.interactionManager != null
-         && this.shouldPlace) {
-         float f = RotationUtil.getCurrentRotation().yaw;
-         float f2 = RotationUtil.getCurrentRotation().pitch;
-         float f3 = f;
-         BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f3, f2, BlockRaycastUtil::isReplaceableBlock);
-         ClientPlayerEntity player = Module.minecraftClient.player;
-         float f4 = RotationUtil.getCurrentRotation().yaw;
-         float f5 = RotationUtil.getCurrentRotation().pitch;
-         BlockPos pos = this.currentTarget.getPos();
-         Direction face = this.currentTarget.getFace();
-         float f6 = f5;
-         float f7 = f4;
-         PlayerEntity playerEntity = player;
-         boolean flag = true;
-         Predicate<BlockState> blockStates = BlockRaycastUtil::isReplaceableBlock;
-         boolean flag2;
-         if (playerEntity != null && face != null) {
-            BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(f7, f6, blockStates);
-            if (blockHitResult2 != null
-               && pos.getX() == blockHitResult2.getBlockPos().getX()
-               && pos.getY() == blockHitResult2.getBlockPos().getY()
-               && pos.getZ() == blockHitResult2.getBlockPos().getZ()
-               && (face == blockHitResult2.getSide() || !flag)) {
-               flag2 = true;
-            } else {
-               flag2 = false;
+        ItemStack offhandStack = mc.player.getOffHandStack();
+        if (!offhandStack.isEmpty() && offhandStack.getItem() instanceof BlockItem offhandBlock) {
+            if (isValid(offhandBlock)) {
+                blockCount += offhandStack.getCount();
             }
-         } else {
-            flag2 = false;
-         }
+        }
 
-         if (flag2) {
-            if (this.blockSource.getHand().equals(Hand.MAIN_HAND)) {
-               Module.minecraftClient.player.getInventory().selectedSlot = this.blockSource.getSlot();
+        return blockCount;
+    }
+
+    private BlockData getBlockData(BlockPos pos) {
+        BlockData data;
+
+        if (getPos(pos) == null) {
+            BlockPos blockPos = getBlockPos();
+            if (blockPos == null) return null;
+
+            Direction direction = getPlaceSide(blockPos);
+            if (direction == null) return null;
+
+            data = new BlockData(blockPos, direction);
+        } else {
+            data = getPos(pos);
+        }
+
+        if (ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(data.pos().offset(data.facing())))) {
+            return data;
+        }
+
+        return null;
+    }
+
+    private Direction getPlaceSide(BlockPos blockPos) {
+        List<BlockData> blockData = new ArrayList<>();
+
+        BlockPos pos = new BlockPos((int) floor(mc.player.getX()), (int) floor(mc.player.getY()), (int) floor(mc.player.getZ()));
+
+        if (isAirBlock(blockPos.east()) && !blockPos.east().equals(pos)) {
+            blockData.add(new BlockData(blockPos.east(), Direction.EAST));
+        }
+
+        if (isAirBlock(blockPos.north()) && !blockPos.north().equals(pos)) {
+            blockData.add(new BlockData(blockPos.north(), Direction.NORTH));
+        }
+
+        if (isAirBlock(blockPos.south()) && !blockPos.south().equals(pos)) {
+            blockData.add(new BlockData(blockPos.south(), Direction.SOUTH));
+        }
+
+        if (isAirBlock(blockPos.west()) && !blockPos.west().equals(pos)) {
+            blockData.add(new BlockData(blockPos.west(), Direction.WEST));
+        }
+
+        if (blockData.isEmpty()) return null;
+
+        blockData.sort(Comparator.comparingDouble(vec3 -> vec3.pos().getSquaredDistance(pos)));
+
+        blockData.removeIf(blockData1 -> !ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(blockData1.pos().offset(blockData1.facing()))));
+
+        return blockData.getFirst().facing();
+    }
+
+
+    private BlockPos getBlockPos() {
+        BlockPos playerPos = new BlockPos((int) floor(mc.player.getX()), (int) floor(mc.player.getY()), (int) floor(mc.player.getZ()));
+
+        ArrayList<BlockPos> positions = new ArrayList<>();
+
+        Map<BlockPos, Block> searchBlock = searchBlocks(5);
+        for (Map.Entry<BlockPos, Block> block : searchBlock.entrySet()) {
+            if (isPosSolid(block.getKey())) {
+                positions.add(block.getKey());
             }
+        }
 
-            if (this.duplicateRotPlace.getValue() && MovementUtil.lastPitchDelta > 2.0) {
-               double d = Math.abs(MovementUtil.lastPitchDelta - MovementUtil.previousPitchDelta);
-               if (d < 1.0E-4) {
-                  return;
-               }
+        positions.removeIf(pos -> pos.getY() >= playerPos.getY());
+
+        if (positions.isEmpty()) return null;
+
+        positions.sort(Comparator.comparingDouble(vec3 -> vec3.getSquaredDistance(playerPos)));
+
+        return positions.getFirst();
+    }
+
+    public boolean isAirBlock(BlockPos blockPos) {
+        return ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(blockPos));
+    }
+
+    public float distanceTo(Entity entity, BlockPos pos) {
+        float f = (float) (entity.getX() - pos.getX());
+        float g = (float) (entity.getY() - pos.getY());
+        float h = (float) (entity.getZ() - pos.getZ());
+        return MathHelper.sqrt(f * f + g * g + h * h);
+    }
+
+    public Block getBlock(BlockPos pos) {
+        return mc.world.getBlockState(pos).getBlock();
+    }
+
+    public Map<BlockPos, Block> searchBlocks(int radius) {
+        Map<BlockPos, Block> blocks = new HashMap<>();
+        PlayerEntity player = mc.player;
+        if (player == null) {
+            return blocks;
+        }
+        for (int x = radius; x >= -radius + 1; x--) {
+            for (int y = radius; y >= -radius + 1; y--) {
+                for (int z = radius; z >= -radius + 1; z--) {
+                    BlockPos blockPos = new BlockPos(player.getBlockX() + x, player.getBlockY() + y, player.getBlockZ() + z);
+                    Block block = getBlock(blockPos);
+                    if (block == null) {
+                        continue;
+                    }
+                    blocks.put(blockPos, block);
+                }
             }
+        }
+        return blocks;
+    }
 
-            if (this.blockFly.getValue()) {
-               if (!OutboundPacketQueue.holding) {
-                  OutboundPacketQueue.startHolding();
-               }
+    public BlockData getPos(BlockPos pos) {
+        if (isPosSolid(pos.add(-1, 0, 0))) {
+            return new BlockData(pos.add(-1, 0, 0), Direction.EAST);
+        } else if (isPosSolid(pos.add(1, 0, 0))) {
+            return new BlockData(pos.add(1, 0, 0), Direction.WEST);
+        } else if (isPosSolid(pos.add(0, 0, 1))) {
+            return new BlockData(pos.add(0, 0, 1), Direction.NORTH);
+        } else if (isPosSolid(pos.add(0, 0, -1))) {
+            return new BlockData(pos.add(0, 0, -1), Direction.SOUTH);
+        } else if (isPosSolid(pos.add(0, -1, 0))) {
+            return new BlockData(pos.add(0, -1, 0), Direction.UP);
+        }
+        return null;
+    }
 
-               if (this.placeCount == 0) {
-                  PlayerActionC2SPacket playerActionC2SPacket = new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN);
-                  if (PacketDispatcher.client.getNetworkHandler() != null) {
-                     PacketDispatcher.client.getNetworkHandler().getConnection().send(playerActionC2SPacket, null);
-                     Southside.INSTANCE.getEventBus().post(new PacketWrapper(playerActionC2SPacket));
-                  }
-
-                  StateFlags.offhandSwapPending = true;
-               }
-            }
-
-            if (this.interactItemBeforePlace.getValue()) {
-               Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-            }
-
-            ActionResult actionResult = Module.minecraftClient.interactionManager.interactBlock(Module.minecraftClient.player, this.blockSource.getHand(), blockHitResult);
-            StateFlags.skipSlotSync = true;
-            if (actionResult == ActionResult.SUCCESS) {
-               this.placeCount++;
-               this.blockPos = this.currentTarget.getPos().offset(this.currentTarget.getFace());
-               if (MovementUtil.lastPitchDelta > 0.0) {
-                  MovementUtil.previousPitchDelta = MovementUtil.lastPitchDelta;
-               }
-
-               if (this.noSwing.getValue()) {
-                  PacketDispatcher.sendPacket(new HandSwingC2SPacket(this.blockSource.getHand()));
-               } else {
-                  Module.minecraftClient.player.swingHand(this.blockSource.getHand());
-               }
-            }
-         }
-      }
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (this.isEnabled() && Module.minecraftClient.player != null && this.blockCount.getValue()) {
-         int n = Math.max(0, this.countBlockItemsIncludingOffhand());
-         if (n > this.maxBlockCount) {
-            this.maxBlockCount = n;
-         }
-
-         float f = MathHelper.clamp((float)n / (float)this.maxBlockCount, 0.0F, 1.0F);
-         float f2 = (float)Module.minecraftClient.getWindow().getScaledWidth() / 2.0F;
-         float f3 = (float)Module.minecraftClient.getWindow().getScaledHeight() / 2.0F;
-         float f4 = f3 + 15.0F + this.blockCountYOffset.getValue().floatValue();
-         Dropdown blockCountStyle = this.blockCountStyle;
-         Dropdown modeSetting = blockCountStyle;
-         String str = "Old";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-            String str2 = n + " Blocks";
-            int n2 = Math.round(f2 - (float)Module.minecraftClient.textRenderer.getWidth(str2) / 2.0F);
-            gameRendererRenderEvent.getDrawContext().drawText(Module.minecraftClient.textRenderer, str2, n2, Math.round(f4), this.getBlockCountColorOld(n), true);
-            this.blockCountLastDisplayed = n;
-            this.blockCountOldValue = n;
-         } else {
-            blockCountStyle = this.blockCountStyle;
-            modeSetting = blockCountStyle;
-            str = "Retro";
-            if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-               ItemStack heldBlockStack = this.getHeldBlockStack();
-               float f5 = 1.0F;
-               float f6 = 26.0F * f5;
-               float f7 = 5.0F * f5;
-               float f8 = 5.0F * f5;
-               float f9 = 18.0F * f5;
-               float f10 = 4.0F * f5;
-               float f11 = 10.0F * f5;
-               float f12 = 10.0F * f5;
-               float f13 = 0.0F * f5;
-               NanoVGRenderer instance = NanoVGRenderer.instance;
-               ScissorStack instance2 = ScissorStack.instance;
-               float[] fs = new float[]{0.0F};
-               String str3 = "Blocks";
-               String str4 = String.valueOf(n);
-               float f14 = 3.0F * f5;
-               instance.beginFrame(
-                  true,
-                  var19x -> this.drawBlockCountBar(
-                        instance, str3, f12, str4, f11, fs, f14, f10, f9, f8, f2, n, f4, f6, f13, instance2, f, f7, var19x
-                     )
-               );
-               if (!heldBlockStack.isEmpty()) {
-                  float f15 = f10 + f9 + f8 + fs[0] + f8;
-                  float f16 = f2 - f15 / 2.0F;
-                  float f17 = f16 + f10;
-                  float f18 = f4 + (f6 - f9) / 2.0F;
-                  float f19 = f9 / 16.0F;
-                  MatrixStack matrices = gameRendererRenderEvent.getDrawContext().getMatrices();
-                  matrices.push();
-                  matrices.translate(f17, f18, 0.0F);
-                  matrices.scale(f19, f19, 1.0F);
-                  gameRendererRenderEvent.getDrawContext().drawItem(heldBlockStack, 0, 0);
-                  matrices.pop();
-               }
-            }
-
-            this.blockCountLastDisplayed = n;
-            this.blockCountOldValue = n;
-         }
-      }
-   }
-
-   public void drawBlockCountBar(
-      NanoVGRenderer nanoVGRenderer,
-      String str,
-      float f,
-      String str2,
-      float f2,
-      float[] fs,
-      float f3,
-      float f4,
-      float f5,
-      float f6,
-      float f7,
-      int n,
-      float f8,
-      float f9,
-      float f10,
-      ScissorStack scissorStack,
-      float f11,
-      float f12,
-      long l
-   ) {
-      float textWidth = nanoVGRenderer.getTextWidth(l, str, f, FontRegistry.interRegular);
-      float textWidth2 = nanoVGRenderer.getTextWidth(l, str2, f2, FontRegistry.interSemiBold);
-      fs[0] = textWidth + f3 + textWidth2;
-      float f13 = f4 + f5 + f6 + fs[0] + f6;
-      float f14 = f7 - f13 / 2.0F;
-      int n2 = new Color(0, 0, 0, 90).getRGB();
-      int n3 = new Color(255, 255, 255, 90).getRGB();
-      int blockCountColorOld = this.getBlockCountColorOld(n);
-      int blockCountColor = this.getBlockCountColor(n);
-      textWidth = nanoVGRenderer.getTextWidth(l, str, f, FontRegistry.interRegular);
-      float f15 = f14 + f4 + f5 + f6;
-      float f16 = f14 + f13 - f6;
-      float f17 = Math.max(0.0F, f16 - f15);
-      float f18 = fs[0];
-      float f19 = f15 + Math.max(0.0F, (f17 - f18) / 2.0F);
-      float f20 = f8 + f9 / 2.0F + f10;
-      float f21 = f8 + f9 / 2.0F + f10;
-      Rect rect = scissorStack.pushScissor(l, f14 + f13 * f11, f8, f13 - f13 * f11, f9);
-      nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, f9, n2, f12);
-      nanoVGRenderer.drawTextLeftTop(l, str, f19, f20, new Color(220, 220, 220).getRGB(), f, FontRegistry.interRegular);
-      nanoVGRenderer.drawTextLeftTop(l, str2, f19 + textWidth + f3, f21, blockCountColorOld, f2, FontRegistry.interSemiBold);
-      scissorStack.removeScissor(l, rect);
-      Rect rect2 = scissorStack.pushScissor(l, f14, f8, f13 * f11, f9);
-      nanoVGRenderer.drawRoundedRect(l, f14, f8, f13, f9, n3, f12);
-      nanoVGRenderer.drawTextLeftTop(l, str, f19, f20, new Color(0, 0, 0, 204).getRGB(), f, FontRegistry.interRegular);
-      nanoVGRenderer.drawTextLeftTop(l, str2, f19 + textWidth + f3, f21, blockCountColor, f2, FontRegistry.interSemiBold);
-      scissorStack.removeScissor(l, rect2);
-   }
-
-   public static boolean isTargetBlocked(PlacementTarget placementTarget) {
-      BlockState blockState = Module.minecraftClient.world.getBlockState(placementTarget.getPos().offset(placementTarget.getFace()));
-      Block block = blockState.getBlock();
-      boolean flag = (block instanceof PlantBlock
-         || block instanceof SnowBlock
-         || block instanceof AirBlock
-         || block instanceof ShortPlantBlock
-         || block instanceof FluidBlock);
-
-      return !flag;
-   }
-
-   public Direction findPlaceFaceTo(BlockPos blockPos) {
-      ArrayList<PlacementTarget> placementTargets = new ArrayList<>();
-      BlockPos blockPos2 = new BlockPos(
-         (int)Math.floor(Module.minecraftClient.player.getX()),
-         (int)Math.floor(Module.minecraftClient.player.getY()),
-         (int)Math.floor(Module.minecraftClient.player.getZ())
-      );
-      if (this.canReplaceAt(blockPos.east()) && !blockPos.east().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.east(), Direction.EAST));
-      }
-
-      if (this.canReplaceAt(blockPos.north()) && !blockPos.north().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.north(), Direction.NORTH));
-      }
-
-      if (this.canReplaceAt(blockPos.south()) && !blockPos.south().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.south(), Direction.SOUTH));
-      }
-
-      if (this.canReplaceAt(blockPos.west()) && !blockPos.west().equals(blockPos2)) {
-         placementTargets.add(new PlacementTarget(blockPos.west(), Direction.WEST));
-      }
-
-      if (placementTargets.isEmpty()) {
-         return null;
-      } else {
-         placementTargets.sort(Comparator.comparingDouble(var1x -> getSquaredDistanceToTarget(blockPos2, var1x)));
-         placementTargets.removeIf(Scaffold::isTargetBlocked);
-         return placementTargets.getFirst().getFace();
-      }
-   }
-
-   public Boolean isEagleDisabled() {
-      boolean flag = !this.eagle.getValue();
-
-      return flag;
-   }
-
-   public Boolean isHeypixelUpTellyDisabled() {
-      boolean flag = !this.heypixelUpTelly.getValue();
-
-      return flag;
-   }
-
-   public Boolean isBlockCountOffsetHidden() {
-      boolean flag = !this.blockCount.getValue();
-
-      return flag;
-   }
-
-   @Override
-   public void initPostRunnable() {
-      super.initPostRunnable();
-      this.hideIf(this.jumpMode.getLabel(), this::isNotTellyMode);
-      this.hideIf(this.placeTick.getLabel(), this::isTellyOrSnapMode);
-      this.hideIf(this.heypixelUpTelly.getLabel(), this::isNotTellyModeSetting);
-      this.hideIf(this.safeMode.getLabel(), this::isHeypixelUpTellyDisabled);
-      this.hideIf(this.godBridge.getLabel(), this::isNotNormalMode);
-      this.hideIf(this.eagleTick.getLabel(), this::isEagleDisabled);
-      this.hideIf(this.keepEagleTick.getLabel(), this::isEagleTickHidden);
-      this.hideIf(this.fov.getLabel(), this::isKeepFovDisabled);
-      this.hideIf(this.markLineColor.getLabel(), this::isMarkDisabled);
-      this.hideIf(this.markSideColor.getLabel(), this::isMarkHidden);
-      this.hideIf(this.blockCountStyle.getLabel(), this::isBlockCountStyleHidden);
-      this.hideIf(this.blockCountYOffset.getLabel(), this::isBlockCountOffsetHidden);
-   }
-
-   public static double getSquaredDistance(BlockPos blockPos, BlockPos blockPos2) {
-      return blockPos2.getSquaredDistance(blockPos);
-   }
-
-   public Boolean isNotTellyModeSetting() {
-      Dropdown mode = this.mode;
-      String str = "Telly";
-      boolean flag = !mode.options[mode.getValue()].equalsIgnoreCase(str);
-
-      return flag;
-   }
-
-   public BlockPos findNearestPlaceablePos() {
-      BlockPos blockPos = new BlockPos(
-         (int)Math.floor(Module.minecraftClient.player.getX()),
-         (int)Math.floor(Module.minecraftClient.player.getY()),
-         (int)Math.floor(Module.minecraftClient.player.getZ())
-      );
-      ArrayList<BlockPos> blockPoses = new ArrayList<>();
-      Map<BlockPos, Object> valueMap = this.getNearbyBlockMap();
-
-      for (Map.Entry<BlockPos, Object> entry : valueMap.entrySet()) {
-         Object key = entry.getKey();
-         BlockPos blockPos2 = (BlockPos)key;
-         if (this.canPlaceAgainst(blockPos2)) {
-            blockPoses.add((BlockPos)entry.getKey());
-         }
-      }
-
-      blockPoses.removeIf(var1 -> isNotBelow(blockPos, var1));
-      if (blockPoses.isEmpty()) {
-         return null;
-      } else {
-         blockPoses.sort(Comparator.comparingDouble(var1 -> getSquaredDistance(blockPos, var1)));
-         return blockPoses.getFirst();
-      }
-   }
-
-   public Boolean isEagleTickHidden() {
-      boolean flag = !this.eagle.getValue();
-
-      return flag;
-   }
-
-   @EventTarget
-   public void onHandleInputEvents(HandleInputEventsEvent handleInputEventsEvent) {
-      handleInputEventsEvent.setCancelled(true);
-   }
-
-   public float distanceToBlock(Entity entity, BlockPos blockPos) {
-      float f = (float)(entity.getX() - (double)blockPos.getX());
-      float f2 = (float)(entity.getY() - (double)blockPos.getY());
-      float f3 = (float)(entity.getZ() - (double)blockPos.getZ());
-      return MathHelper.sqrt(f * f + f2 * f2 + f3 * f3);
-   }
-
-   public static record ScaffoldBlockSource(int slot, Hand hand) {
-
-      public Hand getHand() {
-         return this.hand;
-      }
-
-      public boolean isInvalid() {
-         if (Scaffold.getMinecraftClient().player == null) {
+    public boolean isPosSolid(BlockPos pos) {
+        final Block block = mc.world.getBlockState(pos).getBlock();
+        // Exclude interactable blocks — right-clicking them opens/closes instead of placing
+        if (block instanceof TrapdoorBlock || block instanceof DoorBlock || block instanceof FenceGateBlock) {
             return false;
-         } else if (this.hand.equals(Hand.OFF_HAND)) {
-            ItemStack offHandStack = Scaffold.getMinecraftClient().player.getOffHandStack();
-            return (offHandStack.isEmpty() || !(offHandStack.getItem() instanceof BlockItem));
-         } else {
-            return (Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).isEmpty()
-               || !(Scaffold.getMinecraftClient().player.getInventory().getStack(this.slot).getItem() instanceof BlockItem));
-         }
-      }
+        }
+        return !Arrays.asList(
+                Blocks.ANVIL,
+                Blocks.AIR,
+                Blocks.WATER,
+                Blocks.FIRE,
+                Blocks.LAVA,
+                Blocks.SKELETON_SKULL,
+                Blocks.OAK_SIGN,
+                Blocks.TRAPPED_CHEST,
+                Blocks.CHEST,
+                Blocks.ENCHANTING_TABLE,
+                Blocks.ENDER_CHEST,
+                Blocks.CRAFTING_TABLE,
+                Blocks.DAYLIGHT_DETECTOR,
+                Blocks.COBWEB,
+                Blocks.SHORT_GRASS,
+                Blocks.FLOWER_POT,
+                Blocks.CHORUS_FLOWER,
+                Blocks.SUNFLOWER,
+                Blocks.CORNFLOWER,
+                Blocks.TORCHFLOWER,
+                Blocks.OAK_BUTTON,
+                Blocks.ACACIA_BUTTON,
+                Blocks.BIRCH_BUTTON,
+                Blocks.CRIMSON_BUTTON,
+                Blocks.CHERRY_BUTTON,
+                Blocks.DARK_OAK_BUTTON,
+                Blocks.JUNGLE_BUTTON,
+                Blocks.STONE_BUTTON,
+                Blocks.WARPED_BUTTON,
+                Blocks.SPRUCE_BUTTON,
+                Blocks.NOTE_BLOCK,
+                Blocks.PLAYER_HEAD
+        ).contains(block) && !ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(pos));
+    }
 
-      public int getSlot() {
-         return this.slot;
-      }
-   }
+    public void rotationAbuse(float step, float targetYaw) {
+        double change = RotationUtils.yawDiffDirectly(RotationUtils.getLastRotation().yaw, targetYaw);
+        int times = (int) (Math.abs(change) / step);
+        float currentYaw = RotationUtils.getLastRotation().yaw;
+        for (int i = 0; i < times; i++) {
+            float smooth = RotationUtils.smooth((float) change, step);
+            currentYaw += smooth;
+            RotationUtils.rotation.yaw = currentYaw;
+            mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+            PacketOrderManager.rightClicking = true;
+        }
+        RotationUtils.rotation.yaw = targetYaw;
+    }
+
+    record SlotData(int slot, Hand hand) {
+        public boolean check() {
+            if (mc.player == null) {
+                return false;
+            }
+
+            if (hand.equals(Hand.OFF_HAND)) {
+                var stack = mc.player.getOffHandStack();
+                return stack.isEmpty() || !(stack.getItem() instanceof BlockItem);
+            }
+
+            return mc.player.getInventory().getStack(slot).isEmpty() || !(mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem);
+        }
+    }
+
+    @Override
+    public int rotationPriority() {
+        return Priority.Higher + 3;
+    }
 }

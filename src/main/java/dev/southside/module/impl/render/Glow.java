@@ -1,11 +1,10 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import java.awt.Color;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.component.type.DyedColorComponent;
@@ -20,336 +19,189 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.scoreboard.Team;
-import org.jetbrains.annotations.Nullable;
 
 public class Glow extends Module {
-   public static final int INT_VALUE = -1;
+   private static final Color CRYSTAL_COLOR = new Color(170, 60, 255);
+   private static final Color GOD_AXE_COLOR = new Color(255, 215, 0);
+   private static final Color TOTEM_COLOR = new Color(255, 150, 60);
+   private static final Color SLIME_COLOR = new Color(90, 255, 120);
+   private static final Color DIAMOND_COLOR = new Color(120, 220, 255);
+   private static final Color EMERALD_COLOR = new Color(0, 210, 80);
    public final Dropdown mode = new Dropdown("Mode", "Teams", "Teams", "Bedwars", "Custom");
-   public final ColorSetting teammateColor = new ColorSetting("Teammate Color", new OneColor(0, 255, 140));
-   public final ColorSetting enemyColor = new ColorSetting("Enemy Color", new OneColor(255, 70, 70));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color teammateColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Teammate Color", new OneColor(0, 255, 140));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color enemyColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Enemy Color", new OneColor(255, 70, 70));
    public final Switch useArmorColor = new Switch("Use Armor Color", true);
-   public final ColorSetting fallbackColor = new ColorSetting("Fallback Color", new OneColor(255, 255, 255));
-   public final ColorSetting playerColor = new ColorSetting("Player Color", new OneColor(255, 255, 255));
-   public final ColorSetting animalColor = new ColorSetting("Animal Color", new OneColor(0, 255, 0));
-   public final ColorSetting monsterColor = new ColorSetting("Monster Color", new OneColor(255, 0, 0));
-   public final ColorSetting itemColor = new ColorSetting("Item Color", new OneColor(255, 215, 0));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color fallbackColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Fallback Color", new OneColor(255, 255, 255));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color playerColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Player Color", new OneColor(255, 255, 255));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color animalColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Animal Color", new OneColor(0, 255, 0));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color monsterColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Monster Color", new OneColor(255, 0, 0));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color itemColor =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Item Color", new OneColor(255, 215, 0));
    public final Switch itemsGlow = new Switch("Items Glow", false);
    public final Switch godItems = new Switch("God Items", true);
    public final Switch bedwarsItems = new Switch("Bedwars Items", false);
-
-   @Nullable
-   public Color getSpecialItemColor(ItemStack itemStack) {
-      if (itemStack.isEmpty()) {
-         return null;
-      } else if (itemStack.isOf(Items.END_CRYSTAL)) {
-         return new Color(170, 60, 255);
-      } else if (itemStack.isOf(Items.GOLDEN_AXE) && itemStack.getComponents().isEmpty() && itemStack.getComponents().toString().contains("一刀999!")) {
-         return new Color(255, 215, 0);
-      } else if (itemStack.isOf(Items.TOTEM_OF_UNDYING)) {
-         return new Color(255, 150, 60);
-      } else {
-         return itemStack.isOf(Items.SLIME_BALL) ? new Color(90, 255, 120) : null;
-      }
-   }
-
-   public Boolean isPlayerColorInactive() {
-      boolean flag = !this.isCustomMode();
-
-      return flag;
-   }
-
-   public Boolean isAnimalColorInactive() {
-      boolean flag = !this.isCustomMode();
-
-      return flag;
-   }
-
-   @Nullable
-   public Color getPlayerGlowColor(PlayerEntity playerEntity) {
-      if (!playerEntity.isAlive()) {
-         return null;
-      } else {
-         Color heldSpecialItemColor = this.getHeldSpecialItemColor(playerEntity);
-         if (heldSpecialItemColor != null) {
-            return heldSpecialItemColor;
-         } else {
-            return switch (this.getColorMode()) {
-               case TEAMS -> {
-                  if (this.areTeammates(playerEntity)) {
-                     yield this.teammateColor.getValue().toAwtColor();
-                  } else {
-                     yield this.enemyColor.getValue().toAwtColor();
-                  }
-               }
-               case BEDWARS -> {
-                  if (this.useArmorColor.getValue()) {
-                     yield this.getArmorColor(playerEntity);
-                  } else {
-                     yield this.fallbackColor.getValue().toAwtColor();
-                  }
-               }
-               case CUSTOM -> this.playerColor.getValue().toAwtColor();
-            };
-         }
-      }
-   }
-
-   public int getEntityGlowColor(Entity entity) {
-      if (entity == null) {
-         return -1;
-      } else {
-         if (entity instanceof PlayerEntity playerEntity) {
-            Color playerGlowColor = this.getPlayerGlowColor(playerEntity);
-            if (playerGlowColor != null) {
-               return playerGlowColor.getRGB();
-            }
-         }
-
-         if (this.itemsGlow.getValue() && entity instanceof ItemEntity itemEntity) {
-            Color itemEntityGlowColor = this.getItemEntityGlowColor(itemEntity);
-            if (itemEntityGlowColor != null) {
-               return itemEntityGlowColor.getRGB();
-            }
-         }
-
-         if (this.isCustomMode()) {
-            if (entity instanceof AnimalEntity) {
-               return this.animalColor.getValue().toAwtColor().getRGB();
-            }
-
-            if (entity instanceof Monster) {
-               return this.monsterColor.getValue().toAwtColor().getRGB();
-            }
-         }
-
-         return this.getTeamColorValue(entity);
-      }
-   }
-
-   @Nullable
-   public Color getArmorColor(PlayerEntity playerEntity) {
-      for (int i = 3; i >= 2; i--) {
-         ItemStack armorStack = playerEntity.getInventory().getArmorStack(i);
-         if (!armorStack.isEmpty() && armorStack.getItem() instanceof ArmorItem) {
-            int n = armorStack.isIn(ItemTags.DYEABLE) ? DyedColorComponent.getColor(armorStack, 0) : 0;
-
-            if (n != 0) {
-               return new Color(n | 0xFF000000, true);
-            }
-         }
-      }
-
-      return this.fallbackColor.getValue().toAwtColor();
-   }
-
-   public Boolean isBedwarsItemsInactive() {
-      boolean flag = !this.itemsGlow.getValue();
-
-      return flag;
-   }
-
-   public Boolean isGodItemsInactive() {
-      boolean flag = !this.itemsGlow.getValue();
-
-      return flag;
-   }
-
-
-   public int getTeamColorValue(Entity entity) {
-      Team scoreboardTeam = entity.getScoreboardTeam();
-      return scoreboardTeam != null && scoreboardTeam.getColor().getColorValue() != null ? 0xFF000000 | scoreboardTeam.getColor().getColorValue() : -1;
-   }
-
-   @Override
-   public void initPostRunnable() {
-      super.initPostRunnable();
-      this.addOptionChangeListener(this.mode.getLabel(), this::applyModeSetting);
-      this.hideIf(this.teammateColor.getLabel(), this::isTeammateColorInactive);
-      this.hideIf(this.enemyColor.getLabel(), this::isEnemyColorInactive);
-      this.hideIf(this.useArmorColor.getLabel(), this::isUseArmorColorInactive);
-      this.hideIf(this.fallbackColor.getLabel(), this::isFallbackColorInactive);
-      this.hideIf(this.playerColor.getLabel(), this::isPlayerColorInactive);
-      this.hideIf(this.animalColor.getLabel(), this::isAnimalColorInactive);
-      this.hideIf(this.monsterColor.getLabel(), this::isMonsterColorInactive);
-      this.hideIf(this.itemColor.getLabel(), this::isItemColorInactive);
-      this.hideIf(this.godItems.getLabel(), this::isGodItemsInactive);
-      this.hideIf(this.bedwarsItems.getLabel(), this::isBedwarsItemsInactive);
-      this.setInfoText(this.mode.getCurrentValue());
-   }
-
-   @Nullable
-   public Team getScoreboardTeam(PlayerEntity playerEntity) {
-      if (Module.minecraftClient.getNetworkHandler() == null) {
-         return null;
-      } else {
-         PlayerListEntry playerListEntry = Module.minecraftClient.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid());
-         return playerListEntry != null ? playerListEntry.getScoreboardTeam() : null;
-      }
-   }
-
-   public boolean areTeammates(PlayerEntity playerEntity) {
-      if (Module.minecraftClient.player == null) {
-         return false;
-      } else {
-         Team scoreboardTeam = this.getScoreboardTeam(Module.minecraftClient.player);
-         Team scoreboardTeam2 = this.getScoreboardTeam(playerEntity);
-         if (scoreboardTeam != null && scoreboardTeam2 != null) {
-            if (scoreboardTeam.getName().equals(scoreboardTeam2.getName())) {
-               return true;
-            }
-
-            Integer integer = scoreboardTeam.getColor() != null ? scoreboardTeam.getColor().getColorValue() : null;
-
-            Integer integer2 = scoreboardTeam2.getColor() != null ? scoreboardTeam2.getColor().getColorValue() : null;
-
-            if (integer != null && integer.equals(integer2)) {
-               return true;
-            }
-         }
-
-         return false;
-      }
-   }
 
    public Glow() {
       super(Category.Render, "Glow", "实体描边发光");
    }
 
-   public Boolean isMonsterColorInactive() {
-      boolean flag = !this.isCustomMode();
-
-      return flag;
+   @Override
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      addOptionChangeListener(mode.getLabel(), () -> setSuffix(mode.getCurrentValue()));
+      hideIf(teammateColor.getLabel(), () -> !isColorMode("Teams"));
+      hideIf(enemyColor.getLabel(), () -> !isColorMode("Teams"));
+      hideIf(useArmorColor.getLabel(), () -> !isColorMode("Bedwars"));
+      hideIf(fallbackColor.getLabel(), () -> !isColorMode("Bedwars"));
+      hideIf(playerColor.getLabel(), () -> !isColorMode("Custom"));
+      hideIf(animalColor.getLabel(), () -> !isColorMode("Custom"));
+      hideIf(monsterColor.getLabel(), () -> !isColorMode("Custom"));
+      hideIf(itemColor.getLabel(), () -> !isColorMode("Custom"));
+      hideIf(godItems.getLabel(), () -> !itemsGlow.getValue());
+      hideIf(bedwarsItems.getLabel(), () -> !itemsGlow.getValue());
+      setSuffix(mode.getCurrentValue());
    }
 
-   @Nullable
-   public Color getItemEntityGlowColor(ItemEntity itemEntity) {
-      if (!this.itemsGlow.getValue()) {
-         return null;
-      } else {
-         ItemStack stack = itemEntity.getStack();
-         if (stack.isEmpty()) {
-            return null;
-         } else {
-            if (this.godItems.getValue()) {
-               Color specialItemColor = this.getSpecialItemColor(stack);
-               if (specialItemColor != null) {
-                  return specialItemColor;
-               }
-            }
-
-            if (this.bedwarsItems.getValue()) {
-               if (stack.isOf(Items.DIAMOND)) {
-                  return new Color(120, 220, 255);
-               }
-
-               if (stack.isOf(Items.EMERALD)) {
-                  return new Color(0, 210, 80);
-               }
-            }
-
-            return this.isCustomMode() ? this.itemColor.getValue().toAwtColor() : null;
-         }
-      }
-   }
-
-   public boolean isCustomMode() {
-      return this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.CUSTOM;
-   }
-
-   public boolean isTeamsMode() {
-      return this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.TEAMS;
+   private boolean isColorMode(String name) {
+      return isEnabled() && mode.isMode(name);
    }
 
    public boolean shouldGlow(Entity entity) {
-      if (!this.isEnabled() || entity == null) {
+      if (!isEnabled() || entity == null || mc.player == null || entity == mc.player) {
          return false;
-      } else if (Module.minecraftClient.player == null || entity == Module.minecraftClient.player) {
+      }
+      if (entity instanceof PlayerEntity player) {
+         return player.isAlive();
+      }
+      if (itemsGlow.getValue() && entity instanceof ItemEntity item) {
+         return getItemColor(item.getStack()) != null;
+      }
+      return isColorMode("Custom") && entity instanceof LivingEntity living && living.isAlive()
+         && (entity instanceof AnimalEntity || entity instanceof Monster);
+   }
+
+   public int getEntityGlowColor(Entity entity) {
+      if (entity == null) {
+         return -1;
+      }
+      if (entity instanceof PlayerEntity player && player.isAlive()) {
+         Color special = getHeldSpecialItemColor(player);
+         if (special != null) {
+            return special.getRGB();
+         }
+         if (mode.isMode("Bedwars")) {
+            return (useArmorColor.getValue() ? getArmorColor(player) : fallbackColor.getValue().toAwtColor()).getRGB();
+         }
+         if (mode.isMode("Custom")) {
+            return playerColor.getValue().toAwtColor().getRGB();
+         }
+         return (areTeammates(player) ? teammateColor : enemyColor).getValue().toAwtColor().getRGB();
+      }
+      if (itemsGlow.getValue() && entity instanceof ItemEntity item) {
+         Color color = getItemColor(item.getStack());
+         if (color != null) {
+            return color.getRGB();
+         }
+      }
+      if (isColorMode("Custom")) {
+         if (entity instanceof AnimalEntity) {
+            return animalColor.getValue().toAwtColor().getRGB();
+         }
+         if (entity instanceof Monster) {
+            return monsterColor.getValue().toAwtColor().getRGB();
+         }
+      }
+      Team team = entity.getScoreboardTeam();
+      Integer color = team == null ? null : team.getColor().getColorValue();
+      return color == null ? -1 : 0xFF000000 | color;
+   }
+
+   private Color getArmorColor(PlayerEntity player) {
+      for (int slot = 3; slot >= 2; slot--) {
+         ItemStack armor = player.getInventory().getArmorStack(slot);
+         if (!armor.isEmpty() && armor.getItem() instanceof ArmorItem && armor.isIn(ItemTags.DYEABLE)) {
+            int color = DyedColorComponent.getColor(armor, 0);
+            if (color != 0) {
+               return new Color(color | 0xFF000000, true);
+            }
+         }
+      }
+      return fallbackColor.getValue().toAwtColor();
+   }
+
+   private boolean areTeammates(PlayerEntity player) {
+      if (mc.player == null) {
          return false;
-      } else if (entity instanceof PlayerEntity playerEntity) {
-         return playerEntity.isAlive();
-      } else if (this.itemsGlow.getValue() && entity instanceof ItemEntity itemEntity) {
-         return this.getItemEntityGlowColor(itemEntity) != null;
-      } else {
-         return !this.isCustomMode() || !(entity instanceof AnimalEntity) && !(entity instanceof Monster) ? false : ((LivingEntity)entity).isAlive();
       }
-   }
-
-   public boolean isBedwarsMode() {
-      return this.isEnabled() && this.getColorMode() == Glow.GlowColorMode.BEDWARS;
-   }
-
-   public Boolean isEnemyColorInactive() {
-      boolean flag = !this.isTeamsMode();
-
-      return flag;
-   }
-
-   public Glow.GlowColorMode getColorMode() {
-      Dropdown mode = this.mode;
-      Dropdown modeSetting = mode;
-      String str = "Bedwars";
-      if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-         return Glow.GlowColorMode.BEDWARS;
-      } else {
-         mode = this.mode;
-         modeSetting = mode;
-         str = "Custom";
-         return modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str) ? Glow.GlowColorMode.CUSTOM : Glow.GlowColorMode.TEAMS;
+      Team localTeam = getScoreboardTeam(mc.player);
+      Team otherTeam = getScoreboardTeam(player);
+      if (localTeam == null || otherTeam == null) {
+         return false;
       }
+      if (localTeam.getName().equals(otherTeam.getName())) {
+         return true;
+      }
+      Integer color = localTeam.getColor() == null ? null : localTeam.getColor().getColorValue();
+      Integer otherColor = otherTeam.getColor() == null ? null : otherTeam.getColor().getColorValue();
+      return color != null && color.equals(otherColor);
    }
 
-   @Nullable
-   public Color getHeldSpecialItemColor(LivingEntity livingEntity) {
-      if (this.itemsGlow.getValue() && this.godItems.getValue()) {
-         Color color = this.getSpecialItemColor(livingEntity.getMainHandStack());
-         return color != null ? color : this.getSpecialItemColor(livingEntity.getOffHandStack());
-      } else {
+   private Team getScoreboardTeam(PlayerEntity player) {
+      if (mc.getNetworkHandler() == null) {
          return null;
       }
+      PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
+      return entry == null ? null : entry.getScoreboardTeam();
    }
 
-   public void applyModeSetting() {
-      this.setInfoText(this.mode.getCurrentValue());
-   }
-
-   public Boolean isFallbackColorInactive() {
-      boolean flag = !this.isBedwarsMode();
-
-      return flag;
-   }
-
-   public Boolean isTeammateColorInactive() {
-      boolean flag = !this.isTeamsMode();
-
-      return flag;
-   }
-
-   public Boolean isUseArmorColorInactive() {
-      boolean flag = !this.isBedwarsMode();
-
-      return flag;
-   }
-
-   public Boolean isItemColorInactive() {
-      boolean flag = !this.isCustomMode();
-
-      return flag;
-   }
-
-
-   public static enum GlowColorMode {
-      TEAMS,
-      BEDWARS,
-      CUSTOM;
-
-      public static final Glow.GlowColorMode[] bbj = bbj();
-
-      public static Glow.GlowColorMode bbj(String str) {
-         return Enum.valueOf(Glow.GlowColorMode.class, str);
+   private Color getItemColor(ItemStack stack) {
+      if (stack.isEmpty()) {
+         return null;
       }
-
-      public static Glow.GlowColorMode[] bbj() {
-         return new Glow.GlowColorMode[]{TEAMS, BEDWARS, CUSTOM};
+      if (godItems.getValue()) {
+         Color special = getSpecialItemColor(stack);
+         if (special != null) {
+            return special;
+         }
       }
+      if (bedwarsItems.getValue()) {
+         if (stack.isOf(Items.DIAMOND)) {
+            return DIAMOND_COLOR;
+         }
+         if (stack.isOf(Items.EMERALD)) {
+            return EMERALD_COLOR;
+         }
+      }
+      return isColorMode("Custom") ? itemColor.getValue().toAwtColor() : null;
+   }
+
+   private Color getHeldSpecialItemColor(LivingEntity entity) {
+      if (!itemsGlow.getValue() || !godItems.getValue()) {
+         return null;
+      }
+      Color mainHand = getSpecialItemColor(entity.getMainHandStack());
+      return mainHand != null ? mainHand : getSpecialItemColor(entity.getOffHandStack());
+   }
+
+   private Color getSpecialItemColor(ItemStack stack) {
+      if (stack.isEmpty()) {
+         return null;
+      }
+      if (stack.isOf(Items.END_CRYSTAL)) {
+         return CRYSTAL_COLOR;
+      }
+      if (stack.isOf(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
+         return GOD_AXE_COLOR;
+      }
+      if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+         return TOTEM_COLOR;
+      }
+      return stack.isOf(Items.SLIME_BALL) ? SLIME_COLOR : null;
    }
 }

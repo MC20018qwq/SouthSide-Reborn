@@ -1,30 +1,25 @@
 package dev.southside.module;
 
+import cc.polyfrost.oneconfig.config.options.impl.KeyBind;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import com.google.gson.JsonObject;
 import dev.southside.Southside;
 import dev.southside.config.Configurable;
 import dev.southside.config.JsonSerializable;
-import dev.southside.config.ModuleSettings;
-import dev.southside.gui.ComponentScreen;
-import dev.southside.hud.NotificationManager;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.Notification;
-import dev.southside.setting.BindSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.setting.SettingCollector;
-import dev.southside.util.ClientSounds;
-import dev.southside.util.KeyedLogger;
-import dev.southside.util.anim.EaseInOutQuadAnimation;
-import java.util.List;
-import lombok.Generated;
+import dev.southside.utils.ClientSounds;
+import dev.southside.utils.ChatLogger;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.random.Random;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class Module extends Configurable implements KeyedLogger, JsonSerializable<Module>, Comparable<Module> {
-   public BindSetting bind;
+public abstract class Module extends Configurable implements ChatLogger, JsonSerializable<Module>, Comparable<Module> {
+   public KeyBind bind;
    public static MinecraftClient minecraftClient = MinecraftClient.getInstance();
+   protected static final MinecraftClient mc = minecraftClient;
    public Runnable initPostRunnable;
    public boolean initialized = true;
    public Random random = Random.create();
@@ -36,149 +31,56 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
    public String nameKey;
    public boolean visible = true;
 
-   @Generated
-   public boolean isInitialized() {
-      return this.initialized;
+   public Module(Category category, String name, String description, int key, boolean enabledByDefault, boolean visible) {
+      super(null);
+      this.category = category;
+      this.name = name;
+      this.description = description;
+      this.nameKey = name;
+      Keybind keybind = new Keybind(new int[]{key});
+      this.bind = new KeyBind("Bind", "", 1, keybind);
+      this.enabledByDefault = enabledByDefault;
+      this.visible = visible;
+      this.descriptor = new ModuleDescriptor(this.nameKey, category);
    }
 
-   public static void clampMinToMax(Slider numberSetting, Slider numberSetting2) {
-      if (numberSetting.getValue().floatValue() < numberSetting2.getValue().floatValue()) {
-         Object obj = numberSetting2.getValue();
-         Number number = (Number)obj;
-         numberSetting.setValue(number);
-      }
+   public Module(Category category, String name, String description, int key, boolean enabledByDefault) {
+      this(category, name, description, key, enabledByDefault, true);
+   }
+
+   public Module(Category category, String name, String description, int key) {
+      this(category, name, description, key, false, true);
+   }
+
+   public Module(Category category, String name, String description, boolean enabledByDefault) {
+      this(category, name, description, -1, enabledByDefault, true);
+   }
+
+   public Module(Category category, String name, String description) {
+      this(category, name, description, -1, false, true);
+   }
+
+   public Module(Category category, String name, int key, boolean enabledByDefault) {
+      this(category, name, "NONE", key, enabledByDefault, true);
+   }
+
+   public Module(Category category, String name, int key) {
+      this(category, name, "NONE", key, false, true);
+   }
+
+   public Module(Category category, String name, boolean enabledByDefault) {
+      this(category, name, "NONE", -1, enabledByDefault, true);
+   }
+
+   public Module(Category category, String name) {
+      this(category, name, "NONE", -1, false, true);
    }
 
    @Override
    public void queueConfigReload() {
       super.queueConfigReload();
       this.bindKeybindCallback(this.bind.getValue(), this::toggleFromKeybind);
-      ((Keybind)this.bind.getDefaultValue()).setAction(this.bind.getValue().getAction());
-   }
-
-   public Module(Category category, String str, int n, boolean flag) {
-      this(category, str, "NONE", n, flag, true);
-   }
-
-   public void linkMinMax(Slider numberSetting, Slider numberSetting2) {
-      this.addOptionChangeListener(numberSetting.getLabel(), () -> clampMaxToMin(numberSetting, numberSetting2));
-      this.addOptionChangeListener(numberSetting2.getLabel(), () -> clampMinToMax(numberSetting2, numberSetting));
-   }
-
-   public void toggleFromKeybind() {
-      if (minecraftClient.currentScreen == null) {
-         Module module;
-         boolean flag;
-         if ((Boolean)this.enabledToggle.getValue()) {
-            flag = false;
-            module = this;
-         } else {
-            flag = true;
-            module = this;
-         }
-
-         module.setEnabled(flag);
-      }
-   }
-
-   public void toggle() {
-      boolean flag = !((Boolean)this.enabledToggle.getValue());
-
-      this.setEnabled(flag);
-   }
-
-   @Generated
-   public void setVisible(boolean flag) {
-      this.visible = flag;
-   }
-
-   public void onEnable() {
-   }
-
-   public Module(Category category, String str) {
-      this(category, str, "NONE", -1, false, true);
-   }
-
-   public List getSettings() {
-      return SettingCollector.getSettings(this.getClass(), this);
-   }
-
-   @Override
-   public JsonObject serialize() {
-      return this.save();
-   }
-
-   public int getKey() {
-      return 0;
-   }
-
-   @Generated
-   public boolean isEnabledByDefault() {
-      return this.enabledByDefault;
-   }
-
-   @Generated
-   public Runnable getInitPostRunnable() {
-      return this.initPostRunnable;
-   }
-
-   public String getNameId() {
-      return this.nameKey.toLowerCase().replaceAll(" ", "-");
-   }
-
-   @Generated
-   public String getInfoText() {
-      return this.infoText;
-   }
-
-   public Module deserialize(JsonObject jsonObject) {
-      boolean flag = jsonObject.has(this.descriptor.name);
-      if (flag) {
-         this.load(jsonObject);
-      }
-
-      ModuleSettings moduleSettings;
-      ModuleDescriptor moduleDescriptor;
-      if (flag) {
-         ModuleDescriptor descriptor = this.descriptor;
-         ModuleSettings settings = this.descriptor.settings;
-         moduleDescriptor = descriptor;
-         moduleSettings = settings;
-      } else {
-         moduleDescriptor = this.descriptor;
-         moduleSettings = this.descriptor.settings;
-      }
-
-      this.buildOptionsFor(this, moduleSettings, moduleDescriptor);
-      return this;
-   }
-
-   public Module(Category category, String str, String str2, int n, boolean flag, boolean flag2) {
-      super(null);
-      this.category = category;
-      this.name = str;
-      this.description = str2;
-      this.nameKey = str;
-      int[] ns = new int[]{n};
-      Keybind keybind = new Keybind(ns);
-      this.bind = new BindSetting("Bind", "", 1, keybind);
-      this.enabledByDefault = flag;
-      this.visible = flag2;
-      this.descriptor = new ModuleDescriptor(this.nameKey, category);
-   }
-
-
-   public Module(Category category, String str, String str2, int n, boolean flag) {
-      this(category, str, str2, n, flag, true);
-   }
-
-   @Generated
-   public BindSetting getBind() {
-      return this.bind;
-   }
-
-   public Module(Category category, String str, int n) {
-      this(category, str, "NONE", n, false, true);
+      this.bind.getDefaultValue().setAction(this.bind.getValue().getAction());
    }
 
    public void initPostRunnable() {
@@ -187,176 +89,165 @@ public abstract class Module extends Configurable implements KeyedLogger, JsonSe
       }
    }
 
+   public void toggleFromKeybind() {
+      if (minecraftClient.currentScreen == null) {
+         this.setEnabled(!this.enabledToggle.getValue());
+      }
+   }
+
+   public void toggle() {
+      this.setEnabled(!this.enabledToggle.getValue());
+   }
+
    @Override
-   public void setEnabled(boolean flag) {
-      long l = 11169211665612L;
-      if (flag != (Boolean)this.enabledToggle.getValue()) {
-         float f = ClientSettings.numberSetting.getValue().floatValue();
-         if (flag) {
-            String str = "Toggled " + this.nameKey + " on.";
-            Notification.NotificationType notificationType = Notification.NotificationType.ENABLED;
-            String str2 = "Module";
-            long l3 = 43501816573690L ^ l;
-            long l4 = l3 ^ 135259291667548L;
-            if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
-               double d = Notification.notification.keepTime.getValue().doubleValue();
-               long l5 = 43501816573690L ^ l4;
-               long l6 = l5 ^ 7130828396354L;
-               if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
-                  System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-                  NotificationManager instance = NotificationManager.instance;
-
-                  instance.show(str2, str, switch (notificationType) {
-                     case INFO -> Notification.iconInfo;
-                     case WARN -> Notification.iconWarn;
-                     case ERROR -> Notification.iconError;
-                     case ENABLED -> Notification.iconEnabled;
-                     case DISABLED -> Notification.iconDisabled;
-                  }, (float)(d * 1000.0), l6, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-               }
-            }
-
-            boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-            if (!flag2) {
-               String currentValue = ClientSettings.modeSetting.getCurrentValue();
-               switch (currentValue) {
-                  case "Sigma":
-                     minecraftClient.world
-                        .playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), ClientSounds.soundEvent, SoundCategory.BLOCKS, f, 1.0F);
-                     break;
-                  case "Piano":
-                     minecraftClient.world
-                        .playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), ClientSounds.soundEvent5, SoundCategory.BLOCKS, f, 1.0F);
-                     break;
-                  case "Default":
-                     minecraftClient.world
-                        .playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), ClientSounds.soundEvent3, SoundCategory.BLOCKS, f, 1.0F);
-               }
-            }
-
-            this.enabledToggle.setValue(true);
-            this.onEnable();
+   public void setEnabled(boolean enabled) {
+      if (enabled == this.enabledToggle.getValue()) {
+         return;
+      }
+      float volume = ClientSettings.soundVolume.getValue().floatValue();
+      this.showToggleNotification(enabled);
+      this.playToggleSound(enabled, volume);
+      this.enabledToggle.setValue(enabled);
+      if (enabled) {
+         this.onEnable();
+         if (this.enabledToggle.getValue()) {
             Southside.INSTANCE.getEventBus().subscribe(this);
-         } else {
-            String str8 = "Toggled " + this.nameKey + " off.";
-            Notification.NotificationType notificationType5 = Notification.NotificationType.DISABLED;
-            String str9 = "Module";
-            long l8 = 43501816573690L ^ l;
-            long l9 = l8 ^ 135259291667548L;
-            if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
-               double d2 = Notification.notification.keepTime.getValue().doubleValue();
-               long l10 = 43501816573690L ^ l9;
-               long l11 = l10 ^ 7130828396354L;
-               if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
-                  System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
-                  NotificationManager instance2 = NotificationManager.instance;
-
-                  instance2.show(str9, str8, switch (notificationType5) {
-                     case INFO -> Notification.iconInfo;
-                     case WARN -> Notification.iconWarn;
-                     case ERROR -> Notification.iconError;
-                     case ENABLED -> Notification.iconEnabled;
-                     case DISABLED -> Notification.iconDisabled;
-                  }, (float)(d2 * 1000.0), l11, () -> Notification.getAnimationProgress(easeInOutQuadAnimation2));
-               }
-            }
-
-            boolean flag3 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-            if (!flag3) {
-               String currentValue2 = ClientSettings.modeSetting.getCurrentValue();
-               switch (currentValue2) {
-                  case "Sigma":
-                     minecraftClient.world
-                        .playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), ClientSounds.soundEvent2, SoundCategory.BLOCKS, f, 1.0F);
-                     break;
-                  case "Piano":
-                     minecraftClient.world
-                        .playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), ClientSounds.soundEvent6, SoundCategory.BLOCKS, f, 1.0F);
-                     break;
-                  case "Default":
-                     minecraftClient.world
-                        .playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), ClientSounds.soundEvent4, SoundCategory.BLOCKS, f, 1.0F);
-               }
-            }
-
-            this.enabledToggle.setValue(false);
-            Southside.INSTANCE.getEventBus().unsubscribe(this);
-            this.onDisable();
          }
+      } else {
+         Southside.INSTANCE.getEventBus().unsubscribe(this);
+         this.onDisable();
       }
    }
 
-   public int getKeyIndex() {
-      return this.getKey();
+   public void setEnable(boolean enabled) {
+      this.setEnabled(enabled);
    }
 
-   @Generated
-   public String getDescription() {
-      return this.description;
+   private void showToggleNotification(boolean enabled) {
+      String message = "Toggled " + this.nameKey + (enabled ? " on." : " off.");
+      Notification.show("Module", message,
+         enabled ? Notification.NotificationType.ENABLED : Notification.NotificationType.DISABLED);
    }
 
-   public Module(Category category, String str, String str2, boolean flag) {
-      this(category, str, str2, -1, flag, true);
-   }
-
-   public Module(Category category, String str, String str2) {
-      this(category, str, str2, -1, false, true);
-   }
-
-   @Generated
-   public Random getRandom() {
-      return this.random;
-   }
-
-   @Generated
-   public boolean isVisible() {
-      return this.visible;
-   }
-
-   @Generated
-   public Category getCategory() {
-      return this.category;
-   }
-
-   public int compareTo(@NotNull Module module) {
-      return this.nameKey.compareTo(module.nameKey);
-   }
-
-   @Generated
-   public String getName() {
-      return this.nameKey;
-   }
-
-   @Generated
-   public String getDisplayName() {
-      return this.name;
-   }
-
-   public Module(Category category, String str, boolean flag) {
-      this(category, str, "NONE", -1, flag, true);
-   }
-
-   public static void clampMaxToMin(Slider numberSetting, Slider numberSetting2) {
-      if (numberSetting.getValue().floatValue() > numberSetting2.getValue().floatValue()) {
-         Object obj = numberSetting2.getValue();
-         Number number = (Number)obj;
-         numberSetting.setValue(number);
+   private void playToggleSound(boolean enabled, float volume) {
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+         return;
+      }
+      SoundEvent sound = switch (ClientSettings.soundStyle.getCurrentValue()) {
+         case "Sigma" -> enabled ? ClientSounds.SIGMA_ENABLE : ClientSounds.SIGMA_DISABLE;
+         case "Piano" -> enabled ? ClientSounds.PIANO_ENABLE : ClientSounds.PIANO_DISABLE;
+         case "Default" -> enabled ? ClientSounds.DEFAULT_ENABLE : ClientSounds.DEFAULT_DISABLE;
+         default -> null;
+      };
+      if (sound != null) {
+         minecraftClient.world.playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), sound, SoundCategory.BLOCKS, volume, 1.0F);
       }
    }
 
-   public Module(Category category, String str, String str2, int n) {
-      this(category, str, str2, n, false, true);
+   public void onEnable() {
    }
 
    public void onDisable() {
    }
 
-   @Generated
-   public void setInfoText(String str) {
-      this.infoText = str;
+   public void linkMinMax(Slider minimum, Slider maximum) {
+      this.addOptionChangeListener(minimum.getLabel(), () -> clampToMaximum(minimum, maximum));
+      this.addOptionChangeListener(maximum.getLabel(), () -> clampToMinimum(maximum, minimum));
+   }
+
+   private static void clampToMaximum(Slider value, Slider maximum) {
+      if (value.getValue().floatValue() > maximum.getValue().floatValue()) {
+         value.setValue(maximum.getValue());
+      }
+   }
+
+   private static void clampToMinimum(Slider value, Slider minimum) {
+      if (value.getValue().floatValue() < minimum.getValue().floatValue()) {
+         value.setValue(minimum.getValue());
+      }
+   }
+
+   @Override
+   public JsonObject serialize() {
+      return this.save();
+   }
+
+   @Override
+   public Module deserialize(JsonObject jsonObject) {
+      if (jsonObject.has(this.descriptor.name)) {
+         this.load(jsonObject);
+      }
+      ModuleDescriptor descriptor = this.descriptor;
+      this.buildOptionsFor(this, this.descriptor.settings, descriptor);
+      return this;
+   }
+
+   @Override
+   public int compareTo(@NotNull Module module) {
+      return this.nameKey.compareTo(module.nameKey);
+   }
+
+   public String getNameId() {
+      return this.nameKey.toLowerCase().replace(' ', '-');
+   }
+
+   public int getRotationPriorityOffset() {
+      return 0;
+   }
+
+   public int rotationPriority() {
+      return this.getRotationPriorityOffset();
+   }
+
+   public boolean isInitialized() {
+      return this.initialized;
+   }
+
+   public boolean isEnabledByDefault() {
+      return this.enabledByDefault;
+   }
+
+   public Runnable getInitPostRunnable() {
+      return this.initPostRunnable;
+   }
+
+   public KeyBind getBind() {
+      return this.bind;
+   }
+
+   public String getDescription() {
+      return this.description;
+   }
+
+   public Random getRandom() {
+      return this.random;
+   }
+
+   public boolean isVisible() {
+      return this.visible;
+   }
+
+   public void setVisible(boolean visible) {
+      this.visible = visible;
+   }
+
+   public Category getCategory() {
+      return this.category;
+   }
+
+   public String getName() {
+      return this.nameKey;
+   }
+
+   public String getDisplayName() {
+      return this.name;
+   }
+
+   public String getInfoText() {
+      return this.infoText;
+   }
+
+   public void setSuffix(String infoText) {
+      this.infoText = infoText;
    }
 }

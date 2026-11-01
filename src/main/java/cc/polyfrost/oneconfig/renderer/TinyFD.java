@@ -1,12 +1,11 @@
 package cc.polyfrost.oneconfig.renderer;
 
-import dev.southside.util.render.RenderServiceProvider;
 import java.io.File;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public interface TinyFD {
-   TinyFD instance = RenderServiceProvider.instance.getFileDialogs();
+   TinyFD instance = LwjglManager.INSTANCE.getFileDialogs();
 
    File selectFolder(@Nullable String str, @Nullable String str2);
 

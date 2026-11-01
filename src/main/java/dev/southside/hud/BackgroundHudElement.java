@@ -1,19 +1,19 @@
 package dev.southside.hud;
 
-import dev.southside.data.OneColor;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Color;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.render.MatrixStackWrapper;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class BackgroundHudElement extends HudElement {
    public Switch background;
    public Switch roundedCorners;
    public Switch outlineBorder;
-   public ColorSetting backgroundColor;
-   public ColorSetting borderColor;
+   public Color backgroundColor;
+   public Color borderColor;
    public Slider cornerRadius;
    public Slider borderThickness;
    public Slider xPadding;
@@ -36,7 +36,7 @@ public abstract class BackgroundHudElement extends HudElement {
    }
 
    public void drawBackground(float f, float f2, float f3, float f4, float f5) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(true, var7 -> this.drawBackground(instance, f, f2, f3, f4, f5, var7));
    }
 
@@ -52,7 +52,7 @@ public abstract class BackgroundHudElement extends HudElement {
          );
    }
 
-   public void drawBackground(NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, float f4, float f5, long l) {
+   public void drawBackground(NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, long l) {
       if (this.roundedCorners.getValue()) {
          nanoVGRenderer.drawRoundedRect(
             l, f, f2, f3, f4, this.backgroundColor.getValue().getArgb(), this.cornerRadius.getValue().floatValue() * f5
@@ -146,8 +146,8 @@ public abstract class BackgroundHudElement extends HudElement {
       this.background = new Switch("Background", "If the background of the HUD is enabled.", false);
       this.roundedCorners = new Switch("Rounded corners", "If the background has rounded corners.", false);
       this.outlineBorder = new Switch("Outline/border", "If the hud has an outline.", false);
-      this.backgroundColor = new ColorSetting("Background color:", "The color of the background.", new OneColor("#00000000"));
-      this.borderColor = new ColorSetting("Border color:", "The color of the border.", new OneColor("#00000000"));
+      this.backgroundColor = new Color("Background color:", "The color of the background.", new OneColor("#00000000"));
+      this.borderColor = new Color("Border color:", "The color of the border.", new OneColor("#00000000"));
       this.cornerRadius = new Slider("Corner radius:", 0.0F, 10.0F, "The corner radius of the background.", false, 0);
       this.borderThickness = new Slider("Border thickness:", 0.0F, 10.0F, "The thickness of the outline.", false, 0);
       this.xPadding = new Slider("X-Padding", 0.0F, 10.0F, "The horizontal padding of the HUD.", false, 0);

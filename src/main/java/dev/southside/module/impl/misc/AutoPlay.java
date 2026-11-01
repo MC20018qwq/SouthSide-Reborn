@@ -1,18 +1,19 @@
 package dev.southside.module.impl.misc;
 
-import dev.southside.event.EventTarget;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
+import cc.polyfrost.oneconfig.renderer.asset.Icon;
+import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.PlayerTickEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.gui.ComponentScreen;
-import dev.southside.hud.NotificationManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.anim.EaseInOutQuadAnimation;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.TimerUtil;
 import java.awt.EventQueue;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -23,245 +24,165 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import javax.imageio.ImageIO;
-import lombok.SneakyThrows;
-import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 
 public class AutoPlay extends Module {
-   public final Switch autoScreenShot = new Switch("AutoScreenShot", true);
-   public final Switch screenCopy = new Switch("ScreenCopy", false);
-   public final Switch autoJoin = new Switch("AutoJoin", true);
-   public final Switch auto3rdPerson = new Switch("Auto3rdPerson", true);
-   public Slider nextGameDelay = new Slider("NextGameDelay", 5, 0, 20, 1);
-   public boolean autoJoinPending = false;
-   public final TimerUtil joinTimer = new TimerUtil();
-   public final TimerUtil screenshotTimer = new TimerUtil();
-   public boolean pendingScreenshot = false;
+    public final Switch autoScreenShot = new Switch("AutoScreenShot", true);
+    public final Switch screenCopy = new Switch("ScreenCopy", false);
+    public final Switch autoJoin = new Switch("AutoJoin", true);
+    public final Switch auto3rdPerson = new Switch("Auto3rdPerson", true);
+    public final Slider nextGameDelay = new Slider("NextGameDelay", 5, 0, 20, 1);
 
-   public void onScreenshotSaved(String str, Text text) {
-      Module.minecraftClient.inGameHud.getChatHud().addMessage(text);
-      if (this.screenCopy.getValue()) {
-         this.queueScreenshotClipboardCopy(new File(Module.minecraftClient.runDirectory, "screenshots/" + str));
-      }
-   }
+    private final TimerUtil joinTimer = new TimerUtil();
+    private final TimerUtil screenshotTimer = new TimerUtil();
+    private boolean autoJoinPending;
+    private boolean pendingScreenshot;
 
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (Module.minecraftClient.world != null) {
-         if (packetEvent.getDirection() == PacketDirection.RECEIVE && packetEvent.packet instanceof TitleS2CPacket titleS2CPacket) {
-            Text text = titleS2CPacket.text();
-            if (text.getString().contains("胜利")) {
-               if (this.autoScreenShot.getValue()) {
-                  if (this.auto3rdPerson.getValue()) {
-                     Module.minecraftClient.execute(AutoPlay::switchToThirdPersonFront);
-                  }
+    public AutoPlay() {
+        super(Category.Misc, "AutoPlay", true);
+    }
 
-                  this.pendingScreenshot = true;
-                  this.screenshotTimer.reset();
-               }
-
-               if (this.autoJoin.getValue()) {
-                  String str = "Will join next game after " + this.nextGameDelay.getValue() + "s";
-                  Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-                  double d = this.nextGameDelay.getValue().doubleValue();
-                  if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                     System.currentTimeMillis();
-                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-                     NotificationManager instance = NotificationManager.instance;
-
-                     instance.show("AutoPlay", str, switch (notificationType) {
-                        case INFO -> Notification.iconInfo;
-                        case WARN -> Notification.iconWarn;
-                        case ERROR -> Notification.iconError;
-                        case ENABLED -> Notification.iconEnabled;
-                        case DISABLED -> Notification.iconDisabled;
-                     }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-                  }
-
-                  this.autoJoinPending = true;
-                  this.joinTimer.reset();
-               }
-            } else if (text.getString().contains("观察者") && this.autoJoin.getValue()) {
-               String str4 = "Will join next game after " + this.nextGameDelay.getValue() + "s";
-               Notification.NotificationType notificationType5 = Notification.NotificationType.WARN;
-               double d2 = this.nextGameDelay.getValue().doubleValue();
-               if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                  System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
-                  NotificationManager instance2 = NotificationManager.instance;
-
-                  instance2.show("AutoPlay", str4, switch (notificationType5) {
-                     case INFO -> Notification.iconInfo;
-                     case WARN -> Notification.iconWarn;
-                     case ERROR -> Notification.iconError;
-                     case ENABLED -> Notification.iconEnabled;
-                     case DISABLED -> Notification.iconDisabled;
-                  }, (float)(d2 * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation2));
-               }
-
-               this.autoJoinPending = true;
-               this.joinTimer.reset();
+    @EventHandler
+    public void onPacket(PacketEvent event) {
+        if (event.getDirection() != PacketDirection.RECEIVE || mc.world == null
+                || !(event.getPacket() instanceof TitleS2CPacket title)) {
+            return;
+        }
+        ClientWorld world = mc.world;
+        String message = title.text().getString();
+        mc.execute(() -> {
+            if (isEnabled() && mc.world == world) {
+                handleTitle(message);
             }
-         }
-      }
-   }
+        });
+    }
 
-   public AutoPlay() {
-      super(Category.Misc, "AutoPlay", true);
-   }
-
-   public static void switchToThirdPersonFront() {
-      Module.minecraftClient.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
-   }
-
-   public void queueScreenshotClipboardCopy(File file) {
-      EventQueue.invokeLater(() -> copyScreenshotToClipboard(file));
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      if (Module.minecraftClient.player != null) {
-         if (this.pendingScreenshot && this.screenshotTimer.hasPassed(500L)) {
-            Module.minecraftClient.execute(this::takeScreenshot);
-            this.pendingScreenshot = false;
-         }
-
-         if (this.autoJoin.value && this.autoJoinPending && this.joinTimer.hasPassed(this.nextGameDelay.getValue().longValue() * 1000L)) {
-            int n;
-            if (Module.minecraftClient.player == null) {
-               n = -1;
-            } else {
-               int n2 = 0;
-
-               while (true) {
-                  if (n2 >= 9) {
-                     n = -1;
-                     break;
-                  }
-
-                  ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n2);
-                  if (!stack.isEmpty() && stack.getName().getString().contains("再来一局")) {
-                     n = n2;
-                     break;
-                  }
-
-                  n2++;
-               }
+    private void handleTitle(String title) {
+        boolean victory = title.contains("胜利");
+        if (victory && autoScreenShot.getValue()) {
+            if (auto3rdPerson.getValue()) {
+                mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
             }
+            pendingScreenshot = true;
+            screenshotTimer.reset();
+        }
+        if (autoJoin.getValue() && (victory || title.contains("观察者"))) {
+            showNotification("Will join next game after " + nextGameDelay.getValue() + "s",
+                    Notification.iconWarn, nextGameDelay.getValue().doubleValue());
+            autoJoinPending = true;
+            joinTimer.reset();
+        }
+    }
 
-            if (n != -1) {
-               int n3 = Module.minecraftClient.player.getInventory().selectedSlot;
-               Module.minecraftClient.player.getInventory().selectedSlot = n;
-               Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND);
-               Module.minecraftClient.player.getInventory().selectedSlot = n3;
-               Notification.NotificationType notificationType = Notification.NotificationType.WARN;
-               if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                  double d = Notification.notification.keepTime.getValue().doubleValue();
-                  if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                     System.currentTimeMillis();
-                     EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-                     NotificationManager instance = NotificationManager.instance;
+    @EventHandler
+    public void onPlayerTick(PlayerTickEvent event) {
+        if (mc.player == null) {
+            return;
+        }
+        if (pendingScreenshot && screenshotTimer.hasPassed(500L)) {
+            mc.execute(this::takeScreenshot);
+            pendingScreenshot = false;
+        }
+        if (autoJoin.getValue() && autoJoinPending
+                && joinTimer.hasPassed(nextGameDelay.getValue().longValue() * 1000L)) {
+            useNextGameItem();
+            autoJoinPending = false;
+            joinTimer.reset();
+        }
+    }
 
-                     instance.show("AutoPlay", "Used item to join next game", switch (notificationType) {
-                        case INFO -> Notification.iconInfo;
-                        case WARN -> Notification.iconWarn;
-                        case ERROR -> Notification.iconError;
-                        case ENABLED -> Notification.iconEnabled;
-                        case DISABLED -> Notification.iconDisabled;
-                     }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-                  }
-               }
+    private void useNextGameItem() {
+        if (mc.interactionManager == null) {
+            return;
+        }
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = mc.player.getInventory().getStack(slot);
+            if (stack.isEmpty() || !stack.getName().getString().contains("再来一局")) {
+                continue;
             }
-
-            this.autoJoinPending = false;
-            this.joinTimer.reset();
-         }
-      }
-   }
-
-   public static void copyScreenshotToClipboard(File file) {
-      try {
-         BufferedImage bufferedImage = ImageIO.read(file);
-         if (bufferedImage != null) {
-            AutoPlay.ImageTransferable imageTransferable = new AutoPlay.ImageTransferable(bufferedImage);
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(imageTransferable, null);
-            Notification.NotificationType notificationType = Notification.NotificationType.INFO;
-            if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-               double d = Notification.notification.keepTime.getValue().doubleValue();
-               if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-                  System.currentTimeMillis();
-                  EaseInOutQuadAnimation easeInOutQuadAnimation = new EaseInOutQuadAnimation((int)(d * 1000.0), 0.0F, 1.0F, false);
-                  NotificationManager instance = NotificationManager.instance;
-
-                  instance.show("AutoPlay", "Screenshot copied to clipboard", switch (notificationType) {
-                     case INFO -> Notification.iconInfo;
-                     case WARN -> Notification.iconWarn;
-                     case ERROR -> Notification.iconError;
-                     case ENABLED -> Notification.iconEnabled;
-                     case DISABLED -> Notification.iconDisabled;
-                  }, (float)(d * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation));
-               }
+            int previousSlot = mc.player.getInventory().selectedSlot;
+            mc.player.getInventory().selectedSlot = slot;
+            try {
+                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+            } finally {
+                mc.player.getInventory().selectedSlot = previousSlot;
             }
-         }
-      } catch (Exception exception) {
-         Notification.NotificationType notificationType5 = Notification.NotificationType.WARN;
-         if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-            double d2 = Notification.notification.keepTime.getValue().doubleValue();
-            if (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen) {
-               System.currentTimeMillis();
-               EaseInOutQuadAnimation easeInOutQuadAnimation2 = new EaseInOutQuadAnimation((int)(d2 * 1000.0), 0.0F, 1.0F, false);
-               NotificationManager instance2 = NotificationManager.instance;
+            showNotification("Used item to join next game", Notification.iconWarn);
+            return;
+        }
+    }
 
-               instance2.show("AutoPlay", "Failed to copy screenshot", switch (notificationType5) {
-                  case INFO -> Notification.iconInfo;
-                  case WARN -> Notification.iconWarn;
-                  case ERROR -> Notification.iconError;
-                  case ENABLED -> Notification.iconEnabled;
-                  case DISABLED -> Notification.iconDisabled;
-               }, (float)(d2 * 1000.0), 75239580461454L, () -> Notification.getAnimationProgress(easeInOutQuadAnimation2));
+    private void takeScreenshot() {
+        String fileName = "[AutoScreenshot]" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date()) + ".jpg";
+        try {
+            ScreenshotRecorder.saveScreenshot(mc.runDirectory, fileName, mc.getFramebuffer(),
+                    message -> onScreenshotSaved(fileName, message));
+        } finally {
+            if (auto3rdPerson.getValue()) {
+                mc.options.setPerspective(Perspective.FIRST_PERSON);
             }
-         }
-      }
-   }
+        }
+    }
 
-   public void takeScreenshot() {
-      Framebuffer framebuffer = Module.minecraftClient.getFramebuffer();
-      String str = "[AutoScreenshot]" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date()) + ".jpg";
-      ScreenshotRecorder.saveScreenshot(Module.minecraftClient.runDirectory, str, framebuffer, var2 -> this.onScreenshotSaved(str, var2));
-      if (this.auto3rdPerson.getValue()) {
-         Module.minecraftClient.options.setPerspective(Perspective.FIRST_PERSON);
-      }
-   }
+    private void onScreenshotSaved(String fileName, Text message) {
+        mc.execute(() -> {
+            mc.inGameHud.getChatHud().addMessage(message);
+            if (screenCopy.getValue()) {
+                File screenshot = new File(mc.runDirectory, "screenshots/" + fileName);
+                EventQueue.invokeLater(() -> copyScreenshotToClipboard(screenshot));
+            }
+        });
+    }
 
-   public static record ImageTransferable(BufferedImage bufferedImage) implements Transferable {
+    private static void copyScreenshotToClipboard(File file) {
+        try {
+            BufferedImage image = ImageIO.read(file);
+            if (image != null) {
+                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new ImageTransferable(image), null);
+                mc.execute(() -> showNotification("Screenshot copied to clipboard", Notification.iconInfo));
+            }
+        } catch (Exception exception) {
+            mc.execute(() -> showNotification("Failed to copy screenshot", Notification.iconWarn));
+        }
+    }
 
-      @Override
-      public boolean isDataFlavorSupported(DataFlavor dataFlavor) {
-         return DataFlavor.imageFlavor.equals(dataFlavor);
-      }
+    private static void showNotification(String message, Icon icon) {
+        showNotification(message, icon, Notification.notification.keepTime.getValue().doubleValue());
+    }
 
-      public BufferedImage getImage() {
-         return this.bufferedImage;
-      }
+    private static void showNotification(String message, Icon icon, double durationSeconds) {
+        if (mc.world == null && !(mc.currentScreen instanceof ComponentScreen)) {
+            return;
+        }
+        double durationMillis = durationSeconds * 1000.0;
+        EaseInOutQuad animation = new EaseInOutQuad((int) durationMillis, 0.0F, 1.0F, false);
+        Notifications.INSTANCE.show("AutoPlay", message, icon, (float) durationMillis,
+                () -> Notification.getAnimationProgress(animation));
+    }
 
-      @Override
-      public DataFlavor[] getTransferDataFlavors() {
-         return new DataFlavor[]{DataFlavor.imageFlavor};
-      }
+    private record ImageTransferable(BufferedImage image) implements Transferable {
+        @Override
+        public boolean isDataFlavorSupported(DataFlavor flavor) {
+            return DataFlavor.imageFlavor.equals(flavor);
+        }
 
-      @SneakyThrows
-      @Override
-      public Object getTransferData(DataFlavor dataFlavor) throws UnsupportedFlavorException {
-         if (!this.isDataFlavorSupported(dataFlavor)) {
-            throw new UnsupportedFlavorException(dataFlavor);
-         } else {
-            return this.bufferedImage;
-         }
-      }
-   }
+        @Override
+        public DataFlavor[] getTransferDataFlavors() {
+            return new DataFlavor[]{DataFlavor.imageFlavor};
+        }
+
+        @Override
+        public Object getTransferData(DataFlavor flavor) throws UnsupportedFlavorException {
+            if (!isDataFlavorSupported(flavor)) {
+                throw new UnsupportedFlavorException(flavor);
+            }
+            return image;
+        }
+    }
 }

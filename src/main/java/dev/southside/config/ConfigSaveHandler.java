@@ -1,15 +1,15 @@
 package dev.southside.config;
 
 import dev.southside.event.EventManager;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ShutdownEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.ShutdownEvent;
 import dev.southside.gui.ScreenManager;
 import dev.southside.hud.HudManager;
-import dev.southside.hud.NotificationManager;
+import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.manager.ModuleGeneratorRegistry;
 import dev.southside.module.ModuleDescriptor;
-import dev.southside.util.KeybindManager;
-import dev.southside.util.render.BlurRenderer;
+import dev.southside.utils.KeybindManager;
+import dev.southside.utils.render.BlurRenderer;
 import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -34,7 +34,7 @@ public class ConfigSaveHandler {
          ConfigReloadScheduler.trackedModules.add(descriptor);
       }
 
-      NotificationManager notificationListener = Objects.requireNonNull(NotificationManager.instance);
+      Notifications notificationListener = Objects.requireNonNull(Notifications.INSTANCE);
       EventManager.instance.register(notificationListener);
       ScreenManager.getFrameDelta();
 
@@ -47,7 +47,7 @@ public class ConfigSaveHandler {
       finish();
    }
 
-   @EventTarget
+   @EventHandler
    public void onShutdown(ShutdownEvent event) {
       ConfigReloadScheduler.scheduledSave();
    }

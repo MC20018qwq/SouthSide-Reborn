@@ -1,8 +1,8 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.KeyboardKeyPreEvent;
-import dev.southside.event.impl.KeyboardKeyPreEvent2;
+import dev.southside.event.events.KeyPressEvent;
+import dev.southside.event.events.KeyInputEvent;
 import net.minecraft.client.Keyboard;
 import net.minecraft.client.MinecraftClient;
 import org.spongepowered.asm.mixin.Final;
@@ -22,11 +22,11 @@ public class KeyboardMixin {
       method = {"Lnet/minecraft/client/Keyboard;onKey(JIIII)V"},
       at = {@At("HEAD")}
    )
-   public void onOnKeyHead(long l, int n, int n2, int n3, int n4, CallbackInfo callbackInfo) {
-      if (l == this.client.getWindow().getHandle() && MinecraftClient.getInstance().currentScreen == null) {
-         Southside.INSTANCE.getEventBus().post(new KeyboardKeyPreEvent2(n, n2, n3, n4));
-         if (n3 == 1 && n != -1) {
-            Southside.INSTANCE.getEventBus().post(new KeyboardKeyPreEvent(n));
+   public void onKeyInput(long windowHandle, int keyCode, int scancode, int action, int modifiers, CallbackInfo callbackInfo) {
+      if (windowHandle == this.client.getWindow().getHandle() && MinecraftClient.getInstance().currentScreen == null) {
+         Southside.INSTANCE.getEventBus().post(new KeyInputEvent(keyCode, scancode, action, modifiers));
+         if (action == 1 && keyCode != -1) {
+            Southside.INSTANCE.getEventBus().post(new KeyPressEvent(keyCode));
          }
       }
    }

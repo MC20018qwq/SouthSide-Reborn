@@ -8,32 +8,31 @@ public class ConfigValue<V> {
    public V value;
    public V defaultValue;
 
-   public void setValue(Object obj) {
-      this.value = (V)obj;
+   public void setValue(Object value) {
+      this.value = (V)value;
    }
 
-   public Class getType() {
+   public Class<?> getType() {
       return this.type;
    }
 
-   public void setDefaultValue(Object obj) {
-      this.defaultValue = (V)obj;
+   public void setDefaultValue(Object defaultValue) {
+      this.defaultValue = (V)defaultValue;
    }
 
-   public Object getDefaultValue() {
+   public V getDefaultValue() {
       return this.defaultValue;
    }
 
-   public ConfigValue(String str, Object obj) {
-      this.type = obj.getClass();
-      this.name = str;
-      this.defaultValue = (V)obj;
-      this.setValue(obj);
+   public ConfigValue(String name, Object defaultValue) {
+      this.type = defaultValue.getClass();
+      this.name = name;
+      this.defaultValue = (V)defaultValue;
+      this.setValue(defaultValue);
       this.registerWithParent();
    }
 
    public void registerWithParent() {
-
       try {
          Configurable.readFromJson(Configurable.writeToJson(new JsonObject(), this), this);
       } catch (Exception exception) {
@@ -45,8 +44,7 @@ public class ConfigValue<V> {
       return this.name;
    }
 
-   public Object getValue() {
+   public V getValue() {
       return this.value;
    }
-
 }

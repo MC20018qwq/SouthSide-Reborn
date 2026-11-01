@@ -1,43 +1,36 @@
 package cc.polyfrost.oneconfig.config.options.impl;
 
 import cc.polyfrost.oneconfig.config.options.Option;
-import dev.southside.setting.SettingType;
+import cc.polyfrost.oneconfig.config.data.OptionType;
 
 public class Switch extends Option<Boolean> {
-   public final String description;
-   public final int width;
-   public static String globalString;
+   private final String description;
+   private final int size;
 
-   public Switch(String str, boolean flag) {
-      this(str, "", 1, flag);
+   public Switch(String label, boolean defaultValue) {
+      this(label, "", 1, defaultValue);
    }
 
-   public static void setGlobalString(String str) {
-      globalString = str;
-   }
-
-   public Switch(String str, String str2, boolean flag) {
-      this(str, str2, 1, flag);
+   public Switch(String label, String description, boolean defaultValue) {
+      this(label, description, 1, defaultValue);
    }
 
    @Override
-   public SettingType widgetType() {
-      return SettingType.SWITCH;
+   public OptionType widgetType() {
+      return OptionType.SWITCH;
    }
 
-   public Switch(String str, String str2, int n, boolean flag) {
-      super(str, flag);
-      String str3 = str2 != null ? str2 : "";
-
-      this.description = str3;
-      this.width = n;
+   public Switch(String label, String description, int size, boolean defaultValue) {
+      super(label, defaultValue);
+      this.description = description != null ? description : "";
+      this.size = size;
    }
 
    public String getDescription() {
       return this.description;
    }
 
-   public int getWidth() {
-      return this.width;
+   public int getSize() {
+      return this.size;
    }
 }

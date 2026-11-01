@@ -1,272 +1,114 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.Southside;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.AttackEntityEvent;
+import dev.southside.event.events.AttackEntityEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.RemoveEntityEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.RemoveEntityEvent;
-import dev.southside.event.impl.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.AntiBot;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import java.util.Map;
+import dev.southside.orbit.EventHandler;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class KillEffect extends Module {
+   private static final long ATTACK_RECORD_LIFETIME_MS = 15_000L;
+   private static final long LIGHTNING_COOLDOWN_MS = 5_000L;
    public final Switch all = new Switch("All", false);
    public final Switch mobs = new Switch("Mobs", false);
-   public final Map<Integer, Long> attackedTimestamps = new ConcurrentHashMap<>();
-   public final Map<Integer, Long> lightningTimestamps = new ConcurrentHashMap<>();
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.POST) {
-         if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-            if (!this.attackedTimestamps.isEmpty()) {
-               this.attackedTimestamps.forEach(this::pruneOldAttackRecords);
-            }
-
-            if (!this.lightningTimestamps.isEmpty()) {
-               this.lightningTimestamps.forEach(this::pruneOldLightningRecords);
-            }
-         }
-      }
-   }
-
-   @Override
-   public void onDisable() {
-      this.attackedTimestamps.clear();
-      this.lightningTimestamps.clear();
-   }
+   private final ConcurrentMap<Integer, Long> attackedTimestamps = new ConcurrentHashMap<>();
+   private final ConcurrentMap<Integer, Long> lightningTimestamps = new ConcurrentHashMap<>();
 
    public KillEffect() {
       super(Category.Render, "KillEffect", "Kill special effects");
    }
 
-   public void onSettingChanged() {
-      String str = !this.all.getValue() ? "Attacked" : "All";
-
-      this.setInfoText(str);
-   }
-
-   public boolean isValidAttackTarget(Entity entity) {
-      if (entity == null || Module.minecraftClient.world == null || Module.minecraftClient.player == null) {
-         return false;
-      } else if (!this.mobs.getValue() && !(entity instanceof PlayerEntity)) {
-         return false;
-      } else if (entity instanceof LivingEntity && entity != Module.minecraftClient.player) {
-         if (entity instanceof PlayerEntity) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<AntiBot> clazz = AntiBot.class;
-            Class clazz2 = clazz;
-            Class clazz3 = clazz2;
-            boolean flag;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-               flag = false;
-            } else if (entity instanceof PlayerEntity playerEntity) {
-               if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                  flag = true;
-               } else {
-                  label115: {
-                     if (AntiBot.checkLatestBot.getValue()) {
-                        if (AntiBot.latestBotList.contains(entity)) {
-                           flag = false;
-                           break label115;
-                        }
-
-                        boolean flag2 = true;
-
-                        for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                           if (!itemStack.isEmpty()) {
-                              flag2 = false;
-                              break;
-                           }
-                        }
-
-                        boolean flag3 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                        if (flag2 && flag3) {
-                           float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                           boolean flag4 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                           if (flag4) {
-                              flag = true;
-                              break label115;
-                           }
-
-                           AntiBot.latestBotList.add(entity);
-                        }
-                     }
-
-                     if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                        flag = false;
-                     } else {
-                        flag = true;
-                     }
-                  }
-               }
-            } else {
-               flag = true;
-            }
-
-            if (flag) {
-               return false;
-            }
-         }
-
-         return true;
-      } else {
-         return false;
-      }
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof EntityStatusS2CPacket entityStatusS2CPacket) {
-         if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-            if (entityStatusS2CPacket.getStatus() == 3) {
-               Entity entity = entityStatusS2CPacket.getEntity(Module.minecraftClient.world);
-               if (this.shouldPlayKillEffect(entity)) {
-                  if (!this.lightningTimestamps.containsKey(entity.getId())) {
-                     this.spawnKillLightning(entity);
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   public boolean shouldPlayKillEffect(Entity entity) {
-      if (entity == null || Module.minecraftClient.world == null || Module.minecraftClient.player == null) {
-         return false;
-      } else if (!this.mobs.getValue() && !(entity instanceof PlayerEntity)) {
-         return false;
-      } else if (entity instanceof LivingEntity && entity != Module.minecraftClient.player) {
-         if (entity instanceof PlayerEntity) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<AntiBot> clazz = AntiBot.class;
-            Class clazz2 = clazz;
-            Class clazz3 = clazz2;
-            boolean flag;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-               flag = false;
-            } else if (entity instanceof PlayerEntity playerEntity) {
-               if (playerEntity.getGameProfile().getName().isEmpty() && AntiBot.booleanSetting.getValue()) {
-                  flag = true;
-               } else {
-                  label122: {
-                     if (AntiBot.checkLatestBot.getValue()) {
-                        if (AntiBot.latestBotList.contains(entity)) {
-                           flag = false;
-                           break label122;
-                        }
-
-                        boolean flag2 = true;
-
-                        for (ItemStack itemStack : playerEntity.getInventory().armor) {
-                           if (!itemStack.isEmpty()) {
-                              flag2 = false;
-                              break;
-                           }
-                        }
-
-                        boolean flag3 = playerEntity.getMainHandStack().isEmpty() && playerEntity.getOffHandStack().isEmpty();
-
-                        if (flag2 && flag3) {
-                           float f = Math.abs(MathHelper.wrapDegrees(playerEntity.getYaw()));
-                           boolean flag4 = (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F);
-
-                           if (flag4) {
-                              flag = true;
-                              break label122;
-                           }
-
-                           AntiBot.latestBotList.add(entity);
-                        }
-                     }
-
-                     if (playerEntity.isAlive() && !playerEntity.isInvisible() && playerEntity.getHealth() != 0.0F) {
-                        flag = false;
-                     } else {
-                        flag = true;
-                     }
-                  }
-               }
-            } else {
-               flag = true;
-            }
-
-            if (flag) {
-               return false;
-            }
-         }
-
-         return (this.all.getValue() || this.attackedTimestamps.containsKey(entity.getId()));
-      } else {
-         return false;
-      }
-   }
-
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.attackedTimestamps.clear();
-   }
-
-   public void pruneOldAttackRecords(Integer integer, Long longValue) {
-      if (System.currentTimeMillis() - longValue > 15000L) {
-         this.attackedTimestamps.remove(integer);
-      }
-   }
-
-   @EventTarget
-   public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.phase == Stage.POST) {
-         if (this.isValidAttackTarget(attackEntityEvent.entity)) {
-            this.attackedTimestamps.put(attackEntityEvent.entity.getId(), System.currentTimeMillis());
-         }
-      }
-   }
-
-   @EventTarget
-   public void onRemoveEntity(RemoveEntityEvent removeEntityEvent) {
-      if (this.shouldPlayKillEffect(removeEntityEvent.entity)) {
-         if (!this.lightningTimestamps.containsKey(removeEntityEvent.entity.getId())) {
-            this.spawnKillLightning(removeEntityEvent.entity);
-         }
-      }
-   }
-
-   public void pruneOldLightningRecords(Integer integer, Long longValue) {
-      if (System.currentTimeMillis() - longValue > 5000L) {
-         this.lightningTimestamps.remove(integer);
-      }
-   }
-
-   public void spawnKillLightning(Entity entity) {
-      LightningEntity lightningEntity = new LightningEntity(EntityType.LIGHTNING_BOLT, Module.minecraftClient.world);
-      lightningEntity.refreshPositionAfterTeleport(entity.getX(), entity.getY(), entity.getZ());
-      Module.minecraftClient.world.addEntity(lightningEntity);
-      this.lightningTimestamps.put(entity.getId(), System.currentTimeMillis());
-   }
-
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.addOptionChangeListener(this.all.getLabel(), this::onSettingChanged);
-      String str = !this.all.getValue() ? "Attacked" : "All";
+      addOptionChangeListener(all.getLabel(), this::updateSuffix);
+      updateSuffix();
+   }
 
-      this.setInfoText(str);
+   private void updateSuffix() {
+      setSuffix(all.getValue() ? "All" : "Attacked");
+   }
+
+   @Override
+   public void onDisable() {
+      clearState();
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      clearState();
+   }
+
+   private void clearState() {
+      attackedTimestamps.clear();
+      lightningTimestamps.clear();
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() == Stage.POST && mc.world != null && mc.player != null) {
+         long now = System.currentTimeMillis();
+         attackedTimestamps.entrySet().removeIf(entry -> now - entry.getValue() > ATTACK_RECORD_LIFETIME_MS);
+         lightningTimestamps.entrySet().removeIf(entry -> now - entry.getValue() > LIGHTNING_COOLDOWN_MS);
+      }
+   }
+
+   @EventHandler
+   public void onAttackEntity(AttackEntityEvent event) {
+      if (event.phase == Stage.POST && isValidTarget(event.entity)) {
+         attackedTimestamps.put(event.entity.getId(), System.currentTimeMillis());
+      }
+   }
+
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (mc.world != null && event.getPacket() instanceof EntityStatusS2CPacket status && status.getStatus() == 3) {
+         tryPlayKillEffect(status.getEntity(mc.world));
+      }
+   }
+
+   @EventHandler
+   public void onRemoveEntity(RemoveEntityEvent event) {
+      tryPlayKillEffect(event.entity);
+   }
+
+   private boolean isValidTarget(Entity entity) {
+      return mc.world != null && mc.player != null && entity instanceof LivingEntity && entity != mc.player
+         && (mobs.getValue() || entity instanceof PlayerEntity)
+         && (!(entity instanceof PlayerEntity) || !AntiBot.isBot(entity));
+   }
+
+   private void tryPlayKillEffect(Entity entity) {
+      if (!isValidTarget(entity) || !all.getValue() && !attackedTimestamps.containsKey(entity.getId())) {
+         return;
+      }
+      if (lightningTimestamps.putIfAbsent(entity.getId(), System.currentTimeMillis()) != null) {
+         return;
+      }
+      ClientWorld world = mc.world;
+      Vec3d position = entity.getPos();
+      mc.execute(() -> {
+         if (isEnabled() && mc.world == world) {
+            LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
+            lightning.refreshPositionAfterTeleport(position.x, position.y, position.z);
+            world.addEntity(lightning);
+         }
+      });
    }
 }

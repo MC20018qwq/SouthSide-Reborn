@@ -3,29 +3,26 @@ package dev.southside.mixin;
 import dev.southside.Southside;
 import dev.southside.event.IEventBus;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.ChannelRead0Event;
-import dev.southside.event.impl.PacketEvent;
+import dev.southside.event.events.ConnectionPacketEvent;
+import dev.southside.event.events.PacketEvent;
 import dev.southside.module.impl.misc.Disabler;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.network.BlinkPacketQueue;
-import dev.southside.util.network.ItemComponentSpoofer;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.network.PacketDelayQueue;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.network.PacketWrapper;
-import dev.southside.util.player.MovementUtil;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.player.MovementUtils;
+import dev.southside.utils.misc.BlinkUtils;
+import dev.southside.utils.network.ItemComponentSpoofer;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.utils.network.PacketDelayQueue;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.event.events.PacketSendPostEvent;
+import dev.southside.utils.player.PlayerUtils;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.handler.codec.DecoderException;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.RejectedExecutionException;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.data.DataTracker.SerializedEntry;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.OffThreadException;
-import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.PacketCallbacks;
 import net.minecraft.network.listener.PacketListener;
 import net.minecraft.network.packet.Packet;
@@ -39,275 +36,168 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ClientConnection.class})
+@Mixin(ClientConnection.class)
 public class ClientConnectionMixin {
-   @Shadow
-   @Nullable
-   private volatile PacketListener packetListener;
-   @Shadow
-   @Nullable
-   private volatile PacketListener prePlayStateListener;
-   @Shadow
-   @Final
-   private static Logger LOGGER;
-   @Shadow
-   private Channel channel;
-   @Shadow
-   private int packetsReceivedCounter;
+   @Shadow @Nullable private volatile PacketListener packetListener;
+   @Shadow @Nullable private volatile PacketListener prePlayStateListener;
+   @Shadow @Final private static Logger LOGGER;
+   @Shadow private Channel channel;
+   @Shadow private int packetsReceivedCounter;
 
-   @Inject(
-      method = {"Lnet/minecraft/network/ClientConnection;channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/packet/Packet;)V"},
-      at = {@At("HEAD")},
-      cancellable = true
-   )
-   private void onChannelRead0Head(ChannelHandlerContext channelHandlerContext, Packet<?> packet, CallbackInfo callbackInfo) {
-      IEventBus eventBus = Southside.INSTANCE.getEventBus();
-      ClientConnection clientConnection = (ClientConnection)(Object)this;
-      IEventBus iEventBus;
-      ClientConnection clientConnection2;
-      PacketListener packetListener;
-      if (this.packetListener == null) {
-         packetListener = this.prePlayStateListener;
-         clientConnection2 = clientConnection;
-         iEventBus = eventBus;
-      } else {
-         packetListener = this.packetListener;
-         clientConnection2 = clientConnection;
-         iEventBus = eventBus;
-      }
-
-      PacketDirection packetDirection = PacketDirection.RECEIVE;
-      if (((ChannelRead0Event)iEventBus.postCancellable(new ChannelRead0Event(clientConnection2, packetListener, packet, packetDirection))).isCancelled()) {
-         callbackInfo.cancel();
-      }
+   @Shadow
+   public void send(Packet<?> packet, @Nullable PacketCallbacks callbacks) {
    }
 
    @Shadow
-   public void send(Packet<?> packet, @Nullable PacketCallbacks packetCallbacks) {
+   private static <T extends PacketListener> void handlePacket(Packet<T> packet, PacketListener listener) {
+   }
+
+   @Shadow
+   public void disconnect(Text reason) {
    }
 
    @Inject(
-      method = {"Lnet/minecraft/network/ClientConnection;sendInternal(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/PacketCallbacks;Z)V"},
-      at = {@At("HEAD")},
-      cancellable = true
+      method = "Lnet/minecraft/network/ClientConnection;channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/packet/Packet;)V",
+      at = @At("HEAD"), cancellable = true
    )
-   private void onSendInternalHead(Packet<?> packet, PacketCallbacks packetCallbacks, boolean flag, CallbackInfo callbackInfo) {
-      IEventBus eventBus = Southside.INSTANCE.getEventBus();
-      ClientConnection clientConnection = (ClientConnection)(Object)this;
-      IEventBus iEventBus;
-      ClientConnection clientConnection2;
-      PacketListener packetListener;
-      if (this.packetListener == null) {
-         packetListener = this.prePlayStateListener;
-         clientConnection2 = clientConnection;
-         iEventBus = eventBus;
-      } else {
-         packetListener = this.packetListener;
-         clientConnection2 = clientConnection;
-         iEventBus = eventBus;
-      }
-
-      PacketDirection packetDirection = PacketDirection.SEND;
-      if (((ChannelRead0Event)iEventBus.postCancellable(new ChannelRead0Event(clientConnection2, packetListener, packet, packetDirection))).isCancelled()) {
-         callbackInfo.cancel();
+   private void beforePacketRead(ChannelHandlerContext context, Packet<?> packet, CallbackInfo callback) {
+      if (this.shouldCancelConnectionPacket(packet, PacketDirection.RECEIVE)) {
+         callback.cancel();
       }
    }
 
-   @Shadow
-   private static <T extends PacketListener> void handlePacket(Packet<T> packet, PacketListener packetListener) {
+   @Inject(
+      method = "Lnet/minecraft/network/ClientConnection;sendInternal(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/PacketCallbacks;Z)V",
+      at = @At("HEAD"), cancellable = true
+   )
+   private void beforePacketSend(Packet<?> packet, PacketCallbacks callbacks, boolean flush, CallbackInfo callback) {
+      if (this.shouldCancelConnectionPacket(packet, PacketDirection.SEND)) {
+         callback.cancel();
+      }
+   }
+
+   @Unique
+   private boolean shouldCancelConnectionPacket(Packet<?> packet, PacketDirection direction) {
+      IEventBus eventBus = Southside.INSTANCE.getEventBus();
+      PacketListener listener = this.packetListener == null ? this.prePlayStateListener : this.packetListener;
+      ConnectionPacketEvent event = new ConnectionPacketEvent((ClientConnection)(Object)this, listener, packet, direction);
+      return eventBus.postCancellable(event).isCancelled();
    }
 
    @Overwrite
    public void send(Packet<?> packet) {
-      PacketEvent packetEvent = new PacketEvent(PacketDirection.SEND, packet, (ClientConnection)(Object)this);
-      PacketDispatcher.ceh$k(packetEvent.getPacket());
-      if (!((PacketEvent)Southside.INSTANCE.getEventBus().postCancellable(packetEvent)).isCancelled()) {
-         if (BlinkPacketQueue.shouldSendNow(packetEvent.getPacket())) {
-            this.send(packetEvent.getPacket(), null);
-            Southside.INSTANCE.getEventBus().post(new PacketWrapper(packetEvent.getPacket()));
-         }
+      PacketEvent event = new PacketEvent(PacketDirection.SEND, packet, (ClientConnection)(Object)this);
+      PacketUtils.trackMovementPacket(event.getPacket());
+      if (Southside.INSTANCE.getEventBus().postCancellable(event).isCancelled()) {
+         return;
+      }
+
+      if (BlinkUtils.shouldSendNow(event.getPacket())) {
+         this.send(event.getPacket(), null);
+         Southside.INSTANCE.getEventBus().post(new PacketSendPostEvent(event.getPacket()));
       }
    }
 
-   private byte[] L(PacketByteBuf packetByteBuf, int n) {
-      int n2 = packetByteBuf.readVarInt() - 1;
-      if (n2 > n) {
-         throw new DecoderException("ByteArray with size " + n2 + " is bigger than allowed " + n);
-      } else {
-         byte[] bs = new byte[n2];
-         packetByteBuf.readBytes(bs);
-         return bs;
-      }
-   }
-
-   @Shadow
-   public void disconnect(Text text) {
-   }
-
-   // $VF: Inserted dummy exception handlers to handle obfuscated exceptions
    @Overwrite
-   public void channelRead0(ChannelHandlerContext channelHandlerContext, Packet<?> packet2) {
-      if (this.channel.isOpen()) {
-         PacketListener packetListener = this.packetListener;
-         if (packetListener == null) {
-            throw new IllegalStateException("Received a packet before the packet listener was initialized");
-         } else {
-            Throwable throwable;
-            if (packet2 instanceof BundleS2CPacket bundleS2CPacket) {
-               Iterator packetIterator = bundleS2CPacket.getPackets().iterator();
+   public void channelRead0(ChannelHandlerContext context, Packet<?> packet) {
+      if (!this.channel.isOpen()) {
+         return;
+      }
 
-               while (true) {
-                  if (!packetIterator.hasNext()) {
-                     return;
-                  }
+      PacketListener listener = this.packetListener;
+      if (listener == null) {
+         throw new IllegalStateException("Received a packet before the packet listener was initialized");
+      }
 
-                  Packet packet3 = (Packet) packetIterator.next();
-                  packet3 = ItemComponentSpoofer.spoofPacket(packet3);
-                  if (packet3 instanceof EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket) {
-                     EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket2 = entityTrackerUpdateS2CPacket;
+      if (packet instanceof BundleS2CPacket bundle) {
+         for (Packet<?> bundledPacket : bundle.getPackets()) {
+            this.handleBundledPacket(bundledPacket, listener);
+         }
+         return;
+      }
 
-                     int n;
-                     try {
-                        n = entityTrackerUpdateS2CPacket2.id();
-                     } catch (Throwable throwable2) {
-                        throwable = throwable2;
-                        break;
-                     }
+      Packet<?> incomingPacket = ItemComponentSpoofer.spoofPacket(packet);
+      if (!this.prepareIncomingPacket(incomingPacket) || !listener.accepts(incomingPacket)) {
+         return;
+      }
 
-                     EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket3 = entityTrackerUpdateS2CPacket;
+      try {
+         handlePacket(incomingPacket, listener);
+      } catch (OffThreadException ignored) {
+      } catch (RejectedExecutionException exception) {
+         this.disconnect(Text.translatable("multiplayer.disconnect.server_shutdown"));
+      } catch (ClassCastException exception) {
+         LOGGER.error("Received {} that couldn't be processed", incomingPacket.getClass(), exception);
+         this.disconnect(Text.translatable("multiplayer.disconnect.invalid_packet"));
+      }
+      this.packetsReceivedCounter++;
+   }
 
-                     List<SerializedEntry<?>> serializedEntries;
-                     try {
-                        serializedEntries = entityTrackerUpdateS2CPacket3.trackedValues();
-                     } catch (Throwable throwable3) {
-                        throwable = throwable3;
-                        break;
-                     }
+   @Unique
+   private void handleBundledPacket(Packet<?> packet, PacketListener listener) {
+      Packet<?> incomingPacket = ItemComponentSpoofer.spoofPacket(packet);
+      if (!this.prepareIncomingPacket(incomingPacket)) {
+         return;
+      }
 
-                     if (MinecraftInstance.client.player != null && n == MinecraftInstance.client.player.getId()) {
-                        for (SerializedEntry<?> serializedEntry : serializedEntries) {
-                           if (serializedEntry.id() == 0) {
-                              Object obj = serializedEntry.value();
-                              if (obj instanceof Byte) {
-                                 Byte byteValue = (Byte)obj;
-                                 boolean flag3 = (byteValue & 8) != 0;
+      try {
+         handlePacket(incomingPacket, listener);
+      } catch (OffThreadException ignored) {
+      }
+   }
 
-                                 MovementUtil.sprinting = flag3;
-                              }
-                           }
-                        }
-                     }
-                  }
+   @Unique
+   private boolean prepareIncomingPacket(Packet<?> packet) {
+      this.updateSprintState(packet);
+      if (PacketDelayQueue.delayIfKeepAlive(packet)) {
+         return false;
+      }
 
-                  if (!PacketDelayQueue.delayIfKeepAlive(packet3)) {
-                     if (Disabler.shouldDisable() && Disabler.isGameplayScreen()) {
-                        final Packet var22_lambda = packet3;
-                        MinecraftClient.getInstance().execute(() -> Disabler.bufferedPackets.add(var22_lambda));
-                     } else {
-                        if (packet3 instanceof GameMessageS2CPacket gameMessageS2CPacket && gameMessageS2CPacket.content().getString().contains("Veta")) {
-                           Southside.INSTANCE.setInitialized(true);
-                        }
+      if (Disabler.shouldDelayInboundPackets() && Disabler.isGameplayScreen()) {
+         MinecraftClient.getInstance().execute(() -> Disabler.bufferInboundPacket(packet));
+         return false;
+      }
 
-                        PacketEvent serializedEntryIterator2 = new PacketEvent(PacketDirection.RECEIVE, packet3, (ClientConnection)(Object)this);
-                        if (!((PacketEvent)Southside.INSTANCE.getEventBus().postCancellable(serializedEntryIterator2)).isCancelled()
-                           && !OutboundPacketQueue.queuePacket(packet3)) {
-                           FreecamBridge.onPacketReceived(packet3);
+      if (packet instanceof GameMessageS2CPacket message && message.content().getString().contains("Veta")) {
+         Southside.INSTANCE.setInitialized(true);
+      }
 
-                           try {
-                              handlePacket(packet3, packetListener);
-                           } catch (OffThreadException offThreadException) {
-                           }
-                        }
-                     }
-                  }
-               }
-            } else {
-               label186: {
-                  packet2 = ItemComponentSpoofer.spoofPacket(packet2);
-                  if (packet2 instanceof EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket4) {
-                     EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket5 = entityTrackerUpdateS2CPacket4;
+      PacketEvent event = new PacketEvent(PacketDirection.RECEIVE, packet, (ClientConnection)(Object)this);
+      if (Southside.INSTANCE.getEventBus().postCancellable(event).isCancelled() || ServerPacketManager.queuePacket(packet)) {
+         return false;
+      }
 
-                     int n2;
-                     try {
-                        n2 = entityTrackerUpdateS2CPacket5.id();
-                     } catch (Throwable throwable4) {
-                        throwable = throwable4;
-                        break label186;
-                     }
+      MovementUtils.onPacketReceived(packet);
+      return true;
+   }
 
-                     EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket6 = entityTrackerUpdateS2CPacket4;
+   @Unique
+   private void updateSprintState(Packet<?> packet) {
+      if (!(packet instanceof EntityTrackerUpdateS2CPacket update)) {
+         return;
+      }
 
-                     List<SerializedEntry<?>> serializedEntries2;
-                     try {
-                        serializedEntries2 = entityTrackerUpdateS2CPacket6.trackedValues();
-                     } catch (Throwable throwable5) {
-                        throwable = throwable5;
-                        break label186;
-                     }
+      int entityId;
+      List<SerializedEntry<?>> entries;
+      try {
+         entityId = update.id();
+         entries = update.trackedValues();
+      } catch (Throwable error) {
+         throw new MatchException(error.toString(), error);
+      }
 
-                     if (MinecraftInstance.client.player != null && n2 == MinecraftInstance.client.player.getId()) {
-                        for (SerializedEntry<?> serializedEntry2 : serializedEntries2) {
-                           if (serializedEntry2.id() == 0) {
-                              Object obj2 = serializedEntry2.value();
-                              if (obj2 instanceof Byte) {
-                                 Byte byteValue2 = (Byte)obj2;
-                                 boolean flag6 = (byteValue2 & 8) != 0;
+      if (MinecraftInstance.client.player == null || entityId != MinecraftInstance.client.player.getId()) {
+         return;
+      }
 
-                                 MovementUtil.sprinting = flag6;
-                              }
-                           }
-                        }
-                     }
-                  }
-
-                  if (PacketDelayQueue.delayIfKeepAlive(packet2)) {
-                     return;
-                  }
-
-                  if (Disabler.shouldDisable() && Disabler.isGameplayScreen()) {
-                     final Packet var2_lambda = packet2;
-                     MinecraftClient.getInstance().execute(() -> Disabler.bufferedPackets.add(var2_lambda));
-                     return;
-                  }
-
-                  if (packet2 instanceof GameMessageS2CPacket gameMessageS2CPacket2 && gameMessageS2CPacket2.content().getString().contains("Veta")) {
-                     Southside.INSTANCE.setInitialized(true);
-                  }
-
-                  PacketEvent packetEvent = new PacketEvent(PacketDirection.RECEIVE, packet2, (ClientConnection)(Object)this);
-                  if (((PacketEvent)Southside.INSTANCE.getEventBus().postCancellable(packetEvent)).isCancelled()) {
-                     return;
-                  }
-
-                  if (OutboundPacketQueue.queuePacket(packet2)) {
-                     return;
-                  }
-
-                  FreecamBridge.onPacketReceived(packet2);
-                  if (packetListener.accepts(packet2)) {
-                     try {
-                        handlePacket(packet2, packetListener);
-                     } catch (OffThreadException offThreadException2) {
-                     } catch (RejectedExecutionException rejectedExecutionException) {
-                        this.disconnect(Text.translatable("multiplayer.disconnect.server_shutdown"));
-                     } catch (ClassCastException classCastException) {
-                        LOGGER.error("Received {} that couldn't be processed", packet2.getClass(), classCastException);
-                        this.disconnect(Text.translatable("multiplayer.disconnect.invalid_packet"));
-                     }
-
-                     this.packetsReceivedCounter++;
-                  }
-
-                  return;
-               }
-            }
-
-            Throwable throwable6 = throwable;
-            throw new MatchException(throwable6.toString(), throwable6);
+      for (SerializedEntry<?> entry : entries) {
+         if (entry.id() == 0 && entry.value() instanceof Byte flags) {
+            PlayerUtils.sprinting = (flags & 8) != 0;
          }
       }
    }

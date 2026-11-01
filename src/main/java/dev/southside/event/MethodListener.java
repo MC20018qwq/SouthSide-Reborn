@@ -1,5 +1,7 @@
 package dev.southside.event;
 
+import dev.southside.orbit.EventHandler;
+
 import java.lang.invoke.LambdaMetafactory;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodType;
@@ -22,7 +24,7 @@ public class MethodListener implements EventListener {
    public MethodListener(MethodListener.LambdaLookupProvider lookupProvider, Class<?> listenerClass, Object receiver, Method listenerMethod) {
       this.eventClass = listenerMethod.getParameterTypes()[0];
       this.isStatic = Modifier.isStatic(listenerMethod.getModifiers());
-      this.priority = listenerMethod.getAnnotation(EventTarget.class).priority();
+      this.priority = listenerMethod.getAnnotation(EventHandler.class).priority();
 
       try {
          Lookup lookup = lookupProvider.lookup(listenerClass);

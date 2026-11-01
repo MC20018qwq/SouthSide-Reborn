@@ -1,7 +1,7 @@
 package dev.southside.hud;
 
 import com.google.gson.annotations.SerializedName;
-import dev.southside.util.WindowUtil;
+import dev.southside.utils.WindowUtil;
 import org.jetbrains.annotations.Nullable;
 
 public class HudPosition {

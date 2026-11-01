@@ -1,21 +1,19 @@
 package dev.southside.module.impl.movement;
 
-import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.SetWorldEvent;
+import dev.southside.event.Stage;
+import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.manager.ServerPacketManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.network.PacketDispatcher;
-import dev.southside.util.player.MovementUtil;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.network.PacketUtils;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
 import net.minecraft.entity.player.PlayerPosition;
 import net.minecraft.network.packet.Packet;
@@ -26,263 +24,166 @@ import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.util.math.Vec3d;
 
 public class GrimFly extends Module {
-   public int tickCounter = 0;
-   public final LinkedBlockingQueue<Packet<?>> linkedBlockingQueue = new LinkedBlockingQueue<>();
-   public final Dropdown mode;
-   public final Switch velocityHUD;
-   public final Switch selectMaxVelocity;
-   public boolean shouldFly;
-   public boolean reachedPeak;
-   public double peakY;
-   public boolean wasSelectMaxVelocity;
-   public boolean prevJumpKey;
-   public boolean prevSneakKey;
-   public boolean fallingPending;
-   public double maxJumpY;
-   public double maxHorizontalSpeed;
-   public boolean risingPhase;
+   public final Dropdown mode = new Dropdown("Mode", new String[]{"1平", "2随意", "3一直"}, "Mode", 1, 0);
+   public final Switch velocityHUD = new Switch("Velocity HUD", "Velocity HUD", true);
+   public final Switch selectMaxVelocity = new Switch("Select Max Velocity", "Select Max Velocity", false);
+   public int tickCounter;
+   private final LinkedBlockingQueue<Packet<?>> pendingPings = new LinkedBlockingQueue<>();
+   private boolean shouldFly;
+   private boolean reachedPeak;
+   private double peakY;
+   private boolean wasCustomHeightMode;
+   private boolean jumpWasPressed;
+   private boolean sneakWasPressed;
+   private boolean waitingForDescent;
+   private double maxJumpY;
+   private boolean risingPhase;
 
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (Module.minecraftClient.player != null) {
-         if (packetEvent.getDirection() == PacketDirection.RECEIVE) {
-            Packet packet = packetEvent.getPacket();
-            if (packetEvent.isCancelled()) {
-               return;
-            }
-
-            if (packetEvent.getPacket() instanceof CommonPingS2CPacket) {
-               packetEvent.setCancelled(true);
-               this.linkedBlockingQueue.add(packet);
-            }
-
-            if (packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
-               Dropdown mode = this.mode;
-               String str = "2随意";
-               if (mode.options[mode.getValue()].equalsIgnoreCase(str) && !this.reachedPeak) {
-                  PlayerPosition playerPosition = playerPositionLookS2CPacket.change();
-                  Set set = playerPositionLookS2CPacket.relatives();
-                  PlayerPosition playerPosition4;
-                  if (MovementUtil.client.player == null) {
-                     playerPosition4 = playerPosition;
-                  } else {
-                     PlayerPosition playerPosition5 = PlayerPosition.fromEntity(MovementUtil.client.player);
-                     playerPosition4 = PlayerPosition.apply(playerPosition5, playerPosition, set);
-                  }
-
-                  this.peakY = playerPosition4.position().y;
-                  this.reachedPeak = true;
-               }
-
-               this.flushPendingPackets();
-            }
-         }
-      }
-   }
-
-   @Override
-   public void onDisable() {
-      if (!this.linkedBlockingQueue.isEmpty()) {
-         this.flushPendingPackets();
-      }
-
-      this.shouldFly = false;
-      this.tickCounter = 0;
-      this.reachedPeak = false;
-      this.peakY = 0.0;
-      this.wasSelectMaxVelocity = false;
-      this.prevJumpKey = false;
-      this.prevSneakKey = false;
-      this.fallingPending = false;
-      this.maxJumpY = 0.0;
-      this.maxHorizontalSpeed = 0.0;
-      this.risingPhase = false;
-   }
-
-   public void flushPendingPackets() {
-      while (!this.linkedBlockingQueue.isEmpty()) {
-         Packet packet = this.linkedBlockingQueue.poll();
-         if (!OutboundPacketQueue.queuePacket(packet)) {
-            PacketDispatcher.sendOrQueuePacket(packet);
-         }
-      }
+   public GrimFly() {
+      super(Category.Movement, "GrimFly", "Grim CNMBBB");
    }
 
    @Override
    public void onEnable() {
-      this.shouldFly = false;
-      this.tickCounter = 0;
-      this.reachedPeak = false;
-      this.peakY = 0.0;
-      this.wasSelectMaxVelocity = false;
-      this.prevJumpKey = false;
-      this.prevSneakKey = false;
-      this.fallingPending = false;
-      this.maxJumpY = 0.0;
-      this.maxHorizontalSpeed = 0.0;
-      this.risingPhase = false;
-      super.onEnable();
+      resetState();
    }
 
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (this.isEnabled() && Module.minecraftClient.player != null && this.velocityHUD.getValue()) {
-         Vec3d velocity = Module.minecraftClient.player.getVelocity();
-         velocity.length();
-         String str = String.format(Locale.US, "x: %.3f y: %.3f z: %.3f", velocity.x, velocity.y, velocity.z);
-         int n = (Module.minecraftClient.getWindow().getScaledWidth() - Module.minecraftClient.textRenderer.getWidth(str)) / 2;
-         int n2 = Module.minecraftClient.getWindow().getScaledHeight() / 2 + 30;
-         gameRendererRenderEvent.getDrawContext().drawText(Module.minecraftClient.textRenderer, str, n, n2, 16777215, true);
+   @Override
+   public void onDisable() {
+      flushPendingPackets();
+      resetState();
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      resetState();
+   }
+
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (mc.player == null || event.getDirection() != PacketDirection.RECEIVE || event.isCancelled()) {
+         return;
+      }
+      if (event.getPacket() instanceof CommonPingS2CPacket) {
+         event.setCancelled(true);
+         pendingPings.add(event.getPacket());
+      } else if (event.getPacket() instanceof PlayerPositionLookS2CPacket correction) {
+         if (mode.isMode("2随意") && !reachedPeak) {
+            peakY = PlayerPosition.apply(PlayerPosition.fromEntity(mc.player), correction.change(), correction.relatives()).position().y;
+            reachedPeak = true;
+         }
+         flushPendingPackets();
       }
    }
 
-   public GrimFly() {
-      super(Category.Movement, "GrimFly", "Grim CNMBBB");
-      String[] strs = new String[]{"1平", "2随意", "3一直"};
-      Integer integer = 0;
-      String str = "Mode";
-      this.mode = new Dropdown("Mode", strs, str, 1, integer);
-      this.velocityHUD = new Switch("Velocity HUD", "Velocity HUD", true);
-      this.selectMaxVelocity = new Switch("Select Max Velocity", "Select Max Velocity", false);
-   }
-
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-      if (Module.minecraftClient.player != null && motionEvent.getPhase() != Stage.POST) {
-         Dropdown mode = this.mode;
-         String str = "2随意";
-         boolean flag = mode.options[mode.getValue()].equalsIgnoreCase(str);
-         if (flag && !this.wasSelectMaxVelocity) {
-            this.reachedPeak = false;
-            this.peakY = 0.0;
-            this.prevJumpKey = false;
-            this.prevSneakKey = false;
-            this.fallingPending = false;
-            this.maxJumpY = 0.0;
-            this.maxHorizontalSpeed = 0.0;
-            this.risingPhase = false;
-         }
-
-         String currentValue = this.mode.getCurrentValue();
-         switch (currentValue) {
-            case "1平":
-               if (Math.abs(Module.minecraftClient.player.getY() % 1.0 - 0.24919) < 1.0E-4) {
-                  boolean flag2 = (Math.abs(Module.minecraftClient.player.getY() % 1.0 - 0.24919) < 0.001);
-
-                  this.shouldFly = flag2;
-               }
-               break;
-            case "2随意":
-               boolean pressed = Module.minecraftClient.options.jumpKey.isPressed();
-               boolean pressed2 = Module.minecraftClient.options.sneakKey.isPressed();
-               if (this.selectMaxVelocity.getValue()) {
-                  double d = 0.4;
-                  if (pressed && !this.prevJumpKey) {
-                     this.maxJumpY = Module.minecraftClient.player.getY();
-                     this.maxHorizontalSpeed = 0.0;
-                     this.risingPhase = false;
-                  }
-
-                  if (pressed) {
-                     Vec3d velocity = Module.minecraftClient.player.getVelocity();
-                     if (!this.risingPhase && Math.abs(velocity.y) >= d) {
-                        this.risingPhase = true;
-                     }
-
-                     if (this.risingPhase) {
-                        double d2 = Math.hypot(velocity.x, velocity.z);
-                        if (d2 > this.maxHorizontalSpeed) {
-                           this.maxHorizontalSpeed = d2;
-                        }
-
-                        if (Module.minecraftClient.player.getY() > this.maxJumpY) {
-                           this.maxJumpY = Module.minecraftClient.player.getY();
-                        }
-
-                        if (Module.minecraftClient.player.getY() > this.peakY) {
-                           this.peakY = Module.minecraftClient.player.getY();
-                           this.reachedPeak = true;
-                        }
-                     }
-                  }
-
-                  if (!pressed && this.prevJumpKey && this.risingPhase) {
-                     this.fallingPending = true;
-                  }
-
-                  if (this.fallingPending) {
-                     if (Module.minecraftClient.player.getY() > this.maxJumpY) {
-                        this.maxJumpY = Module.minecraftClient.player.getY();
-                     }
-
-                     if (Module.minecraftClient.player.getVelocity().y <= 0.0) {
-                        this.peakY = this.maxJumpY;
-                        this.reachedPeak = true;
-                        this.fallingPending = false;
-                     }
-                  }
-               } else {
-                  if (pressed && Module.minecraftClient.player.getY() > this.peakY) {
-                     this.peakY = Module.minecraftClient.player.getY();
-                     this.reachedPeak = true;
-                  }
-
-                  if (!pressed && this.prevJumpKey) {
-                     this.peakY = Module.minecraftClient.player.getY();
-                     this.reachedPeak = true;
-                  }
-               }
-
-               if (!pressed2 && this.prevSneakKey) {
-                  this.peakY = Module.minecraftClient.player.getY();
-                  this.reachedPeak = true;
-                  this.fallingPending = false;
-               }
-
-               boolean flag3;
-               if (this.reachedPeak && !this.fallingPending) {
-                  flag3 = true;
-               } else {
-                  flag3 = false;
-               }
-
-               if (pressed) {
-                  this.shouldFly = true;
-               } else {
-                  boolean flag4 = flag3 && Module.minecraftClient.player.getY() <= this.peakY;
-
-                  this.shouldFly = flag4;
-               }
-
-               this.prevJumpKey = pressed;
-               this.prevSneakKey = pressed2;
-               break;
-            case "3一直":
-               this.shouldFly = true;
-         }
-
-         if (Module.minecraftClient.options.sneakKey.isPressed()) {
-            this.shouldFly = false;
-         }
-
-         this.wasSelectMaxVelocity = flag;
-         if (++this.tickCounter % 2 == 0 && this.shouldFly) {
-            Module.minecraftClient.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(Module.minecraftClient.player, Mode.START_FALL_FLYING));
+   private void flushPendingPackets() {
+      Packet<?> packet;
+      while ((packet = pendingPings.poll()) != null) {
+         if (!ServerPacketManager.queuePacket(packet)) {
+            PacketUtils.sendOrQueuePacket(packet);
          }
       }
    }
 
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.tickCounter = 0;
-      this.reachedPeak = false;
-      this.peakY = 0.0;
-      this.wasSelectMaxVelocity = false;
-      this.prevJumpKey = false;
-      this.prevSneakKey = false;
-      this.fallingPending = false;
-      this.maxJumpY = 0.0;
-      this.maxHorizontalSpeed = 0.0;
-      this.risingPhase = false;
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (mc.player == null || !velocityHUD.getValue()) {
+         return;
+      }
+      Vec3d velocity = mc.player.getVelocity();
+      String text = String.format(Locale.US, "x: %.3f y: %.3f z: %.3f", velocity.x, velocity.y, velocity.z);
+      int x = (mc.getWindow().getScaledWidth() - mc.textRenderer.getWidth(text)) / 2;
+      int y = mc.getWindow().getScaledHeight() / 2 + 30;
+      event.getDrawContext().drawText(mc.textRenderer, text, x, y, 0xFFFFFF, true);
+   }
+
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      if (mc.player == null || mc.getNetworkHandler() == null || event.getPhase() == Stage.POST) {
+         return;
+      }
+      boolean customHeight = mode.isMode("2随意");
+      if (customHeight && !wasCustomHeightMode) {
+         resetHeightTracking();
+      }
+      switch (mode.getCurrentValue()) {
+         case "1平" -> {
+            if (Math.abs(mc.player.getY() % 1.0 - 0.24919) < 1.0E-4) {
+               shouldFly = true;
+            }
+         }
+         case "2随意" -> updateCustomHeight();
+         case "3一直" -> shouldFly = true;
+      }
+      if (mc.options.sneakKey.isPressed()) {
+         shouldFly = false;
+      }
+      wasCustomHeightMode = customHeight;
+      if (++tickCounter % 2 == 0 && shouldFly) {
+         mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc.player, Mode.START_FALL_FLYING));
+      }
+   }
+
+   private void updateCustomHeight() {
+      boolean jumpPressed = mc.options.jumpKey.isPressed();
+      boolean sneakPressed = mc.options.sneakKey.isPressed();
+      double playerY = mc.player.getY();
+      if (selectMaxVelocity.getValue()) {
+         if (jumpPressed && !jumpWasPressed) {
+            maxJumpY = playerY;
+            risingPhase = false;
+         }
+         if (jumpPressed) {
+            if (!risingPhase && Math.abs(mc.player.getVelocity().y) >= 0.4) {
+               risingPhase = true;
+            }
+            if (risingPhase) {
+               maxJumpY = Math.max(maxJumpY, playerY);
+               if (playerY > peakY) {
+                  peakY = playerY;
+                  reachedPeak = true;
+               }
+            }
+         }
+         if (!jumpPressed && jumpWasPressed && risingPhase) {
+            waitingForDescent = true;
+         }
+         if (waitingForDescent) {
+            maxJumpY = Math.max(maxJumpY, playerY);
+            if (mc.player.getVelocity().y <= 0.0) {
+               peakY = maxJumpY;
+               reachedPeak = true;
+               waitingForDescent = false;
+            }
+         }
+      } else if (jumpPressed && playerY > peakY || !jumpPressed && jumpWasPressed) {
+         peakY = playerY;
+         reachedPeak = true;
+      }
+      if (!sneakPressed && sneakWasPressed) {
+         peakY = playerY;
+         reachedPeak = true;
+         waitingForDescent = false;
+      }
+      shouldFly = jumpPressed || reachedPeak && !waitingForDescent && playerY <= peakY;
+      jumpWasPressed = jumpPressed;
+      sneakWasPressed = sneakPressed;
+   }
+
+   private void resetState() {
+      shouldFly = false;
+      tickCounter = 0;
+      wasCustomHeightMode = false;
+      resetHeightTracking();
+   }
+
+   private void resetHeightTracking() {
+      reachedPeak = false;
+      peakY = 0.0;
+      jumpWasPressed = false;
+      sneakWasPressed = false;
+      waitingForDescent = false;
+      maxJumpY = 0.0;
+      risingPhase = false;
    }
 }

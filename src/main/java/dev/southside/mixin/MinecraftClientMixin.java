@@ -2,31 +2,31 @@ package dev.southside.mixin;
 
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.impl.ClientRenderEvent;
-import dev.southside.event.impl.ClientRenderEvent2;
-import dev.southside.event.impl.ClientTickInvokeEvent;
+import dev.southside.event.events.ClientRenderEvent;
+import dev.southside.event.events.FramebufferRenderEvent;
+import dev.southside.event.events.RotationAppliedEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.DisconnectEvent;
-import dev.southside.event.impl.HandleInputEventsEvent;
-import dev.southside.event.impl.PreRunTasksEvent;
-import dev.southside.event.impl.SetScreenEvent;
-import dev.southside.event.impl.SetWorldEvent;
+import dev.southside.event.events.DisconnectEvent;
+import dev.southside.event.events.PlaceEvent;
+import dev.southside.event.events.PreRunTasksEvent;
+import dev.southside.event.events.SetScreenEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.gui.SouthsideTitleScreen;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.player.ItemUseHandler;
-import dev.southside.util.Pair;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.AttackAccessor;
-import dev.southside.util.misc.StateFlags;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.misc.AttackAccessor;
+import dev.southside.manager.PacketOrderManager;
 import dev.southside.utils.MinecraftTickTimerUtils;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.network.PacketDelayQueue;
-import dev.southside.util.player.MovementUtil;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.world.BlockRaycastUtil;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.utils.network.PacketDelayQueue;
+import dev.southside.utils.player.PlayerUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.MinecraftClient;
@@ -222,29 +222,11 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void onTickInvoke2(CallbackInfo callbackInfo) {
-      if (BlockRaycastUtil.minecraftClient.player != null) {
-         BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
+      if (net.minecraft.client.MinecraftClient.getInstance().player != null) {
+         ClientRayTraceUtil.eyePos = net.minecraft.client.MinecraftClient.getInstance().player.getEyePos();
       }
 
-      if (RotationUtil.client.player != null) {
-         RotationUtil.updateEvent.setPre(false);
-         Southside.INSTANCE.getEventBus().post(RotationUtil.updateEvent);
-         if (RotationUtil.rotationCandidates.isEmpty()) {
-            Object obj = null;
-            Rotation rotation = (Rotation)obj;
-            RotationUtil.rotationCandidates.add(new Pair<>(rotation, 0));
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<StrafeFix> clazz = StrafeFix.class;
-            Class clazz2 = clazz;
-            RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
-               .resolveMoveFixMode();
-         }
-
-         Rotation rotation3 = RotationUtil.updateEvent.isPre() ? null : RotationUtil.pickRotationByPriority(RotationUtil.rotationCandidates);
-
-         RotationUtil.currentRotation = rotation3;
-         RotationUtil.rotationCandidates.clear();
-      }
+      RotationUtils.choose();
    }
 
    @Shadow
@@ -256,9 +238,9 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    )
    public void onSetWorldHead(ClientWorld clientWorld, CallbackInfo callbackInfo) {
       Southside.INSTANCE.getEventBus().post(new SetWorldEvent(clientWorld));
-      MovementUtil.sprinting = false;
+      PlayerUtils.sprinting = false;
       PacketDelayQueue.delayedPackets.clear();
-      OutboundPacketQueue.releaseAll();
+      ServerPacketManager.releaseAll();
    }
 
    @Inject(
@@ -301,7 +283,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    )
    private void onHandleInputEventsInvoke2(CallbackInfo callbackInfo) {
       if (Southside.INSTANCE != null && Southside.INSTANCE.getEventBus() != null) {
-         HandleInputEventsEvent handleInputEventsEvent = new HandleInputEventsEvent();
+         PlaceEvent handleInputEventsEvent = new PlaceEvent();
          Southside.INSTANCE.getEventBus().postCancellable(handleInputEventsEvent);
          if (handleInputEventsEvent.isCancelled()) {
             callbackInfo.cancel();
@@ -350,8 +332,8 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    )
    public void onTickTail(CallbackInfo callbackInfo) {
       Southside.INSTANCE.getEventBus().post(new TickEvent(Stage.POST));
-      StateFlags.skipSlotSync = false;
-      StateFlags.offhandSwapPending = false;
+      PacketOrderManager.rightClicking = false;
+      PacketOrderManager.swap = false;
    }
 
    @Inject(
@@ -426,7 +408,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void afterFramebufferDraw(CallbackInfo callback) {
-      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(Stage.POST));
+      Southside.INSTANCE.getEventBus().post(new FramebufferRenderEvent(Stage.POST));
    }
 
    @Inject(
@@ -437,9 +419,9 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          shift = Shift.BEFORE
       )}
    )
-   public void onTickInvoke3(CallbackInfo callbackInfo) {
-      OutboundPacketQueue.flushAndHold();
-      Southside.INSTANCE.getEventBus().postCancellable(new ClientTickInvokeEvent());
+   public void beforeInputTick(CallbackInfo callbackInfo) {
+      ServerPacketManager.flushAndHold();
+      Southside.INSTANCE.getEventBus().postCancellable(new RotationAppliedEvent());
    }
 
    @Inject(
@@ -504,7 +486,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void beforeFramebufferDraw(CallbackInfo callback) {
-      Southside.INSTANCE.getEventBus().post(new ClientRenderEvent2(Stage.PRE));
+      Southside.INSTANCE.getEventBus().post(new FramebufferRenderEvent(Stage.PRE));
    }
 
    @Override
@@ -529,7 +511,7 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       MinecraftTickTimerUtils.setMultiplier(1.0F);
       Southside.INSTANCE.getEventBus().post(new TickEvent(Stage.PRE));
       PacketDelayQueue.tick();
-      OutboundPacketQueue.requestFlush();
+      ServerPacketManager.tick();
    }
 
    @Override

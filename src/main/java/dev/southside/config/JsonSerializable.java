@@ -3,7 +3,7 @@ package dev.southside.config;
 import com.google.gson.JsonObject;
 
 public interface JsonSerializable<T> {
-   Object deserialize(JsonObject jsonObject);
+   T deserialize(JsonObject jsonObject);
 
    JsonObject serialize();
 }

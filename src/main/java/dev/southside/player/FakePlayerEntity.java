@@ -1,7 +1,7 @@
 package dev.southside.player;
 
 import com.mojang.authlib.GameProfile;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.utils.MinecraftInstance;
 import java.util.UUID;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.entity.Entity.RemovalReason;

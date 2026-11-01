@@ -1,10 +1,10 @@
 package dev.southside.world;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.SetWorldEvent;
-import dev.southside.util.KeyedLogger;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.utils.ChatLogger;
+import dev.southside.utils.MinecraftInstance;
 import java.util.LinkedHashSet;
 import java.util.Queue;
 import java.util.Set;
@@ -18,7 +18,7 @@ import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
 import net.minecraft.util.math.BlockPos;
 
-public class ChestTracker implements MinecraftInstance, KeyedLogger {
+public class ChestTracker implements MinecraftInstance, ChatLogger {
    public Queue pendingOpenChests = new LinkedBlockingQueue();
    public Queue<BlockPos> openedChests = new LinkedBlockingQueue<>();
    public Set openedChestHistory = new LinkedHashSet();
@@ -42,7 +42,7 @@ public class ChestTracker implements MinecraftInstance, KeyedLogger {
       return this.chestPositions;
    }
 
-   @EventTarget
+   @EventHandler
    public void onSetWorld(SetWorldEvent setWorldEvent) {
       this.pendingOpenChests.clear();
       this.openedChestHistory.clear();
@@ -79,7 +79,7 @@ public class ChestTracker implements MinecraftInstance, KeyedLogger {
       return this.openedChestHistory;
    }
 
-   @EventTarget
+   @EventHandler
    public void onPacket(PacketEvent packetEvent) {
       if (packetEvent.getPacket() instanceof BlockEventS2CPacket blockEventS2CPacket) {
          if (client.world != null) {

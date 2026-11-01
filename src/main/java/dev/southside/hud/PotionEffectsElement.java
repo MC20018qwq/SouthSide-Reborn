@@ -1,14 +1,14 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.impl.render.PotionEffects;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import java.awt.Color;
 import java.util.Collection;
 import java.util.HashMap;
@@ -32,8 +32,8 @@ public class PotionEffectsElement extends HudElement {
    public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
       Collection statusEffects = client.player.getStatusEffects();
       if (!(this.listHeight.getValue() < 1.0F) || flag || !statusEffects.isEmpty()) {
-         ScissorStack instance = ScissorStack.instance;
-         NanoVGRenderer instance2 = NanoVGRenderer.instance;
+         ScissorHelper instance = ScissorHelper.INSTANCE;
+         NanoVGHelper instance2 = NanoVGHelper.INSTANCE;
          instance2.beginFrame(true, var7 -> this.renderEffects(f3, instance, f, f2, flag, statusEffects, var7));
          if (!flag) {
             drawContext.enableScissor((int)f, (int)f2, (int)(f + 150.0F * f3), (int)(f2 + this.listHeight.getValue()));
@@ -52,10 +52,10 @@ public class PotionEffectsElement extends HudElement {
       return this.listHeight == null ? 37.5F * f : this.listHeight.targetValue;
    }
 
-   public void renderEffects(float f, ScissorStack scissorStack, float f2, float f3, boolean flag, Collection collection, long l) {
+   public void renderEffects(float f, ScissorHelper scissorStack, float f2, float f3, boolean flag, Collection collection, long l) {
       float f4 = 0.0F;
       float f5 = 150.0F * f;
-      Rect rect = scissorStack.pushScissor(l, f2, f3, f5, this.listHeight.getValue());
+      Scissor rect = scissorStack.scissor(l, f2, f3, f5, this.listHeight.getValue());
       if (!flag) {
          int n = collection.size();
 
@@ -99,7 +99,7 @@ public class PotionEffectsElement extends HudElement {
          }
       }
 
-      scissorStack.removeScissor(l, rect);
+      scissorStack.resetScissor(l, rect);
    }
 
    public PotionEffectsElement(float f, float f2, float f3) {
@@ -120,7 +120,7 @@ public class PotionEffectsElement extends HudElement {
       public void drawEntry(long l, float f, float f2, float f3) {
          if (!(this.slideOffset.getValue() < -30.0F) && MinecraftInstance.client.player != null) {
             float f4 = this.slideOffset.getValue() + f2;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             String str = null;
             if (MinecraftInstance.client.world != null) {
                str = StatusEffectUtil.getDurationText(this.statusEffectInstance, 1.0F, MinecraftInstance.client.world.getTickManager().getTickRate())
@@ -136,8 +136,8 @@ public class PotionEffectsElement extends HudElement {
                float f6 = 36.5F * f3;
                if (MinecraftInstance.client.player.getStatusEffects().size() == 1) {
                   float f7 = 5.0F * f3;
-                  ScissorStack instance2 = ScissorStack.instance;
-                  Rect rect = instance2.pushScissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
+                  ScissorHelper instance2 = ScissorHelper.INSTANCE;
+                  Scissor rect = instance2.scissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
                   instance.drawRoundedRectVarying(
                      l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(0, 0, 0, 77).getRGB(), f7, f7, f7, f7
                   );
@@ -148,19 +148,19 @@ public class PotionEffectsElement extends HudElement {
                      f4 + 18.75F * f3,
                      Color.WHITE.getRGB(),
                      11.25F * f3,
-                     FontRegistry.interSemiBold
+                     Fonts.SEMIBOLD
                   );
                   instance.drawTextLeftTop(
                      l,
                      str,
-                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, FontRegistry.interRegular),
+                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, Fonts.REGULAR),
                      f4 + 31.25F * f3,
                      Color.WHITE.getRGB(),
                      8.75F * f3,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
-                  instance2.removeScissor(l, rect);
-                  Rect rect2 = instance2.pushScissor(l, f, f4 + f3, f5, f6);
+                  instance2.resetScissor(l, rect);
+                  Scissor rect2 = instance2.scissor(l, f, f4 + f3, f5, f6);
                   instance.drawRoundedRectVarying(
                      l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(255, 255, 255, 135).getRGB(), f7, f7, f7, f7
                   );
@@ -171,22 +171,22 @@ public class PotionEffectsElement extends HudElement {
                      f4 + 18.75F * f3,
                      Color.BLACK.getRGB(),
                      11.25F * f3,
-                     FontRegistry.interSemiBold
+                     Fonts.SEMIBOLD
                   );
                   instance.drawTextLeftTop(
                      l,
                      str,
-                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, FontRegistry.interRegular),
+                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, Fonts.REGULAR),
                      f4 + 31.25F * f3,
                      Color.BLACK.getRGB(),
                      8.75F * f3,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
-                  instance2.removeScissor(l, rect2);
+                  instance2.resetScissor(l, rect2);
                } else if (!(f4 + f6 >= f2 + 35.5F * f3 * (float)MinecraftInstance.client.player.getStatusEffects().size())
                   && !(f4 <= f2 + 35.5F * f3)) {
-                  ScissorStack instance3 = ScissorStack.instance;
-                  Rect rect3 = instance3.pushScissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
+                  ScissorHelper instance3 = ScissorHelper.INSTANCE;
+                  Scissor rect3 = instance3.scissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
                   instance.drawRect(l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(0, 0, 0, 77).getRGB());
                   instance.drawTextLeftTop(
                      l,
@@ -195,19 +195,19 @@ public class PotionEffectsElement extends HudElement {
                      f4 + 18.75F * f3,
                      Color.WHITE.getRGB(),
                      11.25F * f3,
-                     FontRegistry.interSemiBold
+                     Fonts.SEMIBOLD
                   );
                   instance.drawTextLeftTop(
                      l,
                      str,
-                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, FontRegistry.interRegular),
+                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, Fonts.REGULAR),
                      f4 + 31.25F * f3,
                      Color.WHITE.getRGB(),
                      8.75F * f3,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
-                  instance3.removeScissor(l, rect3);
-                  Rect rect4 = instance3.pushScissor(l, f, f4 + f3, f5, f6);
+                  instance3.resetScissor(l, rect3);
+                  Scissor rect4 = instance3.scissor(l, f, f4 + f3, f5, f6);
                   instance.drawRect(l, f, f4 + f3, 150.0F * f3, 36.5F * f3, new Color(255, 255, 255, 135).getRGB());
                   instance.drawTextLeftTop(
                      l,
@@ -216,29 +216,29 @@ public class PotionEffectsElement extends HudElement {
                      f4 + 18.75F * f3,
                      Color.BLACK.getRGB(),
                      11.25F * f3,
-                     FontRegistry.interSemiBold
+                     Fonts.SEMIBOLD
                   );
                   instance.drawTextLeftTop(
                      l,
                      str,
-                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, FontRegistry.interRegular),
+                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, Fonts.REGULAR),
                      f4 + 31.25F * f3,
                      Color.BLACK.getRGB(),
                      8.75F * f3,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
-                  instance3.removeScissor(l, rect4);
+                  instance3.resetScissor(l, rect4);
                } else {
                   float f8 = 5.0F * f3;
                   boolean flag = f4 + f6 <= f2 + 35.5F * f3 * (float)MinecraftInstance.client.player.getStatusEffects().size();
 
-                  ScissorStack instance4 = ScissorStack.instance;
-                  Rect rect5 = instance4.pushScissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
+                  ScissorHelper instance4 = ScissorHelper.INSTANCE;
+                  Scissor rect5 = instance4.scissor(l, f + f5, f4 + f3, 150.0F * f3 - f5, f6);
                   float f9 = f4 + f3;
                   float f10 = 150.0F * f3;
                   float f11 = 36.5F * f3;
                   int n = new Color(0, 0, 0, 77).getRGB();
-                  NanoVGRenderer nanoVGRenderer;
+                  NanoVGHelper nanoVGRenderer;
                   long l2;
                   float f12;
                   float f13;
@@ -270,7 +270,7 @@ public class PotionEffectsElement extends HudElement {
                      nanoVGRenderer = instance;
                   }
 
-                  NanoVGRenderer nanoVGRenderer2;
+                  NanoVGHelper nanoVGRenderer2;
                   long l3;
                   float f20;
                   float f21;
@@ -301,7 +301,7 @@ public class PotionEffectsElement extends HudElement {
                      nanoVGRenderer2 = nanoVGRenderer;
                   }
 
-                  NanoVGRenderer nanoVGRenderer3;
+                  NanoVGHelper nanoVGRenderer3;
                   long l4;
                   float f26;
                   float f27;
@@ -335,7 +335,7 @@ public class PotionEffectsElement extends HudElement {
                      nanoVGRenderer3 = nanoVGRenderer2;
                   }
 
-                  NanoVGRenderer nanoVGRenderer4;
+                  NanoVGHelper nanoVGRenderer4;
                   long l5;
                   float f33;
                   float f34;
@@ -380,24 +380,24 @@ public class PotionEffectsElement extends HudElement {
                      f4 + 18.75F * f3,
                      Color.WHITE.getRGB(),
                      11.25F * f3,
-                     FontRegistry.interSemiBold
+                     Fonts.SEMIBOLD
                   );
                   instance.drawTextLeftTop(
                      l,
                      str,
-                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, FontRegistry.interRegular),
+                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, Fonts.REGULAR),
                      f4 + 31.25F * f3,
                      Color.WHITE.getRGB(),
                      8.75F * f3,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
-                  instance4.removeScissor(l, rect5);
-                  Rect rect6 = instance4.pushScissor(l, f, f4 + f3, f5, f6);
+                  instance4.resetScissor(l, rect5);
+                  Scissor rect6 = instance4.scissor(l, f, f4 + f3, f5, f6);
                   f9 = f4 + f3;
                   f10 = 150.0F * f3;
                   f11 = 36.5F * f3;
                   n = new Color(255, 255, 255, 135).getRGB();
-                  NanoVGRenderer nanoVGRenderer5;
+                  NanoVGHelper nanoVGRenderer5;
                   long l6;
                   float f41;
                   float f42;
@@ -429,7 +429,7 @@ public class PotionEffectsElement extends HudElement {
                      nanoVGRenderer5 = instance;
                   }
 
-                  NanoVGRenderer nanoVGRenderer6;
+                  NanoVGHelper nanoVGRenderer6;
                   long l7;
                   float f49;
                   float f50;
@@ -460,7 +460,7 @@ public class PotionEffectsElement extends HudElement {
                      nanoVGRenderer6 = nanoVGRenderer5;
                   }
 
-                  NanoVGRenderer nanoVGRenderer7;
+                  NanoVGHelper nanoVGRenderer7;
                   long l8;
                   float f55;
                   float f56;
@@ -494,7 +494,7 @@ public class PotionEffectsElement extends HudElement {
                      nanoVGRenderer7 = nanoVGRenderer6;
                   }
 
-                  NanoVGRenderer nanoVGRenderer8;
+                  NanoVGHelper nanoVGRenderer8;
                   long l9;
                   float f62;
                   float f63;
@@ -539,18 +539,18 @@ public class PotionEffectsElement extends HudElement {
                      f4 + 18.75F * f3,
                      Color.BLACK.getRGB(),
                      11.25F * f3,
-                     FontRegistry.interSemiBold
+                     Fonts.SEMIBOLD
                   );
                   instance.drawTextLeftTop(
                      l,
                      str,
-                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, FontRegistry.interRegular),
+                     f + 147.5F * f3 - instance.getTextWidth(l, str, 8.75F * f3, Fonts.REGULAR),
                      f4 + 31.25F * f3,
                      Color.BLACK.getRGB(),
                      8.75F * f3,
-                     FontRegistry.interRegular
+                     Fonts.REGULAR
                   );
-                  instance4.removeScissor(l, rect6);
+                  instance4.resetScissor(l, rect6);
                }
             }
          }
@@ -561,19 +561,19 @@ public class PotionEffectsElement extends HudElement {
          this.totalDuration = n;
       }
 
-      public void drawSimpleEntry(long l, NanoVGRenderer nanoVGRenderer, float f, float f2, float f3, String str) {
+      public void drawSimpleEntry(long l, NanoVGHelper nanoVGRenderer, float f, float f2, float f3, String str) {
          float f4 = 150.0F * f3;
          float f5 = 40.0F * f3;
          nanoVGRenderer.drawRect(l, f, f2 + f3, f4, f5, new Color(0, 0, 0, 180).getRGB());
          String string = this.getDisplayName(this.statusEffectInstance).getString();
          float f6 = 11.25F * f3;
-         nanoVGRenderer.getLineHeight(l, f6, FontRegistry.interSemiBold);
+         nanoVGRenderer.getLineHeight(l, f6, Fonts.SEMIBOLD);
          float f7 = f2 + f3 + f5 / 2.0F;
-         nanoVGRenderer.drawTextLeftTop(l, string, f + 32.5F * f3, f7, Color.WHITE.getRGB(), f6, FontRegistry.interSemiBold);
+         nanoVGRenderer.drawTextLeftTop(l, string, f + 32.5F * f3, f7, Color.WHITE.getRGB(), f6, Fonts.SEMIBOLD);
          if (str != null) {
             float f8 = 11.25F * f3;
-            float textWidth = nanoVGRenderer.getTextWidth(l, str, f8, FontRegistry.interSemiBold);
-            nanoVGRenderer.drawTextLeftTop(l, str, f + f4 - textWidth - 5.0F * f3, f7, new Color(180, 180, 180).getRGB(), f8, FontRegistry.interSemiBold);
+            float textWidth = nanoVGRenderer.getTextWidth(l, str, f8, Fonts.SEMIBOLD);
+            nanoVGRenderer.drawTextLeftTop(l, str, f + f4 - textWidth - 5.0F * f3, f7, new Color(180, 180, 180).getRGB(), f8, Fonts.SEMIBOLD);
          }
 
          float f9 = f2 + f3 + f5 - 2.0F * f3;

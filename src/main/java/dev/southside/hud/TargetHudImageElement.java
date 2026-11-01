@@ -1,16 +1,16 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.render.TargetHUD;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.color.ColorUtil;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.color.ColorUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import java.awt.Color;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -58,24 +58,24 @@ public class TargetHudImageElement extends HudElement {
          this.abstractClientPlayerEntity = abstractClientPlayerEntity;
       }
 
-      public void drawHeadClipped(ScissorStack scissorStack, float f, float f2, float f3, float f4, float f5, float f6, float f7, long l) {
-         Rect rect = scissorStack.pushScissor(
+      public void drawHeadClipped(ScissorHelper scissorStack, float f, float f2, float f3, float f4, float f5, float f6, float f7, long l) {
+         Scissor rect = scissorStack.scissor(
             l, f - 5.0F * f2, f3 + 1.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
          this.drawHeadImage(l, f4, f5, f6, f7);
-         scissorStack.removeScissor(l, rect);
+         scissorStack.resetScissor(l, rect);
       }
 
       public void render(long l, float f, float f2, float f3) {
          if (!(this.offsetAnimation.getValue() < -30.0F * f)) {
             float f4 = this.offsetAnimation.getValue() + f3;
             String str = String.format("Health: %.1f /  %.1f", this.abstractClientPlayerEntity.getHealth(), this.abstractClientPlayerEntity.getMaxHealth());
-            NanoVGRenderer instance = NanoVGRenderer.instance;
-            ScissorStack instance2 = ScissorStack.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
+            ScissorHelper instance2 = ScissorHelper.INSTANCE;
             float f5 = Math.max(
                Math.max(
-                  instance.getTextWidth(l, str, 14.0F * f, FontRegistry.interRegular) + 80.0F * f,
-                  instance.getTextWidth(l, this.abstractClientPlayerEntity.getDisplayName().getString(), 18.0F * f, FontRegistry.interSemiBold)
+                  instance.getTextWidth(l, str, 14.0F * f, Fonts.REGULAR) + 80.0F * f,
+                  instance.getTextWidth(l, this.abstractClientPlayerEntity.getDisplayName().getString(), 18.0F * f, Fonts.SEMIBOLD)
                      + 80.0F * f
                ),
                197.5F * f
@@ -85,12 +85,12 @@ public class TargetHudImageElement extends HudElement {
             int rgb = Color.WHITE.getRGB();
             int rgb2 = Color.BLACK.getRGB();
             float f7 = 30.0F * f;
-            float lineHeight = instance.getLineHeight(l, 13.0F * f, FontRegistry.interSemiBold);
+            float lineHeight = instance.getLineHeight(l, 13.0F * f, Fonts.SEMIBOLD);
             float f8 = (62.5F * f - f7) / 2.0F + lineHeight / 2.0F;
-            if (this.abstractClientPlayerEntity == KillAura.entity) {
+            if (this.abstractClientPlayerEntity == KillAura.target) {
                this.highlightAnimation.setTarget(1.0F);
                this.highlightAnimation.setValue(1.0F);
-               Rect rect = instance2.pushScissor(l, f2 + healthAnimation, f4, f5 - healthAnimation, 62.5F * f);
+               Scissor rect = instance2.scissor(l, f2 + healthAnimation, f4, f5 - healthAnimation, 62.5F * f);
                instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
@@ -99,11 +99,11 @@ public class TargetHudImageElement extends HudElement {
                   f4 + f8,
                   rgb,
                   18.0F * f,
-                  FontRegistry.interSemiBold
+                  Fonts.SEMIBOLD
                );
-               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, FontRegistry.interRegular);
-               instance2.removeScissor(l, rect);
-               Rect rect2 = instance2.pushScissor(l, f2, f4, healthAnimation, 62.5F * f);
+               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, Fonts.REGULAR);
+               instance2.resetScissor(l, rect);
+               Scissor rect2 = instance2.scissor(l, f2, f4, healthAnimation, 62.5F * f);
                instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(255, 255, 255, 200).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
@@ -112,13 +112,13 @@ public class TargetHudImageElement extends HudElement {
                   f4 + f8,
                   rgb2,
                   18.0F * f,
-                  FontRegistry.interSemiBold
+                  Fonts.SEMIBOLD
                );
-               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb2, 14.0F * f, FontRegistry.interRegular);
-               instance2.removeScissor(l, rect2);
+               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb2, 14.0F * f, Fonts.REGULAR);
+               instance2.resetScissor(l, rect2);
             } else {
                this.highlightAnimation.setTarget(0.0F);
-               Rect rect3 = instance2.pushScissor(l, f2 + healthAnimation, f4, f5 - healthAnimation, 62.5F * f);
+               Scissor rect3 = instance2.scissor(l, f2 + healthAnimation, f4, f5 - healthAnimation, 62.5F * f);
                instance.drawRoundedRect(l, f2, f4, f5, 62.5F * f, new Color(34, 35, 38, 191).getRGB(), f6);
                instance.drawTextCenteredTop(
                   l,
@@ -127,11 +127,11 @@ public class TargetHudImageElement extends HudElement {
                   f4 + f8,
                   rgb,
                   18.0F * f,
-                  FontRegistry.interSemiBold
+                  Fonts.SEMIBOLD
                );
-               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, FontRegistry.interRegular);
-               instance2.removeScissor(l, rect3);
-               Rect rect4 = instance2.pushScissor(l, f2, f4, healthAnimation, 62.5F * f);
+               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb, 14.0F * f, Fonts.REGULAR);
+               instance2.resetScissor(l, rect3);
+               Scissor rect4 = instance2.scissor(l, f2, f4, healthAnimation, 62.5F * f);
                instance.drawRoundedRect(
                   l,
                   f2,
@@ -148,10 +148,10 @@ public class TargetHudImageElement extends HudElement {
                   f4 + f8,
                   rgb2,
                   18.0F * f,
-                  FontRegistry.interSemiBold
+                  Fonts.SEMIBOLD
                );
-               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb2, 14.0F * f, FontRegistry.interRegular);
-               instance2.removeScissor(l, rect4);
+               instance.drawTextCenteredTop(l, str, f2 + 60.0F * f, f4 + f8 + lineHeight + 7.5F * f, rgb2, 14.0F * f, Fonts.REGULAR);
+               instance2.resetScissor(l, rect4);
             }
 
             float maxHealth = this.abstractClientPlayerEntity.getHealth() / this.abstractClientPlayerEntity.getMaxHealth();
@@ -202,8 +202,8 @@ public class TargetHudImageElement extends HudElement {
          float f5 = f2 + 12.0F * f;
          float f6 = f3 + this.offsetAnimation.getValue() + (61.25F * f - f4) / 2.0F;
          float f7 = 3.0F * f;
-         ScissorStack instance = ScissorStack.instance;
-         NanoVGRenderer.instance.beginFrame(true, var9 -> this.drawHeadClipped(instance, f2, f, f3, f5, f6, f4, f7, var9));
+         ScissorHelper instance = ScissorHelper.INSTANCE;
+         NanoVGHelper.INSTANCE.beginFrame(true, var9 -> this.drawHeadClipped(instance, f2, f, f3, f5, f6, f4, f7, var9));
       }
    }
 }

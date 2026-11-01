@@ -1,7 +1,7 @@
 package dev.southside.module;
 
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.KeyUtil;
+import dev.southside.utils.ClientPlatform;
+import dev.southside.utils.KeyUtil;
 import java.util.ArrayList;
 
 public class Keybind {

@@ -1,16 +1,14 @@
 package dev.southside.module.impl.combat;
 
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.MotionEvent;
+import dev.southside.event.events.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.LongJump;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.Optional;
-import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.projectile.FireballEntity;
@@ -19,70 +17,49 @@ import net.minecraft.util.Hand;
 public class AntiFireball extends Module {
    public final Switch antiVelocity = new Switch("Anti Velocity", false);
    public final Switch ignoreSelf = new Switch("Ignore Self", true);
-   public boolean velocitySuppressed = false;
-
-   public static FireballEntity toFireball(Entity entity) {
-      return (FireballEntity)entity;
-   }
+   private boolean velocityEnabledByModule;
 
    public AntiFireball() {
       super(Category.Combat, "AntiFireball", "Prevents fireballs from damaging you");
    }
 
-   public boolean isNearbyThreatFireball(Entity entity) {
-      return (entity instanceof FireballEntity
-         && Module.minecraftClient.player.distanceTo(entity) < 6.0F
-         && (!this.ignoreSelf.getValue() || ((FireballEntity)entity).getOwner() != Module.minecraftClient.player));
+   private boolean isNearbyThreatFireball(Entity entity) {
+      return entity instanceof FireballEntity fireball
+         && minecraftClient.player.distanceTo(entity) < 6.0F
+         && (!this.ignoreSelf.getValue() || fireball.getOwner() != minecraftClient.player);
    }
 
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<LongJump> clazz = LongJump.class;
-         ModuleManager moduleManager2 = moduleManager;
-         Class clazz2 = clazz;
-         if (!((LongJump)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
-            && motionEvent.getPhase() == Stage.PRE) {
-            Stream<Entity> entityStream = StreamSupport.stream(Module.minecraftClient.world.getEntities().spliterator(), true);
-            Optional optional = entityStream.filter(this::isNearbyThreatFireball).map(AntiFireball::toFireball).findFirst();
-            moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<Velocity> clazz3 = Velocity.class;
-            moduleManager2 = moduleManager;
-            Class clazz4 = clazz3;
-            boolean flag = ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow())
-               .isEnabled();
-            if (optional.isEmpty()) {
-               if (flag && this.velocitySuppressed) {
-                  moduleManager = Southside.INSTANCE.getModuleManager();
-                  Class<Velocity> clazz5 = Velocity.class;
-                  moduleManager2 = moduleManager;
-                  Class clazz6 = clazz5;
-                  ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz6, var1x)).findFirst().orElseThrow())
-                     .setEnabled(false);
-                  this.velocitySuppressed = false;
-               }
-
-               return;
-            }
-
-            if (this.antiVelocity.getValue()) {
-               if (!flag) {
-                  moduleManager = Southside.INSTANCE.getModuleManager();
-                  Class<Velocity> clazz7 = Velocity.class;
-                  moduleManager2 = moduleManager;
-                  Class clazz8 = clazz7;
-                  ((Velocity)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz8, var1x)).findFirst().orElseThrow())
-                     .setEnabled(true);
-                  this.velocitySuppressed = true;
-               }
-            } else {
-               FireballEntity fireballEntity = (FireballEntity)optional.get();
-               if (Module.minecraftClient.interactionManager != null) {
-                  Module.minecraftClient.interactionManager.attackEntity(Module.minecraftClient.player, fireballEntity);
-                  Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-               }
-            }
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null) {
+         return;
+      }
+      if (Southside.INSTANCE.getModuleManager().getModuleByClass(LongJump.class).isEnabled() || event.getPhase() != Stage.PRE) {
+         return;
+      }
+      Optional<FireballEntity> threat = StreamSupport.stream(minecraftClient.world.getEntities().spliterator(), true)
+         .filter(this::isNearbyThreatFireball)
+         .map(FireballEntity.class::cast)
+         .findFirst();
+      Velocity velocity = Southside.INSTANCE.getModuleManager().getModuleByClass(Velocity.class);
+      boolean velocityEnabled = velocity.isEnabled();
+      if (threat.isEmpty()) {
+         if (velocityEnabled && this.velocityEnabledByModule) {
+            velocity.setEnabled(false);
+            this.velocityEnabledByModule = false;
+         }
+         return;
+      }
+      if (this.antiVelocity.getValue()) {
+         if (!velocityEnabled) {
+            velocity.setEnabled(true);
+            this.velocityEnabledByModule = true;
+         }
+      } else {
+         FireballEntity fireball = threat.get();
+         if (minecraftClient.interactionManager != null) {
+            minecraftClient.interactionManager.attackEntity(minecraftClient.player, fireball);
+            minecraftClient.player.swingHand(Hand.MAIN_HAND);
          }
       }
    }

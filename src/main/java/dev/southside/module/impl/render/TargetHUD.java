@@ -1,588 +1,336 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.AttackEntityEvent;
-import dev.southside.event.impl.SetWorldEvent;
-import dev.southside.event.impl.UpdateEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import cc.polyfrost.oneconfig.config.options.impl.HUD;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
+import dev.southside.event.events.AttackEntityEvent;
+import dev.southside.event.events.RotationEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.NanoVGRenderer;
 import dev.southside.hud.HudElement;
 import dev.southside.hud.HudPosition;
-import dev.southside.hud.TargetHudBarTextElement;
-import dev.southside.hud.TargetHudCompactElement;
-import dev.southside.hud.TargetHudFlatElement;
-import dev.southside.hud.TargetHudImageElement;
-import dev.southside.hud.TargetHudLegacyElement;
-import dev.southside.hud.TargetHudListElement;
-import dev.southside.hud.TargetHudThemeCardElement;
-import dev.southside.hud.TargetHudWideElement;
-import dev.southside.hud.targethud.PercentTargetHudElement;
+import dev.southside.hud.TargetHudBarTextElement.BarTextTargetRenderer;
+import dev.southside.hud.TargetHudCompactElement.CompactTargetRenderer;
+import dev.southside.hud.TargetHudFlatElement.FlatTargetRenderer;
+import dev.southside.hud.TargetHudImageElement.ImageTargetRenderer;
+import dev.southside.hud.TargetHudLegacyElement.BlockRateTargetRenderer;
+import dev.southside.hud.TargetHudListElement.TargetHudEntry;
+import dev.southside.hud.TargetHudThemeCardElement.ThemeCardTargetRenderer;
+import dev.southside.hud.TargetHudWideElement.OutlinedTargetRenderer;
+import dev.southside.hud.targethud.PercentTargetHudElement.PercentTargetRenderer;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.HudSetting;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.Rect;
-import dev.southside.util.render.ScissorStack;
-import java.awt.Color;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
 
 public class TargetHUD extends Module {
-   public final Dropdown mode = new Dropdown("Mode", "Vanilla", "Vanilla", "Retro", "ModernVanilla", "Old", "Plus", "Myau", "New", "Southside", "Simple");
-   public final Switch multipleTargets = new Switch("Multiple Targets", true);
-   public final AnimatedFloat targetHudOffsetAnimation = new AnimatedFloat(4.0F, 0.0F);
-   public final HudSetting targetHUD = new HudSetting(
-      "Target HUD", new TargetHUD.TargetHudElement(100.0F, 0.0F, HudPosition.ScreenAnchor.MIDDLE_CENTER.ordinal(), 1.0F)
+   public final Dropdown mode = new Dropdown(
+      "Mode", "Vanilla", "Vanilla", "Retro", "ModernVanilla", "Old", "Plus", "Myau", "New", "Southside", "Simple"
    );
-   public final HashMap<UUID, TargetHudListElement.TargetHudEntry> simpleTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudWideElement.OutlinedTargetRenderer> outlinedTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudCompactElement.CompactTargetRenderer> compactTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudBarTextElement.BarTextTargetRenderer> themeBarTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudFlatElement.FlatTargetRenderer> flatTargets = new HashMap<>();
-   public final HashMap<UUID, PercentTargetHudElement.PercentTargetRenderer> percentTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudLegacyElement.BlockRateTargetRenderer> blockRateTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudImageElement.ImageTargetRenderer> imageTargets = new HashMap<>();
-   public final HashMap<UUID, TargetHudThemeCardElement.ThemeCardTargetRenderer> themeCardTargets = new HashMap<>();
+   public final Switch multipleTargets = new Switch("Multiple Targets", true);
+   public final HUD targetHUD = new HUD(
+      "Target HUD", new TargetHudElement(100.0F, 0.0F, HudPosition.ScreenAnchor.MIDDLE_CENTER.ordinal(), 1.0F)
+   );
+   public final Map<UUID, TargetHudEntry> simpleTargets = new HashMap<>();
 
-   @EventTarget
-   public void onAttackEntity(AttackEntityEvent attackEntityEvent) {
-      if (attackEntityEvent.entity instanceof AbstractClientPlayerEntity abstractClientPlayerEntity) {
-         this.up(abstractClientPlayerEntity);
-      }
-   }
-
-   @EventTarget(
-      priority = -350234
-   )
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (KillAura.targetList.isEmpty()) {
-         this.clearTrackedTargets();
-      }
-
-      if (this.multipleTargets.getValue()) {
-         KillAura.targetList.forEach(this::up);
-      } else if (KillAura.entity instanceof AbstractClientPlayerEntity abstractClientPlayerEntity) {
-         this.up(abstractClientPlayerEntity);
-      }
-   }
-
-   public void up(AbstractClientPlayerEntity abstractClientPlayerEntity) {
-      if (!this.simpleTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.simpleTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudListElement.TargetHudEntry(abstractClientPlayerEntity));
-      } else {
-         this.simpleTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.simpleTargets.get(abstractClientPlayerEntity.getUuid()).lifeTimer.reset();
-      if (!this.outlinedTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.outlinedTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudWideElement.OutlinedTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.outlinedTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.outlinedTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.compactTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.compactTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudCompactElement.CompactTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.compactTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.compactTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.themeBarTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.themeBarTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudBarTextElement.BarTextTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.themeBarTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.themeBarTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.flatTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.flatTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudFlatElement.FlatTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.flatTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.flatTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.percentTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.percentTargets.put(abstractClientPlayerEntity.getUuid(), new PercentTargetHudElement.PercentTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.percentTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.percentTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.blockRateTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.blockRateTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudLegacyElement.BlockRateTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.blockRateTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.blockRateTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.imageTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.imageTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudImageElement.ImageTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.imageTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.imageTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-      if (!this.themeCardTargets.containsKey(abstractClientPlayerEntity.getUuid())) {
-         this.themeCardTargets.put(abstractClientPlayerEntity.getUuid(), new TargetHudThemeCardElement.ThemeCardTargetRenderer(abstractClientPlayerEntity));
-      } else {
-         this.themeCardTargets.get(abstractClientPlayerEntity.getUuid()).abstractClientPlayerEntity = abstractClientPlayerEntity;
-      }
-
-      this.themeCardTargets.get(abstractClientPlayerEntity.getUuid()).timer.reset();
-   }
-
-   public void clearTrackedTargets() {
-      this.simpleTargets.clear();
-      this.outlinedTargets.clear();
-      this.compactTargets.clear();
-      this.themeBarTargets.clear();
-      this.flatTargets.clear();
-      this.percentTargets.clear();
-      this.blockRateTargets.clear();
-      this.imageTargets.clear();
-      this.themeCardTargets.clear();
-   }
+   private final Map<UUID, TrackedTarget> targets = new HashMap<>();
+   private final AnimatedFloat selectionOffset = new AnimatedFloat(4.0F, 0.0F);
 
    public TargetHUD() {
       super(Category.Render, "TargetHUD", "目标显示");
    }
 
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.clearTrackedTargets();
+   @EventHandler
+   public void onAttackEntity(AttackEntityEvent event) {
+      trackTarget(event.entity);
    }
 
-   public void up(Entity entity) {
-      if (entity instanceof AbstractClientPlayerEntity abstractClientPlayerEntity) {
-         this.up(abstractClientPlayerEntity);
+   @EventHandler(priority = -350234)
+   public void onUpdate(RotationEvent event) {
+      if (KillAura.targetList.isEmpty()) {
+         clearTrackedTargets();
+      }
+      if (multipleTargets.getValue()) {
+         KillAura.targetList.forEach(this::trackTarget);
+      } else {
+         trackTarget(KillAura.target);
       }
    }
 
-   public class TargetHudElement extends HudElement {
-      public void renderBlockRateList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         ScissorStack instance2 = ScissorStack.instance;
-         instance.beginFrame(true, var6 -> this.layoutBlockRateTargets(instance2, f, f3, f2, instance, var6));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)(f - 5.0F * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
-
-         for (TargetHudLegacyElement.BlockRateTargetRenderer blockRateTargetRenderer : new ArrayList<>(TargetHUD.this.blockRateTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || blockRateTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               blockRateTargetRenderer.drawHead(drawContext, f3, f, f2);
-            }
-         }
-
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
+   private void trackTarget(Entity entity) {
+      if (!(entity instanceof AbstractClientPlayerEntity player)) {
+         return;
       }
+      UUID id = player.getUuid();
+      TrackedTarget target = targets.computeIfAbsent(id, ignored -> new TrackedTarget(player));
+      target.refresh(player);
+      simpleTargets.put(id, target.vanilla);
+   }
 
-      public void layoutPercentTargets(float f, float f2, float f3, long l) {
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.percentTargets.values());
+   private List<TrackedTarget> visibleTargets() {
+      targets.entrySet().removeIf(entry -> {
+         if (!entry.getValue().vanilla.lifeTimer.hasElapsed(10_000.0)) {
+            return false;
+         }
+         simpleTargets.remove(entry.getKey());
+         return true;
+      });
 
-         for (int i = 0; i < arrayList.size(); i++) {
-            PercentTargetHudElement.PercentTargetRenderer percentTargetRenderer = (PercentTargetHudElement.PercentTargetRenderer)arrayList.get(i);
-            if (percentTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || percentTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (percentTargetRenderer.timer.hasElapsed(1000.0)) {
-                  percentTargetRenderer.offsetAnimation.setTarget(-88.0F * f);
-               } else {
-                  percentTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 100.0F * f;
-               }
-
-               percentTargetRenderer.render(l, f, f2, f3);
-            }
+      List<TrackedTarget> visible = new ArrayList<>();
+      for (TrackedTarget target : targets.values()) {
+         if (multipleTargets.getValue() || target.player == KillAura.target) {
+            visible.add(target);
          }
       }
+      return visible;
+   }
 
-      public void renderThemeList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var4x -> this.layoutThemeTargets(f3, f, f2, var4x));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
+   private void clearTrackedTargets() {
+      targets.clear();
+      simpleTargets.clear();
+   }
 
-         for (TargetHudBarTextElement.BarTextTargetRenderer barTextTargetRenderer : new ArrayList<>(TargetHUD.this.themeBarTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || barTextTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               barTextTargetRenderer.drawHead(drawContext, f3, f, f2);
-            }
-         }
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      clearTrackedTargets();
+   }
 
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
+   @Override
+   public void onDisable() {
+      clearTrackedTargets();
+      super.onDisable();
+   }
+
+   private Style selectedStyle() {
+      return switch (mode.getCurrentValue()) {
+         case "Vanilla" -> Style.VANILLA;
+         case "Retro" -> Style.RETRO;
+         case "ModernVanilla" -> Style.MODERN_VANILLA;
+         case "Old" -> Style.OLD;
+         case "Plus" -> Style.PLUS;
+         case "Myau" -> Style.MYAU;
+         case "New" -> Style.NEW;
+         case "Simple" -> Style.SIMPLE;
+         default -> Style.SOUTHSIDE;
+      };
+   }
+
+   private enum Style {
+      VANILLA(197.5F, 52.5F, 57.5F, 50.0F),
+      RETRO(197.5F, 62.5F, 67.5F, 50.0F),
+      MODERN_VANILLA(160.0F, 40.0F, 50.0F, 50.0F),
+      OLD(200.0F, 40.0F, 50.0F, 50.0F),
+      PLUS(200.0F, 40.0F, 50.0F, 50.0F),
+      MYAU(160.0F, 40.0F, 50.0F, 50.0F),
+      NEW(280.0F, 88.0F, 100.0F, 88.0F),
+      SOUTHSIDE(120.0F, 42.0F, 50.0F, 50.0F),
+      SIMPLE(170.0F, 44.0F, 48.0F, 50.0F);
+
+      private final float width;
+      private final float height;
+      private final float rowSpacing;
+      private final float exitDistance;
+
+      Style(float width, float height, float rowSpacing, float exitDistance) {
+         this.width = width;
+         this.height = height;
+         this.rowSpacing = rowSpacing;
+         this.exitDistance = exitDistance;
       }
 
-      public void renderImageList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         ScissorStack instance2 = ScissorStack.instance;
-         instance.beginFrame(true, var5 -> this.layoutImageTargets(instance2, f, f2, f3, var5));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)(f * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
-
-         for (TargetHudImageElement.ImageTargetRenderer imageTargetRenderer : new ArrayList<>(TargetHUD.this.imageTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || imageTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               imageTargetRenderer.renderHead(f3, f, f2);
-            }
-         }
-
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
+      private boolean clipsPanels() {
+         return this == VANILLA || this == RETRO || this == SOUTHSIDE;
       }
 
-      TargetHudElement(float f, float f2, int n, float f3) {
-         super(f, f2, n, f3);
+      private boolean hasHeadPass() {
+         return this != OLD && this != NEW;
+      }
+   }
+
+   private static final class TrackedTarget {
+      private AbstractClientPlayerEntity player;
+      private final TargetHudEntry vanilla;
+      private final ImageTargetRenderer retro;
+      private final OutlinedTargetRenderer modernVanilla;
+      private final CompactTargetRenderer old;
+      private final BarTextTargetRenderer plus;
+      private final FlatTargetRenderer myau;
+      private final PercentTargetRenderer percent;
+      private final BlockRateTargetRenderer southside;
+      private final ThemeCardTargetRenderer simple;
+
+      private TrackedTarget(AbstractClientPlayerEntity player) {
+         vanilla = new TargetHudEntry(player);
+         retro = new ImageTargetRenderer(player);
+         modernVanilla = new OutlinedTargetRenderer(player);
+         old = new CompactTargetRenderer(player);
+         plus = new BarTextTargetRenderer(player);
+         myau = new FlatTargetRenderer(player);
+         percent = new PercentTargetRenderer(player);
+         southside = new BlockRateTargetRenderer(player);
+         simple = new ThemeCardTargetRenderer(player);
       }
 
-      @Override
-      public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-         String currentValue = TargetHUD.this.mode.getCurrentValue();
-         switch (currentValue) {
-            case "Vanilla":
-               this.renderSimpleList(drawContext, f, f2, f3);
-               break;
-            case "Retro":
-               this.renderImageList(drawContext, f, f2, f3);
-               break;
-            case "ModernVanilla":
-               this.renderOutlinedList(drawContext, f, f2, f3);
-               break;
-            case "Old":
-               this.renderCompactList(f, f2, f3);
-               break;
-            case "Plus":
-               this.renderThemeList(drawContext, f, f2, f3);
-               break;
-            case "Myau":
-               this.renderFlatList(drawContext, f, f2, f3);
-               break;
-            case "New":
-               this.renderPercentList(f, f2, f3);
-               break;
-            case "Southside":
-               this.renderBlockRateList(drawContext, f, f2, f3);
-               break;
-            case "Simple":
-               this.renderThemeCardList(drawContext, f, f2, f3);
-               break;
-            default:
-               this.renderBlockRateList(drawContext, f, f2, f3);
-         }
+      private void refresh(AbstractClientPlayerEntity player) {
+         this.player = player;
+         vanilla.abstractClientPlayerEntity = player;
+         retro.abstractClientPlayerEntity = player;
+         modernVanilla.abstractClientPlayerEntity = player;
+         old.abstractClientPlayerEntity = player;
+         plus.abstractClientPlayerEntity = player;
+         myau.abstractClientPlayerEntity = player;
+         percent.abstractClientPlayerEntity = player;
+         southside.abstractClientPlayerEntity = player;
+         simple.abstractClientPlayerEntity = player;
+         vanilla.lifeTimer.reset();
+         retro.timer.reset();
+         modernVanilla.timer.reset();
+         old.timer.reset();
+         plus.timer.reset();
+         myau.timer.reset();
+         percent.timer.reset();
+         southside.timer.reset();
+         simple.timer.reset();
       }
 
-      @Override
-      public float getContentHeight(float f, boolean flag) {
-         String currentValue = TargetHUD.this.mode.getCurrentValue();
-
-         return switch (currentValue) {
-            case "Vanilla" -> 52.5F * f;
-            case "Retro" -> 62.5F * f;
-            case "ModernVanilla", "Old", "Plus", "Myau" -> 40.0F * f;
-            case "Simple" -> 44.0F * f;
-            case "New" -> 88.0F * f;
-            case "Southside" -> 42.0F * f;
-            default -> 42.0F * f;
+      private AnimatedFloat offset(Style style) {
+         return switch (style) {
+            case VANILLA -> vanilla.slideOffset;
+            case RETRO -> retro.offsetAnimation;
+            case MODERN_VANILLA -> modernVanilla.offsetAnimation;
+            case OLD -> old.offsetAnimation;
+            case PLUS -> plus.offsetAnimation;
+            case MYAU -> myau.offsetAnimation;
+            case NEW -> percent.offsetAnimation;
+            case SOUTHSIDE -> southside.offsetAnimation;
+            case SIMPLE -> simple.offsetAnimation;
          };
       }
 
-      public void renderFlatList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var4x -> this.layoutFlatTargets(f3, f, f2, var4x));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
-
-         for (TargetHudFlatElement.FlatTargetRenderer flatTargetRenderer : new ArrayList<>(TargetHUD.this.flatTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || flatTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               flatTargetRenderer.drawHead(drawContext, f3, f, f2);
-            }
-         }
-
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
-      }
-
-      public void layoutSimpleTargets(ScissorStack scissorStack, float f, float f2, float f3, long l) {
-         Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.simpleTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudListElement.TargetHudEntry targetHudEntry = (TargetHudListElement.TargetHudEntry)arrayList.get(i);
-            if (targetHudEntry.lifeTimer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || targetHudEntry.abstractClientPlayerEntity == KillAura.entity) {
-               if (targetHudEntry.lifeTimer.hasElapsed(1000.0)) {
-                  targetHudEntry.slideOffset.setTarget(-50.0F * f3);
-               } else {
-                  targetHudEntry.slideOffset.setTarget(f4);
-                  f4 += 57.5F * f3;
-               }
-
-               targetHudEntry.drawPanel(l, f3, f, f2);
-            }
-         }
-
-         scissorStack.removeScissor(l, rect);
-      }
-
-      public void renderCompactList(float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var4 -> this.layoutCompactTargets(f3, f, f2, var4));
-      }
-
-      public void renderOutlinedList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var4x -> this.layoutOutlinedTargets(f3, f, f2, var4x));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)f, (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
-
-         for (TargetHudWideElement.OutlinedTargetRenderer outlinedTargetRenderer : new ArrayList<>(TargetHUD.this.outlinedTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || outlinedTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               outlinedTargetRenderer.drawHead(drawContext, f3, f, f2);
-            }
-         }
-
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
-      }
-
-      public void layoutFlatTargets(float f, float f2, float f3, long l) {
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.flatTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudFlatElement.FlatTargetRenderer flatTargetRenderer = (TargetHudFlatElement.FlatTargetRenderer)arrayList.get(i);
-            if (flatTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || flatTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (flatTargetRenderer.timer.hasElapsed(1000.0)) {
-                  flatTargetRenderer.offsetAnimation.setTarget(-50.0F * f);
-               } else {
-                  flatTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 50.0F * f;
-               }
-
-               flatTargetRenderer.render(l, f, f2, f3);
-            }
+      private void drawPanel(Style style, long vg, float scale, float x, float y) {
+         switch (style) {
+            case VANILLA -> vanilla.drawPanel(vg, scale, x, y);
+            case RETRO -> retro.render(vg, scale, x, y);
+            case MODERN_VANILLA -> modernVanilla.render(vg, scale, x, y);
+            case OLD -> old.render(vg, scale, x, y);
+            case PLUS -> plus.render(vg, scale, x, y);
+            case MYAU -> myau.render(vg, scale, x, y);
+            case NEW -> percent.render(vg, scale, x, y);
+            case SOUTHSIDE -> southside.render(vg, scale, x, y);
+            case SIMPLE -> simple.render(vg, scale, x, y);
          }
       }
 
-      public void layoutBlockRateTargets(ScissorStack scissorStack, float f, float f2, float f3, NanoVGRenderer nanoVGRenderer, long l) {
-         Rect rect = scissorStack.pushScissor(
-            l, f - 5.0F * f2, f3, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
-         );
-         float f4 = 0.0F;
-         float f5 = -50.0F * f2;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.blockRateTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudLegacyElement.BlockRateTargetRenderer blockRateTargetRenderer = (TargetHudLegacyElement.BlockRateTargetRenderer)arrayList.get(i);
-            if (blockRateTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || blockRateTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (blockRateTargetRenderer.timer.hasElapsed(1000.0)) {
-                  blockRateTargetRenderer.offsetAnimation.setTarget(-50.0F * f2);
-               } else {
-                  blockRateTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 50.0F * f2;
-               }
-
-               if (blockRateTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-                  f5 = blockRateTargetRenderer.offsetAnimation.getValue();
-               }
-
-               blockRateTargetRenderer.render(l, f2, f, f3);
-            }
-         }
-
-         TargetHUD.this.targetHudOffsetAnimation.setTarget(f5);
-         if (TargetHUD.this.targetHudOffsetAnimation.getValue() > -50.0F * f2) {
-            float f6 = f - 5.0F * f2;
-            float f7 = f3 + TargetHUD.this.targetHudOffsetAnimation.getValue() + 4.0F * f2;
-            float f8 = Math.max(6.0F * f2, 42.0F * f2 - 8.0F * f2);
-            nanoVGRenderer.drawRoundedRect(l, f6, f7, 2.0F * f2, f8, Color.WHITE.getRGB(), 1.0F * f2);
-         }
-
-         scissorStack.removeScissor(l, rect);
-      }
-
-      public void layoutCompactTargets(float f, float f2, float f3, long l) {
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.compactTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudCompactElement.CompactTargetRenderer compactTargetRenderer = (TargetHudCompactElement.CompactTargetRenderer)arrayList.get(i);
-            if (compactTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || compactTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (compactTargetRenderer.timer.hasElapsed(1000.0)) {
-                  compactTargetRenderer.offsetAnimation.setTarget(-50.0F * f);
-               } else {
-                  compactTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 50.0F * f;
-               }
-
-               compactTargetRenderer.render(l, f, f2, f3);
-            }
+      private void drawHead(Style style, DrawContext context, float scale, float x, float y) {
+         switch (style) {
+            case VANILLA -> vanilla.renderEntry(scale, x, y);
+            case RETRO -> retro.renderHead(scale, x, y);
+            case MODERN_VANILLA -> modernVanilla.drawHead(context, scale, x, y);
+            case PLUS -> plus.drawHead(context, scale, x, y);
+            case MYAU -> myau.drawHead(context, scale, x, y);
+            case SOUTHSIDE -> southside.drawHead(context, scale, x, y);
+            case SIMPLE -> simple.drawHead(context, scale, x, y);
+            case OLD, NEW -> { }
          }
       }
+   }
 
-      public void layoutImageTargets(ScissorStack scissorStack, float f, float f2, float f3, long l) {
-         Rect rect = scissorStack.pushScissor(l, f - 5.0F, f2, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight());
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.imageTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudImageElement.ImageTargetRenderer imageTargetRenderer = (TargetHudImageElement.ImageTargetRenderer)arrayList.get(i);
-            if (imageTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || imageTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (imageTargetRenderer.timer.hasElapsed(1000.0)) {
-                  imageTargetRenderer.offsetAnimation.setTarget(-50.0F * f3);
-               } else {
-                  imageTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 67.5F * f3;
-               }
-
-               imageTargetRenderer.render(l, f3, f, f2);
-            }
-         }
-
-         scissorStack.removeScissor(l, rect);
-      }
-
-      public void layoutOutlinedTargets(float f, float f2, float f3, long l) {
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.outlinedTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudWideElement.OutlinedTargetRenderer outlinedTargetRenderer = (TargetHudWideElement.OutlinedTargetRenderer)arrayList.get(i);
-            if (outlinedTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || outlinedTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (outlinedTargetRenderer.timer.hasElapsed(1000.0)) {
-                  outlinedTargetRenderer.offsetAnimation.setTarget(-50.0F * f);
-               } else {
-                  outlinedTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 50.0F * f;
-               }
-
-               outlinedTargetRenderer.render(l, f, f2, f3);
-            }
-         }
-      }
-
-      public void renderPercentList(float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var4 -> this.layoutPercentTargets(f3, f, f2, var4));
+   private final class TargetHudElement extends HudElement {
+      private TargetHudElement(float x, float y, int anchor, float scale) {
+         super(x, y, anchor, scale);
       }
 
       @Override
-      public float getContentWidth(float f, boolean flag) {
-         String currentValue = TargetHUD.this.mode.getCurrentValue();
-
-         return switch (currentValue) {
-            case "Vanilla", "Retro" -> 197.5F * f;
-            case "ModernVanilla", "Myau" -> 160.0F * f;
-            case "Simple" -> 170.0F * f;
-            case "Old", "Plus" -> 200.0F * f;
-            case "New" -> 280.0F * f;
-            case "Southside" -> 120.0F * f;
-            default -> 120.0F * f;
-         };
+      public void renderContent(DrawContext context, MatrixStackWrapper matrices,
+                                float x, float y, float scale, boolean editing) {
+         Style style = selectedStyle();
+         List<TrackedTarget> visible = visibleTargets();
+         NanoVGHelper.INSTANCE.beginFrame(true, vg -> drawPanels(vg, visible, style, x, y, scale));
+         if (style.hasHeadPass()) {
+            drawHeads(context, visible, style, x, y, scale);
+         }
       }
 
-      public void layoutThemeTargets(float f, float f2, float f3, long l) {
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.themeBarTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudBarTextElement.BarTextTargetRenderer barTextTargetRenderer = (TargetHudBarTextElement.BarTextTargetRenderer)arrayList.get(i);
-            if (barTextTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || barTextTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (barTextTargetRenderer.timer.hasElapsed(1000.0)) {
-                  barTextTargetRenderer.offsetAnimation.setTarget(-50.0F * f);
+      private void drawPanels(long vg, List<TrackedTarget> visible, Style style,
+                              float x, float y, float scale) {
+         ScissorHelper scissors = ScissorHelper.INSTANCE;
+         Scissor previous = style.clipsPanels()
+            ? scissors.scissor(vg, x - 5.0F * scale, y, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight())
+            : null;
+         try {
+            float nextOffset = 0.0F;
+            float selectedOffset = -50.0F * scale;
+            for (TrackedTarget target : visible) {
+               AnimatedFloat offset = target.offset(style);
+               if (target.vanilla.lifeTimer.hasElapsed(1000.0)) {
+                  offset.setTarget(-style.exitDistance * scale);
                } else {
-                  barTextTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 50.0F * f;
+                  offset.setTarget(nextOffset);
+                  nextOffset += style.rowSpacing * scale;
                }
-
-               barTextTargetRenderer.render(l, f, f2, f3);
-            }
-         }
-      }
-
-      public void renderSimpleList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         ScissorStack instance2 = ScissorStack.instance;
-         instance.beginFrame(true, var5 -> this.layoutSimpleTargets(instance2, f, f2, f3, var5));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)(f - 5.0F * f3), (int)f2, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight());
-
-         for (TargetHudListElement.TargetHudEntry targetHudEntry : new ArrayList<>(TargetHUD.this.simpleTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || targetHudEntry.abstractClientPlayerEntity == KillAura.entity) {
-               targetHudEntry.renderEntry(f3, f, f2);
-            }
-         }
-
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
-      }
-
-      public void renderThemeCardList(DrawContext drawContext, float f, float f2, float f3) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         instance.beginFrame(true, var4x -> this.layoutThemeCardTargets(f3, f, f2, var4x));
-         drawContext.getMatrices().push();
-         drawContext.enableScissor((int)f, (int)f2, (int)(f + 170.0F * f3), (int)(f2 + 999.0F));
-
-         for (TargetHudThemeCardElement.ThemeCardTargetRenderer themeCardTargetRenderer : new ArrayList<>(TargetHUD.this.themeCardTargets.values())) {
-            if (TargetHUD.this.multipleTargets.getValue() || themeCardTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               themeCardTargetRenderer.drawHead(drawContext, f3, f, f2);
-            }
-         }
-
-         drawContext.disableScissor();
-         drawContext.getMatrices().pop();
-      }
-
-      public void layoutThemeCardTargets(float f, float f2, float f3, long l) {
-         float f4 = 0.0F;
-         ArrayList arrayList = new ArrayList<>(TargetHUD.this.themeCardTargets.values());
-
-         for (int i = 0; i < arrayList.size(); i++) {
-            TargetHudThemeCardElement.ThemeCardTargetRenderer themeCardTargetRenderer = (TargetHudThemeCardElement.ThemeCardTargetRenderer)arrayList.get(i);
-            if (themeCardTargetRenderer.timer.hasElapsed(10000.0)) {
-               arrayList.remove(i);
-               i--;
-            } else if (TargetHUD.this.multipleTargets.getValue() || themeCardTargetRenderer.abstractClientPlayerEntity == KillAura.entity) {
-               if (themeCardTargetRenderer.timer.hasElapsed(1000.0)) {
-                  themeCardTargetRenderer.offsetAnimation.setTarget(-50.0F * f);
-               } else {
-                  themeCardTargetRenderer.offsetAnimation.setTarget(f4);
-                  f4 += 48.0F * f;
+               if (target.player == KillAura.target) {
+                  selectedOffset = offset.getValue();
                }
-
-               themeCardTargetRenderer.render(l, f, f2, f3);
+               target.drawPanel(style, vg, scale, x, y);
+            }
+            if (style == Style.SOUTHSIDE) {
+               selectionOffset.setTarget(selectedOffset);
+               float offset = selectionOffset.getValue();
+               if (offset > -50.0F * scale) {
+                  NanoVGHelper.INSTANCE.drawRoundedRect(
+                     vg, x - 5.0F * scale, y + offset + 4.0F * scale,
+                     2.0F * scale, Math.max(6.0F * scale, 34.0F * scale), -1, scale
+                  );
+               }
+            }
+         } finally {
+            if (style.clipsPanels()) {
+               scissors.resetScissor(vg, previous);
             }
          }
+      }
+
+      private void drawHeads(DrawContext context, List<TrackedTarget> visible, Style style,
+                             float x, float y, float scale) {
+         float left = style.clipsPanels() ? x - 5.0F * scale : x;
+         int right = style == Style.SIMPLE ? (int) (x + style.width * scale) : WindowUtil.getScaledWidth();
+         int bottom = style == Style.SIMPLE ? (int) (y + 999.0F) : WindowUtil.getScaledHeight();
+         context.getMatrices().push();
+         try {
+            context.enableScissor((int) left, (int) y, right, bottom);
+            try {
+               for (TrackedTarget target : visible) {
+                  target.drawHead(style, context, scale, x, y);
+               }
+            } finally {
+               context.disableScissor();
+            }
+         } finally {
+            context.getMatrices().pop();
+         }
+      }
+
+      @Override
+      public float getContentWidth(float scale, boolean editing) {
+         return selectedStyle().width * scale;
+      }
+
+      @Override
+      public float getContentHeight(float scale, boolean editing) {
+         return selectedStyle().height * scale;
       }
    }
 }

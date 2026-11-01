@@ -1,16 +1,16 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.event.EventTarget;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.AttackCounter;
-import dev.southside.util.RandomUtil;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.misc.AttackAccessor;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.AttackCounter;
+import dev.southside.utils.math.RandomUtils;
+import dev.southside.utils.TimerUtil;
+import dev.southside.utils.misc.AttackAccessor;
+import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.hit.EntityHitResult;
@@ -20,91 +20,82 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class TriggerBot extends Module {
-   public Slider minCPS = new Slider("Min CPS", 8, 0, 20, 1);
-   public Slider maxCPS = new Slider("Max CPS", 10, 0, 20, 1);
-   public final Switch attack19 = new Switch("Attack 1.9+", false);
-   public static final TimerUtil attackTimer = new TimerUtil();
-   public static Entity entity;
-   public long attackDelay = 100L;
-
-   public double distanceToHitbox(LivingEntity livingEntity) {
-      if (Module.minecraftClient.player == null) {
-         return 0.0;
-      } else {
-         Vec3d eyePos = Module.minecraftClient.player.getEyePos();
-         Vec3d eyePos2 = Module.minecraftClient.player.getEyePos();
-         Box box = livingEntity.getBoundingBox().expand((double)livingEntity.getTargetingMargin());
-         double d = MathHelper.clamp(eyePos2.x, box.minX, box.maxX);
-         double d2 = MathHelper.clamp(eyePos2.y, box.minY, box.maxY);
-         double d3 = MathHelper.clamp(eyePos2.z, box.minZ, box.maxZ);
-         return eyePos.distanceTo(new Vec3d(d, d2, d3));
-      }
-   }
-
-   public boolean canAttackTarget(LivingEntity livingEntity) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && livingEntity != null && !Module.minecraftClient.player.isUsingItem()) {
-         Entity entity = livingEntity;
-         float f;
-         if (RotationUtil.client.player == null) {
-            f = 0.0F;
-         } else {
-            Vec3d cameraPosVec = RotationUtil.client.player.getCameraPosVec(1.0F);
-            Box boundingBox = entity.getBoundingBox();
-            double[] ds = new double[]{cameraPosVec.x, cameraPosVec.y, cameraPosVec.z};
-            double[] ds2 = new double[]{boundingBox.minX, boundingBox.minY, boundingBox.minZ};
-            double[] ds3 = new double[]{boundingBox.maxX, boundingBox.maxY, boundingBox.maxZ};
-
-            for (int i = 0; i < 3; i++) {
-               if (ds[i] > ds3[i]) {
-                  ds[i] = ds3[i];
-               } else if (ds[i] < ds2[i]) {
-                  ds[i] = ds2[i];
-               }
-            }
-
-            Vec3d vec3d2 = new Vec3d(ds[0], ds[1], ds[2]);
-            double d = Math.abs(vec3d2.x - cameraPosVec.x);
-            double d2 = Math.abs(vec3d2.y - cameraPosVec.y);
-            double d3 = Math.abs(vec3d2.z - cameraPosVec.z);
-            f = (float)Math.sqrt(Math.pow(d, 2.0) + Math.pow(d2, 2.0) + Math.pow(d3, 2.0));
-         }
-
-         if (f > 5.0F) {
-            return false;
-         } else {
-            return this.distanceToHitbox(livingEntity) <= 3.0;
-         }
-      } else {
-         return false;
-      }
-   }
+   public Slider minCps = new Slider("Min CPS", 8, 0, 20, 1);
+   public Slider maxCps = new Slider("Max CPS", 10, 0, 20, 1);
+   public final Switch useAttackCooldown = new Switch("Attack 1.9+", false);
+   private static final TimerUtil ATTACK_TIMER = new TimerUtil();
+   private static Entity target;
+   private long attackDelay = 100L;
 
    public TriggerBot() {
       super(Category.Combat, "TriggerBot");
    }
 
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
-         if (Module.minecraftClient.crosshairTarget instanceof EntityHitResult entityHitResult && entityHitResult.getType().equals(Type.ENTITY)) {
-            entity = entityHitResult.getEntity();
-         }
-
-         if (entity != null && this.canAttackTarget((LivingEntity)entity) && attackTimer.hasPassed(this.attackDelay)) {
-            if (!this.attack19.getValue() || (double)Module.minecraftClient.player.getAttackCooldownProgress(0.0F) >= 1.0) {
-               ((AttackAccessor)Module.minecraftClient).attack();
-               AttackCounter.instance.recordAttack();
-            }
-
-            double d = (double)this.minCPS.getValue().intValue();
-            double d2 = (double)this.maxCPS.getValue().intValue();
-            double d3 = d;
-            Double doubleValue = 1000.0;
-            double d4 = d3 != d2 && !(d2 - d3 <= 0.0) ? d3 + (d2 - d3) * RandomUtil.random.nextDouble() : d3;
-
-            Double doubleValue2 = d4;
-            this.attackDelay = (long)(doubleValue / doubleValue2);
-         }
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null || minecraftClient.interactionManager == null) {
+         return;
       }
+      if (minecraftClient.crosshairTarget instanceof EntityHitResult hit && hit.getType().equals(Type.ENTITY)) {
+         target = hit.getEntity();
+      }
+      if (!(target instanceof LivingEntity livingTarget) || !this.canAttackTarget(livingTarget) || !ATTACK_TIMER.hasPassed(this.attackDelay)) {
+         return;
+      }
+      if (!this.useAttackCooldown.getValue() || (double)minecraftClient.player.getAttackCooldownProgress(0.0F) >= 1.0) {
+         ((AttackAccessor)minecraftClient).attack();
+         AttackCounter.instance.recordAttack();
+      }
+      this.updateAttackDelay();
+   }
+
+   private void updateAttackDelay() {
+      double minimum = this.minCps.getValue().intValue();
+      double maximum = this.maxCps.getValue().intValue();
+      double clicksPerSecond = minimum != maximum && !(maximum - minimum <= 0.0)
+         ? minimum + (maximum - minimum) * RandomUtils.random.nextDouble()
+         : minimum;
+      this.attackDelay = (long)(1000.0 / clicksPerSecond);
+   }
+
+   public boolean canAttackTarget(LivingEntity entity) {
+      if (minecraftClient.player == null || minecraftClient.world == null || entity == null || minecraftClient.player.isUsingItem()) {
+         return false;
+      }
+      if (cameraDistanceToBounds(entity) > 5.0F) {
+         return false;
+      }
+      return this.distanceToHitbox(entity) <= 3.0;
+   }
+
+   public double distanceToHitbox(LivingEntity entity) {
+      if (minecraftClient.player == null) {
+         return 0.0;
+      }
+      Vec3d eyePos = minecraftClient.player.getEyePos();
+      Box bounds = entity.getBoundingBox().expand((double)entity.getTargetingMargin());
+      double x = MathHelper.clamp(eyePos.x, bounds.minX, bounds.maxX);
+      double y = MathHelper.clamp(eyePos.y, bounds.minY, bounds.maxY);
+      double z = MathHelper.clamp(eyePos.z, bounds.minZ, bounds.maxZ);
+      return eyePos.distanceTo(new Vec3d(x, y, z));
+   }
+
+   private static float cameraDistanceToBounds(Entity entity) {
+      if (RotationUtils.client.player == null) {
+         return 0.0F;
+      }
+      Vec3d cameraPos = RotationUtils.client.player.getCameraPosVec(1.0F);
+      Box bounds = entity.getBoundingBox();
+      double x = clampToBounds(cameraPos.x, bounds.minX, bounds.maxX);
+      double y = clampToBounds(cameraPos.y, bounds.minY, bounds.maxY);
+      double z = clampToBounds(cameraPos.z, bounds.minZ, bounds.maxZ);
+      double deltaX = Math.abs(x - cameraPos.x);
+      double deltaY = Math.abs(y - cameraPos.y);
+      double deltaZ = Math.abs(z - cameraPos.z);
+      return (float)Math.sqrt(Math.pow(deltaX, 2.0) + Math.pow(deltaY, 2.0) + Math.pow(deltaZ, 2.0));
+   }
+
+   private static double clampToBounds(double value, double minimum, double maximum) {
+      return value > maximum ? maximum : value < minimum ? minimum : value;
    }
 }

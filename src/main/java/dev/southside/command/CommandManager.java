@@ -7,19 +7,17 @@ import dev.southside.Southside;
 import dev.southside.command.impl.BindCommand;
 import dev.southside.command.impl.ChatCommand;
 import dev.southside.command.impl.ConfigCommand;
-import dev.southside.command.impl.FakeplayerCommand;
+import dev.southside.command.impl.FakePlayerCommand;
 import dev.southside.command.impl.FriendCommand;
 import dev.southside.command.impl.GotoCommand;
 import dev.southside.command.impl.IrcCommand;
 import dev.southside.command.impl.StickersCommand;
 import dev.southside.command.impl.TestCommand;
 import dev.southside.command.impl.ToggleCommand;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.utils.MinecraftInstance;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
-import lombok.SneakyThrows;
 import net.minecraft.client.network.ClientCommandSource;
 import net.minecraft.command.CommandSource;
 import net.minecraft.registry.RegistryKey;
@@ -35,7 +33,7 @@ public class CommandManager {
    public final List<Command> commands = new ArrayList<>();
 
    public void registerCommand(Command command) {
-      this.commands.removeIf(existingCommand -> hasSameName(command, existingCommand));
+      this.commands.removeIf(existingCommand -> existingCommand.name.equals(command.name));
       command.register(this.commandDispatcher);
       this.commands.add(command);
    }
@@ -46,40 +44,22 @@ public class CommandManager {
 
    public void init() {
       Southside.INSTANCE.getEventBus().registerListenerObject(this);
-      ChatCommand chatCommand = new ChatCommand();
-      this.registerCommand(chatCommand);
-      BindCommand bindCommand = new BindCommand();
-      this.registerCommand(bindCommand);
-      ToggleCommand toggleCommand = new ToggleCommand();
-      this.registerCommand(toggleCommand);
-      ConfigCommand configCommand = new ConfigCommand();
-      this.registerCommand(configCommand);
-      GotoCommand gotoCommand = new GotoCommand();
-      this.registerCommand(gotoCommand);
-      FakeplayerCommand fakeplayerCommand = new FakeplayerCommand();
-      this.registerCommand(fakeplayerCommand);
-      TestCommand testCommand = new TestCommand();
-      this.registerCommand(testCommand);
-      IrcCommand ircCommand = new IrcCommand();
-      this.registerCommand(ircCommand);
-      StickersCommand stickersCommand = new StickersCommand();
-      this.registerCommand(stickersCommand);
-      FriendCommand friendCommand = new FriendCommand();
-      this.registerCommand(friendCommand);
-      List<Command> commands = this.commands;
-      Comparator<Command> comparator = Command::compareTo;
-      commands.sort(comparator);
+      this.registerCommand(new ChatCommand());
+      this.registerCommand(new BindCommand());
+      this.registerCommand(new ToggleCommand());
+      this.registerCommand(new ConfigCommand());
+      this.registerCommand(new GotoCommand());
+      this.registerCommand(new FakePlayerCommand());
+      this.registerCommand(new TestCommand());
+      this.registerCommand(new IrcCommand());
+      this.registerCommand(new StickersCommand());
+      this.registerCommand(new FriendCommand());
+      this.commands.sort(Command::compareTo);
    }
 
-   @SneakyThrows
    public void executeCommand(String input) throws CommandSyntaxException {
       this.commandDispatcher.execute(input, this.commandSource);
    }
-
-   public static boolean hasSameName(Command incomingCommand, Command existingCommand) {
-      return existingCommand.name.equals(incomingCommand.name);
-   }
-
 
    public CommandManager() {
       instance = this;
@@ -96,8 +76,9 @@ public class CommandManager {
    }
 
    public static class CommandIterator implements Iterator<Command> {
-      public final Iterator<Command> iterator = Southside.INSTANCE.getCommandManager().commands.iterator();
+      private final Iterator<Command> iterator = Southside.INSTANCE.getCommandManager().commands.iterator();
 
+      @Override
       public Command next() {
          return this.iterator.next();
       }

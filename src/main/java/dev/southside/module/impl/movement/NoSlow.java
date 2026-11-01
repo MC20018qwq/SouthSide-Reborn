@@ -1,99 +1,88 @@
 package dev.southside.module.impl.movement;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GetFovMultiplierEvent;
-import dev.southside.event.impl.TickMovementEvent;
-import dev.southside.event.impl.UpdateEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.PlayerSlowdownEvent;
+import dev.southside.event.events.RotationEvent;
+import dev.southside.event.events.UpdateFoVEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.network.BlinkPacketQueue;
-import dev.southside.util.player.MovementUtil;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.misc.BlinkUtils;
+import dev.southside.utils.player.PlayerUtils;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.CrossbowItem;
 
 public class NoSlow extends Module {
-   public Switch useBlink = new Switch("Use Blink", true);
-   public int lagTicks = 0;
-   public boolean wasUsingItem = false;
-   public boolean graceActive = false;
-   public int graceTicks = 0;
-   public final int unusedConst = 0;
+   public final Switch useBlink = new Switch("Use Blink", true);
+   private int lagTicks;
+   private boolean bypassPrimed;
+   private boolean holdingPackets;
 
    public NoSlow() {
       super(Category.Movement, "NoSlow", "666这个入开挂了，使用不减速。。");
    }
 
-   @EventTarget
-   public void onTickMovement(TickMovementEvent tickMovementEvent) {
-      boolean flag = Module.minecraftClient.player.getItemUseTime() % 3 != 0
-         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof BowItem)
-         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof CrossbowItem);
-
-      if (flag) {
-         if (!this.wasUsingItem) {
-            this.graceActive = true;
-            this.graceTicks = 0;
-            this.wasUsingItem = true;
-            return;
-         }
-
-         if (this.graceActive) {
-            this.graceTicks--;
-            if (this.graceTicks <= 0) {
-               this.graceActive = false;
-               tickMovementEvent.setCancelled(true);
-               Module.minecraftClient.player.setSprinting(true);
-            }
-
-            return;
-         }
-
-         tickMovementEvent.setCancelled(true);
-         Module.minecraftClient.player.setSprinting(true);
+   @EventHandler
+   public void onSlowdown(PlayerSlowdownEvent event) {
+      if (mc.player == null) {
+         return;
+      }
+      if (mc.player.getItemUseTime() % 3 == 0 || isUsingBow()) {
+         bypassPrimed = false;
+      } else if (!bypassPrimed) {
+         bypassPrimed = true;
       } else {
-         this.wasUsingItem = false;
-         this.graceActive = false;
-         this.graceTicks = 0;
+         event.setCancelled(true);
+         mc.player.setSprinting(true);
       }
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag = this.useBlink.getValue()
-         && Module.minecraftClient.player.getItemUseTime() > 16
-         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof BowItem)
-         && !(Module.minecraftClient.player.getActiveItem().getItem() instanceof CrossbowItem);
-
-      if (BlinkPacketQueue.lagging) {
-         this.lagTicks++;
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (mc.player == null || mc.world == null || !useBlink.getValue()) {
+         releasePackets();
+         return;
       }
-
-      if (flag && !BlinkPacketQueue.lagging) {
-         BlinkPacketQueue.startLag();
-         this.lagTicks = Module.minecraftClient.player.getItemUseTime();
-         Module.minecraftClient.options.useKey.setPressed(false);
+      if (holdingPackets && !BlinkUtils.blinking) {
+         holdingPackets = false;
+         lagTicks = 0;
       }
-
-      if (this.lagTicks >= 32) {
-         BlinkPacketQueue.reset();
-         this.lagTicks = 0;
+      if (holdingPackets) {
+         lagTicks++;
+      }
+      if (mc.player.getItemUseTime() > 16 && !isUsingBow() && BlinkUtils.startLag()) {
+         holdingPackets = true;
+         lagTicks = mc.player.getItemUseTime();
+         mc.options.useKey.setPressed(false);
+      }
+      if (holdingPackets && lagTicks >= 32) {
+         releasePackets();
       }
    }
 
-   @EventTarget
-   public void onGetFovMultiplier(GetFovMultiplierEvent getFovMultiplierEvent) {
-      boolean flag;
-      if (MovementUtil.client.player == null) {
-         flag = false;
-      } else if (MovementUtil.client.player.sidewaysSpeed == 0.0F && MovementUtil.client.player.forwardSpeed == 0.0F) {
-         flag = false;
-      } else {
-         flag = true;
+   @EventHandler
+   public void onFov(UpdateFoVEvent event) {
+      if (mc.player != null && PlayerUtils.isMoving() && mc.player.isUsingItem()) {
+         event.setFovMultiplier(1.0F);
       }
+   }
 
-      if (flag && Module.minecraftClient.player.isUsingItem()) {
-         getFovMultiplierEvent.setFovMultiplier(1.0F);
+   @Override
+   public void onDisable() {
+      releasePackets();
+      bypassPrimed = false;
+   }
+
+   private boolean isUsingBow() {
+      return mc.player.getActiveItem().getItem() instanceof BowItem
+         || mc.player.getActiveItem().getItem() instanceof CrossbowItem;
+   }
+
+   private void releasePackets() {
+      if (holdingPackets) {
+         BlinkUtils.reset();
+         holdingPackets = false;
       }
+      lagTicks = 0;
    }
 }

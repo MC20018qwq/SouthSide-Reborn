@@ -1,25 +1,20 @@
 package dev.southside.module.impl.client;
 
-import dev.southside.module.Category;
-import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.module.Category;
+import dev.southside.module.Module;
 
 public class Theme extends Module {
-   public static Dropdown modeSetting;
-   public static Slider numberSetting;
-
-   @Override
-   public void onEnable() {
-      this.setEnabled(false);
-   }
+   public static final Dropdown colorMode = new Dropdown("Color", "Sky", "Sky");
+   public static final Slider colorSpeed = new Slider("Color Speed", 18, 1, 54, 1);
 
    public Theme() {
       super(Category.Client, "Theme", "主题");
    }
 
-   static {
-      modeSetting = new Dropdown("Color", "Sky", "Sky");
-      numberSetting = new Slider("Color Speed", 18, 1, 54, 1);
+   @Override
+   public void onEnable() {
+      setEnabled(false);
    }
 }

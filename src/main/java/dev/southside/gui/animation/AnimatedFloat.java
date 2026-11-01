@@ -1,6 +1,6 @@
 package dev.southside.gui.animation;
 
-import dev.southside.util.ElapsedTimer;
+import dev.southside.utils.ElapsedTimer;
 
 public class AnimatedFloat {
    public final ElapsedTimer timer;

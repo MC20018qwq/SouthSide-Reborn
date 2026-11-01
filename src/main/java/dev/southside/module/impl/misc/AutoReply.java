@@ -1,14 +1,14 @@
 package dev.southside.module.impl.misc;
 
 import dev.southside.ai.DeepSeekChatClient;
-import dev.southside.event.EventTarget;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.impl.PacketEvent;
+import dev.southside.event.events.PacketEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ChatUtil;
+import dev.southside.utils.ChatUtils;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -160,7 +160,7 @@ public class AutoReply extends Module {
          if (error) {
             text.setStyle(Style.EMPTY.withColor(Formatting.RED));
          }
-         chatHud.addMessage(Text.empty().append(ChatUtil.chatPrefix).append(text));
+         chatHud.addMessage(Text.empty().append(ChatUtils.chatPrefix).append(text));
       });
    }
 
@@ -275,7 +275,7 @@ public class AutoReply extends Module {
       levelPrefixPattern = Pattern.compile("^[\\u4e00-\\u9fff]+\\s+[IVX]+\\s*\\|\\s*");
    }
 
-   @EventTarget
+   @EventHandler
    public void onPacket(PacketEvent packetEvent) {
       if (packetEvent.getDirection() == PacketDirection.RECEIVE) {
          if (Module.minecraftClient.player != null && Module.minecraftClient.getNetworkHandler() != null) {

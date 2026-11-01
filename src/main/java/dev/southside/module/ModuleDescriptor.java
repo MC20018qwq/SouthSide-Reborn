@@ -1,8 +1,8 @@
 package dev.southside.module;
 
-import dev.southside.config.ConfigSource;
+import cc.polyfrost.oneconfig.config.migration.Migrator;
 import dev.southside.config.Configurable;
-import dev.southside.config.ModuleSettings;
+import cc.polyfrost.oneconfig.config.elements.OptionPage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,13 +11,13 @@ public class ModuleDescriptor implements Comparable<ModuleDescriptor> {
    public final String name;
    public final Category category;
    @Nullable
-   public final String description;
-   public final int sortIndex;
-   public final int orderIndex;
+   public final String iconPath;
+   public final int iconWidth;
+   public final int iconHeight;
    @Nullable
-   public final ConfigSource factory;
+   public final Migrator migrator;
    @NotNull
-   public final ModuleSettings settings;
+   public final OptionPage settings;
    public Configurable configurable;
 
    @Override
@@ -31,26 +31,26 @@ public class ModuleDescriptor implements Comparable<ModuleDescriptor> {
       }
    }
 
-   public ModuleDescriptor(@NotNull String name, Category category, @Nullable String description, ConfigSource configSource) {
+   public ModuleDescriptor(@NotNull String name, Category category, @Nullable String iconPath, Migrator migrator) {
       this.name = name;
       this.category = category;
-      this.description = description;
-      this.sortIndex = -1;
-      this.orderIndex = -1;
-      this.factory = configSource;
-      this.settings = new ModuleSettings(name, this);
+      this.iconPath = iconPath;
+      this.iconWidth = -1;
+      this.iconHeight = -1;
+      this.migrator = migrator;
+      this.settings = new OptionPage(name, this);
    }
 
-   public ModuleDescriptor(String name, Category category, @Nullable ConfigSource configSource) {
-      this(name, category, null, configSource);
+   public ModuleDescriptor(String name, Category category, @Nullable Migrator migrator) {
+      this(name, category, null, migrator);
    }
 
    public ModuleDescriptor(String name, Category category) {
       this(name, category, null, null);
    }
 
-   public ModuleDescriptor(String name, Category category, @Nullable String description) {
-      this(name, category, description, null);
+   public ModuleDescriptor(String name, Category category, @Nullable String iconPath) {
+      this(name, category, iconPath, null);
    }
 
    public int compareTo(@NotNull ModuleDescriptor moduleDescriptor) {

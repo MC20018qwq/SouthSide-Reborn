@@ -1,225 +1,186 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.module.Category;
-import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import java.util.ArrayList;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.TickEvent;
+import dev.southside.module.Category;
+import dev.southside.module.Module;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.world.WorldTimeOverride;
+import java.util.StringJoiner;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 
 public class WorldManager extends Module {
    public final Switch time = new Switch("Time", false);
    public final Dropdown timeMode = new Dropdown("Time Mode", "Pinned", "Pinned", "Fast");
-   public Slider timeValue = new Slider("Time Value", 1, 0, 24, 1);
-   public Slider timeSpeed = new Slider("Time Speed", 2.0, 0.5, 20.0, 0.5);
+   public final Slider timeValue = new Slider("Time Value", 1, 0, 24, 1);
+   public final Slider timeSpeed = new Slider("Time Speed", 2.0, 0.5, 20.0, 0.5);
    public final Switch weather = new Switch("Weather", false);
    public final Dropdown weatherMode = new Dropdown("Weather Mode", "Clear", "Clear", "Rain", "Thunder", "Snow");
-   public long worldTime;
-   public boolean shouldTickTimeOfDay;
-   public long fastTime;
-   public long lastFrameTime;
-   public float rainGradient;
-   public float thunderGradient;
-   public boolean raining;
-   public static boolean snowing = false;
-   public static boolean thundering = false;
+   public static boolean forceSnow;
+   public static boolean forceRain;
 
-   @Override
-   public void onEnable() {
-      if (Module.minecraftClient.world != null) {
-         this.worldTime = Module.minecraftClient.world.getTime();
-         this.shouldTickTimeOfDay = Module.minecraftClient.world.shouldTickTimeOfDay;
-         this.fastTime = this.worldTime;
-         this.lastFrameTime = System.currentTimeMillis();
-         this.rainGradient = Module.minecraftClient.world.getRainGradient(1.0F);
-         this.thunderGradient = Module.minecraftClient.world.getThunderGradient(1.0F);
-         this.raining = Module.minecraftClient.world.getLevelProperties().isRaining();
-      }
-   }
-
-   public Boolean isTimeValueVisible() {
-      if (this.time.getValue()) {
-         Dropdown timeMode = this.timeMode;
-         String str = "Pinned";
-         if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
-         }
-      }
-
-      boolean flag2 = true;
-      return flag2;
-   }
-
-   public Boolean isTimeModeVisible() {
-      boolean flag = !this.time.getValue();
-
-      return flag;
-   }
-
-   public Boolean isTimeSpeedVisible() {
-      if (this.time.getValue()) {
-         Dropdown timeMode = this.timeMode;
-         String str = "Fast";
-         if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
-            boolean flag = false;
-            return flag;
-         }
-      }
-
-      boolean flag2 = true;
-      return flag2;
-   }
-
-   public Boolean isWeatherModeVisible() {
-      boolean flag = !this.weather.getValue();
-
-      return flag;
-   }
+   private final WorldTimeOverride timeOverride = new WorldTimeOverride();
+   private ClientWorld weatherWorld;
+   private float serverRainGradient;
+   private float serverThunderGradient;
+   private boolean serverRaining;
+   private boolean weatherOverridden;
 
    public WorldManager() {
       super(Category.Render, "WorldManager");
    }
 
    @Override
-   public void onDisable() {
-      snowing = false;
-      thundering = false;
-      if (Module.minecraftClient.world != null) {
-         Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.worldTime, this.shouldTickTimeOfDay);
-         Module.minecraftClient.world.getLevelProperties().setRaining(this.raining);
-         Module.minecraftClient.world.setRainGradient(this.rainGradient);
-         Module.minecraftClient.world.setThunderGradient(this.thunderGradient);
-      }
+   public void initPostRunnable() {
+      super.initPostRunnable();
+      hideIf(timeMode.getLabel(), () -> !time.getValue());
+      hideIf(timeValue.getLabel(), () -> !time.getValue() || !timeMode.isMode("Pinned"));
+      hideIf(timeSpeed.getLabel(), () -> !time.getValue() || !timeMode.isMode("Fast"));
+      hideIf(weatherMode.getLabel(), () -> !weather.getValue());
    }
 
    @Override
    public String getInfoText() {
-      ArrayList arrayList = new ArrayList();
-      if (this.time.getValue()) {
-         Dropdown timeMode = this.timeMode;
-         String str = "Pinned";
-         ArrayList arrayList2;
-         String str2;
-         if (!timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
-            str2 = "Time:Fast";
-            arrayList2 = arrayList;
-         } else {
-            str2 = "Time:Pinned";
-            arrayList2 = arrayList;
-         }
-
-         arrayList2.add(str2);
+      StringJoiner info = new StringJoiner(" ");
+      if (time.getValue()) {
+         info.add("Time:" + timeMode.getCurrentValue());
       }
-
-      if (this.weather.getValue()) {
-         arrayList.add("Weather:" + this.weatherMode.getCurrentValue());
+      if (weather.getValue()) {
+         info.add("Weather:" + weatherMode.getCurrentValue());
       }
-
-      return String.join(" ", arrayList);
+      return info.toString();
    }
 
    @Override
-   public void initPostRunnable() {
-      super.initPostRunnable();
-      this.hideIf(this.timeMode.getLabel(), this::isTimeModeVisible);
-      this.hideIf(this.timeValue.getLabel(), this::isTimeValueVisible);
-      this.hideIf(this.timeSpeed.getLabel(), this::isTimeSpeedVisible);
-      this.hideIf(this.weatherMode.getLabel(), this::isWeatherModeVisible);
+   public void onEnable() {
+      timeOverride.capture(mc.world);
+      captureWeather(mc.world);
    }
 
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (!packetEvent.isSend()) {
-         if (this.time.getValue() && packetEvent.getPacket() instanceof WorldTimeUpdateS2CPacket worldTimeUpdateS2CPacket) {
-            this.worldTime = worldTimeUpdateS2CPacket.time();
-            packetEvent.setCancelled(true);
-         }
+   @Override
+   public void onDisable() {
+      timeOverride.restore(mc.world);
+      restoreWeather();
+      weatherWorld = null;
+   }
 
-         if (this.weather.getValue()
-            && packetEvent.getPacket() instanceof GameStateChangeS2CPacket gameStateChangeS2CPacket
-            && (
-               gameStateChangeS2CPacket.getReason() == GameStateChangeS2CPacket.RAIN_STARTED
-                  || gameStateChangeS2CPacket.getReason() == GameStateChangeS2CPacket.RAIN_STOPPED
-                  || gameStateChangeS2CPacket.getReason() == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED
-                  || gameStateChangeS2CPacket.getReason() == GameStateChangeS2CPacket.THUNDER_GRADIENT_CHANGED
-            )) {
-            packetEvent.setCancelled(true);
-         }
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (event.isSend()) {
+         return;
       }
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (Module.minecraftClient.world != null) {
-         if (this.time.getValue()) {
-            Dropdown timeMode = this.timeMode;
-            String str = "Pinned";
-            if (timeMode.options[timeMode.getValue()].equalsIgnoreCase(str)) {
-               Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.timeValue.getValue().longValue() * 1000L, false);
-            } else {
-               long l = System.currentTimeMillis();
-               long lastFrameTime = l - this.lastFrameTime;
-               this.lastFrameTime = l;
-               double d = (double)lastFrameTime / 50.0 * this.timeSpeed.getValue().doubleValue();
-               this.fastTime += (long)(d * 20.0);
-               Module.minecraftClient.world.setTime(Module.minecraftClient.world.getTime(), this.fastTime, false);
-            }
-         }
-
-         if (this.weather.getValue()) {
-            Dropdown weatherMode = this.weatherMode;
-            Dropdown modeSetting2 = weatherMode;
-            String str2 = "Clear";
-            if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
-               snowing = false;
-               thundering = false;
-               Module.minecraftClient.world.getLevelProperties().setRaining(false);
-               Module.minecraftClient.world.setRainGradient(0.0F);
-               Module.minecraftClient.world.setThunderGradient(0.0F);
-            } else {
-               weatherMode = this.weatherMode;
-               modeSetting2 = weatherMode;
-               str2 = "Rain";
-               if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
-                  snowing = false;
-                  thundering = true;
-                  Module.minecraftClient.world.getLevelProperties().setRaining(true);
-                  Module.minecraftClient.world.setRainGradient(1.0F);
-                  Module.minecraftClient.world.setThunderGradient(0.0F);
-               } else {
-                  weatherMode = this.weatherMode;
-                  modeSetting2 = weatherMode;
-                  str2 = "Thunder";
-                  if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
-                     snowing = false;
-                     thundering = true;
-                     Module.minecraftClient.world.getLevelProperties().setRaining(true);
-                     Module.minecraftClient.world.setRainGradient(1.0F);
-                     Module.minecraftClient.world.setThunderGradient(1.0F);
-                  } else {
-                     weatherMode = this.weatherMode;
-                     modeSetting2 = weatherMode;
-                     str2 = "Snow";
-                     if (modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str2)) {
-                        snowing = true;
-                        thundering = false;
-                        Module.minecraftClient.world.getLevelProperties().setRaining(true);
-                        Module.minecraftClient.world.setRainGradient(1.0F);
-                        Module.minecraftClient.world.setThunderGradient(0.0F);
-                     }
-                  }
+      ClientWorld world = mc.world;
+      if (time.getValue() && event.getPacket() instanceof WorldTimeUpdateS2CPacket packet) {
+         event.setCancelled(true);
+         mc.execute(() -> {
+            if (mc.world == world) {
+               timeOverride.acceptServerTime(world, packet);
+               if (!isEnabled() || !time.getValue()) {
+                  timeOverride.restore(world);
                }
             }
-         } else {
-            snowing = false;
-            thundering = false;
-         }
+         });
+      } else if (weather.getValue() && event.getPacket() instanceof GameStateChangeS2CPacket packet
+         && isWeatherUpdate(packet)) {
+         event.setCancelled(true);
+         mc.execute(() -> {
+            if (world != null && mc.world == world) {
+               if (weatherWorld != world) {
+                  captureWeather(world);
+               }
+               if (packet.getReason() == GameStateChangeS2CPacket.RAIN_STARTED) {
+                  serverRaining = true;
+               } else if (packet.getReason() == GameStateChangeS2CPacket.RAIN_STOPPED) {
+                  serverRaining = false;
+               } else if (packet.getReason() == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED) {
+                  serverRainGradient = packet.getValue();
+               } else if (packet.getReason() == GameStateChangeS2CPacket.THUNDER_GRADIENT_CHANGED) {
+                  serverThunderGradient = packet.getValue();
+               }
+               if (!weatherOverridden || !isEnabled() || !weather.getValue()) {
+                  applyServerWeather(world);
+               }
+               if (!isEnabled()) {
+                  weatherWorld = null;
+               }
+            }
+         });
       }
+   }
+
+   private boolean isWeatherUpdate(GameStateChangeS2CPacket packet) {
+      return packet.getReason() == GameStateChangeS2CPacket.RAIN_STARTED
+         || packet.getReason() == GameStateChangeS2CPacket.RAIN_STOPPED
+         || packet.getReason() == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED
+         || packet.getReason() == GameStateChangeS2CPacket.THUNDER_GRADIENT_CHANGED;
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      ClientWorld world = mc.world;
+      if (weatherWorld != world) {
+         captureWeather(world);
+      }
+      if (world == null) {
+         timeOverride.capture(null);
+         return;
+      }
+      if (!time.getValue()) {
+         timeOverride.restore(world);
+      } else if (timeMode.isMode("Pinned")) {
+         timeOverride.applyPinned(world, timeValue.getValue().longValue() * 1000L);
+      } else {
+         timeOverride.applyFast(world, timeSpeed.getValue().doubleValue());
+      }
+      if (weather.getValue()) {
+         applyWeather(world);
+      } else {
+         restoreWeather();
+      }
+   }
+
+   private void applyWeather(ClientWorld world) {
+      if (!weatherOverridden) {
+         captureWeather(world);
+      }
+      weatherOverridden = true;
+      forceSnow = weatherMode.isMode("Snow");
+      forceRain = weatherMode.isMode("Rain") || weatherMode.isMode("Thunder");
+      boolean raining = !weatherMode.isMode("Clear");
+      world.getLevelProperties().setRaining(raining);
+      world.setRainGradient(raining ? 1.0F : 0.0F);
+      world.setThunderGradient(weatherMode.isMode("Thunder") ? 1.0F : 0.0F);
+   }
+
+   private void captureWeather(ClientWorld world) {
+      weatherWorld = world;
+      weatherOverridden = false;
+      forceSnow = false;
+      forceRain = false;
+      if (world != null) {
+         serverRainGradient = world.getRainGradient(1.0F);
+         serverThunderGradient = world.getThunderGradient(1.0F);
+         serverRaining = world.getLevelProperties().isRaining();
+      }
+   }
+
+   private void restoreWeather() {
+      forceSnow = false;
+      forceRain = false;
+      if (weatherOverridden && weatherWorld != null && weatherWorld == mc.world) {
+         applyServerWeather(weatherWorld);
+      }
+      weatherOverridden = false;
+   }
+
+   private void applyServerWeather(ClientWorld world) {
+      world.getLevelProperties().setRaining(serverRaining);
+      world.setRainGradient(serverRainGradient);
+      world.setThunderGradient(serverThunderGradient);
    }
 }

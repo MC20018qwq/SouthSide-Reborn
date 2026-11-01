@@ -1,9 +1,9 @@
 package dev.southside.player;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.InteractItemEvent;
-import dev.southside.event.impl.ItemUseEvent;
-import dev.southside.util.MinecraftInstance;
+import dev.southside.event.events.InteractItemEvent;
+import dev.southside.event.events.ItemUseEvent;
+import dev.southside.utils.MinecraftInstance;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;

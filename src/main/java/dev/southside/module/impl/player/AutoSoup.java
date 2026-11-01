@@ -1,111 +1,101 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickInvokeEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.RotationAppliedEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ElapsedTimer;
-import dev.southside.util.ItemUtil;
-import dev.southside.util.network.PacketDispatcher;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ElapsedTimer;
+import dev.southside.utils.ItemUtil;
+import dev.southside.utils.network.PacketUtils;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult.Success;
 import net.minecraft.util.ActionResult.SwingSource;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class AutoSoup extends Module {
-   public Slider health = new Slider("Health", 15, 0, 20, 1);
-   public Slider minDelay = new Slider("Min Delay", 300, 0, 1000, 1);
-   public Slider maxDelay = new Slider("Max Delay", 500, 0, 1000, 1);
-   public Switch autoRefill = new Switch("Auto Refill", false);
-   public ElapsedTimer clickTimer = new ElapsedTimer();
-   public ElapsedTimer refillTimer = new ElapsedTimer();
-   public int soupSlot = -1;
-   public int previousSlot;
+   public final Slider health = new Slider("Health", 15, 0, 20, 1);
+   public final Slider minDelay = new Slider("Min Delay", 300, 0, 1000, 1);
+   public final Slider maxDelay = new Slider("Max Delay", 500, 0, 1000, 1);
+   public final Switch autoRefill = new Switch("Auto Refill", false);
 
-   @Override
-   public void onDisable() {
-      this.soupSlot = -1;
-   }
-
-   public void refillSoupToHotbar() {
-      int n = ItemUtil.findItemInSlots(9, 36, Items.MUSHROOM_STEW);
-      if (n != -1) {
-         int emptyHotbarSlot = this.findEmptyHotbarSlot();
-         if (emptyHotbarSlot != -1) {
-            Module.minecraftClient.interactionManager.clickSlot(0, n, emptyHotbarSlot, SlotActionType.SWAP, Module.minecraftClient.player);
-         }
-      }
-   }
-
-   public int findSoupInHotbar() {
-      for (int i = 0; i < 9; i++) {
-         if (Module.minecraftClient.player.getInventory().getStack(i).getItem() == Items.MUSHROOM_STEW) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
+   private final ElapsedTimer useTimer = new ElapsedTimer();
+   private final ElapsedTimer refillTimer = new ElapsedTimer();
 
    public AutoSoup() {
       super(Category.Player, "AutoSoup", "自动喝汤");
    }
 
-   public int findEmptyHotbarSlot() {
-      for (int i = 0; i < 9; i++) {
-         if (Module.minecraftClient.player.getInventory().getStack(i).isEmpty()) {
-            return i;
+   @EventHandler
+   public void onRotationApplied(RotationAppliedEvent event) {
+      if (mc.player == null || mc.interactionManager == null) {
+         return;
+      }
+      if (autoRefill.getValue() && !mc.player.lastSprinting && refillTimer.hasElapsed(50L)) {
+         refillHotbar();
+         refillTimer.reset();
+      }
+      if (useTimer.hasElapsed(randomDelay()) && mc.player.age > 10 && mc.player.getHealth() < health.getValue().floatValue()) {
+         int soupSlot = findSoupSlot();
+         if (soupSlot != -1) {
+            consumeSoup(soupSlot);
+         }
+         useTimer.reset();
+      }
+   }
+
+   private void consumeSoup(int soupSlot) {
+      int previousSlot = mc.player.getInventory().selectedSlot;
+      mc.player.getInventory().selectedSlot = soupSlot;
+      try {
+         if (mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND) instanceof Success success
+            && success.swingSource() == SwingSource.CLIENT) {
+            PacketUtils.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+         }
+         ItemStack remaining = mc.player.getInventory().getStack(soupSlot);
+         if (remaining.getItem() == Items.BOWL || remaining.getItem() == Items.MUSHROOM_STEW) {
+            mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(Action.DROP_ITEM, BlockPos.ORIGIN, Direction.DOWN));
+            mc.player.getInventory().setStack(soupSlot, ItemStack.EMPTY);
+         }
+      } finally {
+         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.interactionManager.syncSelectedSlot();
+      }
+   }
+
+   private void refillHotbar() {
+      int sourceSlot = ItemUtil.findItemInSlots(9, 36, Items.MUSHROOM_STEW);
+      if (sourceSlot == -1) {
+         return;
+      }
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).isEmpty()) {
+            mc.interactionManager.clickSlot(0, sourceSlot, slot, SlotActionType.SWAP, mc.player);
+            return;
          }
       }
+   }
 
+   private int findSoupSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() == Items.MUSHROOM_STEW) {
+            return slot;
+         }
+      }
       return -1;
    }
 
-   public long nextRandomDelay() {
-      double d = this.minDelay.getValue().doubleValue();
-      double d2 = this.maxDelay.getValue().doubleValue();
-      return (long)(d + Math.random() * (d2 - d));
-   }
-
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (this.autoRefill.getValue() && !Module.minecraftClient.player.lastSprinting && this.refillTimer.hasElapsed(50L)) {
-         this.refillSoupToHotbar();
-         this.refillTimer.reset();
-      }
-
-      if (this.clickTimer.hasElapsed(this.nextRandomDelay())
-         && Module.minecraftClient.player.age > 10
-         && Module.minecraftClient.player.getHealth() < this.health.getValue().floatValue()) {
-         this.soupSlot = this.findSoupInHotbar();
-         if (this.soupSlot != -1) {
-            this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-            Module.minecraftClient.player.getInventory().selectedSlot = this.soupSlot;
-            if (Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, Hand.MAIN_HAND) instanceof Success success
-               && success.swingSource() == SwingSource.CLIENT) {
-               PacketDispatcher.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
-            }
-
-            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(this.soupSlot);
-            if (stack.getItem() == Items.BOWL || stack.getItem() == Items.MUSHROOM_STEW) {
-               Module.minecraftClient.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(Action.DROP_ITEM, BlockPos.ORIGIN, Direction.DOWN));
-               Module.minecraftClient.player.getInventory().setStack(this.soupSlot, ItemStack.EMPTY);
-            }
-
-            Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-            Module.minecraftClient.interactionManager.syncSelectedSlot();
-         }
-
-         this.clickTimer.reset();
-      }
+   private long randomDelay() {
+      double minimum = minDelay.getValue().doubleValue();
+      double maximum = maxDelay.getValue().doubleValue();
+      return (long)(minimum + Math.random() * (maximum - minimum));
    }
 }

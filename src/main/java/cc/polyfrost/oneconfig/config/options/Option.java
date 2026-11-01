@@ -1,7 +1,5 @@
 package cc.polyfrost.oneconfig.config.options;
 
-import dev.southside.setting.SettingValue;
-
 import com.google.gson.JsonObject;
 import dev.southside.config.Configurable;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
@@ -11,12 +9,11 @@ import org.jetbrains.annotations.NotNull;
 public abstract class Option<V> implements IOption {
    public final String name;
    public final V defaultValue;
-   @SettingValue
    public V value;
    public transient BasicOption option = null;
 
-   public void setValue(Object obj) {
-      this.value = (V)obj;
+   public void setValue(Object value) {
+      this.value = (V)value;
       if (this.option != null) {
          this.option.fireChangeListeners();
       }
@@ -26,12 +23,11 @@ public abstract class Option<V> implements IOption {
       return this.value;
    }
 
-   public Object getDefaultValue() {
+   public V getDefaultValue() {
       return this.defaultValue;
    }
 
    public void resetToDefault() {
-
       try {
          this.value = this.defaultValue;
          Configurable.readFromJson(Configurable.writeToJson(new JsonObject(), this), this);
@@ -40,10 +36,10 @@ public abstract class Option<V> implements IOption {
       }
    }
 
-   public Option(@NotNull String str, @NotNull Object obj) {
-      this.name = Objects.requireNonNull(str);
-      this.defaultValue = (V)obj;
-      this.value = (V)obj;
+   public Option(@NotNull String name, @NotNull Object defaultValue) {
+      this.name = Objects.requireNonNull(name);
+      this.defaultValue = (V)defaultValue;
+      this.value = (V)defaultValue;
       this.resetToDefault();
    }
 

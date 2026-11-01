@@ -1,6 +1,6 @@
 package wtf.southside;
 
-import dev.southside.util.ChatUtil;
+import dev.southside.utils.ChatUtils;
 import java.lang.invoke.MethodHandles.Lookup;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
@@ -105,7 +105,7 @@ public class WebsocketClient {
 
             if (this.webSocket.isOutputClosed() || this.webSocket.isInputClosed() || System.currentTimeMillis() - this.lastActivityTime > 5000L) {
                this.webSocket.abort();
-               ChatUtil.sendReconnectNotice();
+               ChatUtils.sendReconnectNotice();
                this.beginConnect();
             }
          } catch (Exception exception) {

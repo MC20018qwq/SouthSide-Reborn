@@ -1,155 +1,34 @@
 package dev.southside.module.impl.render;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.GameRendererRenderEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.render.WorldToScreen;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.render.WorldToScreen;
 import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.TntEntity;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 
 public class TNTips extends Module {
-   public final Switch TNTWarning = new Switch("TNT Warning", true);
+   private static final int WARNING_DURATION_TICKS = 40;
+   public final Switch tntWarning = new Switch("TNT Warning", true);
    public final Slider warningRange = new Slider("Warning Range", 30.0F, 1.0F, 10.0F, 1.0F);
    public final Switch warningSound = new Switch("Warning Sound", true);
-   public final Switch TNTCountdown = new Switch("TNT Countdown", true);
+   public final Switch tntCountdown = new Switch("TNT Countdown", true);
    public final Slider countdownScale = new Slider("Countdown Scale", 1.5F, 0.5F, 5.0F, 0.1F);
-   public int warningTicks = 0;
-   public static final int INT_VALUE = 40;
-   public final Set<Integer> warnedTntIds = new HashSet<>();
-
-   public void renderCountdowns(DrawContext drawContext, float f) {
-      float f2 = this.countdownScale.getValue().floatValue();
-
-      for (Entity entity : Module.minecraftClient.world.getEntities()) {
-         if (entity instanceof TntEntity) {
-            TntEntity tntEntity = (TntEntity)entity;
-            int fuse = tntEntity.getFuse();
-            float f3 = (float)fuse / 20.0F;
-            Vec3d vec3d = tntEntity.getLerpedPos(f).add(0.0, (double)tntEntity.getHeight() + 0.5, 0.0);
-            double d = vec3d.x;
-            double d2 = vec3d.y;
-            double d3 = vec3d.z;
-            Vec2f boxScreenCenter = WorldToScreen.getBoxScreenCenter(d, d2, d3, 0.0, 0.0);
-            if (boxScreenCenter != null) {
-               String str = String.format("%.1fs", f3);
-               int n;
-               if (f3 > 2.0F) {
-                  n = -11141291;
-               } else if (f3 > 1.0F) {
-                  n = -171;
-               } else {
-                  n = -43691;
-               }
-
-               TextRenderer textRenderer = Module.minecraftClient.textRenderer;
-               MatrixStack matrices = drawContext.getMatrices();
-               matrices.push();
-               matrices.translate(boxScreenCenter.x, boxScreenCenter.y, 0.0F);
-               matrices.scale(f2, f2, 1.0F);
-               int width = textRenderer.getWidth(str);
-               int n2 = -width / 2;
-               int n3 = n2 - 3;
-               int n4 = n2 + width + 3;
-               drawContext.fill(n3, -11, n4, 2, Integer.MIN_VALUE);
-               drawContext.drawText(textRenderer, Text.literal(str), n2, -9, n, true);
-               matrices.pop();
-            }
-         }
-      }
-   }
-
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-         DrawContext drawContext = gameRendererRenderEvent.getDrawContext();
-         if (this.TNTWarning.getValue() && this.warningTicks > 0) {
-            this.renderWarningOverlay(drawContext);
-         }
-
-         if (this.TNTCountdown.getValue()) {
-            this.renderCountdowns(drawContext, gameRendererRenderEvent.getTickDelta());
-         }
-      }
-   }
-
-   public static boolean isEntityGone(Integer integer) {
-      return Module.minecraftClient.world.getEntityById(integer) == null;
-   }
-
-   @Override
-   public void onEnable() {
-      super.onEnable();
-      this.warningTicks = 0;
-      this.warnedTntIds.clear();
-   }
-
-   public void renderWarningOverlay(DrawContext drawContext) {
-      TextRenderer textRenderer = Module.minecraftClient.textRenderer;
-      int scaledWidth = Module.minecraftClient.getWindow().getScaledWidth();
-      int scaledHeight = Module.minecraftClient.getWindow().getScaledHeight();
-      String str = "TNT is coming!!!";
-      float f = 4.0F;
-      float f2 = this.warningTicks > 10 ? 1.0F : (float)this.warningTicks / 10.0F;
-
-      int n = (int)(f2 * 255.0F);
-      int n2 = n << 24 | 16733525;
-      MatrixStack matrices = drawContext.getMatrices();
-      matrices.push();
-      float f3 = (float)scaledWidth / 2.0F;
-      float f4 = (float)scaledHeight / 4.0F;
-      matrices.translate(f3, f4, 0.0F);
-      matrices.scale(f, f, 1.0F);
-      int width = textRenderer.getWidth(str);
-      int n3 = -width / 2;
-      int n4 = -9 / 2;
-      drawContext.drawText(textRenderer, Text.literal(str), n3 + 1, n4 + 1, n << 24 | 4134165, false);
-      drawContext.drawText(textRenderer, Text.literal(str), n3, n4, n2, false);
-      matrices.pop();
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.PRE) {
-         if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-            if (this.warningTicks > 0) {
-               this.warningTicks--;
-            }
-
-            if (this.TNTWarning.getValue()) {
-               double d = this.warningRange.getValue().doubleValue();
-               double d2 = d * d;
-               this.warnedTntIds.removeIf(TNTips::isEntityGone);
-
-               for (Entity entity : Module.minecraftClient.world.getEntities()) {
-                  if (entity instanceof TntEntity && !this.warnedTntIds.contains(entity.getId())) {
-                     double d3 = Module.minecraftClient.player.squaredDistanceTo(entity);
-                     if (d3 <= d2) {
-                        this.warnedTntIds.add(entity.getId());
-                        this.warningTicks = 40;
-                        if (this.warningSound.getValue()) {
-                           Module.minecraftClient.player.playSound(SoundEvents.BLOCK_BELL_USE, 1.0F, 1.0F);
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      }
-   }
+   private int warningTicks;
+   private final Set<Integer> warnedTntIds = new HashSet<>();
 
    public TNTips() {
       super(Category.Render, "TNTips", "TNT warning & countdown");
@@ -158,8 +37,106 @@ public class TNTips extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.addOptionDependsOnOption(this.warningRange.getLabel(), this.TNTWarning.getLabel());
-      this.addOptionDependsOnOption(this.warningSound.getLabel(), this.TNTWarning.getLabel());
-      this.addOptionDependsOnOption(this.countdownScale.getLabel(), this.TNTCountdown.getLabel());
+      addOptionDependsOnOption(warningRange.getLabel(), tntWarning.getLabel());
+      addOptionDependsOnOption(warningSound.getLabel(), tntWarning.getLabel());
+      addOptionDependsOnOption(countdownScale.getLabel(), tntCountdown.getLabel());
+   }
+
+   @Override
+   public void onEnable() {
+      resetWarnings();
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      resetWarnings();
+   }
+
+   private void resetWarnings() {
+      warningTicks = 0;
+      warnedTntIds.clear();
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() != Stage.PRE || mc.world == null || mc.player == null) {
+         return;
+      }
+      if (warningTicks > 0) {
+         warningTicks--;
+      }
+      if (!tntWarning.getValue()) {
+         return;
+      }
+      double range = warningRange.getValue().doubleValue();
+      warnedTntIds.removeIf(id -> mc.world.getEntityById(id) == null);
+      for (Entity entity : mc.world.getEntities()) {
+         if (entity instanceof TntEntity && mc.player.squaredDistanceTo(entity) <= range * range
+            && warnedTntIds.add(entity.getId())) {
+            warningTicks = WARNING_DURATION_TICKS;
+            if (warningSound.getValue()) {
+               mc.player.playSound(SoundEvents.BLOCK_BELL_USE, 1.0F, 1.0F);
+            }
+         }
+      }
+   }
+
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (mc.world == null || mc.player == null) {
+         return;
+      }
+      DrawContext context = event.getDrawContext();
+      if (tntWarning.getValue() && warningTicks > 0) {
+         drawWarning(context);
+      }
+      if (tntCountdown.getValue()) {
+         for (Entity entity : mc.world.getEntities()) {
+            if (entity instanceof TntEntity tnt) {
+               drawCountdown(context, event.getTickDelta(), tnt);
+            }
+         }
+      }
+   }
+
+   private void drawCountdown(DrawContext context, float tickDelta, TntEntity tnt) {
+      Vec3d position = tnt.getLerpedPos(tickDelta).add(0.0, tnt.getHeight() + 0.5, 0.0);
+      Vec2f screen = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
+      if (screen == null) {
+         return;
+      }
+      float seconds = tnt.getFuse() / 20.0F;
+      String text = String.format("%.1fs", seconds);
+      int color = seconds > 2.0F ? 0xFF55FF55 : seconds > 1.0F ? 0xFFFFFF55 : 0xFFFF5555;
+      MatrixStack matrices = context.getMatrices();
+      matrices.push();
+      try {
+         matrices.translate(screen.x, screen.y, 0.0F);
+         float scale = countdownScale.getValue().floatValue();
+         matrices.scale(scale, scale, 1.0F);
+         int width = mc.textRenderer.getWidth(text);
+         int left = -width / 2;
+         context.fill(left - 3, -11, left + width + 3, 2, 0x80000000);
+         context.drawText(mc.textRenderer, text, left, -9, color, true);
+      } finally {
+         matrices.pop();
+      }
+   }
+
+   private void drawWarning(DrawContext context) {
+      String text = "TNT is coming!!!";
+      int alpha = (int)(Math.min(1.0F, warningTicks / 10.0F) * 255.0F);
+      MatrixStack matrices = context.getMatrices();
+      matrices.push();
+      try {
+         matrices.translate(mc.getWindow().getScaledWidth() / 2.0F, mc.getWindow().getScaledHeight() / 4.0F, 0.0F);
+         matrices.scale(4.0F, 4.0F, 1.0F);
+         int left = -mc.textRenderer.getWidth(text) / 2;
+         int top = -9 / 2;
+         context.drawText(mc.textRenderer, text, left + 1, top + 1, alpha << 24 | 0x3F1515, false);
+         context.drawText(mc.textRenderer, text, left, top, alpha << 24 | 0xFF5555, false);
+      } finally {
+         matrices.pop();
+      }
    }
 }

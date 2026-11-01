@@ -3,12 +3,12 @@ package dev.southside.command.impl;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.command.argument.ConfigArgumentType;
 import dev.southside.config.ConfigFile;
 import dev.southside.config.ConfigReloadScheduler;
+import net.minecraft.command.CommandSource;
 import net.minecraft.util.Formatting;
 
 public class ConfigCommand extends Command {
@@ -16,64 +16,64 @@ public class ConfigCommand extends Command {
       super("config", "Config command", "cfg");
    }
 
-   public int deleteConfig(CommandContext commandContext) throws CommandSyntaxException {
+   private int deleteConfig(CommandContext<CommandSource> context) {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
-      String argument = (String) commandContext.getArgument("name", String.class);
+      String name = context.getArgument("name", String.class);
 
       try {
-         Southside.INSTANCE.getConfigManager().deleteConfig(argument);
-         this.sendChatGrayPlaceholder("成功删除参数 " + argument + ".", new Object[0]);
+         Southside.INSTANCE.getConfigManager().deleteConfig(name);
+         this.sendChatGrayPlaceholder("成功删除参数 " + name + ".");
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder("Error: " + exception, new Object[0]);
+         this.sendChatErrorPlaceholder("Error: " + exception);
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
-   public int saveConfig(CommandContext commandContext) throws CommandSyntaxException {
-      String argument = (String) commandContext.getArgument("name", String.class);
+   private int saveConfig(CommandContext<CommandSource> context) {
+      String name = context.getArgument("name", String.class);
 
       try {
-         Southside.INSTANCE.getConfigManager().saveConfig(argument);
-         this.sendChatGrayPlaceholder("成功保存参数 " + argument + ".", new Object[0]);
+         Southside.INSTANCE.getConfigManager().saveConfig(name);
+         this.sendChatGrayPlaceholder("成功保存参数 " + name + ".");
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder("Error: " + exception, new Object[0]);
+         this.sendChatErrorPlaceholder("Error: " + exception);
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
-   public int loadConfig(CommandContext commandContext) throws CommandSyntaxException {
+   private int loadConfig(CommandContext<CommandSource> context) {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
-      String argument = (String) commandContext.getArgument("name", String.class);
+      String name = context.getArgument("name", String.class);
 
       try {
          ConfigReloadScheduler.scheduledSave();
-         Southside.INSTANCE.getConfigManager().loadConfig(argument);
-         this.sendChatGrayPlaceholder("成功加载参数 " + argument + ".", new Object[0]);
+         Southside.INSTANCE.getConfigManager().loadConfig(name);
+         this.sendChatGrayPlaceholder("成功加载参数 " + name + ".");
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder("Error: " + exception, new Object[0]);
+         this.sendChatErrorPlaceholder("Error: " + exception);
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 
    @Override
-   public void build(LiteralArgumentBuilder literalArgumentBuilder) {
-      literalArgumentBuilder.then(literal("list").executes(this::listConfigs));
-      literalArgumentBuilder.then(literal("load").then(argument("name", ConfigArgumentType.getInstance()).executes(this::loadConfig)));
-      literalArgumentBuilder.then(literal("remove").then(argument("name", ConfigArgumentType.getInstance()).executes(this::deleteConfig)));
-      literalArgumentBuilder.then(literal("save").then(argument("name", StringArgumentType.string()).executes(this::saveConfig)));
+   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+      builder.then(literal("list").executes(this::listConfigs));
+      builder.then(literal("load").then(argument("name", ConfigArgumentType.getInstance()).executes(this::loadConfig)));
+      builder.then(literal("remove").then(argument("name", ConfigArgumentType.getInstance()).executes(this::deleteConfig)));
+      builder.then(literal("save").then(argument("name", StringArgumentType.string()).executes(this::saveConfig)));
    }
 
-   public int listConfigs(CommandContext commandContext) throws CommandSyntaxException {
+   private int listConfigs(CommandContext<CommandSource> context) {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
-      this.sendChatPrefix("------Configs------", new Object[0]);
+      this.sendChatPrefix("------Configs------");
 
       for (ConfigFile configFile : Southside.INSTANCE.getConfigManager().configs) {
-         this.sendChatInfo(Formatting.RED + configFile.name, new Object[0]);
+         this.sendChatInfo(Formatting.RED + configFile.name);
       }
 
-      return 1;
+      return SINGLE_SUCCESS;
    }
 }

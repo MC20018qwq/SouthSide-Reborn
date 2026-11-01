@@ -1,77 +1,48 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PlayerTickEvent;
+import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.world.Scaffold;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.util.misc.FreecamBridge;
-import dev.southside.util.network.PacketDispatcher;
-import net.minecraft.client.MinecraftClient;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.player.MovementUtils;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 
 public class Stuck extends Module {
    public final Switch disableScaffold = new Switch("Disable Scaffold", false);
-   public final Switch infnite = new Switch("Infnite", false);
+   public final Switch infinite = new Switch("Infnite", false);
+
+   public Stuck() {
+      super(Category.Player, "Stuck", "你会被定住");
+   }
 
    @Override
    public void onEnable() {
       super.onEnable();
-      if (this.disableScaffold.getValue() && Southside.INSTANCE != null) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<Scaffold> clazz = Scaffold.class;
-         Class clazz2 = clazz;
-         Scaffold scaffold = (Scaffold)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
+      if (disableScaffold.getValue() && Southside.INSTANCE != null) {
+         Scaffold scaffold = Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class);
          if (scaffold.isEnabled()) {
             scaffold.setEnabled(false);
          }
       }
    }
 
-   public Stuck() {
-      super(Category.Player, "Stuck", "你会被定住");
-   }
-
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         if (PacketDispatcher.positionOnlyPacketTicks < 19 && !this.infnite.getValue()) {
-            boolean flag2 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-            if (!flag2
-               && FreecamBridge.minecraftClient.player.getVelocity() != null
-               && !FreecamBridge.externalOverride
-               && FreecamBridge.minecraftClient.player != null
-               && !FreecamBridge.velocityHeld) {
-               FreecamBridge.velocityHeld = true;
-               FreecamBridge.cameraOffset = FreecamBridge.minecraftClient.player.getVelocity();
-               FreecamBridge.savedFallDistance = FreecamBridge.minecraftClient.player.fallDistance;
-            }
-         }
-
-         if (this.infnite.getValue()) {
-            if (PacketDispatcher.positionOnlyPacketTicks % 60 == 0) {
-               Module.minecraftClient.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(Module.minecraftClient.player, Mode.START_FALL_FLYING));
-            }
-
-            boolean flag3 = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-            if (!flag3
-               && FreecamBridge.minecraftClient.player.getVelocity() != null
-               && !FreecamBridge.externalOverride
-               && FreecamBridge.minecraftClient.player != null
-               && !FreecamBridge.velocityHeld) {
-               FreecamBridge.velocityHeld = true;
-               FreecamBridge.cameraOffset = FreecamBridge.minecraftClient.player.getVelocity();
-               FreecamBridge.savedFallDistance = FreecamBridge.minecraftClient.player.fallDistance;
-            }
-         }
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (mc.player == null || mc.world == null) {
+         return;
+      }
+      int movementPackets = PacketUtils.movementPacketsSincePositionUpdate;
+      if (infinite.getValue() && movementPackets % 60 == 0) {
+         mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc.player, Mode.START_FALL_FLYING));
+      }
+      if ((infinite.getValue() || movementPackets < 19)
+         && !MovementUtils.externalOverride && mc.player.getVelocity() != null) {
+         MovementUtils.cancelMove();
       }
    }
 }

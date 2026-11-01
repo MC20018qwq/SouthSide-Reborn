@@ -3,15 +3,15 @@ package dev.southside.hud;
 import dev.southside.Southside;
 import dev.southside.gui.animation.EasedValue;
 import dev.southside.gui.animation.Easing;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.render.NvgTexture;
-import dev.southside.util.render.TextWidthComparator;
-import dev.southside.util.render.TextureCache;
+import dev.southside.utils.MinecraftInstance;
+import cc.polyfrost.oneconfig.renderer.asset.NVGAsset;
+import dev.southside.utils.render.TextWidthComparator;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import java.awt.Color;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
@@ -22,18 +22,18 @@ import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 
 public class ArrayListRenderer implements MinecraftInstance {
-   public static Font font = FontRegistry.interRegular;
+   public static Font font = Fonts.REGULAR;
    public final List<ArrayListRenderer.ArrayListEntry> entries = new ArrayList<>();
 
    public static void drawShadowTexture(long context, float x, float y, float width, float height, float opacity) {
       String textureName = "shadow.png";
-      NanoVGRenderer instance = NanoVGRenderer.instance;
-      TextureCache textureCache = TextureCache.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
+      AssetHelper textureCache = AssetHelper.INSTANCE;
       AtomicBoolean textureLoaded = new AtomicBoolean(false);
       String texturePath = "/assets/southside/textures/gui/hud/arraylist/" + textureName;
       instance.renderFrame(var3 -> loadTexture(textureLoaded, textureCache, texturePath, var3));
       if (textureLoaded.get()) {
-         NvgTexture image = textureCache.getBitmapTexture(texturePath);
+         NVGAsset image = textureCache.getBitmapTexture(texturePath);
          float textureWidth = (float)image.getWidth();
          float textureHeight = (float)image.getHeight();
          drawImagePattern(context, image, x, y, 0.0F, 0.0F, width, height, textureWidth, textureHeight, opacity);
@@ -44,7 +44,7 @@ public class ArrayListRenderer implements MinecraftInstance {
       return arrayListEntry.getModule().isEnabled();
    }
 
-   public static void measureLineHeight(float[] fs, NanoVGRenderer nanoVGRenderer, Font font, long l) {
+   public static void measureLineHeight(float[] fs, NanoVGHelper nanoVGRenderer, Font font, long l) {
       fs[0] = nanoVGRenderer.getLineHeight(l, 20.0F, font);
    }
 
@@ -57,16 +57,16 @@ public class ArrayListRenderer implements MinecraftInstance {
       return this.entries.get(0).getTextWidth() / (float)client.getWindow().getScaleFactor();
    }
 
-   public static void measureTextHeight(float[] fs, NanoVGRenderer nanoVGRenderer, long l) {
+   public static void measureTextHeight(float[] fs, NanoVGHelper nanoVGRenderer, long l) {
       fs[0] = nanoVGRenderer.getLineHeight(l, 20.0F, font);
    }
 
-   public static void loadTexture(AtomicBoolean atomicBoolean, TextureCache textureCache, String str, long l) {
+   public static void loadTexture(AtomicBoolean atomicBoolean, AssetHelper textureCache, String str, long l) {
       atomicBoolean.set(textureCache.loadImage(l, str, ArrayListRenderer.class));
    }
 
    public static void drawImagePattern(
-      long l, NvgTexture nvgTexture, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, float f9
+      long l, NVGAsset nvgTexture, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, float f9
    ) {
       float width = (float)nvgTexture.getWidth();
       float height = (float)nvgTexture.getHeight();
@@ -101,7 +101,7 @@ public class ArrayListRenderer implements MinecraftInstance {
    public void renderList(Font font2) {
       this.entries.sort(new TextWidthComparator(font2));
       font = font2;
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       float[] fs = new float[1];
       instance.beginFrame(true, var3 -> measureLineHeight(fs, instance, font2, var3));
       int n = 0;
@@ -135,7 +135,7 @@ public class ArrayListRenderer implements MinecraftInstance {
    }
 
    public float getVisibleListHeight() {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       float[] fs = new float[1];
       instance.beginFrame(true, var2 -> measureTextHeight(fs, instance, var2));
       return ((float)this.entries.stream().filter(ArrayListRenderer::isEntryVisible).count() * (fs[0] + 5.0F) + 10.0F)
@@ -161,7 +161,7 @@ public class ArrayListRenderer implements MinecraftInstance {
          return this.module;
       }
 
-      public void drawEntry(NanoVGRenderer nanoVGRenderer, long l) {
+      public void drawEntry(NanoVGHelper nanoVGRenderer, long l) {
          this.textWidth = nanoVGRenderer.getTextWidth(l, this.module.getDisplayName(), 20.0F, ArrayListRenderer.font);
          float lineHeight = nanoVGRenderer.getLineHeight(l, 20.0F, ArrayListRenderer.font);
          float textWidth = this.entryX + this.owner.getEntryHeight() * (float)MinecraftInstance.client.getWindow().getScaleFactor() - this.textWidth;
@@ -240,7 +240,7 @@ public class ArrayListRenderer implements MinecraftInstance {
       }
 
       public void scheduleRender() {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
+         NanoVGHelper instance = NanoVGHelper.INSTANCE;
          instance.beginFrame(true, var2 -> this.drawEntry(instance, var2));
       }
    }

@@ -1,57 +1,29 @@
 package dev.southside.module.impl.combat;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.Render3DEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.misc.AttackAccessor;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.misc.AttackAccessor;
 import net.minecraft.item.BlockItem;
 import org.apache.commons.lang3.RandomUtils;
 
 public class AutoClicker extends Module {
    public Switch leftClick = new Switch("Left Click", true);
-   public Slider minLeftCPS = new Slider("Min Left CPS", 8.0, 0.0, 20.0, 1.0);
-   public Slider maxLeftCPS = new Slider("Max Left CPS", 10.0, 0.0, 20.0, 1.0);
-   public Switch stopWhileBreak = new Switch("Stop While Break", true);
+   public Slider minLeftCps = new Slider("Min Left CPS", 8.0, 0.0, 20.0, 1.0);
+   public Slider maxLeftCps = new Slider("Max Left CPS", 10.0, 0.0, 20.0, 1.0);
+   public Switch stopWhileBreaking = new Switch("Stop While Break", true);
    public Switch rightClick = new Switch("Right Click", true);
-   public Slider minRightCPS = new Slider("Min Right CPS", 8.0, 0.0, 20.0, 1.0);
-   public Slider maxRightCPS = new Slider("Max Right CPS", 10.0, 0.0, 20.0, 1.0);
+   public Slider minRightCps = new Slider("Min Right CPS", 8.0, 0.0, 20.0, 1.0);
+   public Slider maxRightCps = new Slider("Max Right CPS", 10.0, 0.0, 20.0, 1.0);
    public Switch onlyBlocks = new Switch("Only Blocks", true);
-   public final Stopwatch leftClickTimer = new Stopwatch();
-   public final Stopwatch rightClickTimer = new Stopwatch();
-   public long leftClickDelay;
-   public long rightClickDelay;
-
-   @EventTarget
-   public void onRender3D(Render3DEvent render3DEvent) {
-      if (Module.minecraftClient.player != null) {
-         if (this.leftClick.getValue()
-            && this.leftClickTimer.hasElapsed((double)this.leftClickDelay)
-            && Module.minecraftClient.options.attackKey.isPressed()
-            && (!this.stopWhileBreak.getValue() || !Module.minecraftClient.interactionManager.isBreakingBlock())) {
-            this.leftClickTimer.reset();
-            ((AttackAccessor)Module.minecraftClient).setAttackCooldown(0);
-            ((AttackAccessor)Module.minecraftClient).attack();
-            this.leftClickDelay = (long)(1000.0 / RandomUtils.nextDouble(this.minLeftCPS.getValue().doubleValue(), this.maxLeftCPS.getValue().doubleValue()));
-         }
-
-         if (this.rightClick.getValue()
-            && this.rightClickTimer.hasElapsed((double)this.rightClickDelay)
-            && Module.minecraftClient.options.useKey.isPressed()
-            && (
-               !this.onlyBlocks.getValue()
-                  || Module.minecraftClient.player.getMainHandStack().getItem() instanceof BlockItem
-                  || Module.minecraftClient.player.getOffHandStack().getItem() instanceof BlockItem
-            )) {
-            this.rightClickTimer.reset();
-            ((AttackAccessor)Module.minecraftClient).useItem();
-            this.rightClickDelay = (long)(1000.0 / RandomUtils.nextDouble(this.minRightCPS.getValue().doubleValue(), this.maxRightCPS.getValue().doubleValue()));
-         }
-      }
-   }
+   private final Stopwatch leftClickTimer = new Stopwatch();
+   private final Stopwatch rightClickTimer = new Stopwatch();
+   private long leftClickDelay;
+   private long rightClickDelay;
 
    public AutoClicker() {
       super(Category.Combat, "AutoClicker", "Auto Simulation Click");
@@ -60,7 +32,45 @@ public class AutoClicker extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.linkMinMax(this.minLeftCPS, this.maxLeftCPS);
-      this.linkMinMax(this.minRightCPS, this.maxRightCPS);
+      this.linkMinMax(this.minLeftCps, this.maxLeftCps);
+      this.linkMinMax(this.minRightCps, this.maxRightCps);
+   }
+
+   @EventHandler
+   public void onRender3D(Render3DEvent event) {
+      if (minecraftClient.player == null) {
+         return;
+      }
+      this.handleLeftClick();
+      this.handleRightClick();
+   }
+
+   private void handleLeftClick() {
+      if (this.leftClick.getValue()
+         && this.leftClickTimer.hasElapsed((double)this.leftClickDelay)
+         && minecraftClient.options.attackKey.isPressed()
+         && (!this.stopWhileBreaking.getValue() || !minecraftClient.interactionManager.isBreakingBlock())) {
+         this.leftClickTimer.reset();
+         ((AttackAccessor)minecraftClient).setAttackCooldown(0);
+         ((AttackAccessor)minecraftClient).attack();
+         this.leftClickDelay = nextClickDelay(this.minLeftCps, this.maxLeftCps);
+      }
+   }
+
+   private void handleRightClick() {
+      if (this.rightClick.getValue()
+         && this.rightClickTimer.hasElapsed((double)this.rightClickDelay)
+         && minecraftClient.options.useKey.isPressed()
+         && (!this.onlyBlocks.getValue()
+            || minecraftClient.player.getMainHandStack().getItem() instanceof BlockItem
+            || minecraftClient.player.getOffHandStack().getItem() instanceof BlockItem)) {
+         this.rightClickTimer.reset();
+         ((AttackAccessor)minecraftClient).useItem();
+         this.rightClickDelay = nextClickDelay(this.minRightCps, this.maxRightCps);
+      }
+   }
+
+   private static long nextClickDelay(Slider minimum, Slider maximum) {
+      return (long)(1000.0 / RandomUtils.nextDouble(minimum.getValue().doubleValue(), maximum.getValue().doubleValue()));
    }
 }

@@ -3,17 +3,17 @@ package dev.southside.mixin;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.Southside;
-import dev.southside.event.impl.GameRendererRenderEvent;
-import dev.southside.event.impl.Render3DEvent;
+import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.NoRender;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.RaytraceUtil;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.render.GlStateManagerUtil;
-import dev.southside.util.render.SampleFramebuffer;
-import dev.southside.util.render.ScissorBatcher;
-import dev.southside.util.render.WorldToScreen;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.raytrace.RayCastUtils;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.render.GlStateManagerUtil;
+import dev.southside.utils.render.MultisampleFramebuffer;
+import dev.southside.utils.render.ScissorBatcher;
+import dev.southside.utils.render.WorldToScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.BufferBuilderStorage;
@@ -79,13 +79,13 @@ public abstract class GameRendererMixin {
       if (entity != this.client.player) {
          return entity.raycast(d, f, flag);
       } else {
-         Rotation rotation = RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation() : new Rotation(entity.getYaw(f), entity.getPitch(f));
-         Entity cameraEntity = RaytraceUtil.client.cameraEntity;
+         Rotation rotation = RotationUtils.getRotation() != null ? RotationUtils.getRotation() : new Rotation(entity.getYaw(f), entity.getPitch(f));
+         Entity cameraEntity = RayCastUtils.client.cameraEntity;
          BlockHitResult blockHitResult;
          if (cameraEntity == null) {
             blockHitResult = null;
          } else {
-            Vec3d cameraPosVec = RaytraceUtil.client.player.getCameraPosVec(f);
+            Vec3d cameraPosVec = RayCastUtils.client.player.getCameraPosVec(f);
             float f2 = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
             float f3 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
             float f4 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
@@ -99,7 +99,7 @@ public abstract class GameRendererMixin {
             FluidHandling fluidHandling;
             if (!flag) {
                ShapeType shapeType2 = ShapeType.OUTLINE;
-               ClientWorld world = RaytraceUtil.client.world;
+               ClientWorld world = RayCastUtils.client.world;
                fluidHandling = FluidHandling.NONE;
                shapeType = shapeType2;
                vec3d4 = vec3d2;
@@ -110,7 +110,7 @@ public abstract class GameRendererMixin {
                shapeType = ShapeType.OUTLINE;
                vec3d4 = vec3d2;
                vec3d3 = cameraPosVec;
-               clientWorld = RaytraceUtil.client.world;
+               clientWorld = RayCastUtils.client.world;
             }
 
             blockHitResult = clientWorld.raycast(new RaycastContext(vec3d3, vec3d4, shapeType, fluidHandling, cameraEntity));
@@ -174,7 +174,7 @@ public abstract class GameRendererMixin {
       GlStateManagerUtil.rootSnapshot.cullEnabled = GL11C.glIsEnabled(2884);
       GlStateManagerUtil.rootSnapshot.scissorEnabled = GL11C.glIsEnabled(3089);
       MatrixStack matrixStack = new MatrixStack();
-      SampleFramebuffer.runWithMsaa(() -> {
+      MultisampleFramebuffer.runWithMsaa(() -> {
          matrixStack.push();
          ScissorBatcher.begin(matrixStack);
          Render3DEvent render3DEvent = new Render3DEvent(this.camera, matrixStack, renderTickCounter.getTickDelta(false));
@@ -223,7 +223,7 @@ public abstract class GameRendererMixin {
    )
    public void onRenderInvoke(RenderTickCounter renderTickCounter, boolean flag, CallbackInfo callbackInfo) {
       DrawContext drawContext = new DrawContext(this.client, this.buffers.getEntityVertexConsumers());
-      GameRendererRenderEvent gameRendererRenderEvent = new GameRendererRenderEvent(drawContext, renderTickCounter.getTickDelta(false));
+      Render2DEvent gameRendererRenderEvent = new Render2DEvent(drawContext, renderTickCounter.getTickDelta(false));
       Southside.INSTANCE.getEventBus().post(gameRendererRenderEvent);
       drawContext.draw();
    }

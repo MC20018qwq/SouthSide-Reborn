@@ -1,11 +1,11 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.impl.render.TargetHUD;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
@@ -63,7 +63,7 @@ public class TargetHudFlatElement extends HudElement {
             float f5 = 160.0F * f;
             float f6 = 40.0F * f;
             float f7 = 1.0F * f;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             instance.drawRect(l, f2, f4, f5, f6, new Color(255, 255, 255, 50).getRGB());
             instance.drawRect(l, f2 + f7, f4 + f7, f5 - f7 * 2.0F, f6 - f7 * 2.0F, new Color(20, 20, 20, 100).getRGB());
             instance.drawTextCenteredTop(
@@ -73,7 +73,7 @@ public class TargetHudFlatElement extends HudElement {
                f4 + 11.0F * f,
                -1,
                10.0F * f,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
             float f8 = f2 + 44.0F * f;
             float f9 = f4 + 25.0F * f;

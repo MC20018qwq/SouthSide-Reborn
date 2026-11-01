@@ -17,9 +17,9 @@ public class BiomeMixin {
       cancellable = true
    )
    private void onGetPrecipitationReturn(BlockPos blockPos, int n, CallbackInfoReturnable<Precipitation> callbackInfoReturnable) {
-      if (WorldManager.snowing) {
+      if (WorldManager.forceSnow) {
          callbackInfoReturnable.setReturnValue(Precipitation.SNOW);
-      } else if (WorldManager.thundering) {
+      } else if (WorldManager.forceRain) {
          callbackInfoReturnable.setReturnValue(Precipitation.RAIN);
       }
    }
@@ -30,7 +30,7 @@ public class BiomeMixin {
       cancellable = true
    )
    private void onHasPrecipitationReturn(CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
-      if (WorldManager.snowing || WorldManager.thundering) {
+      if (WorldManager.forceSnow || WorldManager.forceRain) {
          callbackInfoReturnable.setReturnValue(true);
       }
    }
@@ -41,7 +41,7 @@ public class BiomeMixin {
       cancellable = true
    )
    private void onDoesNotSnowReturn(BlockPos blockPos, int n, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
-      if (WorldManager.snowing) {
+      if (WorldManager.forceSnow) {
          callbackInfoReturnable.setReturnValue(false);
       }
    }

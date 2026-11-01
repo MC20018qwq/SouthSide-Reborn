@@ -1,85 +1,61 @@
 package dev.southside.module.impl.combat;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.world.Scaffold;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.Pair;
-import dev.southside.util.TimerUtil;
-import dev.southside.util.combat.TargetFilter;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.TimerUtil;
+import dev.southside.utils.combat.TargetFilter;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.rotation.RotationUtils;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.thrown.ThrownEntity;
 import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 public class AutoRod extends Module {
+   private static final double ROD_SPEED = 1.5;
+   private static final double ROD_GRAVITY = 0.03;
+   private static final int NO_ROD_SLOT = -1;
+   private static final int OFFHAND_SLOT = -2;
    public final Slider delay = new Slider("Delay", 500, 100, 1000, 10);
    public final Slider minRange = new Slider("MinRange", 3.5, 3, 20, 0.1);
    public final Slider maxRange = new Slider("MaxRange", 12, 3, 20, 0.1);
    public final Slider fov = new Slider("Fov", 180.0F, 0.0F, 180.0F, 1.0F);
    public final Slider predictTicks = new Slider("Predict Ticks", 2, 0, 5, 1);
    public final Slider keepTime = new Slider("KeepTime", 500, 100, 2000, 10);
-   public static final double DOUBLE_VALUE = 1.5;
-   public static final double DOUBLE_VALUE2 = 0.03;
-   public Rotation targetRotation;
-   public final TimerUtil rodTimer = new TimerUtil();
+   private Rotation targetRotation;
+   private final TimerUtil rodTimer = new TimerUtil();
    public boolean rodThrown;
-   public long rodRecastTime;
-   public int previousSlot = -1;
-   public Hand rodHand;
-   public LivingEntity livingEntity;
-   public int rodState = 0;
-   public Map<ThrownEntity, Long> thrownEntityTimes = new HashMap<>();
+   private long retractAt;
+   private int previousSlot = -1;
+   private Hand rodHand;
+   private PlayerEntity target;
+   private boolean castPending;
 
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof PlayerInteractEntityC2SPacket) {
-         this.rodState = 0;
-         this.targetRotation = null;
-      } else if (packetEvent.getPacket() instanceof PlayerInteractItemC2SPacket) {
-         PlayerInteractItemC2SPacket packet = (PlayerInteractItemC2SPacket)packetEvent.getPacket();
-         ItemStack itemStack = packet.getHand() == Hand.MAIN_HAND ? Module.minecraftClient.player.getMainHandStack() : Module.minecraftClient.player.getOffHandStack();
-
-         if (itemStack.getItem() instanceof FishingRodItem) {
-            return;
-         }
-
-         this.rodState = 0;
-         this.targetRotation = null;
-      } else if (packetEvent.getPacket() instanceof PlayerActionC2SPacket && ((PlayerActionC2SPacket)packetEvent.getPacket()).getAction() == Action.START_DESTROY_BLOCK) {
-         this.rodState = 0;
-         this.targetRotation = null;
-      }
+   public AutoRod() {
+      super(Category.Combat, "AutoRod", "Automatically uses fishing rods");
    }
 
    @Override
@@ -87,318 +63,187 @@ public class AutoRod extends Module {
       this.linkMinMax(this.minRange, this.maxRange);
    }
 
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         if (Module.minecraftClient.currentScreen == null) {
-            if (!Module.minecraftClient.player.isUsingItem()) {
-               ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-               Class<Scaffold> clazz = Scaffold.class;
-               ModuleManager moduleManager2 = moduleManager;
-               Class clazz2 = clazz;
-               if (!((Scaffold)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-                  long l = System.currentTimeMillis();
-                  if (this.rodThrown) {
-                     if (this.livingEntity != null
-                        && Module.minecraftClient.player.getPos().distanceTo(this.livingEntity.getPos()) < (double)this.minRange.getValue().floatValue()) {
-                        Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, this.rodHand);
-                        if (this.previousSlot != -1) {
-                           Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-                           this.previousSlot = -1;
-                        }
-
-                        this.rodThrown = false;
-                        this.rodState = 0;
-                        this.targetRotation = null;
-                        this.rodHand = null;
-                        this.livingEntity = null;
-                     } else if (l >= this.rodRecastTime) {
-                        Module.minecraftClient.interactionManager.interactItem(Module.minecraftClient.player, this.rodHand);
-                        if (this.previousSlot != -1) {
-                           Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-                           this.previousSlot = -1;
-                        }
-
-                        this.rodThrown = false;
-                        this.rodState = 0;
-                        this.targetRotation = null;
-                        this.rodHand = null;
-                        this.livingEntity = null;
-                     }
-                  } else {
-                     Map<ThrownEntity, Long> ongMap = new HashMap<>();
-
-                     for (Entity entity : Module.minecraftClient.world.getEntities()) {
-                        if (entity instanceof ThrownEntity) {
-                           ThrownEntity thrownEntity = (ThrownEntity)entity;
-                           if (this.thrownEntityTimes.containsKey(thrownEntity)) {
-                              ongMap.put(thrownEntity, this.thrownEntityTimes.get(thrownEntity));
-                           }
-
-                           ongMap.put(thrownEntity, System.currentTimeMillis());
-                        }
-                     }
-
-                     this.thrownEntityTimes = ongMap;
-                     if (this.rodState == 1) {
-                        int n;
-                        if (Module.minecraftClient.player == null) {
-                           n = -1;
-                        } else {
-                           ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-                           if (!offHandStack.isEmpty() && offHandStack.getItem() instanceof FishingRodItem) {
-                              n = -2;
-                           } else {
-                              int n2 = 0;
-
-                              while (true) {
-                                 if (n2 >= 9) {
-                                    n = -1;
-                                    break;
-                                 }
-
-                                 ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n2);
-                                 if (!stack.isEmpty() && stack.getItem() instanceof FishingRodItem) {
-                                    n = n2;
-                                    break;
-                                 }
-
-                                 n2++;
-                              }
-                           }
-                        }
-
-                        if (n == -1) {
-                           this.rodState = 0;
-                           return;
-                        }
-
-                        Hand hand = n != -2 ? Hand.MAIN_HAND : Hand.OFF_HAND;
-
-                        this.rodHand = hand;
-                        if (n != -2) {
-                           this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-                           Module.minecraftClient.player.getInventory().selectedSlot = n;
-                        }
-
-                        ClientPlayerInteractionManager clientPlayerInteractionManager;
-                        ClientPlayerEntity clientPlayerEntity;
-                        Hand hand2;
-                        if (n != -2) {
-                           ClientPlayerEntity player = Module.minecraftClient.player;
-                           ClientPlayerInteractionManager interactionManager = Module.minecraftClient.interactionManager;
-                           hand2 = Hand.MAIN_HAND;
-                           clientPlayerEntity = player;
-                           clientPlayerInteractionManager = interactionManager;
-                        } else {
-                           hand2 = Hand.OFF_HAND;
-                           clientPlayerEntity = Module.minecraftClient.player;
-                           clientPlayerInteractionManager = Module.minecraftClient.interactionManager;
-                        }
-
-                        clientPlayerInteractionManager.interactItem(clientPlayerEntity, hand2);
-                        this.rodThrown = true;
-                        this.rodState = 0;
-                        this.targetRotation = null;
-                     } else {
-                        if (!this.rodTimer.hasPassed((long)this.delay.getValue().intValue())) {
-                           return;
-                        }
-
-                        List<Entity> targetListVar;
-                        if (KillAura.entity != null) {
-                           targetListVar = KillAura.targetList;
-                        } else {
-                           targetListVar = TargetFilter.getTargetsInRange(
-                              this.minRange.getValue().floatValue(), this.maxRange.getValue().floatValue()
-                           );
-                        }
-
-                        List<Entity> entities3 = targetListVar.stream().filter(this::isWithinFov).toList();
-                        if (entities3.isEmpty()) {
-                           return;
-                        }
-
-                        int n3;
-                        if (Module.minecraftClient.player == null) {
-                           n3 = -1;
-                        } else {
-                           ItemStack offHandStack2 = Module.minecraftClient.player.getOffHandStack();
-                           if (!offHandStack2.isEmpty() && offHandStack2.getItem() instanceof FishingRodItem) {
-                              n3 = -2;
-                           } else {
-                              int n4 = 0;
-
-                              while (true) {
-                                 if (n4 >= 9) {
-                                    n3 = -1;
-                                    break;
-                                 }
-
-                                 ItemStack stack2 = Module.minecraftClient.player.getInventory().getStack(n4);
-                                 if (!stack2.isEmpty() && stack2.getItem() instanceof FishingRodItem) {
-                                    n3 = n4;
-                                    break;
-                                 }
-
-                                 n4++;
-                              }
-                           }
-                        }
-
-                        if (n3 == -1) {
-                           return;
-                        }
-
-                        LivingEntity livingEntity2 = (LivingEntity)entities3.get(0);
-                        if (!(livingEntity2 instanceof PlayerEntity)) {
-                           return;
-                        }
-
-                        this.rodTimer.reset();
-                        double d = this.keepTime.getValue().doubleValue() / 50.0;
-                        this.rodRecastTime = l + (long)this.keepTime.getValue().intValue();
-                        this.livingEntity = livingEntity2;
-                        Entity entity7 = livingEntity2;
-                        Vec3d vec3d;
-                        if (Module.minecraftClient.world == null) {
-                           vec3d = null;
-                        } else {
-                           Vec3d vec3d2 = entity7.getPos().subtract(entity7.prevX, entity7.prevY, entity7.prevZ);
-                           double d2 = entity7.getX() + vec3d2.x * d;
-                           double d3 = entity7.getY() + vec3d2.y * d;
-                           double d4 = entity7.getZ() + vec3d2.z * d;
-                           vec3d = new Vec3d(d2, d3 + (double)entity7.getStandingEyeHeight(), d4);
-                        }
-
-                        Vec3d vec3d3 = vec3d;
-                        if (vec3d3 == null) {
-                           return;
-                        }
-
-                        boolean flag14;
-                        if (Module.minecraftClient.player != null && Module.minecraftClient.world != null) {
-                           new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getEyeY(), Module.minecraftClient.player.getZ());
-                           List list = this.traceThrowPath(vec3d3, d);
-                           int n5 = 0;
-
-                           while (true) {
-                              if (n5 >= list.size() - 1) {
-                                 flag14 = false;
-                                 break;
-                              }
-
-                              Vec3d vec3d5 = (Vec3d)list.get(n5);
-                              Vec3d vec3d6 = (Vec3d)list.get(n5 + 1);
-                              BlockHitResult blockHitResult = Module.minecraftClient
-                                 .world
-                                 .raycast(new RaycastContext(vec3d5, vec3d6, ShapeType.COLLIDER, FluidHandling.NONE, Module.minecraftClient.player));
-                              if (blockHitResult.getType() == Type.BLOCK) {
-                                 BlockPos blockPos = blockHitResult.getBlockPos();
-                                 if (!Module.minecraftClient.world.getBlockState(blockPos).isAir()
-                                    && !Module.minecraftClient.world.getBlockState(blockPos).getCollisionShape(Module.minecraftClient.world, blockPos).isEmpty()) {
-                                    flag14 = true;
-                                    break;
-                                 }
-                              }
-
-                              n5++;
-                           }
-                        } else {
-                           flag14 = true;
-                        }
-
-                        if (flag14) {
-                           return;
-                        }
-
-                        MinecraftClient minecraftClient = MinecraftClient.getInstance();
-                        ClientPlayerEntity player2 = minecraftClient.player;
-                        Rotation rotation;
-                        if (player2 == null) {
-                           rotation = new Rotation(0.0F, 0.0F);
-                        } else {
-                           Vec3d vec3d8 = new Vec3d(player2.getX(), player2.getEyeY(), player2.getZ());
-                           Vec3d vec3d11 = vec3d3.subtract(vec3d8);
-                           double d5 = MathHelper.hypot(vec3d11.x, vec3d11.z);
-                           float f7 = (float)(MathHelper.atan2(vec3d11.z, vec3d11.x) * (180.0 / Math.PI)) - 90.0F;
-                           float f8 = (float)(-(MathHelper.atan2(vec3d11.y, d5) * (180.0 / Math.PI)));
-                           rotation = new Rotation(f7, f8);
-                        }
-
-                        this.targetRotation = rotation;
-                        Rotation targetRotation = this.targetRotation;
-                        RotationUtil.rotationCandidates.add(new Pair<>(targetRotation, 0));
-                        moduleManager = Southside.INSTANCE.getModuleManager();
-                        Class<StrafeFix> clazz9 = StrafeFix.class;
-                        ModuleManager moduleManager5 = moduleManager;
-                        Class clazz10 = clazz9;
-                        RotationUtil.currentMoveFixMode = ((StrafeFix)moduleManager5.modules
-                              .stream()
-                              .filter(var1x -> ModuleManager.hasExactClass(clazz10, var1x))
-                              .findFirst()
-                              .orElseThrow())
-                           .resolveMoveFixMode();
-                        this.rodState = 1;
-                     }
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   public AutoRod() {
-      super(Category.Combat, "AutoRod", "Automatically uses fishing rods");
-   }
-
-   public boolean isWithinFov(Entity entity) {
-      float f = this.fov.getValue().floatValue();
-      float f2 = Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F : Math.abs(RotationUtil.getRotationToEntityCenter(entity)[0] - RotationUtil.client.player.getYaw()) % 360.0F;
-
-      return f2 <= f;
-   }
-
    @Override
    public void onEnable() {
       this.rodTimer.reset();
       this.targetRotation = null;
       this.rodHand = null;
-      this.livingEntity = null;
-      this.rodState = 0;
+      this.target = null;
+      this.castPending = false;
       this.rodThrown = false;
-      this.thrownEntityTimes.clear();
+   }
+
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (event.getPacket() instanceof PlayerInteractEntityC2SPacket) {
+         this.cancelPendingCast();
+      } else if (event.getPacket() instanceof PlayerInteractItemC2SPacket packet) {
+         ItemStack stack = packet.getHand() == Hand.MAIN_HAND
+            ? minecraftClient.player.getMainHandStack() : minecraftClient.player.getOffHandStack();
+         if (!(stack.getItem() instanceof FishingRodItem)) {
+            this.cancelPendingCast();
+         }
+      } else if (event.getPacket() instanceof PlayerActionC2SPacket packet && packet.getAction() == Action.START_DESTROY_BLOCK) {
+         this.cancelPendingCast();
+      }
+   }
+
+   private void cancelPendingCast() {
+      this.castPending = false;
+      this.targetRotation = null;
+   }
+
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null
+         || minecraftClient.currentScreen != null || minecraftClient.player.isUsingItem()
+         || Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()) {
+         return;
+      }
+      long now = System.currentTimeMillis();
+      if (this.rodThrown) {
+         if (this.target != null && minecraftClient.player.getPos().distanceTo(this.target.getPos()) < (double)this.minRange.getValue().floatValue()
+            || now >= this.retractAt) {
+            this.retractRod();
+         }
+      } else if (this.castPending) {
+         this.castRod();
+      } else {
+         this.prepareCast(now);
+      }
+   }
+
+   private void retractRod() {
+      minecraftClient.interactionManager.interactItem(minecraftClient.player, this.rodHand);
+      if (this.previousSlot != -1) {
+         minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+         this.previousSlot = -1;
+      }
+      this.rodThrown = false;
+      this.cancelPendingCast();
+      this.rodHand = null;
+      this.target = null;
+   }
+
+   private void castRod() {
+      int rodSlot = this.findRodSlot();
+      if (rodSlot == NO_ROD_SLOT) {
+         this.castPending = false;
+         return;
+      }
+      Hand hand = rodSlot == OFFHAND_SLOT ? Hand.OFF_HAND : Hand.MAIN_HAND;
+      this.rodHand = hand;
+      if (rodSlot != OFFHAND_SLOT) {
+         this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
+         minecraftClient.player.getInventory().selectedSlot = rodSlot;
+      }
+      minecraftClient.interactionManager.interactItem(minecraftClient.player, hand);
+      this.rodThrown = true;
+      this.cancelPendingCast();
+   }
+
+   private int findRodSlot() {
+      if (minecraftClient.player == null) {
+         return NO_ROD_SLOT;
+      }
+      ItemStack offhand = minecraftClient.player.getOffHandStack();
+      if (!offhand.isEmpty() && offhand.getItem() instanceof FishingRodItem) {
+         return OFFHAND_SLOT;
+      }
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         if (!stack.isEmpty() && stack.getItem() instanceof FishingRodItem) {
+            return slot;
+         }
+      }
+      return NO_ROD_SLOT;
+   }
+
+   private void prepareCast(long now) {
+      if (!this.rodTimer.hasPassed((long)this.delay.getValue().intValue())) {
+         return;
+      }
+      List<Entity> candidates = KillAura.target != null
+         ? KillAura.targetList
+         : TargetFilter.getTargetsInRange(this.minRange.getValue().floatValue(), this.maxRange.getValue().floatValue());
+      List<Entity> visibleTargets = candidates.stream().filter(this::isWithinFov).toList();
+      if (visibleTargets.isEmpty() || this.findRodSlot() == NO_ROD_SLOT) {
+         return;
+      }
+      if (!(visibleTargets.get(0) instanceof PlayerEntity player)) {
+         return;
+      }
+      this.rodTimer.reset();
+      double predictionDuration = this.keepTime.getValue().doubleValue() / 50.0;
+      this.retractAt = now + (long)this.keepTime.getValue().intValue();
+      this.target = player;
+      Vec3d predictedPosition = this.predictTargetPosition(player, predictionDuration);
+      if (predictedPosition == null || this.isThrowPathBlocked(predictedPosition, predictionDuration)) {
+         return;
+      }
+      this.targetRotation = RotationUtils.getPlayerRotationToPoint(predictedPosition);
+      RotationUtils.rotationList.add(new Pair<>(this.targetRotation, 0));
+      RotationUtils.strafeFixMode = Southside.INSTANCE.getModuleManager().getModuleByClass(StrafeFix.class).resolveMoveFixMode();
+      this.castPending = true;
+   }
+
+   private Vec3d predictTargetPosition(Entity entity, double ticks) {
+      if (minecraftClient.world == null) {
+         return null;
+      }
+      Vec3d velocity = entity.getPos().subtract(entity.prevX, entity.prevY, entity.prevZ);
+      double x = entity.getX() + velocity.x * ticks;
+      double y = entity.getY() + velocity.y * ticks;
+      double z = entity.getZ() + velocity.z * ticks;
+      return new Vec3d(x, y + (double)entity.getStandingEyeHeight(), z);
+   }
+
+   private boolean isThrowPathBlocked(Vec3d targetPosition, double ticks) {
+      if (minecraftClient.player == null || minecraftClient.world == null) {
+         return true;
+      }
+      List<Vec3d> path = this.traceThrowPath(targetPosition, ticks);
+      for (int index = 0; index < path.size() - 1; index++) {
+         BlockHitResult hit = minecraftClient.world.raycast(
+            new RaycastContext(path.get(index), path.get(index + 1), ShapeType.COLLIDER, FluidHandling.NONE, minecraftClient.player)
+         );
+         if (hit.getType() == Type.BLOCK) {
+            BlockPos pos = hit.getBlockPos();
+            if (!minecraftClient.world.getBlockState(pos).isAir()
+               && !minecraftClient.world.getBlockState(pos).getCollisionShape(minecraftClient.world, pos).isEmpty()) {
+               return true;
+            }
+         }
+      }
+      return false;
+   }
+
+   public boolean isWithinFov(Entity entity) {
+      float maxAngle = this.fov.getValue().floatValue();
+      return RotationUtils.getAngleDifferenceToEntity(entity) <= maxAngle;
    }
 
    public double getPredictScale(Entity entity) {
-      Vec3d pos = entity.getPos();
-      Vec3d pos2 = Module.minecraftClient.player.getPos();
-      double d = pos.distanceTo(pos2);
-      return Math.max(d / 8.0, 1.0);
+      double distance = entity.getPos().distanceTo(minecraftClient.player.getPos());
+      return Math.max(distance / 8.0, 1.0);
    }
 
-   public List traceThrowPath(Vec3d vec3d, double d) {
-      if (Module.minecraftClient.player == null) {
+   public List<Vec3d> traceThrowPath(Vec3d targetPosition, double ticks) {
+      if (minecraftClient.player == null) {
          return List.of();
-      } else {
-         ArrayList arrayList = new ArrayList();
-         Vec3d vec3d2 = new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getEyeY(), Module.minecraftClient.player.getZ());
-         Vec3d vec3d3 = vec3d.subtract(vec3d2).normalize();
-         Vec3d vec3d4 = vec3d3.multiply(1.5);
-         Vec3d vec3d5 = vec3d2;
-         Vec3d vec3d6 = vec3d4;
-         arrayList.add(vec3d2);
-         int n = (int)Math.ceil(d);
-
-         for (int i = 0; i < n; i++) {
-            vec3d5 = vec3d5.add(vec3d6);
-            vec3d6 = vec3d6.add(0.0, -0.03, 0.0);
-            arrayList.add(vec3d5);
-         }
-
-         return arrayList;
       }
+      List<Vec3d> path = new ArrayList<>();
+      Vec3d origin = new Vec3d(minecraftClient.player.getX(), minecraftClient.player.getEyeY(), minecraftClient.player.getZ());
+      Vec3d direction = targetPosition.subtract(origin).normalize();
+      Vec3d velocity = direction.multiply(ROD_SPEED);
+      Vec3d position = origin;
+      path.add(origin);
+      int steps = (int)Math.ceil(ticks);
+      for (int tick = 0; tick < steps; tick++) {
+         position = position.add(velocity);
+         velocity = velocity.add(0.0, -ROD_GRAVITY, 0.0);
+         path.add(position);
+      }
+      return path;
    }
 }

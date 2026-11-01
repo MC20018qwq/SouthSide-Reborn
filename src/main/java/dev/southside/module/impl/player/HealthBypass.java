@@ -1,14 +1,13 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.PacketEvent;
-import dev.southside.event.impl.PlayerTickEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.orbit.EventHandler;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
 import net.minecraft.scoreboard.ScoreboardDisplaySlot;
@@ -16,33 +15,9 @@ import net.minecraft.scoreboard.ScoreboardObjective;
 
 public class HealthBypass extends Module {
    public final Switch smooth = new Switch("Smooth", false);
-   public static final Map<String, AtomicInteger> nameToScore = new HashMap<>();
-   public static final Map<String, Float> smoothHealth = new HashMap<>();
 
-   public static void recordHealthScore(ScoreboardScoreUpdateS2CPacket scoreboardScoreUpdateS2CPacket) {
-      if (Module.minecraftClient.player != null && !scoreboardScoreUpdateS2CPacket.scoreHolderName().equals(Module.minecraftClient.player.getGameProfile().getName())) {
-         if (!nameToScore.containsKey(scoreboardScoreUpdateS2CPacket.scoreHolderName())) {
-            AtomicInteger atomicInteger = new AtomicInteger();
-            nameToScore.put(scoreboardScoreUpdateS2CPacket.scoreHolderName(), atomicInteger);
-         }
-
-         nameToScore.get(scoreboardScoreUpdateS2CPacket.scoreHolderName()).set(scoreboardScoreUpdateS2CPacket.score());
-      }
-   }
-
-   @EventTarget
-   public void onPacket(PacketEvent packetEvent) {
-      if (packetEvent.getPacket() instanceof ScoreboardScoreUpdateS2CPacket scoreboardScoreUpdateS2CPacket) {
-         if (Module.minecraftClient.world == null || scoreboardScoreUpdateS2CPacket.objectiveName() == null) {
-            return;
-         }
-
-         ScoreboardObjective scoreboardObjective = Module.minecraftClient.world.getScoreboard().getNullableObjective(scoreboardScoreUpdateS2CPacket.objectiveName());
-         if (Module.minecraftClient.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME) == scoreboardObjective) {
-            Module.minecraftClient.execute(() -> recordHealthScore(scoreboardScoreUpdateS2CPacket));
-         }
-      }
-   }
+   private static final Map<String, Integer> healthScores = new HashMap<>();
+   private static final Map<String, Float> smoothedHealth = new HashMap<>();
 
    public HealthBypass() {
       super(Category.Player, "HealthBypass", "视奸正确的血量");
@@ -50,31 +25,51 @@ public class HealthBypass extends Module {
 
    @Override
    public void onDisable() {
-      smoothHealth.clear();
+      smoothedHealth.clear();
+      super.onDisable();
    }
 
-   @EventTarget
-   public void onPlayerTick(PlayerTickEvent playerTickEvent) {
-      if (Module.minecraftClient.world != null) {
-         for (PlayerEntity playerEntity : Module.minecraftClient.world.getPlayers()) {
-            if (playerEntity != Module.minecraftClient.player && nameToScore.containsKey(playerEntity.getName().getString())) {
-               String string = playerEntity.getName().getString();
-               float f = (float)Math.max(1, nameToScore.get(string).get());
-               if (this.smooth.getValue()) {
-                  float orDefault = smoothHealth.getOrDefault(string, f);
-                  float f2 = f - orDefault;
-                  orDefault += f2 * 0.3F;
-                  if (Math.abs(f - orDefault) < 0.1F) {
-                     orDefault = f;
-                  }
-
-                  smoothHealth.put(string, orDefault);
-                  playerEntity.setHealth(orDefault);
-               } else {
-                  playerEntity.setHealth(f);
-               }
+   @EventHandler
+   public void onPacket(PacketEvent event) {
+      if (!(event.getPacket() instanceof ScoreboardScoreUpdateS2CPacket packet)
+         || mc.world == null || packet.objectiveName() == null) {
+         return;
+      }
+      ScoreboardObjective objective = mc.world.getScoreboard().getNullableObjective(packet.objectiveName());
+      if (mc.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME) == objective) {
+         mc.execute(() -> {
+            if (mc.player != null && !packet.scoreHolderName().equals(mc.player.getGameProfile().getName())) {
+               healthScores.put(packet.scoreHolderName(), packet.score());
             }
+         });
+      }
+   }
+
+   @EventHandler
+   public void onPlayerTick(PlayerTickEvent event) {
+      if (mc.world == null) {
+         return;
+      }
+      for (PlayerEntity player : mc.world.getPlayers()) {
+         if (player == mc.player) {
+            continue;
          }
+         String name = player.getName().getString();
+         Integer score = healthScores.get(name);
+         if (score == null) {
+            continue;
+         }
+         float health = Math.max(1, score);
+         if (smooth.getValue()) {
+            float previousHealth = smoothedHealth.getOrDefault(name, health);
+            float nextHealth = previousHealth + (health - previousHealth) * 0.3F;
+            if (Math.abs(health - nextHealth) < 0.1F) {
+               nextHealth = health;
+            }
+            smoothedHealth.put(name, nextHealth);
+            health = nextHealth;
+         }
+         player.setHealth(health);
       }
    }
 }

@@ -1,123 +1,104 @@
 package dev.southside.module.impl.player;
 
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.MouseButtonEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.event.events.MouseButtonEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
+import dev.southside.orbit.EventHandler;
 import net.minecraft.item.Items;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import org.lwjgl.glfw.GLFW;
 
 public class KeyPearl extends Module {
-   public Dropdown keyModes = new Dropdown("Key Modes", "Mouse3", "Mouse3", "Mouse4", "Middle");
-   public int savedHotbarSlot = -1;
-   public boolean isPearlKeyHeld = false;
-   public boolean pearlThrownPending;
-   public boolean pearlKeyPressed;
-   public boolean pearlKeyReleased;
-   public int boundMouseButton;
+   public final Dropdown keyModes = new Dropdown("Key Modes", "Mouse3", "Mouse3", "Mouse4", "Middle");
 
-   @EventTarget
-   public void onMouseButton(MouseButtonEvent mouseButtonEvent) {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
-
-      if (!flag) {
-         String currentValue = this.keyModes.getCurrentValue();
-         switch (currentValue) {
-            case "Mouse3":
-               this.boundMouseButton = 3;
-               break;
-            case "Mouse4":
-               this.boundMouseButton = 4;
-               break;
-            case "Middle":
-               this.boundMouseButton = 2;
-         }
-
-         if (mouseButtonEvent.getAction() == 1) {
-            if (mouseButtonEvent.getButton() == this.boundMouseButton) {
-               this.pearlKeyPressed = true;
-               this.pearlThrownPending = true;
-            }
-         } else if (mouseButtonEvent.getAction() == 0 && mouseButtonEvent.getButton() == this.boundMouseButton && this.pearlThrownPending) {
-            this.pearlKeyReleased = true;
-            this.pearlThrownPending = false;
-         }
-      }
-   }
-
-   public void swapBackToOriginalSlot() {
-      if (this.isPearlKeyHeld && this.savedHotbarSlot != -1) {
-         Hand hand = Hand.MAIN_HAND;
-         ClientPlayerEntity player = Module.minecraftClient.player;
-         ActionResult actionResult = this.useItemInteraction(player, hand);
-         if (actionResult.isAccepted()) {
-            Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-         }
-
-         Module.minecraftClient.player.getInventory().selectedSlot = this.savedHotbarSlot;
-         this.isPearlKeyHeld = false;
-         this.savedHotbarSlot = -1;
-      }
-   }
-
-   public ActionResult useItemInteraction(PlayerEntity playerEntity, Hand hand) {
-      return (ActionResult)(Module.minecraftClient.interactionManager != null
-         ? Module.minecraftClient.interactionManager.interactItem(playerEntity, hand)
-         : ActionResult.FAIL);
-   }
+   private int previousSlot = -1;
+   private int boundMouseButton;
+   private boolean mouseDown;
+   private boolean pearlSelected;
+   private boolean selectPending;
+   private boolean releasePending;
 
    public KeyPearl() {
       super(Category.Player, "KeyPearl");
    }
 
-   public void selectEnderPearlSlot() {
-      this.savedHotbarSlot = Module.minecraftClient.player.getInventory().selectedSlot;
+   @EventHandler
+   public void onMouseButton(MouseButtonEvent event) {
+      if (mc.player == null || mc.world == null) {
+         return;
+      }
+      boundMouseButton = switch (keyModes.getMode()) {
+         case "Mouse3" -> 3;
+         case "Mouse4" -> 4;
+         case "Middle" -> GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
+         default -> boundMouseButton;
+      };
+      if (event.getButton() != boundMouseButton) {
+         return;
+      }
+      if (event.getAction() == GLFW.GLFW_PRESS) {
+         selectPending = true;
+         mouseDown = true;
+      } else if (event.getAction() == GLFW.GLFW_RELEASE && mouseDown) {
+         releasePending = true;
+         mouseDown = false;
+      }
+   }
 
-      for (int i = 0; i < 9; i++) {
-         Item item = Module.minecraftClient.player.getInventory().getStack(i).getItem();
-         if (item == Items.ENDER_PEARL) {
-            Module.minecraftClient.player.getInventory().selectedSlot = i;
-            this.isPearlKeyHeld = true;
-            break;
+   @EventHandler(priority = -7891)
+   public void onRotation(RotationEvent event) {
+      if (mc.player == null) {
+         return;
+      }
+      if (selectPending) {
+         selectPearl();
+         event.setDisableRotation(true);
+         selectPending = false;
+      }
+      if (mc.player.getMainHandStack().isOf(Items.ENDER_PEARL)) {
+         event.setDisableRotation(true);
+      }
+      if (releasePending) {
+         throwPearlAndRestore();
+         event.setDisableRotation(true);
+         releasePending = false;
+      }
+   }
+
+   private void selectPearl() {
+      previousSlot = mc.player.getInventory().selectedSlot;
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() == Items.ENDER_PEARL) {
+            mc.player.getInventory().selectedSlot = slot;
+            pearlSelected = true;
+            return;
          }
       }
    }
 
-   public static boolean isPearlActionPending() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<KeyPearl> clazz = KeyPearl.class;
-      Class clazz2 = clazz;
-      KeyPearl keyPearl = (KeyPearl)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-      return (keyPearl != null && keyPearl.isEnabled() && (keyPearl.isPearlKeyHeld || keyPearl.pearlKeyPressed || keyPearl.pearlKeyReleased));
+   private void throwPearlAndRestore() {
+      if (!pearlSelected || previousSlot == -1) {
+         return;
+      }
+      try {
+         ActionResult result = mc.interactionManager == null ? ActionResult.FAIL
+            : mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+         if (result.isAccepted()) {
+            mc.player.swingHand(Hand.MAIN_HAND);
+         }
+      } finally {
+         mc.player.getInventory().selectedSlot = previousSlot;
+         pearlSelected = false;
+         previousSlot = -1;
+      }
    }
 
-   @EventTarget(
-      priority = -7891
-   )
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (this.pearlKeyPressed) {
-         this.selectEnderPearlSlot();
-         updateEvent.setPre(true);
-         this.pearlKeyPressed = false;
-      }
-
-      if (Module.minecraftClient.player != null && Module.minecraftClient.player.getMainHandStack().isOf(Items.ENDER_PEARL)) {
-         updateEvent.setPre(true);
-      }
-
-      if (this.pearlKeyReleased) {
-         this.swapBackToOriginalSlot();
-         updateEvent.setPre(true);
-         this.pearlKeyReleased = false;
-      }
+   public static boolean isPearlActionPending() {
+      KeyPearl module = Southside.INSTANCE.getModuleManager().getModuleByClass(KeyPearl.class);
+      return module.isEnabled() && (module.pearlSelected || module.selectPending || module.releasePending);
    }
 }

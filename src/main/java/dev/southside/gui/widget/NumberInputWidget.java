@@ -1,16 +1,16 @@
 package dev.southside.gui.widget;
 
-import dev.southside.data.ColorPalette;
-import dev.southside.gui.render.AnimatedPalette;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.render.RenderContext;
-import dev.southside.util.render.SvgIcons;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
 
 public class NumberInputWidget extends TextInputWidget {
    public final GuiWidget plusButton = new GuiWidget(12, 14, false);
    public final GuiWidget minusButton = new GuiWidget(12, 14, false);
-   public final AnimatedPalette plusButtonPalette = new AnimatedPalette(ColorPalette.secondary);
-   public final AnimatedPalette minusButtonPalette = new AnimatedPalette(ColorPalette.secondary);
+   public final ColorAnimation plusButtonPalette = new ColorAnimation(ColorPalette.SECONDARY);
+   public final ColorAnimation minusButtonPalette = new ColorAnimation(ColorPalette.SECONDARY);
    public float min;
    public float max;
    public float step;
@@ -31,7 +31,7 @@ public class NumberInputWidget extends TextInputWidget {
 
    @Override
    public void draw(long nvgContext, float x, float y, RenderContext renderContext) {
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       super.validationError = false;
       if (this.disabled) {
          instance.setAlpha(nvgContext, 0.5F);
@@ -80,12 +80,12 @@ public class NumberInputWidget extends TextInputWidget {
       }
 
       float stepperX = x + (float)this.width + 4.0F;
-      AnimatedPalette buttonPalette = this.plusButtonPalette;
+      ColorAnimation buttonPalette = this.plusButtonPalette;
       boolean buttonHovered = this.plusButton.isHovered();
       boolean plusButtonPressed = this.plusButton.isPressed();
       boolean plusButtonHovered = buttonHovered;
-      instance.drawRoundedRectVarying(nvgContext, stepperX, y, 12.0F, 14.0F, buttonPalette.getStateColor(plusButtonHovered, plusButtonPressed), 6.0F, 6.0F, 0.0F, 0.0F);
-      instance.drawSvgIcon(nvgContext, SvgIcons.downArrowIcon, x + (float)this.width + 5.0F, y + 2.0F, 10.0F, 10.0F);
+      instance.drawRoundedRectVarying(nvgContext, stepperX, y, 12.0F, 14.0F, buttonPalette.getColor(plusButtonHovered, plusButtonPressed), 6.0F, 6.0F, 0.0F, 0.0F);
+      instance.drawSvgIcon(nvgContext, SVGs.CHEVRON_UP, x + (float)this.width + 5.0F, y + 2.0F, 10.0F, 10.0F);
       if (this.value >= this.max && !this.disabled) {
          instance.setAlpha(nvgContext, 1.0F);
       }
@@ -101,8 +101,8 @@ public class NumberInputWidget extends TextInputWidget {
       buttonHovered = this.minusButton.isHovered();
       boolean minusButtonPressed = this.minusButton.isPressed();
       boolean minusButtonHovered = buttonHovered;
-      instance.drawRoundedRectVarying(nvgContext, stepperX, minusButtonY, 12.0F, 14.0F, buttonPalette.getStateColor(minusButtonHovered, minusButtonPressed), 0.0F, 0.0F, 6.0F, 6.0F);
-      instance.drawSvgIcon(nvgContext, SvgIcons.upArrowIcon, x + (float)this.width + 5.0F, y + 15.0F, 10.0F, 10.0F);
+      instance.drawRoundedRectVarying(nvgContext, stepperX, minusButtonY, 12.0F, 14.0F, buttonPalette.getColor(minusButtonHovered, minusButtonPressed), 0.0F, 0.0F, 6.0F, 6.0F);
+      instance.drawSvgIcon(nvgContext, SVGs.CHEVRON_DOWN, x + (float)this.width + 5.0F, y + 15.0F, 10.0F, 10.0F);
       if (!this.disabled) {
          instance.setAlpha(nvgContext, 1.0F);
       }

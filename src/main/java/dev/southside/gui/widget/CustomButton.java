@@ -1,10 +1,10 @@
 package dev.southside.gui.widget;
 
-import dev.southside.data.ColorPalette;
-import dev.southside.gui.render.AnimatedPalette;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
-import dev.southside.util.render.ScissorStack;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import java.awt.Color;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.DrawContext;
@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 public final class CustomButton extends PressableWidget {
-   public final AnimatedPalette palette = new AnimatedPalette(
+   public final ColorAnimation palette = new ColorAnimation(
       new ColorPalette(new Color(32, 32, 32, 150).getRGB(), new Color(255, 255, 255, 100).getRGB(), new Color(21, 21, 21, 205).getRGB()), 200
    );
    public static final CustomButton.NarrationProvider DEFAULT_NARRATION = CustomButton::getDefaultNarrationText;
@@ -51,8 +51,8 @@ public final class CustomButton extends PressableWidget {
    @Override
    protected void renderWidget(DrawContext drawContext, int n, int n2, float f) {
       if (this.visible) {
-         NanoVGRenderer instance = NanoVGRenderer.instance;
-         ScissorStack instance2 = ScissorStack.instance;
+         NanoVGHelper instance = NanoVGHelper.INSTANCE;
+         ScissorHelper instance2 = ScissorHelper.INSTANCE;
          int n3 = Math.max(10, Math.round((float)this.height * 0.4F));
          float f2 = (float)this.height * 0.22F;
          int n4 = Math.max(6, Math.round((float)this.height * 0.3F));
@@ -63,7 +63,7 @@ public final class CustomButton extends PressableWidget {
          int n5 = y;
          int n6 = x;
          boolean flag = isMouseOver(n6, n5, width, height, n, n2);
-         int n7 = this.palette.getStateColor(flag, this.isFocused());
+         int n7 = this.palette.getColor(flag, this.isFocused());
          if (!this.active) {
             Color color = new Color(n7, true);
             n7 = new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(120, color.getAlpha() / 2)).getRGB();
@@ -91,8 +91,8 @@ public final class CustomButton extends PressableWidget {
       return this.narration.getNarrationText(this::getNarrationText);
    }
 
-   public void drawButton(NanoVGRenderer nanoVGRenderer, int n, int n2, float f, int n3, ScissorStack scissorStack, int n4, long l) {
-      float f2 = nanoVGRenderer.getTextWidth(l, this.getMessage().getString(), (float)n, FontRegistry.interRegular);
+   public void drawButton(NanoVGHelper nanoVGRenderer, int n, int n2, float f, int n3, ScissorHelper scissorStack, int n4, long l) {
+      float f2 = nanoVGRenderer.getTextWidth(l, this.getMessage().getString(), (float)n, Fonts.REGULAR);
       nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
       switch (this.alignment) {
          case LEFT:
@@ -103,9 +103,9 @@ public final class CustomButton extends PressableWidget {
                (float)this.getY() + (float)this.height / 2.0F,
                n3,
                (float)n,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
-            scissorStack.pushScissor(l, (float)this.getX(), (float)this.getY(), (float)n4, (float)this.height);
+            scissorStack.scissor(l, (float)this.getX(), (float)this.getY(), (float)n4, (float)this.height);
             nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
             scissorStack.reset(l);
             break;
@@ -117,7 +117,7 @@ public final class CustomButton extends PressableWidget {
                (float)this.getY() + (float)this.height / 2.0F,
                n3,
                (float)n,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
             break;
          case RIGHT:
@@ -128,9 +128,9 @@ public final class CustomButton extends PressableWidget {
                (float)this.getY() + (float)this.height / 2.0F,
                n3,
                (float)n,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
-            scissorStack.pushScissor(l, (float)(this.getX() + this.width - n4), (float)this.getY(), (float)n4, (float)this.height);
+            scissorStack.scissor(l, (float)(this.getX() + this.width - n4), (float)this.getY(), (float)n4, (float)this.height);
             nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
             scissorStack.reset(l);
       }

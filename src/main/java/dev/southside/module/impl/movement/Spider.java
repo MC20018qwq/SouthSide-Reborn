@@ -1,69 +1,52 @@
 package dev.southside.module.impl.movement;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.MotionEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
+import dev.southside.event.events.MotionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.util.misc.FreecamBridge;
+import dev.southside.orbit.EventHandler;
 import net.minecraft.util.math.MathHelper;
 
 public class Spider extends Module {
-   public Dropdown mode = new Dropdown("Mode", "Test", "Test");
-   public boolean wallClimbing = false;
+   public final Dropdown mode = new Dropdown("Mode", "Test", "Test");
+   private boolean wallClimbing;
 
    public Spider() {
       super(Category.Movement, "Spider", "Allows you to walk on walls");
    }
 
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-      NoSlowTest.getRotationContext();
-      this.setInfoText(this.mode.getCurrentValue());
-      Dropdown mode = this.mode;
-      String str = "Test";
-      if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
-         if (Module.minecraftClient.player.horizontalCollision) {
-            if (Module.minecraftClient.player.isSprinting()) {
-               Module.minecraftClient.player.setSprinting(false);
-            }
-
-            if (!this.wallClimbing && Module.minecraftClient.player.isOnGround()) {
-               this.wallClimbing = true;
-               float yaw = FreecamBridge.minecraftClient.player.getYaw();
-               if (FreecamBridge.minecraftClient.player.forwardSpeed < 0.0F) {
-                  yaw += 180.0F;
-               }
-
-               float f = 1.0F;
-               if (FreecamBridge.minecraftClient.player.forwardSpeed < 0.0F) {
-                  f = -0.5F;
-               } else if (FreecamBridge.minecraftClient.player.forwardSpeed > 0.0F) {
-                  f = 0.5F;
-               }
-
-               if (FreecamBridge.minecraftClient.player.sidewaysSpeed > 0.0F) {
-                  yaw -= 70.0F * f;
-               }
-
-               if (FreecamBridge.minecraftClient.player.sidewaysSpeed < 0.0F) {
-                  yaw += 70.0F * f;
-               }
-
-               double d = Math.toRadians((double)yaw);
-               motionEvent.setX(motionEvent.getX() - (double)(-MathHelper.sin((float)d) * 1.0E-4F));
-               motionEvent.setZ(motionEvent.getZ() - (double)(MathHelper.cos((float)d) * 1.0E-4F));
-            }
-
-            if (Module.minecraftClient.player.getVelocity().y <= 0.0 && this.wallClimbing) {
-               motionEvent.setOnGround(true);
-               Module.minecraftClient.player.jump();
-            }
-         }
-
-         if (Module.minecraftClient.player.isOnGround() && !Module.minecraftClient.player.horizontalCollision) {
-            this.wallClimbing = false;
-         }
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      setSuffix(mode.getCurrentValue());
+      if (mc.player == null || mc.world == null || !mode.isMode("Test")) {
+         return;
       }
+      if (mc.player.horizontalCollision) {
+         mc.player.setSprinting(false);
+         if (!wallClimbing && mc.player.isOnGround()) {
+            wallClimbing = true;
+            offsetClimbStart(event);
+         }
+         if (mc.player.getVelocity().y <= 0.0 && wallClimbing) {
+            event.setOnGround(true);
+            mc.player.jump();
+         }
+      } else if (mc.player.isOnGround()) {
+         wallClimbing = false;
+      }
+   }
+
+   private void offsetClimbStart(MotionEvent event) {
+      float forward = mc.player.forwardSpeed;
+      float yaw = mc.player.getYaw() + (forward < 0.0F ? 180.0F : 0.0F);
+      float turnScale = forward < 0.0F ? -0.5F : forward > 0.0F ? 0.5F : 1.0F;
+      if (mc.player.sidewaysSpeed > 0.0F) {
+         yaw -= 70.0F * turnScale;
+      } else if (mc.player.sidewaysSpeed < 0.0F) {
+         yaw += 70.0F * turnScale;
+      }
+      float radians = (float)Math.toRadians(yaw);
+      event.setX(event.getX() - (-MathHelper.sin(radians) * 1.0E-4F));
+      event.setZ(event.getZ() - (MathHelper.cos(radians) * 1.0E-4F));
    }
 }

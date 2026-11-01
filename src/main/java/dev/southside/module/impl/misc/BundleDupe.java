@@ -1,14 +1,12 @@
 package dev.southside.module.impl.misc;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ChatUtil;
+import dev.southside.utils.ChatUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -16,436 +14,137 @@ import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 
 public class BundleDupe extends Module {
-   public final Slider APDelay = new Slider("AP Delay", 30, 10, 100, 1);
-   public final Slider APBDelay = new Slider("APB Delay", 20, 10, 100, 1);
-   public final Slider packetCount = new Slider("Packet Count", 20, 5, 50, 1);
-   public final Switch enableSounds = new Switch("Enable Sounds", false);
-   public Thread thread;
-   public final AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-   public float dupePitch = 0.8F;
+    public final Slider actionDelay = new Slider("AP Delay", 30, 10, 100, 1);
+    public final Slider batchDelay = new Slider("APB Delay", 20, 10, 100, 1);
+    public final Slider packetCount = new Slider("Packet Count", 20, 5, 50, 1);
+    public final Switch enableSounds = new Switch("Enable Sounds", false);
 
-   @Override
-   public void onDisable() {
-      this.stopDupe();
-   }
+    private volatile DupeSession activeSession;
 
-   public boolean validateDupePreconditions() {
-      MinecraftClient minecraftClient = MinecraftClient.getInstance();
-      if (minecraftClient.player == null) {
-         Object[] objs = new Object[0];
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            String str = "Player is null";
-            String str2 = str;
+    public BundleDupe() {
+        super(Category.Misc, "Bundle Dupe", "Duplicates items using bundles");
+    }
 
-            for (Object obj : objs) {
-               String str3;
-               String str4;
-               String str5;
-               if (obj != null) {
-                  String str6 = "\\{}";
-                  str5 = obj.toString();
-                  str4 = str6;
-                  str3 = str2;
-               } else {
-                  str5 = "null";
-                  str4 = "\\{}";
-                  str3 = str2;
-               }
+    @Override
+    public void onEnable() {
+        if (activeSession != null) {
+            ChatUtils.info("Bundle dupe already started");
+            setEnabled(false);
+            return;
+        }
+        String error = startupError();
+        if (error != null) {
+            ChatUtils.sendError(Text.literal(error));
+            setEnabled(false);
+            return;
+        }
+        DupeSession session = new DupeSession(mc.player, mc.player.currentScreenHandler, mc.getNetworkHandler());
+        activeSession = session;
+        session.start();
+    }
 
-               str2 = str3.replaceFirst(str4, str5);
-            }
+    private String startupError() {
+        if (mc.player == null) {
+            return "Player is null";
+        }
+        if (mc.player.currentScreenHandler == null) {
+            return "Screen handler is null";
+        }
+        if (mc.getNetworkHandler() == null) {
+            return "Player or screen handler is null";
+        }
+        return mc.player.getInventory().getStack(0).isOf(Items.BUNDLE) ? null : "First item must be a bundle";
+    }
 
-            chatHud.addMessage(mutableText.append(Text.literal(str2).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-         }
+    @Override
+    public void onDisable() {
+        DupeSession session = activeSession;
+        activeSession = null;
+        if (session != null) {
+            session.interrupt();
+        }
+    }
 
-         return false;
-      } else if (minecraftClient.player.currentScreenHandler == null) {
-         Object[] objs4 = new Object[0];
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText2 = Text.empty().append(ChatUtil.chatPrefix);
-            String str7 = "Screen handler is null";
-            String str8 = str7;
+    private final class DupeSession extends Thread {
+        private final ClientPlayerEntity player;
+        private final ScreenHandler screenHandler;
+        private final ClientPlayNetworkHandler network;
+        private final Int2ObjectOpenHashMap<ItemStack> changedStacks = new Int2ObjectOpenHashMap<>();
 
-            for (Object obj2 : objs4) {
-               String str9;
-               String str10;
-               String str11;
-               if (obj2 != null) {
-                  String str12 = "\\{}";
-                  str11 = obj2.toString();
-                  str10 = str12;
-                  str9 = str8;
-               } else {
-                  str11 = "null";
-                  str10 = "\\{}";
-                  str9 = str8;
-               }
+        private DupeSession(ClientPlayerEntity player, ScreenHandler screenHandler, ClientPlayNetworkHandler network) {
+            super("Southside-BundleDupe");
+            this.player = player;
+            this.screenHandler = screenHandler;
+            this.network = network;
+            setDaemon(true);
+        }
 
-               str8 = str9.replaceFirst(str10, str11);
-            }
+        private boolean isCurrentSession() {
+            return activeSession == this && !isInterrupted()
+                    && mc.player == player && mc.getNetworkHandler() == network;
+        }
 
-            chatHud3.addMessage(mutableText2.append(Text.literal(str8).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-         }
+        private void sendClick(int revision, int slot, int button, ItemStack stack) {
+            network.sendPacket(new ClickSlotC2SPacket(
+                    screenHandler.syncId, revision, slot, button, SlotActionType.PICKUP, stack, changedStacks));
+        }
 
-         return false;
-      } else {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(0);
-         if (!stack.isOf(Items.BUNDLE)) {
-            Object[] objs7 = new Object[0];
-            if (MinecraftClient.getInstance().inGameHud != null) {
-               ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
-               MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-               String str13 = "First item must be a bundle";
-               String str14 = str13;
+        private ItemStack firstHotbarStack() {
+            return player.getInventory().getStack(0);
+        }
 
-               for (Object obj3 : objs7) {
-                  String str15;
-                  String str16;
-                  String str17;
-                  if (obj3 != null) {
-                     String str18 = "\\{}";
-                     str17 = obj3.toString();
-                     str16 = str18;
-                     str15 = str14;
-                  } else {
-                     str17 = "null";
-                     str16 = "\\{}";
-                     str15 = str14;
-                  }
-
-                  str14 = str15.replaceFirst(str16, str17);
-               }
-
-               chatHud5.addMessage(mutableText3.append(Text.literal(str14).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-            }
-
-            return false;
-         } else if (!stack.isEmpty()) {
-            return true;
-         } else {
-            Object[] objs10 = new Object[0];
-            if (MinecraftClient.getInstance().inGameHud != null) {
-               ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
-               MutableText mutableText4 = Text.empty().append(ChatUtil.chatPrefix);
-               String str19 = "Bundle is empty";
-               String str20 = str19;
-
-               for (Object obj4 : objs10) {
-                  String str21;
-                  String str22;
-                  String str23;
-                  if (obj4 != null) {
-                     String str24 = "\\{}";
-                     str23 = obj4.toString();
-                     str22 = str24;
-                     str21 = str20;
-                  } else {
-                     str23 = "null";
-                     str22 = "\\{}";
-                     str21 = str20;
-                  }
-
-                  str20 = str21.replaceFirst(str22, str23);
-               }
-
-               chatHud7.addMessage(mutableText4.append(Text.literal(str20).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-            }
-
-            return false;
-         }
-      }
-   }
-
-   public void stopDupe() {
-      if (this.thread != null && this.thread.isAlive()) {
-         this.atomicBoolean.set(false);
-
-         try {
-            this.thread.join(1000L);
-         } catch (InterruptedException interruptedException) {
-            this.thread.interrupt();
-         }
-
-         this.thread = null;
-      }
-   }
-
-   public void startDupe() {
-      MinecraftClient minecraftClient = MinecraftClient.getInstance();
-      ClientPlayerEntity player = minecraftClient.player;
-      ScreenHandler currentScreenHandler = player.currentScreenHandler;
-      if (player != null && currentScreenHandler != null) {
-         this.atomicBoolean.set(true);
-         this.dupePitch = 0.8F;
-         this.thread = new Thread(() -> this.runDupeLoop(minecraftClient, currentScreenHandler, player));
-         this.thread.start();
-      } else {
-         Object[] objs = new Object[0];
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            String str = "Player or screen handler is null";
-            String str2 = str;
-
-            for (Object obj : objs) {
-               String str3;
-               String str4;
-               String str5;
-               if (obj != null) {
-                  String str6 = "\\{}";
-                  str5 = obj.toString();
-                  str4 = str6;
-                  str3 = str2;
-               } else {
-                  str5 = "null";
-                  str4 = "\\{}";
-                  str3 = str2;
-               }
-
-               str2 = str3.replaceFirst(str4, str5);
-            }
-
-            chatHud.addMessage(mutableText.append(Text.literal(str2).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-         }
-
-         this.setEnabled(false);
-      }
-   }
-
-   public static void playDupeSound(MinecraftClient minecraftClient) {
-      if (minecraftClient.player != null) {
-         minecraftClient.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-      }
-   }
-
-   public BundleDupe() {
-      super(Category.Misc, "Bundle Dupe", "Duplicates items using bundles");
-   }
-
-
-   public void runDupeLoop(MinecraftClient minecraftClient, ScreenHandler screenHandler, ClientPlayerEntity clientPlayerEntity) {
-      Int2ObjectOpenHashMap int2ObjectOpenHashMap = new Int2ObjectOpenHashMap();
-      Object[] objs = new Object[]{68720743407206L, "Bundle dupe started", new Object[0]};
-      String str = "Bundle dupe started";
-      Object[] objs2 = (Object[])objs[2];
-      Object[] objs3 = new Object[]{12982386259513L, str, objs2};
-      String str2 = "Bundle dupe started";
-      Object[] objs4 = (Object[])objs3[2];
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-         Object[] objs5 = new Object[]{str2, 6303195427365L, objs4};
-         String str3 = "Bundle dupe started";
-         Object[] objs6 = (Object[])objs5[2];
-         String str4 = str3;
-
-         for (Object obj : objs6) {
-            String str5;
-            String str6;
-            String str7;
-            if (obj != null) {
-               String str8 = "\\{}";
-               str7 = obj.toString();
-               str6 = str8;
-               str5 = str4;
-            } else {
-               str7 = "null";
-               str6 = "\\{}";
-               str5 = str4;
-            }
-
-            str4 = str5.replaceFirst(str6, str7);
-         }
-
-         chatHud.addMessage(mutableText.append(Text.literal(str4)));
-      }
-
-      while (this.atomicBoolean.get() && minecraftClient.player != null) {
-         try {
-            minecraftClient.getNetworkHandler()
-               .sendPacket(new ClickSlotC2SPacket(screenHandler.syncId, 0, 36, 1, SlotActionType.PICKUP, clientPlayerEntity.getInventory().getStack(0).copy(), int2ObjectOpenHashMap));
-
-            for (int i = 0; i < this.packetCount.getValue().intValue(); i++) {
-               minecraftClient.getNetworkHandler()
-                  .sendPacket(new ClickSlotC2SPacket(screenHandler.syncId, screenHandler.getRevision(), 36, -1, SlotActionType.PICKUP, ItemStack.EMPTY, int2ObjectOpenHashMap));
-            }
-
-            Thread.sleep((long)this.APDelay.getValue().intValue());
-            minecraftClient.getNetworkHandler()
-               .sendPacket(new ClickSlotC2SPacket(screenHandler.syncId, 0, 36, 0, SlotActionType.PICKUP, clientPlayerEntity.getInventory().getStack(0).copy(), int2ObjectOpenHashMap));
-            Thread.sleep((long)this.APBDelay.getValue().intValue());
-            ItemStack stack = clientPlayerEntity.getInventory().getStack(0);
-            if (!stack.isOf(Items.BUNDLE)) {
-               boolean empty = stack.isEmpty();
-               if (!empty) {
-                  boolean enableSounds = this.enableSounds.getValue();
-                  if (enableSounds) {
-                     minecraftClient.execute(() -> playDupeSound(minecraftClient));
-                     this.dupePitch = 0.8F;
-                  }
-
-                  objs = new Object[]{68720743407206L, "Duping items...", new Object[0]};
-                  str = "Duping items...";
-                  objs2 = (Object[])objs[2];
-                  objs3 = new Object[]{12982386259513L, str, objs2};
-                  str2 = "Duping items...";
-                  objs4 = (Object[])objs3[2];
-                  if (MinecraftClient.getInstance().inGameHud != null) {
-                     ChatHud chatHud3 = MinecraftClient.getInstance().inGameHud.getChatHud();
-                     MutableText mutableText3 = Text.empty().append(ChatUtil.chatPrefix);
-                     Object[] objs7 = new Object[]{str2, 6303195427365L, objs4};
-                     String str9 = "Duping items...";
-                     Object[] objs8 = (Object[])objs7[2];
-                     String str10 = str9;
-
-                     for (Object obj2 : objs8) {
-                        String str11 = "\\{}";
-                        String str12;
-                        String str13;
-                        String str14;
-                        if (obj2 != null) {
-                           str14 = obj2.toString();
-                           str13 = str11;
-                           str12 = str10;
-                        } else {
-                           str14 = "null";
-                           str13 = str11;
-                           str12 = str10;
+        @Override
+        public void run() {
+            mc.execute(() -> ChatUtils.info("Bundle dupe started"));
+            try {
+                while (isCurrentSession()) {
+                    sendClick(0, 36, 1, firstHotbarStack().copy());
+                    for (int index = 0; index < packetCount.getValue().intValue() && isCurrentSession(); index++) {
+                        sendClick(screenHandler.getRevision(), 36, -1, ItemStack.EMPTY);
+                    }
+                    Thread.sleep(actionDelay.getValue().intValue());
+                    if (!isCurrentSession()) {
+                        break;
+                    }
+                    sendClick(0, 36, 0, firstHotbarStack().copy());
+                    Thread.sleep(batchDelay.getValue().intValue());
+                    if (!isCurrentSession()) {
+                        break;
+                    }
+                    ItemStack stack = firstHotbarStack();
+                    if (!stack.isOf(Items.BUNDLE) && !stack.isEmpty()) {
+                        if (enableSounds.getValue()) {
+                            mc.execute(() -> {
+                                if (mc.player == player) {
+                                    player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+                                }
+                            });
                         }
-
-                        str10 = str12.replaceFirst(str13, str14);
-                     }
-
-                     chatHud3.addMessage(mutableText3.append(Text.literal(str10)));
-                  }
-
-                  minecraftClient.getNetworkHandler()
-                     .sendPacket(new ClickSlotC2SPacket(screenHandler.syncId, 0, 36, 1, SlotActionType.PICKUP, clientPlayerEntity.getInventory().getStack(0).copy(), int2ObjectOpenHashMap));
-                  Thread.sleep(50L);
-                  minecraftClient.getNetworkHandler()
-                     .sendPacket(new ClickSlotC2SPacket(screenHandler.syncId, 0, -999, 0, SlotActionType.PICKUP, clientPlayerEntity.getInventory().getStack(0).copy(), int2ObjectOpenHashMap));
-                  Thread.sleep(50L);
-               }
+                        mc.execute(() -> ChatUtils.info("Duping items..."));
+                        sendClick(0, 36, 1, firstHotbarStack().copy());
+                        Thread.sleep(50L);
+                        if (!isCurrentSession()) {
+                            break;
+                        }
+                        sendClick(0, -999, 0, firstHotbarStack().copy());
+                        Thread.sleep(50L);
+                    }
+                }
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            } catch (Exception exception) {
+                mc.execute(() -> ChatUtils.sendError(Text.literal("Bundle dupe error: " + exception.getMessage())));
+            } finally {
+                mc.execute(() -> {
+                    if (activeSession == this) {
+                        activeSession = null;
+                    }
+                    ChatUtils.info("Bundle dupe stopped");
+                });
             }
-         } catch (InterruptedException interruptedException) {
-            break;
-         } catch (Exception exception) {
-            String message = "Bundle dupe error: " + exception.getMessage();
-            Object[] objs9 = new Object[0];
-            if (message != null && MinecraftClient.getInstance().inGameHud != null) {
-               ChatHud chatHud5 = MinecraftClient.getInstance().inGameHud.getChatHud();
-               MutableText mutableText5 = Text.empty().append(ChatUtil.chatPrefix);
-               String str18 = message;
-
-               for (Object obj3 : objs9) {
-                  String str19;
-                  String str20;
-                  String str21;
-                  if (obj3 != null) {
-                     String str22 = "\\{}";
-                     str21 = obj3.toString();
-                     str20 = str22;
-                     str19 = str18;
-                  } else {
-                     str21 = "null";
-                     str20 = "\\{}";
-                     str19 = str18;
-                  }
-
-                  str18 = str19.replaceFirst(str20, str21);
-               }
-
-               chatHud5.addMessage(mutableText5.append(Text.literal(str18).setStyle(Style.EMPTY.withColor(Formatting.RED))));
-            }
-            break;
-         }
-      }
-
-      this.atomicBoolean.set(false);
-      objs = new Object[]{68720743407206L, "Bundle dupe stopped", new Object[0]};
-      str = "Bundle dupe stopped";
-      objs2 = (Object[])objs[2];
-      objs3 = new Object[]{12982386259513L, str, objs2};
-      str2 = "Bundle dupe stopped";
-      objs4 = (Object[])objs3[2];
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud7 = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText mutableText6 = Text.empty().append(ChatUtil.chatPrefix);
-         Object[] objs12 = new Object[]{str2, 6303195427365L, objs4};
-         String str23 = "Bundle dupe stopped";
-         Object[] objs13 = (Object[])objs12[2];
-         String str24 = str23;
-
-         for (Object obj4 : objs13) {
-            String str25;
-            String str26;
-            String str27;
-            if (obj4 != null) {
-               String str28 = "\\{}";
-               str27 = obj4.toString();
-               str26 = str28;
-               str25 = str24;
-            } else {
-               str27 = "null";
-               str26 = "\\{}";
-               str25 = str24;
-            }
-
-            str24 = str25.replaceFirst(str26, str27);
-         }
-
-         chatHud7.addMessage(mutableText6.append(Text.literal(str24)));
-      }
-   }
-
-   @Override
-   public void onEnable() {
-      if (!this.atomicBoolean.get()) {
-         if (!this.validateDupePreconditions()) {
-            this.setEnabled(false);
-         } else {
-            this.startDupe();
-         }
-      } else {
-         Object[] objs = new Object[0];
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-            String str = "Bundle dupe already started";
-            String str2 = str;
-
-            for (Object obj : objs) {
-               String str3;
-               String str4;
-               String str5;
-               if (obj != null) {
-                  String str6 = "\\{}";
-                  str5 = obj.toString();
-                  str4 = str6;
-                  str3 = str2;
-               } else {
-                  str5 = "null";
-                  str4 = "\\{}";
-                  str3 = str2;
-               }
-
-               str2 = str3.replaceFirst(str4, str5);
-            }
-
-            chatHud.addMessage(mutableText.append(Text.literal(str2)));
-         }
-
-         this.setEnabled(false);
-      }
-   }
-
+        }
+    }
 }

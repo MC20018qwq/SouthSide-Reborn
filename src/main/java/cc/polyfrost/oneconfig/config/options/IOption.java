@@ -1,9 +1,9 @@
 package cc.polyfrost.oneconfig.config.options;
 
-import dev.southside.setting.SettingType;
+import cc.polyfrost.oneconfig.config.data.OptionType;
 
 public interface IOption {
-   SettingType widgetType();
+   OptionType widgetType();
 
    default String category() {
       return "General";

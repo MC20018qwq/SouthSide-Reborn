@@ -1,12 +1,12 @@
 package dev.southside.gui.render;
 
 import dev.southside.gui.ScreenManager;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.render.Rect;
+import dev.southside.utils.ClientPlatform;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
 import java.util.ArrayList;
 
 public class RenderContext {
-   public final ArrayList<Rect> blockedRegions = new ArrayList<>();
+   public final ArrayList<Scissor> blockedRegions = new ArrayList<>();
    public double scaleX = 1.0;
    public double scaleY = 1.0;
    public boolean scrollLocked = false;
@@ -18,7 +18,7 @@ public class RenderContext {
 
    public boolean isOverAnyRegion(float x, float y) {
 
-      for (Rect region : this.blockedRegions) {
+      for (Scissor region : this.blockedRegions) {
          if (region.contains(x, y)) {
             return true;
          }
@@ -70,7 +70,7 @@ public class RenderContext {
       return (float)(ClientPlatform.getMouseInput().getMouseX() / this.scaleX);
    }
 
-   public void popRegion(Rect region) {
+   public void popRegion(Scissor region) {
       this.blockedRegions.remove(region);
    }
 
@@ -104,7 +104,7 @@ public class RenderContext {
       return this.isMouseOver(x, y, width, height, false);
    }
 
-   public void addRegion(Rect region) {
+   public void addRegion(Scissor region) {
       this.blockedRegions.add(region);
    }
 
@@ -122,8 +122,8 @@ public class RenderContext {
       return this.scaleX;
    }
 
-   public Rect pushRegion(float x, float y, float width, float height) {
-      Rect region = new Rect(new Rect(x, y, width, height));
+   public Scissor pushRegion(float x, float y, float width, float height) {
+      Scissor region = new Scissor(x, y, width, height);
       this.blockedRegions.add(region);
       return region;
    }
@@ -136,7 +136,7 @@ public class RenderContext {
       this.scrollLocked = false;
    }
 
-   public Rect pushFullScreenRegion() {
+   public Scissor pushFullScreenRegion() {
       return this.pushRegion(0.0F, 0.0F, 1920.0F, 1080.0F);
    }
 }

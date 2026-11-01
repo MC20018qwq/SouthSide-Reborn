@@ -1,8 +1,8 @@
 package dev.southside.event;
 
 import dev.southside.Southside;
-import dev.southside.event.impl.ShutdownEvent;
-import dev.southside.event.impl.InitEvent;
+import dev.southside.event.events.ShutdownEvent;
+import dev.southside.event.events.InitEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 

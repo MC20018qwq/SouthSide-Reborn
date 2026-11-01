@@ -1,6 +1,6 @@
 package dev.southside.gui.render;
 
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.render.MatrixStackWrapper;
 
 public interface MinecraftRenderer {
    default float drawString(String text, float x, float y, int argb, boolean shadow) {

@@ -1,17 +1,16 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.GameRendererRenderEvent;
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.EnchantmentUtil;
-import dev.southside.util.render.WorldToScreen;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.EnchantmentUtil;
+import dev.southside.utils.render.WorldToScreen;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.enchantment.Enchantments;
@@ -19,7 +18,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
@@ -29,228 +27,142 @@ public class ItemTag extends Module {
    public final Slider mergeRadius = new Slider("Merge Radius", 1.0F, 0.0F, 5.0F, 0.5F);
    public final Slider backgroundAlpha = new Slider("Background Alpha", 0.15F, 0.05F, 1.0F, 0.05F);
 
-   public void drawGroupTag(DrawContext drawContext, Vec2f vec2f, ItemTag.DroppedItemGroup droppedItemGroup) {
-      List<ItemTag.ItemTagLine> itemTagLines = droppedItemGroup.buildLines();
-      if (!itemTagLines.isEmpty()) {
-         TextRenderer textRenderer = Module.minecraftClient.textRenderer;
-         int n = 0;
-
-         for (ItemTag.ItemTagLine itemTagLine : itemTagLines) {
-            n = Math.max(n, textRenderer.getWidth(itemTagLine.text()));
-         }
-
-         if (n > 0) {
-            int n2 = 11 * itemTagLines.size();
-            int n3 = n + 8;
-            int n4 = n2 + 4;
-            int n5 = -n3 / 2;
-            int n6 = -(n4 + 2);
-            int n7 = n5 + n3;
-            int n8 = n6 + n4;
-            MatrixStack matrices = drawContext.getMatrices();
-            matrices.push();
-            matrices.translate(vec2f.x, vec2f.y, 0.0F);
-            float f = this.scale.getValue().floatValue();
-            matrices.scale(f, f, 1.0F);
-            float f2 = MathHelper.clamp(this.backgroundAlpha.getValue().floatValue(), 0.0F, 1.0F);
-            int n9 = ((int)(f2 * 255.0F) & 0xFF) << 24;
-            drawContext.fill(n5, n6, n7, n8, n9);
-            int n10 = n6 + 2;
-
-            for (ItemTag.ItemTagLine itemTagLine2 : itemTagLines) {
-               int n11 = textRenderer.getWidth(itemTagLine2.text());
-               int n12 = n5 + (n3 - n11) / 2;
-               drawContext.drawText(textRenderer, Text.literal(itemTagLine2.text()), n12, n10, itemTagLine2.itemValue(), true);
-               n10 += 11;
-            }
-
-            matrices.pop();
-         }
-      }
-   }
-
    public ItemTag() {
       super(Category.Render, "ItemTag", "Display dropped item name tags");
    }
 
-   public List<ItemTag.DroppedItemGroup> groupDroppedItems(float f) {
-      ArrayList<ItemTag.DroppedItemGroup> droppedItemGroups = new ArrayList<>();
-      double d = this.mergeRadius.getValue().doubleValue();
-      double d2 = d * d;
-      boolean flag = d > 0.0;
-
-      boolean flag2 = flag;
-
-      for (Entity entity : Module.minecraftClient.world.getEntities()) {
-         if (entity instanceof ItemEntity) {
-            ItemEntity itemEntity = (ItemEntity)entity;
-            if (!itemEntity.isRemoved() && !itemEntity.getStack().isEmpty()) {
-               Vec3d lerpedPos = itemEntity.getLerpedPos(f);
-               ItemTag.DroppedItemGroup droppedItemGroup = null;
-               if (flag2) {
-                  for (ItemTag.DroppedItemGroup droppedItemGroup2 : droppedItemGroups) {
-                     if (droppedItemGroup2.distanceSquaredTo(lerpedPos) <= d2) {
-                        droppedItemGroup = droppedItemGroup2;
-                        break;
-                     }
-                  }
-               }
-
-               if (droppedItemGroup == null) {
-                  droppedItemGroup = new ItemTag.DroppedItemGroup();
-                  droppedItemGroups.add(droppedItemGroup);
-               }
-
-               droppedItemGroup.addItem(itemEntity, lerpedPos);
-            }
+   @EventHandler
+   public void onRender(Render2DEvent event) {
+      if (mc.world == null || mc.player == null) {
+         return;
+      }
+      for (DroppedItemGroup group : groupDroppedItems(event.getTickDelta())) {
+         Vec3d position = group.averagePosition().add(0.0, 0.5, 0.0);
+         Vec2f screen = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
+         if (screen != null) {
+            drawGroupTag(event.getDrawContext(), screen, group);
          }
       }
-
-      return droppedItemGroups;
    }
 
-   @EventTarget
-   public void onGameRendererRender(GameRendererRenderEvent gameRendererRenderEvent) {
-      if (Module.minecraftClient.world != null && Module.minecraftClient.player != null) {
-         List<ItemTag.DroppedItemGroup> droppedItemGroups = this.groupDroppedItems(gameRendererRenderEvent.getTickDelta());
-         if (!droppedItemGroups.isEmpty()) {
-            for (ItemTag.DroppedItemGroup droppedItemGroup : droppedItemGroups) {
-               Vec3d vec3d = droppedItemGroup.getAveragePosition().add(0.0, 0.5, 0.0);
-               double d = vec3d.x;
-               double d2 = vec3d.y;
-               double d3 = vec3d.z;
-               Vec2f boxScreenCenter = WorldToScreen.getBoxScreenCenter(d, d2, d3, 0.0, 0.0);
-               if (boxScreenCenter != null) {
-                  this.drawGroupTag(gameRendererRenderEvent.getDrawContext(), boxScreenCenter, droppedItemGroup);
+   private List<DroppedItemGroup> groupDroppedItems(float tickDelta) {
+      List<DroppedItemGroup> groups = new ArrayList<>();
+      double radius = mergeRadius.getValue().doubleValue();
+      for (Entity entity : mc.world.getEntities()) {
+         if (!(entity instanceof ItemEntity item) || item.isRemoved() || item.getStack().isEmpty()) {
+            continue;
+         }
+         Vec3d position = item.getLerpedPos(tickDelta);
+         DroppedItemGroup group = null;
+         if (radius > 0.0) {
+            for (DroppedItemGroup candidate : groups) {
+               if (candidate.averagePosition().squaredDistanceTo(position) <= radius * radius) {
+                  group = candidate;
+                  break;
                }
             }
          }
+         if (group == null) {
+            group = new DroppedItemGroup();
+            groups.add(group);
+         }
+         group.add(item.getStack(), position);
+      }
+      return groups;
+   }
+
+   private void drawGroupTag(DrawContext context, Vec2f position, DroppedItemGroup group) {
+      List<TagLine> lines = group.buildLines();
+      int textWidth = 0;
+      for (TagLine line : lines) {
+         textWidth = Math.max(textWidth, mc.textRenderer.getWidth(line.text()));
+      }
+      if (textWidth <= 0) {
+         return;
+      }
+      int width = textWidth + 8;
+      int height = 11 * lines.size() + 4;
+      int left = -width / 2;
+      int top = -(height + 2);
+      MatrixStack matrices = context.getMatrices();
+      matrices.push();
+      try {
+         matrices.translate(position.x, position.y, 0.0F);
+         float tagScale = scale.getValue().floatValue();
+         matrices.scale(tagScale, tagScale, 1.0F);
+         int alpha = (int)(MathHelper.clamp(backgroundAlpha.getValue().floatValue(), 0.0F, 1.0F) * 255.0F);
+         context.fill(left, top, left + width, top + height, alpha << 24);
+         int y = top + 2;
+         for (TagLine line : lines) {
+            int x = left + (width - mc.textRenderer.getWidth(line.text())) / 2;
+            context.drawText(mc.textRenderer, line.text(), x, y, line.color(), true);
+            y += 11;
+         }
+      } finally {
+         matrices.pop();
       }
    }
 
-   public static class DroppedItemGroup {
-      public static final int INT_VALUE = -1;
-      public static final int INT_VALUE2 = -10308865;
-      public static final int INT_VALUE3 = -10099826;
-      public static final int INT_VALUE4 = -9101;
-      public static final int INT_VALUE5 = -4027393;
-      public double sumX;
-      public double sumY;
-      public double sumZ;
-      public int sampleCount;
-      public final Map<String, ItemTag.ItemTagEntry> entries = new LinkedHashMap<>();
-
-      public List<ItemTag.ItemTagLine> buildLines() {
-         ArrayList<ItemTag.ItemTagLine> itemTagLines = new ArrayList<>();
-
-         for (ItemTag.ItemTagEntry itemTagEntry : this.entries.values()) {
-            itemTagLines.add(new ItemTag.ItemTagLine(itemTagEntry.count + "x " + itemTagEntry.name, itemTagEntry.itemValue));
-         }
-
-         return itemTagLines;
+   private static int getItemColor(ItemStack stack) {
+      if (stack.isOf(Items.DIAMOND)) {
+         return -10308865;
       }
-
-      public void addItem(ItemEntity itemEntity, Vec3d vec3d) {
-         this.sumX = this.sumX + vec3d.x;
-         this.sumY = this.sumY + vec3d.y;
-         this.sumZ = this.sumZ + vec3d.z;
-         this.sampleCount++;
-         ItemStack stack = itemEntity.getStack();
-         String string = stack.getName().getString();
-         int count = stack.getCount();
-         int itemValue = getItemValue(stack);
-         ItemTag.ItemTagEntry itemTagEntry = this.entries.get(string);
-         if (itemTagEntry == null) {
-            itemTagEntry = new ItemTag.ItemTagEntry(string, itemValue);
-            this.entries.put(string, itemTagEntry);
-         } else {
-            itemTagEntry.setItemValue(itemValue);
-         }
-
-         itemTagEntry.addCount(count);
+      if (stack.isOf(Items.EMERALD) || stack.isOf(Items.SLIME_BALL)) {
+         return -10099826;
       }
-
-
-      private DroppedItemGroup() {
+      boolean godWeapon = stack.getName().getString().contains("一刀")
+         || stack.getComponents().toString().contains("一刀")
+         || stack.isOf(Items.GOLDEN_AXE) && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) > 100;
+      if (godWeapon || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
+         return -9101;
       }
-
-      public Vec3d getAveragePosition() {
-         return this.sampleCount == 0
-            ? Vec3d.ZERO
-            : new Vec3d(this.sumX / (double)this.sampleCount, this.sumY / (double)this.sampleCount, this.sumZ / (double)this.sampleCount);
-      }
-
-      public static int getItemValue(ItemStack itemStack) {
-         if (itemStack != null && !itemStack.isEmpty()) {
-            if (itemStack.getItem() == Items.DIAMOND) {
-               return -10308865;
-            } else if (itemStack.getItem() != Items.EMERALD && itemStack.getItem() != Items.SLIME_BALL) {
-               boolean flag;
-               if (itemStack.isEmpty()) {
-                  flag = false;
-               } else {
-                  String string = itemStack.getName().getString();
-                  if (string.contains("一刀")) {
-                     flag = true;
-                  } else if (itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀")) {
-                     flag = true;
-                  } else if (itemStack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack) > 100) {
-                     flag = true;
-                  } else {
-                     flag = false;
-                  }
-               }
-
-               if (flag || itemStack.getItem() == Items.ENCHANTED_GOLDEN_APPLE) {
-                  return -9101;
-               } else {
-                  return itemStack.getItem() == Items.END_CRYSTAL ? -4027393 : -1;
-               }
-            } else {
-               return -10099826;
-            }
-         } else {
-            return -1;
-         }
-      }
-
-      public double distanceSquaredTo(Vec3d vec3d) {
-         if (this.sampleCount == 0) {
-            return Double.MAX_VALUE;
-         } else {
-            double sampleCount = this.sumX / (double)this.sampleCount;
-            double sampleCount2 = this.sumY / (double)this.sampleCount;
-            double sampleCount3 = this.sumZ / (double)this.sampleCount;
-            double d = sampleCount - vec3d.x;
-            double d2 = sampleCount2 - vec3d.y;
-            double d3 = sampleCount3 - vec3d.z;
-            return d * d + d2 * d2 + d3 * d3;
-         }
-      }
-
+      return stack.isOf(Items.END_CRYSTAL) ? -4027393 : -1;
    }
 
-   public static class ItemTagEntry {
-      public final String name;
-      public int count;
-      public int itemValue;
+   private static final class DroppedItemGroup {
+      private double sumX;
+      private double sumY;
+      private double sumZ;
+      private int sampleCount;
+      private final Map<String, ItemCount> entries = new LinkedHashMap<>();
 
-      public void setItemValue(int n) {
-         if (this.itemValue == -1 && n != -1) {
-            this.itemValue = n;
+      void add(ItemStack stack, Vec3d position) {
+         sumX += position.x;
+         sumY += position.y;
+         sumZ += position.z;
+         sampleCount++;
+         String name = stack.getName().getString();
+         int color = getItemColor(stack);
+         ItemCount entry = entries.computeIfAbsent(name, ignored -> new ItemCount(name, color));
+         entry.count += stack.getCount();
+         if (entry.color == -1 && color != -1) {
+            entry.color = color;
          }
       }
 
-      public void addCount(int n) {
-         this.count += n;
+      Vec3d averagePosition() {
+         return sampleCount == 0 ? Vec3d.ZERO : new Vec3d(sumX / sampleCount, sumY / sampleCount, sumZ / sampleCount);
       }
 
-      ItemTagEntry(String str, int n) {
-         this.name = str;
-         this.itemValue = n;
+      List<TagLine> buildLines() {
+         List<TagLine> lines = new ArrayList<>();
+         for (ItemCount entry : entries.values()) {
+            lines.add(new TagLine(entry.count + "x " + entry.name, entry.color));
+         }
+         return lines;
       }
    }
 
-   public static record ItemTagLine(String text, int itemValue) {
+   private static final class ItemCount {
+      private final String name;
+      private int count;
+      private int color;
+
+      ItemCount(String name, int color) {
+         this.name = name;
+         this.color = color;
+      }
    }
+
+   private record TagLine(String text, int color) {}
 }

@@ -2,15 +2,15 @@ package dev.southside.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.southside.Southside;
-import dev.southside.event.impl.JumpEvent;
+import dev.southside.event.events.JumpEvent;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.player.MoveFixMode;
-import dev.southside.util.player.PositionAccess;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.types.Rotation;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.utils.rotation.MoveFixMode;
+import dev.southside.utils.player.PositionAccess;
+import dev.southside.utils.rotation.RotationUtils;
 import java.util.concurrent.LinkedBlockingQueue;
 import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
@@ -62,10 +62,10 @@ public abstract class LivingEntityMixin extends Entity {
    public void onUpdateTrackedPositionAndAnglesTail(double d, double d2, double d3, float f, float f2, int n, CallbackInfo callbackInfo) {
       if ((Object)this instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
          PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
-         if (OutboundPacketQueue.holding) {
-            LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
+         if (ServerPacketManager.deSyncing) {
+            LinkedBlockingQueue packetQueue = ServerPacketManager.packetQueue;
             synchronized (packetQueue) {
-               OutboundPacketQueue.packetQueue.add((Runnable) () -> {
+               ServerPacketManager.packetQueue.add((Runnable) () -> {
                   positionAccess.setPrevPosition(new Vec3d(d, d2, d3));
                   positionAccess.setTicks(n);
                });
@@ -142,9 +142,9 @@ public abstract class LivingEntityMixin extends Entity {
          boolean flag;
          if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
-         } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
+         } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;
-         } else if (RotationUtil.getCurrentRotation() != null) {
+         } else if (RotationUtils.getRotation() != null) {
             flag = true;
          } else {
             flag = false;
@@ -153,7 +153,7 @@ public abstract class LivingEntityMixin extends Entity {
          if (!flag) {
             return f;
          } else {
-            return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().pitch : f;
+            return RotationUtils.getRotation() != null ? RotationUtils.getRotation().pitch : f;
          }
       }
    }
@@ -166,10 +166,10 @@ public abstract class LivingEntityMixin extends Entity {
    private void onResetLerpHead(CallbackInfo callbackInfo) {
       if ((Object)this instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
          PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
-         if (OutboundPacketQueue.holding) {
-            LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
+         if (ServerPacketManager.deSyncing) {
+            LinkedBlockingQueue packetQueue = ServerPacketManager.packetQueue;
             synchronized (packetQueue) {
-               OutboundPacketQueue.packetQueue.add((Runnable) () -> positionAccess.setTicks(0));
+               ServerPacketManager.packetQueue.add((Runnable) () -> positionAccess.setTicks(0));
             }
          } else {
             positionAccess.setTicks(0);
@@ -191,15 +191,15 @@ public abstract class LivingEntityMixin extends Entity {
       }
 
       this.r.setPos(this.getTrackedPosition().getPos());
-      if (OutboundPacketQueue.holding && !this.t) {
+      if (ServerPacketManager.deSyncing && !this.t) {
          this.L = this.bodyTrackingIncrements;
       }
 
-      if (OutboundPacketQueue.holding && this.L > 0) {
+      if (ServerPacketManager.deSyncing && this.L > 0) {
          this.L--;
       }
 
-      this.t = OutboundPacketQueue.holding;
+      this.t = ServerPacketManager.deSyncing;
    }
 
    @ModifyExpressionValue(
@@ -220,7 +220,7 @@ public abstract class LivingEntityMixin extends Entity {
       if ((Object)this != MinecraftClient.getInstance().player) {
          return f;
       } else {
-         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
+         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
       }
    }
 
@@ -239,7 +239,7 @@ public abstract class LivingEntityMixin extends Entity {
       if ((Object)this != MinecraftClient.getInstance().player) {
          return f;
       } else {
-         return RotationUtil.getCurrentRotation() != null ? RotationUtil.getCurrentRotation().yaw : f;
+         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
       }
    }
 
@@ -260,9 +260,9 @@ public abstract class LivingEntityMixin extends Entity {
          boolean flag;
          if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
             flag = false;
-         } else if (RotationUtil.getMoveFixMode() == MoveFixMode.Off || RotationUtil.getMoveFixMode() == MoveFixMode.Strict) {
+         } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
             flag = false;
-         } else if (RotationUtil.getCurrentRotation() != null) {
+         } else if (RotationUtils.getRotation() != null) {
             flag = true;
          } else {
             flag = false;
@@ -272,8 +272,8 @@ public abstract class LivingEntityMixin extends Entity {
             return vec3d;
          } else {
             Vec3d vec3d2;
-            if (RotationUtil.getCurrentRotation() != null) {
-               Rotation currentRotation = RotationUtil.getCurrentRotation();
+            if (RotationUtils.getRotation() != null) {
+               Rotation currentRotation = RotationUtils.getRotation();
                float f = MathHelper.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
                float f2 = MathHelper.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
                float f3 = MathHelper.cos(currentRotation.pitch * (float) (Math.PI / 180.0));

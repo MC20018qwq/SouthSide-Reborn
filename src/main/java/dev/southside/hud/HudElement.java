@@ -4,15 +4,15 @@ import dev.southside.config.ConfigValue;
 import dev.southside.config.Configurable;
 import dev.southside.gui.clickgui.ClickGuiScreen;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ButtonSetting;
+import cc.polyfrost.oneconfig.config.options.impl.Button;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ClientPlatform;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.ClientPlatform;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.render.MatrixStackWrapper;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class HudElement implements MinecraftInstance {
-   public ButtonSetting resetPosition;
+   public Button resetPosition;
    public Switch locked;
    public ConfigValue<HudPosition> positionSetting;
    public Slider scale;
@@ -111,7 +111,7 @@ public abstract class HudElement implements MinecraftInstance {
    }
 
    public HudElement(float f, float f2, int n, float f3) {
-      this.resetPosition = new ButtonSetting(
+      this.resetPosition = new Button(
          "Reset Position", "Reset", "Reset HUD to default position", 1, this::resetPositionToDefault
       );
       this.locked = new Switch("Locked", "If the position is locked", 2, false);

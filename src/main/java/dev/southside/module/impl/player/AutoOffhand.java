@@ -1,24 +1,22 @@
 package dev.southside.module.impl.player;
 
-import dev.southside.Southside;
-import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
-import dev.southside.event.events.TickEvent;
-import dev.southside.event.impl.KeyboardInputTickEvent;
-import dev.southside.event.impl.MotionEvent;
-import dev.southside.module.Category;
-import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.world.Scaffold;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ContainerSlotMapper;
-import dev.southside.util.ItemUtil;
-import java.util.ArrayList;
-import java.util.Arrays;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import dev.southside.Southside;
+import dev.southside.event.Stage;
+import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.MovementInputEvent;
+import dev.southside.event.events.TickEvent;
+import dev.southside.module.Category;
+import dev.southside.module.Module;
+import dev.southside.module.impl.world.Scaffold;
+import dev.southside.orbit.EventHandler;
+import dev.southside.utils.ItemUtil;
+import dev.southside.utils.player.SlotUtils;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.PotionContentsComponent;
@@ -31,279 +29,194 @@ import net.minecraft.potion.Potions;
 import net.minecraft.screen.slot.SlotActionType;
 
 public class AutoOffhand extends Module {
-   public static final List<Item> projectileItems = Arrays.asList(Items.SNOWBALL, Items.EGG);
+   private static final List<Item> THROWABLES = List.of(Items.SNOWBALL, Items.EGG);
+
    public final Slider minHealth = new Slider("Min Health", 8.0F, 1.0F, 24.0F, 0.5F);
    public final Dropdown healItem = new Dropdown("Heal Item", "Golden Apple", "Golden Apple", "Healing Potion");
    public final Switch bedwars = new Switch("Bedwars", false);
-   public int swapCooldown;
-   public boolean sprintBlocked;
 
-   public boolean isHealingPotion(ItemStack itemStack) {
-      if (itemStack.isEmpty()) {
-         return false;
-      } else {
-         Item item = itemStack.getItem();
-         if (item != Items.POTION && item != Items.SPLASH_POTION && item != Items.LINGERING_POTION) {
-            return false;
-         } else {
-            PotionContentsComponent orDefault = itemStack.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT);
-            return (orDefault.matches(Potions.HEALING) || orDefault.matches(Potions.STRONG_HEALING));
-         }
-      }
-   }
-
-   public int findBlockItemSlot() {
-      List<ItemStack> itemStacks = new ArrayList<>(40);
-      itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().main);
-      itemStacks.addAll(ItemUtil.minecraftClient.player.getInventory().armor);
-      ItemStack itemStack = itemStacks.stream().filter(ItemUtil::isUsableThrowable).max(Comparator.comparingInt(ItemStack::getCount)).orElse(null);
-      if (itemStack != null) {
-         int n;
-         if (itemStack == null) {
-            n = -1;
-         } else {
-            int n2 = 0;
-
-            while (true) {
-               if (n2 >= ItemUtil.minecraftClient.player.getInventory().main.size()) {
-                  n = -1;
-                  break;
-               }
-
-               if (ItemUtil.minecraftClient.player.getInventory().main.get(n2) == itemStack) {
-                  n = n2;
-                  break;
-               }
-
-               n2++;
-            }
-         }
-
-         if (this.isHotbarSlot(n)) {
-            return n;
-         }
-      }
-
-      for (Item item : projectileItems) {
-         int n3 = this.findSlotByItem(item);
-         if (n3 != -1) {
-            return n3;
-         }
-      }
-
-      return -1;
-   }
-
-   public boolean isHealItem(ItemStack itemStack) {
-      Dropdown healItem = this.healItem;
-      String str = "Healing Potion";
-      return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.isHealingPotion(itemStack) : this.isGoldenApple(itemStack);
-   }
-
-   @Override
-   public void onDisable() {
-      this.swapCooldown = 0;
-      this.sprintBlocked = false;
-   }
-
-   @EventTarget
-   public void onKeyboardInputTick(KeyboardInputTickEvent keyboardInputTickEvent) {
-      if (this.sprintBlocked && Module.minecraftClient.player != null) {
-         if (!Module.minecraftClient.options.jumpKey.isPressed() || !Module.minecraftClient.player.isOnGround()) {
-            Module.minecraftClient.options.sprintKey.setPressed(false);
-            Module.minecraftClient.player.setSprinting(false);
-            keyboardInputTickEvent.setSprint(false);
-         }
-      }
-   }
-
-   public int findGoldenAppleSlot() {
-      int n = this.findSlotByItem(Items.ENCHANTED_GOLDEN_APPLE);
-      return n != -1 ? n : this.findSlotByItem(Items.GOLDEN_APPLE);
-   }
-
-   public int findProjectileSlot() {
-      for (int i = 8; i >= 0; i--) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (this.isProjectileItem(stack)) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   public boolean isHotbarSlot(int n) {
-      return n >= 0 && n <= 8;
-   }
-
-   @EventTarget
-   public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == Stage.PRE) {
-         if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.getNetworkHandler() != null) {
-            if (!Module.minecraftClient.player.isDead()) {
-               if (!(Module.minecraftClient.currentScreen instanceof InventoryScreen)) {
-                  if (Module.minecraftClient.player.isUsingItem()
-                     || Module.minecraftClient.player.handSwinging
-                     || Module.minecraftClient.options.useKey.isPressed()) {
-                     this.swapCooldown = 4;
-                  } else if (this.swapCooldown > 0) {
-                     this.swapCooldown--;
-                  } else {
-                     ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-                     double d = (double)(Module.minecraftClient.player.getHealth() + Module.minecraftClient.player.getAbsorptionAmount());
-                     if (d <= this.minHealth.getValue().doubleValue()) {
-                        int healItemSlot = this.findHealItemSlot();
-                        if (healItemSlot != -1 && !this.isHealItem(offHandStack)) {
-                           this.swapToOffhand(healItemSlot);
-                        }
-                     } else {
-                        if (this.bedwars.getValue()) {
-                           int projectileSlot = this.findProjectileSlot();
-                           if (projectileSlot != -1) {
-                              if (!this.isProjectileItem(offHandStack)) {
-                                 this.swapToOffhand(projectileSlot);
-                              }
-
-                              return;
-                           }
-
-                           if (this.isProjectileItem(offHandStack)) {
-                              return;
-                           }
-                        }
-
-                        boolean flag = this.isListedItem(offHandStack);
-                        int blockItemSlot = this.findBlockItemSlot();
-                        if (blockItemSlot != -1) {
-                           if (!flag) {
-                              this.swapToOffhand(blockItemSlot);
-                           }
-                        } else if (!flag) {
-                           int healItemSlot2 = this.findHealItemSlot();
-                           if (healItemSlot2 != -1 && !this.isHealItem(offHandStack)) {
-                              this.swapToOffhand(healItemSlot2);
-                           }
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   @EventTarget
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.POST) {
-         this.sprintBlocked = false;
-      }
-   }
-
-   public int findSlotByItem(Item item) {
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (!stack.isEmpty() && stack.getItem() == item) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   public int findHealItemSlot() {
-      Dropdown healItem = this.healItem;
-      String str = "Healing Potion";
-      return healItem.options[healItem.getValue()].equalsIgnoreCase(str) ? this.findBestPotionSlot() : this.findGoldenAppleSlot();
-   }
-
-   public int findBestPotionSlot() {
-      int n = -1;
-      int n2 = Integer.MIN_VALUE;
-
-      for (int i = 0; i < 9; i++) {
-         ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-         if (this.isHealingPotion(stack)) {
-            int potionPriority = this.getPotionPriority(stack);
-            if (potionPriority > n2) {
-               n2 = potionPriority;
-               n = i;
-            }
-         }
-      }
-
-      return n;
-   }
-
-   public int getPotionPriority(ItemStack itemStack) {
-      Item item = itemStack.getItem();
-      short s;
-      if (item == Items.SPLASH_POTION) {
-         s = 3000;
-      } else if (item == Items.POTION) {
-         s = 2000;
-      } else if (item == Items.LINGERING_POTION) {
-         s = 1000;
-      } else {
-         s = 0;
-      }
-
-      return s + itemStack.getCount();
-   }
-
-   public boolean isProjectileItem(ItemStack itemStack) {
-      if (itemStack.isEmpty()) {
-         return false;
-      } else {
-         Item item = itemStack.getItem();
-         return !(item instanceof BlockItem) ? false : ContainerSlotMapper.isFullCubeBlockItem(item);
-      }
-   }
-
-   public boolean isListedItem(ItemStack itemStack) {
-      return itemStack.isEmpty() ? false : projectileItems.contains(itemStack.getItem());
-   }
+   private int swapCooldownTicks;
+   private boolean sprintBlocked;
 
    public AutoOffhand() {
       super(Category.Player, "AutoOffhand", "自动副手");
    }
 
-   public void swapToOffhand(int n) {
-      if (this.isHotbarSlot(n)) {
-         if (Module.minecraftClient.interactionManager != null && Module.minecraftClient.player.networkHandler != null) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<Scaffold> clazz = Scaffold.class;
-            Class clazz2 = clazz;
-            Class clazz3 = clazz2;
-            if (!moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-               this.sprintBlocked = true;
-            }
+   @Override
+   public void onDisable() {
+      swapCooldownTicks = 0;
+      sprintBlocked = false;
+      super.onDisable();
+   }
 
-            if (!Module.minecraftClient.player.lastSprinting) {
-               ItemStack stack = Module.minecraftClient.player.getInventory().getStack(n);
-               ItemStack offHandStack = Module.minecraftClient.player.getOffHandStack();
-               if (stack.isEmpty() || !ItemStack.areItemsEqual(stack, offHandStack)) {
-                  int n2 = n + 36;
-                  Module.minecraftClient
-                     .interactionManager
-                     .clickSlot(Module.minecraftClient.player.playerScreenHandler.syncId, n2, 40, SlotActionType.SWAP, Module.minecraftClient.player);
-                  Module.minecraftClient
-                     .player
-                     .networkHandler
-                     .sendPacket(new CloseHandledScreenC2SPacket(Module.minecraftClient.player.playerScreenHandler.syncId));
-                  this.swapCooldown = Math.max(this.swapCooldown, 3);
-               }
-            }
-         }
+   @EventHandler
+   public void onMovementInput(MovementInputEvent event) {
+      if (sprintBlocked && mc.player != null && (!mc.options.jumpKey.isPressed() || !mc.player.isOnGround())) {
+         mc.options.sprintKey.setPressed(false);
+         mc.player.setSprinting(false);
+         event.setSprint(false);
       }
    }
 
-   public boolean isGoldenApple(ItemStack itemStack) {
-      if (itemStack.isEmpty()) {
-         return false;
-      } else {
-         Item item = itemStack.getItem();
-         return (item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE);
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() == Stage.POST) {
+         sprintBlocked = false;
       }
+   }
+
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      if (event.getPhase() != Stage.PRE || mc.player == null || mc.world == null
+         || mc.getNetworkHandler() == null || mc.player.isDead() || mc.currentScreen instanceof InventoryScreen) {
+         return;
+      }
+      if (mc.player.isUsingItem() || mc.player.handSwinging || mc.options.useKey.isPressed()) {
+         swapCooldownTicks = 4;
+         return;
+      }
+      if (swapCooldownTicks > 0) {
+         swapCooldownTicks--;
+         return;
+      }
+      ItemStack offhand = mc.player.getOffHandStack();
+      if (mc.player.getHealth() + mc.player.getAbsorptionAmount() <= minHealth.getValue().doubleValue()) {
+         equipHealingItem(offhand);
+         return;
+      }
+      if (bedwars.getValue()) {
+         int blockSlot = findBuildingBlockSlot();
+         if (blockSlot != -1) {
+            if (!isBuildingBlock(offhand)) {
+               swapToOffhand(blockSlot);
+            }
+            return;
+         }
+         if (isBuildingBlock(offhand)) {
+            return;
+         }
+      }
+      boolean holdingThrowable = isThrowable(offhand);
+      int throwableSlot = findThrowableSlot();
+      if (throwableSlot != -1) {
+         if (!holdingThrowable) {
+            swapToOffhand(throwableSlot);
+         }
+      } else if (!holdingThrowable) {
+         equipHealingItem(offhand);
+      }
+   }
+
+   private void equipHealingItem(ItemStack offhand) {
+      int slot = findHealingItemSlot();
+      if (slot != -1 && !isHealingItem(offhand)) {
+         swapToOffhand(slot);
+      }
+   }
+
+   private int findThrowableSlot() {
+      ItemStack best = Stream.concat(mc.player.getInventory().main.stream(), mc.player.getInventory().armor.stream())
+         .filter(ItemUtil::isUsableThrowable).max(Comparator.comparingInt(ItemStack::getCount)).orElse(null);
+      if (best != null) {
+         for (int slot = 0; slot < 9; slot++) {
+            if (mc.player.getInventory().getStack(slot) == best) {
+               return slot;
+            }
+         }
+      }
+      for (Item item : THROWABLES) {
+         int slot = findItemSlot(item);
+         if (slot != -1) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private int findBuildingBlockSlot() {
+      for (int slot = 8; slot >= 0; slot--) {
+         if (isBuildingBlock(mc.player.getInventory().getStack(slot))) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private int findItemSlot(Item item) {
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         if (!stack.isEmpty() && stack.getItem() == item) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private int findHealingItemSlot() {
+      if (!healItem.isMode("Healing Potion")) {
+         int enchantedAppleSlot = findItemSlot(Items.ENCHANTED_GOLDEN_APPLE);
+         return enchantedAppleSlot != -1 ? enchantedAppleSlot : findItemSlot(Items.GOLDEN_APPLE);
+      }
+      int bestSlot = -1;
+      int bestScore = Integer.MIN_VALUE;
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         if (isHealingPotion(stack)) {
+            int score = potionPriority(stack);
+            if (score > bestScore) {
+               bestScore = score;
+               bestSlot = slot;
+            }
+         }
+      }
+      return bestSlot;
+   }
+
+   private boolean isHealingItem(ItemStack stack) {
+      return healItem.isMode("Healing Potion") ? isHealingPotion(stack)
+         : !stack.isEmpty() && (stack.getItem() == Items.GOLDEN_APPLE || stack.getItem() == Items.ENCHANTED_GOLDEN_APPLE);
+   }
+
+   private static boolean isHealingPotion(ItemStack stack) {
+      Item item = stack.getItem();
+      if (stack.isEmpty() || item != Items.POTION && item != Items.SPLASH_POTION && item != Items.LINGERING_POTION) {
+         return false;
+      }
+      PotionContentsComponent contents = stack.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT);
+      return contents.matches(Potions.HEALING) || contents.matches(Potions.STRONG_HEALING);
+   }
+
+   private static int potionPriority(ItemStack stack) {
+      Item item = stack.getItem();
+      int priority = item == Items.SPLASH_POTION ? 3000 : item == Items.POTION ? 2000 : item == Items.LINGERING_POTION ? 1000 : 0;
+      return priority + stack.getCount();
+   }
+
+   private static boolean isBuildingBlock(ItemStack stack) {
+      return !stack.isEmpty() && stack.getItem() instanceof BlockItem && SlotUtils.isGoodForBridging(stack.getItem());
+   }
+
+   private static boolean isThrowable(ItemStack stack) {
+      return !stack.isEmpty() && THROWABLES.contains(stack.getItem());
+   }
+
+   private void swapToOffhand(int slot) {
+      if (slot < 0 || slot >= 9 || mc.interactionManager == null || mc.player.networkHandler == null) {
+         return;
+      }
+      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()) {
+         sprintBlocked = true;
+      }
+      if (mc.player.lastSprinting) {
+         return;
+      }
+      ItemStack source = mc.player.getInventory().getStack(slot);
+      if (!source.isEmpty() && ItemStack.areItemsEqual(source, mc.player.getOffHandStack())) {
+         return;
+      }
+      int syncId = mc.player.playerScreenHandler.syncId;
+      mc.interactionManager.clickSlot(syncId, slot + 36, 40, SlotActionType.SWAP, mc.player);
+      mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(syncId));
+      swapCooldownTicks = Math.max(swapCooldownTicks, 3);
    }
 }

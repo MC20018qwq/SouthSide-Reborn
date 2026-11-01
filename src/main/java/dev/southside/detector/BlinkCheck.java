@@ -4,52 +4,48 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
 public class BlinkCheck implements PlayerCheck {
-   public static final double stillDistance = 0.01;
-   public static final int blinkThreshold = 5;
-   public static final double teleportDistance = 1.5;
-   public static final int flagCooldownTicks = 30;
+   private static final double STILL_DISTANCE = 0.01;
+   private static final int BLINK_THRESHOLD = 5;
+   private static final double TELEPORT_DISTANCE = 1.5;
+   private static final int FLAG_COOLDOWN_TICKS = 30;
 
    @Override
-   public void checkPlayer(HackerProfile hackerProfile) {
-      PlayerEntity player = hackerProfile.getPlayer();
+   public void checkPlayer(HackerProfile profile) {
+      PlayerEntity player = profile.getPlayer();
       int age = player.age;
-      Vec3d pos = player.getPos();
-      Vec3d lastPosition = hackerProfile.getLastPosition();
-      if (lastPosition == null) {
-         hackerProfile.setLastPosition(pos);
-      } else {
-         double d = pos.x - lastPosition.x;
-         double d2 = pos.z - lastPosition.z;
-         double d3 = Math.sqrt(d * d + d2 * d2);
-         if (d3 < 0.01 && player.isAlive() && !player.hasVehicle()) {
-            hackerProfile.setBlinkCounter(hackerProfile.getBlinkCounter() + 1);
-         } else if (hackerProfile.getBlinkCounter() >= 5) {
-            if (d3 > 1.5 && age - hackerProfile.getLastBlinkTick() > 30) {
-               float f = Math.min((float)hackerProfile.getBlinkCounter() / 10.0F, 3.0F);
-               float f2 = Math.min((float)(d3 / 1.5), 3.0F);
-               float f3 = 1.0F + f + f2;
-               hackerProfile.flagPlayer(f3, "Blink");
-               hackerProfile.setLastBlinkTick(age);
-               hackerProfile.setStutterCounter(0);
-            }
-
-            hackerProfile.setBlinkCounter(0);
-         } else {
-            if (hackerProfile.getBlinkCounter() >= 2 && d3 > 0.5) {
-               hackerProfile.setStutterCounter(hackerProfile.getStutterCounter() + 1);
-               if (hackerProfile.getStutterCounter() >= 4 && age - hackerProfile.getLastBlinkTick() > 30) {
-                  hackerProfile.flagPlayer(2.0F, "Blink (Stutter)");
-                  hackerProfile.setLastBlinkTick(age);
-                  hackerProfile.setStutterCounter(0);
-               }
-            } else if (d3 > 0.01 && hackerProfile.getStutterCounter() > 0) {
-               hackerProfile.setStutterCounter(hackerProfile.getStutterCounter() - 1);
-            }
-
-            hackerProfile.setBlinkCounter(0);
-         }
-
-         hackerProfile.setLastPosition(pos);
+      Vec3d position = player.getPos();
+      Vec3d previous = profile.getLastPosition();
+      if (previous == null) {
+         profile.setLastPosition(position);
+         return;
       }
+      double deltaX = position.x - previous.x;
+      double deltaZ = position.z - previous.z;
+      double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+      if (distance < STILL_DISTANCE && player.isAlive() && !player.hasVehicle()) {
+         profile.setBlinkCounter(profile.getBlinkCounter() + 1);
+      } else if (profile.getBlinkCounter() >= BLINK_THRESHOLD) {
+         if (distance > TELEPORT_DISTANCE && age - profile.getLastBlinkTick() > FLAG_COOLDOWN_TICKS) {
+            float stillWeight = Math.min((float) profile.getBlinkCounter() / 10.0F, 3.0F);
+            float distanceWeight = Math.min((float) (distance / TELEPORT_DISTANCE), 3.0F);
+            profile.flagPlayer(1.0F + stillWeight + distanceWeight, "Blink");
+            profile.setLastBlinkTick(age);
+            profile.setStutterCounter(0);
+         }
+         profile.setBlinkCounter(0);
+      } else {
+         if (profile.getBlinkCounter() >= 2 && distance > 0.5) {
+            profile.setStutterCounter(profile.getStutterCounter() + 1);
+            if (profile.getStutterCounter() >= 4 && age - profile.getLastBlinkTick() > FLAG_COOLDOWN_TICKS) {
+               profile.flagPlayer(2.0F, "Blink (Stutter)");
+               profile.setLastBlinkTick(age);
+               profile.setStutterCounter(0);
+            }
+         } else if (distance > STILL_DISTANCE && profile.getStutterCounter() > 0) {
+            profile.setStutterCounter(profile.getStutterCounter() - 1);
+         }
+         profile.setBlinkCounter(0);
+      }
+      profile.setLastPosition(position);
    }
 }

@@ -1,23 +1,22 @@
 package dev.southside.hud;
 
 import dev.southside.Southside;
-import dev.southside.data.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.Font;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.Watermark;
-import dev.southside.render.ColorGradients;
+import dev.southside.utils.color.ColorGradient;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import dev.southside.setting.ColorSetting;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.WindowUtil;
-import dev.southside.util.render.MatrixStackWrapper;
-import dev.southside.util.render.ScissorStack;
+import dev.southside.utils.WindowUtil;
+import dev.southside.utils.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,9 +42,9 @@ public class ArrayListHud extends HudElement {
    public static final int INT_VALUE = 3;
    public static final Dropdown fontMode;
    public final Dropdown color;
-   public final ColorSetting customColorA;
-   public final ColorSetting customColorB;
-   public ColorGradients.ColorGradient gradient;
+   public final cc.polyfrost.oneconfig.config.options.impl.Color customColorA;
+   public final cc.polyfrost.oneconfig.config.options.impl.Color customColorB;
+   public ColorGradient gradient;
    public final Slider customSpeed;
    public CopyOnWriteArrayList<ArrayListHud.ModuleEntry> entries;
    public HashMap<Module, ArrayListHud.ModuleEntry> entryCache;
@@ -82,7 +81,7 @@ public class ArrayListHud extends HudElement {
          && (!this.onlyBoundModules.getValue() || flag));
    }
 
-   public void sortEntries(NanoVGRenderer nanoVGRenderer, float f, long l) {
+   public void sortEntries(NanoVGHelper nanoVGRenderer, float f, long l) {
       this.entries.sort((var5, var6) -> this.compareEntries(nanoVGRenderer, l, f, var5, var6));
    }
 
@@ -115,17 +114,17 @@ public class ArrayListHud extends HudElement {
          }
       }
 
-      NanoVGRenderer instance = NanoVGRenderer.instance;
+      NanoVGHelper instance = NanoVGHelper.INSTANCE;
       instance.beginFrame(true, var3 -> this.sortEntries(instance, scale, var3));
    }
 
    public static Font getFont() {
       return switch (fontMode.getValue()) {
-         case 0 -> FontRegistry.wqyMicrohei;
-         case 1 -> FontRegistry.interRegular;
-         case 2 -> FontRegistry.jelloLight;
-         case 3 -> FontRegistry.wqyMicrohei;
-         default -> FontRegistry.wqyMicrohei;
+         case 0 -> Fonts.wqyMicrohei;
+         case 1 -> Fonts.REGULAR;
+         case 2 -> Fonts.jelloLight;
+         case 3 -> Fonts.wqyMicrohei;
+         default -> Fonts.wqyMicrohei;
       };
    }
 
@@ -140,8 +139,8 @@ public class ArrayListHud extends HudElement {
 
             this.renderArraylist();
             this.scale = f3;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
-            ScissorStack instance2 = ScissorStack.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
+            ScissorHelper instance2 = ScissorHelper.INSTANCE;
             AtomicBoolean atomicBoolean = new AtomicBoolean(false);
             AtomicReference atomicReference = new AtomicReference<>(0.0F);
             AtomicReference atomicReference2 = new AtomicReference<>(0.0F);
@@ -203,12 +202,12 @@ public class ArrayListHud extends HudElement {
    }
 
    public void updateGradient() {
-      this.gradient = new ColorGradients.ColorGradient(
+      this.gradient = new ColorGradient(
          this.customColorA.getValue().toAwtColor(), this.customColorB.getValue().toAwtColor(), 8
       );
    }
 
-   public int compareEntries(NanoVGRenderer nanoVGRenderer, long l, float f, ArrayListHud.ModuleEntry moduleEntry, ArrayListHud.ModuleEntry moduleEntry2) {
+   public int compareEntries(NanoVGHelper nanoVGRenderer, long l, float f, ArrayListHud.ModuleEntry moduleEntry, ArrayListHud.ModuleEntry moduleEntry2) {
       String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry2.module);
       String arrayListLabelPlain2 = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry.module);
       float f2 = useVanillaFont() ? (float)client.textRenderer.getWidth(arrayListLabelPlain) * this.scale : nanoVGRenderer.getTextWidth(l, arrayListLabelPlain, f, getFont());
@@ -235,8 +234,8 @@ public class ArrayListHud extends HudElement {
          "Color", new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"},
          "Choose which color will show in the Arraylist", 5, 1
       );
-      this.customColorA = new ColorSetting("Custom Color A", new OneColor(Color.WHITE));
-      this.customColorB = new ColorSetting("Custom Color B", new OneColor(Color.WHITE));
+      this.customColorA = new cc.polyfrost.oneconfig.config.options.impl.Color("Custom Color A", new OneColor(Color.WHITE));
+      this.customColorB = new cc.polyfrost.oneconfig.config.options.impl.Color("Custom Color B", new OneColor(Color.WHITE));
       this.gradient = null;
       this.customSpeed = new Slider("Custom Speed", 10.0, 5.0, 20.0);
       this.entries = new CopyOnWriteArrayList<>();
@@ -248,7 +247,7 @@ public class ArrayListHud extends HudElement {
    }
 
    public void renderEntries(
-      float f, ScissorStack scissorStack, float f2, boolean flag, float f3, AtomicBoolean atomicBoolean, AtomicReference atomicReference, AtomicReference atomicReference2, long l
+      float f, ScissorHelper scissorStack, float f2, boolean flag, float f3, AtomicBoolean atomicBoolean, AtomicReference atomicReference, AtomicReference atomicReference2, long l
    ) {
       float f4 = 0.0F;
 
@@ -282,13 +281,13 @@ public class ArrayListHud extends HudElement {
          }
       }
 
-      scissorStack.removeScissor(
+      scissorStack.resetScissor(
          l,
          switch (((HudPosition)this.positionSetting.getValue()).anchor) {
-            case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> scissorStack.pushScissor(
+            case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> scissorStack.scissor(
             l, f2, 0.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
          );
-            default -> scissorStack.pushScissor(l, 0.0F, 0.0F, f2 + this.getContentWidth(f, flag), (float)WindowUtil.getScaledHeight());
+            default -> scissorStack.scissor(l, 0.0F, 0.0F, f2 + this.getContentWidth(f, flag), (float)WindowUtil.getScaledHeight());
          }
       );
    }
@@ -406,7 +405,7 @@ public class ArrayListHud extends HudElement {
          };
          String arrayListLabelGradient = Southside.INSTANCE.getModuleManager().getArrayListLabelGradient(this.module);
          String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(this.module);
-         NanoVGRenderer instance = NanoVGRenderer.instance;
+         NanoVGHelper instance = NanoVGHelper.INSTANCE;
          boolean flag2 = ArrayListHud.useVanillaFont();
          float f5 = flag2 ? (float)ArrayListHud.client.textRenderer.getWidth(arrayListLabelPlain) * f3 : instance.getTextWidth(l, arrayListLabelPlain, f4, ArrayListHud.getFont());
 

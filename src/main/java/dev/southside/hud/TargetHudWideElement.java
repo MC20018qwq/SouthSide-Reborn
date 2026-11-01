@@ -1,11 +1,11 @@
 package dev.southside.hud;
 
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.gui.render.FontRegistry;
-import dev.southside.gui.render.NanoVGRenderer;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.module.impl.render.TargetHUD;
-import dev.southside.util.Stopwatch;
-import dev.southside.util.render.MatrixStackWrapper;
+import dev.southside.utils.Stopwatch;
+import dev.southside.utils.render.MatrixStackWrapper;
 import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
@@ -53,7 +53,7 @@ public class TargetHudWideElement extends HudElement {
             float f6 = 40.0F * f;
             float f7 = 8.0F * f;
             float f8 = 1.0F * f;
-            NanoVGRenderer instance = NanoVGRenderer.instance;
+            NanoVGHelper instance = NanoVGHelper.INSTANCE;
             instance.drawRoundedRect(l, f2, f4, f5, f6, new Color(255, 255, 255, 50).getRGB(), f7);
             instance.drawRoundedRect(
                l,
@@ -71,7 +71,7 @@ public class TargetHudWideElement extends HudElement {
                f4 + 11.0F * f,
                -1,
                10.0F * f,
-               FontRegistry.interRegular
+               Fonts.REGULAR
             );
             float f9 = f2 + 44.0F * f;
             float f10 = f4 + 25.0F * f;

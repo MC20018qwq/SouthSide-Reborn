@@ -2,7 +2,7 @@ package dev.southside.module.impl.movement;
 
 import dev.southside.Southside;
 import dev.southside.event.Stage;
-import dev.southside.event.EventTarget;
+import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.TickEvent;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.Category;
@@ -10,18 +10,17 @@ import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.utils.MinecraftTickTimerUtils;
-import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 
 public class Timer extends Module {
-   public Slider timerSpeed = new Slider("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
-   public Slider ticks = new Slider("Ticks", 8, 1, 20, 1);
-   public Switch showText = new Switch("ProgressBar", true);
-   public Switch autoHide = new Switch("Auto Hide", false);
-   public float balance = 0.0F;
-   public ProgressBarOverlay.ProgressHandle progressHandle;
+   public final Slider timerSpeed = new Slider("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
+   public final Slider ticks = new Slider("Ticks", 8, 1, 20, 1);
+   public final Switch showText = new Switch("ProgressBar", true);
+   public final Switch autoHide = new Switch("Auto Hide", false);
+   private float balance;
+   private ProgressBarOverlay.ProgressHandle progressHandle;
 
-   public void cancelProgressBar() {
+   private void cancelProgressBar() {
       if (this.progressHandle != null) {
          this.progressHandle.cancel();
          this.progressHandle = null;
@@ -35,7 +34,7 @@ public class Timer extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.hideIf(this.autoHide.getLabel(), this::shouldHideAutoHideOption);
+      this.hideIf(this.autoHide.getLabel(), () -> !this.showText.getValue());
    }
 
    @Override
@@ -46,15 +45,9 @@ public class Timer extends Module {
       super.onDisable();
    }
 
-   public Boolean shouldHideAutoHideOption() {
-      return !this.showText.getValue();
-   }
-
-   @EventTarget
+   @EventHandler
    public void onTick(TickEvent event) {
-      if (MinecraftClient.getInstance() == null
-         || MinecraftClient.getInstance().player == null
-         || MinecraftClient.getInstance().world == null) {
+      if (mc.player == null || mc.world == null) {
          this.balance = 0.0F;
          MinecraftTickTimerUtils.setMultiplier(1.0F);
          return;
@@ -90,7 +83,7 @@ public class Timer extends Module {
       this.updateProgressBar();
    }
 
-   public void updateProgressBar() {
+   private void updateProgressBar() {
       if (!this.showText.getValue()) {
          this.cancelProgressBar();
          return;

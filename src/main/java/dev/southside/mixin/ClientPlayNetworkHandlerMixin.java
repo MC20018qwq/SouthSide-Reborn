@@ -4,26 +4,24 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
-import dev.southside.event.impl.Event_oc;
-import dev.southside.event.impl.Event_zw;
-import dev.southside.event.impl.SendChatMessageEvent;
-import dev.southside.module.ModuleManager;
+import dev.southside.event.events.ServerSessionResetEvent;
+import dev.southside.event.events.GameJoinPostEvent;
+import dev.southside.event.events.GameJoinPreEvent;
+import dev.southside.event.events.SendChatMessageEvent;
 import dev.southside.module.impl.misc.ChatBypass;
 import dev.southside.module.impl.misc.Disabler;
 import dev.southside.module.impl.movement.TP2Bed;
-import dev.southside.util.ChatUtil;
-import dev.southside.util.MinecraftInstance;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.misc.StaticSingleton;
-import dev.southside.util.network.CustomPayloadWrapper;
-import dev.southside.util.network.OutboundPacketQueue;
-import dev.southside.util.player.PositionAccess;
-import dev.southside.util.player.RotationUtil;
+import dev.southside.utils.ChatUtils;
+import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.types.Rotation;
+import dev.southside.event.events.UnknownCustomPayloadEvent;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.utils.player.PositionAccess;
+import dev.southside.utils.rotation.RotationUtils;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
 import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.OtherClientPlayerEntity;
@@ -38,7 +36,6 @@ import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import net.minecraft.network.packet.s2c.play.PositionFlag;
-import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -56,13 +53,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({ClientPlayNetworkHandler.class})
 public class ClientPlayNetworkHandlerMixin {
    @Unique
-   private float S;
+   private float savedClientYaw;
    @Unique
-   private float C;
+   private float savedClientPitch;
    @Shadow
    private ClientWorld world;
    @Unique
-   private boolean b;
+   private boolean worldAlreadyLoaded;
 
    @Inject(method = "onPlayerAbilities", at = @At(value = "INVOKE",
       target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
@@ -107,10 +104,10 @@ public class ClientPlayNetworkHandlerMixin {
          shift = Shift.AFTER
       )}
    )
-   public void onOnPlayerPositionLookInvoke(PlayerPositionLookS2CPacket playerPositionLookS2CPacket, CallbackInfo callbackInfo) {
+   public void restoreRotationAfterPositionUpdate(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
       if (MinecraftClient.getInstance().player != null) {
-         MinecraftClient.getInstance().player.setYaw(this.S);
-         MinecraftClient.getInstance().player.setPitch(this.C);
+         MinecraftClient.getInstance().player.setYaw(this.savedClientYaw);
+         MinecraftClient.getInstance().player.setPitch(this.savedClientPitch);
       }
    }
 
@@ -122,8 +119,8 @@ public class ClientPlayNetworkHandlerMixin {
          shift = Shift.AFTER
       )}
    )
-   private void onOnEnterReconfigurationInvoke(EnterReconfigurationS2CPacket enterReconfigurationS2CPacket, CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().dispatch(Event_oc.eventOc);
+   private void onEnterReconfiguration(EnterReconfigurationS2CPacket packet, CallbackInfo callbackInfo) {
+      Southside.INSTANCE.getEventBus().dispatch(ServerSessionResetEvent.INSTANCE);
    }
 
    @WrapOperation(
@@ -134,8 +131,7 @@ public class ClientPlayNetworkHandlerMixin {
       )}
    )
    private void wrapOnCustomPayload(ClientPlayNetworkHandler clientPlayNetworkHandler, CustomPayload customPayload, Operation<Void> operation) {
-      CustomPayloadWrapper customPayloadWrapper = new CustomPayloadWrapper(customPayload);
-      Southside.INSTANCE.getEventBus().dispatch(customPayloadWrapper);
+      Southside.INSTANCE.getEventBus().dispatch(new UnknownCustomPayloadEvent(customPayload));
       operation.call(new Object[]{clientPlayNetworkHandler, customPayload});
    }
 
@@ -147,37 +143,28 @@ public class ClientPlayNetworkHandlerMixin {
          shift = Shift.BEFORE
       )}
    )
-   public void onOnPlayerPositionLookInvoke2(PlayerPositionLookS2CPacket playerPositionLookS2CPacket, CallbackInfo callbackInfo) {
+   public void applyRotationBeforePositionUpdate(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
       if (MinecraftClient.getInstance().player != null) {
-         this.S = MinecraftClient.getInstance().player.getYaw();
-         this.C = MinecraftClient.getInstance().player.getPitch();
+         this.savedClientYaw = MinecraftClient.getInstance().player.getYaw();
+         this.savedClientPitch = MinecraftClient.getInstance().player.getPitch();
          ClientPlayerEntity clientPlayerEntity = MinecraftClient.getInstance().player;
-         Rotation rotation = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
-            : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
-                  )
-            );
-         clientPlayerEntity.setYaw(Disabler.wrapAngleTo(rotation.yaw, RotationUtil.getServerRotation().yaw));
+         Rotation rotation = getPositionUpdateRotation();
+         clientPlayerEntity.setYaw(Disabler.wrapAngleTo(rotation.yaw, RotationUtils.getServerRotation().yaw));
          ClientPlayerEntity clientPlayerEntity2 = MinecraftClient.getInstance().player;
-         Rotation rotation2 = RotationUtil.client.player == null && RotationUtil.currentRotation != null
-            ? RotationUtil.currentRotation
-            : (
-               RotationUtil.client.player == null && RotationUtil.currentRotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtil.currentRotation == null
-                        ? new Rotation(RotationUtil.client.player.getYaw(), RotationUtil.client.player.getPitch())
-                        : RotationUtil.currentRotation
-                  )
-            );
+         Rotation rotation2 = getPositionUpdateRotation();
          clientPlayerEntity2.setPitch(rotation2.getPitch());
       }
+   }
+
+   @Unique
+   private static Rotation getPositionUpdateRotation() {
+      if (RotationUtils.rotation != null) {
+         return RotationUtils.rotation;
+      }
+      if (RotationUtils.client.player != null) {
+         return new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch());
+      }
+      return new Rotation(0.0F, 0.0F);
    }
 
    @Inject(
@@ -198,10 +185,10 @@ public class ClientPlayNetworkHandlerMixin {
             entity.setVelocity(playerPosition3.deltaMovement());
             callbackInfoReturnable.setReturnValue(true);
          } else {
-            if (OutboundPacketQueue.holding) {
-               LinkedBlockingQueue packetQueue = OutboundPacketQueue.packetQueue;
+            if (ServerPacketManager.deSyncing) {
+               LinkedBlockingQueue packetQueue = ServerPacketManager.packetQueue;
                synchronized (packetQueue) {
-                  OutboundPacketQueue.packetQueue.add((Runnable)() -> {
+                  ServerPacketManager.packetQueue.add((Runnable)() -> {
                      positionAccess.setPosition(playerPosition3.position());
                      positionAccess.setPrevPosition(playerPosition3.position());
                      entity.setPosition(playerPosition3.position());
@@ -234,8 +221,8 @@ public class ClientPlayNetworkHandlerMixin {
          shift = Shift.BEFORE
       )}
    )
-   private void onOnGameJoinInvoke(GameJoinS2CPacket gameJoinS2CPacket, CallbackInfo callbackInfo) {
-      Southside.INSTANCE.getEventBus().dispatch(StaticSingleton.instance);
+   private void beforePlayerJoinsWorld(GameJoinS2CPacket packet, CallbackInfo callbackInfo) {
+      Southside.INSTANCE.getEventBus().dispatch(GameJoinPreEvent.INSTANCE);
    }
 
    @Inject(
@@ -246,12 +233,12 @@ public class ClientPlayNetworkHandlerMixin {
          shift = Shift.AFTER
       )}
    )
-   private void onOnGameJoinInvoke2(GameJoinS2CPacket gameJoinS2CPacket, CallbackInfo callbackInfo) {
-      if (this.b) {
-         Southside.INSTANCE.getEventBus().dispatch(Event_oc.eventOc);
+   private void afterPlayerJoinsWorld(GameJoinS2CPacket packet, CallbackInfo callbackInfo) {
+      if (this.worldAlreadyLoaded) {
+         Southside.INSTANCE.getEventBus().dispatch(ServerSessionResetEvent.INSTANCE);
       }
 
-      Southside.INSTANCE.getEventBus().dispatch(Event_zw.eventZw);
+      Southside.INSTANCE.getEventBus().dispatch(GameJoinPostEvent.INSTANCE);
    }
 
    @ModifyVariable(
@@ -260,13 +247,10 @@ public class ClientPlayNetworkHandlerMixin {
       ordinal = 0,
       argsOnly = true
    )
-   private String modifySendChatMessage(String str) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<ChatBypass> clazz = ChatBypass.class;
-      Class clazz2 = clazz;
-      return ((ChatBypass)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()
-         ? ChatBypass.bypassFilter(str)
-         : str;
+   private String modifySendChatMessage(String message) {
+      return Southside.INSTANCE.getModuleManager().getModuleByClass(ChatBypass.class).isEnabled()
+         ? ChatBypass.bypassFilter(message)
+         : message;
    }
 
    @Inject(
@@ -274,48 +258,25 @@ public class ClientPlayNetworkHandlerMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onSendChatMessageHead(String str, CallbackInfo callbackInfo) {
-      SendChatMessageEvent sendChatMessageEvent = new SendChatMessageEvent(str);
-      Southside.INSTANCE.getEventBus().postCancellable(sendChatMessageEvent);
-      String str2 = ".";
-      if (str.startsWith(str2)) {
+   private void onSendChatMessageHead(String message, CallbackInfo callbackInfo) {
+      SendChatMessageEvent event = new SendChatMessageEvent(message);
+      Southside.INSTANCE.getEventBus().postCancellable(event);
+      if (message.startsWith(".")) {
          try {
-            Southside.INSTANCE.getCommandManager().executeCommand(str.substring(str2.length()));
-         } catch (CommandSyntaxException commandSyntaxException) {
-            String message = commandSyntaxException.getMessage();
-            Object[] objs = new Object[0];
-            if (message != null && MinecraftClient.getInstance().inGameHud != null) {
-               ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-               MutableText mutableText = Text.empty().append(ChatUtil.chatPrefix);
-               String str6 = message;
-
-               for (Object obj : objs) {
-                  String str7;
-                  String str8;
-                  String str9;
-                  if (obj != null) {
-                     String str10 = "\\{}";
-                     str9 = obj.toString();
-                     str8 = str10;
-                     str7 = str6;
-                  } else {
-                     str9 = "null";
-                     str8 = "\\{}";
-                     str7 = str6;
-                  }
-
-                  str6 = str7.replaceFirst(str8, str9);
-               }
-
-               chatHud.addMessage(mutableText.append(Text.literal(str6).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+            Southside.INSTANCE.getCommandManager().executeCommand(message.substring(1));
+         } catch (CommandSyntaxException exception) {
+            String error = exception.getMessage();
+            if (error != null && MinecraftClient.getInstance().inGameHud != null) {
+               MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(
+                  Text.empty().append(ChatUtils.chatPrefix)
+                     .append(Text.literal(error).setStyle(Style.EMPTY.withColor(Formatting.RED)))
+               );
             }
          }
-
-         MinecraftInstance.client.inGameHud.getChatHud().addToMessageHistory(str);
+         MinecraftInstance.client.inGameHud.getChatHud().addToMessageHistory(message);
          callbackInfo.cancel();
       }
-
-      if (sendChatMessageEvent.isCancelled()) {
+      if (event.isCancelled()) {
          callbackInfo.cancel();
       }
    }
@@ -324,9 +285,7 @@ public class ClientPlayNetworkHandlerMixin {
       method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onGameJoin(Lnet/minecraft/network/packet/s2c/play/GameJoinS2CPacket;)V"},
       at = {@At("HEAD")}
    )
-   private void onOnGameJoinHead(GameJoinS2CPacket gameJoinS2CPacket, CallbackInfo callbackInfo) {
-      boolean flag = (this.world != null);
-
-      this.b = flag;
+   private void captureWorldBeforeJoin(GameJoinS2CPacket packet, CallbackInfo callbackInfo) {
+      this.worldAlreadyLoaded = this.world != null;
    }
 }

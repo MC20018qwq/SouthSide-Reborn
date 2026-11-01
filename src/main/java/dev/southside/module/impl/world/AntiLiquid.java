@@ -1,30 +1,25 @@
 package dev.southside.module.impl.world;
 
+import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.event.EventTarget;
-import dev.southside.event.impl.ClientTickInvokeEvent;
-import dev.southside.event.impl.SetWorldEvent;
-import dev.southside.event.impl.UpdateEvent;
+import dev.southside.orbit.EventHandler;
+import dev.southside.event.events.RotationAppliedEvent;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.player.AutoBucket;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.util.ContainerSlotMapper;
-import dev.southside.util.Pair;
-import dev.southside.util.math.Rotation;
-import dev.southside.util.player.RotationUtil;
-import dev.southside.util.world.BlockRaycastUtil;
+import dev.southside.utils.player.SlotUtils;
+import dev.southside.utils.misc.Pair;
+import dev.southside.utils.types.Rotation;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.function.Predicate;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
@@ -33,314 +28,239 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class AntiLiquid extends Module {
-   public final Slider range = new Slider("Range", 4.0, 3.0, 5.0, 0.5);
-   public final Switch water = new Switch("Water", true);
-   public final Switch lavaSetting = new Switch("Lava", true);
-   public static final int INT_VALUE = 15;
-   public final Map<BlockPos, Integer> cooldowns = new HashMap<>();
-   public static final Direction[] DIRECTION_ARRAY = new Direction[]{
+   private static final int SOURCE_COOLDOWN_TICKS = 15;
+   private static final Direction[] SUPPORT_DIRECTIONS = {
       Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP
    };
-   public AntiLiquid.AntiLiquidState state = AntiLiquid.AntiLiquidState.SCAN;
-   public BlockPos blockPos;
-   public BlockPos blockPos2;
-   public Direction direction;
-   public int delayTicks;
-   public int previousSlot = -1;
-   public boolean placePending;
+   public final Slider range = new Slider("Range", 4.0, 3.0, 5.0, 0.5);
+   public final Switch water = new Switch("Water", true);
+   public final Switch lava = new Switch("Lava", true);
+   private final Map<BlockPos, Integer> cooldowns = new HashMap<>();
+   private PlacementState state = PlacementState.SCAN;
+   private BlockPos liquidSource;
+   private BlockPos supportBlock;
+   private Direction supportFace;
+   private int delayTicks;
+   private int previousSlot = -1;
+   private boolean placePending;
 
-   public int findPlaceableHotbarSlot() {
-      if (Module.minecraftClient.player == null) {
-         return -1;
-      } else {
-         for (int i = 0; i <= 8; i++) {
-            ItemStack stack = Module.minecraftClient.player.getInventory().getStack(i);
-            if (!stack.isEmpty() && stack.getItem() instanceof BlockItem && ContainerSlotMapper.isFullCubeBlockItem(stack.getItem())) {
-               return i;
-            }
-         }
-
-         return -1;
-      }
-   }
-
-   public boolean findAdjacentSupport(BlockPos blockPos) {
-      for (Direction direction : DIRECTION_ARRAY) {
-         BlockPos blockPos2 = blockPos.offset(direction);
-         BlockState blockState = Module.minecraftClient.world.getBlockState(blockPos2);
-         if (!blockState.isAir() && !blockState.isLiquid() && !blockState.isReplaceable()) {
-            this.blockPos2 = blockPos2;
-            this.direction = direction.getOpposite();
-            return true;
-         }
-      }
-
-      return false;
-   }
-
-   @EventTarget
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.cooldowns.clear();
-      this.saveSingleConfig();
-   }
-
-   @EventTarget
-   public void onUpdate(UpdateEvent updateEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
-         switch (this.state) {
-            case SCAN:
-               this.scanForLiquidSources();
-               break;
-            case DELAY:
-               if (--this.delayTicks <= 0) {
-                  this.state = AntiLiquid.AntiLiquidState.ROTATE;
-               }
-               break;
-            case ROTATE:
-               this.preparePlacementRotation();
-            case PLACE:
-            default:
-               break;
-            case RESTORE:
-               if (this.previousSlot != -1) {
-                  Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-                  this.previousSlot = -1;
-               }
-
-               this.state = AntiLiquid.AntiLiquidState.SCAN;
-         }
-      }
-   }
-
-   public static boolean decrementOrExpire(Entry entry) {
-      return (Integer)entry.setValue((Integer)entry.getValue() - 1) <= 0;
-   }
-
-   public void preparePlacementRotation() {
-      if (this.blockPos != null && this.blockPos2 != null) {
-         int placeableHotbarSlot = this.findPlaceableHotbarSlot();
-         if (placeableHotbarSlot == -1) {
-            this.state = AntiLiquid.AntiLiquidState.SCAN;
-         } else {
-            Rotation rotationToFace = RotationUtil.getRotationToFace(this.blockPos2, this.direction);
-            if (rotationToFace == null) {
-               this.cooldowns.put(this.blockPos, 15);
-               this.state = AntiLiquid.AntiLiquidState.SCAN;
-            } else {
-               this.previousSlot = Module.minecraftClient.player.getInventory().selectedSlot;
-               Module.minecraftClient.player.getInventory().selectedSlot = placeableHotbarSlot;
-               int keyIndex = this.getKeyIndex();
-               RotationUtil.rotationCandidates.add(new Pair<>(rotationToFace, keyIndex));
-               this.placePending = true;
-               this.state = AntiLiquid.AntiLiquidState.PLACE;
-            }
-         }
-      } else {
-         this.state = AntiLiquid.AntiLiquidState.SCAN;
-      }
-   }
-
-   @EventTarget
-   public void onClientTickInvoke(ClientTickInvokeEvent clientTickInvokeEvent) {
-      if (Module.minecraftClient.player != null && Module.minecraftClient.world != null && Module.minecraftClient.interactionManager != null) {
-         if (this.state == AntiLiquid.AntiLiquidState.PLACE && this.placePending) {
-            this.placePending = false;
-            if (BlockRaycastUtil.minecraftClient.player != null) {
-               BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
-            }
-
-            Rotation currentRotation = RotationUtil.getCurrentRotation();
-            if (currentRotation == null) {
-               this.state = AntiLiquid.AntiLiquidState.RESTORE;
-            } else {
-               Direction direction = this.direction;
-               BlockPos blockPos2 = this.blockPos2;
-               boolean flag = false;
-               ClientPlayerEntity player = BlockRaycastUtil.minecraftClient.player;
-               float yaw = currentRotation.yaw;
-               float pitch = currentRotation.pitch;
-               Predicate<BlockState> blockStates = BlockRaycastUtil::isReplaceableBlock;
-               float f = pitch;
-               float f2 = yaw;
-               PlayerEntity playerEntity = player;
-               boolean flag2;
-               if (playerEntity != null && direction != null) {
-                  BlockHitResult blockHitResult = BlockRaycastUtil.raycast(f2, f, blockStates);
-                  if (blockHitResult != null
-                     && blockPos2.getX() == blockHitResult.getBlockPos().getX()
-                     && blockPos2.getY() == blockHitResult.getBlockPos().getY()
-                     && blockPos2.getZ() == blockHitResult.getBlockPos().getZ()
-                     && (direction == blockHitResult.getSide() || !flag)) {
-                     flag2 = true;
-                  } else {
-                     flag2 = false;
-                  }
-               } else {
-                  flag2 = false;
-               }
-
-               if (!flag2) {
-                  this.cooldowns.put(this.blockPos, 15);
-                  this.state = AntiLiquid.AntiLiquidState.RESTORE;
-               } else {
-                  float pitch2 = currentRotation.pitch;
-                  float yaw2 = currentRotation.yaw;
-                  BlockHitResult blockHitResult2 = BlockRaycastUtil.raycast(yaw2, pitch2, BlockRaycastUtil::isReplaceableBlock);
-                  if (blockHitResult2 == null) {
-                     this.cooldowns.put(this.blockPos, 15);
-                     this.state = AntiLiquid.AntiLiquidState.RESTORE;
-                  } else {
-                     ActionResult actionResult = Module.minecraftClient.interactionManager.interactBlock(Module.minecraftClient.player, Hand.MAIN_HAND, blockHitResult2);
-                     if (actionResult.isAccepted()) {
-                        Module.minecraftClient.player.swingHand(Hand.MAIN_HAND);
-                     }
-
-                     this.cooldowns.put(this.blockPos, 15);
-                     this.state = AntiLiquid.AntiLiquidState.RESTORE;
-                  }
-               }
-            }
-         }
-      }
+   public AntiLiquid() {
+      super(Category.World, "AntiLiquid", "Automatically places blocks on liquid sources in view.");
    }
 
    @Override
-   public int getKeyIndex() {
+   public int rotationPriority() {
       return 2;
    }
 
    @Override
    public void onEnable() {
       this.cooldowns.clear();
-      this.saveSingleConfig();
+      this.resetPlacementState();
    }
 
-   public void scanForLiquidSources() {
-      this.cooldowns.entrySet().removeIf(AntiLiquid::decrementOrExpire);
-      if (BlockRaycastUtil.minecraftClient.player != null) {
-         BlockRaycastUtil.eyePos = BlockRaycastUtil.minecraftClient.player.getEyePos();
+   @Override
+   public void onDisable() {
+      if (this.previousSlot != -1 && minecraftClient.player != null) {
+         minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
       }
+      this.resetPlacementState();
+   }
 
-      BlockPos blockPos = Module.minecraftClient.player.getBlockPos();
-      int n = (int)Math.ceil((double)this.range.getValue().floatValue());
-      Vec3d eyePos = Module.minecraftClient.player.getEyePos();
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      this.cooldowns.clear();
+      this.resetPlacementState();
+   }
 
-      for (int i = -n; i <= n; i++) {
-         for (int j = -n; j <= n; j++) {
-            for (int k = -n; k <= n; k++) {
-               BlockPos blockPos2 = blockPos.add(i, j, k);
-               if (!this.cooldowns.containsKey(blockPos2)) {
-                  double d = eyePos.distanceTo(Vec3d.ofCenter(blockPos2));
-                  if (!(d > (double)this.range.getValue().floatValue())) {
-                     FluidState fluidState = Module.minecraftClient.world.getFluidState(blockPos2);
-                     if (fluidState.isStill()) {
-                        boolean flag = Module.minecraftClient.world.getBlockState(blockPos2).getBlock() == Blocks.WATER;
+   @Override
+   public void saveSingleConfig() {
+      this.resetPlacementState();
+   }
 
-                        boolean flag2 = Module.minecraftClient.world.getBlockState(blockPos2).getBlock() == Blocks.LAVA;
+   private void resetPlacementState() {
+      this.state = PlacementState.SCAN;
+      this.liquidSource = null;
+      this.supportBlock = null;
+      this.supportFace = null;
+      this.delayTicks = 0;
+      this.previousSlot = -1;
+      this.placePending = false;
+   }
 
-                        if ((!flag || this.water.getValue())
-                           && (!flag2 || this.lavaSetting.getValue())
-                           && (flag || flag2)
-                           && (!flag || !this.isAutoBucketHandlingWater())
-                           && !this.isBesideOtherLiquid(blockPos2)
-                           && this.isBlockVisibleAlongRay(blockPos2, eyePos)
-                           && this.findAdjacentSupport(blockPos2)) {
-                           this.blockPos = blockPos2;
-                           this.delayTicks = 1;
-                           this.state = AntiLiquid.AntiLiquidState.DELAY;
-                           return;
-                        }
-                     }
-                  }
+   @EventHandler
+   public void onUpdate(RotationEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null || minecraftClient.interactionManager == null) {
+         return;
+      }
+      switch (this.state) {
+         case SCAN -> this.scanForLiquidSources();
+         case DELAY -> {
+            if (--this.delayTicks <= 0) {
+               this.state = PlacementState.ROTATE;
+            }
+         }
+         case ROTATE -> this.preparePlacementRotation();
+         case PLACE -> { }
+         case RESTORE -> {
+            if (this.previousSlot != -1) {
+               minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+               this.previousSlot = -1;
+            }
+            this.state = PlacementState.SCAN;
+         }
+      }
+   }
+
+   private int findPlaceableHotbarSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         if (!stack.isEmpty() && stack.getItem() instanceof BlockItem && SlotUtils.isGoodForBridging(stack.getItem())) {
+            return slot;
+         }
+      }
+      return -1;
+   }
+
+   private boolean findAdjacentSupport(BlockPos source) {
+      for (Direction direction : SUPPORT_DIRECTIONS) {
+         BlockPos neighbor = source.offset(direction);
+         BlockState blockState = minecraftClient.world.getBlockState(neighbor);
+         if (!blockState.isAir() && !blockState.isLiquid() && !blockState.isReplaceable()) {
+            this.supportBlock = neighbor;
+            this.supportFace = direction.getOpposite();
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private void preparePlacementRotation() {
+      if (this.liquidSource == null || this.supportBlock == null) {
+         this.state = PlacementState.SCAN;
+         return;
+      }
+      int slot = this.findPlaceableHotbarSlot();
+      if (slot == -1) {
+         this.state = PlacementState.SCAN;
+         return;
+      }
+      Rotation rotation = RotationUtils.getRotationToFace(this.supportBlock, this.supportFace);
+      if (rotation == null) {
+         this.cooldowns.put(this.liquidSource, SOURCE_COOLDOWN_TICKS);
+         this.state = PlacementState.SCAN;
+         return;
+      }
+      this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
+      minecraftClient.player.getInventory().selectedSlot = slot;
+      RotationUtils.rotationList.add(new Pair<>(rotation, this.rotationPriority()));
+      this.placePending = true;
+      this.state = PlacementState.PLACE;
+   }
+
+   @EventHandler
+   public void onPreInputTick(RotationAppliedEvent event) {
+      if (minecraftClient.player == null || minecraftClient.world == null || minecraftClient.interactionManager == null
+         || this.state != PlacementState.PLACE || !this.placePending) {
+         return;
+      }
+      this.placePending = false;
+      this.updateRaycastOrigin();
+      Rotation rotation = RotationUtils.getRotation();
+      if (rotation == null) {
+         this.state = PlacementState.RESTORE;
+         return;
+      }
+      if (!ClientRayTraceUtil.didHitBlockFace(rotation, this.supportBlock, this.supportFace, false, ClientRayTraceUtil::isIgnoredBlock)) {
+         this.finishPlacementAttempt();
+         return;
+      }
+      BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, ClientRayTraceUtil::isIgnoredBlock);
+      if (hit == null) {
+         this.finishPlacementAttempt();
+         return;
+      }
+      ActionResult result = minecraftClient.interactionManager.interactBlock(minecraftClient.player, Hand.MAIN_HAND, hit);
+      if (result.isAccepted()) {
+         minecraftClient.player.swingHand(Hand.MAIN_HAND);
+      }
+      this.finishPlacementAttempt();
+   }
+
+   private void finishPlacementAttempt() {
+      this.cooldowns.put(this.liquidSource, SOURCE_COOLDOWN_TICKS);
+      this.state = PlacementState.RESTORE;
+   }
+
+   private static boolean tickCooldown(Entry<BlockPos, Integer> entry) {
+      int previousTicks = entry.setValue(entry.getValue() - 1);
+      return previousTicks <= 0;
+   }
+
+   private void updateRaycastOrigin() {
+      if (net.minecraft.client.MinecraftClient.getInstance().player != null) {
+         ClientRayTraceUtil.eyePos = net.minecraft.client.MinecraftClient.getInstance().player.getEyePos();
+      }
+   }
+
+   private void scanForLiquidSources() {
+      this.cooldowns.entrySet().removeIf(AntiLiquid::tickCooldown);
+      this.updateRaycastOrigin();
+      BlockPos origin = minecraftClient.player.getBlockPos();
+      int radius = (int)Math.ceil((double)this.range.getValue().floatValue());
+      Vec3d eyePosition = minecraftClient.player.getEyePos();
+      for (int x = -radius; x <= radius; x++) {
+         for (int y = -radius; y <= radius; y++) {
+            for (int z = -radius; z <= radius; z++) {
+               BlockPos candidate = origin.add(x, y, z);
+               if (this.cooldowns.containsKey(candidate) || eyePosition.distanceTo(Vec3d.ofCenter(candidate)) > (double)this.range.getValue().floatValue()) {
+                  continue;
+               }
+               FluidState fluid = minecraftClient.world.getFluidState(candidate);
+               if (!fluid.isStill()) {
+                  continue;
+               }
+               boolean isWater = minecraftClient.world.getBlockState(candidate).getBlock() == Blocks.WATER;
+               boolean isLava = minecraftClient.world.getBlockState(candidate).getBlock() == Blocks.LAVA;
+               if ((!isWater || this.water.getValue()) && (!isLava || this.lava.getValue()) && (isWater || isLava)
+                  && (!isWater || !this.isAutoBucketHandlingWater()) && !this.hasAdjacentSource(candidate)
+                  && this.isBlockVisibleAlongRay(candidate, eyePosition) && this.findAdjacentSupport(candidate)) {
+                  this.liquidSource = candidate;
+                  this.delayTicks = 1;
+                  this.state = PlacementState.DELAY;
+                  return;
                }
             }
          }
       }
    }
 
-   public AntiLiquid() {
-      super(Category.World, "AntiLiquid", "Automatically places blocks on liquid sources in view.");
-   }
-
-   public boolean isBesideOtherLiquid(BlockPos blockPos) {
+   private boolean hasAdjacentSource(BlockPos pos) {
       for (Direction direction : Direction.values()) {
-         if (direction != Direction.UP && direction != Direction.DOWN) {
-            BlockPos blockPos2 = blockPos.offset(direction);
-            FluidState fluidState = Module.minecraftClient.world.getFluidState(blockPos2);
-            if (fluidState.isStill()) {
-               return true;
-            }
+         if (direction != Direction.UP && direction != Direction.DOWN && minecraftClient.world.getFluidState(pos.offset(direction)).isStill()) {
+            return true;
          }
       }
-
       return false;
    }
 
-   public boolean isAutoBucketHandlingWater() {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<AutoBucket> clazz = AutoBucket.class;
-      Class clazz2 = clazz;
-      AutoBucket autoBucket = (AutoBucket)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-      return !autoBucket.isEnabled() ? false : autoBucket.bucketThrown || autoBucket.mlgRotationPending;
+   private boolean isAutoBucketHandlingWater() {
+      AutoBucket autoBucket = Southside.INSTANCE.getModuleManager().getModuleByClass(AutoBucket.class);
+      return autoBucket.isEnabled() && autoBucket.hasPendingAction();
    }
 
-   public boolean isBlockVisibleAlongRay(BlockPos blockPos, Vec3d vec3d) {
-      Vec3d vec3d2 = Vec3d.ofCenter(blockPos);
-      MinecraftClient minecraftClient = MinecraftClient.getInstance();
-      ClientPlayerEntity player = minecraftClient.player;
-      Rotation rotation;
-      if (player == null) {
-         rotation = new Rotation(0.0F, 0.0F);
-      } else {
-         Vec3d vec3d4 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-         Vec3d vec3d7 = vec3d2.subtract(vec3d4);
-         double d = MathHelper.hypot(vec3d7.x, vec3d7.z);
-         float f = (float)(MathHelper.atan2(vec3d7.z, vec3d7.x) * (180.0 / Math.PI)) - 90.0F;
-         float f2 = (float)(-(MathHelper.atan2(vec3d7.y, d) * (180.0 / Math.PI)));
-         rotation = new Rotation(f, f2);
-      }
-
-      double d2 = vec3d.squaredDistanceTo(vec3d2);
-      float pitch = rotation.pitch;
-      float yaw = rotation.yaw;
-      BlockHitResult blockHitResult = BlockRaycastUtil.raycast(yaw, pitch, BlockRaycastUtil::isReplaceableBlock);
-      if (blockHitResult == null) {
-         return true;
-      } else {
-         return vec3d.squaredDistanceTo(blockHitResult.getPos()) >= d2;
-      }
+   private boolean isBlockVisibleAlongRay(BlockPos pos, Vec3d eyePosition) {
+      Vec3d center = Vec3d.ofCenter(pos);
+      Rotation rotation = RotationUtils.getPlayerRotationToPoint(center);
+      double targetDistance = eyePosition.squaredDistanceTo(center);
+      BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, ClientRayTraceUtil::isIgnoredBlock);
+      return hit == null || eyePosition.squaredDistanceTo(hit.getPos()) >= targetDistance;
    }
 
-   @Override
-   public void onDisable() {
-      if (this.previousSlot != -1 && Module.minecraftClient.player != null) {
-         Module.minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-      }
-
-      this.saveSingleConfig();
-   }
-
-   @Override
-   public void saveSingleConfig() {
-      this.state = AntiLiquid.AntiLiquidState.SCAN;
-      this.blockPos = null;
-      this.blockPos2 = null;
-      this.direction = null;
-      this.delayTicks = 0;
-      this.previousSlot = -1;
-      this.placePending = false;
-   }
-
-   public static enum AntiLiquidState {
-      SCAN,
-      DELAY,
-      ROTATE,
-      PLACE,
-      RESTORE;
-
+   private enum PlacementState {
+      SCAN, DELAY, ROTATE, PLACE, RESTORE
    }
 }

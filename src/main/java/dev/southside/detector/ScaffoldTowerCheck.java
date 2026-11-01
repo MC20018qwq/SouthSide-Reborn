@@ -4,52 +4,43 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
 public class ScaffoldTowerCheck implements PlayerCheck {
-   public static final int towerCooldownTicks = 50;
-   public static final int INT_VALUE2 = 40;
-   public static final int towerFlagThreshold = 18;
-   public static final double moveSpeedThreshold = 0.05;
-   public static final double jumpVelocityThreshold = 0.2;
+   private static final int TOWER_COOLDOWN_TICKS = 50;
+   private static final int FLAG_COOLDOWN_TICKS = 40;
+   private static final int DECAY_INTERVAL_TICKS = 18;
+   private static final double MOVE_SPEED_THRESHOLD = 0.05;
+   private static final double JUMP_VELOCITY_THRESHOLD = 0.2;
 
    @Override
-   public void checkPlayer(HackerProfile hackerProfile) {
-      PlayerEntity player = hackerProfile.getPlayer();
+   public void checkPlayer(HackerProfile profile) {
+      PlayerEntity player = profile.getPlayer();
       int age = player.age;
-      if (hackerProfile.getTargetBlockPos() != null) {
-         if (!hackerProfile.getEventTimestamps().isEmpty()) {
-            if (hackerProfile.getLastTargetBlockY() != -1) {
-               int y = hackerProfile.getTargetBlockPos().getY();
-               if (y > hackerProfile.getLastTargetBlockY()) {
-                  hackerProfile.setLastTowerTick(age);
-               }
+      if (profile.getTargetBlockPos() == null || profile.getPlacementTimestamps().isEmpty()) {
+         return;
+      }
+      if (profile.getLastTargetBlockY() != -1 && profile.getTargetBlockPos().getY() > profile.getLastTargetBlockY()) {
+         profile.setLastTowerRiseTick(age);
+      }
+      Vec3d velocity = player.getVelocity();
+      double speed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+      boolean moving = speed > MOVE_SPEED_THRESHOLD;
+      boolean jumping = !player.isOnGround() && velocity.y > JUMP_VELOCITY_THRESHOLD;
+      boolean towerCooldownExpired = age - profile.getLastTowerRiseTick() > TOWER_COOLDOWN_TICKS;
+      if (moving && jumping && towerCooldownExpired) {
+         int jumps = profile.getTowerJumpCount() + 1;
+         profile.setTowerJumpCount(jumps);
+         if (jumps >= 3 && age - profile.getLastTowerFlagTick() > FLAG_COOLDOWN_TICKS) {
+            profile.flagPlayer(4.0F, "Scaffold (Jumping)");
+            profile.setLastTowerFlagTick(age);
+            profile.setTowerJumpCount(0);
+         }
+      } else {
+         int decayTicks = profile.getTowerDecayTicks() + 1;
+         profile.setTowerDecayTicks(decayTicks);
+         if (decayTicks >= DECAY_INTERVAL_TICKS) {
+            if (profile.getTowerJumpCount() > 0) {
+               profile.setTowerJumpCount(profile.getTowerJumpCount() - 1);
             }
-
-            Vec3d velocity = player.getVelocity();
-            double d = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-            boolean flag = d > 0.05;
-
-            boolean flag2 = !player.isOnGround() && velocity.y > 0.2;
-
-            boolean flag3 = age - hackerProfile.getLastTowerTick() > 50;
-
-            if (flag && flag2 && flag3) {
-               int n = hackerProfile.getTowerJumpCount() + 1;
-               hackerProfile.setTowerJumpCount(n);
-               if (n >= 3 && age - hackerProfile.getLastTowerFlagTick() > 40) {
-                  hackerProfile.flagPlayer(4.0F, "Scaffold (Jumping)");
-                  hackerProfile.setLastTowerFlagTick(age);
-                  hackerProfile.setTowerJumpCount(0);
-               }
-            } else {
-               int n2 = hackerProfile.getTowerFlags() + 1;
-               hackerProfile.setTowerFlags(n2);
-               if (n2 >= 18) {
-                  if (hackerProfile.getTowerJumpCount() > 0) {
-                     hackerProfile.setTowerJumpCount(hackerProfile.getTowerJumpCount() - 1);
-                  }
-
-                  hackerProfile.setTowerFlags(0);
-               }
-            }
+            profile.setTowerDecayTicks(0);
          }
       }
    }
