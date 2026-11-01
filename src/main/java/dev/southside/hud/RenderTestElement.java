@@ -1,47 +1,29 @@
 package dev.southside.hud;
 
+import cc.polyfrost.oneconfig.hud.Hud;
+import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.utils.render.MatrixStackWrapper;
-import java.awt.Color;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
 
-public class RenderTestElement extends HudElement {
-   public static final Text text;
-
-   public void renderTestBox(NanoVGHelper nanoVGRenderer, float f, float f2, float f3, boolean flag, long l) {
-      float contentWidth = this.getContentWidth(f3, flag);
-      float contentHeight = this.getContentHeight(f3, flag);
-      int n = new Color(0, 0, 255, 200).getRGB();
-      float f4 = 40.0F;
-      int n2 = n;
-      float f5 = contentHeight;
-      float f6 = contentWidth;
-      nanoVGRenderer.fillRoundedRect(l, f, f2, f6, f5, n2, f4);
+public class RenderTestElement extends Hud {
+   public RenderTestElement(float x, float y, float scale) {
+      super(x, y, 1, scale);
    }
 
    @Override
-   public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      instance.beginFrame(true, var6x -> this.renderTestBox(instance, f, f2, f3, flag, var6x));
-   }
-
-   public RenderTestElement(float f, float f2, float f3) {
-      super(f, f2, 1, f3);
+   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.setupAndDraw(true, vg -> renderer.fillRoundedRect(vg, x, y,
+         getWidth(scale, preview), getHeight(scale, preview), 0xC80000FF, 40.0F));
    }
 
    @Override
-   public float getContentHeight(float f, boolean flag) {
-      return 200.0F * f;
+   public float getHeight(float scale, boolean preview) {
+      return 200.0F * scale;
    }
 
    @Override
-   public float getContentWidth(float f, boolean flag) {
-      return 400.0F * f;
-   }
-
-   static {
-      String str = ": ";
-      text = Text.literal(str);
+   public float getWidth(float scale, boolean preview) {
+      return 400.0F * scale;
    }
 }

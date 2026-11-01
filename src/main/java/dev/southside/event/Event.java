@@ -9,7 +9,7 @@ public abstract class Event implements Cancellable {
    }
 
    @Override
-   public void setCancelled(boolean flag) {
-      this.cancelled = flag;
+   public void setCancelled(boolean cancelled) {
+      this.cancelled = cancelled;
    }
 }

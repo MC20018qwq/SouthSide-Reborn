@@ -168,7 +168,7 @@ public class BedAura extends Module {
       }
       BlockPos origin = minecraftClient.player.getBlockPos();
       int radius = (int)Math.ceil(this.range.getValue().doubleValue());
-      BlockPos ownBed = this.ignoreSelf.getValue() ? OwnBedTracker.instance.getBedPos() : null;
+      BlockPos ownBed = this.ignoreSelf.getValue() ? OwnBedTracker.INSTANCE.getBedPos() : null;
       List<BlockPos> candidates = new ArrayList<>();
       for (int y = radius; y >= -radius; y--) {
          for (int x = -radius; x <= radius; x++) {
@@ -576,14 +576,14 @@ public class BedAura extends Module {
          if (this.currentBreakPos == null || !this.currentBreakPos.equals(pos)) {
             BlockState state = minecraftClient.world.getBlockState(pos);
             if (!state.isAir()) {
-               this.drawBlockBox(pos, state, this.pathSideColor.getValue().toAwtColor(), this.pathLineColor.getValue().toAwtColor());
+               this.drawBlockBox(pos, state, this.pathSideColor.getValue().toJavaColor(), this.pathLineColor.getValue().toJavaColor());
             }
          }
       }
       if (this.currentBreakPos != null) {
          BlockState state = minecraftClient.world.getBlockState(this.currentBreakPos);
          if (!state.isAir()) {
-            this.drawBlockBox(this.currentBreakPos, state, this.currentBreakSideColor.getValue().toAwtColor(), this.currentBreakLineColor.getValue().toAwtColor());
+            this.drawBlockBox(this.currentBreakPos, state, this.currentBreakSideColor.getValue().toJavaColor(), this.currentBreakLineColor.getValue().toJavaColor());
          }
       }
    }
@@ -591,7 +591,7 @@ public class BedAura extends Module {
    private void drawBedPart(BlockPos pos) {
       BlockState state = minecraftClient.world.getBlockState(pos);
       if (state.getBlock() instanceof BedBlock) {
-         this.drawBlockBox(pos, state, this.bedSideColor.getValue().toAwtColor(), this.bedLineColor.getValue().toAwtColor());
+         this.drawBlockBox(pos, state, this.bedSideColor.getValue().toJavaColor(), this.bedLineColor.getValue().toJavaColor());
       }
    }
 

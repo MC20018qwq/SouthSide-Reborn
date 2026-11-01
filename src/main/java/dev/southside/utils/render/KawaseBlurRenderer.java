@@ -10,14 +10,14 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 public class KawaseBlurRenderer implements MinecraftInstance {
-   public static GlShaderProgram kawaseDownShader = new GlShaderProgram("kawaseDown");
-   public static GlShaderProgram kawaseUpShader = new GlShaderProgram("kawaseUp");
+   public static ShaderUtil kawaseDownShader = new ShaderUtil("kawaseDown");
+   public static ShaderUtil kawaseUpShader = new ShaderUtil("kawaseUp");
    public static Framebuffer pingPongBuffer = new SimpleFramebuffer(1, 1, false);
    public static int levelCount;
    public static final List<Framebuffer> framebuffers = new ArrayList<>();
 
-   public static void setAlphaThreshold(float f) {
-      GL11.glAlphaFunc(516, (float)((double)f * 0.01));
+   public static void setAlphaThreshold(float thresholdPercent) {
+      GL11.glAlphaFunc(516, (float)((double)thresholdPercent * 0.01));
    }
 
    public static boolean needsResize(Framebuffer framebuffer) {
@@ -30,25 +30,25 @@ public class KawaseBlurRenderer implements MinecraftInstance {
       GL11.glBlendFunc(770, 771);
    }
 
-   public static void runKawasePass(Framebuffer framebuffer, int n, GlShaderProgram glShaderProgram, float f) {
-      framebuffer.clear();
-      framebuffer.beginWrite(false);
-      glShaderProgram.use();
-      GlStateManager._bindTexture(n);
-      if (glShaderProgram == kawaseUpShader) {
-         glShaderProgram.setUniformFloat("Radius", f);
+   public static void runKawasePass(Framebuffer target, int sourceTexture, ShaderUtil shader, float offset) {
+      target.clear();
+      target.beginWrite(false);
+      shader.init();
+      GlStateManager._bindTexture(sourceTexture);
+      if (shader == kawaseUpShader) {
+         shader.setUniformf("Radius", offset);
       }
 
-      glShaderProgram.setUniformFloat("offset", f, f);
-      glShaderProgram.setUniformInt("inTexture", 0);
-      glShaderProgram.setUniformInt("check", 0);
-      glShaderProgram.setUniformFloat("halfpixel", 1.0F / (float)framebuffer.textureWidth, 1.0F / (float)framebuffer.textureHeight);
-      glShaderProgram.setUniformFloat("iResolution", (float)framebuffer.textureWidth, (float)framebuffer.textureHeight);
-      GlShaderProgram.drawFullscreenQuad();
-      glShaderProgram.stop();
+      shader.setUniformf("offset", offset, offset);
+      shader.setUniformi("inTexture", 0);
+      shader.setUniformi("check", 0);
+      shader.setUniformf("halfpixel", 1.0F / (float)target.textureWidth, 1.0F / (float)target.textureHeight);
+      shader.setUniformf("iResolution", (float)target.textureWidth, (float)target.textureHeight);
+      ShaderUtil.drawQuads();
+      shader.unload();
    }
 
-   public static void buildChain(float f) {
+   public static void buildChain(float levels) {
       for (Framebuffer framebuffer : framebuffers) {
          framebuffer.delete();
       }
@@ -56,28 +56,28 @@ public class KawaseBlurRenderer implements MinecraftInstance {
       framebuffers.clear();
       framebuffers.add(pingPongBuffer = buildChain(null));
 
-      for (int i = 1; (float)i <= f; i++) {
-         SimpleFramebuffer simpleFramebuffer = new SimpleFramebuffer(
-            (int)((double)client.getWindow().getWidth() / Math.pow(2.0, (double)i)),
-            (int)((double)client.getWindow().getWidth() / Math.pow(2.0, (double)i)),
+      for (int level = 1; (float)level <= levels; level++) {
+         SimpleFramebuffer levelBuffer = new SimpleFramebuffer(
+            (int)((double)client.getWindow().getWidth() / Math.pow(2.0, (double)level)),
+            (int)((double)client.getWindow().getWidth() / Math.pow(2.0, (double)level)),
             false
          );
-         simpleFramebuffer.setTexFilter(9729);
-         GlStateManager._bindTexture(simpleFramebuffer.getColorAttachment());
+         levelBuffer.setTexFilter(9729);
+         GlStateManager._bindTexture(levelBuffer.getColorAttachment());
          GL11.glTexParameteri(3553, 10242, 33648);
          GL11.glTexParameteri(3553, 10243, 33648);
          GlStateManager._bindTexture(0);
-         framebuffers.add(simpleFramebuffer);
+         framebuffers.add(levelBuffer);
       }
    }
 
-   public static Framebuffer resizeFramebuffer(Framebuffer framebuffer, boolean flag) {
+   public static Framebuffer resizeFramebuffer(Framebuffer framebuffer, boolean useDepth) {
       if (needsResize(framebuffer) && client.getWindow().getWidth() != 0 && client.getWindow().getHeight() != 0) {
          if (framebuffer != null) {
             framebuffer.delete();
          }
 
-         return new SimpleFramebuffer(client.getWindow().getWidth(), client.getWindow().getHeight(), flag);
+         return new SimpleFramebuffer(client.getWindow().getWidth(), client.getWindow().getHeight(), useDepth);
       } else {
          return framebuffer;
       }
@@ -87,49 +87,49 @@ public class KawaseBlurRenderer implements MinecraftInstance {
       return resizeFramebuffer(framebuffer, false);
    }
 
-   public static void drawBlur(float f, float f2, float f3, float f4, int n, int n2, float f5) {
+   public static void drawBlur(float x, float y, float width, float height, int maskTexture, int iterations, float offset) {
       if (client.getWindow().getWidth() != 0
          && client.getWindow().getHeight() != 0
          && (
-            levelCount != n2
+            levelCount != iterations
                || pingPongBuffer.textureWidth != client.getWindow().getWidth()
                || pingPongBuffer.textureHeight != client.getWindow().getHeight()
          )) {
-         buildChain((float)n2);
-         levelCount = n2;
+         buildChain((float)iterations);
+         levelCount = iterations;
       }
 
-      int n3 = (int)((double)f * client.getWindow().getScaleFactor());
-      int n4 = (int)(
-         (double)((int)((double)client.getWindow().getHeight() - (double)f4 * client.getWindow().getScaleFactor()))
-            - (double)f2 * client.getWindow().getScaleFactor()
+      int scissorX = (int)((double)x * client.getWindow().getScaleFactor());
+      int scissorY = (int)(
+         (double)((int)((double)client.getWindow().getHeight() - (double)height * client.getWindow().getScaleFactor()))
+            - (double)y * client.getWindow().getScaleFactor()
       );
 
       try {
-         runKawasePass(framebuffers.get(1), client.getFramebuffer().getColorAttachment(), kawaseDownShader, f5);
-      } catch (IndexOutOfBoundsException indexOutOfBoundsException) {
+         runKawasePass(framebuffers.get(1), client.getFramebuffer().getColorAttachment(), kawaseDownShader, offset);
+      } catch (IndexOutOfBoundsException ignored) {
       }
 
       GL11.glPushMatrix();
       GL11.glEnable(3089);
-      GL11.glScissor(n3, n4, (int)((double)f3 * client.getWindow().getScaleFactor()), (int)((double)f4 * client.getWindow().getScaleFactor()));
+      GL11.glScissor(scissorX, scissorY, (int)((double)width * client.getWindow().getScaleFactor()), (int)((double)height * client.getWindow().getScaleFactor()));
       Framebuffer framebuffer = framebuffers.get(0);
       framebuffer.clear();
       framebuffer.beginWrite(false);
-      kawaseUpShader.use();
-      kawaseUpShader.setUniformFloat("offset", f5, f5);
-      kawaseUpShader.setUniformInt("inTexture", 0);
-      kawaseUpShader.setUniformInt("check", 1);
-      kawaseUpShader.setUniformFloat("Radius", f5);
-      kawaseUpShader.setUniformInt("textureToCheck", 16);
-      kawaseUpShader.setUniformFloat("halfpixel", 1.0F / (float)framebuffer.textureWidth, 1.0F / (float)framebuffer.textureHeight);
-      kawaseUpShader.setUniformFloat("iResolution", (float)framebuffer.textureWidth, (float)framebuffer.textureHeight);
+      kawaseUpShader.init();
+      kawaseUpShader.setUniformf("offset", offset, offset);
+      kawaseUpShader.setUniformi("inTexture", 0);
+      kawaseUpShader.setUniformi("check", 1);
+      kawaseUpShader.setUniformf("Radius", offset);
+      kawaseUpShader.setUniformi("textureToCheck", 16);
+      kawaseUpShader.setUniformf("halfpixel", 1.0F / (float)framebuffer.textureWidth, 1.0F / (float)framebuffer.textureHeight);
+      kawaseUpShader.setUniformf("iResolution", (float)framebuffer.textureWidth, (float)framebuffer.textureHeight);
       GL13.glActiveTexture(34000);
-      GlStateManager._bindTexture(n);
+      GlStateManager._bindTexture(maskTexture);
       GL13.glActiveTexture(33984);
       GlStateManager._bindTexture(framebuffers.get(1).getColorAttachment());
-      GlShaderProgram.drawFullscreenQuad();
-      kawaseUpShader.stop();
+      ShaderUtil.drawQuads();
+      kawaseUpShader.unload();
       GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager._disableBlend();
       GlStateManager._bindTexture(0);
@@ -137,12 +137,12 @@ public class KawaseBlurRenderer implements MinecraftInstance {
       GL11.glPopMatrix();
       GL11.glPushMatrix();
       GL11.glEnable(3089);
-      GL11.glScissor(n3, n4, (int)((double)f3 * client.getWindow().getScaleFactor()), (int)((double)f4 * client.getWindow().getScaleFactor()));
+      GL11.glScissor(scissorX, scissorY, (int)((double)width * client.getWindow().getScaleFactor()), (int)((double)height * client.getWindow().getScaleFactor()));
       client.getFramebuffer().beginWrite(true);
       GlStateManager._bindTexture(framebuffers.get(0).getColorAttachment());
       setAlphaThreshold(0.0F);
       enableBlendState();
-      GlShaderProgram.drawFullscreenQuad();
+      ShaderUtil.drawQuads();
       GlStateManager._bindTexture(0);
       GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager._disableBlend();

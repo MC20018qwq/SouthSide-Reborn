@@ -1,595 +1,403 @@
 package dev.southside.hud;
 
-import dev.southside.Southside;
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import dev.southside.gui.animation.AnimatedFloat;
-import cc.polyfrost.oneconfig.renderer.font.Font;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
-import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.module.Category;
-import dev.southside.module.Module;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.client.Watermark;
-import dev.southside.utils.color.ColorGradient;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.utils.WindowUtil;
-import dev.southside.utils.render.MatrixStackWrapper;
-import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.hud.Hud;
+import cc.polyfrost.oneconfig.internal.gui.HudGui;
+import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import dev.southside.Southside;
+import dev.southside.gui.animation.AnimatedFloat;
+import dev.southside.module.Category;
+import dev.southside.module.Module;
+import dev.southside.module.impl.client.Watermark;
+import dev.southside.utils.color.ColorGradient;
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import lombok.Generated;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 
-public class ArrayListHud extends HudElement {
-   public static final Dropdown modeSetting;
-   public ArrayListRenderer entryRenderer = null;
-   public final Switch noRenderModules;
-   public final Switch onlyBoundModules;
-   public static final Switch removeShadow;
-   public static final Switch showSuffix;
-   public static final Switch background;
-   public static final Switch roundBackground;
+public class ArrayListHud extends Hud {
+   public static final Dropdown modeSetting = new Dropdown("Style", "Southside", "Southside", "SigmaJello", "大香肠");
+   public static final Switch removeShadow = new Switch("Remove Shadow", false);
+   public static final Switch showSuffix = new Switch("Show Suffix", true);
+   public static final Switch background = new Switch("Background", true);
+   public static final Switch roundBackground = new Switch("Round Background", true);
    public static final String[] FONT_OPTIONS = {"Default", "Inter", "Jello-Light", "Vanilla"};
-   public static final int INT_VALUE = 3;
-   public static final Dropdown fontMode;
-   public final Dropdown color;
-   public final cc.polyfrost.oneconfig.config.options.impl.Color customColorA;
-   public final cc.polyfrost.oneconfig.config.options.impl.Color customColorB;
-   public ColorGradient gradient;
-   public final Slider customSpeed;
-   public CopyOnWriteArrayList<ArrayListHud.ModuleEntry> entries;
-   public HashMap<Module, ArrayListHud.ModuleEntry> entryCache;
-   public float scale;
-   public float contentWidthRatio;
-   public float listHeightRatio;
-   public int lastModuleCount;
+   public static final Dropdown fontMode = new Dropdown("Font", FONT_OPTIONS, "Choose which font will show", FONT_OPTIONS.length, 0);
+   public final Switch noRenderModules = new Switch("No Render Modules", true);
+   public final Switch onlyBoundModules = new Switch("Only Bound Modules", false);
+   public final Dropdown color = new Dropdown("Color",
+      new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"},
+      "Choose which color will show in the Arraylist", 5, 1);
+   public final cc.polyfrost.oneconfig.config.options.impl.Color customColorA =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Custom Color A", new OneColor(Color.WHITE));
+   public final cc.polyfrost.oneconfig.config.options.impl.Color customColorB =
+      new cc.polyfrost.oneconfig.config.options.impl.Color("Custom Color B", new OneColor(Color.WHITE));
+   public final Slider customSpeed = new Slider("Custom Speed", 10.0, 5.0, 20.0);
+   private ArrayListRenderer entryRenderer;
+   private ColorGradient gradient;
+   private CopyOnWriteArrayList<ModuleEntry> entries = new CopyOnWriteArrayList<>();
+   private final Map<Module, ModuleEntry> entryCache = new HashMap<>();
+   private float renderScale = 1.0F;
+   private float unscaledHeight = 50.0F;
+   private float unscaledWidth = 50.0F;
+   private int lastModuleCount = -1;
 
-   public int colorAt(double d) {
-      double d2 = d;
-      if (d > 1.0) {
-         double d3 = d % 1.0;
-         long l = (long)d;
-         double d4 = l % 2L == 0L ? d3 : 1.0 - d3;
-
-         d2 = d4;
-      }
-
-      return this.gradient.getInterpolatedArgb(d2);
+   public ArrayListHud(float x, float y, float scale) {
+      super(x, y, 2, scale);
    }
 
-   public static void drawVanillaEntry(DrawContext drawContext, AtomicInteger atomicInteger, ArrayListHud.ModuleEntry moduleEntry) {
-      drawContext.drawTextWithShadow(client.textRenderer, moduleEntry.module.getName(), 1, atomicInteger.get(), -1);
-      atomicInteger.addAndGet(9);
+   @Override
+   public float getWidth(float scale, boolean editing) {
+      return !modeSetting.isMode("Southside") && entryRenderer != null
+         ? entryRenderer.getListWidth() : unscaledWidth * scale;
    }
 
-   public boolean shouldShowModule(Module module) {
-      ArrayList keys = module.getBind().getValue().getKeys();
-      boolean flag = !keys.isEmpty() && (Integer)keys.get(0) != 0 && (Integer)keys.get(0) != -1;
-
-      return (module.isEnabled()
-         && module.isVisible()
-         && (module.getCategory() != Category.Render || !this.noRenderModules.getValue())
-         && (!this.onlyBoundModules.getValue() || flag));
+   @Override
+   public float getHeight(float scale, boolean editing) {
+      return !modeSetting.isMode("Southside") && entryRenderer != null
+         ? entryRenderer.getVisibleListHeight() : unscaledHeight * scale;
    }
 
-   public void sortEntries(NanoVGHelper nanoVGRenderer, float f, long l) {
-      this.entries.sort((var5, var6) -> this.compareEntries(nanoVGRenderer, l, f, var5, var6));
-   }
-
-   public int rainbowColor(int n, int n2, float f) {
-      float f2 = (float)(((double)(System.currentTimeMillis() / 10L) * this.customSpeed.getValue().doubleValue() + (double)n2) % (double)n);
-      f2 /= (float)n;
-      return Color.getHSBColor(f2, f, 1.0F).getRGB();
-   }
-
-   public void renderArraylist() {
-      int n = Southside.INSTANCE.getModuleManager().getConfigModules().size();
-      if (this.lastModuleCount != n) {
-         this.entryRenderer = new ArrayListRenderer();
-         this.lastModuleCount = n;
-      }
-
-      float scale = 6.0F * this.scale;
-      if (this.entryCache.isEmpty()) {
-         for (int moduleIterator = 0; moduleIterator < Southside.INSTANCE.getModuleManager().getConfigModules().size(); moduleIterator++) {
-            Module module = Southside.INSTANCE.getModuleManager().getConfigModules().get(moduleIterator);
-            this.entryCache.put(module, new ArrayListHud.ModuleEntry(this, module));
+   @Override
+   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean editing) {
+      switch (modeSetting.getCurrentValue()) {
+         case "Southside" -> drawSouthsideList(context, x, y, scale);
+         case "SigmaJello" -> {
+            if (entryRenderer == null) {
+               entryRenderer = new ArrayListRenderer();
+            }
+            entryRenderer.renderList(getFont());
+         }
+         default -> {
+            int rowY = Southside.INSTANCE.getModuleManager().getModuleByClass(Watermark.class).isEnabled() ? 22 : 2;
+            for (ModuleEntry entry : entries) {
+               context.drawTextWithShadow(client.textRenderer, entry.module.getName(), 1, rowY, -1);
+               rowY += 9;
+            }
          }
       }
+   }
 
-      this.entries = new CopyOnWriteArrayList<>();
-
-      for (Module module2 : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-         if (this.shouldShowModule(module2)) {
-            this.entries.add(this.entryCache.get(module2));
+   private void drawSouthsideList(DrawContext context, float x, float y, float scale) {
+      if (gradient == null) {
+         updateGradient();
+      }
+      renderScale = scale;
+      refreshEntries();
+      AtomicReference<ListMetrics> metrics = new AtomicReference<>();
+      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> metrics.set(renderEntries(vg, x, y, scale)));
+      if (useVanillaFont()) {
+         for (ModuleEntry entry : entries) {
+            entry.drawCachedText(context);
          }
       }
+      ListMetrics size = metrics.get();
+      if (size != null && size.hasEntries()) {
+         if (client.currentScreen instanceof HudGui hudGui && hudGui.isScaling) {
+            return;
+         }
+         unscaledHeight = size.height() / scale;
+         unscaledWidth = size.width() / scale;
+      }
+   }
 
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      instance.beginFrame(true, var3 -> this.sortEntries(instance, scale, var3));
+   private boolean shouldShowModule(Module module) {
+      List<Integer> keys = module.getBind().getValue().getKeyBinds();
+      boolean hasBinding = !keys.isEmpty() && keys.getFirst() != 0 && keys.getFirst() != -1;
+      return module.isEnabled() && module.isVisible()
+         && (module.getCategory() != Category.Render || !noRenderModules.getValue())
+         && (!onlyBoundModules.getValue() || hasBinding);
+   }
+
+   private void refreshEntries() {
+      List<Module> modules = Southside.INSTANCE.getModuleManager().getConfigModules();
+      if (lastModuleCount != modules.size()) {
+         entryRenderer = new ArrayListRenderer();
+         lastModuleCount = modules.size();
+      }
+      entries = new CopyOnWriteArrayList<>();
+      for (Module module : modules) {
+         ModuleEntry entry = entryCache.computeIfAbsent(module, key -> new ModuleEntry(this, key));
+         if (shouldShowModule(module)) {
+            entries.add(entry);
+         }
+      }
+      float fontSize = 6.0F * renderScale;
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.setupAndDraw(true, vg -> entries.sort((first, second) -> compareEntries(renderer, vg, fontSize, first, second)));
+   }
+
+   private int compareEntries(NanoVGHelper renderer, long vg, float fontSize, ModuleEntry first, ModuleEntry second) {
+      String secondLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(second.module);
+      String firstLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(first.module);
+      float secondWidth = useVanillaFont() ? client.textRenderer.getWidth(secondLabel) * renderScale
+         : renderer.getTextWidth(vg, secondLabel, fontSize, getFont());
+      float firstWidth = useVanillaFont() ? client.textRenderer.getWidth(firstLabel) * renderScale
+         : renderer.getTextWidth(vg, firstLabel, fontSize, getFont());
+      return (int) (10000.0F * secondWidth - 10000.0F * firstWidth);
+   }
+
+   private ListMetrics renderEntries(long vg, float x, float y, float scale) {
+      float rowOffset = 0.0F;
+      float maxWidth = 0.0F;
+      boolean hasEntries = false;
+      int verticalDirection = switch (position.getValue().anchor) {
+         case BOTTOM_LEFT, BOTTOM_RIGHT, BOTTOM_CENTER -> -1;
+         default -> 1;
+      };
+      int horizontalDirection = switch (position.getValue().anchor) {
+         case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> -1;
+         default -> 1;
+      };
+      for (ModuleEntry entry : entries) {
+         entry.slideY.setTarget(verticalDirection * rowOffset);
+         entry.slideY.freeze();
+         entry.slideX.setTarget(0.0F);
+         float width = entry.drawEntry(vg, x, y, background.getValue(), scale);
+         rowOffset += entry.entryHeight;
+         hasEntries = true;
+         maxWidth = Math.max(maxWidth, width);
+      }
+      for (ModuleEntry entry : entryCache.values()) {
+         if (!shouldShowModule(entry.module)) {
+            entry.slideY.setTarget(0.0F);
+            entry.slideX.setTarget(scale * horizontalDirection * 110.0F * 0.3F);
+            entry.drawEntry(vg, x, y, background.getValue(), scale);
+         }
+      }
+      return new ListMetrics(hasEntries, maxWidth, rowOffset);
+   }
+
+   public void updateGradient() {
+      gradient = new ColorGradient(customColorA.getValue().toJavaColor(), customColorB.getValue().toJavaColor(), 8);
    }
 
    public static Font getFont() {
       return switch (fontMode.getValue()) {
-         case 0 -> Fonts.wqyMicrohei;
          case 1 -> Fonts.REGULAR;
          case 2 -> Fonts.jelloLight;
-         case 3 -> Fonts.wqyMicrohei;
-         default -> Fonts.wqyMicrohei;
+         default -> Fonts.WQY;
       };
-   }
-
-   @Override
-   public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      String currentValue = modeSetting.getCurrentValue();
-      switch (currentValue) {
-         case "Southside":
-            if (this.gradient == null) {
-               this.updateGradient();
-            }
-
-            this.renderArraylist();
-            this.scale = f3;
-            NanoVGHelper instance = NanoVGHelper.INSTANCE;
-            ScissorHelper instance2 = ScissorHelper.INSTANCE;
-            AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-            AtomicReference atomicReference = new AtomicReference<>(0.0F);
-            AtomicReference atomicReference2 = new AtomicReference<>(0.0F);
-            instance.beginFrame(true, var9 -> this.renderEntries(f3, instance2, f, flag, f2, atomicBoolean, atomicReference2, atomicReference, var9));
-            if (useVanillaFont()) {
-               for (ArrayListHud.ModuleEntry moduleEntry : this.entries) {
-                  moduleEntry.drawCachedText(drawContext);
-               }
-            }
-
-            if (atomicBoolean.get()) {
-               if (client.currentScreen instanceof HudEditorScreen hudEditorScreen && hudEditorScreen.resizing) {
-                  return;
-               }
-
-               this.contentWidthRatio = (Float)atomicReference.get() / f3;
-               this.listHeightRatio = (Float)atomicReference2.get() / f3;
-            }
-            break;
-         case "SigmaJello":
-            if (this.entryRenderer == null) {
-               this.entryRenderer = new ArrayListRenderer();
-            }
-
-            this.entryRenderer.renderList(getFont());
-            break;
-         default:
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<Watermark> clazz = Watermark.class;
-            ModuleManager moduleManager2 = moduleManager;
-            Class clazz2 = clazz;
-            AtomicInteger atomicInteger;
-            if (((Watermark)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-               atomicInteger = new AtomicInteger(22);
-            } else {
-               atomicInteger = new AtomicInteger(2);
-            }
-
-            this.entries.forEach(var2x -> drawVanillaEntry(drawContext, atomicInteger, var2x));
-      }
-   }
-
-   static {
-      modeSetting = new Dropdown("Style", "Southside", "Southside", "SigmaJello", "大香肠");
-      removeShadow = new Switch("Remove Shadow", false);
-      showSuffix = new Switch("Show Suffix", true);
-      background = new Switch("Background", true);
-      roundBackground = new Switch("Round Background", true);
-      fontMode = new Dropdown("Font", FONT_OPTIONS, "Choose which font will show", FONT_OPTIONS.length, 0);
-   }
-
-   @Override
-   public float getContentWidth(float f, boolean flag) {
-      Dropdown modeSetting2 = modeSetting;
-      String str = "Southside";
-      return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
-         ? this.entryRenderer.getEntryHeight()
-         : this.listHeightRatio * f;
-   }
-
-   public void updateGradient() {
-      this.gradient = new ColorGradient(
-         this.customColorA.getValue().toAwtColor(), this.customColorB.getValue().toAwtColor(), 8
-      );
-   }
-
-   public int compareEntries(NanoVGHelper nanoVGRenderer, long l, float f, ArrayListHud.ModuleEntry moduleEntry, ArrayListHud.ModuleEntry moduleEntry2) {
-      String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry2.module);
-      String arrayListLabelPlain2 = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry.module);
-      float f2 = useVanillaFont() ? (float)client.textRenderer.getWidth(arrayListLabelPlain) * this.scale : nanoVGRenderer.getTextWidth(l, arrayListLabelPlain, f, getFont());
-
-      float f3 = useVanillaFont() ? (float)client.textRenderer.getWidth(arrayListLabelPlain2) * this.scale : nanoVGRenderer.getTextWidth(l, arrayListLabelPlain2, f, getFont());
-
-      return (int)(10000.0F * f2 - 10000.0F * f3);
-   }
-
-   @Override
-   public float getContentHeight(float f, boolean flag) {
-      Dropdown modeSetting2 = modeSetting;
-      String str = "Southside";
-      return !modeSetting2.options[modeSetting2.getValue()].equalsIgnoreCase(str) && this.entryRenderer != null
-         ? this.entryRenderer.getVisibleListHeight()
-         : this.contentWidthRatio * f;
-   }
-
-   public ArrayListHud(float f, float f2, float f3) {
-      super(f, f2, 2, f3);
-      this.noRenderModules = new Switch("No Render Modules", true);
-      this.onlyBoundModules = new Switch("Only Bound Modules", false);
-      this.color = new Dropdown(
-         "Color", new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"},
-         "Choose which color will show in the Arraylist", 5, 1
-      );
-      this.customColorA = new cc.polyfrost.oneconfig.config.options.impl.Color("Custom Color A", new OneColor(Color.WHITE));
-      this.customColorB = new cc.polyfrost.oneconfig.config.options.impl.Color("Custom Color B", new OneColor(Color.WHITE));
-      this.gradient = null;
-      this.customSpeed = new Slider("Custom Speed", 10.0, 5.0, 20.0);
-      this.entries = new CopyOnWriteArrayList<>();
-      this.entryCache = new HashMap<>();
-      this.scale = 1.0F;
-      this.contentWidthRatio = 50.0F;
-      this.listHeightRatio = 50.0F;
-      this.lastModuleCount = -1;
-   }
-
-   public void renderEntries(
-      float f, ScissorHelper scissorStack, float f2, boolean flag, float f3, AtomicBoolean atomicBoolean, AtomicReference atomicReference, AtomicReference atomicReference2, long l
-   ) {
-      float f4 = 0.0F;
-
-      byte b = switch (((HudPosition)this.positionSetting.getValue()).anchor) {
-         case BOTTOM_LEFT, BOTTOM_RIGHT, BOTTOM_CENTER -> -1;
-         default -> 1;
-      };
-
-      byte b2 = switch (((HudPosition)this.positionSetting.getValue()).anchor) {
-         case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> -1;
-         default -> 1;
-      };
-
-      for (ArrayListHud.ModuleEntry moduleEntry : this.entries) {
-         moduleEntry.slideY.setTarget((float)b * f4);
-         moduleEntry.slideY.freeze();
-         moduleEntry.slideX.setTarget(0.0F);
-         float f6 = moduleEntry.drawEntry(l, f2, f3, background.getValue(), f);
-         f4 += moduleEntry.getEntryHeight();
-         atomicBoolean.set(true);
-         atomicReference.set(Math.max((Float)atomicReference.get(), f6));
-      }
-
-      atomicReference2.set(f4);
-
-      for (ArrayListHud.ModuleEntry moduleEntry2 : this.entryCache.values()) {
-         if (!this.shouldShowModule(moduleEntry2.module)) {
-            moduleEntry2.slideY.setTarget(0.0F);
-            moduleEntry2.slideX.setTarget(f * (float)b2 * 110.0F * 0.3F);
-            moduleEntry2.drawEntry(l, f2, f3, background.getValue(), f);
-         }
-      }
-
-      scissorStack.resetScissor(
-         l,
-         switch (((HudPosition)this.positionSetting.getValue()).anchor) {
-            case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> scissorStack.scissor(
-            l, f2, 0.0F, (float)WindowUtil.getScaledWidth(), (float)WindowUtil.getScaledHeight()
-         );
-            default -> scissorStack.scissor(l, 0.0F, 0.0F, f2 + this.getContentWidth(f, flag), (float)WindowUtil.getScaledHeight());
-         }
-      );
    }
 
    public static boolean useVanillaFont() {
       return fontMode.getValue() == 3;
    }
 
-   public Color lerpColor(Color color, Color color2, double d) {
-      double d2 = d;
-      if (d > 1.0) {
-         double d3 = d % 1.0;
-         long l = (long)d;
-         double d4 = l % 2L == 0L ? d3 : 1.0 - d3;
-
-         d2 = d4;
-      }
-
-      double d5 = 1.0 - d2;
-      int n = (int)((double)color.getRed() * d5 + (double)color2.getRed() * d2);
-      int n2 = (int)((double)color.getGreen() * d5 + (double)color2.getGreen() * d2);
-      int n3 = (int)((double)color.getBlue() * d5 + (double)color2.getBlue() * d2);
-      return new Color(n, n2, n3);
+   private int rainbowColor(int period, int offset, float saturation) {
+      float hue = (float) ((System.currentTimeMillis() / 10L * customSpeed.getValue().doubleValue() + offset) % period);
+      hue /= period;
+      return Color.getHSBColor(hue, saturation, 1.0F).getRGB();
    }
 
-   public static class ModuleEntry {
-      public ArrayListHud parent;
-      public Module module;
-      public final int index;
-      public AnimatedFloat slideX = new AnimatedFloat(3.0F, 0.0F);
-      public AnimatedFloat slideY = new AnimatedFloat(3.0F, 0.0F);
-      public float entryHeight;
-      public float textX;
-      public float textY;
-      public float textScale;
-      public int textColor;
-      public String text = "";
-      public boolean textDirty = false;
-
-      public void drawCachedText(DrawContext drawContext) {
-         if (this.textDirty) {
-            MatrixStack matrices = drawContext.getMatrices();
-            matrices.push();
-            matrices.translate(this.textX, this.textY, 0.0F);
-            matrices.scale(this.textScale, this.textScale, 1.0F);
-            TextRenderer textRenderer = ArrayListHud.client.textRenderer;
-            String text = this.text;
-            int textColor = this.textColor;
-            DrawContext drawContext2;
-            TextRenderer textRenderer2;
-            String str;
-            byte b;
-            byte b2;
-            int n;
-            boolean flag;
-            if (ArrayListHud.removeShadow.getValue()) {
-               int n2 = textColor;
-               byte b3 = 0;
-               byte b4 = 0;
-               flag = false;
-               n = n2;
-               b2 = b3;
-               b = b4;
-               str = text;
-               textRenderer2 = textRenderer;
-               drawContext2 = drawContext;
-            } else {
-               flag = true;
-               n = textColor;
-               b2 = 0;
-               b = 0;
-               str = text;
-               textRenderer2 = textRenderer;
-               drawContext2 = drawContext;
-            }
-
-            drawContext2.drawText(textRenderer2, str, b, b2, n, flag);
-            matrices.pop();
-            this.textDirty = false;
-         }
+   private static double mirroredPhase(double phase) {
+      if (phase > 1.0) {
+         double fraction = phase % 1.0;
+         return (long) phase % 2L == 0L ? fraction : 1.0 - fraction;
       }
+      return phase;
+   }
 
-      @Generated
-      public int getIndex() {
-         return this.index;
-      }
+   private static Color interpolateColor(Color start, Color end, double phase) {
+      double amount = mirroredPhase(phase);
+      double inverse = 1.0 - amount;
+      return new Color(
+         (int) (start.getRed() * inverse + end.getRed() * amount),
+         (int) (start.getGreen() * inverse + end.getGreen() * amount),
+         (int) (start.getBlue() * inverse + end.getBlue() * amount));
+   }
 
-      public float getEntryHeight() {
-         return this.entryHeight;
-      }
+   private double colorPhase(float y) {
+      return Math.abs(System.currentTimeMillis() / 100.0 * customSpeed.getValue().doubleValue()) / 100.0 + y / 50.0F;
+   }
 
-      public ModuleEntry(ArrayListHud arrayListHud, Module module) {
-         this.parent = arrayListHud;
+   private int getEntryColor(float y) {
+      return switch (color.getValue()) {
+         case 0 -> gradient.getInterpolatedArgb(mirroredPhase(colorPhase(y)));
+         case 1 -> rainbowColor(6000, (int) (y * 30.0F), 0.85F);
+         case 2 -> rainbowColor(6000, (int) (y * 30.0F), 0.55F);
+         case 3 -> interpolateColor(new Color(255, 60, 234), new Color(27, 179, 255), colorPhase(y)).getRGB();
+         case 4 -> interpolateColor(new Color(128, 171, 255), new Color(160, 72, 255), colorPhase(y)).getRGB();
+         case 5 -> interpolateColor(new Color(255, 129, 202), new Color(255, 15, 0), colorPhase(y)).getRGB();
+         default -> -1;
+      };
+   }
+
+   private record ListMetrics(boolean hasEntries, float width, float height) {
+   }
+
+   private static final class ModuleEntry {
+      private static final float ENTRY_PADDING = 7.0F * 0.3F;
+      private static final float HIDDEN_OFFSET = 100.0F * 0.3F;
+      private final ArrayListHud parent;
+      private final Module module;
+      private final AnimatedFloat slideX = new AnimatedFloat(3.0F, 0.0F);
+      private final AnimatedFloat slideY = new AnimatedFloat(3.0F, 0.0F);
+      private float entryHeight;
+      private float textX;
+      private float textY;
+      private float textScale;
+      private int textColor;
+      private String text = "";
+      private boolean textDirty;
+
+      private ModuleEntry(ArrayListHud parent, Module module) {
+         this.parent = parent;
          this.module = module;
-         this.index = -1;
       }
 
-      public void cacheText(float f, float f2, float f3, int n, float f4, String str) {
-         float f5 = 9.0F * f4;
-         float f6 = f2 + (f3 - f5) / 2.0F;
-         this.textX = f;
-         this.textY = f6;
-         this.textScale = f4;
-         this.textColor = n;
-         this.text = str;
-         this.textDirty = true;
+      private void drawCachedText(DrawContext context) {
+         if (!textDirty) {
+            return;
+         }
+         MatrixStack matrices = context.getMatrices();
+         matrices.push();
+         matrices.translate(textX, textY, 0.0F);
+         matrices.scale(textScale, textScale, 1.0F);
+         context.drawText(client.textRenderer, text, 0, 0, textColor, !removeShadow.getValue());
+         matrices.pop();
+         textDirty = false;
       }
 
-      public float drawEntry(long l, float f, float f2, boolean flag, float f3) {
-         float f4 = 6.0F * f3;
+      private void cacheText(float x, float y, float rowHeight, int color, float scale, String label) {
+         textX = x;
+         textY = y + (rowHeight - 9.0F * scale) / 2.0F;
+         textScale = scale;
+         textColor = color;
+         text = label;
+         textDirty = true;
+      }
 
-         byte b = switch (((HudPosition)this.parent.positionSetting.getValue()).anchor) {
+      private float drawEntry(long vg, float x, float y, boolean hasBackground, float scale) {
+         float fontSize = 6.0F * scale;
+         int horizontalDirection = switch (parent.position.getValue().anchor) {
             case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> -1;
             default -> 1;
          };
-         String arrayListLabelGradient = Southside.INSTANCE.getModuleManager().getArrayListLabelGradient(this.module);
-         String arrayListLabelPlain = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(this.module);
-         NanoVGHelper instance = NanoVGHelper.INSTANCE;
-         boolean flag2 = ArrayListHud.useVanillaFont();
-         float f5 = flag2 ? (float)ArrayListHud.client.textRenderer.getWidth(arrayListLabelPlain) * f3 : instance.getTextWidth(l, arrayListLabelPlain, f4, ArrayListHud.getFont());
-
-         float f6 = flag2 ? 9.0F * f3 : instance.getLineHeight(l, f4, ArrayListHud.getFont());
-
-         float f7 = f6 + 3.0F * f3;
-         this.entryHeight = f7;
-         if (b == 1 && this.slideX.getValue() >= 30.000002F * f3) {
+         String gradientLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelGradient(module);
+         String plainLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(module);
+         NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+         boolean vanillaFont = useVanillaFont();
+         float textWidth = vanillaFont ? client.textRenderer.getWidth(plainLabel) * scale
+            : renderer.getTextWidth(vg, plainLabel, fontSize, getFont());
+         float lineHeight = vanillaFont ? 9.0F * scale : renderer.getTextHeight(vg, fontSize, getFont());
+         float rowHeight = lineHeight + 3.0F * scale;
+         entryHeight = rowHeight;
+         if (horizontalDirection == 1 && slideX.getValue() >= HIDDEN_OFFSET * scale) {
             return 0.0F;
-         } else if (b == -1 && this.slideX.getValue() <= -30.000002F * f3) {
+         }
+         if (horizontalDirection == -1 && slideX.getValue() <= -HIDDEN_OFFSET * scale) {
             return 0.0F;
+         }
+
+         float rowX = x + slideX.getValue() - textWidth;
+         float rowY = y + slideY.getValue();
+         switch (parent.position.getValue().anchor) {
+            case TOP_LEFT, MIDDLE_LEFT -> rowX += textWidth + ENTRY_PADDING * scale;
+            case BOTTOM_LEFT -> {
+               rowX += textWidth + ENTRY_PADDING * scale;
+               rowY += parent.getHeight(scale, false) - rowHeight;
+            }
+            case TOP_RIGHT, MIDDLE_RIGHT, TOP_CENTER, MIDDLE_CENTER -> rowX += parent.getWidth(scale, false);
+            case BOTTOM_RIGHT, BOTTOM_CENTER -> {
+               rowX += parent.getWidth(scale, false);
+               rowY += parent.getHeight(scale, false) - rowHeight;
+            }
+         }
+         if (hasBackground) {
+            drawBackground(vg, renderer, rowX, rowY, textWidth, rowHeight, fontSize, scale);
+         }
+         float textCenterY = rowY + rowHeight / 2.0F + 0.3F * scale;
+         int foregroundColor = parent.getEntryColor(textCenterY);
+         if (vanillaFont) {
+            cacheText(rowX - 0.6F * scale, rowY, rowHeight, foregroundColor, scale, gradientLabel);
          } else {
-            float f8 = f + this.slideX.getValue() - f5;
-            float slideY = f2 + this.slideY.getValue();
-            switch (((HudPosition)this.parent.positionSetting.getValue()).anchor) {
-               case TOP_LEFT:
-               case MIDDLE_LEFT:
-                  f8 += f5 + 2.1000001F * f3;
-                  break;
-               case BOTTOM_LEFT:
-                  f8 += f5 + 2.1000001F * f3;
-                  slideY += this.parent.getContentHeight(f3, false) - f7;
-                  break;
-               case TOP_RIGHT:
-               case MIDDLE_RIGHT:
-               case TOP_CENTER:
-               case MIDDLE_CENTER:
-                  f8 += this.parent.getContentWidth(f3, false);
-                  break;
-               case BOTTOM_RIGHT:
-               case BOTTOM_CENTER:
-                  f8 += this.parent.getContentWidth(f3, false);
-                  slideY += this.parent.getContentHeight(f3, false) - f7;
+            renderer.drawTextWithFormatting(vg, gradientLabel, rowX - 0.6F * scale, textCenterY, foregroundColor, fontSize, getFont());
+         }
+         return textWidth + ENTRY_PADDING * scale;
+      }
+
+      private void drawBackground(long vg, NanoVGHelper renderer, float x, float y, float textWidth,
+                                  float height, float fontSize, float scale) {
+         float backgroundX = x - ENTRY_PADDING * scale;
+         float width = textWidth + ENTRY_PADDING * scale;
+         float topLeft = 0.0F;
+         float topRight = 0.0F;
+         float bottomRight = 0.0F;
+         float bottomLeft = 0.0F;
+         int entryCount = parent.entries.size();
+         if (entryCount > 1) {
+            int index = parent.entries.indexOf(this);
+            boolean first = index == 0;
+            boolean last = index == entryCount - 1;
+            boolean hasNext = index < entryCount - 1;
+            float nextWidth = 0.0F;
+            if (hasNext) {
+               ModuleEntry next = parent.entries.get(index + 1);
+               nextWidth = renderer.getTextWidth(vg, Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(next.module), fontSize, getFont())
+                  + ENTRY_PADDING * scale;
             }
-
-            if (flag) {
-               float f9 = f8 - 2.1000001F * f3;
-               float f10 = f5 + 2.1000001F * f3;
-               int n = new Color(32, 32, 32, 100).getRGB();
-               int n2 = this.parent.entries.size();
-               float f11 = 0.0F;
-               float f12 = 0.0F;
-               float f13 = 0.0F;
-               float f14 = 0.0F;
-               if (n2 > 1) {
-                  int n3 = this.parent.entries.indexOf(this);
-                  boolean flag3 = n3 == 0;
-
-                  boolean flag4 = n3 == n2 - 1;
-
-                  float f15 = 0.0F;
-                  if (n3 < n2 - 1) {
-                     ArrayListHud.ModuleEntry moduleEntry = this.parent.entries.get(n3 + 1);
-                     f15 = instance.getTextWidth(l, Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(moduleEntry.module), f4, ArrayListHud.getFont())
-                        + 2.1000001F * f3;
+            switch (parent.position.getValue().anchor) {
+               case TOP_LEFT -> {
+                  if (first) {
+                     topLeft = topRight = 3.0F;
                   }
-
-                  switch (((HudPosition)this.parent.positionSetting.getValue()).anchor) {
-                     case TOP_LEFT:
-                        if (flag3) {
-                           f12 = 3.0F;
-                           f11 = f12;
-                           f13 = Math.min(3.0F, f10 - f15);
-                        }
-
-                        if (flag4) {
-                           f13 = 3.0F;
-                           f14 = f13;
-                        } else if (n3 < n2 - 1) {
-                           f13 = Math.min(3.0F, f10 - f15);
-                        }
-                        break;
-                     case MIDDLE_LEFT:
-                     case MIDDLE_CENTER:
-                     default:
-                        f13 = 0.0F;
-                        f14 = f13;
-                        f12 = f13;
-                        f11 = f13;
-                        break;
-                     case BOTTOM_LEFT:
-                        if (flag3) {
-                           f13 = 3.0F;
-                           f14 = f13;
-                           f12 = Math.min(3.0F, f10 - f15);
-                        }
-
-                        if (flag4) {
-                           f12 = 3.0F;
-                           f11 = f12;
-                        } else if (n3 < n2 - 1) {
-                           f12 = Math.min(3.0F, f10 - f15);
-                        }
-                        break;
-                     case TOP_RIGHT:
-                     case MIDDLE_RIGHT:
-                     case TOP_CENTER:
-                        if (flag3) {
-                           f12 = 3.0F;
-                           f11 = f12;
-                           f14 = Math.min(3.0F, f10 - f15);
-                        }
-
-                        if (flag4) {
-                           f13 = 3.0F;
-                           f14 = f13;
-                        } else if (n3 < n2 - 1) {
-                           f14 = Math.min(3.0F, f10 - f15);
-                        }
-                        break;
-                     case BOTTOM_RIGHT:
-                     case BOTTOM_CENTER:
-                        if (flag3) {
-                           f13 = 3.0F;
-                           f14 = f13;
-                           f11 = Math.min(3.0F, f10 - f15);
-                        }
-
-                        if (flag4) {
-                           f12 = 3.0F;
-                           f11 = f12;
-                        } else if (n3 < n2 - 1) {
-                           f11 = Math.min(3.0F, f10 - f15);
-                        }
+                  if (last) {
+                     bottomLeft = bottomRight = 3.0F;
+                  } else if (hasNext) {
+                     bottomRight = Math.min(3.0F, width - nextWidth);
                   }
-               } else if (n2 == 1) {
-                  f11 = 3.0F;
-                  f12 = 3.0F;
-                  f14 = 3.0F;
-                  f13 = 3.0F;
                }
-
-               if (ArrayListHud.roundBackground.getValue()) {
-                  instance.drawRoundedRectVarying(l, f9, slideY, f10, f7, n, f11, f12, f13, f14);
-               } else {
-                  instance.drawRect(l, f8 - 2.1000001F * f3, slideY, f5 + 2.1000001F * f3, f7, new Color(32, 32, 32, 100).getRGB());
+               case BOTTOM_LEFT -> {
+                  if (first) {
+                     bottomLeft = bottomRight = 3.0F;
+                  }
+                  if (last) {
+                     topLeft = topRight = 3.0F;
+                  } else if (hasNext) {
+                     topRight = Math.min(3.0F, width - nextWidth);
+                  }
                }
+               case TOP_RIGHT, MIDDLE_RIGHT, TOP_CENTER -> {
+                  if (first) {
+                     topLeft = topRight = 3.0F;
+                  }
+                  if (last) {
+                     bottomLeft = bottomRight = 3.0F;
+                  } else if (hasNext) {
+                     bottomLeft = Math.min(3.0F, width - nextWidth);
+                  }
+               }
+               case BOTTOM_RIGHT, BOTTOM_CENTER -> {
+                  if (first) {
+                     bottomLeft = bottomRight = 3.0F;
+                  }
+                  if (last) {
+                     topLeft = topRight = 3.0F;
+                  } else if (hasNext) {
+                     topLeft = Math.min(3.0F, width - nextWidth);
+                  }
+               }
+               default -> { }
             }
-
-            float f16 = slideY + f7 / 2.0F + 0.3F * f3;
-
-            int parent = switch (this.parent.color.getValue()) {
-               case 0 -> this.parent
-               .colorAt(
-                  Math.abs((double)System.currentTimeMillis() / 100.0 * this.parent.customSpeed.getValue().doubleValue()) / 100.0 + (double)(f16 / 50.0F)
-               );
-               case 1 -> this.parent.rainbowColor(6000, (int)(f16 * 30.0F), 0.85F);
-               case 2 -> this.parent.rainbowColor(6000, (int)(f16 * 30.0F), 0.55F);
-               case 3 -> this.parent
-               .lerpColor(
-                  new Color(255, 60, 234),
-                  new Color(27, 179, 255),
-                  Math.abs((double)System.currentTimeMillis() / 100.0 * this.parent.customSpeed.getValue().doubleValue()) / 100.0 + (double)(f16 / 50.0F)
-               )
-               .getRGB();
-               case 4 -> this.parent
-               .lerpColor(
-                  new Color(128, 171, 255),
-                  new Color(160, 72, 255),
-                  Math.abs((double)System.currentTimeMillis() / 100.0 * this.parent.customSpeed.getValue().doubleValue()) / 100.0 + (double)(f16 / 50.0F)
-               )
-               .getRGB();
-               case 5 -> this.parent
-               .lerpColor(
-                  new Color(255, 129, 202),
-                  new Color(255, 15, 0),
-                  Math.abs((double)System.currentTimeMillis() / 100.0 * this.parent.customSpeed.getValue().doubleValue()) / 100.0 + (double)(f16 / 50.0F)
-               )
-               .getRGB();
-               default -> -1;
-            };
-            if (ArrayListHud.removeShadow.getValue()) {
-               if (flag2) {
-                  this.cacheText(f8 - 0.6F * f3, slideY, f7, parent, f3, arrayListLabelGradient);
-               } else {
-                  instance.drawTextCenteredTop(l, arrayListLabelGradient, f8 - 0.6F * f3, f16, parent, f4, ArrayListHud.getFont());
-               }
-            } else if (flag2) {
-               this.cacheText(f8 - 0.6F * f3, slideY, f7, parent, f3, arrayListLabelGradient);
-            } else {
-               instance.drawTextCenteredTop(l, arrayListLabelGradient, f8 - 0.6F * f3, f16, parent, f4, ArrayListHud.getFont());
-            }
-
-            return f5 + 2.1000001F * f3;
+         } else if (entryCount == 1) {
+            topLeft = topRight = bottomLeft = bottomRight = 3.0F;
+         }
+         if (roundBackground.getValue()) {
+            renderer.drawRoundedRectVaried(vg, backgroundX, y, width, height, 0x64202020,
+               topLeft, topRight, bottomRight, bottomLeft);
+         } else {
+            renderer.drawRect(vg, backgroundX, y, width, height, 0x64202020);
          }
       }
    }

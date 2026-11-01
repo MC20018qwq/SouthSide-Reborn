@@ -18,16 +18,16 @@ public interface ChatHudAccessor {
    List<Visible> getVisibleMessages();
 
    @Accessor("scrolledLines")
-   void setScrolledLines(int n);
+   void setScrolledLines(int lines);
 
    @Accessor("scrolledLines")
    int getScrolledLines();
 
    @Invoker("getIndicatorX")
-   int invokeGetIndicatorX(Visible visible);
+   int invokeGetIndicatorX(Visible line);
 
    @Invoker("toChatLineX")
-   double invokeToChatLineX(double d);
+   double invokeToChatLineX(double mouseX);
 
    @Invoker("getHeight")
    int invokeGetHeight();
@@ -36,7 +36,7 @@ public interface ChatHudAccessor {
    MinecraftClient getClient();
 
    @Invoker("toChatLineY")
-   double invokeToChatLineY(double d);
+   double invokeToChatLineY(double mouseY);
 
    @Invoker("getChatScale")
    double invokeGetChatScale();
@@ -48,15 +48,15 @@ public interface ChatHudAccessor {
    void invokeAddMessage(Text text);
 
    @Invoker("drawIndicatorIcon")
-   void invokeDrawIndicatorIcon(DrawContext drawContext, int n, int n2, Icon icon);
+   void invokeDrawIndicatorIcon(DrawContext context, int x, int y, Icon icon);
 
    @Invoker("getMessageOpacityMultiplier")
-   static double invokeGetMessageOpacityMultiplier(int n) {
+   static double invokeGetMessageOpacityMultiplier(int age) {
       return 0.0;
    }
 
    @Accessor("hasUnreadNewMessages")
-   void setHasUnreadNewMessages(boolean flag);
+   void setHasUnreadNewMessages(boolean hasUnreadMessages);
 
    @Invoker("getLineHeight")
    int invokeGetLineHeight();
@@ -65,13 +65,13 @@ public interface ChatHudAccessor {
    boolean invokeIsChatHidden();
 
    @Invoker("getMessageIndex")
-   int invokeGetMessageIndex(double d, double d2);
+   int invokeGetMessageIndex(double chatX, double chatY);
 
    @Invoker("getWidth")
    int invokeGetWidth();
 
    @Invoker("mouseClicked")
-   boolean invokeMouseClicked(double d, double d2);
+   boolean invokeMouseClicked(double mouseX, double mouseY);
 
    @Accessor("hasUnreadNewMessages")
    boolean getHasUnreadNewMessages();

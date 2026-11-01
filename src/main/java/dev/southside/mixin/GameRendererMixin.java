@@ -5,14 +5,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.Southside;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.Render3DEvent;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.NoRender;
 import dev.southside.utils.types.Rotation;
 import dev.southside.utils.raytrace.RayCastUtils;
 import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.render.GlStateManagerUtil;
 import dev.southside.utils.render.MultisampleFramebuffer;
-import dev.southside.utils.render.ScissorBatcher;
+import dev.southside.utils.render.WorldRenderBatch;
 import dev.southside.utils.render.WorldToScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -23,9 +22,7 @@ import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.ObjectAllocator;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -63,10 +60,10 @@ public abstract class GameRendererMixin {
    @Final
    private Camera camera;
    @Unique
-   private Matrix4f M;
+   private Matrix4f worldRenderMatrix;
 
    @Shadow
-   protected abstract void tiltViewWhenHurt(MatrixStack matrixStack, float f);
+   protected abstract void tiltViewWhenHurt(MatrixStack matrices, float tickDelta);
 
    @Redirect(
       method = {"Lnet/minecraft/client/render/GameRenderer;findCrosshairTarget(Lnet/minecraft/entity/Entity;DDF)Lnet/minecraft/util/hit/HitResult;"},
@@ -75,49 +72,29 @@ public abstract class GameRendererMixin {
          target = "Lnet/minecraft/entity/Entity;raycast(DFZ)Lnet/minecraft/util/hit/HitResult;"
       )
    )
-   private HitResult redirectFindCrosshairTarget(Entity entity, double d, float f, boolean flag) {
+   private HitResult redirectFindCrosshairTarget(Entity entity, double range, float tickDelta, boolean includeFluids) {
       if (entity != this.client.player) {
-         return entity.raycast(d, f, flag);
-      } else {
-         Rotation rotation = RotationUtils.getRotation() != null ? RotationUtils.getRotation() : new Rotation(entity.getYaw(f), entity.getPitch(f));
-         Entity cameraEntity = RayCastUtils.client.cameraEntity;
-         BlockHitResult blockHitResult;
-         if (cameraEntity == null) {
-            blockHitResult = null;
-         } else {
-            Vec3d cameraPosVec = RayCastUtils.client.player.getCameraPosVec(f);
-            float f2 = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
-            float f3 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-            float f4 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
-            float f5 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
-            Vec3d vec3d = new Vec3d((double)(f3 * f4), (double)(-f5), (double)(f2 * f4));
-            Vec3d vec3d2 = cameraPosVec.add(vec3d.x * d, vec3d.y * d, vec3d.z * d);
-            ClientWorld clientWorld;
-            Vec3d vec3d3;
-            Vec3d vec3d4;
-            ShapeType shapeType;
-            FluidHandling fluidHandling;
-            if (!flag) {
-               ShapeType shapeType2 = ShapeType.OUTLINE;
-               ClientWorld world = RayCastUtils.client.world;
-               fluidHandling = FluidHandling.NONE;
-               shapeType = shapeType2;
-               vec3d4 = vec3d2;
-               vec3d3 = cameraPosVec;
-               clientWorld = world;
-            } else {
-               fluidHandling = FluidHandling.ANY;
-               shapeType = ShapeType.OUTLINE;
-               vec3d4 = vec3d2;
-               vec3d3 = cameraPosVec;
-               clientWorld = RayCastUtils.client.world;
-            }
-
-            blockHitResult = clientWorld.raycast(new RaycastContext(vec3d3, vec3d4, shapeType, fluidHandling, cameraEntity));
-         }
-
-         return blockHitResult;
+         return entity.raycast(range, tickDelta, includeFluids);
       }
+      Rotation rotation = RotationUtils.getRotation();
+      if (rotation == null) {
+         rotation = new Rotation(entity.getYaw(tickDelta), entity.getPitch(tickDelta));
+      }
+      Entity cameraEntity = RayCastUtils.client.cameraEntity;
+      if (cameraEntity == null) {
+         return null;
+      }
+      Vec3d cameraPosition = RayCastUtils.client.player.getCameraPosVec(tickDelta);
+      float cosYaw = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+      float sinYaw = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
+      float cosPitch = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
+      float sinPitch = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
+      Vec3d direction = new Vec3d(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
+      Vec3d end = cameraPosition.add(direction.x * range, direction.y * range, direction.z * range);
+      FluidHandling fluidHandling = includeFluids ? FluidHandling.ANY : FluidHandling.NONE;
+      return RayCastUtils.client.world.raycast(
+         new RaycastContext(cameraPosition, end, ShapeType.OUTLINE, fluidHandling, cameraEntity)
+      );
    }
 
    @Redirect(
@@ -127,22 +104,9 @@ public abstract class GameRendererMixin {
          target = "Lnet/minecraft/util/math/MathHelper;lerp(FFF)F"
       )
    )
-   private float redirectRenderWorld(float f, float f2, float f3) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NoRender> clazz = NoRender.class;
-      ModuleManager moduleManager2 = moduleManager;
-      Class clazz2 = clazz;
-      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-         moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<NoRender> clazz3 = NoRender.class;
-         moduleManager2 = moduleManager;
-         Class clazz4 = clazz3;
-         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).nausea.getValue()) {
-            return 0.0F;
-         }
-      }
-
-      return MathHelper.lerp(f, f2, f3);
+   private float suppressNauseaInterpolation(float delta, float start, float end) {
+      NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
+      return noRender.isEnabled() && noRender.nausea.getValue() ? 0.0F : MathHelper.lerp(delta, start, end);
    }
 
    @Redirect(
@@ -152,11 +116,12 @@ public abstract class GameRendererMixin {
          target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"
       )
    )
-   private void redirectRenderWorld(
-      WorldRenderer worldRenderer, ObjectAllocator objectAllocator, RenderTickCounter renderTickCounter, boolean flag, Camera camera, GameRenderer gameRenderer, Matrix4f matrix4f, Matrix4f matrix4f2
+   private void captureWorldRenderMatrix(
+      WorldRenderer worldRenderer, ObjectAllocator allocator, RenderTickCounter tickCounter,
+      boolean renderFlag, Camera camera, GameRenderer gameRenderer, Matrix4f worldMatrix, Matrix4f projectionMatrix
    ) {
-      this.M = matrix4f;
-      worldRenderer.render(objectAllocator, renderTickCounter, flag, camera, gameRenderer, matrix4f, matrix4f2);
+      this.worldRenderMatrix = worldMatrix;
+      worldRenderer.render(allocator, tickCounter, renderFlag, camera, gameRenderer, worldMatrix, projectionMatrix);
    }
 
    @Inject(
@@ -167,45 +132,38 @@ public abstract class GameRendererMixin {
          args = {"ldc=hand"}
       )}
    )
-   private void onRenderWorldInvoke_string(RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+   private void renderWorldOverlays(RenderTickCounter tickCounter, CallbackInfo callbackInfo) {
       GlStateManagerUtil.currentSnapshot = null;
-      GlStateManagerUtil.rootSnapshot.depthTestEnabled = GL11C.glIsEnabled(2929);
-      GlStateManagerUtil.rootSnapshot.blendEnabled = GL11C.glIsEnabled(3042);
-      GlStateManagerUtil.rootSnapshot.cullEnabled = GL11C.glIsEnabled(2884);
-      GlStateManagerUtil.rootSnapshot.scissorEnabled = GL11C.glIsEnabled(3089);
-      MatrixStack matrixStack = new MatrixStack();
+      GlStateManagerUtil.rootSnapshot.depthTestEnabled = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
+      GlStateManagerUtil.rootSnapshot.blendEnabled = GL11C.glIsEnabled(GL11C.GL_BLEND);
+      GlStateManagerUtil.rootSnapshot.cullEnabled = GL11C.glIsEnabled(GL11C.GL_CULL_FACE);
+      GlStateManagerUtil.rootSnapshot.scissorEnabled = GL11C.glIsEnabled(GL11C.GL_SCISSOR_TEST);
+      MatrixStack matrices = new MatrixStack();
       MultisampleFramebuffer.runWithMsaa(() -> {
-         matrixStack.push();
-         ScissorBatcher.begin(matrixStack);
-         Render3DEvent render3DEvent = new Render3DEvent(this.camera, matrixStack, renderTickCounter.getTickDelta(false));
-         Southside.INSTANCE.getEventBus().post(render3DEvent);
-         ScissorBatcher.end();
-         matrixStack.pop();
+         matrices.push();
+         WorldRenderBatch.begin(matrices);
+         Render3DEvent event = new Render3DEvent(this.camera, matrices, tickCounter.getTickDelta(false));
+         Southside.INSTANCE.getEventBus().post(event);
+         WorldRenderBatch.end();
+         matrices.pop();
       });
       GlStateManagerUtil.currentSnapshot = null;
-      boolean depthTestEnabled = GlStateManagerUtil.rootSnapshot.depthTestEnabled;
-      if (depthTestEnabled) {
+      if (GlStateManagerUtil.rootSnapshot.depthTestEnabled) {
          GlStateManager._enableDepthTest();
       } else {
          GlStateManager._disableDepthTest();
       }
-
-      depthTestEnabled = GlStateManagerUtil.rootSnapshot.blendEnabled;
-      if (depthTestEnabled) {
+      if (GlStateManagerUtil.rootSnapshot.blendEnabled) {
          GlStateManager._enableBlend();
       } else {
          GlStateManager._disableBlend();
       }
-
-      depthTestEnabled = GlStateManagerUtil.rootSnapshot.cullEnabled;
-      if (depthTestEnabled) {
+      if (GlStateManagerUtil.rootSnapshot.cullEnabled) {
          GlStateManager._enableCull();
       } else {
          GlStateManager._disableCull();
       }
-
-      depthTestEnabled = GlStateManagerUtil.rootSnapshot.scissorEnabled;
-      if (depthTestEnabled) {
+      if (GlStateManagerUtil.rootSnapshot.scissorEnabled) {
          GlStateManager._enableScissorTest();
       } else {
          GlStateManager._disableScissorTest();
@@ -221,10 +179,10 @@ public abstract class GameRendererMixin {
          ordinal = 1
       )}
    )
-   public void onRenderInvoke(RenderTickCounter renderTickCounter, boolean flag, CallbackInfo callbackInfo) {
+   public void renderScreenOverlays(RenderTickCounter tickCounter, boolean renderFlag, CallbackInfo callbackInfo) {
       DrawContext drawContext = new DrawContext(this.client, this.buffers.getEntityVertexConsumers());
-      Render2DEvent gameRendererRenderEvent = new Render2DEvent(drawContext, renderTickCounter.getTickDelta(false));
-      Southside.INSTANCE.getEventBus().post(gameRendererRenderEvent);
+      Render2DEvent event = new Render2DEvent(drawContext, tickCounter.getTickDelta(false));
+      Southside.INSTANCE.getEventBus().post(event);
       drawContext.draw();
    }
 
@@ -238,7 +196,7 @@ public abstract class GameRendererMixin {
       method = {"Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V"}
    )
    void onRenderWorldField(RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
-      WorldToScreen.updateMatrices(this.M, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix());
+      WorldToScreen.updateMatrices(this.worldRenderMatrix, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix());
    }
 
    @Inject(
@@ -246,24 +204,15 @@ public abstract class GameRendererMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onTiltViewWhenHurtHead(MatrixStack matrixStack, float f, CallbackInfo callbackInfo) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<NoRender> clazz = NoRender.class;
-      ModuleManager moduleManager2 = moduleManager;
-      Class clazz2 = clazz;
-      if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-         moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<NoRender> clazz3 = NoRender.class;
-         moduleManager2 = moduleManager;
-         Class clazz4 = clazz3;
-         if (((NoRender)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz4, var1x)).findFirst().orElseThrow()).hurtCam.getValue()) {
-            callbackInfo.cancel();
-         }
+   private void onTiltViewWhenHurtHead(MatrixStack matrices, float tickDelta, CallbackInfo callbackInfo) {
+      NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
+      if (noRender.isEnabled() && noRender.hurtCam.getValue()) {
+         callbackInfo.cancel();
       }
    }
 
    @Shadow
-   protected abstract void bobView(MatrixStack matrixStack, float f);
+   protected abstract void bobView(MatrixStack matrices, float tickDelta);
 
    @Shadow
    public abstract void tick();

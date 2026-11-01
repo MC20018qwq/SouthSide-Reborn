@@ -16,7 +16,7 @@ public class DualOption extends Option<Boolean> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.DUAL_OPTION;
    }
 

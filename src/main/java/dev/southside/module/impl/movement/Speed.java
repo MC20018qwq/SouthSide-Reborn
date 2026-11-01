@@ -4,7 +4,7 @@ import dev.southside.event.events.StrafeEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
-import dev.southside.utils.KeybindManager;
+import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
 import dev.southside.utils.player.PlayerUtils;
 
 public class Speed extends Module {
@@ -36,6 +36,6 @@ public class Speed extends Module {
 
    @Override
    public void onDisable() {
-      mc.options.sneakKey.setPressed(KeybindManager.isPhysicallyPressed(mc.options.sneakKey));
+      mc.options.sneakKey.setPressed(KeyBindHandler.isPhysicallyPressed(mc.options.sneakKey));
    }
 }

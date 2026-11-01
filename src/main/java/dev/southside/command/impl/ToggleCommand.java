@@ -23,7 +23,7 @@ public class ToggleCommand extends Command {
          this.sendChatPrefix("Module not found.");
          return SINGLE_SUCCESS;
       }
-      module.setEnabled(!module.enabledToggle.getValue());
+      module.setEnabled(!module.enabled.getValue());
       this.sendChatPrefix(module.getDisplayName() + " is " + (module.isEnabled() ? "enabled" : "disabled"));
       return SINGLE_SUCCESS;
    }

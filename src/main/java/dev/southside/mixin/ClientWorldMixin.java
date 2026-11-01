@@ -17,9 +17,9 @@ public class ClientWorldMixin {
       method = {"Lnet/minecraft/client/world/ClientWorld;removeEntity(ILnet/minecraft/entity/Entity$RemovalReason;)V"},
       at = {@At("HEAD")}
    )
-   private void onRemoveEntityHead(int n, RemovalReason removalReason, CallbackInfo callbackInfo) {
+   private void onRemoveEntityHead(int entityId, RemovalReason removalReason, CallbackInfo callbackInfo) {
       ClientWorld clientWorld = (ClientWorld)(Object)this;
-      Entity entityById = clientWorld.getEntityById(n);
+      Entity entityById = clientWorld.getEntityById(entityId);
       Southside.INSTANCE.getEventBus().post(new RemoveEntityEvent(entityById, removalReason, clientWorld));
    }
 

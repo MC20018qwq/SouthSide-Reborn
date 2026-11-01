@@ -1,67 +1,65 @@
 package dev.southside.utils;
 
 import dev.southside.event.Stage;
-import dev.southside.orbit.EventHandler;
-import dev.southside.event.events.TickEvent;
 import dev.southside.event.events.SetWorldEvent;
+import dev.southside.event.events.TickEvent;
+import dev.southside.orbit.EventHandler;
 import net.minecraft.block.BedBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 
-public class OwnBedTracker {
-   public static final OwnBedTracker instance = new OwnBedTracker();
-   public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   public static final int INT_VALUE = 20;
-   public BlockPos blockPos = null;
-
-   public boolean isTracking() {
-      return this.blockPos != null;
-   }
-
-   public BlockPos getBedPos() {
-      return this.blockPos;
-   }
-
-   @EventHandler
-   public void onSetWorld(SetWorldEvent setWorldEvent) {
-      this.blockPos = null;
-   }
+public final class OwnBedTracker {
+   public static final OwnBedTracker INSTANCE = new OwnBedTracker();
+   private static final MinecraftClient CLIENT = MinecraftClient.getInstance();
+   private static final int SEARCH_RADIUS = 20;
+   private BlockPos bedPosition;
 
    private OwnBedTracker() {
    }
 
+   public boolean isTracking() {
+      return bedPosition != null;
+   }
+
+   public BlockPos getBedPos() {
+      return bedPosition;
+   }
+
    @EventHandler
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState() == Stage.PRE) {
-         if (minecraftClient.player != null && minecraftClient.world != null) {
-            if (this.blockPos == null) {
-               boolean flag = false;
+   public void onSetWorld(SetWorldEvent event) {
+      bedPosition = null;
+   }
 
-               for (int i = 0; i < 9; i++) {
-                  if (minecraftClient.player.getInventory().getStack(i).getItem() == Items.WOODEN_SWORD) {
-                     flag = true;
-                     break;
-                  }
-               }
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (event.getState() != Stage.PRE || CLIENT.player == null || CLIENT.world == null || bedPosition != null) {
+         return;
+      }
+      if (!hasStartingSword()) {
+         return;
+      }
 
-               if (flag) {
-                  BlockPos blockPos = minecraftClient.player.getBlockPos();
-
-                  for (int j = -20; j <= 20; j++) {
-                     for (int k = -20; k <= 20; k++) {
-                        for (int l = -20; l <= 20; l++) {
-                           BlockPos blockPos2 = blockPos.add(j, k, l);
-                           if (minecraftClient.world.getBlockState(blockPos2).getBlock() instanceof BedBlock) {
-                              this.blockPos = blockPos2;
-                              return;
-                           }
-                        }
-                     }
-                  }
+      BlockPos origin = CLIENT.player.getBlockPos();
+      for (int offsetX = -SEARCH_RADIUS; offsetX <= SEARCH_RADIUS; offsetX++) {
+         for (int offsetY = -SEARCH_RADIUS; offsetY <= SEARCH_RADIUS; offsetY++) {
+            for (int offsetZ = -SEARCH_RADIUS; offsetZ <= SEARCH_RADIUS; offsetZ++) {
+               BlockPos candidate = origin.add(offsetX, offsetY, offsetZ);
+               if (CLIENT.world.getBlockState(candidate).getBlock() instanceof BedBlock) {
+                  bedPosition = candidate;
+                  return;
                }
             }
          }
       }
+   }
+
+   private boolean hasStartingSword() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (CLIENT.player.getInventory().getStack(slot).getItem() == Items.WOODEN_SWORD) {
+            return true;
+         }
+      }
+      return false;
    }
 }

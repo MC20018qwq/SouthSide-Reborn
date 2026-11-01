@@ -2,7 +2,7 @@ package dev.southside.player;
 
 import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
 import cc.polyfrost.oneconfig.utils.Notifications;
-import dev.southside.gui.ComponentScreen;
+import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
 import dev.southside.module.impl.client.Notification.NotificationType;
@@ -38,7 +38,7 @@ public class FriendManager {
          return;
       }
       EaseInOutQuad progress = new EaseInOutQuad((int)(durationSeconds * 1000.0), 0.0F, 1.0F, false);
-      Notifications.INSTANCE.show("Friend Manager", message, switch (type) {
+      Notifications.INSTANCE.send("Friend Manager", message, switch (type) {
          case INFO -> Notification.iconInfo;
          case WARN -> Notification.iconWarn;
          case ERROR -> Notification.iconError;
@@ -48,6 +48,6 @@ public class FriendManager {
    }
 
    private boolean canShowNotification() {
-      return Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen;
+      return Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof OneUIScreen;
    }
 }

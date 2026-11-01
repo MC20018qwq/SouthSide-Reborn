@@ -58,7 +58,7 @@ public class BackTrack extends Module {
    public void onGameRendererRender(Render2DEvent event) {
       if (this.backtracking && ServerPacketManager.deSyncing && KillAura.target != null && minecraftClient.player != null) {
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-         renderer.beginFrame(true, context -> renderTrackingHud(renderer, context));
+         renderer.setupAndDraw(true, context -> renderTrackingHud(renderer, context));
       }
    }
 
@@ -68,6 +68,6 @@ public class BackTrack extends Module {
       float textWidth = renderer.getTextWidth(context, message, 8.0F, Fonts.REGULAR);
       float x = ((float)minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
       float y = (float)minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
-      renderer.drawTextCenteredTop(context, message, x, y, Color.YELLOW.getRGB(), 8.0F, Fonts.REGULAR);
+      renderer.drawTextWithFormatting(context, message, x, y, Color.YELLOW.getRGB(), 8.0F, Fonts.REGULAR);
    }
 }

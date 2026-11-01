@@ -12,6 +12,7 @@ import net.minecraft.command.CommandSource;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -41,26 +42,27 @@ public abstract class ChatInputSuggestorMixin {
       cancellable = true,
       locals = LocalCapture.CAPTURE_FAILHARD
    )
-   public void onRefreshInvoke(CallbackInfo callbackInfo, String str, StringReader stringReader) {
-      String str2 = ".";
-      int n = str2.length();
-      if (stringReader.canRead(n) && stringReader.getString().startsWith(str2, stringReader.getCursor())) {
-         stringReader.setCursor(stringReader.getCursor() + n);
+   public void onRefreshInvoke(CallbackInfo callbackInfo, String input, StringReader reader) {
+      String prefix = ".";
+      int prefixLength = prefix.length();
+      if (reader.canRead(prefixLength) && reader.getString().startsWith(prefix, reader.getCursor())) {
+         reader.setCursor(reader.getCursor() + prefixLength);
          if (this.parse == null) {
-            this.parse = CommandManager.getInstance().commandDispatcher.parse(stringReader, CommandManager.getInstance().commandSource);
+            this.parse = CommandManager.getInstance().commandDispatcher.parse(reader, CommandManager.getInstance().commandSource);
          }
 
          int cursor = this.textField.getCursor();
          if (cursor >= 1 && (this.window == null || !this.completingSuggestions)) {
             this.pendingSuggestions = CommandManager.getInstance().commandDispatcher.getCompletionSuggestions(this.parse, cursor);
-            this.pendingSuggestions.thenRun(this::lambda$onRefresh$0);
+            this.pendingSuggestions.thenRun(this::showSuggestionsWhenReady);
          }
 
          callbackInfo.cancel();
       }
    }
 
-   private void lambda$onRefresh$0() {
+   @Unique
+   private void showSuggestionsWhenReady() {
       if (this.pendingSuggestions.isDone()) {
          this.showCommandSuggestions();
       }

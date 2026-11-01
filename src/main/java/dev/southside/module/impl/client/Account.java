@@ -51,8 +51,8 @@ public class Account extends Module {
    }
 
    @Override
-   public void queueConfigReload() {
-      super.queueConfigReload();
+   public void initialize() {
+      super.initialize();
       Southside.INSTANCE.getEventBus().subscribe(this);
    }
 

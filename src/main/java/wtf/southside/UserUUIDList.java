@@ -5,14 +5,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.southside.Southside;
-import dev.southside.utils.text.TextComponent;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.utils.MinecraftInstance;
+import dev.southside.utils.text.TextComponent;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UserUUIDList implements MinecraftInstance {
    public static final CopyOnWriteArraySet<OnlineUser> onlineUsers = new CopyOnWriteArraySet<>();
@@ -20,31 +19,28 @@ public class UserUUIDList implements MinecraftInstance {
 
    public static void parseOnlineUserList(String json) {
       try {
-         JsonArray asJsonArray = JsonParser.parseString(json).getAsJsonArray();
+         JsonArray users = JsonParser.parseString(json).getAsJsonArray();
          onlineUsers.clear();
 
-         for (JsonElement jsonElement : asJsonArray) {
-            JsonObject asJsonObject = jsonElement.getAsJsonObject();
-            String asString = asJsonObject.get("name").getAsString();
-            boolean asBoolean = asJsonObject.get("pvp").getAsBoolean();
-            JsonArray asJsonArray2 = asJsonObject.get("uuids").getAsJsonArray();
-            OnlineUser onlineUser = new OnlineUser(asString, asBoolean, new ArrayList<>());
-
-            for (JsonElement jsonElement2 : asJsonArray2) {
-               String asString2 = jsonElement2.getAsString();
-               onlineUser.getUuids().add(asString2);
+         for (JsonElement element : users) {
+            JsonObject userData = element.getAsJsonObject();
+            String name = userData.get("name").getAsString();
+            boolean allowPvp = userData.get("pvp").getAsBoolean();
+            JsonArray uuids = userData.get("uuids").getAsJsonArray();
+            OnlineUser user = new OnlineUser(name, allowPvp, new ArrayList<>());
+            for (JsonElement uuid : uuids) {
+               user.getUuids().add(uuid.getAsString());
             }
-
-            onlineUsers.add(onlineUser);
+            onlineUsers.add(user);
          }
       } catch (Exception exception) {
          exception.printStackTrace();
       }
    }
 
-   public static void enqueueChatMessage(String msg) {
+   public static void enqueueChatMessage(String json) {
       try {
-         pendingChatMessages.offer(TextComponent.fromJson(JsonParser.parseString(msg).getAsJsonObject()));
+         pendingChatMessages.offer(TextComponent.fromJson(JsonParser.parseString(json).getAsJsonObject()));
       } catch (Throwable throwable) {
          throwable.printStackTrace();
       }
@@ -57,24 +53,22 @@ public class UserUUIDList implements MinecraftInstance {
    private static void syncLocalPresence() {
       try {
          WebsocketClient connection = WebsocketClient.INSTANCE;
-         if (connection == null) {
+         if (connection == null || client == null || client.player == null || client.world == null) {
             return;
          }
-         if (client != null && client.player != null && client.world != null) {
-            AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-            String str = client.player.getUuid().toString();
-            onlineUsers.forEach(var2x -> {
-               if (var2x.getUuids().contains(str)) {
-                  atomicBoolean.set(true);
-               }
-            });
-            if (!atomicBoolean.get()) {
-               connection.updateLocalPresence(str, ClientSettings.ircAllowPvp.getValue());
+
+         String localUuid = client.player.getUuid().toString();
+         boolean listed = false;
+         for (OnlineUser user : onlineUsers) {
+            if (user.getUuids().contains(localUuid)) {
+               listed = true;
             }
+         }
+         if (!listed) {
+            connection.updateLocalPresence(localUuid, ClientSettings.ircAllowPvp.getValue());
          }
       } catch (Exception exception) {
          exception.printStackTrace();
       }
    }
-
 }

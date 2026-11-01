@@ -72,7 +72,7 @@ public class MurderFinder extends Module {
         String name = entity instanceof PlayerEntity player && player.getGameProfile() != null
                 ? player.getGameProfile().getName() : entity.getDisplayName().getString();
         EaseInOutQuad animation = new EaseInOutQuad(4000, 0.0F, 1.0F, false);
-        Notifications.INSTANCE.show("Murder Finder!", name + " is Murder", Notification.iconWarn,
+        Notifications.INSTANCE.send("Murder Finder!", name + " is Murder", Notification.iconWarn,
                 4000.0F, () -> Notification.getAnimationProgress(animation));
     }
 

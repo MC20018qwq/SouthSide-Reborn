@@ -1,26 +1,25 @@
 package cc.polyfrost.oneconfig.renderer;
 
-import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.internal.renderer.LwjglManagerImpl;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.renderer.font.FontHelper;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
-import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 
 @Deprecated
 public interface LwjglManager {
    LwjglManager INSTANCE = new LwjglManagerImpl();
 
    @Deprecated
-   NanoVGHelper getRenderer();
+   NanoVGHelper getNanoVGHelper();
 
    @Deprecated
-   FontHelper getFontHelper();
-
-   TinyFD getFileDialogs();
+   ScissorHelper getScissorHelper();
 
    @Deprecated
    AssetHelper getAssetHelper();
 
    @Deprecated
-   ScissorHelper getScissorHelper();
+   FontHelper getFontHelper();
+
+   TinyFD getTinyFD();
 }

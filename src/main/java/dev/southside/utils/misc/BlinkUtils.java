@@ -1,20 +1,19 @@
 package dev.southside.utils.misc;
 
-import dev.southside.utils.network.PacketUtils;
-
-import dev.southside.event.events.PacketSendPostEvent;
 import dev.southside.Southside;
-import dev.southside.orbit.EventHandler;
-import dev.southside.event.events.TickEvent;
+import dev.southside.event.PacketDirection;
 import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PacketSendPostEvent;
+import dev.southside.event.events.TickEvent;
+import dev.southside.orbit.EventHandler;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.math.MathUtils;
+import dev.southside.utils.network.PacketUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -34,72 +33,14 @@ public class BlinkUtils {
    public static LinkedBlockingQueue<Packet<?>> queuedPackets = new LinkedBlockingQueue<>();
    public static boolean replaying = false;
 
-   public static boolean shouldSendNow(Packet packet) {
-      if (blinking && !replaying) {
-         queueCallbacks.forEach((var1, var2) -> acceptIfInstance(packet, var1, var2));
-
-         for (Class entryIterator : cancelClasses) {
-            if (entryIterator.isAssignableFrom(packet.getClass())) {
-               return true;
-            }
-         }
-
-         for (Entry entry : sendNowPredicates.entrySet()) {
-            if (((Class)entry.getKey()).isAssignableFrom(packet.getClass()) && ((Predicate)entry.getValue()).test(packet)) {
-               return true;
-            }
-         }
-
-         if (!allowList.isEmpty() && !allowList.contains(packet.getClass())) {
-            return true;
-         } else {
-            boolean flag = true;
-
-            for (Entry entry2 : queuePredicates.entrySet()) {
-               if (((Class)entry2.getKey()).isAssignableFrom(packet.getClass()) && ((Predicate)entry2.getValue()).test(packet)) {
-                  flag = false;
-               }
-            }
-
-            if (flag) {
-               queuedPackets.add(packet);
-            }
-
-            return false;
-         }
-      } else {
-         return true;
-      }
-   }
-
-   public static void flushAllBuffered(boolean flag) {
-      replayQueuedPackets(queuedPackets.size(), true, flag);
-   }
-
-   @EventHandler
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (MinecraftInstance.client.getNetworkHandler() == null) {
-         reset();
-      }
-
+   public static boolean startLag(Class<?>... exemptPacketTypes) {
       if (blinking) {
-         queuedPackets.add(new KeepAliveC2SPacket(MathUtils.secureRandom.nextLong()));
+         return false;
       }
-   }
 
-   public static void acceptIfInstance(Packet packet, Class clazz, Consumer consumer) {
-      if (clazz.isAssignableFrom(packet.getClass())) {
-         consumer.accept(packet);
-      }
-   }
-
-   public static void sendQueuedPackets(int n, boolean flag) {
-      replayQueuedPackets(n, flag, false);
-   }
-
-   public static void cancelAlways(Class clazz) {
-      cancelClasses.add(clazz);
-      sendNowPredicates.put(clazz, BlinkUtils::alwaysTrue);
+      Arrays.asList(exemptPacketTypes).forEach(BlinkUtils::cancelAlways);
+      blinking = true;
+      return true;
    }
 
    public static void reset() {
@@ -115,99 +56,95 @@ public class BlinkUtils {
       queuedPackets.clear();
    }
 
-   public static void notifyIfInstance(Packet packet, Class clazz, Consumer consumer) {
-      if (clazz.isAssignableFrom(packet.getClass())) {
-         consumer.accept(packet);
-      }
+   public static void allowOnlyClasses(Class<?>... packetTypes) {
+      allowList.addAll(Arrays.asList(packetTypes));
    }
 
-   public static void putSendNowPredicate(Class clazz, Predicate predicate) {
-      boolean flag = false;
-
-      for (Class clazz2 : sendNowPredicates.keySet()) {
-         if (clazz2 == clazz) {
-            flag = true;
-            break;
-         }
-      }
-
-      if (flag) {
-         sendNowPredicates.replace(clazz, predicate);
-      } else {
-         sendNowPredicates.put(clazz, predicate);
-      }
+   public static void cancelAlways(Class<?> packetType) {
+      cancelClasses.add(packetType);
+      sendNowPredicates.put(packetType, ignored -> true);
    }
 
-   public static void putSendCallback(Class clazz, Consumer consumer) {
-      boolean flag = false;
-
-      for (Class clazz2 : sendCallbacks.keySet()) {
-         if (clazz2 == clazz) {
-            flag = true;
-            break;
-         }
-      }
-
-      if (flag) {
-         sendCallbacks.replace(clazz, consumer);
-      } else {
-         sendCallbacks.put(clazz, consumer);
-      }
-   }
-
-   public static boolean alwaysTrue(Packet packet) {
-      return true;
+   public static void restoreCancelFilter(Class<?> packetType) {
+      cancelClasses.remove(packetType);
    }
 
    public static void clearCancelFilters() {
       cancelClasses.clear();
    }
 
-   public static void allowOnlyClasses(Class... clazzs) {
-      allowList.addAll(Arrays.<Class<?>>asList(clazzs));
+   public static void putQueuePredicate(Class<?> packetType, Predicate<Packet<?>> predicate) {
+      queuePredicates.put(packetType, predicate);
    }
 
-   public static boolean startLag(Class... clazzs) {
+   public static void putSendNowPredicate(Class<?> packetType, Predicate<Packet<?>> predicate) {
+      sendNowPredicates.put(packetType, predicate);
+   }
+
+   public static void putDropPredicate(Class<?> packetType, Predicate<Packet<?>> predicate) {
+      dropPredicates.put(packetType, predicate);
+   }
+
+   public static void putQueueCallback(Class<?> packetType, Consumer<Packet<?>> callback) {
+      queueCallbacks.put(packetType, callback);
+   }
+
+   public static void putSendCallback(Class<?> packetType, Consumer<Packet<?>> callback) {
+      sendCallbacks.put(packetType, callback);
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (MinecraftInstance.client.getNetworkHandler() == null) {
+         reset();
+      }
+
       if (blinking) {
-         return false;
-      } else {
-         Arrays.asList(clazzs).forEach(BlinkUtils::cancelAlways);
-         blinking = true;
+         // These packets separate buffered ticks and are consumed during replay.
+         queuedPackets.add(new KeepAliveC2SPacket(MathUtils.secureRandom.nextLong()));
+      }
+   }
+
+   public static boolean shouldSendNow(Packet<?> packet) {
+      if (!blinking || replaying) {
          return true;
       }
-   }
 
-   public static void putQueuePredicate(Class clazz, Predicate predicate) {
-      boolean flag = false;
+      queueCallbacks.forEach((packetType, callback) -> notifyMatchingCallback(packet, packetType, callback));
 
-      for (Class clazz2 : queuePredicates.keySet()) {
-         if (clazz2 == clazz) {
-            flag = true;
-            break;
+      for (Class<?> packetType : cancelClasses) {
+         if (packetType.isAssignableFrom(packet.getClass())) {
+            return true;
          }
       }
 
-      if (flag) {
-         queuePredicates.replace(clazz, predicate);
-      } else {
-         queuePredicates.put(clazz, predicate);
-      }
-   }
-
-   public static void putQueueCallback(Class clazz, Consumer consumer) {
-      boolean flag = false;
-
-      for (Class clazz2 : queueCallbacks.keySet()) {
-         if (clazz2 == clazz) {
-            flag = true;
-            break;
+      for (var entry : sendNowPredicates.entrySet()) {
+         if (entry.getKey().isAssignableFrom(packet.getClass()) && entry.getValue().test(packet)) {
+            return true;
          }
       }
 
-      if (flag) {
-         queueCallbacks.replace(clazz, consumer);
-      } else {
-         queueCallbacks.put(clazz, consumer);
+      if (!allowList.isEmpty() && !allowList.contains(packet.getClass())) {
+         return true;
+      }
+
+      // Evaluate every matching predicate, even after one suppresses enqueuing.
+      boolean suppressQueue = false;
+      for (var entry : queuePredicates.entrySet()) {
+         if (entry.getKey().isAssignableFrom(packet.getClass()) && entry.getValue().test(packet)) {
+            suppressQueue = true;
+         }
+      }
+
+      if (!suppressQueue) {
+         queuedPackets.add(packet);
+      }
+      return false;
+   }
+
+   private static void notifyMatchingCallback(Packet<?> packet, Class<?> packetType, Consumer<Packet<?>> callback) {
+      if (packetType.isAssignableFrom(packet.getClass())) {
+         callback.accept(packet);
       }
    }
 
@@ -215,65 +152,35 @@ public class BlinkUtils {
       sendQueuedPackets(queuedPackets.size(), true);
    }
 
-   public static void putDropPredicate(Class clazz, Predicate predicate) {
-      boolean flag = false;
-
-      for (Class clazz2 : dropPredicates.keySet()) {
-         if (clazz2 == clazz) {
-            flag = true;
-            break;
-         }
-      }
-
-      if (flag) {
-         dropPredicates.replace(clazz, predicate);
-      } else {
-         dropPredicates.put(clazz, predicate);
-      }
+   public static void flushAllBuffered(boolean stopAtTickMarker) {
+      replayQueuedPackets(queuedPackets.size(), true, stopAtTickMarker);
    }
 
-   public static void replayQueuedPackets(int n, boolean flag, boolean flag2) {
-      int n2 = 0;
+   public static void sendQueuedPackets(int packetLimit, boolean sendThroughConnection) {
+      replayQueuedPackets(packetLimit, sendThroughConnection, false);
+   }
+
+   public static void replayQueuedPackets(int packetLimit, boolean sendThroughConnection, boolean stopAtTickMarker) {
+      int sentCount = 0;
 
       try {
-         label64:
          while (!queuedPackets.isEmpty()) {
-            Packet packet = queuedPackets.take();
+            Packet<?> packet = queuedPackets.take();
             if (packet instanceof KeepAliveC2SPacket) {
-               if (flag2) {
+               if (stopAtTickMarker) {
                   break;
                }
-            } else {
-               for (Entry entry : dropPredicates.entrySet()) {
-                  boolean flag3 = ((Class)entry.getKey()).isAssignableFrom(packet.getClass());
-                  if (flag3) {
-                     boolean flag4 = ((Predicate)entry.getValue()).test(packet);
-                     if (flag4) {
-                        continue label64;
-                     }
-                  }
-               }
+               continue;
+            }
+            if (shouldDropOnReplay(packet)) {
+               continue;
+            }
 
-               sendCallbacks.forEach((var1, var2x) -> notifyIfInstance(packet, var1, var2x));
-               n2++;
-               if (flag) {
-                  replaying = true;
-                  if (PacketUtils.client.getNetworkHandler() != null) {
-                     PacketUtils.client.getNetworkHandler().getConnection().send(packet, null);
-                     Object obj = Southside.INSTANCE.getEventBus().post(new PacketSendPostEvent(packet));
-                  }
-
-                  replaying = false;
-               } else {
-                  replaying = true;
-                  MinecraftInstance.client.getNetworkHandler().sendPacket(packet);
-                  boolean flag5 = false;
-                  replaying = flag5;
-               }
-
-               if (n2 >= n) {
-                  break;
-               }
+            sendCallbacks.forEach((packetType, callback) -> notifyMatchingCallback(packet, packetType, callback));
+            sentCount++;
+            replayPacket(packet, sendThroughConnection);
+            if (sentCount >= packetLimit) {
+               break;
             }
          }
       } catch (Exception exception) {
@@ -281,25 +188,38 @@ public class BlinkUtils {
       }
    }
 
-   public static void sendPacketNow(Packet packet, boolean flag) {
-      if (flag) {
-         PacketEvent packetEvent = new PacketEvent(dev.southside.event.PacketDirection.SEND, packet, MinecraftInstance.client.getNetworkHandler().getConnection());
+   private static boolean shouldDropOnReplay(Packet<?> packet) {
+      for (var entry : dropPredicates.entrySet()) {
+         if (entry.getKey().isAssignableFrom(packet.getClass()) && entry.getValue().test(packet)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   public static void sendPacketNow(Packet<?> packet, boolean postPreSendEvent) {
+      if (postPreSendEvent) {
+         PacketEvent packetEvent = new PacketEvent(PacketDirection.SEND, packet, MinecraftInstance.client.getNetworkHandler().getConnection());
          Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
          if (packetEvent.isCancelled()) {
             return;
          }
       }
 
+      replayPacket(packet, true);
+   }
+
+   private static void replayPacket(Packet<?> packet, boolean sendThroughConnection) {
       replaying = true;
-      if (PacketUtils.client.getNetworkHandler() != null) {
-         PacketUtils.client.getNetworkHandler().getConnection().send(packet, null);
-         Southside.INSTANCE.getEventBus().post(new PacketSendPostEvent(packet));
+      if (sendThroughConnection) {
+         if (PacketUtils.client.getNetworkHandler() != null) {
+            PacketUtils.client.getNetworkHandler().getConnection().send(packet, null);
+            Southside.INSTANCE.getEventBus().post(new PacketSendPostEvent(packet));
+         }
+      } else {
+         MinecraftInstance.client.getNetworkHandler().sendPacket(packet);
       }
 
       replaying = false;
-   }
-
-   public static void restoreCancelFilter(Class clazz) {
-      cancelClasses.remove(clazz);
    }
 }

@@ -316,7 +316,7 @@ public class Trajectories extends Module {
       }
 
       private void render(float tickDelta) {
-         int lineArgb = lineColor.getValue().getArgb();
+         int lineArgb = lineColor.getValue().getRGB();
          for (int index = 1; index < points.size(); index++) {
             Vector3d previous = points.get(index - 1);
             Vector3d current = points.get(index);
@@ -334,15 +334,15 @@ public class Trajectories extends Module {
                (hitEntity.getY() - hitEntity.prevY) * tickDelta,
                (hitEntity.getZ() - hitEntity.prevZ) * tickDelta
             );
-            Render3D.boxLines(box, lineColor.getValue().toAwtColor());
-            Render3D.boxSides(box, sideColor.getValue().toAwtColor());
+            Render3D.boxLines(box, lineColor.getValue().toJavaColor());
+            Render3D.boxSides(box, sideColor.getValue().toJavaColor());
          }
       }
 
       private void renderImpactFace(int lineArgb) {
          int[] outline = new int[4];
          int[] fill = new int[4];
-         int fillArgb = sideColor.getValue().getArgb();
+         int fillArgb = sideColor.getValue().getRGB();
          for (int corner = 0; corner < 4; corner++) {
             Vec3d point = impactFace[corner];
             outline[corner] = Render3D.lineBatch.addVertex(point.x, point.y, point.z).color(lineArgb).vertex();

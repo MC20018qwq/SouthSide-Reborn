@@ -31,13 +31,13 @@ public class LongJump2 extends Module {
 
    @Override
    public void onEnable() {
-      reset();
+      resetJumpState();
    }
 
    @Override
    public void onDisable() {
       MinecraftTickTimerUtils.setMultiplier(1.0F);
-      reset();
+      resetJumpState();
    }
 
    @EventHandler
@@ -98,7 +98,7 @@ public class LongJump2 extends Module {
       }
    }
 
-   private void reset() {
+   private void resetJumpState() {
       phase = Phase.STARTING;
       jumpTicks = 0;
       waitingTicks = 0;

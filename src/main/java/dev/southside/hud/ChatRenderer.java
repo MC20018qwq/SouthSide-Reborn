@@ -55,12 +55,12 @@ public class ChatRenderer {
       if (lastScroll != scroll) {
          lastScroll = scroll;
          float start = scrollAnimation != null && !scrollAnimation.isFinished()
-            ? scrollAnimation.getCurrentValue() : smoothedScroll;
+            ? scrollAnimation.get() : smoothedScroll;
          scrollAnimation = new CubicBezier(new float[]{0.25F, 0.01F, 0.25F, 1.0F}, 300.0F, start, (float) scroll, false);
       }
       float currentScroll = (float) scroll;
       if (scrollAnimation != null && !scrollAnimation.isFinished()) {
-         currentScroll = scrollAnimation.getCurrentValue();
+         currentScroll = scrollAnimation.get();
       }
       smoothedScroll = currentScroll;
       if (messageCount <= 0) {
@@ -162,7 +162,7 @@ public class ChatRenderer {
       float alpha = backgroundAnimations.getBackgroundAlpha() * openAlpha;
       if ((size.height() > 0 || height > 0.1F) && alpha > 0.0F) {
          int opacity = (int) (255.0 * backgroundOpacity * (double) alpha);
-         renderer.beginFrame(true, vg -> drawChatBackground(renderer, bottom, height, width, opacity, vg));
+         renderer.setupAndDraw(true, vg -> drawChatBackground(renderer, bottom, height, width, opacity, vg));
       }
 
       float left = -4.0F;
@@ -286,7 +286,7 @@ public class ChatRenderer {
       }
       lastTopLineHash = hash;
       newLineSlideOffset = newLineSlideAnimation != null && !newLineSlideAnimation.isFinished()
-         ? newLineSlideAnimation.getCurrentValue() : 0.0F;
+         ? newLineSlideAnimation.get() : 0.0F;
    }
 
    private record ChatSize(int height, int width) {

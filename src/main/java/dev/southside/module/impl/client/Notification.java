@@ -6,8 +6,8 @@ import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.renderer.asset.Icon;
 import cc.polyfrost.oneconfig.utils.Notifications;
-import dev.southside.gui.ComponentScreen;
-import dev.southside.gui.ScreenManager;
+import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
+import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 
@@ -31,12 +31,12 @@ public class Notification extends Module {
    }
 
    public static float getAnimationProgress(Animation animation) {
-      return animation.advance(ScreenManager.getFrameDelta());
+      return animation.get(GuiUtils.getDeltaTime());
    }
 
    public static void show(String title, String message, NotificationType type) {
       mc.execute(() -> {
-         if (mc.world == null && !(mc.currentScreen instanceof ComponentScreen)) {
+         if (mc.world == null && !(mc.currentScreen instanceof OneUIScreen)) {
             return;
          }
          float duration = notification == null ? 1000.0F : notification.keepTime.getValue().floatValue() * 1000.0F;
@@ -48,7 +48,7 @@ public class Notification extends Module {
             case ENABLED -> iconEnabled;
             case DISABLED -> iconDisabled;
          };
-         Notifications.INSTANCE.show(title, message, icon, duration, () -> getAnimationProgress(progress));
+         Notifications.INSTANCE.send(title, message, icon, duration, () -> getAnimationProgress(progress));
       });
    }
 

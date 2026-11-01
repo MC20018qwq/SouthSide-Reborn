@@ -1,59 +1,59 @@
 package dev.southside.event;
 
 public interface IEventBus {
-   default void unsubscribe(Object obj) {
-      this.unregisterListenerObject(obj);
+   void registerLambdaLookup(MethodListener.LambdaLookupProvider lookupProvider);
+
+   boolean hasListeners(Class<?> eventClass);
+
+   Object dispatch(Object event);
+
+   Cancellable postCancellableEvent(Cancellable event);
+
+   void registerListenerObject(Object receiver);
+
+   void registerClassListeners(Class<?> listenerClass);
+
+   void registerListener(EventListener listener);
+
+   void unregisterListenerObject(Object receiver);
+
+   void unregisterClassListeners(Class<?> listenerClass);
+
+   void unregisterListener(EventListener listener);
+
+   default Object post(Object event) {
+      return this.dispatch(event);
    }
-
-   void unregisterListener(EventListener eventListener);
-
-   boolean hasListeners(long l, Class clazz);
-
-   void unregisterClassListeners(Class clazz);
-
-   void unregisterListenerObject(Object obj);
-
-   default void subscribe(Object obj) {
-      this.registerListenerObject(obj);
-   }
-
-   Object dispatch(Object obj);
 
    default Object call(Object event) {
       return this.dispatch(event);
    }
 
-   default void unsubscribeClass(Class clazz) {
-      this.unregisterClassListeners(clazz);
+   default Cancellable postCancellable(Cancellable event) {
+      return this.postCancellableEvent(event);
    }
 
-   void registerLambdaLookup(MethodListener.LambdaLookupProvider lookupProvider);
-
-   void registerClassListeners(Class clazz);
-
-   default void unsubscribeListener(EventListener eventListener) {
-      this.unregisterListener(eventListener);
+   default void subscribe(Object receiver) {
+      this.registerListenerObject(receiver);
    }
 
-   default Cancellable postCancellable(Cancellable cancellable) {
-      return this.postCancellableEvent(cancellable);
+   default void subscribeClass(Class<?> listenerClass) {
+      this.registerClassListeners(listenerClass);
    }
 
-   default void subscribeListener(EventListener eventListener) {
-      this.registerListener(eventListener);
+   default void subscribeListener(EventListener listener) {
+      this.registerListener(listener);
    }
 
-   Cancellable postCancellableEvent(Cancellable cancellable);
-
-   default void subscribeClass(Class clazz) {
-      this.registerClassListeners(clazz);
+   default void unsubscribe(Object receiver) {
+      this.unregisterListenerObject(receiver);
    }
 
-   void registerListenerObject(Object obj);
-
-   default Object post(Object obj) {
-      return this.dispatch(obj);
+   default void unsubscribeClass(Class<?> listenerClass) {
+      this.unregisterClassListeners(listenerClass);
    }
 
-   void registerListener(EventListener eventListener);
+   default void unsubscribeListener(EventListener listener) {
+      this.unregisterListener(listener);
+   }
 }

@@ -224,7 +224,7 @@ public class LongJump extends Module {
    @EventHandler
    public void onRender(Render2DEvent event) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.beginFrame(true, context -> renderKnockbackHud(renderer, context));
+      renderer.setupAndDraw(true, context -> renderKnockbackHud(renderer, context));
    }
 
    private void renderKnockbackHud(NanoVGHelper renderer, long context) {
@@ -237,10 +237,10 @@ public class LongJump extends Module {
       String text = String.format("Knockback strength: %.2f (%d)", strength, count);
       double intensity = Math.sqrt(Math.min(strength / 50.0, 1.0));
       int color = Color.HSBtoRGB((float)((1.0 - intensity) * 120.0 / 360.0), 1.0F, 1.0F);
-      float width = renderer.getTextWidth(context, text, 10.0F, Fonts.wqyMicrohei);
+      float width = renderer.getTextWidth(context, text, 10.0F, Fonts.WQY);
       float x = (mc.getWindow().getScaledWidth() - width) / 2.0F;
       float y = mc.getWindow().getScaledHeight() / 2.0F + 50.0F;
-      renderer.drawTextCenteredTop(context, text, x, y, color, 10.0F, Fonts.wqyMicrohei);
+      renderer.drawTextWithFormatting(context, text, x, y, color, 10.0F, Fonts.WQY);
    }
 
    private int findFireChargeSlot() {

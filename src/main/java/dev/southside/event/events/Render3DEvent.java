@@ -17,8 +17,8 @@ public class Render3DEvent {
       return this.matrixStack.peek().getPositionMatrix();
    }
 
-   public Render3DEvent(Camera camera, MatrixStack matrixStack, float f) {
-      this.tickDelta = f;
+   public Render3DEvent(Camera camera, MatrixStack matrixStack, float tickDelta) {
+      this.tickDelta = tickDelta;
       this.camera = camera;
       this.matrixStack = matrixStack;
    }

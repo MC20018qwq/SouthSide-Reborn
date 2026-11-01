@@ -39,7 +39,7 @@ public class Color extends Option<OneColor> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.COLOR;
    }
 

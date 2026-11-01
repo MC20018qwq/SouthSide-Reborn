@@ -39,7 +39,7 @@ public class Slider extends Option<java.lang.Number> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.SLIDER;
    }
 

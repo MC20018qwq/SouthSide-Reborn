@@ -26,7 +26,7 @@ public class EntityEditor extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      this.addOptionChangeListener(this.model.getLabel(), this::updateInfoText);
+      this.addListener(this.model.getLabel(), this::updateInfoText);
       this.hideIf(this.players.getLabel(), this.allEntities::getValue);
       this.hideIf(this.mobs.getLabel(), this.allEntities::getValue);
       this.updateInfoText();

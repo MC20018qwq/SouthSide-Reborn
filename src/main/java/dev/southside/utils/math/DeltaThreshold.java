@@ -1,10 +1,10 @@
 package dev.southside.utils.math;
 
 public class DeltaThreshold {
-   public static final double epsilon = 1.0E-5;
-   public static final double largeDelta = 1.0;
+   private static final double EPSILON = 1.0E-5;
+   private static final double LARGE_DELTA = 1.0;
 
-   public static boolean isSuspicious(double d, double d2) {
-      return d < 1.0E-5 && d2 > 1.0;
+   public static boolean isSuspicious(double axisDelta, double otherAxisDelta) {
+      return axisDelta < EPSILON && otherAxisDelta > LARGE_DELTA;
    }
 }

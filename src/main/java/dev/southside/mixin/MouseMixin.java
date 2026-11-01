@@ -21,9 +21,9 @@ public class MouseMixin {
       method = {"Lnet/minecraft/client/Mouse;onMouseButton(JIII)V"},
       at = {@At("TAIL")}
    )
-   private void onOnMouseButtonTail(long l, int n, int n2, int n3, CallbackInfo callbackInfo) {
-      if (l == this.client.getWindow().getHandle()) {
-         Southside.INSTANCE.getEventBus().dispatch(new MouseButtonEvent(n, n2, n3));
+   private void onMouseButtonTail(long windowHandle, int button, int action, int modifiers, CallbackInfo callbackInfo) {
+      if (windowHandle == this.client.getWindow().getHandle()) {
+         Southside.INSTANCE.getEventBus().dispatch(new MouseButtonEvent(button, action, modifiers));
       }
    }
 }

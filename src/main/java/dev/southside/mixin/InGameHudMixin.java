@@ -150,16 +150,16 @@ public abstract class InGameHudMixin {
       int centerX = drawContext.getScaledWindowWidth() / 2;
       int leftX = centerX - 99;
       int hotbarY = drawContext.getScaledWindowHeight() - 25;
-      NanoVGHelper.INSTANCE.beginFrame(true, context -> NanoVGHelper.INSTANCE.drawRoundedRect(
+      NanoVGHelper.INSTANCE.setupAndDraw(true, context -> NanoVGHelper.INSTANCE.drawRoundedRect(
          context, leftX - 1, hotbarY - 1, 200.0F, 24.0F, 0x8C222326, 6.0F
       ));
 
       int selectedX = leftX + player.getInventory().selectedSlot * 22;
       this.hotbarSelectionAnimation.getValueAnimated(selectedX);
-      NanoVGHelper.INSTANCE.beginFrame(true, context -> {
+      NanoVGHelper.INSTANCE.setupAndDraw(true, context -> {
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
          float outlineX = hud.hotbarAnimation.getValue() ? (float)this.hotbarSelectionAnimation.getValue() : selectedX;
-         renderer.drawRoundedOutline(context, outlineX, hotbarY, 22.0F, 22.0F, 0xFFFFFFFF, 4.0F, 0.6F);
+         renderer.drawHollowRoundRect(context, outlineX, hotbarY, 22.0F, 22.0F, 0xFFFFFFFF, 4.0F, 0.6F);
       });
 
       for (int slot = 0; slot < 9; slot++) {
@@ -379,7 +379,7 @@ public abstract class InGameHudMixin {
 
    @Unique
    private void renderCustomExperienceBar(int x, int y, int filledWidth, int level) {
-      NanoVGHelper.INSTANCE.beginFrame(true, context -> {
+      NanoVGHelper.INSTANCE.setupAndDraw(true, context -> {
          NanoVGHelper.INSTANCE.drawRoundedRect(context, x, y, 182.0F, 4.0F, 0xFF333333, 1.0F);
          if (filledWidth > 0) {
             NanoVGHelper.INSTANCE.drawRoundedRect(context, x, y, filledWidth, 3.0F, 0xFF55CC55, 1.0F);
@@ -391,11 +391,11 @@ public abstract class InGameHudMixin {
             float textWidth = NanoVGHelper.INSTANCE.getTextWidth(context, text, 9.0F, Fonts.BOLD);
             float textX = x + (182.0F - textWidth) / 2.0F;
             float textY = y - 5;
-            NanoVGHelper.INSTANCE.drawTextLeftTop(context, text, textX - 1.0F, textY, 0xFF000000, 9.0F, Fonts.BOLD);
-            NanoVGHelper.INSTANCE.drawTextLeftTop(context, text, textX + 1.0F, textY, 0xFF000000, 9.0F, Fonts.BOLD);
-            NanoVGHelper.INSTANCE.drawTextLeftTop(context, text, textX, textY - 1.0F, 0xFF000000, 9.0F, Fonts.BOLD);
-            NanoVGHelper.INSTANCE.drawTextLeftTop(context, text, textX, textY + 1.0F, 0xFF000000, 9.0F, Fonts.BOLD);
-            NanoVGHelper.INSTANCE.drawTextLeftTop(context, text, textX, textY, 0xFF55CC55, 9.0F, Fonts.BOLD);
+            NanoVGHelper.INSTANCE.drawText(context, text, textX - 1.0F, textY, 0xFF000000, 9.0F, Fonts.BOLD);
+            NanoVGHelper.INSTANCE.drawText(context, text, textX + 1.0F, textY, 0xFF000000, 9.0F, Fonts.BOLD);
+            NanoVGHelper.INSTANCE.drawText(context, text, textX, textY - 1.0F, 0xFF000000, 9.0F, Fonts.BOLD);
+            NanoVGHelper.INSTANCE.drawText(context, text, textX, textY + 1.0F, 0xFF000000, 9.0F, Fonts.BOLD);
+            NanoVGHelper.INSTANCE.drawText(context, text, textX, textY, 0xFF55CC55, 9.0F, Fonts.BOLD);
             Profilers.get().pop();
          }
       });

@@ -17,7 +17,7 @@ public class MethodListener implements EventListener {
    public Consumer<Object> consumer;
 
    @Override
-   public Class getEventClass() {
+   public Class<?> getEventClass() {
       return this.eventClass;
    }
 
@@ -43,9 +43,9 @@ public class MethodListener implements EventListener {
    }
 
    @Override
-   public void invoke(Object obj) {
+   public void invoke(Object event) {
       try {
-         this.consumer.accept(obj);
+         this.consumer.accept(event);
       } catch (Throwable throwable) {
          throwable.printStackTrace();
       }
@@ -63,6 +63,6 @@ public class MethodListener implements EventListener {
 
    @FunctionalInterface
    public interface LambdaLookupProvider {
-      Lookup lookup(Class<?> clazz) throws IllegalAccessException;
+      Lookup lookup(Class<?> listenerClass) throws IllegalAccessException;
    }
 }

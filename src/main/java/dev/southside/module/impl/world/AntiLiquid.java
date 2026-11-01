@@ -3,21 +3,21 @@ package dev.southside.module.impl.world;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.RotationAppliedEvent;
-import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.RotationEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.player.AutoBucket;
-import dev.southside.utils.player.SlotUtils;
+import dev.southside.orbit.EventHandler;
 import dev.southside.utils.misc.Pair;
-import dev.southside.utils.types.Rotation;
-import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.player.SlotUtils;
 import dev.southside.utils.raytrace.ClientRayTraceUtil;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.fluid.FluidState;
@@ -77,7 +77,7 @@ public class AntiLiquid extends Module {
    }
 
    @Override
-   public void saveSingleConfig() {
+   public void reset() {
       this.resetPlacementState();
    }
 

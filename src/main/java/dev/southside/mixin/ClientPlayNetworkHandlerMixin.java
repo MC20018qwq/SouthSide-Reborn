@@ -20,7 +20,6 @@ import dev.southside.utils.player.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -132,7 +131,7 @@ public class ClientPlayNetworkHandlerMixin {
    )
    private void wrapOnCustomPayload(ClientPlayNetworkHandler clientPlayNetworkHandler, CustomPayload customPayload, Operation<Void> operation) {
       Southside.INSTANCE.getEventBus().dispatch(new UnknownCustomPayloadEvent(customPayload));
-      operation.call(new Object[]{clientPlayNetworkHandler, customPayload});
+      operation.call(clientPlayNetworkHandler, customPayload);
    }
 
    @Inject(
@@ -172,42 +171,41 @@ public class ClientPlayNetworkHandlerMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   @SneakyThrows
-   private static void onSetPositionHead(PlayerPosition playerPosition, Set<PositionFlag> positionFlags, Entity entity, boolean flag, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
+   private static void onSetPositionHead(PlayerPosition packetPosition, Set<PositionFlag> positionFlags, Entity entity, boolean interpolate, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
       if (entity instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
          PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
-         PlayerPosition playerPosition2 = PlayerPosition.fromEntityLerpTarget(entity);
-         PlayerPosition playerPosition3 = PlayerPosition.apply(playerPosition2, playerPosition, positionFlags);
-         boolean flag2 = playerPosition2.position().squaredDistanceTo(playerPosition3.position()) > 4096.0;
+         PlayerPosition previousTarget = PlayerPosition.fromEntityLerpTarget(entity);
+         PlayerPosition resolvedPosition = PlayerPosition.apply(previousTarget, packetPosition, positionFlags);
+         boolean largeTeleport = previousTarget.position().squaredDistanceTo(resolvedPosition.position()) > 4096.0;
 
-         if (flag && !flag2) {
-            entity.updateTrackedPositionAndAngles(playerPosition3.position().getX(), playerPosition3.position().getY(), playerPosition3.position().getZ(), playerPosition3.yaw(), playerPosition3.pitch(), 3);
-            entity.setVelocity(playerPosition3.deltaMovement());
+         if (interpolate && !largeTeleport) {
+            entity.updateTrackedPositionAndAngles(resolvedPosition.position().getX(), resolvedPosition.position().getY(), resolvedPosition.position().getZ(), resolvedPosition.yaw(), resolvedPosition.pitch(), 3);
+            entity.setVelocity(resolvedPosition.deltaMovement());
             callbackInfoReturnable.setReturnValue(true);
          } else {
             if (ServerPacketManager.deSyncing) {
-               LinkedBlockingQueue packetQueue = ServerPacketManager.packetQueue;
+               LinkedBlockingQueue<Object> packetQueue = ServerPacketManager.packetQueue;
                synchronized (packetQueue) {
                   ServerPacketManager.packetQueue.add((Runnable)() -> {
-                     positionAccess.setPosition(playerPosition3.position());
-                     positionAccess.setPrevPosition(playerPosition3.position());
-                     entity.setPosition(playerPosition3.position());
+                     positionAccess.setInterpolatedPosition(resolvedPosition.position());
+                     positionAccess.setTargetPosition(resolvedPosition.position());
+                     entity.setPosition(resolvedPosition.position());
                   });
                }
 
-               entity.setPos(playerPosition3.position().x, playerPosition3.position().y, playerPosition3.position().z);
+               entity.setPos(resolvedPosition.position().x, resolvedPosition.position().y, resolvedPosition.position().z);
             } else {
-               positionAccess.setPosition(playerPosition3.position());
-               positionAccess.setPrevPosition(playerPosition3.position());
-               entity.setPosition(playerPosition3.position());
+               positionAccess.setInterpolatedPosition(resolvedPosition.position());
+               positionAccess.setTargetPosition(resolvedPosition.position());
+               entity.setPosition(resolvedPosition.position());
             }
 
-            entity.setVelocity(playerPosition3.deltaMovement());
-            entity.setYaw(playerPosition3.yaw());
-            entity.setPitch(playerPosition3.pitch());
-            PlayerPosition playerPosition4 = new PlayerPosition(entity.getLastRenderPos(), Vec3d.ZERO, entity.prevYaw, entity.prevPitch);
-            PlayerPosition playerPosition5 = PlayerPosition.apply(playerPosition4, playerPosition, positionFlags);
-            entity.setPrevPositionAndAngles(playerPosition5.position(), playerPosition5.yaw(), playerPosition5.pitch());
+            entity.setVelocity(resolvedPosition.deltaMovement());
+            entity.setYaw(resolvedPosition.yaw());
+            entity.setPitch(resolvedPosition.pitch());
+            PlayerPosition previousRenderPosition = new PlayerPosition(entity.getLastRenderPos(), Vec3d.ZERO, entity.prevYaw, entity.prevPitch);
+            PlayerPosition resolvedRenderPosition = PlayerPosition.apply(previousRenderPosition, packetPosition, positionFlags);
+            entity.setPrevPositionAndAngles(resolvedRenderPosition.position(), resolvedRenderPosition.yaw(), resolvedRenderPosition.pitch());
             callbackInfoReturnable.setReturnValue(false);
          }
       }

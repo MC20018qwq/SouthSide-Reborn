@@ -68,7 +68,7 @@ public class Detector extends Module {
          return;
       }
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.beginFrame(true, context -> {
+      renderer.setupAndDraw(true, context -> {
          for (PlayerEntity player : mc.world.getPlayers()) {
             if (shouldDisplay(player) && mc.player.distanceTo(player) <= range.getValue().floatValue()) {
                drawPlayerInfo(renderer, context, player, event.getTickDelta());
@@ -93,7 +93,7 @@ public class Detector extends Module {
          return;
       }
       float fontSize = 11.0F;
-      float lineSpacing = renderer.getLineHeight(context, fontSize, FONT) + 2.0F;
+      float lineSpacing = renderer.getTextHeight(context, fontSize, FONT) + 2.0F;
       float textWidth = 0.0F;
       for (String line : lines) {
          textWidth = Math.max(textWidth, renderer.getTextWidth(context, line, fontSize, FONT));
@@ -110,7 +110,7 @@ public class Detector extends Module {
          renderer.drawRoundedRect(context, left, top, width, height, 0x4C000000, 7.5F);
          float y = top + 8.0F;
          for (String line : lines) {
-            renderer.drawColorCodedText(context, line, left + 9.0F, y, -1, fontSize, FONT);
+            renderer.drawRawTextWithFormatting(context, line, left + 9.0F, y, -1, fontSize, FONT);
             y += lineSpacing;
          }
       } finally {

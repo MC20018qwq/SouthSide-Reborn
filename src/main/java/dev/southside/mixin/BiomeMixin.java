@@ -16,7 +16,7 @@ public class BiomeMixin {
       at = {@At("RETURN")},
       cancellable = true
    )
-   private void onGetPrecipitationReturn(BlockPos blockPos, int n, CallbackInfoReturnable<Precipitation> callbackInfoReturnable) {
+   private void onGetPrecipitationReturn(BlockPos blockPos, int seaLevel, CallbackInfoReturnable<Precipitation> callbackInfoReturnable) {
       if (WorldManager.forceSnow) {
          callbackInfoReturnable.setReturnValue(Precipitation.SNOW);
       } else if (WorldManager.forceRain) {
@@ -40,7 +40,7 @@ public class BiomeMixin {
       at = {@At("RETURN")},
       cancellable = true
    )
-   private void onDoesNotSnowReturn(BlockPos blockPos, int n, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
+   private void onDoesNotSnowReturn(BlockPos blockPos, int seaLevel, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
       if (WorldManager.forceSnow) {
          callbackInfoReturnable.setReturnValue(false);
       }

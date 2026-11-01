@@ -31,17 +31,17 @@ public class FakerVSBin extends Module {
          return;
       }
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.beginFrame(true, context -> drawScrollingText(renderer, context, text));
+      renderer.setupAndDraw(true, context -> drawScrollingText(renderer, context, text));
    }
 
    private void drawScrollingText(NanoVGHelper renderer, long context, String text) {
       float size = fontSize.getValue().floatValue();
       int width = mc.getWindow().getScaledWidth();
-      float textWidth = renderer.getTextWidth(context, text, size, Fonts.wqyMicrohei);
+      float textWidth = renderer.getTextWidth(context, text, size, Fonts.WQY);
       float x = width - scrollOffset;
-      float y = mc.getWindow().getScaledHeight() / 5.0F - renderer.getLineHeight(context, size, Fonts.wqyMicrohei) / 2.0F;
-      renderer.drawTextLeftTop(context, text, x + 1.0F, y + 1.0F, 0x96000000, size, Fonts.wqyMicrohei);
-      renderer.drawTextLeftTop(context, text, x, y, 0xE6FFFFFF, size, Fonts.wqyMicrohei);
+      float y = mc.getWindow().getScaledHeight() / 5.0F - renderer.getTextHeight(context, size, Fonts.WQY) / 2.0F;
+      renderer.drawText(context, text, x + 1.0F, y + 1.0F, 0x96000000, size, Fonts.WQY);
+      renderer.drawText(context, text, x, y, 0xE6FFFFFF, size, Fonts.WQY);
       scrollOffset += scrollSpeed.getValue().floatValue();
       if (scrollOffset > width + textWidth) {
          scrollOffset = 0.0F;

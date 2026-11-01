@@ -1,11 +1,13 @@
 package dev.southside.hud;
 
-import dev.southside.module.impl.world.Scaffold;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.hud.Hud;
+import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
+import dev.southside.module.impl.world.Scaffold;
 import dev.southside.utils.player.SlotUtils;
-import dev.southside.utils.render.MatrixStackWrapper;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.BlockItem;
@@ -13,7 +15,13 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 
-public class ItemCounterHudElement extends HudElement {
+public class ItemCounterHudElement extends Hud {
+   private static final int INVENTORY_SLOTS = 36;
+   private static final int PADDING = 5;
+   private static final int ROW_HEIGHT = 20;
+   private static final int NAME_X = 27;
+   private static final int COUNT_GAP = 10;
+
    public final Switch diamond = new Switch("Diamond", true);
    public final Switch emerald = new Switch("Emerald", true);
    public final Switch ironIngot = new Switch("Iron Ingot", true);
@@ -23,302 +31,216 @@ public class ItemCounterHudElement extends HudElement {
    public final Switch godItems = new Switch("God Items", false);
    public final Switch hideZeroCount = new Switch("Hide Zero Count", false);
 
-   public List<ItemCounterHudElement.ItemCountEntry> buildEntryList(boolean flag) {
-      ArrayList<ItemCounterHudElement.ItemCountEntry> itemCountEntries = new ArrayList<>();
-      if (!this.isFullyConfigured()) {
-         return this.buildCompactEntryList(flag);
-      } else {
-         if (this.diamond.getValue()) {
-            this.drawEntry(itemCountEntries, new ItemStack(Items.DIAMOND), "Diamond", this.countItem(Items.DIAMOND, flag), flag);
-         }
-
-         if (this.emerald.getValue()) {
-            this.drawEntry(itemCountEntries, new ItemStack(Items.EMERALD), "Emerald", this.countItem(Items.EMERALD, flag), flag);
-         }
-
-         if (this.ironIngot.getValue()) {
-            this.drawEntry(itemCountEntries, new ItemStack(Items.IRON_INGOT), "Iron", this.countItem(Items.IRON_INGOT, flag), flag);
-         }
-
-         if (this.goldIngot.getValue()) {
-            this.drawEntry(itemCountEntries, new ItemStack(Items.GOLD_INGOT), "Gold", this.countItem(Items.GOLD_INGOT, flag), flag);
-         }
-
-         if (this.mushroomStew.getValue()) {
-            this.drawEntry(itemCountEntries, new ItemStack(Items.MUSHROOM_STEW), "Stew", this.countItem(Items.MUSHROOM_STEW, flag), flag);
-         }
-
-         if (this.scaffoldBlocks.getValue()) {
-            this.drawEntry(itemCountEntries, this.getScaffoldBlockStack(flag), "Blocks", this.countTrackedBlocks(flag), flag);
-         }
-
-         if (this.godItems.getValue()) {
-            this.drawEntry(itemCountEntries, new ItemStack(Items.GOLDEN_AXE), "God Axe", this.countGodAxes(flag), flag);
-            this.drawEntry(itemCountEntries, new ItemStack(Items.MACE), "Mace", this.countItem(Items.MACE, flag), flag);
-            this.drawEntry(itemCountEntries, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), "E-GApple", this.countItem(Items.ENCHANTED_GOLDEN_APPLE, flag), flag);
-            this.drawEntry(itemCountEntries, new ItemStack(Items.END_CRYSTAL), "Crystal", this.countItem(Items.END_CRYSTAL, flag), flag);
-         }
-
-         return itemCountEntries;
-      }
+   public ItemCounterHudElement(float x, float y, float scale) {
+      super(x, y, 1, scale);
    }
 
-   public int getMaxTextWidth(List<ItemCounterHudElement.ItemCountEntry> itemCountEntries) {
+   @Override
+   public float getWidth(float scale, boolean preview) {
       if (client.textRenderer == null) {
-         return 20;
-      } else {
-         int n = 0;
+         return 140.0F * scale;
+      }
+      return isFullyConfigured() ? getPanelWidth(buildEntryList(preview)) * scale : 180.0F * scale;
+   }
 
-         for (ItemCounterHudElement.ItemCountEntry itemCountEntry : itemCountEntries) {
-            n = Math.max(n, client.textRenderer.getWidth(itemCountEntry.getCountText()));
-         }
+   @Override
+   public float getHeight(float scale, boolean preview) {
+      if (client.textRenderer == null) {
+         return 20.0F * scale;
+      }
+      return isFullyConfigured() ? getPanelHeight(buildEntryList(preview)) * scale : 70.0F * scale;
+   }
 
-         return n;
+   @Override
+   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+      if (client.textRenderer == null || !isFullyConfigured()) {
+         return;
+      }
+
+      List<ItemCountEntry> entries = buildEntryList(preview);
+      if (entries.isEmpty()) {
+         return;
+      }
+
+      float panelWidth = getPanelWidth(entries);
+      float panelHeight = getPanelHeight(entries);
+      MatrixStack matrices = context.getMatrices();
+      matrices.push();
+      matrices.translate(x, y, 0.0F);
+      matrices.scale(scale, scale, 1.0F);
+      context.fill(0, 0, Math.round(panelWidth), Math.round(panelHeight), 0x66000000);
+
+      int countColumnWidth = getMaxCountWidth(entries);
+      int countColumnX = Math.round(panelWidth) - PADDING - countColumnWidth;
+      for (int row = 0; row < entries.size(); row++) {
+         ItemCountEntry entry = entries.get(row);
+         int rowY = PADDING + row * ROW_HEIGHT;
+         int textY = rowY + 5;
+         context.drawItem(entry.stack(), PADDING, rowY + 2);
+         context.drawText(client.textRenderer, entry.name(), NAME_X, textY, -1, false);
+         int countWidth = client.textRenderer.getWidth(entry.countText());
+         int countX = countColumnX + (countColumnWidth - countWidth);
+         context.drawText(client.textRenderer, entry.countText(), countX, textY, -8064, false);
+      }
+
+      matrices.pop();
+   }
+
+   private boolean isFullyConfigured() {
+      // Hud requests dimensions before this class's option fields are initialized.
+      return diamond != null
+         && emerald != null
+         && ironIngot != null
+         && goldIngot != null
+         && mushroomStew != null
+         && scaffoldBlocks != null
+         && godItems != null
+         && hideZeroCount != null;
+   }
+
+   private List<ItemCountEntry> buildEntryList(boolean preview) {
+      List<ItemCountEntry> entries = new ArrayList<>();
+      if (diamond.getValue()) {
+         addEntry(entries, new ItemStack(Items.DIAMOND), "Diamond", countItem(Items.DIAMOND, preview), preview);
+      }
+      if (emerald.getValue()) {
+         addEntry(entries, new ItemStack(Items.EMERALD), "Emerald", countItem(Items.EMERALD, preview), preview);
+      }
+      if (ironIngot.getValue()) {
+         addEntry(entries, new ItemStack(Items.IRON_INGOT), "Iron", countItem(Items.IRON_INGOT, preview), preview);
+      }
+      if (goldIngot.getValue()) {
+         addEntry(entries, new ItemStack(Items.GOLD_INGOT), "Gold", countItem(Items.GOLD_INGOT, preview), preview);
+      }
+      if (mushroomStew.getValue()) {
+         addEntry(entries, new ItemStack(Items.MUSHROOM_STEW), "Stew", countItem(Items.MUSHROOM_STEW, preview), preview);
+      }
+      if (scaffoldBlocks.getValue()) {
+         addEntry(entries, getScaffoldBlockStack(preview), "Blocks", countTrackedBlocks(preview), preview);
+      }
+      if (godItems.getValue()) {
+         addEntry(entries, new ItemStack(Items.GOLDEN_AXE), "God Axe", countGodAxes(preview), preview);
+         addEntry(entries, new ItemStack(Items.MACE), "Mace", countItem(Items.MACE, preview), preview);
+         addEntry(entries, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), "E-GApple", countItem(Items.ENCHANTED_GOLDEN_APPLE, preview), preview);
+         addEntry(entries, new ItemStack(Items.END_CRYSTAL), "Crystal", countItem(Items.END_CRYSTAL, preview), preview);
+      }
+      return entries;
+   }
+
+   private void addEntry(List<ItemCountEntry> entries, ItemStack stack, String name, int count, boolean preview) {
+      if (preview || !hideZeroCount.getValue() || count > 0) {
+         entries.add(new ItemCountEntry(stack, name, count));
       }
    }
 
-   public ItemStack getScaffoldBlockStack(boolean flag) {
-      if (!flag && client.player != null) {
-         ItemStack mainHandStack = client.player.getMainHandStack();
-         if (this.isTrackedItem(mainHandStack)) {
-            return mainHandStack;
-         } else {
-            ItemStack offHandStack = client.player.getOffHandStack();
-            if (this.isTrackedItem(offHandStack)) {
-               return offHandStack;
-            } else {
-               for (int i = 0; i <= 35; i++) {
-                  ItemStack stack = client.player.getInventory().getStack(i);
-                  if (this.isTrackedItem(stack)) {
-                     return stack;
-                  }
-               }
-
-               return new ItemStack(Items.STONE);
-            }
-         }
-      } else {
+   private ItemStack getScaffoldBlockStack(boolean preview) {
+      if (preview || client.player == null) {
          return new ItemStack(Items.STONE);
       }
-   }
 
-   public int countItem(Item item, boolean flag) {
-      if (!flag && client.player != null) {
-         int n = 0;
-
-         for (int i = 0; i <= 35; i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
-            if (!stack.isEmpty() && stack.getItem() == item) {
-               n += stack.getCount();
-            }
-         }
-
-         ItemStack offHandStack = client.player.getOffHandStack();
-         if (!offHandStack.isEmpty() && offHandStack.getItem() == item) {
-            n += offHandStack.getCount();
-         }
-
-         return n;
-      } else {
-         return 64;
+      ItemStack mainHand = client.player.getMainHandStack();
+      if (isTrackedItem(mainHand)) {
+         return mainHand;
       }
-   }
-
-   public ItemCounterHudElement(float f, float f2, float f3) {
-      super(f, f2, 1, f3);
-   }
-
-   public void drawEntry(List<ItemCounterHudElement.ItemCountEntry> itemCountEntries, ItemStack itemStack, String str, int n, boolean flag) {
-      if (flag || !this.hideZeroCount.getValue() || n > 0) {
-         itemCountEntries.add(new ItemCounterHudElement.ItemCountEntry(itemStack, str, n));
+      ItemStack offHand = client.player.getOffHandStack();
+      if (isTrackedItem(offHand)) {
+         return offHand;
       }
-   }
 
-   public int countTrackedBlocks(boolean flag) {
-      if (!flag && client.player != null) {
-         int n = 0;
-
-         for (int i = 0; i <= 35; i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
-            if (this.isTrackedItem(stack)) {
-               n += stack.getCount();
-            }
+      for (int slot = 0; slot < INVENTORY_SLOTS; slot++) {
+         ItemStack stack = client.player.getInventory().getStack(slot);
+         if (isTrackedItem(stack)) {
+            return stack;
          }
-
-         ItemStack offHandStack = client.player.getOffHandStack();
-         if (this.isTrackedItem(offHandStack)) {
-            n += offHandStack.getCount();
-         }
-
-         return n;
-      } else {
-         return 128;
       }
+      return new ItemStack(Items.STONE);
    }
 
-   public boolean isGodAxe(ItemStack itemStack) {
-      if (itemStack != null && !itemStack.isEmpty()) {
-         if (!itemStack.getItem().equals(Items.GOLDEN_AXE)) {
-            return false;
-         } else {
-            return itemStack.getComponents() != null && itemStack.getComponents().toString().contains("一刀999!");
+   private int countItem(Item item, boolean preview) {
+      return preview || client.player == null ? 64 : countInventory(stack -> !stack.isEmpty() && stack.getItem() == item);
+   }
+
+   private int countTrackedBlocks(boolean preview) {
+      return preview || client.player == null ? 128 : countInventory(this::isTrackedItem);
+   }
+
+   private int countGodAxes(boolean preview) {
+      return preview || client.player == null ? 1 : countInventory(this::isGodAxe);
+   }
+
+   private int countInventory(Predicate<ItemStack> matches) {
+      int count = 0;
+      for (int slot = 0; slot < INVENTORY_SLOTS; slot++) {
+         ItemStack stack = client.player.getInventory().getStack(slot);
+         if (matches.test(stack)) {
+            count += stack.getCount();
          }
-      } else {
-         return false;
       }
+
+      ItemStack offHand = client.player.getOffHandStack();
+      if (matches.test(offHand)) {
+         count += offHand.getCount();
+      }
+      return count;
    }
 
-   public int getMaxNameWidth(List<ItemCounterHudElement.ItemCountEntry> itemCountEntries) {
+   private boolean isTrackedItem(ItemStack stack) {
+      return stack != null
+         && !stack.isEmpty()
+         && stack.getItem() instanceof BlockItem block
+         && !Scaffold.invalidBlocks.contains(block.getBlock())
+         && SlotUtils.isGoodForBridging(stack.getItem());
+   }
+
+   private boolean isGodAxe(ItemStack stack) {
+      return stack != null
+         && !stack.isEmpty()
+         && stack.getItem().equals(Items.GOLDEN_AXE)
+         && stack.getComponents() != null
+         && stack.getComponents().toString().contains("一刀999!");
+   }
+
+   private int getMaxNameWidth(List<ItemCountEntry> entries) {
       if (client.textRenderer == null) {
          return 40;
-      } else {
-         int n = 0;
-
-         for (ItemCounterHudElement.ItemCountEntry itemCountEntry : itemCountEntries) {
-            n = Math.max(n, client.textRenderer.getWidth(itemCountEntry.getName()));
-         }
-
-         return n;
       }
+
+      int width = 0;
+      for (ItemCountEntry entry : entries) {
+         width = Math.max(width, client.textRenderer.getWidth(entry.name()));
+      }
+      return width;
    }
 
-   public float getPanelWidth(List<ItemCounterHudElement.ItemCountEntry> itemCountEntries) {
-      if (itemCountEntries.isEmpty()) {
+   private int getMaxCountWidth(List<ItemCountEntry> entries) {
+      if (client.textRenderer == null) {
+         return 20;
+      }
+
+      int width = 0;
+      for (ItemCountEntry entry : entries) {
+         width = Math.max(width, client.textRenderer.getWidth(entry.countText()));
+      }
+      return width;
+   }
+
+   private float getPanelWidth(List<ItemCountEntry> entries) {
+      if (entries.isEmpty()) {
          return 0.0F;
-      } else {
-         int maxNameWidth = this.getMaxNameWidth(itemCountEntries);
-         int maxTextWidth = this.getMaxTextWidth(itemCountEntries);
-         return (float)(27 + maxNameWidth + 10 + maxTextWidth + 5);
-      }
-   }
-
-   @Override
-   public float getContentWidth(float f, boolean flag) {
-      if (client.textRenderer == null) {
-         return 140.0F * f;
-      } else {
-         return !this.isFullyConfigured() ? 180.0F * f : this.getPanelWidth(this.buildEntryList(flag)) * f;
-      }
-   }
-
-   public List<ItemCounterHudElement.ItemCountEntry> buildCompactEntryList(boolean flag) {
-      ArrayList<ItemCounterHudElement.ItemCountEntry> itemCountEntries = new ArrayList<>();
-      this.drawEntry(itemCountEntries, new ItemStack(Items.DIAMOND), "Diamond", this.countItem(Items.DIAMOND, flag), flag);
-      this.drawEntry(itemCountEntries, new ItemStack(Items.EMERALD), "Emerald", this.countItem(Items.EMERALD, flag), flag);
-      this.drawEntry(itemCountEntries, this.getScaffoldBlockStack(flag), "Blocks", this.countTrackedBlocks(flag), flag);
-      return itemCountEntries;
-   }
-
-   public int countGodAxes(boolean flag) {
-      if (!flag && client.player != null) {
-         int n = 0;
-
-         for (int i = 0; i <= 35; i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
-            if (this.isGodAxe(stack)) {
-               n += stack.getCount();
-            }
-         }
-
-         ItemStack offHandStack = client.player.getOffHandStack();
-         if (this.isGodAxe(offHandStack)) {
-            n += offHandStack.getCount();
-         }
-
-         return n;
-      } else {
-         return 1;
-      }
-   }
-
-   @Override
-   public float getContentHeight(float f, boolean flag) {
-      if (client.textRenderer == null) {
-         return 20.0F * f;
-      } else {
-         return !this.isFullyConfigured() ? 70.0F * f : this.getRowListHeight(this.buildEntryList(flag)) * f;
-      }
-   }
-
-   public boolean isTrackedItem(ItemStack itemStack) {
-      if (itemStack != null && !itemStack.isEmpty()) {
-         if (!(itemStack.getItem() instanceof BlockItem blockItem)) {
-            return false;
-         } else {
-            return !Scaffold.invalidBlocks.contains(blockItem.getBlock()) && SlotUtils.isGoodForBridging(itemStack.getItem());
-         }
-      } else {
-         return false;
-      }
-   }
-
-   public boolean isFullyConfigured() {
-      return this.diamond != null
-         && this.emerald != null
-         && this.ironIngot != null
-         && this.goldIngot != null
-         && this.mushroomStew != null
-         && this.scaffoldBlocks != null
-         && this.godItems != null
-         && this.hideZeroCount != null;
-   }
-
-   @Override
-   public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      if (client.textRenderer != null) {
-         if (this.isFullyConfigured()) {
-            List<ItemCounterHudElement.ItemCountEntry> itemCountEntries = this.buildEntryList(flag);
-            if (!itemCountEntries.isEmpty()) {
-               float panelWidth = this.getPanelWidth(itemCountEntries);
-               float rowListHeight = this.getRowListHeight(itemCountEntries);
-               MatrixStack matrices = drawContext.getMatrices();
-               matrices.push();
-               matrices.translate(f, f2, 0.0F);
-               matrices.scale(f3, f3, 1.0F);
-               drawContext.fill(0, 0, Math.round(panelWidth), Math.round(rowListHeight), 1711276032);
-               int maxTextWidth = this.getMaxTextWidth(itemCountEntries);
-               int n = Math.round(panelWidth) - 5 - maxTextWidth;
-
-               for (int i = 0; i < itemCountEntries.size(); i++) {
-                  ItemCounterHudElement.ItemCountEntry itemCountEntry = itemCountEntries.get(i);
-                  int n2 = 5 + i * 20;
-                  int n3 = n2 + 2;
-                  int n4 = n2 + 11 / 2;
-                  drawContext.drawItem(itemCountEntry.getStack(), 5, n3);
-                  drawContext.drawText(client.textRenderer, itemCountEntry.getName(), 27, n4, -1, false);
-                  int n5 = client.textRenderer.getWidth(itemCountEntry.getCountText());
-                  int n6 = n + (maxTextWidth - n5);
-                  drawContext.drawText(client.textRenderer, itemCountEntry.getCountText(), n6, n4, -8064, false);
-               }
-
-               matrices.pop();
-            }
-         }
-      }
-   }
-
-
-   public float getRowListHeight(List<ItemCounterHudElement.ItemCountEntry> itemCountEntries) {
-      return itemCountEntries.isEmpty() ? 0.0F : 10.0F + (float)(20 * itemCountEntries.size());
-   }
-
-
-   public static record ItemCountEntry(ItemStack itemStack, String displayName, int count) {
-
-      public String getCountText() {
-         return String.valueOf(this.count);
       }
 
-      public String getName() {
-         return this.displayName;
-      }
+      int nameWidth = getMaxNameWidth(entries);
+      int countWidth = getMaxCountWidth(entries);
+      return (float)(NAME_X + nameWidth + COUNT_GAP + countWidth + PADDING);
+   }
 
-      public ItemStack getStack() {
-         return this.itemStack;
-      }
+   private float getPanelHeight(List<ItemCountEntry> entries) {
+      return entries.isEmpty() ? 0.0F : PADDING * 2.0F + (float)(ROW_HEIGHT * entries.size());
+   }
 
-      public int getCount() {
-         return this.count;
+   private record ItemCountEntry(ItemStack stack, String name, int count) {
+      private String countText() {
+         return String.valueOf(count);
       }
    }
 }

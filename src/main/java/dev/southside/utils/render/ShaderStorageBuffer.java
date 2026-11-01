@@ -5,30 +5,30 @@ import org.lwjgl.opengl.GL45C;
 public class ShaderStorageBuffer implements AutoCloseable {
    public int bufferId;
 
-   public void uploadSubData(long offset, long size, long dataAddress) {
-      if (this.supportsDirectStateAccess()) {
-         GL45C.nglNamedBufferSubData(this.getId(), offset, size, dataAddress);
-      } else {
-         GL45C.glBindBuffer(37074, this.getId());
-         GL45C.nglBufferSubData(37074, offset, size, dataAddress);
+   public final int getId() {
+      if (this.bufferId == 0) {
+         this.bufferId = GL45C.glGenBuffers();
       }
-   }
 
-   public void bindRange(int bindingIndex, long offset, long size) {
-      GL45C.glBindBufferRange(37074, bindingIndex, this.getId(), offset, size);
+      return this.bufferId;
    }
 
    public void allocate(long size) {
-      if (this.supportsDirectStateAccess()) {
-         GL45C.glNamedBufferData(this.getId(), size, 35048);
-      } else {
-         GL45C.glBindBuffer(37074, this.getId());
-         GL45C.nglBufferData(37074, size, 0L, 35048);
-      }
+      GL45C.glBindBuffer(GL45C.GL_SHADER_STORAGE_BUFFER, this.getId());
+      GL45C.nglBufferData(GL45C.GL_SHADER_STORAGE_BUFFER, size, 0L, GL45C.GL_DYNAMIC_DRAW);
+   }
+
+   public void uploadSubData(long offset, long size, long dataAddress) {
+      GL45C.glBindBuffer(GL45C.GL_SHADER_STORAGE_BUFFER, this.getId());
+      GL45C.nglBufferSubData(GL45C.GL_SHADER_STORAGE_BUFFER, offset, size, dataAddress);
    }
 
    public void bindBase(int bindingIndex) {
-      GL45C.glBindBufferBase(37074, bindingIndex, this.getId());
+      GL45C.glBindBufferBase(GL45C.GL_SHADER_STORAGE_BUFFER, bindingIndex, this.getId());
+   }
+
+   public void bindRange(int bindingIndex, long offset, long size) {
+      GL45C.glBindBufferRange(GL45C.GL_SHADER_STORAGE_BUFFER, bindingIndex, this.getId(), offset, size);
    }
 
    @Override
@@ -38,19 +38,5 @@ public class ShaderStorageBuffer implements AutoCloseable {
       }
 
       this.bufferId = 0;
-   }
-
-   public final int getId() {
-      if (this.bufferId == 0) {
-         int newBufferId = !this.supportsDirectStateAccess() ? GL45C.glGenBuffers() : GL45C.glCreateBuffers();
-
-         this.bufferId = newBufferId;
-      }
-
-      return this.bufferId;
-   }
-
-   public boolean supportsDirectStateAccess() {
-      return false;
    }
 }

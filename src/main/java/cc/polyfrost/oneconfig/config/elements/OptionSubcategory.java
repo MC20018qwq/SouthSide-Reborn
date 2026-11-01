@@ -3,40 +3,40 @@ package cc.polyfrost.oneconfig.config.elements;
 import cc.polyfrost.oneconfig.gui.elements.config.ConfigPageButton;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
-import dev.southside.gui.clickgui.ClickGuiScreen;
+import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
-import dev.southside.utils.search.FuzzySearch;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+import cc.polyfrost.oneconfig.utils.SearchUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class OptionSubcategory {
    private final String name;
-   private final String categoryName;
+   private final String category;
    public ArrayList<BasicOption> options = new ArrayList<>();
    public ArrayList<ConfigPageButton> topButtons = new ArrayList<>();
    public ArrayList<ConfigPageButton> bottomButtons = new ArrayList<>();
    private List<BasicOption> filteredOptions = new ArrayList<>();
-   private int overlayCursorY;
+   private int drawLastY;
 
-   public OptionSubcategory(String name, String categoryName) {
+   public OptionSubcategory(String name, String category) {
       this.name = name;
-      this.categoryName = categoryName;
+      this.category = category;
    }
 
    public String getName() {
       return this.name;
    }
 
-   public int renderOptions(long context, int x, int y, RenderContext input) {
+   public int draw(long context, int x, int y, InputHandler input) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      String query = ClickGuiScreen.instance == null ? "" : ClickGuiScreen.instance.getSearchText().toLowerCase().trim();
+      String query = OneConfigGui.INSTANCE == null ? "" : OneConfigGui.INSTANCE.getSearchValue().toLowerCase().trim();
       boolean includeWholeGroup = query.isEmpty()
-         || FuzzySearch.matches(this.categoryName, query)
-         || FuzzySearch.matches(this.name, query);
+         || SearchUtils.isSimilar(this.category, query)
+         || SearchUtils.isSimilar(this.name, query);
       this.filteredOptions = this.options.stream()
-         .filter(option -> !option.isHidden() && (includeWholeGroup || FuzzySearch.matches(option.displayName, query)))
+         .filter(option -> !option.isHidden() && (includeWholeGroup || SearchUtils.isSimilar(option.name, query)))
          .collect(Collectors.toList());
       List<ConfigPageButton> visibleTop = this.topButtons.stream()
          .filter(button -> matchesPageButton(includeWholeGroup, query, button))
@@ -50,11 +50,11 @@ public class OptionSubcategory {
 
       int cursorY = y;
       if (!this.name.isEmpty()) {
-         renderer.drawTextLeftTop(context, this.name, (float)x, (float)(y + 12), Colors.WHITE_90, 24.0F, Fonts.defaultFont);
+         renderer.drawText(context, this.name, (float)x, (float)(y + 12), Colors.WHITE_90, 24.0F, Fonts.defaultFont);
          cursorY = y + 36;
       }
       for (ConfigPageButton button : visibleTop) {
-         button.renderWidget(context, x, cursorY, input);
+         button.draw(context, x, cursorY, input);
          cursorY += button.getHeight() + 16;
       }
       if (!this.filteredOptions.isEmpty()) {
@@ -63,15 +63,15 @@ public class OptionSubcategory {
          cursorY += 16;
       }
 
-      this.overlayCursorY = cursorY;
+      this.drawLastY = cursorY;
       if (!this.filteredOptions.isEmpty()) {
          for (int index = 0; index < this.filteredOptions.size(); index++) {
             BasicOption option = this.filteredOptions.get(index);
-            option.renderWidget(context, x, cursorY, input);
+            option.draw(context, x, cursorY, input);
             if (index + 1 < this.filteredOptions.size()) {
                BasicOption next = this.filteredOptions.get(index + 1);
-               if (option.layoutColumn == 1 && next.layoutColumn == 1) {
-                  next.renderWidget(context, x + 512, cursorY, input);
+               if (option.size == 1 && next.size == 1) {
+                  next.draw(context, x + 512, cursorY, input);
                   cursorY += Math.max(option.getHeight(), next.getHeight()) + 16;
                   index++;
                   continue;
@@ -82,7 +82,7 @@ public class OptionSubcategory {
          cursorY += 16;
       }
       for (ConfigPageButton button : visibleBottom) {
-         button.renderWidget(context, x, cursorY, input);
+         button.draw(context, x, cursorY, input);
          cursorY += button.getHeight() + 16;
       }
       return cursorY - y;
@@ -94,7 +94,7 @@ public class OptionSubcategory {
          BasicOption option = this.filteredOptions.get(index);
          if (index + 1 < this.filteredOptions.size()) {
             BasicOption next = this.filteredOptions.get(index + 1);
-            if (option.layoutColumn == 1 && next.layoutColumn == 1) {
+            if (option.size == 1 && next.size == 1) {
                height += Math.max(option.getHeight(), next.getHeight()) + 16;
                index++;
                continue;
@@ -105,25 +105,25 @@ public class OptionSubcategory {
       return height;
    }
 
-   public void renderOptionOverlays(long context, int x, RenderContext input) {
+   public void drawLast(long context, int x, InputHandler input) {
       for (int index = 0; index < this.filteredOptions.size(); index++) {
          BasicOption option = this.filteredOptions.get(index);
-         option.renderOverlay(context, x, this.overlayCursorY, input);
+         option.drawLast(context, x, this.drawLastY, input);
          if (index + 1 < this.filteredOptions.size()) {
             BasicOption next = this.filteredOptions.get(index + 1);
-            if (option.layoutColumn == 1 && next.layoutColumn == 1) {
-               next.renderOverlay(context, x + 512, this.overlayCursorY, input);
-               this.overlayCursorY += Math.max(option.getHeight(), next.getHeight()) + 16;
+            if (option.size == 1 && next.size == 1) {
+               next.drawLast(context, x + 512, this.drawLastY, input);
+               this.drawLastY += Math.max(option.getHeight(), next.getHeight()) + 16;
                index++;
                continue;
             }
          }
-         this.overlayCursorY += option.getHeight() + 16;
+         this.drawLastY += option.getHeight() + 16;
       }
    }
 
    private static boolean matchesPageButton(boolean includeWholeGroup, String query, ConfigPageButton button) {
       return !button.isHidden()
-         && (includeWholeGroup || FuzzySearch.matches(button.displayName, query) || FuzzySearch.matches(button.description, query));
+         && (includeWholeGroup || SearchUtils.isSimilar(button.name, query) || SearchUtils.isSimilar(button.description, query));
    }
 }

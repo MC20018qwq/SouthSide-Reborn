@@ -1,189 +1,204 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.renderer;
 
-import dev.southside.gui.render.RenderContext;
-
-import cc.polyfrost.oneconfig.renderer.asset.SVG;
-import cc.polyfrost.oneconfig.renderer.font.Font;
 import cc.polyfrost.oneconfig.config.data.InfoType;
 import cc.polyfrost.oneconfig.renderer.asset.Image;
-import cc.polyfrost.oneconfig.renderer.LwjglManager;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.utils.InputHandler;
 import java.awt.Color;
 import java.util.function.LongConsumer;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.nanovg.NVGColor;
 
 public interface NanoVGHelper {
-   NanoVGHelper INSTANCE = LwjglManager.INSTANCE.getRenderer();
+   // Default methods would initialize this interface while LwjglManager.INSTANCE is still being constructed.
+   NanoVGHelper INSTANCE = LwjglManager.INSTANCE.getNanoVGHelper();
+
+   void setupAndDraw(LongConsumer drawCallback);
 
    void setupAndDraw(boolean scaled, LongConsumer drawCallback);
 
-   void drawText(long context, String text, float x, float y, int argb, float fontSize, Font font);
+   void setupAndDraw(float pixelRatio, LongConsumer drawCallback);
 
-   void drawSvgIcon(long context, SVG svgIcon, float x, float y, float width, float height);
+   void drawRect(long context, float x, float y, float width, float height, int argb);
+
+   void fillRectD(long context, double x, double y, double width, double height, int argb);
+
+   void drawRoundedRect(long context, float x, float y, float width, float height, int argb, float radius);
+
+   void fillRoundedRect(long context, float x, float y, float width, float height, int argb, float radius);
+
+   void drawRoundedRectVaried(long context, float x, float y, float width, float height, int argb, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius);
+
+   void fillRoundedRectVarying(long context, float x, float y, float width, float height, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int argb);
+
+   void drawHollowRoundRect(long context, float x, float y, float width, float height, int argb, float radius, float strokeInset);
+
+   void drawRectOutlineD(long context, double x, double y, double width, double height, double borderThickness, int argb);
+
+   void drawRectOutline(long context, float x, float y, float width, float height, float borderThickness, int argb);
+
+   void drawGradientRect(long context, float x, float y, float width, float height, int startArgb, int endArgb, NanoVGHelper.GradientDirection gradientDirection);
+
+   void drawGradientRoundedRect(
+      long context, float x, float y, float width, float height, int startArgb, int endArgb, float radius, NanoVGHelper.GradientDirection gradientDirection
+   );
+
+   void drawHSBBox(long context, float x, float y, float width, float height, int argb);
+
+   void drawCircle(long context, float centerX, float centerY, float radius, int argb);
+
+   void drawEllipse(long context, float centerX, float centerY, float radiusX, float radiusY, int argb);
+
+   void drawHollowEllipse(long context, float centerX, float centerY, float radiusX, float radiusY, int argb, float baseStrokeWidth);
 
    void drawArcStroke(long context, float centerX, float centerY, float radius, float startAngleRadians, float endAngleRadians, float baseStrokeWidth);
 
-   void drawTextCenteredTop(long context, String text, float x, float y, int initialArgb, float fontSize, Font font);
+   void drawTextWithFormatting(long context, String text, float x, float y, int initialArgb, float fontSize, Font font);
 
-   void drawRoundedGlowShadow(long context, float x, float y, float width, float height, float f5, float f6, float radius, Color color);
+   void drawRawText(long context, String text, float x, float y, int argb, float fontSize, Font font);
 
-   void drawRoundedRectVarying(long context, float x, float y, float width, float height, int argb, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius);
+   void drawRawTextWithFormatting(long context, String text, float x, float y, int initialArgb, float fontSize, Font font);
 
-   float getTextBoxWidth(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font);
+   void drawText(long context, String text, float x, float y, int argb, float fontSize, Font font);
 
-   NVGColor getNVGColor(long context, int argb);
+   void drawCenteredText(long context, String text, float x, float y, int argb, float fontSize, Font font);
+
+   void drawWrappedString(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, Font font);
+
+   void drawWrappedString(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, float lineHeightMultiplier, Font font);
+
+   float[] getWrappedStringBounds(long context, String text, float wrapWidth, float fontSize, Font font);
+
+   float[] getWrappedStringBounds(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font);
+
+   float getWrappedStringHeight(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font);
+
+   float getWrappedStringWidth(long context, String text, float wrapWidth, float fontSize, Font font);
+
+   float getWrappedStringWidth(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font);
+
+   void renderEasterEggWatermark(long context, float x, float y, float fontSize, Font font, InputHandler inputHandler);
+
+   @Deprecated
+   void drawImage(long context, String resourcePath, float x, float y, float width, float height);
+
+   void drawImage(long context, String resourcePath, float x, float y, float width, float height, Class<?> resourceClass);
+
+   void drawImage(long context, String resourcePath, float x, float y, float width, float height, int argb, Class<?> resourceClass);
+
+   void drawImage(long context, Image image, float x, float y, float width, float height);
+
+   void drawImage(long context, Image image, float x, float y, float width, float height, int argb);
+
+   @Deprecated
+   void drawRoundImage(long context, String resourcePath, float x, float y, float width, float height, float radius);
+
+   void drawRoundImage(long context, String resourcePath, float x, float y, float width, float height, float radius, Class<?> resourceClass);
+
+   void drawRoundImage(long context, Image image, float x, float y, float width, float height, float radius);
+
+   float getTextWidth(long context, String text, float fontSize, Font font);
+
+   float getTextHeight(long context, float fontSize, Font font);
 
    void drawLine(long context, float startX, float startY, float endX, float endY, float strokeWidth, int argb);
 
-   void drawRect(long context, float x, float y, float width, float height, int argb);
+   void fillRectBoundsD(long context, double x1, double y1, double x2, double y2, int argb);
+
+   void drawDropShadow(long context, float x, float y, float width, float height, float blur, float spread, float radius);
+
+   void drawDropShadow(long context, float x, float y, float width, float height, float blur, float spread, float radius, Color color);
+
+   void fillNVGColorWithRGBA(float red, float green, float blue, float alpha, NVGColor nvgColor);
+
+   NVGColor color(long context, int argb);
+
+   void scale(long context, float scaleX, float scaleY);
+
+   void resetTransform(long context);
+
+   void saveState(long context);
+
+   void restoreState(long context);
+
+   void setAlpha(long context, float requestedAlpha);
+
+   float getGlobalAlpha();
+
+   @Deprecated
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, float scale);
+
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, float scale, Class<?> resourceClass);
 
    @Deprecated
    void drawSvg(long context, String resourcePath, float x, float y, float width, float height);
 
-   void drawColorPickerCircle(long context, float x, float y, float width, float height, int argb);
-
-   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, Class clazz);
-
-   void fillRoundedRect(long context, float x, float y, float width, float height, int argb, float radius);
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, Class<?> resourceClass);
 
    @Deprecated
-   void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale);
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale);
 
-
-   void beginFrameScaled(float pixelRatio, LongConsumer drawCallback);
-
-   @Deprecated
-   void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb);
-
-   void drawTextBox(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, Font font);
-
-   float getLineHeight(long context, float fontSize, Font font);
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale, Class<?> resourceClass);
 
    @Deprecated
-   void drawSvgScaled(long context, String resourcePath, float x, float y, float width, float height, float scale);
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, int argb);
 
-   float getTextBoxHeight(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font);
+   void drawSvg(long context, String resourcePath, float x, float y, float width, float height, int argb, Class<?> resourceClass);
 
-   int[] readBackPixel(int n, int n2);
+   void drawSvg(long context, SVG svgIcon, float x, float y, float width, float height, float scale);
 
-   float[] getTextBoxBounds(long context, String text, float wrapWidth, float fontSize, Font font);
+   void drawSvg(long context, SVG svgIcon, float x, float y, float width, float height);
 
-   void drawImageRounded(long context, String resourcePath, float x, float y, float width, float height, float radius, Class clazz);
+   void drawSvg(long context, SVG svgIcon, float x, float y, float width, float height, int argb, float scale);
 
-   void saveState(long context);
+   void drawSvg(long context, SVG svgIcon, float x, float y, float width, float height, int argb);
 
-   void fillEllipse(long context, float centerX, float centerY, float radiusX, float radiusY, int argb);
+   void drawInfo(long context, InfoType type, float x, float y, float size);
 
-   float getGlobalAlpha();
+   /**
+    * Requests a pixel region and returns the result from the previous frame.
+    * The read is performed after the NanoVG frame has ended.
+    */
+   int[] readPixels(int x, int y, int width, int height);
 
-   float getTextWidth(long context, String text, float fontSize, Font font);
-
-   @Deprecated
-   int drawOutlinedString(String str, float f, float f2, int n, int n2);
-
-   void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, Class clazz);
-
-   void setAlpha(long context, float requestedAlpha);
-
-   void setNVGColor(float red, float green, float blue, float alpha, NVGColor nvgColor);
-
-   void drawRoundedRect(long context, float x, float y, float width, float height, int argb, float radius);
-
-   void drawColorCodedText(long context, String text, float x, float y, int initialArgb, float fontSize, Font font);
-
-   void renderEasterEggWatermark(long context, float x, float y, float fontSize, Font font, RenderContext renderContext);
-
-   void drawNoticeBadge(long context, InfoType type, float x, float y, float size);
-
-   void renderFrame(LongConsumer longConsumer);
-
-   void drawImageTinted(long context, Image image, float x, float y, float width, float height, int argb);
-
-   void drawGlowShadow(long context, float x, float y, float width, float height, float f5, float f6, float radius);
-
-   void scale(long context, float scaleX, float scaleY);
-
-   float getWrappedTextBoxWidth(long context, String text, float wrapWidth, float fontSize, Font font);
+   boolean isDrawing();
 
    @Deprecated
-   void drawShadowedString(String str, float f, float f2, int n, NanoVGHelper.TextShadowMode textShadowMode, float f3);
+   int drawBorderedText(String text, float x, float y, int color, int opacity);
 
    @Deprecated
-   void drawImage2(long context, String resourcePath, float x, float y, float width, float height);
-
-   void drawSvgTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, float scale, Class clazz);
-
-   @Deprecated
-   void drawImageRounded(long context, String resourcePath, float x, float y, float width, float height, float radius);
-
-   void drawSvgIconScaled(long context, SVG svgIcon, float x, float y, float width, float height, float scale);
-
-   void fillCircle(long context, float centerX, float centerY, float radius, int argb);
-
-   void fillRectGradient(long context, float x, float y, float width, float height, int startArgb, int endArgb, NanoVGHelper.GradientDirection gradientDirection);
-
-   void drawImage(long context, Image image, float x, float y, float width, float height);
-
-   void fillRectD(long context, double x, double y, double width, double height, int argb);
-
-   void strokeLineD(long context, double x1, double y1, double x2, double y2, int argb);
-
-   default void beginFrame(boolean scaled, LongConsumer drawCallback) {
-      this.setupAndDraw(scaled, drawCallback);
-   }
-
-   void drawImageTinted(long context, String resourcePath, float x, float y, float width, float height, int argb, Class clazz);
-
-   void drawSvgScaled(long context, String resourcePath, float x, float y, float width, float height, float scale, Class clazz);
-
-   void restoreState(long context);
-
-   void drawSvgIconTinted(long context, SVG svgIcon, float x, float y, float width, float height, int argb);
-
-   float[] getWrappedTextBoxBounds(long context, String text, float wrapWidth, float fontSize, float lineHeightMultiplier, Font font);
-
-   void drawImage(long context, String resourcePath, float x, float y, float width, float height, Class clazz);
-
-   void fillRoundedRectVarying(long context, float x, float y, float width, float height, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int argb);
-
-   void strokeEllipse(long context, float centerX, float centerY, float radiusX, float radiusY, int argb, float baseStrokeWidth);
-
-   void strokeRoundedRectCornersD(long context, double x, double y, double width, double height, double borderThickness, int argb);
-
-   void rotate(long context, double angleDegrees);
-
-   void drawRoundedOutline(long context, float x, float y, float width, float height, int argb, float radius, float strokeInset);
-
-   boolean isFrameActive();
-
-   void resetTransform(long context);
-
-   void drawTextLeft(long context, String text, float x, float y, int argb, float fontSize, Font font);
-
-   void drawRectOutline(long context, float x, float y, float width, float height, float borderThickness, int argb);
-
-   void renderFrameScaled(float pixelRatio, LongConsumer drawCallback);
-
-   void fillRoundedRectGradient(
-      long context, float x, float y, float width, float height, int startArgb, int endArgb, float radius, NanoVGHelper.GradientDirection gradientDirection
-   );
-
-   default void drawTextLeftTop(long context, String text, float x, float y, int argb, float fontSize, Font font) {
-      this.drawText(context, text, x, y, argb, fontSize, font);
-   }
+   void drawScaledString(String text, float x, float y, int color, NanoVGHelper.TextType shadowMode, float scale);
 
    void translate(long context, float offsetX, float offsetY);
 
-   void drawTextCenterTop(long context, String text, float x, float y, int argb, float fontSize, Font font);
-
-   void drawImageRoundedTexture(long context, Image image, float x, float y, float width, float height, float radius);
-
-   void drawSvgIconTinted(long context, SVG svgIcon, float x, float y, float width, float height, int argb, float scale);
-
-   void drawText(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, float lineHeightMultiplier, Font font);
-
-   @Deprecated
-   void drawImage(long context, String resourcePath, float x, float y, float width, float height);
+   void rotate(long context, double angleDegrees);
 
    public static enum GradientDirection {
       DOWN,
@@ -193,12 +208,7 @@ public interface NanoVGHelper {
       DIAGONAL_DOWN,
       DIAGONAL_UP;
 
-
-      public static NanoVGHelper.GradientDirection byName(String name) {
-         return Enum.valueOf(NanoVGHelper.GradientDirection.class, name);
-      }
-
-      public static float[] getGradientLine(float x, float y, float width, float height, @NotNull NanoVGHelper.GradientDirection direction) {
+      public static float[] getValues(float x, float y, float width, float height, @NotNull NanoVGHelper.GradientDirection direction) {
          switch (direction) {
             case DOWN:
             default:
@@ -217,23 +227,13 @@ public interface NanoVGHelper {
       }
    }
 
-   public static enum TextShadowMode {
+   public static enum TextType {
       NONE,
       SHADOW,
       FULL;
 
-      public static final NanoVGHelper.TextShadowMode[] VALUES = values();
-
-      public static NanoVGHelper.TextShadowMode byName(String str) {
-         return Enum.valueOf(NanoVGHelper.TextShadowMode.class, str);
-      }
-
-      public static NanoVGHelper.TextShadowMode byIndex(int n) {
-         return values2()[n];
-      }
-
-      public static NanoVGHelper.TextShadowMode[] values2() {
-         return VALUES;
+      public static TextType toType(int index) {
+         return values()[index];
       }
    }
 }

@@ -3,16 +3,16 @@ package cc.polyfrost.oneconfig.config.options.impl;
 import cc.polyfrost.oneconfig.config.data.OptionType;
 import cc.polyfrost.oneconfig.config.options.Option;
 
-import dev.southside.hud.HudElement;
+import cc.polyfrost.oneconfig.hud.Hud;
 import org.jetbrains.annotations.NotNull;
 
-public class HUD extends Option<HudElement> {
-   public HUD(@NotNull String label, @NotNull HudElement defaultValue) {
+public class HUD extends Option<Hud> {
+   public HUD(@NotNull String label, @NotNull Hud defaultValue) {
       super(label, defaultValue);
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return null;
    }
 }

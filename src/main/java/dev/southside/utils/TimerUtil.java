@@ -1,33 +1,29 @@
 package dev.southside.utils;
 
-import lombok.Generated;
-
 public final class TimerUtil {
    public long lastTime = -1L;
 
-   public boolean hasElapsed(long l) {
-      return System.currentTimeMillis() - this.lastTime > l;
+   public boolean hasElapsed(long delayMillis) {
+      return System.currentTimeMillis() - this.lastTime > delayMillis;
    }
 
-   public long getRemaining(long l) {
-      return l + this.lastTime - System.currentTimeMillis();
+   public boolean hasPassed(long delayMillis) {
+      return System.currentTimeMillis() >= this.lastTime + delayMillis;
    }
 
-   @Generated
-   public void setLastTime(long l) {
-      this.lastTime = l;
-   }
-
-   public boolean hasPassed(long l) {
-      return System.currentTimeMillis() >= this.lastTime + l;
-   }
-
-   public void reset() {
-      this.lastTime = System.currentTimeMillis();
+   public long getRemaining(long delayMillis) {
+      return delayMillis + this.lastTime - System.currentTimeMillis();
    }
 
    public long getElapsedMillis() {
       return System.currentTimeMillis() - this.lastTime;
    }
 
+   public void setLastTime(long timestampMillis) {
+      this.lastTime = timestampMillis;
+   }
+
+   public void reset() {
+      this.lastTime = System.currentTimeMillis();
+   }
 }

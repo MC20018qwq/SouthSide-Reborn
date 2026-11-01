@@ -1,6 +1,5 @@
 package dev.southside.utils.command;
 
-import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,44 +9,39 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import lombok.SneakyThrows;
 import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
 
 public class EnumStringArgumentType implements ArgumentType<String> {
-   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(EnumStringArgumentType::invalidOptionMessage);
-   public final Collection<String> allowedValues;
+   private static final DynamicCommandExceptionType INVALID_OPTION =
+      new DynamicCommandExceptionType(value -> Text.literal(value + " is not a valid option."));
+   private final Collection<String> allowedValues;
 
-   public static String getEnumString(CommandContext commandContext, String str) {
-      return (String)commandContext.getArgument(str, String.class);
+   public EnumStringArgumentType(Collection<String> allowedValues) {
+      this.allowedValues = allowedValues;
+   }
+
+   public static String getEnumString(CommandContext<?> context, String argumentName) {
+      return context.getArgument(argumentName, String.class);
    }
 
    @Override
    public Collection<String> getExamples() {
-      return this.allowedValues;
-   }
-
-   public static Message invalidOptionMessage(Object obj) {
-      return Text.literal(obj + " is not a valid option.");
-   }
-
-   public EnumStringArgumentType(Collection<String> strings) {
-      this.allowedValues = strings;
-   }
-
-   @SneakyThrows
-   public String parse(StringReader stringReader) throws CommandSyntaxException {
-      String unquotedString = stringReader.readUnquotedString();
-      if (!this.allowedValues.contains(unquotedString)) {
-         throw dynamicCommandExceptionType.create(unquotedString);
-      } else {
-         return unquotedString;
-      }
+      return allowedValues;
    }
 
    @Override
-   public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-      return CommandSource.suggestMatching(this.allowedValues, suggestionsBuilder);
+   public String parse(StringReader reader) throws CommandSyntaxException {
+      String value = reader.readUnquotedString();
+      if (!allowedValues.contains(value)) {
+         throw INVALID_OPTION.create(value);
+      }
+      return value;
+   }
+
+   @Override
+   public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+      return CommandSource.suggestMatching(allowedValues, builder);
    }
 
    @Override

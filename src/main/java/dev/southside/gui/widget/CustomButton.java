@@ -1,10 +1,10 @@
 package dev.southside.gui.widget;
 
-import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import java.awt.Color;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.DrawContext;
@@ -16,240 +16,183 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 public final class CustomButton extends PressableWidget {
+   public static final NarrationProvider DEFAULT_NARRATION = Supplier::get;
+
    public final ColorAnimation palette = new ColorAnimation(
       new ColorPalette(new Color(32, 32, 32, 150).getRGB(), new Color(255, 255, 255, 100).getRGB(), new Color(21, 21, 21, 205).getRGB()), 200
    );
-   public static final CustomButton.NarrationProvider DEFAULT_NARRATION = CustomButton::getDefaultNarrationText;
-   public final CustomButton.ButtonPressListener pressAction;
-   public final CustomButton.NarrationProvider narration;
-   public final CustomButton.TextAlignment alignment;
+   public final ButtonPressListener pressAction;
+   public final NarrationProvider narration;
+   public final TextAlignment alignment;
 
-   public static boolean isMouseOver(int n, int n2, int n3, int n4, int n5, int n6) {
-      return n5 >= n && n5 <= n + n3 && n6 >= n2 && n6 <= n2 + n4;
+   public CustomButton(int x, int y, int width, int height, TextAlignment alignment, Text text,
+                       ButtonPressListener pressAction, NarrationProvider narration) {
+      super(x, y, width, height, text);
+      this.pressAction = pressAction;
+      this.narration = narration;
+      this.alignment = alignment;
    }
 
-   public static CustomButton.ButtonBuilder create(Text text, CustomButton.ButtonPressListener buttonPressListener, CustomButton.TextAlignment textAlignment) {
-      return new CustomButton.ButtonBuilder(text, buttonPressListener, textAlignment);
+   public static ButtonBuilder create(Text text, ButtonPressListener pressAction, TextAlignment alignment) {
+      return new ButtonBuilder(text, pressAction, alignment);
    }
 
-   public CustomButton(
-      int n,
-      int n2,
-      int n3,
-      int n4,
-      CustomButton.TextAlignment textAlignment,
-      Text text,
-      CustomButton.ButtonPressListener buttonPressListener,
-      CustomButton.NarrationProvider narrationProvider
-   ) {
-      super(n, n2, n3, n4, text);
-      this.pressAction = buttonPressListener;
-      this.narration = narrationProvider;
-      this.alignment = textAlignment;
+   public static boolean isMouseOver(int x, int y, int width, int height, int mouseX, int mouseY) {
+      return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
    }
 
    @Override
-   protected void renderWidget(DrawContext drawContext, int n, int n2, float f) {
-      if (this.visible) {
-         NanoVGHelper instance = NanoVGHelper.INSTANCE;
-         ScissorHelper instance2 = ScissorHelper.INSTANCE;
-         int n3 = Math.max(10, Math.round((float)this.height * 0.4F));
-         float f2 = (float)this.height * 0.22F;
-         int n4 = Math.max(6, Math.round((float)this.height * 0.3F));
-         int x = this.getX();
-         int y = this.getY();
-         int height = this.height;
-         int width = this.width;
-         int n5 = y;
-         int n6 = x;
-         boolean flag = isMouseOver(n6, n5, width, height, n, n2);
-         int n7 = this.palette.getColor(flag, this.isFocused());
-         if (!this.active) {
-            Color color = new Color(n7, true);
-            n7 = new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(120, color.getAlpha() / 2)).getRGB();
-         }
-
-         int n8 = this.active ? new Color(255, 255, 255, 190).getRGB() : new Color(255, 255, 255, 90).getRGB();
-
-         int n9 = n8;
-         int n10 = n7;
-         instance.beginFrame(true, var8 -> this.drawButton(instance, n3, n10, f2, n9, instance2, n4, var8));
+   protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+      if (!this.visible) {
+         return;
       }
+
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      ScissorHelper scissors = ScissorHelper.INSTANCE;
+      int fontSize = Math.max(10, Math.round(this.height * 0.4F));
+      float cornerRadius = this.height * 0.22F;
+      int edgeMaskWidth = Math.max(6, Math.round(this.height * 0.3F));
+      boolean hovered = isMouseOver(this.getX(), this.getY(), this.width, this.height, mouseX, mouseY);
+      int backgroundColor = this.getBackgroundColor(hovered);
+      int textColor = this.active ? new Color(255, 255, 255, 190).getRGB() : new Color(255, 255, 255, 90).getRGB();
+      renderer.setupAndDraw(true, vg -> {
+         float textWidth = renderer.getTextWidth(vg, this.getMessage().getString(), fontSize, Fonts.REGULAR);
+         renderer.drawRoundedRect(vg, this.getX(), this.getY(), this.width, this.height, backgroundColor, cornerRadius);
+         switch (this.alignment) {
+            case LEFT:
+               renderer.drawText(
+                  vg, this.getMessage().getString(), this.getX() + this.height / 2.0F, this.getY() + this.height / 2.0F,
+                  textColor, fontSize, Fonts.REGULAR
+               );
+               scissors.scissor(vg, this.getX(), this.getY(), edgeMaskWidth, this.height);
+               renderer.drawRoundedRect(vg, this.getX(), this.getY(), this.width, this.height, backgroundColor, cornerRadius);
+               scissors.clearScissors(vg);
+               break;
+            case CENTER:
+               renderer.drawCenteredText(
+                  vg, this.getMessage().getString(), this.getX() + this.width / 2.0F, this.getY() + this.height / 2.0F,
+                  textColor, fontSize, Fonts.REGULAR
+               );
+               break;
+            case RIGHT:
+               renderer.drawText(
+                  vg, this.getMessage().getString(), (this.getX() + this.width) - this.height / 2.0F - textWidth,
+                  this.getY() + this.height / 2.0F, textColor, fontSize, Fonts.REGULAR
+               );
+               scissors.scissor(vg, this.getX() + this.width - edgeMaskWidth, this.getY(), edgeMaskWidth, this.height);
+               renderer.drawRoundedRect(vg, this.getX(), this.getY(), this.width, this.height, backgroundColor, cornerRadius);
+               scissors.clearScissors(vg);
+         }
+      });
    }
+
+   private int getBackgroundColor(boolean hovered) {
+      int backgroundColor = this.palette.getColor(hovered, this.isFocused());
+      if (this.active) {
+         return backgroundColor;
+      }
+
+      Color color = new Color(backgroundColor, true);
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(120, color.getAlpha() / 2)).getRGB();
+   }
+
 
    @Override
    public void onPress() {
       this.pressAction.onButtonPress(this);
    }
 
-   public static MutableText getDefaultNarrationText(Supplier supplier) {
-      return (MutableText)supplier.get();
+   @Override
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
+      if (this.active && this.visible && isMouseOver(this.getX(), this.getY(), this.width, this.height, (int)mouseX, (int)mouseY)) {
+         this.onClick(mouseX, mouseY);
+         return true;
+      }
+      return false;
    }
 
    @Override
    protected MutableText getNarrationMessage() {
-      return this.narration.getNarrationText(this::getNarrationText);
-   }
-
-   public void drawButton(NanoVGHelper nanoVGRenderer, int n, int n2, float f, int n3, ScissorHelper scissorStack, int n4, long l) {
-      float f2 = nanoVGRenderer.getTextWidth(l, this.getMessage().getString(), (float)n, Fonts.REGULAR);
-      nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
-      switch (this.alignment) {
-         case LEFT:
-            nanoVGRenderer.drawTextLeftTop(
-               l,
-               this.getMessage().getString(),
-               (float)this.getX() + (float)this.height / 2.0F,
-               (float)this.getY() + (float)this.height / 2.0F,
-               n3,
-               (float)n,
-               Fonts.REGULAR
-            );
-            scissorStack.scissor(l, (float)this.getX(), (float)this.getY(), (float)n4, (float)this.height);
-            nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
-            scissorStack.reset(l);
-            break;
-         case CENTER:
-            nanoVGRenderer.drawTextCenterTop(
-               l,
-               this.getMessage().getString(),
-               (float)this.getX() + (float)this.width / 2.0F,
-               (float)this.getY() + (float)this.height / 2.0F,
-               n3,
-               (float)n,
-               Fonts.REGULAR
-            );
-            break;
-         case RIGHT:
-            nanoVGRenderer.drawTextLeftTop(
-               l,
-               this.getMessage().getString(),
-               (float)(this.getX() + this.width) - (float)this.height / 2.0F - f2,
-               (float)this.getY() + (float)this.height / 2.0F,
-               n3,
-               (float)n,
-               Fonts.REGULAR
-            );
-            scissorStack.scissor(l, (float)(this.getX() + this.width - n4), (float)this.getY(), (float)n4, (float)this.height);
-            nanoVGRenderer.drawRoundedRect(l, (float)this.getX(), (float)this.getY(), (float)this.width, (float)this.height, n2, f);
-            scissorStack.reset(l);
-      }
+      return this.narration.getNarrationText(() -> super.getNarrationMessage());
    }
 
    @Override
-   public boolean mouseClicked(double d, double d2, int n) {
-      if (this.active && this.visible) {
-         int x = this.getX();
-         int y = this.getY();
-         int n2 = (int)d;
-         int n3 = (int)d2;
-         int n4 = n2;
-         int height = this.height;
-         int width = this.width;
-         int n5 = y;
-         int n6 = x;
-         if (isMouseOver(n6, n5, width, height, n4, n3)) {
-            this.onClick(d, d2);
-            return true;
-         }
-      }
-
-      return false;
-   }
-
-   public MutableText getNarrationText() {
-      return super.getNarrationMessage();
-   }
-
-   @Override
-   protected void appendClickableNarrations(NarrationMessageBuilder narrationMessageBuilder) {
-      this.appendDefaultNarrations(narrationMessageBuilder);
+   protected void appendClickableNarrations(NarrationMessageBuilder builder) {
+      this.appendDefaultNarrations(builder);
    }
 
    public static class ButtonBuilder {
       public final Text text;
-      public final CustomButton.ButtonPressListener pressAction;
+      public final ButtonPressListener pressAction;
       @Nullable
       public Tooltip tooltip;
       public int posX;
       public int posY;
       public int width = 150;
       public int height = 20;
-      public CustomButton.TextAlignment alignment;
-      public CustomButton.NarrationProvider narration = CustomButton.DEFAULT_NARRATION;
+      public TextAlignment alignment;
+      public NarrationProvider narration = DEFAULT_NARRATION;
 
-      public CustomButton.ButtonBuilder tooltip(Tooltip tooltip2) {
-         this.tooltip = tooltip2;
-         return this;
-      }
-
-      public CustomButton.ButtonBuilder narration(CustomButton.NarrationProvider narrationProvider) {
-         this.narration = narrationProvider;
-         return this;
-      }
-
-      public CustomButton.ButtonBuilder width(int n) {
-         this.width = n;
-         return this;
-      }
-
-      public CustomButton.ButtonBuilder position(int n, int n2) {
-         this.posX = n;
-         this.posY = n2;
-         return this;
-      }
-
-      public CustomButton.ButtonBuilder size(int n, int n2) {
-         this.width = n;
-         this.height = n2;
-         return this;
-      }
-
-      public CustomButton.ButtonBuilder alignment(CustomButton.TextAlignment textAlignment) {
-         this.alignment = textAlignment;
-         return this;
-      }
-
-      public ButtonBuilder(Text text, CustomButton.ButtonPressListener buttonPressListener, CustomButton.TextAlignment textAlignment) {
+      public ButtonBuilder(Text text, ButtonPressListener pressAction, TextAlignment alignment) {
          this.text = text;
-         this.pressAction = buttonPressListener;
-         this.alignment = textAlignment;
+         this.pressAction = pressAction;
+         this.alignment = alignment;
+      }
+
+      public ButtonBuilder tooltip(Tooltip tooltip) {
+         this.tooltip = tooltip;
+         return this;
+      }
+
+      public ButtonBuilder narration(NarrationProvider narration) {
+         this.narration = narration;
+         return this;
+      }
+
+      public ButtonBuilder width(int width) {
+         this.width = width;
+         return this;
+      }
+
+      public ButtonBuilder position(int x, int y) {
+         this.posX = x;
+         this.posY = y;
+         return this;
+      }
+
+      public ButtonBuilder size(int width, int height) {
+         this.width = width;
+         this.height = height;
+         return this;
+      }
+
+      public ButtonBuilder bounds(int x, int y, int width, int height) {
+         return this.position(x, y).size(width, height);
+      }
+
+      public ButtonBuilder alignment(TextAlignment alignment) {
+         this.alignment = alignment;
+         return this;
       }
 
       public CustomButton build() {
-         CustomButton customButton = new CustomButton(
-            this.posX, this.posY, this.width, this.height, this.alignment, this.text, this.pressAction, this.narration
-         );
-         customButton.setTooltip(this.tooltip);
-         return customButton;
-      }
-
-      public CustomButton.ButtonBuilder bounds(int n, int n2, int n3, int n4) {
-         return this.position(n, n2).size(n3, n4);
+         CustomButton button = new CustomButton(this.posX, this.posY, this.width, this.height, this.alignment, this.text, this.pressAction, this.narration);
+         button.setTooltip(this.tooltip);
+         return button;
       }
    }
 
    public interface ButtonPressListener {
-      void onButtonPress(CustomButton customButton);
+      void onButtonPress(CustomButton button);
    }
 
    public interface NarrationProvider {
-      MutableText getNarrationText(Supplier<MutableText> supplier);
+      MutableText getNarrationText(Supplier<MutableText> defaultNarration);
    }
 
-   public static enum TextAlignment {
+   public enum TextAlignment {
       LEFT,
       CENTER,
-      RIGHT;
-
-      public static final CustomButton.TextAlignment[] VALUES = allValues();
-
-      public static CustomButton.TextAlignment[] allValues() {
-         return new CustomButton.TextAlignment[]{LEFT, CENTER, RIGHT};
-      }
-
-      public static CustomButton.TextAlignment byName(String str) {
-         return Enum.valueOf(CustomButton.TextAlignment.class, str);
-      }
+      RIGHT
    }
 }

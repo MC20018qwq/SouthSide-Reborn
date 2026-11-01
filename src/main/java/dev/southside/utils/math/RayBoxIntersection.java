@@ -1,8 +1,6 @@
 package dev.southside.utils.math;
 
 import dev.southside.utils.types.Rotation;
-
-import dev.southside.config.Configurable;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;

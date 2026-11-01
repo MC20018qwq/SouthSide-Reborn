@@ -11,8 +11,8 @@ public final class EventManager {
    public static final Logger logger = LogManager.getLogger("OneConfig/EventManager");
    public final IEventBus eventBus = Southside.INSTANCE.getEventBus();
 
-   public void unregister(Object obj) {
-      this.eventBus.unsubscribe(obj);
+   public void unregister(Object receiver) {
+      this.eventBus.unsubscribe(receiver);
    }
 
    public IEventBus getEventBus() {
@@ -23,16 +23,16 @@ public final class EventManager {
       this.post(new InitEvent());
    }
 
-   public void register(Object obj) {
-      this.eventBus.subscribe(obj);
+   public void register(Object receiver) {
+      this.eventBus.subscribe(receiver);
    }
 
    public EventManager() {
       this.eventBus.registerListenerObject(this);
    }
 
-   public void post(Object obj) {
-      this.eventBus.dispatch(obj);
+   public void post(Object event) {
+      this.eventBus.dispatch(event);
    }
 
    public void postShutdownEvent() {

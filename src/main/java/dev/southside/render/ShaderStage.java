@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import lombok.Generated;
 import org.lwjgl.opengl.GL45C;
 
 public class ShaderStage {
@@ -9,13 +8,43 @@ public class ShaderStage {
    public final String name;
    public final String source;
 
-   @Generated
+   public ShaderStage(ShaderType type, int shaderId, String sourceName, String source) {
+      this.type = type;
+      this.glShaderId = shaderId;
+      this.name = sourceName;
+      this.source = source;
+   }
+
    public int getShaderId() {
       return this.glShaderId;
    }
 
-   public void detachProgram(int n) {
-      GL45C.glDetachShader(n, this.glShaderId);
+   public ShaderType getType() {
+      return this.type;
+   }
+
+   public String getSourceName() {
+      return this.name;
+   }
+
+   public String getSource() {
+      return this.source;
+   }
+
+   public boolean isVertex() {
+      return this.type == ShaderType.VERTEX;
+   }
+
+   public boolean isFragment() {
+      return this.type == ShaderType.FRAGMENT;
+   }
+
+   public void attachProgram(int programId) {
+      GL45C.glAttachShader(programId, this.glShaderId);
+   }
+
+   public void detachProgram(int programId) {
+      GL45C.glDetachShader(programId, this.glShaderId);
    }
 
    public void delete() {
@@ -23,40 +52,5 @@ public class ShaderStage {
          GL45C.glDeleteShader(this.glShaderId);
          this.glShaderId = 0;
       }
-   }
-
-   @Generated
-   public ShaderType getType() {
-      return this.type;
-   }
-
-   @Generated
-   public ShaderStage(ShaderType shaderType, int n, String str, String str2) {
-      this.type = shaderType;
-      this.glShaderId = n;
-      this.name = str;
-      this.source = str2;
-   }
-
-   public boolean isFragment() {
-      return this.type == ShaderType.FRAGMENT;
-   }
-
-   public void attachProgram(int n) {
-      GL45C.glAttachShader(n, this.glShaderId);
-   }
-
-   public boolean isVertex() {
-      return this.type == ShaderType.VERTEX;
-   }
-
-   @Generated
-   public String getSourceName() {
-      return this.name;
-   }
-
-   @Generated
-   public String getSource() {
-      return this.source;
    }
 }

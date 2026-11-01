@@ -2,33 +2,33 @@ package dev.southside.module.impl.combat;
 
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
-import dev.southside.orbit.EventHandler;
 import dev.southside.event.PacketDirection;
-import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.ItemUseEvent;
 import dev.southside.event.events.MovementInputEvent;
 import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.RotationAppliedEvent;
-import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.RotationEvent;
-import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.manager.ServerPacketManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.misc.AutoGApple;
 import dev.southside.module.impl.movement.NoSlowTest;
+import dev.southside.orbit.EventHandler;
 import dev.southside.utils.AttackCounter;
-import dev.southside.utils.misc.Pair;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.math.RayBoxIntersection;
-import dev.southside.utils.types.Rotation;
-import dev.southside.utils.player.MovementUtils;
-import dev.southside.manager.ServerPacketManager;
+import dev.southside.utils.misc.Pair;
 import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.player.MovementUtils;
 import dev.southside.utils.player.PlayerUtils;
-import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.raytrace.ClientRayTraceUtil;
+import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
 import java.awt.Color;
 import java.util.concurrent.LinkedBlockingQueue;
 import net.minecraft.client.MinecraftClient;
@@ -78,7 +78,7 @@ public class Velocity extends Module {
    }
 
    @Override
-   public void saveSingleConfig() {
+   public void reset() {
       this.resetHeldVelocity();
    }
 
@@ -408,7 +408,7 @@ public class Velocity extends Module {
    public void onGameRendererRender(Render2DEvent event) {
       if (this.showDelayHud.getValue() && velocityHeld && ServerPacketManager.deSyncing) {
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-         renderer.beginFrame(true, context -> renderDelayHud(renderer, context));
+         renderer.setupAndDraw(true, context -> renderDelayHud(renderer, context));
       }
    }
 
@@ -417,6 +417,6 @@ public class Velocity extends Module {
       float textWidth = renderer.getTextWidth(context, text, 8.0F, Fonts.REGULAR);
       float x = ((float)minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
       float y = (float)minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;
-      renderer.drawTextCenteredTop(context, text, x, y, Color.WHITE.getRGB(), 8.0F, Fonts.REGULAR);
+      renderer.drawTextWithFormatting(context, text, x, y, Color.WHITE.getRGB(), 8.0F, Fonts.REGULAR);
    }
 }

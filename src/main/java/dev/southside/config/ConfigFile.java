@@ -10,49 +10,40 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
-import lombok.Generated;
 
 public class ConfigFile {
-   public final String name;
-   public final File file;
-   public static String lastLoadedConfigName;
+    public final String name;
+    public final File file;
+    public static String lastLoadedConfigName;
 
-   public void loadFromDisk() {
-      try {
-         if (!this.file.exists()) {
-            boolean file = this.file.isFile();
-            if (!file) {
-               return;
-            }
-         }
+    public ConfigFile(String name, File file) {
+        this.name = name;
+        this.file = file;
+    }
 
-         JsonElement jsonElement = JsonParser.parseReader(new BufferedReader(new FileReader(this.file)));
-         if (jsonElement instanceof JsonNull) {
+    public void loadFromDisk() {
+        if (!file.exists() && !file.isFile()) {
             return;
-         }
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            JsonElement data = JsonParser.parseReader(reader);
+            if (data instanceof JsonNull) {
+                return;
+            }
 
-         JsonObject asJsonObject = jsonElement.getAsJsonObject();
-         Southside.INSTANCE.getModuleManager().modules.forEach(var1 -> loadFromDisk(asJsonObject, var1));
-         Southside.INSTANCE.getModuleManager().saveToFile();
-      } catch (IOException ioException) {
-         ioException.printStackTrace();
-      }
-   }
+            JsonObject configuration = data.getAsJsonObject();
+            for (Module module : Southside.INSTANCE.getModuleManager().modules) {
+                if (configuration.has(module.mod.name)) {
+                    module.load(configuration);
+                }
+            }
+            Southside.INSTANCE.getModuleManager().saveToFile();
+        } catch (IOException exception) {
+            exception.printStackTrace();
+        }
+    }
 
-   @Generated
-   public ConfigFile(String str, File file) {
-      this.name = str;
-      this.file = file;
-   }
-
-   public static void loadFromDisk(JsonObject jsonObject, Module module) {
-      boolean flag = jsonObject.has(module.descriptor.name);
-      if (flag) {
-         module.load(jsonObject);
-      }
-   }
-
-   public static void setLastLoadedConfigName(String str) {
-      lastLoadedConfigName = str;
-   }
+    public static void setLastLoadedConfigName(String name) {
+        lastLoadedConfigName = name;
+    }
 }

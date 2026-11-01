@@ -59,7 +59,7 @@ public class ESP2D extends Module {
          return;
       }
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.beginFrame(true, context -> {
+      renderer.setupAndDraw(true, context -> {
          for (Entity entity : mc.world.getEntities()) {
             if (!shouldRenderEntity(entity) || !FrustumUtil.isEntityVisible(entity) || mc.player.distanceTo(entity) < 1.0F) {
                continue;
@@ -75,7 +75,7 @@ public class ESP2D extends Module {
                drawTag(renderer, context, bounds, entity);
             }
             if (filled.getValue()) {
-               renderer.strokeLineD(context, bounds.left(), bounds.top(), bounds.right(), bounds.bottom(), 0x78FFFFFF);
+               renderer.fillRectBoundsD(context, bounds.left(), bounds.top(), bounds.right(), bounds.bottom(), 0x78FFFFFF);
             }
             if (box.getValue()) {
                if (boxMode.isMode("Box")) {
@@ -121,15 +121,15 @@ public class ESP2D extends Module {
       double bottom = bounds.bottom();
       float ratio = entity.getMaxHealth() > 0.0F ? MathHelper.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
       if (entity.getHealth() > 0.0F) {
-         renderer.strokeRoundedRectCornersD(context, left - 4.0, top - 0.5, 2.0, bounds.height() + 0.5, 0.5, OUTLINE_COLOR);
-         renderer.strokeLineD(context, left - 4.0, top - 0.5, left - 2.0, bottom + 0.5, 0x46000000);
+         renderer.drawRectOutlineD(context, left - 4.0, top - 0.5, 2.0, bounds.height() + 0.5, 0.5, OUTLINE_COLOR);
+         renderer.fillRectBoundsD(context, left - 4.0, top - 0.5, left - 2.0, bottom + 0.5, 0x46000000);
          int color = Color.HSBtoRGB(ratio / 3.0F, 1.0F, 0.8F) | 0xFF000000;
-         renderer.strokeLineD(context, left - 3.5, bottom - bounds.height() * ratio, left - 2.5, bottom, color);
+         renderer.fillRectBoundsD(context, left - 3.5, bottom - bounds.height() * ratio, left - 2.5, bottom, color);
       }
       if (bounds.height() - 0.5 > 50.0) {
          for (int mark = 1; mark < 10; mark++) {
             double y = bottom - 0.5 + (top - bottom + 0.5) / 10.0 * mark;
-            renderer.strokeLineD(context, left - 3.5, y, left - 2.5, y - 1.0, OUTLINE_COLOR);
+            renderer.fillRectBoundsD(context, left - 3.5, y, left - 2.5, y - 1.0, OUTLINE_COLOR);
          }
       }
    }
@@ -137,46 +137,46 @@ public class ESP2D extends Module {
    private void drawTag(NanoVGHelper renderer, long context, ScreenBounds bounds, Entity entity) {
       String text = entity instanceof ItemEntity item ? item.getStack().getName().getString() : entity.getDisplayName().getString();
       float size = tagSize.getValue().floatValue();
-      float width = renderer.getTextWidth(context, text, size, Fonts.wqyMicrohei);
+      float width = renderer.getTextWidth(context, text, size, Fonts.WQY);
       float x = (float)((bounds.left() + bounds.right()) / 2.0) - width / 2.0F;
       float y = (float)(bounds.top() - 10.0);
-      renderer.drawRect(context, x, y, width, renderer.getLineHeight(context, size, Fonts.wqyMicrohei), 0x64000000);
-      renderer.drawColorCodedText(context, text, x, y, BOX_COLOR, size, Fonts.wqyMicrohei);
+      renderer.drawRect(context, x, y, width, renderer.getTextHeight(context, size, Fonts.WQY), 0x64000000);
+      renderer.drawRawTextWithFormatting(context, text, x, y, BOX_COLOR, size, Fonts.WQY);
    }
 
    private void drawBox(NanoVGHelper renderer, long context, ScreenBounds bounds) {
       double left = bounds.left(), top = bounds.top(), right = bounds.right(), bottom = bounds.bottom();
       double lineWidth = thickness.getValue().doubleValue();
-      renderer.strokeLineD(context, left - 1.0, top, left + lineWidth, bottom + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left - 1.0, top - 0.5, right + 0.5, top + 0.5 + lineWidth, OUTLINE_COLOR);
-      renderer.strokeLineD(context, right - 0.5 - lineWidth, top, right + 0.5, bottom + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left - 1.0, bottom - lineWidth - 0.5, right + 0.5, bottom + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left - 0.5, top, left + lineWidth - 0.5, bottom, BOX_COLOR);
-      renderer.strokeLineD(context, left, bottom - lineWidth, right, bottom, BOX_COLOR);
-      renderer.strokeLineD(context, left - 0.5, top, right, top + lineWidth, BOX_COLOR);
-      renderer.strokeLineD(context, right - lineWidth, top, right, bottom, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left - 1.0, top, left + lineWidth, bottom + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left - 1.0, top - 0.5, right + 0.5, top + 0.5 + lineWidth, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, right - 0.5 - lineWidth, top, right + 0.5, bottom + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left - 1.0, bottom - lineWidth - 0.5, right + 0.5, bottom + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left - 0.5, top, left + lineWidth - 0.5, bottom, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left, bottom - lineWidth, right, bottom, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left - 0.5, top, right, top + lineWidth, BOX_COLOR);
+      renderer.fillRectBoundsD(context, right - lineWidth, top, right, bottom, BOX_COLOR);
    }
 
    private void drawCorners(NanoVGHelper renderer, long context, ScreenBounds bounds) {
       double left = bounds.left(), top = bounds.top(), right = bounds.right(), bottom = bounds.bottom();
       double horizontalLength = (right - left) / 3.0;
       double verticalLength = bounds.height() / 4.0;
-      renderer.strokeLineD(context, left + 0.5, top, left - 1.0, top + verticalLength + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left - 1.0, bottom, left + 0.5, bottom - verticalLength - 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left - 1.0, top - 0.5, left + horizontalLength + 0.5, top + 1.0, OUTLINE_COLOR);
-      renderer.strokeLineD(context, right - horizontalLength - 0.5, top - 0.5, right, top + 1.0, OUTLINE_COLOR);
-      renderer.strokeLineD(context, right - 1.0, top, right + 0.5, top + verticalLength + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, right - 1.0, bottom, right + 0.5, bottom - verticalLength - 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left - 1.0, bottom - 1.0, left + horizontalLength + 0.5, bottom + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, right - horizontalLength - 0.5, bottom - 1.0, right + 0.5, bottom + 0.5, OUTLINE_COLOR);
-      renderer.strokeLineD(context, left, top, left - 0.5, top + verticalLength, BOX_COLOR);
-      renderer.strokeLineD(context, left, bottom, left - 0.5, bottom - verticalLength, BOX_COLOR);
-      renderer.strokeLineD(context, left - 0.5, top, left + horizontalLength, top + 0.5, BOX_COLOR);
-      renderer.strokeLineD(context, right - horizontalLength, top, right, top + 0.5, BOX_COLOR);
-      renderer.strokeLineD(context, right - 0.5, top, right, top + verticalLength, BOX_COLOR);
-      renderer.strokeLineD(context, right - 0.5, bottom, right, bottom - verticalLength, BOX_COLOR);
-      renderer.strokeLineD(context, left, bottom - 0.5, left + horizontalLength, bottom, BOX_COLOR);
-      renderer.strokeLineD(context, right - horizontalLength, bottom - 0.5, right - 0.5, bottom, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left + 0.5, top, left - 1.0, top + verticalLength + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left - 1.0, bottom, left + 0.5, bottom - verticalLength - 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left - 1.0, top - 0.5, left + horizontalLength + 0.5, top + 1.0, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, right - horizontalLength - 0.5, top - 0.5, right, top + 1.0, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, right - 1.0, top, right + 0.5, top + verticalLength + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, right - 1.0, bottom, right + 0.5, bottom - verticalLength - 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left - 1.0, bottom - 1.0, left + horizontalLength + 0.5, bottom + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, right - horizontalLength - 0.5, bottom - 1.0, right + 0.5, bottom + 0.5, OUTLINE_COLOR);
+      renderer.fillRectBoundsD(context, left, top, left - 0.5, top + verticalLength, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left, bottom, left - 0.5, bottom - verticalLength, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left - 0.5, top, left + horizontalLength, top + 0.5, BOX_COLOR);
+      renderer.fillRectBoundsD(context, right - horizontalLength, top, right, top + 0.5, BOX_COLOR);
+      renderer.fillRectBoundsD(context, right - 0.5, top, right, top + verticalLength, BOX_COLOR);
+      renderer.fillRectBoundsD(context, right - 0.5, bottom, right, bottom - verticalLength, BOX_COLOR);
+      renderer.fillRectBoundsD(context, left, bottom - 0.5, left + horizontalLength, bottom, BOX_COLOR);
+      renderer.fillRectBoundsD(context, right - horizontalLength, bottom - 0.5, right - 0.5, bottom, BOX_COLOR);
    }
 
    private boolean shouldRenderEntity(Entity entity) {

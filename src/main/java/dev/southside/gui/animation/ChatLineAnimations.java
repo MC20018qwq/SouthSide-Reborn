@@ -13,17 +13,17 @@ public class ChatLineAnimations {
    public Animation backgroundAlphaAnimation;
 
    public float getYOffset() {
-      return this.yAnimation.getCurrentValue();
+      return this.yAnimation.get();
    }
 
    public void animateBackground(int duration, float targetWidth, float targetHeight, float targetAlpha) {
-      this.backgroundWidthAnimation = new EaseOutQuad(duration, this.backgroundWidthAnimation.getCurrentValue(), targetWidth, false);
-      this.backgroundHeightAnimation = new EaseOutQuad(duration, this.backgroundHeightAnimation.getCurrentValue(), targetHeight, false);
-      this.backgroundAlphaAnimation = new EaseOutQuad(duration, this.backgroundAlphaAnimation.getCurrentValue(), targetAlpha, false);
+      this.backgroundWidthAnimation = new EaseOutQuad(duration, this.backgroundWidthAnimation.get(), targetWidth, false);
+      this.backgroundHeightAnimation = new EaseOutQuad(duration, this.backgroundHeightAnimation.get(), targetHeight, false);
+      this.backgroundAlphaAnimation = new EaseOutQuad(duration, this.backgroundAlphaAnimation.get(), targetAlpha, false);
    }
 
    public float getBackgroundWidth() {
-      return this.backgroundWidthAnimation.getCurrentValue();
+      return this.backgroundWidthAnimation.get();
    }
 
    public boolean areAnimationsFinished(boolean background) {
@@ -57,19 +57,19 @@ public class ChatLineAnimations {
    }
 
    public float getAlphaTarget() {
-      return this.alphaAnimation.getEndValue();
+      return this.alphaAnimation.getEnd();
    }
 
    public float getAlpha() {
-      return this.alphaAnimation.getCurrentValue();
+      return this.alphaAnimation.get();
    }
 
    public float getXOffset() {
-      return this.xAnimation.getCurrentValue();
+      return this.xAnimation.get();
    }
 
    public float getYTarget() {
-      return this.yAnimation.getEndValue();
+      return this.yAnimation.getEnd();
    }
 
    public ChatLineAnimations(int duration, float x, float y, float alpha, float backgroundWidth, float backgroundHeight) {
@@ -82,20 +82,20 @@ public class ChatLineAnimations {
    }
 
    public void animateTo(int duration, float targetX, float targetY, float targetAlpha) {
-      this.xAnimation = new EaseInOutCubic(duration, this.xAnimation.getCurrentValue(), targetX, false);
-      this.yAnimation = new EaseInOutCubic(duration, this.yAnimation.getCurrentValue(), targetY, false);
-      this.alphaAnimation = new EaseOutQuad(duration, this.alphaAnimation.getCurrentValue(), targetAlpha, false);
+      this.xAnimation = new EaseInOutCubic(duration, this.xAnimation.get(), targetX, false);
+      this.yAnimation = new EaseInOutCubic(duration, this.yAnimation.get(), targetY, false);
+      this.alphaAnimation = new EaseOutQuad(duration, this.alphaAnimation.get(), targetAlpha, false);
    }
 
    public float getXTarget() {
-      return this.xAnimation.getEndValue();
+      return this.xAnimation.getEnd();
    }
 
    public float getBackgroundAlpha() {
-      return this.backgroundAlphaAnimation.getCurrentValue();
+      return this.backgroundAlphaAnimation.get();
    }
 
    public float getBackgroundHeight() {
-      return this.backgroundHeightAnimation.getCurrentValue();
+      return this.backgroundHeightAnimation.get();
    }
 }

@@ -23,9 +23,9 @@ public abstract class Vec3dMixin implements MutableVec3d {
    public double z;
 
    @Override
-   public void set(double d, double d2, double d3) {
-      this.x = d;
-      this.y = d2;
-      this.z = d3;
+   public void set(double x, double y, double z) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
    }
 }

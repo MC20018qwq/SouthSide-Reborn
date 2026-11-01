@@ -1,11 +1,11 @@
 package dev.southside.gui;
 
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.gui.widget.CustomButton;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.compat.IasAccountScreenFactory;
-import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import java.awt.Color;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
@@ -19,196 +19,150 @@ import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.text.Text;
 
 public class SouthsideTitleScreen extends Screen {
-   public CustomButton.TextAlignment buttonAlignment;
-   public float scale;
-   public float buttonSpacingRatio = 0.3F;
-   public float buttonSpacingRatio2 = 0.3F;
-   public float sideMarginRatio = 0.25F;
-
-   public void openSingleplayerScreen(CustomButton customButton) {
-      this.client.setScreen(new SelectWorldScreen(this));
-   }
-
-   public void renderLogoPanel(
-      NanoVGHelper nanoVGRenderer,
-      int n,
-      int n2,
-      int n3,
-      int n4,
-      int n5,
-      int n6,
-      float f,
-      float f2,
-      int n7,
-      int n8,
-      int n9,
-      int n10,
-      long l
-   ) {
-      nanoVGRenderer.drawRect(l, 0.0F, 0.0F, (float)this.width, (float)this.height, new Color(20, 25, 30).getRGB());
-      nanoVGRenderer.drawRoundedRect(
-         l,
-         (float)(n - n2),
-         (float)(n3 - n4),
-         (float)n5,
-         (float)n6,
-         new Color(35, 40, 45, 235).getRGB(),
-         (float)this.scalePx(12)
-      );
-      nanoVGRenderer.drawSvgIconTinted(
-         l,
-         SVGs.SOUTHSIDE,
-         f,
-         f2,
-         (float)n7,
-         (float)n7,
-         new Color(255, 255, 255, 190).getRGB(),
-         (float)this.scalePx(22)
-      );
-      nanoVGRenderer.drawTextLeftTop(
-         l,
-         "Southside",
-         f + (float)n8,
-         (float)this.height / 2.0F - (float)this.scalePx(12),
-         new Color(255, 255, 255, 220).getRGB(),
-         (float)n9,
-         Fonts.SEMIBOLD
-      );
-      nanoVGRenderer.drawTextLeftTop(
-         l,
-         "Next Generation",
-         f + (float)n8,
-         (float)this.height / 2.0F - (float)this.scalePx(12) + nanoVGRenderer.getLineHeight(l, (float)n9, Fonts.SEMIBOLD) * 0.9F,
-         new Color(255, 255, 255, 140).getRGB(),
-         (float)n10,
-         Fonts.REGULAR
-      );
-   }
-
-   public int scalePx(int n) {
-      return Math.round((float)n * this.scale);
-   }
-
-   public void createMenuButtons(int n, int n2, int n3, int n4, int n5) {
-      if (this.client != null) {
-         this.addDrawableChild(
-            CustomButton.create(Text.literal("Single Player"), this::openSingleplayerScreen, this.buttonAlignment).bounds(n, n2, n3, n4).build()
-         );
-         this.addDrawableChild(
-            CustomButton.create(Text.literal("Multiplayer"), this::openMultiplayerScreen, this.buttonAlignment).bounds(n, n2 + n5, n3, n4).build()
-         );
-         boolean flag = FabricLoader.getInstance().isModLoaded("ias");
-         CustomButton customButton = this.addDrawableChild(
-            CustomButton.create(Text.literal("Account Manager"), var2x -> this.openAccountManager(flag, var2x), this.buttonAlignment)
-               .bounds(n, n2 + n5 * 2, n3, n4)
-               .build()
-         );
-         if (!flag) {
-            customButton.setTooltip(Tooltip.of(Text.literal("主播你不装IAS我怎么manage。")));
-         }
-
-         this.addDrawableChild(
-            CustomButton.create(Text.literal("Exit"), SouthsideTitleScreen::quitGame, this.buttonAlignment).bounds(n, n2 + n5 * 3, n3, n4).build()
-         );
-      }
-   }
-
-   public static void quitGame(CustomButton customButton) {
-      MinecraftInstance.client.scheduleStop();
-   }
-
-   @Override
-   public void render(DrawContext drawContext, int n, int n2, float f) {
-      this.scale = Math.max(0.6F, Math.min((float)this.width / 1920.0F, (float)this.height / 1080.0F));
-      int n3 = Math.round((float)this.width * 0.2F);
-      int n4 = Math.round((float)this.height * 0.33F);
-      int n5 = this.scalePx(40);
-      int n6 = Math.max(this.scalePx(8), Math.round((float)n5 * this.sideMarginRatio));
-      int n7 = this.scalePx(200);
-      int n8 = Math.max(this.scalePx(12), Math.round((float)n5 * this.buttonSpacingRatio));
-      int n9 = Math.max(this.scalePx(12), Math.round((float)n5 * this.buttonSpacingRatio2));
-      int n10 = (int)this.drawables.stream().filter(SouthsideTitleScreen::isCustomButton).count();
-      int n11 = n10 > 0 ? n10 * n5 + (n10 - 1) * n6 : 0;
-
-      int n12 = n11 + n8 * 2;
-      int n13 = n7 + n9 * 2;
-      int n14 = this.scalePx(80);
-      float f2 = (float)((double)this.width * 0.5555555555555556);
-      float f3 = (float)this.height / 2.0F - (float)this.scalePx(40);
-      int n15 = this.scalePxClamped(34);
-      int n16 = this.scalePxClamped(22);
-      int n17 = this.scalePx(74);
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      instance.beginFrame(
-         true, var14 -> this.renderLogoPanel(instance, n3, n9, n4, n8, n13, n12, f2, f3, n14, n17, n15, n16, var14)
-      );
-
-      for (Drawable drawable : this.drawables) {
-         drawable.render(drawContext, n, n2, f);
-      }
-   }
-
-   public SouthsideTitleScreen setSideMarginRatio(float f) {
-      this.sideMarginRatio = f;
-      return this;
-   }
-
-   public int scalePxClamped(int n) {
-      return Math.max(12, Math.round((float)n * this.scale));
-   }
-
-   @Override
-   public void close() {
-      super.close();
-   }
-
-   public void openMultiplayerScreen(CustomButton customButton) {
-      Object obj;
-      if (this.client.options.skipMultiplayerWarning) {
-         obj = new MultiplayerScreen(this);
-      } else {
-         obj = new MultiplayerWarningScreen(this);
-      }
-
-      this.client.setScreen((Screen)obj);
-   }
-
-   @Override
-   public void resize(MinecraftClient minecraftClient, int n, int n2) {
-      super.resize(minecraftClient, n, n2);
-      this.clearAndInit();
-   }
-
-   public void openAccountManager(boolean flag, CustomButton customButton) {
-      if (flag) {
-         this.client.setScreen(IasAccountScreenFactory.createAccountScreen(this));
-      }
-   }
-
-   @Override
-   public void init() {
-      this.buttonAlignment = CustomButton.TextAlignment.LEFT;
-      this.scale = Math.max(0.6F, Math.min((float)this.width / 1920.0F, (float)this.height / 1080.0F));
-      int n = Math.round((float)this.width * 0.2F);
-      int n2 = Math.round((float)this.height * 0.33F);
-      int n3 = this.scalePx(40);
-      int n4 = Math.max(this.scalePx(8), Math.round((float)n3 * this.sideMarginRatio));
-      int n5 = n3 + n4;
-      int n6 = this.scalePx(200);
-      this.createMenuButtons(n, n2, n6, n3, n5);
-   }
+   private CustomButton.TextAlignment buttonAlignment;
+   private float scale;
+   private float panelVerticalPaddingRatio = 0.3F;
+   private float panelHorizontalPaddingRatio = 0.3F;
+   private float buttonGapRatio = 0.25F;
 
    public SouthsideTitleScreen() {
       super(Text.literal("Southside Main Menu"));
    }
 
-   public SouthsideTitleScreen openAccountManager(float f, float f2) {
-      this.buttonSpacingRatio = f;
-      this.buttonSpacingRatio2 = f2;
+   @Override
+   public void init() {
+      this.buttonAlignment = CustomButton.TextAlignment.LEFT;
+      this.updateScale();
+      MenuLayout layout = this.calculateMenuLayout();
+      this.createMenuButtons(layout);
+   }
+
+   private void updateScale() {
+      this.scale = Math.max(0.6F, Math.min(this.width / 1920.0F, this.height / 1080.0F));
+   }
+
+   private MenuLayout calculateMenuLayout() {
+      int buttonHeight = this.scalePx(40);
+      return new MenuLayout(
+         Math.round(this.width * 0.2F),
+         Math.round(this.height * 0.33F),
+         this.scalePx(200),
+         buttonHeight,
+         Math.max(this.scalePx(8), Math.round(buttonHeight * this.buttonGapRatio)),
+         Math.max(this.scalePx(12), Math.round(buttonHeight * this.panelVerticalPaddingRatio)),
+         Math.max(this.scalePx(12), Math.round(buttonHeight * this.panelHorizontalPaddingRatio))
+      );
+   }
+
+   private void createMenuButtons(MenuLayout layout) {
+      if (this.client == null) {
+         return;
+      }
+
+      int step = layout.buttonHeight() + layout.buttonGap();
+      this.addDrawableChild(
+         CustomButton.create(Text.literal("Single Player"), button -> this.client.setScreen(new SelectWorldScreen(this)), this.buttonAlignment)
+            .bounds(layout.x(), layout.y(), layout.buttonWidth(), layout.buttonHeight()).build()
+      );
+      this.addDrawableChild(
+         CustomButton.create(Text.literal("Multiplayer"), button -> this.openMultiplayerScreen(), this.buttonAlignment)
+            .bounds(layout.x(), layout.y() + step, layout.buttonWidth(), layout.buttonHeight()).build()
+      );
+
+      boolean accountManagerAvailable = FabricLoader.getInstance().isModLoaded("ias");
+      CustomButton accountButton = this.addDrawableChild(
+         CustomButton.create(Text.literal("Account Manager"), button -> this.openAccountManager(accountManagerAvailable), this.buttonAlignment)
+            .bounds(layout.x(), layout.y() + step * 2, layout.buttonWidth(), layout.buttonHeight()).build()
+      );
+      if (!accountManagerAvailable) {
+         accountButton.setTooltip(Tooltip.of(Text.literal("主播你不装IAS我怎么manage。")));
+      }
+
+      this.addDrawableChild(
+         CustomButton.create(Text.literal("Exit"), button -> MinecraftInstance.client.scheduleStop(), this.buttonAlignment)
+            .bounds(layout.x(), layout.y() + step * 3, layout.buttonWidth(), layout.buttonHeight()).build()
+      );
+   }
+
+   private void openMultiplayerScreen() {
+      Screen screen = this.client.options.skipMultiplayerWarning ? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this);
+      this.client.setScreen(screen);
+   }
+
+   private void openAccountManager(boolean available) {
+      if (available) {
+         this.client.setScreen(IasAccountScreenFactory.createAccountScreen(this));
+      }
+   }
+
+   @Override
+   public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+      this.updateScale();
+      MenuLayout layout = this.calculateMenuLayout();
+      int buttonCount = (int)this.drawables.stream().filter(drawable -> drawable instanceof CustomButton).count();
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      renderer.setupAndDraw(true, vg -> this.drawLogoPanel(renderer, layout, buttonCount, vg));
+
+      for (Drawable drawable : this.drawables) {
+         drawable.render(context, mouseX, mouseY, delta);
+      }
+   }
+
+   private void drawLogoPanel(NanoVGHelper renderer, MenuLayout layout, int buttonCount, long vg) {
+      int contentHeight = buttonCount > 0 ? buttonCount * layout.buttonHeight() + (buttonCount - 1) * layout.buttonGap() : 0;
+      int panelHeight = contentHeight + layout.verticalPadding() * 2;
+      int panelWidth = layout.buttonWidth() + layout.horizontalPadding() * 2;
+      int logoSize = this.scalePx(80);
+      float logoX = (float)(this.width * 0.5555555555555556);
+      float logoY = this.height / 2.0F - this.scalePx(40);
+      int titleFontSize = this.scalePxClamped(34);
+      int subtitleFontSize = this.scalePxClamped(22);
+      int textOffset = this.scalePx(74);
+
+      renderer.drawRect(vg, 0.0F, 0.0F, this.width, this.height, new Color(20, 25, 30).getRGB());
+      renderer.drawRoundedRect(
+         vg, layout.x() - layout.horizontalPadding(), layout.y() - layout.verticalPadding(), panelWidth, panelHeight,
+         new Color(35, 40, 45, 235).getRGB(), this.scalePx(12)
+      );
+      renderer.drawSvg(
+         vg, SVGs.SOUTHSIDE, logoX, logoY, logoSize, logoSize, new Color(255, 255, 255, 190).getRGB(), this.scalePx(22)
+      );
+      renderer.drawText(
+         vg, "Southside", logoX + textOffset, this.height / 2.0F - this.scalePx(12),
+         new Color(255, 255, 255, 220).getRGB(), titleFontSize, Fonts.SEMIBOLD
+      );
+      renderer.drawText(
+         vg, "Next Generation", logoX + textOffset,
+         this.height / 2.0F - this.scalePx(12) + renderer.getTextHeight(vg, titleFontSize, Fonts.SEMIBOLD) * 0.9F,
+         new Color(255, 255, 255, 140).getRGB(), subtitleFontSize, Fonts.REGULAR
+      );
+   }
+
+   private int scalePx(int pixels) {
+      return Math.round(pixels * this.scale);
+   }
+
+   private int scalePxClamped(int pixels) {
+      return Math.max(12, Math.round(pixels * this.scale));
+   }
+
+   public SouthsideTitleScreen setButtonGapRatio(float ratio) {
+      this.buttonGapRatio = ratio;
       return this;
    }
 
-   public static boolean isCustomButton(Drawable drawable) {
-      return drawable instanceof CustomButton;
+   public SouthsideTitleScreen setPanelPaddingRatios(float vertical, float horizontal) {
+      this.panelVerticalPaddingRatio = vertical;
+      this.panelHorizontalPaddingRatio = horizontal;
+      return this;
+   }
+
+   @Override
+   public void resize(MinecraftClient client, int width, int height) {
+      super.resize(client, width, height);
+      this.clearAndInit();
+   }
+
+   private record MenuLayout(int x, int y, int buttonWidth, int buttonHeight, int buttonGap, int verticalPadding, int horizontalPadding) {
    }
 }

@@ -7,33 +7,32 @@ import cc.polyfrost.oneconfig.config.elements.OptionSubcategory;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import dev.southside.gui.clickgui.ClickGuiScreen;
-import dev.southside.gui.clickgui.GuiPage;
+import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.widget.IconButton;
-import dev.southside.utils.search.FuzzySearch;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+import cc.polyfrost.oneconfig.gui.elements.BasicButton;
+import cc.polyfrost.oneconfig.utils.SearchUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class ModConfigPage extends GuiPage {
+public class ModConfigPage extends Page {
    private final OptionPage page;
-   private final List<IconButton> categoryTabs = new ArrayList<>();
+   private final List<BasicButton> categories = new ArrayList<>();
    private String selectedCategory;
-   private int contentHeight = 724;
-   private final boolean visibleInNavigation;
-   private int tabRowOffset;
+   private int totalSize = 724;
+   private final boolean base;
+   private int categoryY;
 
    public ModConfigPage(OptionPage page) {
       this(page, false);
    }
 
-   public ModConfigPage(OptionPage page, boolean visibleInNavigation) {
+   public ModConfigPage(OptionPage page, boolean base) {
       super(page.name);
       this.page = page;
-      this.visibleInNavigation = visibleInNavigation;
+      this.base = base;
       if (page.categories.isEmpty()) {
          return;
       }
@@ -42,13 +41,13 @@ public class ModConfigPage extends GuiPage {
          return;
       }
       for (String category : page.categories.keySet()) {
-         IconButton button = new IconButton(0, 32, category, ColorPalette.SECONDARY);
+         BasicButton button = new BasicButton(0, 32, category, ColorPalette.SECONDARY);
          button.setClickAction(() -> this.switchCategory(category));
-         button.setHighlightSelection(true);
+         button.setToggleable(true);
          if (category.equals(this.selectedCategory)) {
-            button.setSelected(true);
+            button.setToggled(true);
          }
-         this.categoryTabs.add(button);
+         this.categories.add(button);
       }
    }
 
@@ -61,47 +60,47 @@ public class ModConfigPage extends GuiPage {
    }
 
    @Override
-   public int getContentHeight() {
-      return this.contentHeight;
+   public int getMaxScrollHeight() {
+      return this.totalSize;
    }
 
    @Override
-   public boolean showInNavigation() {
-      return this.visibleInNavigation;
+   public boolean isBase() {
+      return this.base;
    }
 
-   private void switchCategory(String category) {
+   public void switchCategory(String category) {
       if (this.page.categories.containsKey(category)) {
          this.selectedCategory = category;
-         for (IconButton button : this.categoryTabs) {
+         for (BasicButton button : this.categories) {
             if (!button.getText().equals(category)) {
-               button.setSelected(false);
-               this.scrollOffset = 0.0F;
+               button.setToggled(false);
+               this.scrollTarget = 0.0F;
                this.scrollAnimation = null;
             }
          }
-         ClickGuiScreen.instance.closeAndGetColor();
+         OneConfigGui.INSTANCE.closeColorSelector();
       }
    }
 
    private List<OptionSubcategory> getSubcategories() {
-      String query = ClickGuiScreen.instance.getSearchText();
+      String query = OneConfigGui.INSTANCE.getSearchValue();
       if (query.isEmpty()) {
          return this.page.categories.isEmpty() ? List.of() : this.page.categories.get(this.selectedCategory).subcategories;
       }
 
       List<OptionSubcategory> matches = new ArrayList<>();
       for (Map.Entry<String, OptionCategory> entry : this.page.categories.entrySet()) {
-         if (FuzzySearch.matches(entry.getKey(), query)) {
+         if (SearchUtils.isSimilar(entry.getKey(), query)) {
             matches.addAll(entry.getValue().subcategories);
             continue;
          }
          for (OptionSubcategory subcategory : entry.getValue().subcategories) {
-            if (FuzzySearch.matches(subcategory.getName(), query)) {
+            if (SearchUtils.isSimilar(subcategory.getName(), query)) {
                matches.add(subcategory);
             } else {
                for (BasicOption option : subcategory.options) {
-                  if (FuzzySearch.matches(option.displayName, query)) {
+                  if (SearchUtils.isSimilar(option.name, query)) {
                      matches.add(subcategory);
                      break;
                   }
@@ -113,35 +112,35 @@ public class ModConfigPage extends GuiPage {
    }
 
    @Override
-   public void renderPage(long context, int x, int y, RenderContext input) {
+   public void draw(long context, int x, int y, InputHandler input) {
       if (this.page.categories.isEmpty()) {
          return;
       }
       ScissorHelper scissors = ScissorHelper.INSTANCE;
-      int cursorY = y + (this.page.categories.size() != 1 ? 64 : 16) + this.tabRowOffset;
+      int cursorY = y + (this.page.categories.size() != 1 ? 64 : 16) + this.categoryY;
       List<OptionSubcategory> subcategories = this.getSubcategories();
       for (OptionSubcategory subcategory : subcategories) {
-         cursorY += subcategory.renderOptions(context, x + 30, cursorY, input);
+         cursorY += subcategory.draw(context, x + 30, cursorY, input);
       }
-      scissors.push();
-      scissors.reset(context);
+      scissors.save();
+      scissors.clearScissors(context);
       for (OptionSubcategory subcategory : subcategories) {
-         subcategory.renderOptionOverlays(context, x + 30, input);
+         subcategory.drawLast(context, x + 30, input);
       }
-      scissors.pop(context);
-      this.contentHeight = cursorY - y;
+      scissors.restore(context);
+      this.totalSize = cursorY - y;
    }
 
    @Override
-   public int renderHeader(long context, int x, int y, RenderContext input) {
-      this.tabRowOffset = 0;
-      if (this.categoryTabs.size() <= 1) {
+   public int drawStatic(long context, int x, int y, InputHandler input) {
+      this.categoryY = 0;
+      if (this.categories.size() <= 1) {
          return 0;
       }
       int buttonX = x + 16;
       int additionalHeight = 0;
-      boolean searching = !ClickGuiScreen.instance.getSearchText().trim().isEmpty();
-      for (IconButton button : this.categoryTabs) {
+      boolean searching = !OneConfigGui.INSTANCE.getSearchValue().trim().isEmpty();
+      for (BasicButton button : this.categories) {
          if (button.getWidth() == 0) {
             button.setWidth(
                (int)(Math.ceil((double)(NanoVGHelper.INSTANCE.getTextWidth(context, button.getText(), 12.0F, Fonts.defaultFont) / 8.0F)) * 8.0 + 16.0)
@@ -150,15 +149,15 @@ public class ModConfigPage extends GuiPage {
          if (buttonX + button.getWidth() >= x + 1024 - 16) {
             buttonX = x + 16;
             additionalHeight += 48;
-            this.tabRowOffset += 48;
+            this.categoryY += 48;
          }
          if (searching) {
-            boolean match = FuzzySearch.matches(button.getText(), ClickGuiScreen.instance.getSearchText());
-            boolean selected = button.isSelected();
-            button.setSelected(match);
+            boolean match = SearchUtils.isSimilar(button.getText(), OneConfigGui.INSTANCE.getSearchValue());
+            boolean selected = button.isToggled();
+            button.setToggled(match);
             button.draw(context, (float)buttonX, (float)(y + 16 + additionalHeight), input);
             buttonX += button.getWidth() + 16;
-            button.setSelected(selected);
+            button.setToggled(selected);
          } else {
             button.draw(context, (float)buttonX, (float)(y + 16 + additionalHeight), input);
             buttonX += button.getWidth() + 16;
@@ -198,12 +197,12 @@ public class ModConfigPage extends GuiPage {
    }
 
    @Override
-   public void resetScroll() {
-      this.page.owner.configurable.save();
-      ClickGuiScreen.instance.closeAndGetColor();
+   public void finishUpAndClose() {
+      this.page.owner.config.save();
+      OneConfigGui.INSTANCE.closeColorSelector();
       for (OptionSubcategory subcategory : this.getSubcategories()) {
          for (BasicOption option : subcategory.options) {
-            option.onFocusLost();
+            option.finishUpAndClose();
          }
       }
    }

@@ -1,3 +1,29 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.config.migration;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
@@ -11,14 +37,14 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.NotNull;
 
 public class VigilanceMigrator implements Migrator {
-   public static final Pattern sectionPattern = Pattern.compile("\\[\"?(?<category>[^.\\[\\]\"]+)\"?(\\.\"?(?<subcategory>[^.\\[\\]\"]+)\"?)?]");
-   public static final Pattern booleanPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = (?<value>true|false)");
-   public static final Pattern numberPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = (?<value>[\\d.]+)");
-   public static final Pattern stringPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = \"(?<value>.+)\"");
-   public static final Pattern colorPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = \"(?<value>(\\d{1,3},){3}\\d{1,3})\"");
-   public final String filePath;
-   public HashMap<String, HashMap<String, HashMap<String, Object>>> valuesByCategory = null;
-   public final boolean fileExists;
+   private static final Pattern categoryPattern = Pattern.compile("\\[\"?(?<category>[^.\\[\\]\"]+)\"?(\\.\"?(?<subcategory>[^.\\[\\]\"]+)\"?)?]");
+   private static final Pattern booleanPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = (?<value>true|false)");
+   private static final Pattern numberPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = (?<value>[\\d.]+)");
+   private static final Pattern stringPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = \"(?<value>.+)\"");
+   private static final Pattern colorPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = \"(?<value>(\\d{1,3},){3}\\d{1,3})\"");
+   protected final String filePath;
+   protected HashMap<String, HashMap<String, HashMap<String, Object>>> values = null;
+   protected final boolean fileExists;
 
    public VigilanceMigrator(String filePath) {
       this.filePath = filePath;
@@ -26,13 +52,13 @@ public class VigilanceMigrator implements Migrator {
    }
 
    @NotNull
-   public String normalizeKey(@NotNull String key) {
+   protected String parse(@NotNull String key) {
       return key.toLowerCase().replace(" ", "_");
    }
 
-   public void parseFile() {
-      if (this.valuesByCategory == null) {
-         this.valuesByCategory = new HashMap<>();
+   protected void generateValues() {
+      if (this.values == null) {
+         this.values = new HashMap<>();
       }
 
       try (BufferedReader bufferedReader = new BufferedReader(new FileReader(this.filePath))) {
@@ -41,19 +67,19 @@ public class VigilanceMigrator implements Migrator {
 
          String line;
          while ((line = bufferedReader.readLine()) != null) {
-            Matcher sectionMatcher = sectionPattern.matcher(line);
+            Matcher sectionMatcher = categoryPattern.matcher(line);
             if (sectionMatcher.find()) {
                category = sectionMatcher.group("category");
                subcategory = sectionMatcher.group("subcategory");
-               if (!this.valuesByCategory.containsKey(category)) {
-                  this.valuesByCategory.put(category, new HashMap<>());
+               if (!this.values.containsKey(category)) {
+                  this.values.put(category, new HashMap<>());
                }
 
-               if (!this.valuesByCategory.get(category).containsKey(subcategory)) {
-                  this.valuesByCategory.get(category).put(subcategory, new HashMap<>());
+               if (!this.values.get(category).containsKey(subcategory)) {
+                  this.values.get(category).put(subcategory, new HashMap<>());
                }
             } else if (category != null) {
-               HashMap<String, Object> sectionValues = this.valuesByCategory.get(category).get(subcategory);
+               HashMap<String, Object> sectionValues = this.values.get(category).get(subcategory);
                Matcher booleanMatcher = booleanPattern.matcher(line);
                if (booleanMatcher.find()) {
                   sectionValues.put(booleanMatcher.group("name"), Boolean.parseBoolean(booleanMatcher.group("value")));
@@ -97,8 +123,8 @@ public class VigilanceMigrator implements Migrator {
       if (!this.fileExists) {
          return null;
       } else {
-         if (this.valuesByCategory == null) {
-            this.parseFile();
+         if (this.values == null) {
+            this.generateValues();
          }
 
          if (field.isAnnotationPresent(VigilanceName.class)) {
@@ -108,10 +134,10 @@ public class VigilanceMigrator implements Migrator {
             subcategory = migrationName.subcategory();
          }
 
-         name = this.normalizeKey(name);
-         category = this.normalizeKey(category);
-         subcategory = this.normalizeKey(subcategory);
-         return this.valuesByCategory.getOrDefault(category, new HashMap<>()).getOrDefault(subcategory, new HashMap<>()).getOrDefault(name, null);
+         name = this.parse(name);
+         category = this.parse(category);
+         subcategory = this.parse(subcategory);
+         return this.values.getOrDefault(category, new HashMap<>()).getOrDefault(subcategory, new HashMap<>()).getOrDefault(name, null);
       }
    }
 }

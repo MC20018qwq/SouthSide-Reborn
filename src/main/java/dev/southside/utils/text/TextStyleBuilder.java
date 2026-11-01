@@ -36,15 +36,15 @@ public class TextStyleBuilder {
       return this.obfuscated == Boolean.TRUE;
    }
 
-   public TextStyleBuilder withBold(boolean flag) {
-      this.bold = flag;
+   public TextStyleBuilder withBold(boolean bold) {
+      this.bold = bold;
       return this;
    }
 
    public TextStyleBuilder withFormatting(Formatting formatting) {
-      NamedColor namedColor = formatting == null ? null : NamedColor.fromFormatting(formatting);
+      NamedColor color = formatting == null ? null : NamedColor.fromFormatting(formatting);
 
-      return this.withColor(namedColor);
+      return this.withColor(color);
    }
 
    public Style toMinecraftStyle() {
@@ -84,21 +84,21 @@ public class TextStyleBuilder {
       return style;
    }
 
-   public TextStyleBuilder withStrikethrough(boolean flag) {
-      this.strikethrough = flag;
+   public TextStyleBuilder withStrikethrough(boolean strikethrough) {
+      this.strikethrough = strikethrough;
       return this;
    }
 
-   public TextStyleBuilder(TextStyleBuilder textStyleBuilder) {
+   public TextStyleBuilder(TextStyleBuilder other) {
       this(
-         textStyleBuilder.color,
-         textStyleBuilder.isBold(),
-         textStyleBuilder.isItalic(),
-         textStyleBuilder.isUnderlined(),
-         textStyleBuilder.isStrikethrough(),
-         textStyleBuilder.isObfuscated(),
-         textStyleBuilder.getClickEvent(),
-         textStyleBuilder.getHoverEvent()
+         other.color,
+         other.isBold(),
+         other.isItalic(),
+         other.isUnderlined(),
+         other.isStrikethrough(),
+         other.isObfuscated(),
+         other.getClickEvent(),
+         other.getHoverEvent()
       );
    }
 
@@ -146,15 +146,18 @@ public class TextStyleBuilder {
       return this;
    }
 
-   private TextStyleBuilder(NamedColor namedColor, Boolean booleanValue, Boolean booleanValue2, Boolean booleanValue3, Boolean booleanValue4, Boolean booleanValue5, ClickEvent clickEvent, HoverEventData hoverEventData) {
-      this.color = namedColor;
-      this.bold = booleanValue;
-      this.italic = booleanValue2;
-      this.underlined = booleanValue3;
-      this.strikethrough = booleanValue4;
-      this.obfuscated = booleanValue5;
+   private TextStyleBuilder(
+      NamedColor color, Boolean bold, Boolean italic, Boolean underlined, Boolean strikethrough,
+      Boolean obfuscated, ClickEvent clickEvent, HoverEventData hoverEvent
+   ) {
+      this.color = color;
+      this.bold = bold;
+      this.italic = italic;
+      this.underlined = underlined;
+      this.strikethrough = strikethrough;
+      this.obfuscated = obfuscated;
       this.clickEvent = clickEvent;
-      this.hoverEvent = hoverEventData;
+      this.hoverEvent = hoverEvent;
    }
 
    public TextStyleBuilder withClickEvent(ClickEvent clickEvent) {
@@ -167,25 +170,25 @@ public class TextStyleBuilder {
       return Objects.hash(this.color, this.bold, this.italic, this.underlined, this.strikethrough, this.obfuscated, this.clickEvent, this.hoverEvent);
    }
 
-   public TextStyleBuilder copyFrom(TextStyleBuilder textStyleBuilder) {
-      this.color = textStyleBuilder.color;
-      this.bold = textStyleBuilder.bold;
-      this.italic = textStyleBuilder.italic;
-      this.underlined = textStyleBuilder.underlined;
-      this.strikethrough = textStyleBuilder.strikethrough;
-      this.obfuscated = textStyleBuilder.obfuscated;
-      this.clickEvent = textStyleBuilder.clickEvent;
-      this.hoverEvent = textStyleBuilder.hoverEvent;
+   public TextStyleBuilder copyFrom(TextStyleBuilder other) {
+      this.color = other.color;
+      this.bold = other.bold;
+      this.italic = other.italic;
+      this.underlined = other.underlined;
+      this.strikethrough = other.strikethrough;
+      this.obfuscated = other.obfuscated;
+      this.clickEvent = other.clickEvent;
+      this.hoverEvent = other.hoverEvent;
       return this;
    }
 
-   public TextStyleBuilder withItalic(boolean flag) {
-      this.italic = flag;
+   public TextStyleBuilder withItalic(boolean italic) {
+      this.italic = italic;
       return this;
    }
 
-   public TextStyleBuilder withHoverEvent(HoverEventData hoverEventData) {
-      this.hoverEvent = hoverEventData;
+   public TextStyleBuilder withHoverEvent(HoverEventData hoverEvent) {
+      this.hoverEvent = hoverEvent;
       return this;
    }
 
@@ -197,22 +200,22 @@ public class TextStyleBuilder {
    public boolean equals(Object obj) {
       if (this == obj) {
          return true;
-      } else if (!(obj instanceof TextStyleBuilder textStyleBuilder)) {
+      } else if (!(obj instanceof TextStyleBuilder other)) {
          return false;
       } else {
-         return this.bold == textStyleBuilder.bold
-            && Objects.equals(this.getColor(), textStyleBuilder.getColor())
-            && this.italic == textStyleBuilder.italic
-            && this.obfuscated == textStyleBuilder.obfuscated
-            && this.strikethrough == textStyleBuilder.strikethrough
-            && this.underlined == textStyleBuilder.underlined
-            && Objects.equals(this.clickEvent, textStyleBuilder.clickEvent)
-            && Objects.equals(this.hoverEvent, textStyleBuilder.hoverEvent);
+         return this.bold == other.bold
+            && Objects.equals(this.getColor(), other.getColor())
+            && this.italic == other.italic
+            && this.obfuscated == other.obfuscated
+            && this.strikethrough == other.strikethrough
+            && this.underlined == other.underlined
+            && Objects.equals(this.clickEvent, other.clickEvent)
+            && Objects.equals(this.hoverEvent, other.hoverEvent);
       }
    }
 
-   public TextStyleBuilder withUnderline(boolean flag) {
-      this.underlined = flag;
+   public TextStyleBuilder withUnderline(boolean underlined) {
+      this.underlined = underlined;
       return this;
    }
 
@@ -220,8 +223,8 @@ public class TextStyleBuilder {
       return this.underlined == Boolean.TRUE;
    }
 
-   public TextStyleBuilder withObfuscated(boolean flag) {
-      this.obfuscated = flag;
+   public TextStyleBuilder withObfuscated(boolean obfuscated) {
+      this.obfuscated = obfuscated;
       return this;
    }
 
@@ -231,18 +234,18 @@ public class TextStyleBuilder {
 
    @Override
    public String toString() {
-      StringBuilder stringBuilder = new StringBuilder("{");
-      TextStyleBuilder.StyleStringWriter styleStringWriter = new TextStyleBuilder.StyleStringWriter(stringBuilder);
-      styleStringWriter.writeProperty("color", this.color);
-      styleStringWriter.writeFlag("bold", this.bold);
-      styleStringWriter.writeFlag("italic", this.italic);
-      styleStringWriter.writeFlag("underlined", this.underlined);
-      styleStringWriter.writeFlag("strikethrough", this.strikethrough);
-      styleStringWriter.writeFlag("obfuscated", this.obfuscated);
-      styleStringWriter.writeProperty("clickEvent", this.clickEvent);
-      styleStringWriter.writeProperty("hoverEvent", this.hoverEvent);
-      stringBuilder.append("}");
-      return stringBuilder.toString();
+      StringBuilder builder = new StringBuilder("{");
+      StyleStringWriter writer = new StyleStringWriter(builder);
+      writer.writeProperty("color", this.color);
+      writer.writeFlag("bold", this.bold);
+      writer.writeFlag("italic", this.italic);
+      writer.writeFlag("underlined", this.underlined);
+      writer.writeFlag("strikethrough", this.strikethrough);
+      writer.writeFlag("obfuscated", this.obfuscated);
+      writer.writeProperty("clickEvent", this.clickEvent);
+      writer.writeProperty("hoverEvent", this.hoverEvent);
+      builder.append("}");
+      return builder.toString();
    }
 
    public boolean isItalic() {
@@ -293,99 +296,60 @@ public class TextStyleBuilder {
       return this.strikethrough == Boolean.TRUE;
    }
 
-   public static TextStyleBuilder fromJson(JsonObject jsonObject) {
-      NamedColor namedColor = jsonObject.has("1") ? NamedColor.fromJson(jsonObject.get("1").getAsJsonObject()) : null;
-
-      Boolean booleanValue;
-      if (jsonObject.has("2")) {
-         boolean flag = jsonObject.get("2").getAsInt() == 1;
-
-         booleanValue = flag;
-      } else {
-         booleanValue = null;
-      }
-
-      Boolean booleanValue2;
-      if (jsonObject.has("3")) {
-         boolean flag2 = jsonObject.get("3").getAsInt() == 1;
-
-         booleanValue2 = flag2;
-      } else {
-         booleanValue2 = null;
-      }
-
-      Boolean booleanValue3;
-      if (jsonObject.has("4")) {
-         boolean flag3 = jsonObject.get("4").getAsInt() == 1;
-
-         booleanValue3 = flag3;
-      } else {
-         booleanValue3 = null;
-      }
-
-      Boolean booleanValue4;
-      if (jsonObject.has("5")) {
-         boolean flag4 = jsonObject.get("5").getAsInt() == 1;
-
-         booleanValue4 = flag4;
-      } else {
-         booleanValue4 = null;
-      }
-
-      Boolean booleanValue5;
-      if (jsonObject.has("6")) {
-         boolean flag5 = jsonObject.get("6").getAsInt() == 1;
-
-         booleanValue5 = flag5;
-      } else {
-         booleanValue5 = null;
-      }
-
-      ClickEvent clickEvent = jsonObject.has("7") ? ClickEvent.fromJson(jsonObject.get("7").getAsJsonObject()) : null;
-
-      HoverEventData hoverEventData = jsonObject.has("8") ? HoverEventData.fromJson(jsonObject.get("8").getAsJsonObject()) : null;
-
-      return new TextStyleBuilder(namedColor, booleanValue, booleanValue2, booleanValue3, booleanValue4, booleanValue5, clickEvent, hoverEventData);
+   public static TextStyleBuilder fromJson(JsonObject json) {
+      NamedColor color = json.has("1") ? NamedColor.fromJson(json.get("1").getAsJsonObject()) : null;
+      Boolean bold = readFlag(json, "2");
+      Boolean italic = readFlag(json, "3");
+      Boolean underlined = readFlag(json, "4");
+      Boolean strikethrough = readFlag(json, "5");
+      Boolean obfuscated = readFlag(json, "6");
+      ClickEvent clickEvent = json.has("7") ? ClickEvent.fromJson(json.get("7").getAsJsonObject()) : null;
+      HoverEventData hoverEvent = json.has("8") ? HoverEventData.fromJson(json.get("8").getAsJsonObject()) : null;
+      return new TextStyleBuilder(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent);
    }
 
-   public TextStyleBuilder withColor(NamedColor namedColor) {
-      this.color = namedColor;
+   private static Boolean readFlag(JsonObject json, String name) {
+      return json.has(name) ? json.get(name).getAsInt() == 1 : null;
+   }
+
+   public TextStyleBuilder withColor(NamedColor color) {
+      this.color = color;
       return this;
    }
 
-   public static class StyleStringWriter {
-      public boolean hasEntries;
-      public final StringBuilder stringBuilder;
+   private static final class StyleStringWriter {
+      private boolean hasEntries;
+      private final StringBuilder builder;
 
-      StyleStringWriter(StringBuilder stringBuilder) {
-         this.stringBuilder = stringBuilder;
+      StyleStringWriter(StringBuilder builder) {
+         this.builder = builder;
       }
 
       public void appendSeparator() {
          if (this.hasEntries) {
-            this.stringBuilder.append(',');
+            this.builder.append(',');
          }
 
          this.hasEntries = true;
       }
 
-      public void writeFlag(String str, Boolean booleanValue) {
-         if (booleanValue != null) {
+      public void writeFlag(String name, Boolean enabled) {
+         if (enabled != null) {
             this.appendSeparator();
-            if (!booleanValue) {
-               this.stringBuilder.append('!');
+            if (!enabled) {
+               this.builder.append('!');
             }
 
-            this.stringBuilder.append(str);
+            this.builder.append(name);
          }
       }
 
-      public void writeProperty(String str, Object obj) {
-         if (obj != null) {
+      public void writeProperty(String name, Object value) {
+         if (value != null) {
             this.appendSeparator();
-            this.stringBuilder.append(str);
-            this.stringBuilder.append('=');
-            this.stringBuilder.append(obj);
+            this.builder.append(name);
+            this.builder.append('=');
+            this.builder.append(value);
          }
       }
    }

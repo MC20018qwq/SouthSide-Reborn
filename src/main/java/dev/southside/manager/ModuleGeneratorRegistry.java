@@ -1,28 +1,28 @@
 package dev.southside.manager;
 
+import cc.polyfrost.oneconfig.config.Config;
+import cc.polyfrost.oneconfig.config.data.Mod;
 import com.google.gson.JsonObject;
-import dev.southside.config.Configurable;
 import dev.southside.module.Category;
-import dev.southside.module.ModuleDescriptor;
 import java.util.HashMap;
 import org.jetbrains.annotations.Nullable;
 
 public class ModuleGeneratorRegistry {
-   public static final HashMap<ModuleDescriptor, Runnable> factories = new HashMap<>();
+   public static final HashMap<Mod, Runnable> factories = new HashMap<>();
 
-   public static class ActionConfig extends Configurable {
+   public static class ActionConfig extends Config {
       @Override
-      public boolean supportsConfigPersistence() {
+      public boolean supportsProfiles() {
          return false;
       }
 
       @Override
-      public void openSettingsScreen() {
-         ModuleGeneratorRegistry.factories.get(this.descriptor).run();
+      public void openGui() {
+         ModuleGeneratorRegistry.factories.get(this.mod).run();
       }
 
       @Override
-      public void queueConfigReload() {
+      public void initialize() {
       }
 
       @Override
@@ -30,7 +30,7 @@ public class ModuleGeneratorRegistry {
          return new JsonObject();
       }
 
-      ActionConfig(ModuleDescriptor descriptor) {
+      ActionConfig(Mod descriptor) {
          super(descriptor, true, false);
       }
 
@@ -39,10 +39,10 @@ public class ModuleGeneratorRegistry {
       }
    }
 
-   public static class ActionModuleDescriptor extends ModuleDescriptor {
+   public static class ActionModuleDescriptor extends Mod {
       public ActionModuleDescriptor(String name, Category category, @Nullable String iconPath) {
          super(name, category, iconPath);
-         this.configurable = new ActionConfig(this);
+         this.config = new ActionConfig(this);
       }
 
       public ActionModuleDescriptor(String name, Category category) {

@@ -5,18 +5,30 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public interface TinyFD {
-   TinyFD instance = LwjglManager.INSTANCE.getFileDialogs();
+   String QUESTION_ICON = "question";
+   String ERROR_ICON = "error";
+   String WARNING_ICON = "warning";
+   String INFO_ICON = "info";
+   String OK_DIALOG = "ok";
+   String OK_CANCEL_DIALOG = "okcancel";
+   String YES_NO_DIALOG = "yesno";
+   String YES_NO_CANCEL_DIALOG = "yesnocancel";
 
-   File selectFolder(@Nullable String str, @Nullable String str2);
+   TinyFD INSTANCE = LwjglManager.INSTANCE.getTinyFD();
 
-   File saveFile(@Nullable String str, @Nullable String str2, @Nullable String[] strs, @Nullable String str3, long l);
+   File openSaveSelector(@Nullable String title, @Nullable String defaultFilePath,
+                         @Nullable String[] filterPatterns, @Nullable String filterDescription);
 
    @Nullable
-   File openFile(@Nullable String str, @Nullable long l, @Nullable String str2, @Nullable String[] strs, @Nullable String str3);
+   File openFileSelector(@Nullable String title, @Nullable String defaultFilePath,
+                         @Nullable String[] filterPatterns, @Nullable String filterDescription);
 
-   File[] openFiles(@Nullable long l, @Nullable String str, @Nullable String str2, @Nullable String[] strs, @Nullable String str3);
+   File[] openMultiFileSelector(@Nullable String title, @Nullable String defaultFilePath,
+                                @Nullable String[] filterPatterns, @Nullable String filterDescription);
 
-   int notify(String str, String str2, String str3);
+   File openFolderSelector(@Nullable String title, @Nullable String defaultFolderPath);
 
-   boolean showMessageBox(String str, String str2, @NotNull String str3, String str4, boolean flag);
+   boolean showMessageBox(String title, String message, @NotNull String dialog, String icon, boolean defaultValue);
+
+   int showNotification(String title, String message, String icon);
 }

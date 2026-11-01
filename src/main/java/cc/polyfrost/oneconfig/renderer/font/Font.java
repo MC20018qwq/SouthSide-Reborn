@@ -1,59 +1,83 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.renderer.font;
 
 import dev.southside.utils.misc.ByteBufferLoader;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import lombok.Generated;
 
 public class Font {
-   public final String path;
-   public final String name;
-   public boolean initialized = false;
-   public int handle = -1;
-   public ByteBuffer fontData = null;
+    private final String fileName;
+    private final String name;
+    private boolean loaded = false;
+    private ByteBuffer buffer = null;
+    public int handle = -1;
 
-   @Generated
-   public int getHandle() {
-      return this.handle;
-   }
+    public Font(String name, String fileName) {
+        this.name = name;
+        this.fileName = fileName;
 
-   public void setInitialized(boolean initialized) {
-      this.initialized = initialized;
-   }
+        try (InputStream stream = Font.class.getResourceAsStream(fileName)) {
+            this.buffer = ByteBufferLoader.readStream(stream).flip();
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
 
-   public boolean isInitialized() {
-      return this.initialized;
-   }
+    public String getName() {
+        return name;
+    }
 
-   public String getPath() {
-      return this.path;
-   }
+    public String getFileName() {
+        return fileName;
+    }
 
-   @Generated
-   public void setHandle(int handle) {
-      this.handle = handle;
-   }
+    public boolean isLoaded() {
+        return loaded;
+    }
 
-   public ByteBuffer getData() {
-      return this.fontData;
-   }
+    public void setLoaded(boolean loaded) {
+        this.loaded = loaded;
+    }
 
-   public Font(String name, String path) {
-      this.name = name;
-      this.path = path;
+    public ByteBuffer getBuffer() {
+        return buffer;
+    }
 
-      try (InputStream stream = Font.class.getResourceAsStream(path)) {
-         this.fontData = ByteBufferLoader.readStream(stream).flip();
-      } catch (Exception exception) {
-         exception.printStackTrace();
-      }
-   }
+    public void setBuffer(ByteBuffer buffer) {
+        this.buffer = buffer;
+    }
 
-   public String getName() {
-      return this.name;
-   }
+    public int getHandle() {
+        return handle;
+    }
 
-   public void setData(ByteBuffer fontData) {
-      this.fontData = fontData;
-   }
+    public void setHandle(int handle) {
+        this.handle = handle;
+    }
 }
+

@@ -1,11 +1,11 @@
 package dev.southside.module;
 
+import cc.polyfrost.oneconfig.config.Config;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.southside.Southside;
-import dev.southside.config.Configurable;
 import dev.southside.hud.ArrayListHud;
 import dev.southside.module.impl.client.Account;
 import dev.southside.module.impl.client.ClientSettings;
@@ -274,7 +274,7 @@ public class ModuleManager {
 
       while (initializingModules.hasNext()) {
          Module module = initializingModules.next();
-         module.attachToDescriptor();
+         module.mod.config = module;
          boolean enabledByDefault = module.isEnabledByDefault();
          if (enabledByDefault) {
             module.setEnabled(true);
@@ -286,7 +286,7 @@ public class ModuleManager {
 
       while (configuredModules.hasNext()) {
          Module module = configuredModules.next();
-         module.queueConfigReload();
+         module.initialize();
          module.initPostRunnable();
       }
    }
@@ -313,7 +313,7 @@ public class ModuleManager {
 
       for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
          JsonObject moduleConfiguration = module.serialize();
-         moduleConfigurations.add(module.descriptor.name, moduleConfiguration);
+         moduleConfigurations.add(module.mod.name, moduleConfiguration);
       }
 
       PrintWriter writer = new PrintWriter(new FileWriter(MODULES_FILE));
@@ -344,7 +344,7 @@ public class ModuleManager {
 
    public static void loadFromJsonElement(JsonElement configurationData, Module module) {
       JsonObject moduleConfigurations = configurationData.getAsJsonObject();
-      if (moduleConfigurations.has(module.descriptor.name)) {
+      if (moduleConfigurations.has(module.mod.name)) {
          module.load(moduleConfigurations);
       }
    }
@@ -382,7 +382,7 @@ public class ModuleManager {
    }
 
    public List getEnabledModules() {
-      return this.modules.stream().filter(Configurable::isEnabled).toList();
+      return this.modules.stream().filter(Config::isEnabled).toList();
    }
 
    @SneakyThrows

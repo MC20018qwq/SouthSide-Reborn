@@ -1,81 +1,101 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.gui.elements.config;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
 import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
+import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.platform.Platform;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.utils.InputHandler;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import cc.polyfrost.oneconfig.utils.color.ColorUtils;
-import cc.polyfrost.oneconfig.gui.animations.Animation;
-import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
-import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
-import dev.southside.utils.ClientPlatform;
-import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
-import java.awt.Color;
+
+import java.awt.*;
 import java.lang.reflect.Field;
 
 public class ConfigCheckbox extends BasicOption {
-   private final ColorAnimation checkboxPalette = new ColorAnimation(ColorPalette.SECONDARY);
-   private Animation checkAnimation;
+    private final ColorAnimation color = new ColorAnimation(ColorPalette.SECONDARY);
+    private Animation animation;
 
-   public ConfigCheckbox(Field field, Object parent, String name, String description, String category, String subcategory, int size) {
-      super(field, parent, name, description, category, subcategory, size);
-   }
+    public ConfigCheckbox(Field field, Object parent, String name, String description, String category, String subcategory, int size) {
+        super(field, parent, name, description, category, subcategory, size);
+    }
 
-   @Override
-   public int getHeight() {
-      return 32;
-   }
+    @Override
+    public void draw(long vg, int x, int y, InputHandler inputHandler) {
+        final NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
+        if (!isEnabled()) nanoVGHelper.setAlpha(vg, 0.5f);
+        boolean toggled = false;
+        try {
+            toggled = (boolean) get();
+            if (animation == null) animation = new DummyAnimation(toggled ? 1 : 0);
+        } catch (IllegalAccessException ignored) {
+        }
+        boolean hover = inputHandler.isAreaHovered(x, y + 4, 24, 24);
 
-   @Override
-   public float getContentOffsetX(int x) {
-      return (float)(x + 32);
-   }
+        boolean clicked = inputHandler.isClicked() && hover;
+        if (clicked && isEnabled()) {
+            toggled = !toggled;
+            try {
+                set(toggled);
+            } catch (IllegalAccessException e) {
+                System.err.println("failed to write config value: class=" + this + " fieldWatching=" + field + " valueWrite=" + toggled);
+                e.printStackTrace();
+            }
+        }
+        if (toggled == animation.isReversed()) animation = new EaseInOutQuad(100, 0, 1, !toggled);
+        float percentOn = animation.get();
 
-   @Override
-   public void renderWidget(long context, int x, int y, RenderContext input) {
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      if (!this.isConditionMet()) {
-         renderer.setAlpha(context, 0.5F);
-      }
-      boolean checked = false;
-      try {
-         checked = (Boolean)this.readFieldValue();
-         if (this.checkAnimation == null) {
-            this.checkAnimation = new DummyAnimation(checked ? 1.0F : 0.0F);
-         }
-      } catch (IllegalAccessException ignored) {
-      }
+        nanoVGHelper.drawText(vg, name, x + 32, y + 17, nameColor, 14f, Fonts.defaultFont);
 
-      boolean hovered = input.isMouseOverDirect((float)x, (float)(y + 4), 24.0F, 24.0F);
-      boolean clicked = input.isClickReady() && hovered;
-      if (clicked && this.isConditionMet()) {
-         checked = !checked;
-         try {
-            this.writeFieldValue(checked);
-         } catch (IllegalAccessException exception) {
-            String fieldDescription = String.valueOf(this.field);
-            String optionDescription = String.valueOf(this);
-            System.err.println("failed to write config value: class=" + optionDescription + " fieldWatching=" + fieldDescription + " valueWrite=" + checked);
-            exception.printStackTrace();
-         }
-      }
-      if (checked == this.checkAnimation.isReversed()) {
-         this.checkAnimation = new EaseInOutQuad(100, 0.0F, 1.0F, !checked);
-      }
+        nanoVGHelper.drawRoundedRect(vg, x, y + 4, 24, 24, color.getColor(hover, hover && Platform.getMousePlatform().isButtonDown(0)), 6f);
+        nanoVGHelper.drawHollowRoundRect(vg, x, y + 4, 23.5f, 23.5f, Colors.GRAY_300, 6f, 1f);        // the 0.5f is to make it look better ok
 
-      float checkOpacity = this.checkAnimation.getCurrentValue();
-      renderer.drawTextLeftTop(context, this.displayName, (float)(x + 32), (float)(y + 17), this.textColor, 14.0F, Fonts.defaultFont);
-      boolean pressed = hovered && ClientPlatform.getMouseInput().isLeftButtonDown();
-      renderer.drawRoundedRect(context, (float)x, (float)(y + 4), 24.0F, 24.0F, this.checkboxPalette.getColor(hovered, pressed), 6.0F);
-      renderer.drawRoundedOutline(context, (float)x, (float)(y + 4), 23.5F, 23.5F, Colors.GRAY_300, 6.0F, 1.0F);
-      renderer.drawRoundedRect(context, (float)x, (float)(y + 4), 24.0F, 24.0F, ColorUtils.packAlphaRgb(Colors.PRIMARY_500, (int)(checkOpacity * 255.0F)), 6.0F);
-      renderer.drawSvgIconTinted(context, SVGs.CHECKBOX_TICK, (float)x, (float)(y + 4), 24.0F, 24.0F, new Color(1.0F, 1.0F, 1.0F, checkOpacity).getRGB());
-      if (checked && hovered) {
-         renderer.drawRoundedOutline(context, (float)(x - 1), (float)(y + 3), 24.0F, 24.0F, Colors.PRIMARY_600, 6.0F, 2.0F);
-      }
-      renderer.setAlpha(context, 1.0F);
-   }
+        nanoVGHelper.drawRoundedRect(vg, x, y + 4, 24, 24, ColorUtils.setAlpha(Colors.PRIMARY_500, (int) (percentOn * 255)), 6f);
+        nanoVGHelper.drawSvg(vg, SVGs.CHECKBOX_TICK, x, y + 4, 24, 24, new Color(1f, 1f, 1f, percentOn).getRGB());
+
+        if (toggled && hover)
+            nanoVGHelper.drawHollowRoundRect(vg, x - 1, y + 3, 24, 24, Colors.PRIMARY_600, 6f, 2f);
+        nanoVGHelper.setAlpha(vg, 1f);
+    }
+
+    @Override
+    protected float getNameX(int x) {
+        return x + 32;
+    }
+
+    @Override
+    public int getHeight() {
+        return 32;
+    }
 }

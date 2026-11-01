@@ -9,7 +9,7 @@ import dev.southside.event.PacketDirection;
 import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.gui.ComponentScreen;
+import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
@@ -127,11 +127,11 @@ public class GodItemDetector extends Module {
     }
 
     private static void showNotification(String title, String message, Icon icon) {
-        if (mc.world == null && !(mc.currentScreen instanceof ComponentScreen)) {
+        if (mc.world == null && !(mc.currentScreen instanceof OneUIScreen)) {
             return;
         }
         EaseInOutQuad animation = new EaseInOutQuad(4000, 0.0F, 1.0F, false);
-        Notifications.INSTANCE.show(title, message, icon, 4000.0F, () -> Notification.getAnimationProgress(animation));
+        Notifications.INSTANCE.send(title, message, icon, 4000.0F, () -> Notification.getAnimationProgress(animation));
     }
 
     @EventHandler

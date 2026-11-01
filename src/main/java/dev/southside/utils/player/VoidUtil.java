@@ -19,10 +19,10 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 public final class VoidUtil {
-   public static boolean hasGroundBelow(double d) {
-      for (double d2 = 0.0; d2 < d; d2++) {
+   public static boolean hasNonCollidingBlockBelow(double maxDepth) {
+      for (double depth = 0.0; depth < maxDepth; depth++) {
          BlockPos blockPos = BlockPos.ofFloored(
-            MinecraftInstance.client.player.getX(), MinecraftInstance.client.player.getY() - d2, MinecraftInstance.client.player.getZ()
+            MinecraftInstance.client.player.getX(), MinecraftInstance.client.player.getY() - depth, MinecraftInstance.client.player.getZ()
          );
          BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos);
          if (!blockState.isAir()
@@ -48,30 +48,30 @@ public final class VoidUtil {
       return false;
    }
 
-   public static boolean hasSupportAhead() {
+   public static boolean hasSupportBehind() {
       if (MinecraftInstance.client.player != null && MinecraftInstance.client.world != null) {
-         Vec3d pos = MinecraftInstance.client.player.getPos();
-         BlockPos blockPos = new BlockPos(
-            (int)Math.floor(pos.x + Math.sin(Math.toRadians((double)MinecraftInstance.client.player.getYaw())) * 0.8),
-            (int)Math.floor(pos.y),
-            (int)Math.floor(pos.z + -Math.cos(Math.toRadians((double)MinecraftInstance.client.player.getYaw())) * 0.8)
+         Vec3d playerPosition = MinecraftInstance.client.player.getPos();
+         BlockPos behindPosition = new BlockPos(
+            (int)Math.floor(playerPosition.x + Math.sin(Math.toRadians((double)MinecraftInstance.client.player.getYaw())) * 0.8),
+            (int)Math.floor(playerPosition.y),
+            (int)Math.floor(playerPosition.z + -Math.cos(Math.toRadians((double)MinecraftInstance.client.player.getYaw())) * 0.8)
          );
-         if (MinecraftInstance.client.world.getBlockState(blockPos).getBlock() == Blocks.LAVA) {
+         if (MinecraftInstance.client.world.getBlockState(behindPosition).getBlock() == Blocks.LAVA) {
             return false;
          } else {
-            BlockPos blockPos2 = blockPos.down();
-            BlockState blockState = MinecraftInstance.client.world.getBlockState(blockPos2);
-            if (blockState.getBlock() == Blocks.LAVA) {
+            BlockPos belowPosition = behindPosition.down();
+            BlockState belowState = MinecraftInstance.client.world.getBlockState(belowPosition);
+            if (belowState.getBlock() == Blocks.LAVA) {
                return false;
             } else {
-               if (blockState.isAir()) {
-                  if (blockPos2.getY() < MinecraftInstance.client.world.getBottomY()) {
+               if (belowState.isAir()) {
+                  if (belowPosition.getY() < MinecraftInstance.client.world.getBottomY()) {
                      return false;
                   }
 
-                  if (MinecraftInstance.client.world.getBlockState(blockPos2.down()).isAir()) {
-                     return blockPos2.down().getY() >= MinecraftInstance.client.world.getBottomY()
-                        && !MinecraftInstance.client.world.getBlockState(blockPos2.down().down()).isAir();
+                  if (MinecraftInstance.client.world.getBlockState(belowPosition.down()).isAir()) {
+                     return belowPosition.down().getY() >= MinecraftInstance.client.world.getBottomY()
+                        && !MinecraftInstance.client.world.getBlockState(belowPosition.down().down()).isAir();
                   }
                }
 
@@ -83,29 +83,31 @@ public final class VoidUtil {
       }
    }
 
-   public static boolean isSupportBlockAt(Vec3d vec3d) {
-      return isTerrainBlock(MinecraftInstance.client.world.getBlockState(new BlockPos((int)vec3d.x, (int)vec3d.y, (int)vec3d.z)).getBlock());
+   public static boolean isTerrainBlockAt(Vec3d position) {
+      return isTerrainBlock(MinecraftInstance.client.world.getBlockState(new BlockPos((int)position.x, (int)position.y, (int)position.z)).getBlock());
    }
 
-   public static List scanNearbyBlocks(int n) {
-      ArrayList arrayList = new ArrayList();
-      if (MinecraftClient.getInstance().world != null && MinecraftClient.getInstance().player != null) {
-         for (int i = -n; 0 <= n; i++) {
-            for (int j = -n; j <= n; j++) {
-               for (int k = 0; k <= n; k++) {
-                  double x = MinecraftClient.getInstance().player.getX();
-                  double y = MinecraftClient.getInstance().player.getY();
-                  double z = MinecraftClient.getInstance().player.getZ();
-                  BlockPos blockPos = new BlockPos((int)((double)i + x), (int)((double)j + y), (int)((double)k + z));
-                  arrayList.add(new Pair<>(blockPos, MinecraftClient.getInstance().world.getBlockState(blockPos).getBlock()));
-               }
-            }
-         }
-
-         return arrayList;
-      } else {
+   public static List<Pair<BlockPos, Block>> scanNearbyBlocks(int radius) {
+      List<Pair<BlockPos, Block>> nearbyBlocks = new ArrayList<>();
+      if (MinecraftClient.getInstance().world == null || MinecraftClient.getInstance().player == null) {
          return null;
       }
+
+      for (int offsetX = -radius; offsetX <= radius; offsetX++) {
+         for (int offsetY = -radius; offsetY <= radius; offsetY++) {
+            for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
+               double playerX = MinecraftClient.getInstance().player.getX();
+               double playerY = MinecraftClient.getInstance().player.getY();
+               double playerZ = MinecraftClient.getInstance().player.getZ();
+               BlockPos blockPos = new BlockPos(
+                  (int)((double)offsetX + playerX), (int)((double)offsetY + playerY), (int)((double)offsetZ + playerZ)
+               );
+               nearbyBlocks.add(new Pair<>(blockPos, MinecraftClient.getInstance().world.getBlockState(blockPos).getBlock()));
+            }
+         }
+      }
+
+      return nearbyBlocks;
    }
 
    public static boolean isTerrainBlock(Block block) {

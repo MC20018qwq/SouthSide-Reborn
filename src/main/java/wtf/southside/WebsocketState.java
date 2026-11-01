@@ -12,7 +12,7 @@ public final class WebsocketState {
       return websocketState == null ? null : fromNativeString(websocketState.value360);
    }
 
-   static String fromNativeString(byte[] bs) {
-      return NativeStrings.decode(bs);
+   static String fromNativeString(byte[] encoded) {
+      return NativeStrings.decode(encoded);
    }
 }

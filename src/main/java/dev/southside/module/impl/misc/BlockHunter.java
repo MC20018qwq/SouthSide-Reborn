@@ -63,8 +63,8 @@ public class BlockHunter extends Module {
         if (mc.world == null || hiddenBlocks.isEmpty()) {
             return;
         }
-        Color sides = sideColor.getValue().toAwtColor();
-        Color lines = lineColor.getValue().toAwtColor();
+        Color sides = sideColor.getValue().toJavaColor();
+        Color lines = lineColor.getValue().toJavaColor();
         for (BlockPos position : hiddenBlocks) {
             Box box = new Box(position);
             Render3D.boxSides(box, sides);

@@ -6,7 +6,7 @@ import net.minecraft.world.World;
 
 public class AddEntityEvent {
    public Entity entity;
-   public Object world;
+   public World world;
 
    @Generated
    public AddEntityEvent(Entity entity, World world) {

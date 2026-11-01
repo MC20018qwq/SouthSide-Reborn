@@ -1,22 +1,24 @@
 package dev.southside.module;
 
+import cc.polyfrost.oneconfig.config.Config;
+import cc.polyfrost.oneconfig.config.core.OneKeyBind;
+import cc.polyfrost.oneconfig.config.data.Mod;
 import cc.polyfrost.oneconfig.config.options.impl.KeyBind;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import com.google.gson.JsonObject;
 import dev.southside.Southside;
-import dev.southside.config.Configurable;
 import dev.southside.config.JsonSerializable;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.Notification;
-import dev.southside.utils.ClientSounds;
 import dev.southside.utils.ChatLogger;
+import dev.southside.utils.ClientSounds;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.random.Random;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class Module extends Configurable implements ChatLogger, JsonSerializable<Module>, Comparable<Module> {
+public abstract class Module extends Config implements ChatLogger, JsonSerializable<Module>, Comparable<Module> {
    public KeyBind bind;
    public static MinecraftClient minecraftClient = MinecraftClient.getInstance();
    protected static final MinecraftClient mc = minecraftClient;
@@ -32,16 +34,15 @@ public abstract class Module extends Configurable implements ChatLogger, JsonSer
    public boolean visible = true;
 
    public Module(Category category, String name, String description, int key, boolean enabledByDefault, boolean visible) {
-      super(null);
+      super(new Mod(name, category));
       this.category = category;
       this.name = name;
       this.description = description;
       this.nameKey = name;
-      Keybind keybind = new Keybind(new int[]{key});
+      OneKeyBind keybind = new OneKeyBind(key);
       this.bind = new KeyBind("Bind", "", 1, keybind);
       this.enabledByDefault = enabledByDefault;
       this.visible = visible;
-      this.descriptor = new ModuleDescriptor(this.nameKey, category);
    }
 
    public Module(Category category, String name, String description, int key, boolean enabledByDefault) {
@@ -77,10 +78,10 @@ public abstract class Module extends Configurable implements ChatLogger, JsonSer
    }
 
    @Override
-   public void queueConfigReload() {
-      super.queueConfigReload();
-      this.bindKeybindCallback(this.bind.getValue(), this::toggleFromKeybind);
-      this.bind.getDefaultValue().setAction(this.bind.getValue().getAction());
+   public void initialize() {
+      super.initialize();
+      this.registerKeyBind(this.bind.getValue(), this::toggleFromKeybind);
+      this.bind.getDefaultValue().setRunnable(this.bind.getValue().getRunnable());
    }
 
    public void initPostRunnable() {
@@ -91,26 +92,25 @@ public abstract class Module extends Configurable implements ChatLogger, JsonSer
 
    public void toggleFromKeybind() {
       if (minecraftClient.currentScreen == null) {
-         this.setEnabled(!this.enabledToggle.getValue());
+         this.setEnabled(!this.enabled.getValue());
       }
    }
 
    public void toggle() {
-      this.setEnabled(!this.enabledToggle.getValue());
+      this.setEnabled(!this.enabled.getValue());
    }
 
-   @Override
    public void setEnabled(boolean enabled) {
-      if (enabled == this.enabledToggle.getValue()) {
+      if (enabled == this.enabled.getValue()) {
          return;
       }
       float volume = ClientSettings.soundVolume.getValue().floatValue();
       this.showToggleNotification(enabled);
       this.playToggleSound(enabled, volume);
-      this.enabledToggle.setValue(enabled);
+      this.enabled.setValue(enabled);
       if (enabled) {
          this.onEnable();
-         if (this.enabledToggle.getValue()) {
+         if (this.enabled.getValue()) {
             Southside.INSTANCE.getEventBus().subscribe(this);
          }
       } else {
@@ -119,6 +119,7 @@ public abstract class Module extends Configurable implements ChatLogger, JsonSer
       }
    }
 
+   @Override
    public void setEnable(boolean enabled) {
       this.setEnabled(enabled);
    }
@@ -151,8 +152,8 @@ public abstract class Module extends Configurable implements ChatLogger, JsonSer
    }
 
    public void linkMinMax(Slider minimum, Slider maximum) {
-      this.addOptionChangeListener(minimum.getLabel(), () -> clampToMaximum(minimum, maximum));
-      this.addOptionChangeListener(maximum.getLabel(), () -> clampToMinimum(maximum, minimum));
+      this.addListener(minimum.getLabel(), () -> clampToMaximum(minimum, maximum));
+      this.addListener(maximum.getLabel(), () -> clampToMinimum(maximum, minimum));
    }
 
    private static void clampToMaximum(Slider value, Slider maximum) {
@@ -174,11 +175,11 @@ public abstract class Module extends Configurable implements ChatLogger, JsonSer
 
    @Override
    public Module deserialize(JsonObject jsonObject) {
-      if (jsonObject.has(this.descriptor.name)) {
+      if (jsonObject.has(this.mod.name)) {
          this.load(jsonObject);
       }
-      ModuleDescriptor descriptor = this.descriptor;
-      this.buildOptionsFor(this, this.descriptor.settings, descriptor);
+      Mod descriptor = this.mod;
+      this.generateOptionList(this, this.mod.defaultPage, descriptor);
       return this;
    }
 

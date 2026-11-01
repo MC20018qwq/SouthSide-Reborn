@@ -3,10 +3,10 @@ package dev.southside.event;
 public interface EventListener {
    int getPriority();
 
-   Class getEventClass();
+   Class<?> getEventClass();
 
    @Deprecated
    boolean isStatic();
 
-   void invoke(Object obj);
+   void invoke(Object event);
 }

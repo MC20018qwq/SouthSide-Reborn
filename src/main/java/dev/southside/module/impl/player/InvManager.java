@@ -9,7 +9,7 @@ import dev.southside.event.events.MotionEvent;
 import dev.southside.event.events.MovementInputEvent;
 import dev.southside.event.events.RotationEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.gui.clickgui.ClickGuiScreen;
+import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
@@ -205,7 +205,7 @@ public class InvManager extends Module {
       if (mc.player == null || mc.world == null) {
          return;
       }
-      if (!(mc.currentScreen instanceof ClickGuiScreen) && !areHotbarSlotsUnique()) {
+      if (!(mc.currentScreen instanceof OneConfigGui) && !areHotbarSlotsUnique()) {
          sendChatInfo("[Inv]配置错误请检查");
          toggle();
          return;

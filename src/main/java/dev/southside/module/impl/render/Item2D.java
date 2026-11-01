@@ -24,7 +24,8 @@ public class Item2D extends Module {
 
    @EventHandler
    public void onItemEntityRender(ItemEntityRenderEvent event) {
-      if (!(event.renderState instanceof ItemEntityRenderState state) || state.itemRenderState.isEmpty()) {
+      ItemEntityRenderState state = event.renderState;
+      if (state == null || state.itemRenderState.isEmpty()) {
          return;
       }
       ItemRenderState item = state.itemRenderState;
@@ -38,7 +39,7 @@ public class Item2D extends Module {
          matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-camera.getPitch()));
          float itemScale = scale.getValue().floatValue();
          matrices.scale(itemScale, itemScale, 0.01F);
-         item.render(matrices, event.vertexConsumerProvider, event.number.intValue(), OverlayTexture.DEFAULT_UV);
+         item.render(matrices, event.vertexConsumerProvider, event.light, OverlayTexture.DEFAULT_UV);
       } finally {
          matrices.pop();
       }

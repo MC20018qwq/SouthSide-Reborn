@@ -13,7 +13,6 @@ import dev.southside.event.events.StrafeEvent;
 import dev.southside.event.events.JumpEvent;
 import dev.southside.event.events.MotionEvent;
 import dev.southside.event.events.RotationEvent;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.misc.Pair;
@@ -718,43 +717,9 @@ public class RotationUtils implements MinecraftInstance {
 
    @EventHandler
    public void onJump(JumpEvent event) {
-      ModuleManager manager = Southside.INSTANCE.getModuleManager();
-      Class<StrafeFix> silentFixClass = StrafeFix.class;
-      ModuleManager lookupManager = manager;
-      Class silentLookupClass = silentFixClass;
-      boolean passesSilentFixCheck;
-      if (!((StrafeFix)lookupManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(silentLookupClass, var1x)).findFirst().orElseThrow()).isEnabled()) {
-         passesSilentFixCheck = false;
-      } else if (getMoveFixMode() == MoveFixMode.Off || getMoveFixMode() == MoveFixMode.Strict) {
-         passesSilentFixCheck = false;
-      } else if (getRotation() != null) {
-         passesSilentFixCheck = true;
-      } else {
-         passesSilentFixCheck = false;
+      if (isSilentMoveFixActive() || isStrictMoveFixActive()) {
+         event.setYaw(rotation.getYaw());
       }
-
-      if (!passesSilentFixCheck) {
-         manager = Southside.INSTANCE.getModuleManager();
-         Class<StrafeFix> strictFixClass = StrafeFix.class;
-         lookupManager = manager;
-         Class strictLookupClass = strictFixClass;
-         boolean passesStrictFixCheck;
-         if (!((StrafeFix)lookupManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(strictLookupClass, var1x)).findFirst().orElseThrow()).isEnabled()) {
-            passesStrictFixCheck = false;
-         } else if (getMoveFixMode() == MoveFixMode.Off || getMoveFixMode() == MoveFixMode.Silent) {
-            passesStrictFixCheck = false;
-         } else if (getRotation() != null) {
-            passesStrictFixCheck = true;
-         } else {
-            passesStrictFixCheck = false;
-         }
-
-         if (!passesStrictFixCheck) {
-            return;
-         }
-      }
-
-      event.setYaw(rotation.getYaw());
    }
 
    public static Rotation getRotationByVector(Vec3d origin, Vec3d target, boolean randomize) {
@@ -1071,43 +1036,9 @@ public class RotationUtils implements MinecraftInstance {
 
    @EventHandler
    public void onEntityUpdateVelocityInvoke(StrafeEvent event) {
-      ModuleManager manager = Southside.INSTANCE.getModuleManager();
-      Class<StrafeFix> silentFixClass = StrafeFix.class;
-      ModuleManager lookupManager = manager;
-      Class silentLookupClass = silentFixClass;
-      boolean passesSilentFixCheck;
-      if (!((StrafeFix)lookupManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(silentLookupClass, var1x)).findFirst().orElseThrow()).isEnabled()) {
-         passesSilentFixCheck = false;
-      } else if (getMoveFixMode() == MoveFixMode.Off || getMoveFixMode() == MoveFixMode.Strict) {
-         passesSilentFixCheck = false;
-      } else if (getRotation() != null) {
-         passesSilentFixCheck = true;
-      } else {
-         passesSilentFixCheck = false;
+      if (isSilentMoveFixActive() || isStrictMoveFixActive()) {
+         event.setYaw(rotation.getYaw());
       }
-
-      if (!passesSilentFixCheck) {
-         manager = Southside.INSTANCE.getModuleManager();
-         Class<StrafeFix> strictFixClass = StrafeFix.class;
-         lookupManager = manager;
-         Class strictLookupClass = strictFixClass;
-         boolean passesStrictFixCheck;
-         if (!((StrafeFix)lookupManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(strictLookupClass, var1x)).findFirst().orElseThrow()).isEnabled()) {
-            passesStrictFixCheck = false;
-         } else if (getMoveFixMode() == MoveFixMode.Off || getMoveFixMode() == MoveFixMode.Silent) {
-            passesStrictFixCheck = false;
-         } else if (getRotation() != null) {
-            passesStrictFixCheck = true;
-         } else {
-            passesStrictFixCheck = false;
-         }
-
-         if (!passesStrictFixCheck) {
-            return;
-         }
-      }
-
-      event.setYaw(rotation.getYaw());
    }
 
    public static boolean isEntityHitWithinReach(Vec3d origin, HitResult hitResult, Entity target) {
@@ -1191,6 +1122,22 @@ public class RotationUtils implements MinecraftInstance {
    @Generated
    public static MoveFixMode getMoveFixMode() {
       return strafeFixMode;
+   }
+
+
+   public static boolean isSilentMoveFixActive() {
+      return isMoveFixActiveExcept(MoveFixMode.Strict);
+   }
+
+   public static boolean isStrictMoveFixActive() {
+      return isMoveFixActiveExcept(MoveFixMode.Silent);
+   }
+
+   private static boolean isMoveFixActiveExcept(MoveFixMode excludedMode) {
+      return Southside.INSTANCE.getModuleManager().getModuleByClass(StrafeFix.class).isEnabled()
+         && getMoveFixMode() != MoveFixMode.Off
+         && getMoveFixMode() != excludedMode
+         && getRotation() != null;
    }
 
    public static Rotation getClosestToBlockFace(BlockPos targetBlock, Direction targetFace, float baseYaw, float basePitch) {

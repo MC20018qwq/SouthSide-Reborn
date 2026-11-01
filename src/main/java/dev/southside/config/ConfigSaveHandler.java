@@ -1,15 +1,18 @@
 package dev.southside.config;
 
-import dev.southside.event.EventManager;
-import dev.southside.orbit.EventHandler;
-import dev.southside.event.events.ShutdownEvent;
-import dev.southside.gui.ScreenManager;
-import dev.southside.hud.HudManager;
+import cc.polyfrost.oneconfig.config.data.Mod;
+import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
+import cc.polyfrost.oneconfig.internal.config.Preferences;
+import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
+import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
+import cc.polyfrost.oneconfig.internal.hud.HudCore;
 import cc.polyfrost.oneconfig.utils.Notifications;
+import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
+import dev.southside.event.EventManager;
+import dev.southside.event.events.ShutdownEvent;
 import dev.southside.manager.ModuleGeneratorRegistry;
-import dev.southside.module.ModuleDescriptor;
-import dev.southside.utils.KeybindManager;
-import dev.southside.utils.render.BlurRenderer;
+import dev.southside.orbit.EventHandler;
+import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
 import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -28,18 +31,18 @@ public class ConfigSaveHandler {
          return;
       }
 
-      ConfigProfile.getInstance();
-      ClientPreferences.getInstance();
-      for (ModuleDescriptor descriptor : ModuleGeneratorRegistry.factories.keySet()) {
-         ConfigReloadScheduler.trackedModules.add(descriptor);
+      OneConfigConfig.getInstance();
+      Preferences.getInstance();
+      for (Mod descriptor : ModuleGeneratorRegistry.factories.keySet()) {
+         ConfigCore.mods.add(descriptor);
       }
 
       Notifications notificationListener = Objects.requireNonNull(Notifications.INSTANCE);
       EventManager.instance.register(notificationListener);
-      ScreenManager.getFrameDelta();
+      GuiUtils.getDeltaTime();
 
       try {
-         EventManager.instance.register(BlurRenderer.blurManager);
+         EventManager.instance.register(BlurHandler.INSTANCE);
       } catch (Exception exception) {
          exception.printStackTrace();
       }
@@ -49,13 +52,13 @@ public class ConfigSaveHandler {
 
    @EventHandler
    public void onShutdown(ShutdownEvent event) {
-      ConfigReloadScheduler.scheduledSave();
+      ConfigCore.saveAll();
    }
 
    private static void finish() {
-      EventManager.instance.register(new HudManager());
-      EventManager.instance.register(KeybindManager.instance);
-      ConfigReloadScheduler.reorderConfigs();
+      EventManager.instance.register(new HudCore());
+      EventManager.instance.register(KeyBindHandler.INSTANCE);
+      ConfigCore.sortMods();
       initialized = true;
    }
 }

@@ -4,13 +4,11 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.southside.Southside;
 import dev.southside.event.events.PlayerEntityTickEvent;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.module.impl.movement.KeepSprint;
-import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
-import dev.southside.utils.rotation.MoveFixMode;
 import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.types.Rotation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -32,13 +30,9 @@ public abstract class PlayerEntityMixin extends Entity {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onGetAttackCooldownProgressPerTickHead(CallbackInfoReturnable<Float> callbackInfoReturnable) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<OldHitting> clazz = OldHitting.class;
-      Class clazz2 = clazz;
-      Class clazz3 = clazz2;
-      if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-         callbackInfoReturnable.setReturnValue(1.0F);
+   private void onGetAttackCooldownProgressPerTickHead(CallbackInfoReturnable<Float> callbackInfo) {
+      if (Southside.INSTANCE.getModuleManager().getModuleByClass(OldHitting.class).isEnabled()) {
+         callbackInfo.setReturnValue(1.0F);
       }
    }
 
@@ -49,11 +43,9 @@ public abstract class PlayerEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/player/PlayerEntity;setVelocity(Lnet/minecraft/util/math/Vec3d;)V"
       )
    )
-   private void modifyAttack2(Args args) {
-      if ((Object)this == MinecraftClient.getInstance().player) {
-         if (KeepSprint.shouldKeepSprint()) {
-            args.set(0, this.getVelocity());
-         }
+   private void preserveAttackVelocity(Args args) {
+      if ((Object) this == MinecraftClient.getInstance().player && KeepSprint.shouldKeepSprint()) {
+         args.set(0, this.getVelocity());
       }
    }
 
@@ -64,30 +56,12 @@ public abstract class PlayerEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/player/PlayerEntity;getYaw()F"
       )}
    )
-   private float modifyAttack(float f) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
-         return f;
-      } else {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<StrafeFix> clazz = StrafeFix.class;
-         Class clazz2 = clazz;
-         boolean flag;
-         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-            flag = false;
-         } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
-            flag = false;
-         } else if (RotationUtils.getRotation() != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         if (!flag) {
-            return f;
-         } else {
-            return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
-         }
+   private float modifyAttackYaw(float originalYaw) {
+      if ((Object) this != MinecraftClient.getInstance().player || !RotationUtils.isSilentMoveFixActive()) {
+         return originalYaw;
       }
+      Rotation rotation = RotationUtils.getRotation();
+      return rotation == null ? originalYaw : rotation.yaw;
    }
 
    public PlayerEntityMixin(EntityType<?> entityType, World world) {
@@ -101,11 +75,10 @@ public abstract class PlayerEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/player/PlayerEntity;setSprinting(Z)V"
       )
    )
-   private void modifyAttack(Args args) {
-      if ((Object)this == MinecraftClient.getInstance().player) {
-         if (KeepSprint.shouldKeepSprint() || KillAura.keepSprint.getValue()) {
-            args.set(0, true);
-         }
+   private void preserveSprintState(Args args) {
+      if ((Object) this == MinecraftClient.getInstance().player
+         && (KeepSprint.shouldKeepSprint() || KillAura.keepSprint.getValue())) {
+         args.set(0, true);
       }
    }
 
@@ -114,13 +87,9 @@ public abstract class PlayerEntityMixin extends Entity {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onGetAttackCooldownProgressHead(float f, CallbackInfoReturnable<Float> callbackInfoReturnable) {
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      Class<OldHitting> clazz = OldHitting.class;
-      Class clazz2 = clazz;
-      Class clazz3 = clazz2;
-      if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-         callbackInfoReturnable.setReturnValue(1.0F);
+   private void onGetAttackCooldownProgressHead(float tickDelta, CallbackInfoReturnable<Float> callbackInfo) {
+      if (Southside.INSTANCE.getModuleManager().getModuleByClass(OldHitting.class).isEnabled()) {
+         callbackInfo.setReturnValue(1.0F);
       }
    }
 
@@ -145,12 +114,8 @@ public abstract class PlayerEntityMixin extends Entity {
          ordinal = 0
       )}
    )
-   private boolean wrapAttack(PlayerEntity playerEntity, boolean flag) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
-         return true;
-      } else {
-         return (!KeepSprint.shouldKeepSprint() || flag);
-      }
+   private boolean shouldSetSprintingAfterAttack(PlayerEntity player, boolean sprinting) {
+      return (Object) this != MinecraftClient.getInstance().player || !KeepSprint.shouldKeepSprint() || sprinting;
    }
 
    @WrapWithCondition(
@@ -161,7 +126,7 @@ public abstract class PlayerEntityMixin extends Entity {
          ordinal = 0
       )}
    )
-   private boolean wrapAttack(PlayerEntity playerEntity, Vec3d vec3d) {
-      return !((Object)this == MinecraftClient.getInstance().player && KeepSprint.shouldKeepSprint());
+   private boolean shouldApplyAttackVelocity(PlayerEntity player, Vec3d velocity) {
+      return !((Object) this == MinecraftClient.getInstance().player && KeepSprint.shouldKeepSprint());
    }
 }

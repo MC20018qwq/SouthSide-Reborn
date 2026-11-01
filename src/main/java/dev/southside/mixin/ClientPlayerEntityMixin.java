@@ -191,8 +191,8 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
       }
    }
 
-   public ClientPlayerEntityMixin(World world, BlockPos blockPos, float f, GameProfile gameProfile) {
-      super(world, blockPos, f, gameProfile);
+   public ClientPlayerEntityMixin(World world, BlockPos blockPos, float yaw, GameProfile gameProfile) {
+      super(world, blockPos, yaw, gameProfile);
    }
 
    @ModifyExpressionValue(
@@ -202,10 +202,10 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          target = "Lnet/minecraft/client/network/ClientPlayerEntity;isUsingItem()Z"
       )}
    )
-   private boolean modifyTickMovement(boolean flag) {
+   private boolean modifyTickMovement(boolean originalSlowdown) {
       PlayerSlowdownEvent tickMovementEvent = new PlayerSlowdownEvent();
       Southside.INSTANCE.getEventBus().postCancellable(tickMovementEvent);
-      return tickMovementEvent.isCancelled() ? false : flag;
+      return tickMovementEvent.isCancelled() ? false : originalSlowdown;
    }
 
    @Shadow

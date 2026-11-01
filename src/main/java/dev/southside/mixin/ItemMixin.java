@@ -19,11 +19,11 @@ public class ItemMixin {
          target = "Lnet/minecraft/entity/player/PlayerEntity;getYaw()F"
       )}
    )
-   private static float modifyRaycast2(float f, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
+   private static float modifyRaycastYaw(float originalYaw, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
       if (playerEntity == MinecraftClient.getInstance().player) {
-         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
+         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : originalYaw;
       } else {
-         return f;
+         return originalYaw;
       }
    }
 
@@ -34,11 +34,11 @@ public class ItemMixin {
          target = "Lnet/minecraft/entity/player/PlayerEntity;getPitch()F"
       )}
    )
-   private static float modifyRaycast(float f, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
+   private static float modifyRaycastPitch(float originalPitch, World world, PlayerEntity playerEntity, FluidHandling fluidHandling) {
       if (playerEntity == MinecraftClient.getInstance().player) {
-         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().pitch : f;
+         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().pitch : originalPitch;
       } else {
-         return f;
+         return originalPitch;
       }
    }
 }

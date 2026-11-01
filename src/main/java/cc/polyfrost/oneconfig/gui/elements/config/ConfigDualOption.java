@@ -1,106 +1,88 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.gui.elements.config;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import cc.polyfrost.oneconfig.internal.assets.Colors;
-
 import cc.polyfrost.oneconfig.gui.animations.Animation;
-import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
 import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
+import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+
 import java.lang.reflect.Field;
 
 public class ConfigDualOption extends BasicOption {
-   public final String leftLabel;
-   public final String rightLabel;
-   public Animation sliderAnimation;
+    private final String left, right;
+    private Animation posAnimation;
 
-   public ConfigDualOption(
-      Field field, Object boundObject, String displayName, String tooltipText, String groupName, String categoryName, int layoutColumn, String leftLabel, String rightLabel
-   ) {
-      super(field, boundObject, displayName, tooltipText, groupName, categoryName, layoutColumn);
-      this.leftLabel = leftLabel;
-      this.rightLabel = rightLabel;
-   }
+    public ConfigDualOption(Field field, Object parent, String name, String description, String category, String subcategory, int size, String left, String right) {
+        super(field, parent, name, description, category, subcategory, size);
+        this.left = left;
+        this.right = right;
+    }
 
-   @Override
-   public void renderWidget(long nvgContext, int x, int y, RenderContext renderContext) {
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      boolean rightSelected = false;
+    @Override
+    public int getHeight() {
+        return 32;
+    }
 
-      try {
-         rightSelected = (Boolean)this.readFieldValue();
-         if (this.sliderAnimation == null) {
-            float initialOffset = !rightSelected ? 228.0F : 356.0F;
+    @Override
+    public void draw(long vg, int x, int y, InputHandler inputHandler) {
+        final NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
+        boolean toggled = false;
+        try {
+            toggled = (boolean) get();
+            if (posAnimation == null) posAnimation = new DummyAnimation(toggled ? 356 : 228);
+        } catch (IllegalAccessException ignored) {
+        }
+        if (!isEnabled()) nanoVGHelper.setAlpha(vg, 0.5f);
+        boolean hoveredLeft = inputHandler.isAreaHovered(x + 226, y, 128, 32) && isEnabled();
+        boolean hoveredRight = inputHandler.isAreaHovered(x + 354, y, 128, 32) && isEnabled();
+        nanoVGHelper.drawText(vg, name, x, y + 16, nameColor, 14f, Fonts.defaultFont);
+        nanoVGHelper.drawRoundedRect(vg, x + 226, y, 256, 32, Colors.GRAY_600, 12f);
+        nanoVGHelper.drawRoundedRect(vg, x + posAnimation.get(), y + 2, 124, 28, Colors.PRIMARY_600, 10f);
+        if (!hoveredLeft && isEnabled()) nanoVGHelper.setAlpha(vg, 0.8f);
+        nanoVGHelper.drawText(vg, left, x + 290 - nanoVGHelper.getTextWidth(vg, left, 12f, Fonts.defaultFont) / 2, y + 17, Colors.WHITE, 12f, Fonts.defaultFont);
+        if (isEnabled()) nanoVGHelper.setAlpha(vg, 1f);
+        if (!hoveredRight && isEnabled()) nanoVGHelper.setAlpha(vg, 0.8f);
+        nanoVGHelper.drawText(vg, right, x + 418 - nanoVGHelper.getTextWidth(vg, right, 12f, Fonts.defaultFont) / 2, y + 17, Colors.WHITE, 12f, Fonts.defaultFont);
 
-            this.sliderAnimation = new DummyAnimation(initialOffset);
-         }
-      } catch (IllegalAccessException illegalAccessException) {
-      }
-
-      if (!this.isConditionMet()) {
-         renderer.setAlpha(nvgContext, 0.5F);
-      }
-
-      boolean leftHovered = renderContext.isMouseOverDirect((float)(x + 226), (float)y, 128.0F, 32.0F) && this.isConditionMet();
-
-      boolean rightHovered = renderContext.isMouseOverDirect((float)(x + 354), (float)y, 128.0F, 32.0F) && this.isConditionMet();
-
-      renderer.drawTextLeftTop(nvgContext, this.displayName, (float)x, (float)(y + 16), this.textColor, 14.0F, Fonts.defaultFont);
-      renderer.drawRoundedRect(nvgContext, (float)(x + 226), (float)y, 256.0F, 32.0F, Colors.GRAY_600, 12.0F);
-      renderer.drawRoundedRect(nvgContext, (float)x + this.sliderAnimation.getCurrentValue(), (float)(y + 2), 124.0F, 28.0F, Colors.PRIMARY_600, 10.0F);
-      if (!leftHovered && this.isConditionMet()) {
-         renderer.setAlpha(nvgContext, 0.8F);
-      }
-
-      renderer.drawTextLeftTop(
-         nvgContext,
-         this.leftLabel,
-         (float)(x + 290) - renderer.getTextWidth(nvgContext, this.leftLabel, 12.0F, Fonts.defaultFont) / 2.0F,
-         (float)(y + 17),
-         -1,
-         12.0F,
-         Fonts.defaultFont
-      );
-      if (this.isConditionMet()) {
-         renderer.setAlpha(nvgContext, 1.0F);
-      }
-
-      if (!rightHovered && this.isConditionMet()) {
-         renderer.setAlpha(nvgContext, 0.8F);
-      }
-
-      renderer.drawTextLeftTop(
-         nvgContext,
-         this.rightLabel,
-         (float)(x + 418) - renderer.getTextWidth(nvgContext, this.rightLabel, 12.0F, Fonts.defaultFont) / 2.0F,
-         (float)(y + 17),
-         -1,
-         12.0F,
-         Fonts.defaultFont
-      );
-      renderer.setAlpha(nvgContext, 1.0F);
-      if ((leftHovered && rightSelected || rightHovered && !rightSelected) && renderContext.isClickReady()) {
-         rightSelected = !rightSelected;
-
-         try {
-            this.writeFieldValue(rightSelected);
-         } catch (IllegalAccessException illegalAccessException2) {
-            String fieldDescription = String.valueOf(this.field);
-            String optionDescription = String.valueOf(this);
-            System.err.println("failed to write config value: class=" + optionDescription + " fieldWatching=" + fieldDescription + " valueWrite=" + rightSelected);
-            illegalAccessException2.printStackTrace();
-         }
-      }
-
-      if (rightSelected == this.sliderAnimation.isReversed()) {
-         this.sliderAnimation = new EaseOutExpo(300, 228.0F, 356.0F, !rightSelected);
-      }
-   }
-
-   @Override
-   public int getHeight() {
-      return 32;
-   }
+        nanoVGHelper.setAlpha(vg, 1);
+        if ((hoveredLeft && toggled || hoveredRight && !toggled) && inputHandler.isClicked()) {
+            toggled = !toggled;
+            try {
+                set(toggled);
+            } catch (IllegalAccessException e) {
+                System.err.println("failed to write config value: class=" + this + " fieldWatching=" + field + " valueWrite=" + toggled);
+                e.printStackTrace();
+            }
+        }
+        if (toggled == posAnimation.isReversed()) posAnimation = new EaseOutExpo(300, 228, 356, !toggled);
+    }
 }

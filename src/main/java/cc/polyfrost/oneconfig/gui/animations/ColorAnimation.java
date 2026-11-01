@@ -1,72 +1,102 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.gui.animations;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 
 public class ColorAnimation {
-   private static final int NORMAL = 0;
-   private static final int HOVERED = 1;
-   private static final int PRESSED = 2;
-   private static final int PALETTE_CHANGED = 3;
+    private ColorPalette palette;
+    private final int duration;
+    /**
+     * 0 = nothing
+     * 1 = hovered
+     * 2 = pressed
+     * 3 = color palette changed
+     */
+    private int prevState = 0;
+    private Animation redAnimation;
+    private Animation greenAnimation;
+    private Animation blueAnimation;
+    private Animation alphaAnimation;
 
-   private ColorPalette palette;
-   private final int duration;
-   private int state = NORMAL;
-   private Animation redAnimation;
-   private Animation greenAnimation;
-   private Animation blueAnimation;
-   private Animation alphaAnimation;
+    public ColorAnimation(ColorPalette palette, int duration) {
+        this.palette = palette;
+        this.duration = duration;
+        redAnimation = new DummyAnimation(palette.getNormalColorf()[0]);
+        greenAnimation = new DummyAnimation(palette.getNormalColorf()[1]);
+        blueAnimation = new DummyAnimation(palette.getNormalColorf()[2]);
+        alphaAnimation = new DummyAnimation(palette.getNormalColorf()[3]);
+    }
 
-   public ColorAnimation(ColorPalette palette, int duration) {
-      this.palette = palette;
-      this.duration = duration;
-      this.resetAnimations(palette.getNormalColorComponents());
-   }
+    public ColorAnimation(ColorPalette palette) {
+        this(palette, 100);
+    }
 
-   public ColorAnimation(ColorPalette palette) {
-      this(palette, 100);
-   }
+    /**
+     * Return the current color at the current time, according to a EaseInOut quadratic animation.
+     *
+     * @param hovered the hover state of the element
+     * @param pressed the pressed state of the element
+     * @return the current color
+     */
+    public int getColor(boolean hovered, boolean pressed) {
+        int state = pressed ? 2 : hovered ? 1 : 0;
+        if (state != prevState) {
+            float[] newColors = pressed ? palette.getPressedColorf() : hovered ? palette.getHoveredColorf() : palette.getNormalColorf();
+            redAnimation = new EaseInOutQuad(duration, redAnimation.get(), newColors[0], false);
+            greenAnimation = new EaseInOutQuad(duration, greenAnimation.get(), newColors[1], false);
+            blueAnimation = new EaseInOutQuad(duration, blueAnimation.get(), newColors[2], false);
+            alphaAnimation = new EaseInOutQuad(duration, alphaAnimation.get(), newColors[3], false);
+            prevState = state;
+        }
+        return ((int) (alphaAnimation.get() * 255) << 24) | ((int) (redAnimation.get() * 255) << 16) | ((int) (greenAnimation.get() * 255) << 8) | ((int) (blueAnimation.get() * 255));
+    }
 
-   public int getColor(boolean hovered, boolean pressed) {
-      int nextState = pressed ? PRESSED : hovered ? HOVERED : NORMAL;
-      if (nextState != this.state) {
-         float[] components = pressed ? this.palette.getPressedColorComponents()
-            : hovered ? this.palette.getHoveredColorComponents() : this.palette.getNormalColorComponents();
-         this.redAnimation = new EaseInOutQuad(this.duration, this.redAnimation.getCurrentValue(), components[0], false);
-         this.greenAnimation = new EaseInOutQuad(this.duration, this.greenAnimation.getCurrentValue(), components[1], false);
-         this.blueAnimation = new EaseInOutQuad(this.duration, this.blueAnimation.getCurrentValue(), components[2], false);
-         this.alphaAnimation = new EaseInOutQuad(this.duration, this.alphaAnimation.getCurrentValue(), components[3], false);
-         this.state = nextState;
-      }
+    /**
+     * Return the current alpha of the color. This method is used to get the alpha of pressed buttons that have text/icons on them, so they also darken accordingly.
+     */
+    public float getAlpha() {
+        return alphaAnimation.get(0);
+    }
 
-      return (int)(this.alphaAnimation.getCurrentValue() * 255.0F) << 24
-         | (int)(this.redAnimation.getCurrentValue() * 255.0F) << 16
-         | (int)(this.greenAnimation.getCurrentValue() * 255.0F) << 8
-         | (int)(this.blueAnimation.getCurrentValue() * 255.0F);
-   }
+    public ColorPalette getPalette() {
+        return palette;
+    }
 
-   public ColorPalette getPalette() {
-      return this.palette;
-   }
+    public void setPalette(ColorPalette palette) {
+        if (this.palette.equals(palette)) return;
+        this.palette = palette;
+        prevState = 3;
+    }
 
-   public void setPalette(ColorPalette palette) {
-      if (!this.palette.equals(palette)) {
-         this.palette = palette;
-         this.state = PALETTE_CHANGED;
-      }
-   }
-
-   public void setColors(float[] components) {
-      this.resetAnimations(components);
-   }
-
-   private void resetAnimations(float[] components) {
-      this.redAnimation = new DummyAnimation(components[0]);
-      this.greenAnimation = new DummyAnimation(components[1]);
-      this.blueAnimation = new DummyAnimation(components[2]);
-      this.alphaAnimation = new DummyAnimation(components[3]);
-   }
-
-   public float getAlpha() {
-      return this.alphaAnimation.advance(0.0F);
-   }
+    public void setColors(float[] colors) {
+        redAnimation = new DummyAnimation(colors[0]);
+        greenAnimation = new DummyAnimation(colors[1]);
+        blueAnimation = new DummyAnimation(colors[2]);
+        alphaAnimation = new DummyAnimation(colors[3]);
+    }
 }

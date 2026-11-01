@@ -105,7 +105,7 @@ public final class IOUtils {
       path = path.trim();
       byte[] bytes;
       if (path.startsWith("http")) {
-         try (InputStream inputStream = NetworkUtils.openConnection(path, "OneConfig", 5000, true)) {
+         try (InputStream inputStream = NetworkUtils.setupConnection(path, "OneConfig", 5000, true)) {
             bytes = org.apache.commons.io.IOUtils.toByteArray(inputStream);
          }
       } else {

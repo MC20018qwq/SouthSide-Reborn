@@ -12,26 +12,14 @@ public class TextWidthComparator implements Comparator<ArrayListRenderer.ArrayLi
       this.font = font;
    }
 
-   public int compare(ArrayListRenderer.ArrayListEntry arrayListEntry, ArrayListRenderer.ArrayListEntry arrayListEntry2) {
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      float[] fs = new float[2];
-      instance.beginFrame(true, var5 -> this.measureWidths(fs, instance, arrayListEntry, arrayListEntry2, var5));
-      if (fs[0] <= fs[1]) {
-         byte b;
-         if (fs[0] != fs[1]) {
-            b = 1;
-         } else {
-            b = 0;
-         }
-
-         return b;
-      } else {
-         return -1;
-      }
-   }
-
-   public void measureWidths(float[] fs, NanoVGHelper nanoVGRenderer, ArrayListRenderer.ArrayListEntry arrayListEntry, ArrayListRenderer.ArrayListEntry arrayListEntry2, long l) {
-      fs[0] = nanoVGRenderer.getTextWidth(l, arrayListEntry.getModule().getDisplayName(), 20.0F, this.font);
-      fs[1] = nanoVGRenderer.getTextWidth(l, arrayListEntry2.getModule().getDisplayName(), 20.0F, this.font);
+   @Override
+   public int compare(ArrayListRenderer.ArrayListEntry first, ArrayListRenderer.ArrayListEntry second) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      float[] widths = new float[2];
+      renderer.setupAndDraw(true, vg -> {
+         widths[0] = renderer.getTextWidth(vg, first.getModule().getDisplayName(), 20.0F, this.font);
+         widths[1] = renderer.getTextWidth(vg, second.getModule().getDisplayName(), 20.0F, this.font);
+      });
+      return widths[0] <= widths[1] ? (widths[0] != widths[1] ? 1 : 0) : -1;
    }
 }

@@ -11,31 +11,31 @@ public class FakePlayerEntity extends OtherClientPlayerEntity {
    public boolean spawned;
    public boolean targeted;
 
-   public FakePlayerEntity(PlayerEntity playerEntity, String str, float f, boolean flag) {
-      super(MinecraftInstance.client.world, new GameProfile(UUID.randomUUID(), str));
-      this.copyPositionAndRotation(playerEntity);
+   public FakePlayerEntity(PlayerEntity sourcePlayer, String name, float health, boolean copyInventory) {
+      super(MinecraftInstance.client.world, new GameProfile(UUID.randomUUID(), name));
+      this.copyPositionAndRotation(sourcePlayer);
       this.prevYaw = this.getYaw();
       this.prevPitch = this.getPitch();
-      this.headYaw = playerEntity.headYaw;
+      this.headYaw = sourcePlayer.headYaw;
       this.prevHeadYaw = this.headYaw;
-      this.bodyYaw = playerEntity.bodyYaw;
+      this.bodyYaw = sourcePlayer.bodyYaw;
       this.prevBodyYaw = this.bodyYaw;
-      Byte byteValue = playerEntity.getDataTracker().get(PlayerEntity.PLAYER_MODEL_PARTS);
-      this.dataTracker.set(PlayerEntity.PLAYER_MODEL_PARTS, byteValue);
-      this.getAttributes().setFrom(playerEntity.getAttributes());
-      this.setPose(playerEntity.getPose());
+      Byte modelParts = sourcePlayer.getDataTracker().get(PlayerEntity.PLAYER_MODEL_PARTS);
+      this.dataTracker.set(PlayerEntity.PLAYER_MODEL_PARTS, modelParts);
+      this.getAttributes().setFrom(sourcePlayer.getAttributes());
+      this.setPose(sourcePlayer.getPose());
       this.capeX = this.getX();
       this.capeY = this.getY();
       this.capeZ = this.getZ();
-      if (f <= 20.0F) {
-         this.setHealth(f);
+      if (health <= 20.0F) {
+         this.setHealth(health);
       } else {
-         this.setHealth(f);
-         this.setAbsorptionAmount(f - 20.0F);
+         this.setHealth(health);
+         this.setAbsorptionAmount(health - 20.0F);
       }
 
-      if (flag) {
-         this.getInventory().clone(playerEntity.getInventory());
+      if (copyInventory) {
+         this.getInventory().clone(sourcePlayer.getInventory());
       }
    }
 

@@ -1,22 +1,16 @@
 package dev.southside.render;
 
-import lombok.Generated;
+import org.lwjgl.opengl.GL45C;
 
 public enum ShaderType {
-   VERTEX("Vertex", 35633),
-   FRAGMENT("Fragment", 35632);
+   VERTEX("Vertex", GL45C.GL_VERTEX_SHADER),
+   FRAGMENT("Fragment", GL45C.GL_FRAGMENT_SHADER);
 
    public final String displayName;
    public final int glShaderType;
 
-   public static ShaderType byName(String name) {
-      return Enum.valueOf(ShaderType.class, name);
-   }
-
-   @Generated
-   private ShaderType(String displayName, int glShaderType) {
+   ShaderType(String displayName, int glShaderType) {
       this.displayName = displayName;
       this.glShaderType = glShaderType;
    }
-
 }

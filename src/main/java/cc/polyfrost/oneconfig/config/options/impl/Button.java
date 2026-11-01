@@ -30,7 +30,7 @@ public class Button extends Option<Runnable> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.BUTTON;
    }
 }

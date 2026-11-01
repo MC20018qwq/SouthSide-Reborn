@@ -25,12 +25,10 @@ public class NetworkThreadUtilsMixin {
       cancellable = true,
       require = 0
    )
-   private static <T extends PacketListener> void onForceMainThreadHead(Packet<T> packet, T t, ThreadExecutor<?> threadExecutor, CallbackInfo callbackInfo) {
-      H(packet, t, threadExecutor, callbackInfo);
-   }
-
-   private static <T extends PacketListener> void H(Packet<T> packet, T t, ThreadExecutor<?> threadExecutor, CallbackInfo callbackInfo) {
+   private static <T extends PacketListener> void onForceMainThreadHead(
+      Packet<T> packet, T listener, ThreadExecutor<?> executor, CallbackInfo callbackInfo
+   ) {
       callbackInfo.cancel();
-      PacketThreadUtils.forceMainThread(LOGGER, packet, t, threadExecutor);
+      PacketThreadUtils.forceMainThread(LOGGER, packet, listener, executor);
    }
 }

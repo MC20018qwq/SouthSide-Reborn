@@ -13,7 +13,7 @@ import org.lwjgl.opengl.GL30C;
 public class BlurCaptureFramebuffer extends Framebuffer {
    public static final BlurCaptureFramebuffer captureBuffer = new BlurCaptureFramebuffer();
    public static final List<BlurCaptureFramebuffer> writeStack = new ArrayList<>();
-   public int depthRenderbuffer;
+   public int depthStencilRenderbuffer;
    public boolean active;
 
    @Override
@@ -26,8 +26,8 @@ public class BlurCaptureFramebuffer extends Framebuffer {
    }
 
    @Override
-   public void beginWrite(boolean flag) {
-      super.beginWrite(flag);
+   public void beginWrite(boolean setViewport) {
+      super.beginWrite(setViewport);
       if (!this.active) {
          writeStack.add(this);
          this.active = true;
@@ -39,58 +39,64 @@ public class BlurCaptureFramebuffer extends Framebuffer {
       this.setClearColor(1.0F, 1.0F, 1.0F, 0.0F);
    }
 
-   public static void capture(Runnable runnable) {
-      capture(MinecraftClient.getInstance().getFramebuffer(), runnable);
+   public static void capture(Runnable draw) {
+      capture(MinecraftClient.getInstance().getFramebuffer(), draw);
    }
 
    public static boolean isCapturing() {
       return !writeStack.isEmpty();
    }
 
-   public static void capture(Framebuffer framebuffer, Runnable runnable) {
+   public static void capture(Framebuffer framebuffer, Runnable draw) {
       RenderSystem.assertOnRenderThreadOrInit();
-      BlurCaptureFramebuffer blurCaptureFramebuffer = captureBuffer;
-      blurCaptureFramebuffer.resize(framebuffer.textureWidth, framebuffer.textureHeight);
-      GlStateManager._glBindFramebuffer(36008, framebuffer.fbo);
-      GlStateManager._glBindFramebuffer(36009, blurCaptureFramebuffer.fbo);
-      GL30C.glBlitFramebuffer(0, 0, framebuffer.textureWidth, framebuffer.textureHeight, 0, 0, blurCaptureFramebuffer.textureWidth, blurCaptureFramebuffer.textureHeight, 17664, 9728);
-      blurCaptureFramebuffer.beginWrite(true);
-      runnable.run();
-      blurCaptureFramebuffer.endWrite();
-      GlStateManager._glBindFramebuffer(36008, blurCaptureFramebuffer.fbo);
-      GlStateManager._glBindFramebuffer(36009, framebuffer.fbo);
-      GL30C.glBlitFramebuffer(0, 0, blurCaptureFramebuffer.textureWidth, blurCaptureFramebuffer.textureHeight, 0, 0, framebuffer.textureWidth, framebuffer.textureHeight, 17408, 9728);
-      blurCaptureFramebuffer.clear();
+      BlurCaptureFramebuffer buffer = captureBuffer;
+      buffer.resize(framebuffer.textureWidth, framebuffer.textureHeight);
+      copyAttachments(framebuffer, buffer, GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT | GL30.GL_STENCIL_BUFFER_BIT);
+      buffer.beginWrite(true);
+      draw.run();
+      buffer.endWrite();
+      copyAttachments(buffer, framebuffer, GL30.GL_COLOR_BUFFER_BIT | GL30.GL_STENCIL_BUFFER_BIT);
+      buffer.clear();
       framebuffer.beginWrite(false);
    }
 
+   private static void copyAttachments(Framebuffer source, Framebuffer destination, int mask) {
+      GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source.fbo);
+      GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, destination.fbo);
+      GL30C.glBlitFramebuffer(
+         0, 0, source.textureWidth, source.textureHeight,
+         0, 0, destination.textureWidth, destination.textureHeight,
+         mask, GL30.GL_NEAREST
+      );
+   }
+
    @Override
-   public void initFbo(int n, int n2) {
+   public void initFbo(int width, int height) {
       RenderSystem.assertOnRenderThreadOrInit();
-      int n3 = RenderSystem.maxSupportedTextureSize();
-      if (n > 0 && n <= n3 && n2 > 0 && n2 <= n3) {
-         this.viewportWidth = n;
-         this.viewportHeight = n2;
-         this.textureWidth = n;
-         this.textureHeight = n2;
+      int maxTextureSize = RenderSystem.maxSupportedTextureSize();
+      if (width > 0 && width <= maxTextureSize && height > 0 && height <= maxTextureSize) {
+         this.viewportWidth = width;
+         this.viewportHeight = height;
+         this.textureWidth = width;
+         this.textureHeight = height;
          this.fbo = GlStateManager.glGenFramebuffers();
-         GlStateManager._glBindFramebuffer(36160, this.fbo);
+         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.fbo);
          this.colorAttachment = GlStateManager._genTexture();
          GlStateManager._bindTexture(this.colorAttachment);
-         GlStateManager._texParameter(3553, 10241, 9729);
-         GlStateManager._texParameter(3553, 10240, 9729);
-         GlStateManager._texImage2D(3553, 0, 32856, n, n2, 0, 6408, 5121, null);
-         GL30.glFramebufferTexture2D(36160, 36064, 3553, this.colorAttachment, 0);
-         this.depthRenderbuffer = GlStateManager.glGenRenderbuffers();
-         GlStateManager._glBindRenderbuffer(36161, this.depthRenderbuffer);
-         GL30.glRenderbufferStorage(36161, 35056, n, n2);
-         GL30.glFramebufferRenderbuffer(36160, 33306, 36161, this.depthRenderbuffer);
-         GlStateManager._glBindRenderbuffer(36161, 0);
+         GlStateManager._texParameter(GL30.GL_TEXTURE_2D, GL30.GL_TEXTURE_MIN_FILTER, GL30.GL_LINEAR);
+         GlStateManager._texParameter(GL30.GL_TEXTURE_2D, GL30.GL_TEXTURE_MAG_FILTER, GL30.GL_LINEAR);
+         GlStateManager._texImage2D(GL30.GL_TEXTURE_2D, 0, GL30.GL_RGBA8, width, height, 0, GL30.GL_RGBA, GL30.GL_UNSIGNED_BYTE, null);
+         GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_TEXTURE_2D, this.colorAttachment, 0);
+         this.depthStencilRenderbuffer = GlStateManager.glGenRenderbuffers();
+         GlStateManager._glBindRenderbuffer(GL30.GL_RENDERBUFFER, this.depthStencilRenderbuffer);
+         GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, GL30.GL_DEPTH24_STENCIL8, width, height);
+         GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT, GL30.GL_RENDERBUFFER, this.depthStencilRenderbuffer);
+         GlStateManager._glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
          this.checkFramebufferStatus();
          this.clear();
          this.endRead();
       } else {
-         throw new IllegalArgumentException("Window " + n + "x" + n2 + " size out of bounds (max. size: " + n3 + ")");
+         throw new IllegalArgumentException("Window " + width + "x" + height + " size out of bounds (max. size: " + maxTextureSize + ")");
       }
    }
 
@@ -100,14 +106,14 @@ public class BlurCaptureFramebuffer extends Framebuffer {
       this.endRead();
       this.endWrite();
       if (this.fbo > -1) {
-         GlStateManager._glBindFramebuffer(36160, 0);
+         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
          GlStateManager._glDeleteFramebuffers(this.fbo);
          this.fbo = -1;
       }
 
-      if (this.depthRenderbuffer > -1) {
-         GlStateManager._glDeleteRenderbuffers(this.depthRenderbuffer);
-         this.depthRenderbuffer = -1;
+      if (this.depthStencilRenderbuffer > -1) {
+         GlStateManager._glDeleteRenderbuffers(this.depthStencilRenderbuffer);
+         this.depthStencilRenderbuffer = -1;
       }
 
       if (this.colorAttachment > -1) {

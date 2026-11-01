@@ -26,20 +26,20 @@ public class HUD extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      addOptionDependsOnOption(userName.getLabel(), info.getLabel());
+      addDependency(userName.getLabel(), info.getLabel());
    }
 
    @EventHandler
    public void onRender(Render2DEvent event) {
       if (info.getValue()) {
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-         renderer.beginFrame(true, context -> drawBottomRightText(renderer, userName.getValue(), context));
+         renderer.setupAndDraw(true, context -> drawBottomRightText(renderer, userName.getValue(), context));
       }
    }
 
    public static void drawBottomRightText(NanoVGHelper renderer, String text, long context) {
-      float x = mc.getWindow().getScaledWidth() - renderer.getTextWidth(context, text, 10.0F, Fonts.wqyMicrohei);
-      float y = mc.getWindow().getScaledHeight() - renderer.getLineHeight(context, 10.0F, Fonts.wqyMicrohei) / 2.0F;
-      renderer.drawTextCenteredTop(context, text, x, y, -1, 10.0F, Fonts.wqyMicrohei);
+      float x = mc.getWindow().getScaledWidth() - renderer.getTextWidth(context, text, 10.0F, Fonts.WQY);
+      float y = mc.getWindow().getScaledHeight() - renderer.getTextHeight(context, 10.0F, Fonts.WQY) / 2.0F;
+      renderer.drawTextWithFormatting(context, text, x, y, -1, 10.0F, Fonts.WQY);
    }
 }

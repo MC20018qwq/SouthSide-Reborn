@@ -91,10 +91,10 @@ public class BedwarsHelper extends Module {
     @EventHandler
     public void onTick(TickEvent event) {
         if (event.getState() != Stage.PRE || mc.player == null || mc.world == null
-                || mc.getNetworkHandler() == null || !OwnBedTracker.instance.isTracking()) {
+                || mc.getNetworkHandler() == null || !OwnBedTracker.INSTANCE.isTracking()) {
             return;
         }
-        BlockPos bed = OwnBedTracker.instance.getBedPos();
+        BlockPos bed = OwnBedTracker.INSTANCE.getBedPos();
         if (bed == null) {
             return;
         }

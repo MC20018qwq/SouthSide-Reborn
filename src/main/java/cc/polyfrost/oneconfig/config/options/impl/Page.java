@@ -19,7 +19,7 @@ public class Page extends Option<Object> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return null;
    }
 

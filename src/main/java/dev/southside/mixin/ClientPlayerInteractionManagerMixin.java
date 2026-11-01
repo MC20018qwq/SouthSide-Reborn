@@ -27,51 +27,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({ClientPlayerInteractionManager.class})
 public abstract class ClientPlayerInteractionManagerMixin {
    @Unique
-   private float K;
+   private float savedYaw;
    @Unique
-   private float p;
+   private float savedPitch;
    @Shadow
    @Final
    public MinecraftClient client;
 
    @Unique
-   private void s(PlayerEntity playerEntity) {
+   private void applyInteractionRotation(PlayerEntity playerEntity) {
       if (this.client.player != null) {
-         this.K = playerEntity.getYaw();
-         this.p = playerEntity.getPitch();
-         Rotation rotation = RotationUtils.client.player == null && RotationUtils.rotation != null
-            ? RotationUtils.rotation
-            : (
-               RotationUtils.client.player == null && RotationUtils.rotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtils.rotation == null
-                        ? new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch())
-                        : RotationUtils.rotation
-                  )
-            );
-         playerEntity.setYaw(Disabler.wrapAngleTo(rotation.yaw, RotationUtils.getServerRotation().yaw));
-         Rotation rotation2 = RotationUtils.client.player == null && RotationUtils.rotation != null
-            ? RotationUtils.rotation
-            : (
-               RotationUtils.client.player == null && RotationUtils.rotation == null
-                  ? new Rotation(0.0F, 0.0F)
-                  : (
-                     RotationUtils.rotation == null
-                        ? new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch())
-                        : RotationUtils.rotation
-                  )
-            );
-         playerEntity.setPitch(rotation2.pitch);
+         this.savedYaw = playerEntity.getYaw();
+         this.savedPitch = playerEntity.getPitch();
+         Rotation yawRotation = RotationUtils.getRotationSafely();
+         playerEntity.setYaw(Disabler.wrapAngleTo(yawRotation.yaw, RotationUtils.getServerRotation().yaw));
+         Rotation pitchRotation = RotationUtils.getRotationSafely();
+         playerEntity.setPitch(pitchRotation.pitch);
          Disabler.setRotationAdjustmentsSuppressed(true);
       }
    }
 
    @Unique
-   private void v(PlayerEntity playerEntity) {
+   private void restorePlayerRotation(PlayerEntity playerEntity) {
       if (this.client.player != null) {
-         playerEntity.setYaw(this.K);
-         playerEntity.setPitch(this.p);
+         playerEntity.setYaw(this.savedYaw);
+         playerEntity.setPitch(this.savedPitch);
          Disabler.setRotationAdjustmentsSuppressed(false);
       }
    }
@@ -115,7 +95,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
    )
    private void onInteractItemHead(PlayerEntity playerEntity, Hand hand, CallbackInfoReturnable<ActionResult> callbackInfoReturnable) {
       if (MinecraftClient.getInstance().player == playerEntity) {
-         this.s(playerEntity);
+         this.applyInteractionRotation(playerEntity);
       }
    }
 
@@ -125,7 +105,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
    )
    private void onInteractBlockHead(ClientPlayerEntity clientPlayerEntity, Hand hand, BlockHitResult blockHitResult, CallbackInfoReturnable<ActionResult> callbackInfoReturnable) {
       if (MinecraftClient.getInstance().player == clientPlayerEntity) {
-         this.s(clientPlayerEntity);
+         this.applyInteractionRotation(clientPlayerEntity);
       }
    }
 
@@ -135,7 +115,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
    )
    private void onInteractBlockReturn(ClientPlayerEntity clientPlayerEntity, Hand hand, BlockHitResult blockHitResult, CallbackInfoReturnable<ActionResult> callbackInfoReturnable) {
       if (MinecraftClient.getInstance().player == clientPlayerEntity) {
-         this.v(clientPlayerEntity);
+         this.restorePlayerRotation(clientPlayerEntity);
       }
    }
 
@@ -145,7 +125,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
    )
    private void onInteractItemReturn(PlayerEntity playerEntity, Hand hand, CallbackInfoReturnable<ActionResult> callbackInfoReturnable) {
       if (MinecraftClient.getInstance().player == playerEntity) {
-         this.v(playerEntity);
+         this.restorePlayerRotation(playerEntity);
       }
    }
 }

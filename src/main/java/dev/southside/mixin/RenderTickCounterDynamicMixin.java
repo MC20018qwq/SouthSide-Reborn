@@ -28,12 +28,12 @@ public class RenderTickCounterDynamicMixin implements TickTimeAccessor {
          opcode = 181
       )}
    )
-   private void onBeginRenderTickField(long l, CallbackInfoReturnable<Integer> callbackInfoReturnable) {
+   private void onBeginRenderTickField(long timeMillis, CallbackInfoReturnable<Integer> callbackInfoReturnable) {
       this.lastFrameDuration = this.lastFrameDuration * MinecraftTickTimerUtils.getMultiplier();
    }
 
    @Override
-   public void setTickTime(float f) {
-      this.tickTime = f;
+   public void setTickTime(float tickTime) {
+      this.tickTime = tickTime;
    }
 }

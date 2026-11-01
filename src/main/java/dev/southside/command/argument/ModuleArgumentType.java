@@ -14,57 +14,52 @@ import dev.southside.module.ModuleManager;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import lombok.SneakyThrows;
 import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
 
 public class ModuleArgumentType implements ArgumentType<Module> {
-   public static final ModuleArgumentType INSTANCE = new ModuleArgumentType();
-   public static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(ModuleArgumentType::createUnknownModuleMessage);
-   public static final Collection<String> collection = Southside.INSTANCE
-      .getModuleManager()
-      .getConfigModules()
-      .stream()
-      .limit(3L)
-      .map(Module::getNameId)
-      .collect(Collectors.toList());
+    public static final ModuleArgumentType INSTANCE = new ModuleArgumentType();
+    private static final DynamicCommandExceptionType UNKNOWN_MODULE =
+            new DynamicCommandExceptionType(ModuleArgumentType::createUnknownModuleMessage);
+    private static final Collection<String> EXAMPLES = Southside.INSTANCE.getModuleManager().getConfigModules()
+            .stream()
+            .limit(3)
+            .map(Module::getNameId)
+            .collect(Collectors.toList());
 
-   private ModuleArgumentType() {
-   }
+    private ModuleArgumentType() {
+    }
 
-   public static Module getModule(CommandContext<?> commandContext) {
-      return commandContext.getArgument("module", Module.class);
-   }
+    public static ModuleArgumentType getInstance() {
+        return INSTANCE;
+    }
 
-   @Override
-   public Collection<String> getExamples() {
-      return collection;
-   }
+    public static Module getModule(CommandContext<?> context) {
+        return context.getArgument("module", Module.class);
+    }
 
-   @SneakyThrows
-   public Module parse(StringReader stringReader) throws CommandSyntaxException {
-      String string = stringReader.readString();
-      ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-      String str = string.replaceAll("-", " ");
-      String str2 = str;
-      Module module = moduleManager.modules.stream().filter(var1x -> ModuleManager.matchesName(str2, var1x)).findFirst().orElse(null);
-      if (module == null) {
-         throw dynamicCommandExceptionType.create(string);
-      } else {
-         return module;
-      }
-   }
+    @Override
+    public Module parse(StringReader reader) throws CommandSyntaxException {
+        String input = reader.readString();
+        String moduleName = input.replaceAll("-", " ");
+        return Southside.INSTANCE.getModuleManager().modules.stream()
+                .filter(module -> ModuleManager.matchesName(moduleName, module))
+                .findFirst()
+                .orElseThrow(() -> UNKNOWN_MODULE.create(input));
+    }
 
-   public static Message createUnknownModuleMessage(Object obj) {
-      return Text.literal("Module with name " + obj + " doesn't exist.");
-   }
+    private static Message createUnknownModuleMessage(Object name) {
+        return Text.literal("Module with name " + name + " doesn't exist.");
+    }
 
-   @Override
-   public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-      return CommandSource.suggestMatching(Southside.INSTANCE.getModuleManager().getConfigModules().stream().map(Module::getNameId), suggestionsBuilder);
-   }
+    @Override
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+        return CommandSource.suggestMatching(
+                Southside.INSTANCE.getModuleManager().getConfigModules().stream().map(Module::getNameId), builder);
+    }
 
-   public static ModuleArgumentType getInstance() {
-      return INSTANCE;
-   }
+    @Override
+    public Collection<String> getExamples() {
+        return EXAMPLES;
+    }
 }

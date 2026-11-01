@@ -13,7 +13,7 @@ public class Header extends Option<String> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.HEADER;
    }
 

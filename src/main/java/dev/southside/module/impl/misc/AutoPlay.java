@@ -8,7 +8,7 @@ import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.PlayerTickEvent;
-import dev.southside.gui.ComponentScreen;
+import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
@@ -157,12 +157,12 @@ public class AutoPlay extends Module {
     }
 
     private static void showNotification(String message, Icon icon, double durationSeconds) {
-        if (mc.world == null && !(mc.currentScreen instanceof ComponentScreen)) {
+        if (mc.world == null && !(mc.currentScreen instanceof OneUIScreen)) {
             return;
         }
         double durationMillis = durationSeconds * 1000.0;
         EaseInOutQuad animation = new EaseInOutQuad((int) durationMillis, 0.0F, 1.0F, false);
-        Notifications.INSTANCE.show("AutoPlay", message, icon, (float) durationMillis,
+        Notifications.INSTANCE.send("AutoPlay", message, icon, (float) durationMillis,
                 () -> Notification.getAnimationProgress(animation));
     }
 

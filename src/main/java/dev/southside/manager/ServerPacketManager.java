@@ -21,7 +21,6 @@ public final class ServerPacketManager {
    public static LinkedBlockingQueue<Object> packetQueue = new LinkedBlockingQueue<>();
    public static int deSyncTick;
    public static int holdLimit = 0;
-   public static String uninstantiableMessage = "This is a utility class and cannot be instantiated";
 
    public static void setup() {
       if (!deSyncing) {
@@ -58,7 +57,7 @@ public final class ServerPacketManager {
 
    @Generated
    private ServerPacketManager() {
-      throw new UnsupportedOperationException(uninstantiableMessage);
+      throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
    }
 
    public static void releaseAll() {
@@ -156,7 +155,7 @@ public final class ServerPacketManager {
       }
    }
 
-   public static void setHoldLimit(int n) {
-      holdLimit = n;
+   public static void setHoldLimit(int limit) {
+      holdLimit = limit;
    }
 }

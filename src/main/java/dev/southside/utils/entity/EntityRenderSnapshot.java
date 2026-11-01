@@ -13,23 +13,14 @@ public class EntityRenderSnapshot {
    public float value6;
 
    @Generated
-   public void ajm(float f) {
-      this.value4 = f;
-   }
-
-   @Generated
-   public float ajn() {
-      return this.value5;
-   }
-
-   @Generated
-   public float ajj() {
-      return this.value1;
-   }
-
-   @Generated
-   public void ajo(float f) {
-      this.value6 = f;
+   public EntityRenderSnapshot(LivingEntity entity, float value1, float value2, float value3, float value4, float value5, float value6) {
+      this.entity = entity;
+      this.value1 = value1;
+      this.value2 = value2;
+      this.value3 = value3;
+      this.value4 = value4;
+      this.value5 = value5;
+      this.value6 = value6;
    }
 
    @Generated
@@ -38,58 +29,67 @@ public class EntityRenderSnapshot {
    }
 
    @Generated
-   public float ajl() {
-      return this.value3;
+   public void setEntity(LivingEntity entity) {
+      this.entity = entity;
    }
 
    @Generated
-   public void ajj(float f) {
-      this.value1 = f;
+   public float getValue1() {
+      return this.value1;
    }
 
    @Generated
-   public float ajk() {
+   public void setValue1(float value1) {
+      this.value1 = value1;
+   }
+
+   @Generated
+   public float getValue2() {
       return this.value2;
    }
 
    @Generated
-   public void setEntity(LivingEntity livingEntity) {
-      this.entity = livingEntity;
+   public void setValue2(float value2) {
+      this.value2 = value2;
    }
 
    @Generated
-   public void ajk(float f) {
-      this.value2 = f;
+   public float getValue3() {
+      return this.value3;
    }
 
    @Generated
-   public float ajm() {
+   public void setValue3(float value3) {
+      this.value3 = value3;
+   }
+
+   @Generated
+   public float getValue4() {
       return this.value4;
    }
 
    @Generated
-   public void ajn(float f) {
-      this.value5 = f;
+   public void setValue4(float value4) {
+      this.value4 = value4;
    }
 
    @Generated
-   public float ajo() {
+   public float getValue5() {
+      return this.value5;
+   }
+
+   @Generated
+   public void setValue5(float value5) {
+      this.value5 = value5;
+   }
+
+   @Generated
+   public float getValue6() {
       return this.value6;
    }
 
    @Generated
-   public void ajl(float f) {
-      this.value3 = f;
-   }
-
-   @Generated
-   public EntityRenderSnapshot(LivingEntity livingEntity, float f, float f2, float f3, float f4, float f5, float f6) {
-      this.entity = livingEntity;
-      this.value1 = f;
-      this.value2 = f2;
-      this.value3 = f3;
-      this.value4 = f4;
-      this.value5 = f5;
-      this.value6 = f6;
+   public void setValue6(float value6) {
+      this.value6 = value6;
    }
 }

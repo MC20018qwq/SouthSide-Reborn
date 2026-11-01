@@ -37,9 +37,9 @@ public class TNTips extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      addOptionDependsOnOption(warningRange.getLabel(), tntWarning.getLabel());
-      addOptionDependsOnOption(warningSound.getLabel(), tntWarning.getLabel());
-      addOptionDependsOnOption(countdownScale.getLabel(), tntCountdown.getLabel());
+      addDependency(warningRange.getLabel(), tntWarning.getLabel());
+      addDependency(warningSound.getLabel(), tntWarning.getLabel());
+      addDependency(countdownScale.getLabel(), tntCountdown.getLabel());
    }
 
    @Override

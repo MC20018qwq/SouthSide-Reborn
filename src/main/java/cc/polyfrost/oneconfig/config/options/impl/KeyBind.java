@@ -3,15 +3,15 @@ package cc.polyfrost.oneconfig.config.options.impl;
 import cc.polyfrost.oneconfig.config.data.OptionType;
 import cc.polyfrost.oneconfig.config.options.Option;
 
-import dev.southside.module.Keybind;
+import cc.polyfrost.oneconfig.config.core.OneKeyBind;
 import org.jetbrains.annotations.NotNull;
 
-public class KeyBind extends Option<Keybind> {
+public class KeyBind extends Option<OneKeyBind> {
    private final String description;
    private final int size;
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.KEYBIND;
    }
 
@@ -19,7 +19,7 @@ public class KeyBind extends Option<Keybind> {
       return this.description;
    }
 
-   public KeyBind(@NotNull String label, String description, int size, @NotNull Keybind defaultValue) {
+   public KeyBind(@NotNull String label, String description, int size, @NotNull OneKeyBind defaultValue) {
       super(label, defaultValue);
       this.description = description;
       this.size = size;

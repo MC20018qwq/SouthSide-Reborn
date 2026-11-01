@@ -14,7 +14,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import lombok.SneakyThrows;
 
 public class WebsocketClient {
    public static WebsocketClient INSTANCE;
@@ -46,20 +45,19 @@ public class WebsocketClient {
       this.reconnectScheduler.shutdown();
    }
 
-   public void onServerMessage(String str) {
+   public void onServerMessage(String message) {
       unavailable("服务器消息接收");
    }
 
-   public void sendServerMessage(String str) {
+   public void sendServerMessage(String message) {
       unavailable("服务器消息发送");
    }
 
-   @SneakyThrows
-   public void updateLocalPresence(String str, boolean flag) {
-      localPresence(str, flag);
+   public void updateLocalPresence(String uuid, boolean pvpEnabled) {
+      localPresence(uuid, pvpEnabled);
    }
 
-   public void sendChatMessage(String str) {
+   public void sendChatMessage(String message) {
       unavailable("联网聊天");
    }
 
@@ -76,14 +74,14 @@ public class WebsocketClient {
    }
 
    private void startHealthCheck() {
-      this.reconnectScheduler.scheduleAtFixedRate(this::lambda$startHealthCheck$0, 10L, 5L, TimeUnit.SECONDS);
+      this.reconnectScheduler.scheduleAtFixedRate(this::checkConnectionHealth, 10L, 5L, TimeUnit.SECONDS);
    }
 
-   private void S() {
-      this.reconnectScheduler.scheduleAtFixedRate(this::lambda$startPing$1, 3L, 3L, TimeUnit.SECONDS);
+   private void startPing() {
+      this.reconnectScheduler.scheduleAtFixedRate(this::sendPing, 3L, 3L, TimeUnit.SECONDS);
    }
 
-   private void lambda$startPing$1() {
+   private void sendPing() {
       if (this.enabled) {
          try {
             if (this.webSocket != null && !this.webSocket.isOutputClosed() && !this.webSocket.isInputClosed()) {
@@ -95,7 +93,7 @@ public class WebsocketClient {
       }
    }
 
-   private void lambda$startHealthCheck$0() {
+   private void checkConnectionHealth() {
       if (this.enabled) {
          try {
             if (this.webSocket == null) {
@@ -114,25 +112,21 @@ public class WebsocketClient {
       }
    }
 
-   public static void setStringTable(int[] ns) {
-   }
-
-
-   public static Object execute(Object obj, String str, Object[] objs, Lookup lookup) throws Throwable {
-      Objects.requireNonNull(obj, "client");
-      switch (str) {
+   public static Object execute(Object receiver, String methodName, Object[] arguments, Lookup lookup) throws Throwable {
+      Objects.requireNonNull(receiver, "client");
+      switch (methodName) {
          case "i()V":
          case "a()V":
-            ((WebsocketClient)obj).enabled = true;
-            ((WebsocketClient)obj).lastActivityTime = System.currentTimeMillis();
+            ((WebsocketClient)receiver).enabled = true;
+            ((WebsocketClient)receiver).lastActivityTime = System.currentTimeMillis();
             break;
          case "b()V":
-            ((WebsocketClient)obj).enabled = false;
-            ScheduledExecutorService scheduledExecutorService = ((WebsocketClient)obj).reconnectScheduler;
-            scheduledExecutorService.shutdown();
+            ((WebsocketClient)receiver).enabled = false;
+            ScheduledExecutorService scheduler = ((WebsocketClient)receiver).reconnectScheduler;
+            scheduler.shutdown();
             break;
          case "c(Ljava/lang/String;Z)V":
-            localPresence((String)objs[0], (Boolean)objs[1]);
+            localPresence((String)arguments[0], (Boolean)arguments[1]);
             break;
          case "c()Ljava/lang/String;":
             return WebsocketState.getField340(VALUES);
@@ -151,44 +145,41 @@ public class WebsocketClient {
             unavailable("服务器CRC数据请求");
             break;
          default:
-            throw new IllegalArgumentException("Unknown offline operation: " + str);
+            throw new IllegalArgumentException("Unknown offline operation: " + methodName);
       }
 
       return null;
    }
 
-   private static void localPresence(String str, boolean flag) throws Throwable {
-      Objects.requireNonNull(str, "playerId");
-      CopyOnWriteArraySet copyOnWriteArraySet = UserUUIDList.onlineUsers;
-      ArrayList arrayList = new ArrayList<>(List.of(str));
-      OfflineProfile offlineProfile = OfflineProfile.LOCAL;
-      String str2 = offlineProfile.username();
-      List list = arrayList;
-      OnlineUser onlineUser = new OnlineUser(str2, flag, list);
+   private static void localPresence(String uuid, boolean pvpEnabled) {
+      Objects.requireNonNull(uuid, "playerId");
+      CopyOnWriteArraySet<OnlineUser> onlineUsers = UserUUIDList.onlineUsers;
+      List<String> uuids = new ArrayList<>(List.of(uuid));
+      OnlineUser localUser = new OnlineUser(OfflineProfile.LOCAL.username(), pvpEnabled, uuids);
 
-      for (Object obj : copyOnWriteArraySet) {
-         String username = ((OnlineUser)obj).getUsername();
+      for (OnlineUser onlineUser : onlineUsers) {
+         String username = onlineUser.getUsername();
          if (OfflineProfile.LOCAL.username().equals(username)) {
-            copyOnWriteArraySet.remove(obj);
+            onlineUsers.remove(onlineUser);
          }
       }
 
-      copyOnWriteArraySet.add(onlineUser);
+      onlineUsers.add(localUser);
    }
 
-   private static void unavailable(String str) {
-      if (REPORTED.add(str)) {
-         System.out.println("[Southside] 离线模式：" + str + "不可用。");
+   private static void unavailable(String operation) {
+      if (REPORTED.add(operation)) {
+         System.out.println("[Southside] 离线模式：" + operation + "不可用。");
       }
    }
 
    static class Listener implements WebSocket.Listener {
-      private final StringBuilder stringBuilder;
+      private final StringBuilder messageBuffer;
       final WebsocketClient client;
 
       private Listener(WebsocketClient websocketClient) {
          this.client = websocketClient;
-         this.stringBuilder = new StringBuilder();
+         this.messageBuffer = new StringBuilder();
       }
 
       @Override
@@ -199,7 +190,7 @@ public class WebsocketClient {
          if (!this.client.enabled) {
             this.client.enabled = true;
             this.client.startHealthCheck();
-            this.client.S();
+            this.client.startPing();
          }
       }
 
@@ -212,10 +203,10 @@ public class WebsocketClient {
 
       @Override
       public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
-         this.stringBuilder.append(data);
+         this.messageBuffer.append(data);
          if (last) {
-            this.client.onServerMessage(this.stringBuilder.toString());
-            this.stringBuilder.setLength(0);
+            this.client.onServerMessage(this.messageBuffer.toString());
+            this.messageBuffer.setLength(0);
          }
 
          this.client.webSocket.request(1L);

@@ -6,14 +6,13 @@ import dev.southside.utils.render.ShaderStorageBuffer;
 import dev.southside.utils.render.UniformBuffer;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.ref.Reference;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Formatter;
 import java.util.Locale;
 import java.util.Map;
-import lombok.Generated;
-import lombok.SneakyThrows;
 import net.minecraft.util.Identifier;
 import org.apache.commons.io.IOUtils;
 import org.lwjgl.opengl.GL45C;
@@ -23,206 +22,185 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class ShaderRegistry {
-   @Generated
-   public static final Logger logger = LoggerFactory.getLogger(ShaderRegistry.class);
-   public static final Map<String, ShaderStage> shaders = new Object2ObjectOpenHashMap<>();
-   public static final Map<String, UniformBuffer> uniformBlocks = new Object2ObjectOpenHashMap<>();
-   public static final Map<String, ShaderStorageBuffer> uniforms = new Object2ObjectOpenHashMap<>();
+   private static final Logger LOGGER = LoggerFactory.getLogger(ShaderRegistry.class);
+   private static final int DEFAULT_UNIFORM_BLOCK_SIZE = 136;
+   private static final Map<String, ShaderStage> SHADERS = new Object2ObjectOpenHashMap<>();
+   private static final Map<String, UniformBuffer> UNIFORM_BLOCKS = new Object2ObjectOpenHashMap<>();
+   private static final Map<String, ShaderStorageBuffer> STORAGE_BUFFERS = new Object2ObjectOpenHashMap<>();
 
-   @SneakyThrows
-   public static ShaderStage createShader(ByteBuffer byteBuffer, String str, ShaderType shaderType) {
-      int n = GL45C.glCreateShader(shaderType.glShaderType);
-      if (n == 0) {
+   public static ShaderStage compileShader(ByteBuffer sourceBuffer, String sourceName, ShaderType type) {
+      int shaderId = GL45C.glCreateShader(type.glShaderType);
+      if (shaderId == 0) {
          return null;
-      } else {
-         try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-            long l = memoryStack.npointer(byteBuffer);
-            long l2 = memoryStack.nint(byteBuffer.remaining());
-            GL45C.nglShaderSource(n, 1, l, l2);
-         } finally {
-            Reference.reachabilityFence(byteBuffer);
-         }
+      }
 
-         GL45C.glCompileShader(n);
-         String str2 = MemoryUtil.memUTF8(byteBuffer);
-         if (GL45C.glGetShaderi(n, 35713) == 0) {
-            String str3 = GL45C.glGetShaderInfoLog(n);
-            GL45C.glDeleteShader(n);
-            createShader(str2, str3);
-            return null;
-         } else {
-            ShaderStage shaderStage = new ShaderStage(shaderType, n, str, str2);
-            shaders.put(str, shaderStage);
-            return shaderStage;
-         }
+      try (MemoryStack stack = MemoryStack.stackPush()) {
+         long sourcePointer = stack.npointer(sourceBuffer);
+         long sourceLengthPointer = stack.nint(sourceBuffer.remaining());
+         GL45C.nglShaderSource(shaderId, 1, sourcePointer, sourceLengthPointer);
+      } finally {
+         Reference.reachabilityFence(sourceBuffer);
+      }
+
+      GL45C.glCompileShader(shaderId);
+      String source = MemoryUtil.memUTF8(sourceBuffer);
+      if (GL45C.glGetShaderi(shaderId, GL45C.GL_COMPILE_STATUS) == 0) {
+         String infoLog = GL45C.glGetShaderInfoLog(shaderId);
+         GL45C.glDeleteShader(shaderId);
+         logCompilationFailure(source, infoLog);
+         return null;
+      }
+
+      ShaderStage shader = new ShaderStage(type, shaderId, sourceName, source);
+      SHADERS.put(sourceName, shader);
+      return shader;
+   }
+
+   public static ShaderStage compileShader(String source, String sourceName, ShaderType type) {
+      return compileShader(MemoryUtil.memUTF8(source), sourceName, type);
+   }
+
+   public static ShaderStage loadShader(Identifier resourceId, String sourceName, ShaderType type) {
+      try (InputStream input = MinecraftInstance.client.getResourceManager().open(resourceId)) {
+         return compileShader(IOUtils.toString(input, StandardCharsets.UTF_8), sourceName, type);
+      } catch (IOException exception) {
+         throw new RuntimeException("Failed to compile shader ", exception);
       }
    }
 
-   public static void createShader(String[] strs, String[] strs2, String str) {
-      Formatter formatter = new Formatter();
-      formatter.format("Program linking error%n");
-      formatter.format("---------------------%n");
+   public static GlProgram createProgram(ShaderStage... shaders) {
+      return createProgram(false, null, shaders);
+   }
 
-      for (int i = 0; i < strs.length; i++) {
-         if (strs2[i] != null) {
-            formatter.format("%s%n", strs[i]);
-            String[] strs3 = strs2[i].split("\n");
+   public static GlProgram createProgram(boolean bindMatrixBlock, ShaderStage... shaders) {
+      return createProgram(bindMatrixBlock, null, shaders);
+   }
 
-            for (int j = 0; j < strs3.length; j++) {
-               formatter.format(Locale.ROOT, "%4d\t%s%n", j + 1, strs3[j]);
-            }
-         }
+   public static GlProgram createProgram(ShaderProgramInitializer initializer, ShaderStage... shaders) {
+      return createProgram(false, initializer, shaders);
+   }
+
+   public static GlProgram createProgram(boolean bindMatrixBlock, ShaderProgramInitializer initializer, ShaderStage... shaders) {
+      int programId = GL45C.glCreateProgram();
+      for (ShaderStage shader : shaders) {
+         shader.attachProgram(programId);
       }
 
-      formatter.format(str);
-      logger.error(formatter.toString());
-   }
-
-   public static ShaderStorageBuffer createShader(String str) {
-      return uniforms.get(str);
-   }
-
-   public static UniformBuffer createUniformBlockCached(int n, String str) {
-      return createUniformBlock(n);
-   }
-
-   public static UniformBuffer createUniformBlock(int n) {
-      UniformBuffer uniformBuffer = new UniformBuffer();
-      uniformBuffer.allocateStorage((long)n);
-      return uniformBuffer;
-   }
-
-   public static ShaderStorageBuffer createShader(int n, String str) {
-      return createShader(n);
-   }
-
-   public static GlProgram createShader(ShaderStage... shaderStages) {
-      return createShader(false, null, shaderStages);
-   }
-
-   public static ShaderStorageBuffer createShader(String str, int n) {
-      return uniforms.computeIfAbsent(str, var1x -> createShader(n, var1x));
-   }
-
-   @SneakyThrows
-   public static GlProgram createShader(boolean flag, ShaderProgramInitializer shaderProgramInitializer, ShaderStage... shaderStages) {
-      int n = GL45C.glCreateProgram();
-
-      for (ShaderStage shaderStage : shaderStages) {
-         shaderStage.attachProgram(n);
-      }
-
-      GL45C.glLinkProgram(n);
-      if (GL45C.glGetProgrami(n, 35714) == 0) {
-         Object obj;
+      GL45C.glLinkProgram(programId);
+      if (GL45C.glGetProgrami(programId, GL45C.GL_LINK_STATUS) == 0) {
          try {
-            String str = GL45C.glGetProgramInfoLog(n);
-            String[] strs = new String[shaderStages.length];
-
-            for (int i = 0; i < strs.length; i++) {
-               strs[i] = shaderStages[i].getSourceName() + " / " + shaderStages[i].getType().displayName;
+            String infoLog = GL45C.glGetProgramInfoLog(programId);
+            String[] sourceNames = new String[shaders.length];
+            for (int index = 0; index < shaders.length; index++) {
+               sourceNames[index] = shaders[index].getSourceName() + " / " + shaders[index].getType().displayName;
             }
 
-            String[] strs2 = new String[shaderStages.length];
-
-            for (int j = 0; j < strs.length; j++) {
-               strs2[j] = shaderStages[j].getSource();
+            String[] sources = new String[shaders.length];
+            for (int index = 0; index < shaders.length; index++) {
+               sources[index] = shaders[index].getSource();
             }
 
-            createShader(strs, strs2, str);
-            obj = null;
+            logLinkFailure(sourceNames, sources, infoLog);
+            return null;
          } finally {
-            GL45C.glDeleteProgram(n);
+            GL45C.glDeleteProgram(programId);
          }
+      }
 
-         return (GlProgram)obj;
-      } else {
-         for (ShaderStage shaderStage2 : shaderStages) {
-            shaderStage2.detachProgram(n);
-            if (shaderStage2.isFragment()) {
-               shaders.remove(shaderStage2.getSourceName()).delete();
-            }
+      for (ShaderStage shader : shaders) {
+         shader.detachProgram(programId);
+         if (shader.isFragment()) {
+            SHADERS.remove(shader.getSourceName()).delete();
          }
+      }
 
-         GlProgram glProgram = new GlProgram(n);
-         if (flag) {
-            glProgram.bindUniformBlock("MatrixBlock");
-         }
+      GlProgram program = new GlProgram(programId);
+      if (bindMatrixBlock) {
+         program.bindUniformBlock("MatrixBlock");
+      }
+      if (initializer != null) {
+         initializer.initialize(program);
+      }
+      return program;
+   }
 
-         if (shaderProgramInitializer != null) {
-            shaderProgramInitializer.initialize(glProgram);
-         }
+   public static UniformBuffer createUniformBlock(int sizeBytes) {
+      UniformBuffer buffer = new UniformBuffer();
+      buffer.allocateStorage(sizeBytes);
+      return buffer;
+   }
 
-         return glProgram;
+   public static UniformBuffer getOrCreateUniformBlock(String name) {
+      return UNIFORM_BLOCKS.computeIfAbsent(name, ignored -> createUniformBlock(DEFAULT_UNIFORM_BLOCK_SIZE));
+   }
+
+   public static UniformBuffer getUniformBlock(String name) {
+      return UNIFORM_BLOCKS.get(name);
+   }
+
+   public static void bindUniformBlock(String name) {
+      UniformBuffer buffer = getUniformBlock(name);
+      if (buffer != null) {
+         buffer.bindBase();
       }
    }
 
-   public static GlProgram createShader(boolean flag, ShaderStage... shaderStages) {
-      return createShader(flag, null, shaderStages);
+   public static ShaderStorageBuffer createShaderStorageBuffer(int sizeBytes) {
+      ShaderStorageBuffer buffer = new ShaderStorageBuffer();
+      buffer.allocate(sizeBytes);
+      return buffer;
    }
 
-   public static ShaderStorageBuffer createShader(int n) {
-      ShaderStorageBuffer shaderStorageBuffer = new ShaderStorageBuffer();
-      shaderStorageBuffer.allocate((long)n);
-      return shaderStorageBuffer;
+   public static ShaderStorageBuffer getOrCreateShaderStorageBuffer(String name, int sizeBytes) {
+      return STORAGE_BUFFERS.computeIfAbsent(name, ignored -> createShaderStorageBuffer(sizeBytes));
    }
 
-   public static void createShader(String str, String str2) {
+   public static ShaderStorageBuffer getShaderStorageBuffer(String name) {
+      return STORAGE_BUFFERS.get(name);
+   }
+
+   public static void bindShaderStorageBuffer(String name, int binding) {
+      ShaderStorageBuffer buffer = getShaderStorageBuffer(name);
+      if (buffer != null) {
+         buffer.bindBase(binding);
+      }
+   }
+
+   public static void closeBuffers() {
+      UNIFORM_BLOCKS.values().forEach(UniformBuffer::close);
+      STORAGE_BUFFERS.values().forEach(ShaderStorageBuffer::close);
+      UNIFORM_BLOCKS.clear();
+      STORAGE_BUFFERS.clear();
+   }
+
+   private static void logCompilationFailure(String source, String infoLog) {
       Formatter formatter = new Formatter();
       formatter.format("Shader compilation error%n");
       formatter.format("------------------------%n");
-      String[] strs = str.split("\n");
-
-      for (int i = 0; i < strs.length; i++) {
-         formatter.format(Locale.ROOT, "%4d\t%s%n", i + 1, strs[i]);
+      String[] lines = source.split("\n");
+      for (int index = 0; index < lines.length; index++) {
+         formatter.format(Locale.ROOT, "%4d\t%s%n", index + 1, lines[index]);
       }
 
-      formatter.format(str2);
-      logger.error(formatter.toString());
+      formatter.format(infoLog);
+      LOGGER.error(formatter.toString());
    }
 
-   public static ShaderStage createShader(String str, String str2, ShaderType shaderType) {
-      return createShader(MemoryUtil.memUTF8(str), str2, shaderType);
-   }
-
-   public static UniformBuffer getOrCreateUniformBlock(String str) {
-      return uniformBlocks.computeIfAbsent(str, var0x -> createUniformBlockCached(136, var0x));
-   }
-
-   public static GlProgram createShader(ShaderProgramInitializer shaderProgramInitializer, ShaderStage... shaderStages) {
-      return createShader(false, shaderProgramInitializer, shaderStages);
-   }
-
-   public static UniformBuffer getUniformBlock(String str) {
-      return uniformBlocks.get(str);
-   }
-
-   public static void bindShaderStorageBuffer(String str, int n) {
-      ShaderStorageBuffer shaderStorageBuffer = createShader(str);
-      if (shaderStorageBuffer != null) {
-         shaderStorageBuffer.bindBase(n);
+   private static void logLinkFailure(String[] sourceNames, String[] sources, String infoLog) {
+      Formatter formatter = new Formatter();
+      formatter.format("Program linking error%n");
+      formatter.format("---------------------%n");
+      for (int shaderIndex = 0; shaderIndex < sourceNames.length; shaderIndex++) {
+         if (sources[shaderIndex] != null) {
+            formatter.format("%s%n", sourceNames[shaderIndex]);
+            String[] lines = sources[shaderIndex].split("\n");
+            for (int lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+               formatter.format(Locale.ROOT, "%4d\t%s%n", lineIndex + 1, lines[lineIndex]);
+            }
+         }
       }
-   }
 
-   public static void bindUniformBlock(String str) {
-      UniformBuffer uniformBlock = getUniformBlock(str);
-      if (uniformBlock != null) {
-         uniformBlock.bindBase();
-      }
-   }
-
-   public static void createShader() {
-      uniformBlocks.values().forEach(UniformBuffer::close);
-      uniforms.values().forEach(ShaderStorageBuffer::close);
-      uniformBlocks.clear();
-      uniforms.clear();
-   }
-
-   public static ShaderStage createShader(Identifier identifier, String str, ShaderType shaderType) {
-      try {
-         return createShader(IOUtils.toString(MinecraftInstance.client.getResourceManager().open(identifier), StandardCharsets.UTF_8), str, shaderType);
-      } catch (IOException ioException) {
-         throw new RuntimeException("Failed to compile shader ", ioException);
-      }
+      formatter.format(infoLog);
+      LOGGER.error(formatter.toString());
    }
 }

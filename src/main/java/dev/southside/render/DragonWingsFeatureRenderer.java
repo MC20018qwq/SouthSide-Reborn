@@ -36,16 +36,12 @@ public class DragonWingsFeatureRenderer extends FeatureRenderer<PlayerEntityRend
       matrices.pop();
    }
 
-   @Override
-   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
-      this.renderWings(matrices, vertexConsumers, light, state, yawDegrees, pitch);
-   }
-
    public DragonWingsFeatureRenderer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
       super(context);
    }
 
-   public void renderWings(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
+   @Override
+   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
       PlayerAppearance appearance = Southside.INSTANCE.getModuleManager().getModuleByClass(PlayerAppearance.class);
       if (appearance.dragonWings.getValue() && appearance.isEnabled() && !state.invisible && state.id == MinecraftClient.getInstance().player.getId()) {
          matrices.push();

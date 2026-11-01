@@ -7,8 +7,8 @@ public class SprintPacketEvent extends Event {
    public boolean sprinting;
 
    @Generated
-   public void setSprinting(boolean flag) {
-      this.sprinting = flag;
+   public void setSprinting(boolean sprinting) {
+      this.sprinting = sprinting;
    }
 
    @Generated
@@ -17,7 +17,7 @@ public class SprintPacketEvent extends Event {
    }
 
    @Generated
-   public SprintPacketEvent(boolean flag) {
-      this.sprinting = flag;
+   public SprintPacketEvent(boolean sprinting) {
+      this.sprinting = sprinting;
    }
 }

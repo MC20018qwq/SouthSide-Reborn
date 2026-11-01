@@ -194,10 +194,10 @@ public class NameTags extends Module {
          renderer.getTextWidth(context, health, 12.0F, Fonts.REGULAR)) + 18.0F : 197.5F;
       float left = -width / 2.0F;
       float healthWidth = width * healthRatio(entity);
-      float lineHeight = renderer.getLineHeight(context, 12.0F, Fonts.REGULAR);
+      float lineHeight = renderer.getTextHeight(context, 12.0F, Fonts.REGULAR);
       float textY = PANEL_TOP + (((retro ? 60.0F : 52.5F) - 30.0F) / 2.0F + lineHeight / 2.0F);
       if (backgroundGlow.getValue()) {
-         renderer.drawRoundedGlowShadow(context, left, PANEL_TOP, width, PANEL_HEIGHT,
+         renderer.drawDropShadow(context, left, PANEL_TOP, width, PANEL_HEIGHT,
             10.0F, 0.0F, CORNER_RADIUS, PANEL_BACKGROUND);
       }
 
@@ -218,13 +218,13 @@ public class NameTags extends Module {
          renderer.drawRoundedRect(context, left, PANEL_TOP, width, PANEL_HEIGHT, PANEL_BACKGROUND.getRGB(), CORNER_RADIUS);
          Scissor healthBar = scissors.scissor(context, left, -14.0F, healthWidth, 4.0F);
          try {
-            renderer.drawRoundedRectVarying(context, left, PANEL_TOP, width, PANEL_HEIGHT,
+            renderer.drawRoundedRectVaried(context, left, PANEL_TOP, width, PANEL_HEIGHT,
                Color.WHITE.getRGB(), 0.0F, 0.0F, CORNER_RADIUS, CORNER_RADIUS);
          } finally {
             scissors.resetScissor(context, healthBar);
          }
-         renderer.drawTextCenteredTop(context, name, left + 9.0F, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
-         renderer.drawTextCenteredTop(context, health, left + 9.0F, textY + lineHeight + 4.5F, Color.WHITE.getRGB(), 8.0F, Fonts.REGULAR);
+         renderer.drawTextWithFormatting(context, name, left + 9.0F, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
+         renderer.drawTextWithFormatting(context, health, left + 9.0F, textY + lineHeight + 4.5F, Color.WHITE.getRGB(), 8.0F, Fonts.REGULAR);
       }
    }
 
@@ -232,15 +232,15 @@ public class NameTags extends Module {
                                        String name, String health, int backgroundColor, int textColor) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       renderer.drawRoundedRect(context, left, PANEL_TOP, width, PANEL_HEIGHT, backgroundColor, CORNER_RADIUS);
-      renderer.drawTextCenteredTop(context, name, left + 9.0F, textY, textColor, 18.0F, Fonts.SEMIBOLD);
-      renderer.drawTextCenteredTop(context, health, left + 9.0F, textY + lineHeight + 4.5F, textColor, 12.0F, Fonts.REGULAR);
+      renderer.drawTextWithFormatting(context, name, left + 9.0F, textY, textColor, 18.0F, Fonts.SEMIBOLD);
+      renderer.drawTextWithFormatting(context, health, left + 9.0F, textY + lineHeight + 4.5F, textColor, 12.0F, Fonts.REGULAR);
    }
 
    private void drawCompactPanel(long context, LivingEntity entity, String name, double distance, boolean summer) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       String health = " " + (int)entity.getHealth() + "HP";
       String range = " " + String.format("%.1f", distance) + "m";
-      float lineHeight = renderer.getLineHeight(context, 13.0F, Fonts.SEMIBOLD);
+      float lineHeight = renderer.getTextHeight(context, 13.0F, Fonts.SEMIBOLD);
       float nameWidth = renderer.getTextWidth(context, name, 13.0F, Fonts.SEMIBOLD);
       float healthWidth = renderer.getTextWidth(context, health, 13.0F, Fonts.SEMIBOLD);
       float rangeWidth = renderer.getTextWidth(context, range, 13.0F, Fonts.SEMIBOLD);
@@ -250,7 +250,7 @@ public class NameTags extends Module {
       float top = -height / 2.0F;
       if (summer) {
          if (backgroundGlow.getValue()) {
-            renderer.drawRoundedGlowShadow(context, left, top, width, height, 10.0F, 0.0F, CORNER_RADIUS, SUMMER_BACKGROUND);
+            renderer.drawDropShadow(context, left, top, width, height, 10.0F, 0.0F, CORNER_RADIUS, SUMMER_BACKGROUND);
          }
          renderer.drawRoundedRect(context, left, top, width, height, SUMMER_BACKGROUND.getRGB(), CORNER_RADIUS);
       } else {
@@ -258,11 +258,11 @@ public class NameTags extends Module {
       }
       float textY = top + 10.0F + lineHeight / 2.0F;
       float textX = left + 10.0F;
-      renderer.drawTextCenteredTop(context, name, textX, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
+      renderer.drawTextWithFormatting(context, name, textX, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
       textX += nameWidth;
-      renderer.drawTextCenteredTop(context, health, textX, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
+      renderer.drawTextWithFormatting(context, health, textX, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
       textX += healthWidth;
-      renderer.drawTextCenteredTop(context, range, textX, textY, summer ? 0xFF808080 : 0xFFB4B4B4, 13.0F, Fonts.SEMIBOLD);
+      renderer.drawTextWithFormatting(context, range, textX, textY, summer ? 0xFF808080 : 0xFFB4B4B4, 13.0F, Fonts.SEMIBOLD);
       if (!summer) {
          renderer.drawRect(context, left, top + height, width, 2.0F, 0x1EFFFFFF);
          renderer.drawRect(context, left, top + height, width * healthRatio(entity), 2.0F, 0xDCFFFFFF);

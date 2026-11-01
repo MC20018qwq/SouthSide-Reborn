@@ -13,7 +13,8 @@ public class WingModel extends EntityModel<PlayerEntityRenderState> {
    public final ModelPart wing = this.root.getChild("wing");
    public final ModelPart wingTip = this.wing.getChild("wingtip");
 
-   public void setAnglesForState(PlayerEntityRenderState state) {
+   @Override
+   public void setAngles(PlayerEntityRenderState state) {
    }
 
    public WingModel() {

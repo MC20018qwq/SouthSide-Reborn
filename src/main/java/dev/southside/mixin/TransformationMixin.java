@@ -16,10 +16,10 @@ public abstract class TransformationMixin {
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onApplyHead(boolean flag, MatrixStack matrixStack, CallbackInfo callbackInfo) {
+   private void onApplyHead(boolean leftHanded, MatrixStack matrixStack, CallbackInfo callbackInfo) {
       ItemTransformEvent itemTransformEvent = (ItemTransformEvent)Southside.INSTANCE
          .getEventBus()
-         .postCancellableEvent(ItemTransformEvent.getInstance((Transformation)(Object)this, flag, matrixStack));
+         .postCancellableEvent(ItemTransformEvent.getInstance((Transformation)(Object)this, leftHanded, matrixStack));
       if (itemTransformEvent.isCancelled()) {
          callbackInfo.cancel();
       }

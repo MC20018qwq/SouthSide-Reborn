@@ -17,7 +17,7 @@ public class PlayerEntityRendererMixin {
       method = {"Lnet/minecraft/client/render/entity/PlayerEntityRenderer;<init>(Lnet/minecraft/client/render/entity/EntityRendererFactory$Context;Z)V"},
       at = {@At("RETURN")}
    )
-   private void onInitReturn(Context context, boolean flag, CallbackInfo callbackInfo) {
+   private void onInitReturn(Context context, boolean slim, CallbackInfo callbackInfo) {
       PlayerEntityRenderer playerEntityRenderer = (PlayerEntityRenderer)(Object)this;
       playerEntityRenderer.addFeature(new DragonWingsFeatureRenderer((FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel>)(Object)this));
    }

@@ -16,7 +16,7 @@ public class Switch extends Option<Boolean> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.SWITCH;
    }
 

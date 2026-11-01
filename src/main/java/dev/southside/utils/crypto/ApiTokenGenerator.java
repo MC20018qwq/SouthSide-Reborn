@@ -7,29 +7,29 @@ import java.time.Instant;
 import java.util.Base64;
 
 public class ApiTokenGenerator {
-   public static String sha256Hex(String str) {
+   public static String sha256Hex(String input) {
       try {
-         MessageDigest instance = MessageDigest.getInstance("SHA-256");
-         byte[] bs = instance.digest(str.getBytes(StandardCharsets.UTF_8));
-         StringBuilder stringBuilder = new StringBuilder();
+         MessageDigest digest = MessageDigest.getInstance("SHA-256");
+         byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+         StringBuilder hex = new StringBuilder();
 
-         for (byte b : bs) {
-            stringBuilder.append(String.format("%02x", b));
+         for (byte value : hash) {
+            hex.append(String.format("%02x", value));
          }
 
-         return stringBuilder.toString();
-      } catch (NoSuchAlgorithmException noSuchAlgorithmException) {
-         throw new RuntimeException("SHA-256 not supported", noSuchAlgorithmException);
+         return hex.toString();
+      } catch (NoSuchAlgorithmException exception) {
+         throw new RuntimeException("SHA-256 not supported", exception);
       }
    }
 
    public static String generateToken() {
-      String str = "testkey";
+      String prefix = "testkey";
       long epochSecond = Instant.now().getEpochSecond();
-      String str2 = Long.toString(epochSecond);
-      String str3 = str + str2;
-      String str4 = sha256Hex(str3);
-      String str5 = str2 + ":" + str4;
-      return Base64.getEncoder().encodeToString(str5.getBytes(StandardCharsets.UTF_8));
+      String timestamp = Long.toString(epochSecond);
+      String signatureInput = prefix + timestamp;
+      String signature = sha256Hex(signatureInput);
+      String token = timestamp + ":" + signature;
+      return Base64.getEncoder().encodeToString(token.getBytes(StandardCharsets.UTF_8));
    }
 }

@@ -3,7 +3,7 @@ package dev.southside.detector;
 import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.Southside;
-import dev.southside.gui.ComponentScreen;
+import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
 import dev.southside.module.impl.misc.HackerDetector;
@@ -229,9 +229,9 @@ public class HackerProfile {
             .addMessage(Text.empty().append(ChatUtils.chatPrefix).append(Text.literal(message)));
       }
       if (detector.notification.getValue()
-         && (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof ComponentScreen)) {
+         && (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof OneUIScreen)) {
          EaseInOutQuad progress = new EaseInOutQuad(3000, 0.0F, 1.0F, false);
-         Notifications.INSTANCE.show("HackerDetector", player.getName().getString() + " → " + checkName,
+         Notifications.INSTANCE.send("HackerDetector", player.getName().getString() + " → " + checkName,
             Notification.iconInfo, 3000.0F, () -> Notification.getAnimationProgress(progress));
       }
    }

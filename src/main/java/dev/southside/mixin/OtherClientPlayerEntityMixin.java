@@ -18,25 +18,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({OtherClientPlayerEntity.class})
 public abstract class OtherClientPlayerEntityMixin extends Entity implements PositionAccess {
    @Unique
-   private int W;
+   private int interpolationTicks;
    @Unique
-   private Vec3d d;
+   private Vec3d interpolatedPosition;
    @Unique
-   private Vec3d c;
+   private Vec3d targetPosition;
 
    @Override
-   public Vec3d getPrevPosition() {
-      return this.d;
+   public Vec3d getInterpolatedPosition() {
+      return this.interpolatedPosition;
    }
 
    @Override
-   public void setPrevPosition(Vec3d vec3d) {
-      this.c = vec3d;
+   public void setTargetPosition(Vec3d position) {
+      this.targetPosition = position;
    }
 
+   @Override
    @Unique
-   public void setPositionVec(Vec3d vec3d) {
-      this.d = vec3d;
+   public void setInterpolatedPosition(Vec3d position) {
+      this.interpolatedPosition = position;
    }
 
    public OtherClientPlayerEntityMixin() {
@@ -44,8 +45,8 @@ public abstract class OtherClientPlayerEntityMixin extends Entity implements Pos
    }
 
    @Override
-   public Vec3d getPosition() {
-      return this.c;
+   public Vec3d getTargetPosition() {
+      return this.targetPosition;
    }
 
    @Inject(
@@ -58,15 +59,15 @@ public abstract class OtherClientPlayerEntityMixin extends Entity implements Pos
          shift = Shift.BEFORE
       )}
    )
-   private void onTickMovementField(CallbackInfo callbackInfo) {
-      if (this.W > 0) {
-         double d = 1.0 / (double)this.W;
-         double d2 = MathHelper.lerp(d, this.d.x, this.c.x);
-         double d3 = MathHelper.lerp(d, this.d.y, this.c.y);
-         double d4 = MathHelper.lerp(d, this.d.z, this.c.z);
-         this.d = new Vec3d(d2, d3, d4);
-         this.setBoundingBox(this.dimensions.getBoxAt(this.d));
-         this.W--;
+   private void interpolateBoundingBox(CallbackInfo callbackInfo) {
+      if (this.interpolationTicks > 0) {
+         double fraction = 1.0 / (double)this.interpolationTicks;
+         double x = MathHelper.lerp(fraction, this.interpolatedPosition.x, this.targetPosition.x);
+         double y = MathHelper.lerp(fraction, this.interpolatedPosition.y, this.targetPosition.y);
+         double z = MathHelper.lerp(fraction, this.interpolatedPosition.z, this.targetPosition.z);
+         this.interpolatedPosition = new Vec3d(x, y, z);
+         this.setBoundingBox(this.dimensions.getBoxAt(this.interpolatedPosition));
+         this.interpolationTicks--;
       }
    }
 
@@ -74,8 +75,8 @@ public abstract class OtherClientPlayerEntityMixin extends Entity implements Pos
       method = {"Lnet/minecraft/client/network/OtherClientPlayerEntity;<init>(Lnet/minecraft/client/world/ClientWorld;Lcom/mojang/authlib/GameProfile;)V"},
       at = {@At("TAIL")}
    )
-   private void onInitTail(ClientWorld clientWorld, GameProfile gameProfile, CallbackInfo callbackInfo) {
-      this.d = this.c = Vec3d.ZERO;
+   private void onInitTail(ClientWorld world, GameProfile profile, CallbackInfo callbackInfo) {
+      this.interpolatedPosition = this.targetPosition = Vec3d.ZERO;
    }
 
    @Redirect(
@@ -85,24 +86,24 @@ public abstract class OtherClientPlayerEntityMixin extends Entity implements Pos
          target = "Lnet/minecraft/client/network/OtherClientPlayerEntity;lerpPosAndRotation(IDDDDD)V"
       )
    )
-   private void redirectTickMovement(OtherClientPlayerEntity otherClientPlayerEntity, int n, double d, double d2, double d3, double d4, double d5) {
-      double d6 = 1.0 / (double)n;
-      double d7 = MathHelper.lerp(d6, this.getX(), d);
-      double d8 = MathHelper.lerp(d6, this.getY(), d2);
-      double d9 = MathHelper.lerp(d6, this.getZ(), d3);
-      float f = (float)MathHelper.lerpAngleDegrees(d6, (double)this.getYaw(), d4);
-      float f2 = (float)MathHelper.lerp(d6, (double)this.getPitch(), d5);
-      this.setPos(d7, d8, d9);
-      this.setRotation(f, f2);
+   private void redirectTickMovement(OtherClientPlayerEntity player, int steps, double targetX, double targetY, double targetZ, double targetYaw, double targetPitch) {
+      double fraction = 1.0 / (double)steps;
+      double x = MathHelper.lerp(fraction, this.getX(), targetX);
+      double y = MathHelper.lerp(fraction, this.getY(), targetY);
+      double z = MathHelper.lerp(fraction, this.getZ(), targetZ);
+      float yaw = (float)MathHelper.lerpAngleDegrees(fraction, (double)this.getYaw(), targetYaw);
+      float pitch = (float)MathHelper.lerp(fraction, (double)this.getPitch(), targetPitch);
+      this.setPos(x, y, z);
+      this.setRotation(yaw, pitch);
    }
 
    @Override
-   public void setTicks(int n) {
-      this.W = n;
+   public void setInterpolationTicks(int ticks) {
+      this.interpolationTicks = ticks;
    }
 
    @Override
-   public int getTicks() {
-      return this.W;
+   public int getInterpolationTicks() {
+      return this.interpolationTicks;
    }
 }

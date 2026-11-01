@@ -1,17 +1,17 @@
 package dev.southside.utils.misc;
 
 public interface AttackAccessor {
-   boolean Q();
+   boolean hasTicked();
 
-   int K();
+   int getInitialTickCount();
 
-   void setEnabled(boolean flag);
+   void setScreenCloseFlag(boolean screenClosed);
 
-   boolean L();
+   boolean getScreenCloseFlag();
 
    void useItem();
 
-   void setAttackCooldown(int n);
+   void setAttackCooldown(int cooldownTicks);
 
    void attack();
 }

@@ -3,15 +3,15 @@ package dev.southside.utils.player;
 import net.minecraft.util.math.Vec3d;
 
 public interface PositionAccess {
-   void setPosition(Vec3d vec3d);
+   Vec3d getInterpolatedPosition();
 
-   void setTicks(int n);
+   void setInterpolatedPosition(Vec3d position);
 
-   Vec3d getPosition();
+   Vec3d getTargetPosition();
 
-   void setPrevPosition(Vec3d vec3d);
+   void setTargetPosition(Vec3d position);
 
-   Vec3d getPrevPosition();
+   int getInterpolationTicks();
 
-   int getTicks();
+   void setInterpolationTicks(int ticks);
 }

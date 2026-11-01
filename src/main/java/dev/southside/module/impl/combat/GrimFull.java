@@ -92,13 +92,13 @@ public class GrimFull extends Module {
       if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
          return;
       }
-      if (MovementUtils.minecraftClient.player.getVelocity() != null
+      if (MovementUtils.mc.player.getVelocity() != null
          && !MovementUtils.externalOverride
-         && MovementUtils.minecraftClient.player != null
+         && MovementUtils.mc.player != null
          && !MovementUtils.cancelMove) {
          MovementUtils.cancelMove = true;
-         MovementUtils.cameraOffset = MovementUtils.minecraftClient.player.getVelocity();
-         MovementUtils.savedFallDistance = MovementUtils.minecraftClient.player.fallDistance;
+         MovementUtils.savedVelocity = MovementUtils.mc.player.getVelocity();
+         MovementUtils.savedFallDistance = MovementUtils.mc.player.fallDistance;
       }
    }
 

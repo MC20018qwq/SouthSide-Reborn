@@ -18,25 +18,25 @@ public class CustomPayloadManager implements MinecraftInstance {
    public static final List<Runnable> pendingTasks = new ArrayList<>();
    public static final List<Identifier> channels = new ArrayList<>();
 
-   public static void addChannel(Identifier identifier) {
-      if (!channels.contains(identifier)) {
-         channels.add(identifier);
+   public static void addChannel(Identifier channel) {
+      if (!channels.contains(channel)) {
+         channels.add(channel);
       }
    }
 
-   public static void sendPayload(Identifier identifier, PacketByteBuf packetByteBuf) {
+   public static void sendPayload(Identifier channel, PacketByteBuf buffer) {
       if (client.getNetworkHandler() != null) {
-         client.getNetworkHandler().sendPacket(new CustomPayloadC2SPacket(new CustomPayloadManager.RawPayload(identifier, packetByteBuf)));
+         client.getNetworkHandler().sendPacket(new CustomPayloadC2SPacket(new CustomPayloadManager.RawPayload(channel, buffer)));
       }
    }
 
-   public static void appendBuffer(PacketByteBuf packetByteBuf, PacketByteBuf packetByteBuf2) {
-      packetByteBuf.writeBytes(packetByteBuf2.copy());
+   public static void appendBuffer(PacketByteBuf target, PacketByteBuf source) {
+      target.writeBytes(source.copy());
    }
 
-   public static void checkSize(PacketByteBuf packetByteBuf) {
-      int n = packetByteBuf.readableBytes();
-      if (n < 0 || n > 1145140) {
+   public static void checkSize(PacketByteBuf buffer) {
+      int size = buffer.readableBytes();
+      if (size < 0 || size > 1145140) {
          throw new IllegalArgumentException("Payload may not be larger than " + 1145140 + " bytes");
       }
    }
@@ -48,8 +48,8 @@ public class CustomPayloadManager implements MinecraftInstance {
    @EventHandler(
       priority = 11451
    )
-   public static void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.state == Stage.PRE && isInGame() && client.getNetworkHandler() != null) {
+   public static void onClientTickPost(TickEvent event) {
+      if (event.state == Stage.PRE && isInGame() && client.getNetworkHandler() != null) {
          for (Runnable runnable : pendingTasks) {
             runnable.run();
          }
@@ -58,12 +58,12 @@ public class CustomPayloadManager implements MinecraftInstance {
       }
    }
 
-   public static PacketByteBuf copyBufferAndClear(PacketByteBuf packetByteBuf) {
-      checkSize(packetByteBuf);
-      PacketByteBuf packetByteBuf2 = new PacketByteBuf(Unpooled.buffer());
-      packetByteBuf2.writeBytes(packetByteBuf.copy());
-      packetByteBuf.skipBytes(packetByteBuf.readableBytes());
-      return packetByteBuf2;
+   public static PacketByteBuf copyBufferAndClear(PacketByteBuf buffer) {
+      checkSize(buffer);
+      PacketByteBuf copy = new PacketByteBuf(Unpooled.buffer());
+      copy.writeBytes(buffer.copy());
+      buffer.skipBytes(buffer.readableBytes());
+      return copy;
    }
 
    public static boolean isInGame() {
@@ -74,8 +74,8 @@ public class CustomPayloadManager implements MinecraftInstance {
       public Identifier channel;
       public PacketByteBuf data;
 
-      public static CustomPayloadManager.RawPayload create(Identifier identifier, PacketByteBuf packetByteBuf) {
-         return new CustomPayloadManager.RawPayload(identifier, CustomPayloadManager.copyBufferAndClear(packetByteBuf));
+      public static CustomPayloadManager.RawPayload create(Identifier channel, PacketByteBuf buffer) {
+         return new CustomPayloadManager.RawPayload(channel, CustomPayloadManager.copyBufferAndClear(buffer));
       }
 
       @Override
@@ -83,17 +83,17 @@ public class CustomPayloadManager implements MinecraftInstance {
          return new Id<>(this.channel);
       }
 
-      public static PacketCodec codecForChannel(Identifier identifier) {
-         return CustomPayload.codecOf(CustomPayloadManager.RawPayload::write, var1 -> create(identifier, var1));
+      public static PacketCodec<PacketByteBuf, RawPayload> codecForChannel(Identifier channel) {
+         return CustomPayload.codecOf(RawPayload::write, buffer -> create(channel, buffer));
       }
 
-      public RawPayload(Identifier identifier, PacketByteBuf packetByteBuf) {
-         this.channel = identifier;
-         this.data = packetByteBuf;
+      public RawPayload(Identifier channel, PacketByteBuf data) {
+         this.channel = channel;
+         this.data = data;
       }
 
-      public void write(PacketByteBuf packetByteBuf) {
-         CustomPayloadManager.appendBuffer(packetByteBuf, this.data);
+      public void write(PacketByteBuf buffer) {
+         CustomPayloadManager.appendBuffer(buffer, this.data);
       }
    }
 }

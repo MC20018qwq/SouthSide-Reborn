@@ -34,7 +34,8 @@ public class ItemPhysics extends Module {
 
    @EventHandler
    public void onItemEntityRender(ItemEntityRenderEvent event) {
-      if (!(event.renderState instanceof ItemEntityRenderState state) || state.itemRenderState.isEmpty()) {
+      ItemEntityRenderState state = event.renderState;
+      if (state == null || state.itemRenderState.isEmpty()) {
          return;
       }
       ItemRenderState item = state.itemRenderState;
@@ -68,7 +69,7 @@ public class ItemPhysics extends Module {
                   float offsetOther = (random.nextFloat() * 2.0F - 1.0F) * 0.15F;
                   matrices.translate(offsetX, flat ? offsetOther : 0.0F, flat ? 0.0F : offsetOther);
                }
-               item.render(matrices, event.vertexConsumerProvider, event.number.intValue(), OverlayTexture.DEFAULT_UV);
+               item.render(matrices, event.vertexConsumerProvider, event.light, OverlayTexture.DEFAULT_UV);
             } finally {
                matrices.pop();
             }

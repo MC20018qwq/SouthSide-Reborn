@@ -1,6 +1,5 @@
 package dev.southside.utils.player;
 
-
 import dev.southside.Southside;
 import dev.southside.accessor.MutableVec3d;
 import dev.southside.event.Stage;
@@ -11,7 +10,6 @@ import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.SprintPacketEvent;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.types.Rotation;
-import lombok.Generated;
 import net.minecraft.block.AirBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -57,54 +55,54 @@ public class PlayerUtils implements MinecraftInstance {
          ? client.player.getStatusEffect(StatusEffects.SPEED).getAmplifier() + 1 : 0;
    }
 
-   public static Block blockRelativeToPlayer(double d, double d2, double d3) {
-      return client.world.getBlockState(client.player.getBlockPos().add((int)d, (int)d2, (int)d3)).getBlock();
+   public static Block blockRelativeToPlayer(double offsetX, double offsetY, double offsetZ) {
+      return client.world.getBlockState(client.player.getBlockPos().add((int)offsetX, (int)offsetY, (int)offsetZ)).getBlock();
    }
 
    public static boolean isForwardPressed() {
       return client.options.forwardKey.isPressed() && !client.options.backKey.isPressed();
    }
 
-   public static float getMovementYawFromInput(float f, float f2) {
+   public static float getMovementYawFromInput(float forwardInput, float sidewaysInput) {
       float yaw = MinecraftClient.getInstance().player.getYaw();
-      boolean flag = f > 0.0F;
+      boolean forward = forwardInput > 0.0F;
 
-      boolean flag2 = f < 0.0F;
+      boolean backward = forwardInput < 0.0F;
 
-      boolean flag3 = f2 > 0.0F;
+      boolean left = sidewaysInput > 0.0F;
 
-      boolean flag4 = f2 < 0.0F;
+      boolean right = sidewaysInput < 0.0F;
 
-      boolean flag5 = (flag3 || flag4);
+      boolean hasSidewaysInput = (left || right);
 
-      boolean flag6 = (flag || flag2);
+      boolean hasForwardInput = (forward || backward);
 
-      if (f != 0.0F || f2 != 0.0F) {
-         if (flag2 && !flag5) {
+      if (forwardInput != 0.0F || sidewaysInput != 0.0F) {
+         if (backward && !hasSidewaysInput) {
             return yaw + 180.0F;
          }
 
-         if (flag && flag4) {
+         if (forward && right) {
             return yaw + 45.0F;
          }
 
-         if (flag && flag3) {
+         if (forward && left) {
             return yaw - 45.0F;
          }
 
-         if (!flag6 && flag4) {
+         if (!hasForwardInput && right) {
             return yaw + 90.0F;
          }
 
-         if (!flag6 && flag3) {
+         if (!hasForwardInput && left) {
             return yaw - 90.0F;
          }
 
-         if (flag2 && flag4) {
+         if (backward && right) {
             return yaw + 135.0F;
          }
 
-         if (flag2) {
+         if (backward) {
             return yaw - 135.0F;
          }
       }
@@ -115,8 +113,8 @@ public class PlayerUtils implements MinecraftInstance {
    @EventHandler(
       priority = 200
    )
-   public void onSprintPacket(SprintPacketEvent sprintPacketEvent) {
-      if (!sprintPacketEvent.isSprinting()) {
+   public void onSprintPacket(SprintPacketEvent event) {
+      if (!event.isSprinting()) {
          sprintTickCounter = 0;
       } else {
          sprintTickCounter++;
@@ -127,100 +125,79 @@ public class PlayerUtils implements MinecraftInstance {
       if (client.player == null) {
          return false;
       } else {
-         FallingPlayer movementPredictor = new FallingPlayer(client.player);
+         FallingPlayer prediction = new FallingPlayer(client.player);
 
-         movementPredictor.calculate(1);
+         prediction.calculate(1);
 
-         BlockPos blockPos = new BlockPos((int)movementPredictor.getX(), (int)(client.player.getY() - 0.1), (int)movementPredictor.getZ());
-         return client.world.getBlockState(blockPos).getBlock() instanceof AirBlock && movementPredictor.getMotion().y < 0.0;
+         BlockPos below = new BlockPos((int)prediction.getX(), (int)(client.player.getY() - 0.1), (int)prediction.getZ());
+         return client.world.getBlockState(below).getBlock() instanceof AirBlock && prediction.getMotion().y < 0.0;
       }
    }
 
-   @Generated
    public static Vec3d getLastVelocity() {
       return lastPlayerVelocity;
    }
 
-   public static float wrapDegrees(float f) {
-      float f2 = f % 360.0F;
-      if (f2 >= 180.0F) {
-         f2 -= 360.0F;
+   public static float wrapDegrees(float angle) {
+      float wrapped = angle % 360.0F;
+      if (wrapped >= 180.0F) {
+         wrapped -= 360.0F;
       }
 
-      if (f2 < -180.0F) {
-         f2 += 360.0F;
+      if (wrapped < -180.0F) {
+         wrapped += 360.0F;
       }
 
-      return f2;
+      return wrapped;
    }
 
-   public static double[] getMovementVector(double d) {
-      float movementForward = client.player.input.movementForward;
-      float movementSideways = client.player.input.movementSideways;
+   public static double[] getMovementVector(double speed) {
+      float forward = client.player.input.movementForward;
+      float sideways = client.player.input.movementSideways;
       float yaw = client.player.getYaw();
-      if (movementForward != 0.0F) {
-         if (movementSideways > 0.0F) {
-            float f;
-            byte b;
-            if (!(movementForward > 0.0F)) {
-               b = 45;
-               f = yaw;
-            } else {
-               b = -45;
-               f = yaw;
-            }
-
-            yaw = f + (float)b;
-         } else if (movementSideways < 0.0F) {
-            float f2;
-            byte b2;
-            if (!(movementForward > 0.0F)) {
-               b2 = -45;
-               f2 = yaw;
-            } else {
-               b2 = 45;
-               f2 = yaw;
-            }
-
-            yaw = f2 + (float)b2;
+      if (forward != 0.0F) {
+         if (sideways > 0.0F) {
+            yaw += forward > 0.0F ? -45.0F : 45.0F;
+         } else if (sideways < 0.0F) {
+            yaw += forward > 0.0F ? 45.0F : -45.0F;
          }
 
-         movementSideways = 0.0F;
-         if (movementForward > 0.0F) {
-            movementForward = 1.0F;
-         } else if (movementForward < 0.0F) {
-            movementForward = -1.0F;
+         sideways = 0.0F;
+         if (forward > 0.0F) {
+            forward = 1.0F;
+         } else if (forward < 0.0F) {
+            forward = -1.0F;
          }
       }
 
-      double d2 = Math.sin(Math.toRadians((double)(yaw + 90.0F)));
-      double d3 = Math.cos(Math.toRadians((double)(yaw + 90.0F)));
-      double d4 = (double)movementForward * d * d3 + (double)movementSideways * d * d2;
-      double d5 = (double)movementForward * d * d2 - (double)movementSideways * d * d3;
-      return new double[]{d4, d5};
+      double sinYaw = Math.sin(Math.toRadians((double)(yaw + 90.0F)));
+      double cosYaw = Math.cos(Math.toRadians((double)(yaw + 90.0F)));
+      double x = (double)forward * speed * cosYaw + (double)sideways * speed * sinYaw;
+      double z = (double)forward * speed * sinYaw - (double)sideways * speed * cosYaw;
+      return new double[]{x, z};
    }
 
-   public static boolean isEntityInFov(Entity entity, double d) {
-      if (d >= 360.0) {
+   public static boolean isEntityInFov(Entity entity, double fieldOfView) {
+      if (fieldOfView >= 360.0) {
          return true;
       } else {
-         Vec3d cameraPosVec = client.player.getCameraPosVec(1.0F);
+         Vec3d cameraPosition = client.player.getCameraPosVec(1.0F);
          Vec3d center = entity.getBoundingBox().getCenter();
-         Vec3d vec3d4 = center.subtract(cameraPosVec);
-         double d2 = MathHelper.hypot(vec3d4.x, vec3d4.z);
-         float f = (float)(MathHelper.atan2(vec3d4.z, vec3d4.x) * (180.0 / Math.PI)) - 90.0F;
-         float f2 = (float)(-(MathHelper.atan2(vec3d4.y, d2) * (180.0 / Math.PI)));
-         Rotation rotation = new Rotation(f, f2);
-         double d3 = (double)MathHelper.angleBetween(rotation.yaw, client.player.getYaw());
-         double d4 = (double)MathHelper.angleBetween(rotation.pitch, client.player.getPitch());
-         double d5 = Math.hypot(d3, d4);
-         return d5 <= d;
+         Vec3d delta = center.subtract(cameraPosition);
+         double horizontalDistance = MathHelper.hypot(delta.x, delta.z);
+         float targetYaw = (float)(MathHelper.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
+         float targetPitch = (float)(-(MathHelper.atan2(delta.y, horizontalDistance) * (180.0 / Math.PI)));
+         Rotation rotation = new Rotation(targetYaw, targetPitch);
+         double yawDifference = (double)MathHelper.angleBetween(rotation.yaw, client.player.getYaw());
+         double pitchDifference = (double)MathHelper.angleBetween(rotation.pitch, client.player.getPitch());
+         double angularDistance = Math.hypot(yawDifference, pitchDifference);
+         return angularDistance <= fieldOfView;
       }
    }
 
-   public static boolean hasVerticalSpaceBelow(double d) {
-      for (byte b = 0; (double)b < d; b += 2) {
-         Box box = client.player.getBoundingBox().offset(0.0, (double)(-b), 0.0);
+   public static boolean hasVerticalSpaceBelow(double distance) {
+      for (int offset = 0; (double)offset < distance; offset += 2) {
+         Box box = client.player.getBoundingBox().offset(0.0, (double)(-offset), 0.0);
          if (!client.world.canCollide(client.player, box)) {
             return true;
          }
@@ -229,33 +206,22 @@ public class PlayerUtils implements MinecraftInstance {
       return false;
    }
 
-   public static void addVelocityInMovementDirection(double d) {
+   public static void addVelocityInMovementDirection(double speed) {
       ClientPlayerEntity player = client.player;
-      if (player != null) {
-         boolean flag;
-         if (client.player == null) {
-            flag = false;
-         } else if (client.player.sidewaysSpeed == 0.0F && client.player.forwardSpeed == 0.0F) {
-            flag = false;
-         } else {
-            flag = true;
-         }
-
-         if (flag) {
-            float movementSideways = client.player.input.movementSideways;
-            float movementForward = client.player.input.movementForward;
-            double d2 = Math.toRadians((double)getMovementYawFromInput(movementForward, movementSideways));
-            double d3 = (double)(-MathHelper.sin((float)d2)) * d;
-            double d4 = (double)MathHelper.cos((float)d2) * d;
-            player.addVelocity(d3, 0.0, d4);
-            return;
-         }
+      if (player == null || !isMoving()) {
+         return;
       }
+      float sideways = client.player.input.movementSideways;
+      float forward = client.player.input.movementForward;
+      double yawRadians = Math.toRadians((double)getMovementYawFromInput(forward, sideways));
+      double x = (double)(-MathHelper.sin((float)yawRadians)) * speed;
+      double z = (double)MathHelper.cos((float)yawRadians) * speed;
+      player.addVelocity(x, 0.0, z);
    }
 
-   public static float getHorizontalSpeed(PlayerEntity playerEntity) {
-      return playerEntity != null && client.world != null
-         ? (float)Math.sqrt(playerEntity.getVelocity().x * playerEntity.getVelocity().x + playerEntity.getVelocity().z * playerEntity.getVelocity().z)
+   public static float getHorizontalSpeed(PlayerEntity player) {
+      return player != null && client.world != null
+         ? (float)Math.sqrt(player.getVelocity().x * player.getVelocity().x + player.getVelocity().z * player.getVelocity().z)
          : 0.0F;
    }
 
@@ -265,8 +231,8 @@ public class PlayerUtils implements MinecraftInstance {
       } else if (client.player.getY() < 0.0) {
          return true;
       } else {
-         for (int i = (int)(client.player.getY() - 1.0); i >= 1; i--) {
-            if (!client.world.getBlockState(BlockPos.ofFloored(client.player.getX(), (double)i, client.player.getZ())).isAir()) {
+         for (int y = (int)(client.player.getY() - 1.0); y >= 1; y--) {
+            if (!client.world.getBlockState(BlockPos.ofFloored(client.player.getX(), (double)y, client.player.getZ())).isAir()) {
                return false;
             }
          }
@@ -275,8 +241,8 @@ public class PlayerUtils implements MinecraftInstance {
       }
    }
 
-   public static void setJumpCooldown(int n) {
-      jumpCooldownTicks = n;
+   public static void setJumpCooldown(int ticks) {
+      jumpCooldownTicks = ticks;
    }
 
    public static float getMovementYaw() {
@@ -284,20 +250,20 @@ public class PlayerUtils implements MinecraftInstance {
          return 0.0F;
       } else {
          float yaw = client.player.getYaw();
-         float f = 45.0F;
+         float diagonalOffset = 45.0F;
          Input input = client.player.input;
          if (input.movementForward < 0.0F) {
-            f = -45.0F;
+            diagonalOffset = -45.0F;
             yaw += 180.0F;
          }
 
          if (input.playerInput.left()) {
-            yaw -= f;
+            yaw -= diagonalOffset;
             if (input.movementForward == 0.0F) {
                yaw -= 45.0F;
             }
          } else if (input.playerInput.right()) {
-            yaw += f;
+            yaw += diagonalOffset;
             if (input.movementForward == 0.0F) {
                yaw += 45.0F;
             }
@@ -315,7 +281,7 @@ public class PlayerUtils implements MinecraftInstance {
       }
    }
 
-   public void resetToDefaults() {
+   public void registerEvents() {
       Southside.INSTANCE.getEventBus().subscribe(this);
    }
 
@@ -327,66 +293,66 @@ public class PlayerUtils implements MinecraftInstance {
       }
    }
 
-   public static void setAutoJumpEnabled(boolean flag) {
-      autoJumpEnabled = flag;
+   public static void setAutoJumpEnabled(boolean enabled) {
+      autoJumpEnabled = enabled;
    }
 
    public static boolean isOnClimbable() {
-      BlockState blockState = client.world.getBlockState(client.player.getBlockPos());
-      return (blockState.isIn(BlockTags.CLIMBABLE)
-         || !client.player.isOnGround() && client.player.getVelocity().y < 0.0 && blockState.getBlock() instanceof LadderBlock);
+      BlockState state = client.world.getBlockState(client.player.getBlockPos());
+      return (state.isIn(BlockTags.CLIMBABLE)
+         || !client.player.isOnGround() && client.player.getVelocity().y < 0.0 && state.getBlock() instanceof LadderBlock);
    }
 
    @EventHandler
-   public void onPacket(PacketEvent packetEvent) {
-      if (packetEvent.getDirection().equals(PacketDirection.RECEIVE) && packetEvent.getPacket() instanceof PlayerPositionLookS2CPacket) {
+   public void onPacket(PacketEvent event) {
+      if (event.getDirection().equals(PacketDirection.RECEIVE) && event.getPacket() instanceof PlayerPositionLookS2CPacket) {
          setbackTickCounter = 0;
       }
    }
 
    @EventHandler
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (clientTickPostEvent.getState().equals(Stage.POST) && client.player != null) {
+   public void onClientTickPost(TickEvent event) {
+      if (event.getState().equals(Stage.POST) && client.player != null) {
          lastPlayerVelocity = client.player.getVelocity();
       }
    }
 
    public static boolean canSeeEntity(Entity entity) {
-      Vec3d vec3d = new Vec3d(0.0, 0.0, 0.0);
-      Vec3d vec3d2 = new Vec3d(0.0, 0.0, 0.0);
-      ((MutableVec3d)vec3d).set(client.player.getX(), client.player.getY() + (double)client.player.getStandingEyeHeight(), client.player.getZ());
-      ((MutableVec3d)vec3d2).set(entity.getX(), entity.getY(), entity.getZ());
-      boolean flag = client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
+      Vec3d eyes = new Vec3d(0.0, 0.0, 0.0);
+      Vec3d target = new Vec3d(0.0, 0.0, 0.0);
+      ((MutableVec3d)eyes).set(client.player.getX(), client.player.getY() + (double)client.player.getStandingEyeHeight(), client.player.getZ());
+      ((MutableVec3d)target).set(entity.getX(), entity.getY(), entity.getZ());
+      boolean feetVisible = client.world.raycast(new RaycastContext(eyes, target, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
 
-      ((MutableVec3d)vec3d2).set(entity.getX(), entity.getY() + (double)entity.getStandingEyeHeight(), entity.getZ());
-      boolean flag2 = client.world.raycast(new RaycastContext(vec3d, vec3d2, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
+      ((MutableVec3d)target).set(entity.getX(), entity.getY() + (double)entity.getStandingEyeHeight(), entity.getZ());
+      boolean headVisible = client.world.raycast(new RaycastContext(eyes, target, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
 
-      return (flag || flag2);
+      return (feetVisible || headVisible);
    }
 
    public static boolean isInLiquid() {
       if (client.player.isSubmergedInWater()) {
          return true;
       } else {
-         boolean flag = false;
-         int n = (int)client.player.getBoundingBox().minY;
+         boolean foundFluid = false;
+         int y = (int)client.player.getBoundingBox().minY;
 
-         for (int i = MathHelper.floor(client.player.getBoundingBox().minX); i < MathHelper.floor(client.player.getBoundingBox().maxX) + 1; i++) {
-            for (int j = MathHelper.floor(client.player.getBoundingBox().minZ); j < MathHelper.floor(client.player.getBoundingBox().maxZ) + 1; j++) {
-               BlockPos blockPos = new BlockPos(i, n, j);
-               BlockState blockState = client.world.getBlockState(blockPos);
-               Block block = blockState.getBlock();
-               if (block != Blocks.AIR && blockState.getBlock() != Blocks.AIR) {
+         for (int x = MathHelper.floor(client.player.getBoundingBox().minX); x < MathHelper.floor(client.player.getBoundingBox().maxX) + 1; x++) {
+            for (int z = MathHelper.floor(client.player.getBoundingBox().minZ); z < MathHelper.floor(client.player.getBoundingBox().maxZ) + 1; z++) {
+               BlockPos position = new BlockPos(x, y, z);
+               BlockState state = client.world.getBlockState(position);
+               Block block = state.getBlock();
+               if (block != Blocks.AIR) {
                   if (!(block instanceof FluidBlock)) {
                      return false;
                   }
 
-                  flag = true;
+                  foundFluid = true;
                }
             }
          }
 
-         return flag;
+         return foundFluid;
       }
    }
 }

@@ -1,31 +1,25 @@
 package dev.southside.event.events;
 
-import lombok.Generated;
-
 public class MouseButtonEvent {
    public int button;
-   public Number number;
-   public Number modifiers;
+   public int action;
+   public int modifiers;
 
-   @Generated
+   public MouseButtonEvent(int button, int action, int modifiers) {
+      this.button = button;
+      this.action = action;
+      this.modifiers = modifiers;
+   }
+
    public int getButton() {
-      return this.button;
+      return button;
    }
 
-   @Generated
-   public int getModifiers() {
-      return this.modifiers.intValue();
-   }
-
-   @Generated
    public int getAction() {
-      return this.number.intValue();
+      return action;
    }
 
-   @Generated
-   public MouseButtonEvent(int n, int n2, int n3) {
-      this.button = n;
-      this.number = n2;
-      this.modifiers = n3;
+   public int getModifiers() {
+      return modifiers;
    }
 }

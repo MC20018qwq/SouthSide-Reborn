@@ -3,6 +3,10 @@ package dev.southside.module.impl.render;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.HUD;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.hud.Hud;
+import cc.polyfrost.oneconfig.hud.Position;
+import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
+import cc.polyfrost.oneconfig.libs.universal.UResolution;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
@@ -10,23 +14,20 @@ import dev.southside.event.events.AttackEntityEvent;
 import dev.southside.event.events.RotationEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.gui.animation.AnimatedFloat;
-import dev.southside.hud.HudElement;
-import dev.southside.hud.HudPosition;
-import dev.southside.hud.TargetHudBarTextElement.BarTextTargetRenderer;
-import dev.southside.hud.TargetHudCompactElement.CompactTargetRenderer;
-import dev.southside.hud.TargetHudFlatElement.FlatTargetRenderer;
-import dev.southside.hud.TargetHudImageElement.ImageTargetRenderer;
-import dev.southside.hud.TargetHudLegacyElement.BlockRateTargetRenderer;
-import dev.southside.hud.TargetHudListElement.TargetHudEntry;
-import dev.southside.hud.TargetHudThemeCardElement.ThemeCardTargetRenderer;
-import dev.southside.hud.TargetHudWideElement.OutlinedTargetRenderer;
-import dev.southside.hud.targethud.PercentTargetHudElement.PercentTargetRenderer;
+import dev.southside.hud.targethud.ModernVanillaTargetRenderer;
+import dev.southside.hud.targethud.MyauTargetRenderer;
+import dev.southside.hud.targethud.NewTargetRenderer;
+import dev.southside.hud.targethud.OldTargetRenderer;
+import dev.southside.hud.targethud.PlusTargetRenderer;
+import dev.southside.hud.targethud.RetroTargetRenderer;
+import dev.southside.hud.targethud.SimpleTargetRenderer;
+import dev.southside.hud.targethud.SouthsideTargetRenderer;
+import dev.southside.hud.targethud.VanillaTargetRenderer;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.orbit.EventHandler;
-import dev.southside.utils.WindowUtil;
-import dev.southside.utils.render.MatrixStackWrapper;
+import dev.southside.utils.Stopwatch;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,9 +43,8 @@ public class TargetHUD extends Module {
    );
    public final Switch multipleTargets = new Switch("Multiple Targets", true);
    public final HUD targetHUD = new HUD(
-      "Target HUD", new TargetHudElement(100.0F, 0.0F, HudPosition.ScreenAnchor.MIDDLE_CENTER.ordinal(), 1.0F)
+      "Target HUD", new TargetHudElement(100.0F, 0.0F, Position.AnchorPosition.MIDDLE_CENTER.ordinal(), 1.0F)
    );
-   public final Map<UUID, TargetHudEntry> simpleTargets = new HashMap<>();
 
    private final Map<UUID, TrackedTarget> targets = new HashMap<>();
    private final AnimatedFloat selectionOffset = new AnimatedFloat(4.0F, 0.0F);
@@ -77,17 +77,10 @@ public class TargetHUD extends Module {
       UUID id = player.getUuid();
       TrackedTarget target = targets.computeIfAbsent(id, ignored -> new TrackedTarget(player));
       target.refresh(player);
-      simpleTargets.put(id, target.vanilla);
    }
 
    private List<TrackedTarget> visibleTargets() {
-      targets.entrySet().removeIf(entry -> {
-         if (!entry.getValue().vanilla.lifeTimer.hasElapsed(10_000.0)) {
-            return false;
-         }
-         simpleTargets.remove(entry.getKey());
-         return true;
-      });
+      targets.values().removeIf(target -> target.lastUpdate.hasElapsed(10_000.0));
 
       List<TrackedTarget> visible = new ArrayList<>();
       for (TrackedTarget target : targets.values()) {
@@ -100,7 +93,6 @@ public class TargetHUD extends Module {
 
    private void clearTrackedTargets() {
       targets.clear();
-      simpleTargets.clear();
    }
 
    @EventHandler
@@ -162,48 +154,41 @@ public class TargetHUD extends Module {
 
    private static final class TrackedTarget {
       private AbstractClientPlayerEntity player;
-      private final TargetHudEntry vanilla;
-      private final ImageTargetRenderer retro;
-      private final OutlinedTargetRenderer modernVanilla;
-      private final CompactTargetRenderer old;
-      private final BarTextTargetRenderer plus;
-      private final FlatTargetRenderer myau;
-      private final PercentTargetRenderer percent;
-      private final BlockRateTargetRenderer southside;
-      private final ThemeCardTargetRenderer simple;
+      private final Stopwatch lastUpdate = new Stopwatch();
+      private final VanillaTargetRenderer vanilla;
+      private final RetroTargetRenderer retro;
+      private final ModernVanillaTargetRenderer modernVanilla;
+      private final OldTargetRenderer old;
+      private final PlusTargetRenderer plus;
+      private final MyauTargetRenderer myau;
+      private final NewTargetRenderer newStyle;
+      private final SouthsideTargetRenderer southside;
+      private final SimpleTargetRenderer simple;
 
       private TrackedTarget(AbstractClientPlayerEntity player) {
-         vanilla = new TargetHudEntry(player);
-         retro = new ImageTargetRenderer(player);
-         modernVanilla = new OutlinedTargetRenderer(player);
-         old = new CompactTargetRenderer(player);
-         plus = new BarTextTargetRenderer(player);
-         myau = new FlatTargetRenderer(player);
-         percent = new PercentTargetRenderer(player);
-         southside = new BlockRateTargetRenderer(player);
-         simple = new ThemeCardTargetRenderer(player);
+         vanilla = new VanillaTargetRenderer(player);
+         retro = new RetroTargetRenderer(player);
+         modernVanilla = new ModernVanillaTargetRenderer(player);
+         old = new OldTargetRenderer(player);
+         plus = new PlusTargetRenderer(player);
+         myau = new MyauTargetRenderer(player);
+         newStyle = new NewTargetRenderer(player);
+         southside = new SouthsideTargetRenderer(player);
+         simple = new SimpleTargetRenderer(player);
       }
 
       private void refresh(AbstractClientPlayerEntity player) {
          this.player = player;
-         vanilla.abstractClientPlayerEntity = player;
-         retro.abstractClientPlayerEntity = player;
-         modernVanilla.abstractClientPlayerEntity = player;
-         old.abstractClientPlayerEntity = player;
-         plus.abstractClientPlayerEntity = player;
-         myau.abstractClientPlayerEntity = player;
-         percent.abstractClientPlayerEntity = player;
-         southside.abstractClientPlayerEntity = player;
-         simple.abstractClientPlayerEntity = player;
-         vanilla.lifeTimer.reset();
-         retro.timer.reset();
-         modernVanilla.timer.reset();
-         old.timer.reset();
-         plus.timer.reset();
-         myau.timer.reset();
-         percent.timer.reset();
-         southside.timer.reset();
-         simple.timer.reset();
+         vanilla.player = player;
+         retro.player = player;
+         modernVanilla.player = player;
+         old.player = player;
+         plus.player = player;
+         myau.player = player;
+         newStyle.player = player;
+         southside.player = player;
+         simple.player = player;
+         lastUpdate.reset();
       }
 
       private AnimatedFloat offset(Style style) {
@@ -214,7 +199,7 @@ public class TargetHUD extends Module {
             case OLD -> old.offsetAnimation;
             case PLUS -> plus.offsetAnimation;
             case MYAU -> myau.offsetAnimation;
-            case NEW -> percent.offsetAnimation;
+            case NEW -> newStyle.offsetAnimation;
             case SOUTHSIDE -> southside.offsetAnimation;
             case SIMPLE -> simple.offsetAnimation;
          };
@@ -228,7 +213,7 @@ public class TargetHUD extends Module {
             case OLD -> old.render(vg, scale, x, y);
             case PLUS -> plus.render(vg, scale, x, y);
             case MYAU -> myau.render(vg, scale, x, y);
-            case NEW -> percent.render(vg, scale, x, y);
+            case NEW -> newStyle.render(vg, scale, x, y);
             case SOUTHSIDE -> southside.render(vg, scale, x, y);
             case SIMPLE -> simple.render(vg, scale, x, y);
          }
@@ -248,17 +233,17 @@ public class TargetHUD extends Module {
       }
    }
 
-   private final class TargetHudElement extends HudElement {
+   private final class TargetHudElement extends Hud {
       private TargetHudElement(float x, float y, int anchor, float scale) {
          super(x, y, anchor, scale);
       }
 
       @Override
-      public void renderContent(DrawContext context, MatrixStackWrapper matrices,
+      public void draw(DrawContext context, UMatrixStack matrices,
                                 float x, float y, float scale, boolean editing) {
          Style style = selectedStyle();
          List<TrackedTarget> visible = visibleTargets();
-         NanoVGHelper.INSTANCE.beginFrame(true, vg -> drawPanels(vg, visible, style, x, y, scale));
+         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> drawPanels(vg, visible, style, x, y, scale));
          if (style.hasHeadPass()) {
             drawHeads(context, visible, style, x, y, scale);
          }
@@ -268,14 +253,14 @@ public class TargetHUD extends Module {
                               float x, float y, float scale) {
          ScissorHelper scissors = ScissorHelper.INSTANCE;
          Scissor previous = style.clipsPanels()
-            ? scissors.scissor(vg, x - 5.0F * scale, y, WindowUtil.getScaledWidth(), WindowUtil.getScaledHeight())
+            ? scissors.scissor(vg, x - 5.0F * scale, y, UResolution.getScaledWidth(), UResolution.getScaledHeight())
             : null;
          try {
             float nextOffset = 0.0F;
             float selectedOffset = -50.0F * scale;
             for (TrackedTarget target : visible) {
                AnimatedFloat offset = target.offset(style);
-               if (target.vanilla.lifeTimer.hasElapsed(1000.0)) {
+               if (target.lastUpdate.hasElapsed(1000.0)) {
                   offset.setTarget(-style.exitDistance * scale);
                } else {
                   offset.setTarget(nextOffset);
@@ -306,8 +291,8 @@ public class TargetHUD extends Module {
       private void drawHeads(DrawContext context, List<TrackedTarget> visible, Style style,
                              float x, float y, float scale) {
          float left = style.clipsPanels() ? x - 5.0F * scale : x;
-         int right = style == Style.SIMPLE ? (int) (x + style.width * scale) : WindowUtil.getScaledWidth();
-         int bottom = style == Style.SIMPLE ? (int) (y + 999.0F) : WindowUtil.getScaledHeight();
+         int right = style == Style.SIMPLE ? (int) (x + style.width * scale) : UResolution.getScaledWidth();
+         int bottom = style == Style.SIMPLE ? (int) (y + 999.0F) : UResolution.getScaledHeight();
          context.getMatrices().push();
          try {
             context.enableScissor((int) left, (int) y, right, bottom);
@@ -324,12 +309,12 @@ public class TargetHUD extends Module {
       }
 
       @Override
-      public float getContentWidth(float scale, boolean editing) {
+      public float getWidth(float scale, boolean editing) {
          return selectedStyle().width * scale;
       }
 
       @Override
-      public float getContentHeight(float scale, boolean editing) {
+      public float getHeight(float scale, boolean editing) {
          return selectedStyle().height * scale;
       }
    }

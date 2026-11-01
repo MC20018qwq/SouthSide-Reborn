@@ -8,7 +8,7 @@ import net.minecraft.client.world.ClientChunkManager;
 import net.minecraft.world.chunk.Chunk;
 
 public class ChunkIterator implements Iterator<Chunk> {
-   public final ClientChunkManagerClientChunkMapAccessor clientChunkManagerClientChunkMapAccessor = asClientChunkMap(
+   public final ClientChunkManagerClientChunkMapAccessor chunkMap = asClientChunkMap(
       ((ClientChunkManagerAccessor)MinecraftInstance.client.world.getChunkManager()).getChunks()
    );
 
@@ -20,25 +20,26 @@ public class ChunkIterator implements Iterator<Chunk> {
    public int index = 0;
    public Chunk currentChunk;
 
+   @Override
    public Chunk next() {
       return this.advance();
    }
 
    public boolean hasLoadedNeighbors(Chunk chunk) {
-      int n = chunk.getPos().x;
-      int n2 = chunk.getPos().z;
-      return MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n + 1, n2)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n - 1, n2)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n, n2 + 1)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(n, n2 - 1);
+      int chunkX = chunk.getPos().x;
+      int chunkZ = chunk.getPos().z;
+      return MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX + 1, chunkZ)
+         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX - 1, chunkZ)
+         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX, chunkZ + 1)
+         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX, chunkZ - 1);
    }
 
    public Chunk advance() {
       Chunk currentChunk = this.currentChunk;
       this.currentChunk = null;
 
-      while (this.index < this.clientChunkManagerClientChunkMapAccessor.getChunks().length()) {
-         this.currentChunk = this.clientChunkManagerClientChunkMapAccessor.getChunks().get(this.index++);
+      while (this.index < this.chunkMap.getChunks().length()) {
+         this.currentChunk = this.chunkMap.getChunks().get(this.index++);
          if (this.currentChunk != null && (!this.requireLoadedNeighbors || this.hasLoadedNeighbors(this.currentChunk))) {
             break;
          }
@@ -47,8 +48,8 @@ public class ChunkIterator implements Iterator<Chunk> {
       return currentChunk;
    }
 
-   public ChunkIterator(boolean flag) {
-      this.requireLoadedNeighbors = flag;
+   public ChunkIterator(boolean requireLoadedNeighbors) {
+      this.requireLoadedNeighbors = requireLoadedNeighbors;
       this.advance();
    }
 

@@ -53,10 +53,6 @@ public class Dropdown extends Option<Integer> {
    }
 
    @Override
-   public void setValue(Object value) {
-      this.setValue((Integer)value);
-   }
-
    public void setValue(Integer index) {
       if (this.options != null) {
          super.setValue(normalizeIndex(this.options, index));
@@ -71,7 +67,7 @@ public class Dropdown extends Option<Integer> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.DROPDOWN;
    }
 

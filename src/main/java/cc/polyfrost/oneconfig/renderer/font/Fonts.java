@@ -9,9 +9,9 @@ public class Fonts {
    public static final Font SEMIBOLD = registerFont("inter-semibold", "/assets/oneconfig/font/SemiBold.ttf");
    public static final Font REGULAR = registerFont("inter-regular", "/assets/oneconfig/font/Regular.ttf");
    public static final Font defaultFont = REGULAR;
-   public static final Font minecraftRegular = registerFont("mc-regular", "/assets/oneconfig/font/Minecraft-Regular.otf");
-   public static final Font minecraftBold = registerFont("mc-bold", "/assets/oneconfig/font/Minecraft-Bold.otf");
-   public static final Font wqyMicrohei = registerFont("wqy", "/assets/southside/fonts/ui/wqy_microhei.ttf");
+   public static final Font MINECRAFT_REGULAR = registerFont("mc-regular", "/assets/oneconfig/font/Minecraft-Regular.otf");
+   public static final Font MINECRAFT_BOLD = registerFont("mc-bold", "/assets/oneconfig/font/Minecraft-Bold.otf");
+   public static final Font WQY = registerFont("wqy", "/assets/southside/fonts/ui/wqy_microhei.ttf");
    public static final Font jelloLight = registerFont("jello-light", "/assets/southside/fonts/ui/jellolight.ttf");
    public static final Font jelloMedium = registerFont("jello-medium", "/assets/southside/fonts/ui/jellomedium.ttf");
    public static final Font jelloRegular = registerFont("jello-regular", "/assets/southside/fonts/ui/jelloregular.ttf");

@@ -16,7 +16,7 @@ public class BindCommand extends Command {
       Module module = context.getArgument("module", Module.class);
       KeyArgumentType.KeyInput key = context.getArgument("bind", KeyArgumentType.KeyInput.class);
       module.bind.getValue().clearKeys();
-      module.bind.getValue().addKeyOnce(key.getKeyCode());
+      module.bind.getValue().addKey(key.getKeyCode());
       module.sendChatPrefix("Bound module '" + module.getName() + "' to " + key.getKeyName());
       return SINGLE_SUCCESS;
    }
@@ -31,7 +31,7 @@ public class BindCommand extends Command {
       boolean foundBoundModule = false;
 
       for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-         List<Integer> keys = module.getBind().getValue().getKeys();
+         List<Integer> keys = module.getBind().getValue().getKeyBinds();
          if (!keys.isEmpty()) {
             int keyCode = keys.getFirst();
             if (keyCode != 0 && keyCode != -1) {

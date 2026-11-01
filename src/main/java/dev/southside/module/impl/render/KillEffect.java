@@ -37,7 +37,7 @@ public class KillEffect extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      addOptionChangeListener(all.getLabel(), this::updateSuffix);
+      addListener(all.getLabel(), this::updateSuffix);
       updateSuffix();
    }
 

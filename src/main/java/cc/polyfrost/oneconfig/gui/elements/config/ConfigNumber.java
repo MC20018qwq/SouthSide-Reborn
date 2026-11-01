@@ -5,12 +5,12 @@ import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import com.google.gson.internal.LazilyParsedNumber;
 import cc.polyfrost.oneconfig.gui.elements.IFocusable;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.widget.NumberInputWidget;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+import cc.polyfrost.oneconfig.gui.elements.text.NumberInputField;
 import java.lang.reflect.Field;
 
 public class ConfigNumber extends BasicOption implements IFocusable {
-   private final NumberInputWidget inputField;
+   private final NumberInputField inputField;
    private final int size;
 
    public ConfigNumber(
@@ -18,8 +18,22 @@ public class ConfigNumber extends BasicOption implements IFocusable {
       float min, float max, int step, int size
    ) {
       super(field, parent, name, description, category, subcategory, size);
-      this.inputField = new NumberInputWidget(84, 32, 0.0F, min, max, (float)step);
+      this.inputField = new NumberInputField(84, 32, 0.0F, min, max, (float)step);
       this.size = size;
+   }
+
+   @Override
+   public void onMouseClicked(double mouseX, double mouseY, int button) {
+      if (this.isEnabled()) {
+         this.inputField.onClick(button);
+      }
+   }
+
+   @Override
+   public void onMouseReleased(double mouseX, double mouseY, int button) {
+      if (this.isEnabled()) {
+         this.inputField.onMouseReleased(button);
+      }
    }
 
    @Override
@@ -34,12 +48,12 @@ public class ConfigNumber extends BasicOption implements IFocusable {
 
    @Override
    public boolean hasFocus() {
-      return this.inputField.isSelected();
+      return this.inputField.isToggled();
    }
 
    @Override
-   public boolean isTooltipHoveredLong() {
-      return super.isTooltipHoveredLong() && !this.inputField.isSelected();
+   protected boolean shouldDrawDescription() {
+      return super.shouldDrawDescription() && !this.inputField.isToggled();
    }
 
    @Override
@@ -49,29 +63,29 @@ public class ConfigNumber extends BasicOption implements IFocusable {
 
    private void setValue(float value) {
       try {
-         this.writeFieldValue(value);
+         this.set(value);
       } catch (IllegalAccessException ignored) {
       }
    }
 
    @Override
-   public void renderWidget(long context, int x, int y, RenderContext input) {
+   public void draw(long context, int x, int y, InputHandler input) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       float value = 0.0F;
-      this.inputField.setWidgetDisabled(!this.isConditionMet());
-      if (!this.isConditionMet()) {
+      this.inputField.disable(!this.isEnabled());
+      if (!this.isEnabled()) {
          renderer.setAlpha(context, 0.5F);
       }
-      if (this.inputField.isSelected() || this.inputField.isStepperPressed()) {
-         value = this.inputField.getValue();
+      if (this.inputField.isToggled() || this.inputField.arrowsClicked()) {
+         value = this.inputField.getCurrentValue();
       }
-      if (this.inputField.isSelected() || this.inputField.isStepperPressed()) {
+      if (this.inputField.isToggled() || this.inputField.arrowsClicked()) {
          this.setValue(value);
       }
 
-      if (!this.inputField.isSelected()) {
+      if (!this.inputField.isToggled()) {
          try {
-            Object fieldValue = this.readFieldValue();
+            Object fieldValue = this.get();
             try {
                if (fieldValue instanceof LazilyParsedNumber parsed) {
                   value = parsed.floatValue();
@@ -88,11 +102,11 @@ public class ConfigNumber extends BasicOption implements IFocusable {
          } catch (IllegalAccessException ignored) {
          }
       }
-      if (!this.inputField.isSelected()) {
-         this.inputField.setValueText(value);
+      if (!this.inputField.isToggled()) {
+         this.inputField.setCurrentValue(value);
       }
 
-      renderer.drawTextLeftTop(context, this.displayName, (float)x, (float)(y + 17), this.textColor, 14.0F, Fonts.defaultFont);
+      renderer.drawText(context, this.name, (float)x, (float)(y + 17), this.nameColor, 14.0F, Fonts.defaultFont);
       this.inputField.draw(context, (float)(x + (this.size != 1 ? 892 : 396)), (float)y, input);
       renderer.setAlpha(context, 1.0F);
    }

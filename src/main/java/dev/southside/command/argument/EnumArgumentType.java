@@ -1,6 +1,5 @@
 package dev.southside.command.argument;
 
-import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,46 +9,40 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
-import lombok.SneakyThrows;
 import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
 
-public class EnumArgumentType<T extends Enum<?>> implements ArgumentType<T> {
-   public static final DynamicCommandExceptionType exceptionType = new DynamicCommandExceptionType(EnumArgumentType::create);
+public class EnumArgumentType<T extends Enum<T>> implements ArgumentType<T> {
+   private static final DynamicCommandExceptionType INVALID_VALUE = new DynamicCommandExceptionType(
+      value -> Text.literal(value + " is not a valid argument.")
+   );
    public T[] enumConstants;
 
-   public static Enum getEnumArgument(CommandContext commandContext, String str, Enum enumValue) {
-      return (Enum) commandContext.getArgument(str, enumValue.getDeclaringClass());
+   public EnumArgumentType(T exampleValue) {
+      this.enumConstants = exampleValue.getDeclaringClass().getEnumConstants();
    }
 
-   @SneakyThrows
-   public T parse(StringReader stringReader) throws CommandSyntaxException {
-      String string = stringReader.readString();
+   public static <T extends Enum<T>> EnumArgumentType<T> create(T exampleValue) {
+      return new EnumArgumentType<>(exampleValue);
+   }
 
-      for (T t : this.enumConstants) {
-         if (t.toString().equals(string)) {
-            return t;
-         }
-      }
-
-      throw exceptionType.create(string);
+   public static <T extends Enum<T>> T getEnumArgument(CommandContext<?> context, String argumentName, T exampleValue) {
+      return context.getArgument(argumentName, exampleValue.getDeclaringClass());
    }
 
    @Override
-   public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-      return CommandSource.suggestMatching(Arrays.<Enum>stream(this.enumConstants).map(Enum::toString), suggestionsBuilder);
+   public T parse(StringReader reader) throws CommandSyntaxException {
+      String input = reader.readString();
+      for (T value : this.enumConstants) {
+         if (value.toString().equals(input)) {
+            return value;
+         }
+      }
+      throw INVALID_VALUE.create(input);
    }
 
-   @SuppressWarnings("unchecked")
-   public EnumArgumentType(T t) {
-      this.enumConstants = (T[])t.getDeclaringClass().getEnumConstants();
-   }
-
-   public static EnumArgumentType create(Enum enumValue) {
-      return new EnumArgumentType(enumValue);
-   }
-
-   public static Message create(Object obj) {
-      return Text.literal(obj + " is not a valid argument.");
+   @Override
+   public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+      return CommandSource.suggestMatching(Arrays.stream(this.enumConstants).map(Enum::toString), builder);
    }
 }

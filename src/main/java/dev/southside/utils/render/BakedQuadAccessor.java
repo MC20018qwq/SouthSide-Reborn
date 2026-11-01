@@ -1,9 +1,9 @@
 package dev.southside.utils.render;
 
 public interface BakedQuadAccessor {
-   float vertexZ(int n);
+   float vertexZ(int vertexIndex);
 
-   float vertexX(int n);
+   float vertexX(int vertexIndex);
 
-   float vertexY(int n);
+   float vertexY(int vertexIndex);
 }

@@ -12,75 +12,10 @@ public class EasedValue {
    public double currentValue;
    public boolean finished;
 
-   @Generated
-   public void setLastUpdateTime(long lastUpdateTimeMillis) {
-      this.lastUpdateTime = lastUpdateTimeMillis;
-   }
-
    public EasedValue(Easing easing, long durationMillis) {
       this.easing = easing;
       this.startTime = System.currentTimeMillis();
       this.duration = durationMillis;
-   }
-
-   @Generated
-   public double getValue() {
-      return this.currentValue;
-   }
-
-   @Generated
-   public void setDuration(long durationMillis) {
-      this.duration = durationMillis;
-   }
-
-   @Generated
-   public boolean isFinished() {
-      return this.finished;
-   }
-
-   public double getProgress() {
-      return (double)(System.currentTimeMillis() - this.startTime) / (double)this.duration;
-   }
-
-   public void restart() {
-      this.startTime = System.currentTimeMillis();
-      this.startValue = this.currentValue;
-      this.finished = false;
-   }
-
-   @Generated
-   public void setCurrentValue(double currentValue) {
-      this.currentValue = currentValue;
-   }
-
-   @Generated
-   public long getLastUpdateTime() {
-      return this.lastUpdateTime;
-   }
-
-   @Generated
-   public void setTargetValue(double targetValue) {
-      this.targetValue = targetValue;
-   }
-
-   @Generated
-   public void setEasing(Easing easing) {
-      this.easing = easing;
-   }
-
-   @Generated
-   public Easing getEasing() {
-      return this.easing;
-   }
-
-   @Generated
-   public double getTargetValue() {
-      return this.targetValue;
-   }
-
-   @Generated
-   public void setStartTime(long startTimeMillis) {
-      this.startTime = startTimeMillis;
    }
 
    public double getValueAnimated(double targetValue) {
@@ -92,9 +27,7 @@ public class EasedValue {
 
          this.targetValue = targetValue;
       } else {
-         boolean durationElapsed = (this.lastUpdateTime - this.duration > this.startTime);
-
-         this.finished = durationElapsed;
+         this.finished = this.lastUpdateTime - this.duration > this.startTime;
          if (this.finished) {
             this.currentValue = targetValue;
             return this.currentValue;
@@ -111,14 +44,54 @@ public class EasedValue {
       return this.currentValue;
    }
 
+   public void restart() {
+      this.startTime = System.currentTimeMillis();
+      this.startValue = this.currentValue;
+      this.finished = false;
+   }
+
+   public double getProgress() {
+      return (double)(System.currentTimeMillis() - this.startTime) / (double)this.duration;
+   }
+
+   @Generated
+   public Easing getEasing() {
+      return this.easing;
+   }
+
+   @Generated
+   public void setEasing(Easing easing) {
+      this.easing = easing;
+   }
+
+   @Generated
+   public long getDuration() {
+      return this.duration;
+   }
+
+   @Generated
+   public void setDuration(long durationMillis) {
+      this.duration = durationMillis;
+   }
+
+   @Generated
+   public long getLastUpdateTime() {
+      return this.lastUpdateTime;
+   }
+
+   @Generated
+   public void setLastUpdateTime(long lastUpdateTimeMillis) {
+      this.lastUpdateTime = lastUpdateTimeMillis;
+   }
+
    @Generated
    public long getStartTime() {
       return this.startTime;
    }
 
    @Generated
-   public void setFinished(boolean finished) {
-      this.finished = finished;
+   public void setStartTime(long startTimeMillis) {
+      this.startTime = startTimeMillis;
    }
 
    @Generated
@@ -132,7 +105,32 @@ public class EasedValue {
    }
 
    @Generated
-   public long getDuration() {
-      return this.duration;
+   public double getTargetValue() {
+      return this.targetValue;
+   }
+
+   @Generated
+   public void setTargetValue(double targetValue) {
+      this.targetValue = targetValue;
+   }
+
+   @Generated
+   public double getValue() {
+      return this.currentValue;
+   }
+
+   @Generated
+   public void setCurrentValue(double currentValue) {
+      this.currentValue = currentValue;
+   }
+
+   @Generated
+   public boolean isFinished() {
+      return this.finished;
+   }
+
+   @Generated
+   public void setFinished(boolean finished) {
+      this.finished = finished;
    }
 }

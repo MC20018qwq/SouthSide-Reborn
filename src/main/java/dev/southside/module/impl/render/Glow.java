@@ -54,7 +54,7 @@ public class Glow extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
-      addOptionChangeListener(mode.getLabel(), () -> setSuffix(mode.getCurrentValue()));
+      addListener(mode.getLabel(), () -> setSuffix(mode.getCurrentValue()));
       hideIf(teammateColor.getLabel(), () -> !isColorMode("Teams"));
       hideIf(enemyColor.getLabel(), () -> !isColorMode("Teams"));
       hideIf(useArmorColor.getLabel(), () -> !isColorMode("Bedwars"));
@@ -96,12 +96,12 @@ public class Glow extends Module {
             return special.getRGB();
          }
          if (mode.isMode("Bedwars")) {
-            return (useArmorColor.getValue() ? getArmorColor(player) : fallbackColor.getValue().toAwtColor()).getRGB();
+            return (useArmorColor.getValue() ? getArmorColor(player) : fallbackColor.getValue().toJavaColor()).getRGB();
          }
          if (mode.isMode("Custom")) {
-            return playerColor.getValue().toAwtColor().getRGB();
+            return playerColor.getValue().toJavaColor().getRGB();
          }
-         return (areTeammates(player) ? teammateColor : enemyColor).getValue().toAwtColor().getRGB();
+         return (areTeammates(player) ? teammateColor : enemyColor).getValue().toJavaColor().getRGB();
       }
       if (itemsGlow.getValue() && entity instanceof ItemEntity item) {
          Color color = getItemColor(item.getStack());
@@ -111,10 +111,10 @@ public class Glow extends Module {
       }
       if (isColorMode("Custom")) {
          if (entity instanceof AnimalEntity) {
-            return animalColor.getValue().toAwtColor().getRGB();
+            return animalColor.getValue().toJavaColor().getRGB();
          }
          if (entity instanceof Monster) {
-            return monsterColor.getValue().toAwtColor().getRGB();
+            return monsterColor.getValue().toJavaColor().getRGB();
          }
       }
       Team team = entity.getScoreboardTeam();
@@ -132,7 +132,7 @@ public class Glow extends Module {
             }
          }
       }
-      return fallbackColor.getValue().toAwtColor();
+      return fallbackColor.getValue().toJavaColor();
    }
 
    private boolean areTeammates(PlayerEntity player) {
@@ -178,7 +178,7 @@ public class Glow extends Module {
             return EMERALD_COLOR;
          }
       }
-      return isColorMode("Custom") ? itemColor.getValue().toAwtColor() : null;
+      return isColorMode("Custom") ? itemColor.getValue().toJavaColor() : null;
    }
 
    private Color getHeldSpecialItemColor(LivingEntity entity) {

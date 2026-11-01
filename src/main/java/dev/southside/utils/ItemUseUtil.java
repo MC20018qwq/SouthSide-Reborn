@@ -7,72 +7,62 @@ import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Vec3d;
 
 public class ItemUseUtil {
-   public static Vec3d applyHorizontalFriction(Vec3d vec3d, double d, double d2, boolean flag, float f) {
-      if (!flag) {
-         return new Vec3d(0.0, vec3d.y, 0.0);
-      } else {
-         double d3 = vec3d.x * (1.0 - d2);
-         double d4 = vec3d.z * (1.0 - d2);
-         double d5 = d * d2;
-         double d6 = Math.toRadians((double)f);
-         double d7 = -Math.sin(d6) * d5 + d3;
-         double d8 = Math.cos(d6) * d5 + d4;
-         return new Vec3d(d7, vec3d.y, d8);
+   public static Vec3d applyHorizontalFriction(Vec3d velocity, double speed, double blendFactor, boolean moving, float yaw) {
+      if (!moving) {
+         return new Vec3d(0.0, velocity.y, 0.0);
       }
+      double retainedX = velocity.x * (1.0 - blendFactor);
+      double retainedZ = velocity.z * (1.0 - blendFactor);
+      double acceleration = speed * blendFactor;
+      double yawRadians = Math.toRadians((double)yaw);
+      double x = -Math.sin(yawRadians) * acceleration + retainedX;
+      double z = Math.cos(yawRadians) * acceleration + retainedZ;
+      return new Vec3d(x, velocity.y, z);
    }
 
-   public static boolean isConsumableAction(UseAction useAction) {
-      return (useAction == UseAction.EAT || useAction == UseAction.DRINK || useAction == UseAction.BOW || useAction == UseAction.CROSSBOW);
+   public static boolean isConsumableAction(UseAction action) {
+      return action == UseAction.EAT || action == UseAction.DRINK || action == UseAction.BOW || action == UseAction.CROSSBOW;
    }
 
-   public static boolean isChargedCrossbow(ItemStack itemStack) {
-      return itemStack != null && itemStack.getItem() instanceof CrossbowItem ? CrossbowItem.isCharged(itemStack) : false;
+   public static boolean isChargedCrossbow(ItemStack stack) {
+      return stack != null && stack.getItem() instanceof CrossbowItem && CrossbowItem.isCharged(stack);
    }
 
-   public static float applyMovementYaw(float f, PlayerInputState playerInputState) {
-      boolean flag = playerInputState.isForward() && !playerInputState.isBackward();
+   public static float applyMovementYaw(float yaw, PlayerInputState input) {
+      boolean forward = input.isForward() && !input.isBackward();
+      boolean backward = input.isBackward() && !input.isForward();
+      boolean left = input.isLeft() && !input.isRight();
+      boolean right = input.isRight() && !input.isLeft();
 
-      boolean flag2 = playerInputState.isBackward() && !playerInputState.isForward();
-
-      boolean flag3 = playerInputState.isLeft() && !playerInputState.isRight();
-
-      boolean flag4 = playerInputState.isRight() && !playerInputState.isLeft();
-
-      float f2 = f;
-      float f3 = 1.0F;
-      if (flag2) {
-         f2 = f + 180.0F;
-         f3 = -0.5F;
-      } else if (flag) {
-         f3 = 0.5F;
+      float movementYaw = yaw;
+      float sidewaysFactor = 1.0F;
+      if (backward) {
+         movementYaw = yaw + 180.0F;
+         sidewaysFactor = -0.5F;
+      } else if (forward) {
+         sidewaysFactor = 0.5F;
       }
-
-      if (flag3) {
-         f2 -= 90.0F * f3;
+      if (left) {
+         movementYaw -= 90.0F * sidewaysFactor;
       }
-
-      if (flag4) {
-         f2 += 90.0F * f3;
+      if (right) {
+         movementYaw += 90.0F * sidewaysFactor;
       }
-
-      return f2;
+      return movementYaw;
    }
 
    public static boolean hasUsableBothHands() {
       if (MinecraftInstance.client.player == null) {
          return false;
-      } else {
-         ItemStack mainHandStack = MinecraftInstance.client.player.getMainHandStack();
-         ItemStack offHandStack = MinecraftInstance.client.player.getOffHandStack();
-         if (!mainHandStack.isEmpty() && !offHandStack.isEmpty()) {
-            return (mainHandStack.getItem() == offHandStack.getItem() || isConsumableAction(mainHandStack.getUseAction()) && isConsumableAction(offHandStack.getUseAction()));
-         } else {
-            return false;
-         }
       }
+      ItemStack mainHand = MinecraftInstance.client.player.getMainHandStack();
+      ItemStack offHand = MinecraftInstance.client.player.getOffHandStack();
+      return !mainHand.isEmpty() && !offHand.isEmpty()
+         && (mainHand.getItem() == offHand.getItem()
+            || isConsumableAction(mainHand.getUseAction()) && isConsumableAction(offHand.getUseAction()));
    }
 
-   public static boolean isRangedUseAction(UseAction useAction) {
-      return (useAction == UseAction.BOW || useAction == UseAction.CROSSBOW || useAction == UseAction.SPEAR);
+   public static boolean isRangedUseAction(UseAction action) {
+      return action == UseAction.BOW || action == UseAction.CROSSBOW || action == UseAction.SPEAR;
    }
 }

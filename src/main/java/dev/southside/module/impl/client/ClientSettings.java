@@ -33,7 +33,7 @@ public class ClientSettings extends Module {
       hideIf(ircChatPrefix.getLabel(), () -> !ircEnabled.getValue());
       hideIf(ircFastChatEnabled.getLabel(), () -> !ircEnabled.getValue());
       hideIf(soundVolume.getLabel(), () -> soundStyle.isMode("None"));
-      addOptionChangeListener(ircAllowPvp.getLabel(), ClientSettings::onIrcPvpToggled);
+      addListener(ircAllowPvp.getLabel(), ClientSettings::onIrcPvpToggled);
    }
 
    private static void onIrcPvpToggled() {

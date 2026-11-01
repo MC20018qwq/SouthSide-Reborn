@@ -12,7 +12,6 @@ import dev.southside.event.events.PreRunTasksEvent;
 import dev.southside.event.events.SetScreenEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.gui.SouthsideTitleScreen;
-import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
@@ -146,11 +145,11 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    @Nullable
    public ClientWorld world;
    @Unique
-   private AtomicBoolean g;
+   private AtomicBoolean screenCloseFlag;
    @Unique
-   private AtomicBoolean F;
+   private AtomicBoolean tickObserved;
    @Unique
-   private AtomicInteger j;
+   private AtomicInteger initialTickCount;
 
    @Inject(
       method = {"Lnet/minecraft/client/MinecraftClient;doItemUse()V"},
@@ -195,18 +194,11 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       argsOnly = true
    )
    private Screen modifySetScreen(Screen screen) {
-      if (screen instanceof TitleScreen) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<ClientSettings> clazz = ClientSettings.class;
-         Class clazz2 = clazz;
-         if (((ClientSettings)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow())
-            .mainMenuStyle
-            .getCurrentValue()
-            .equals("Southside")) {
-            return new SouthsideTitleScreen();
-         }
+      if (screen instanceof TitleScreen
+         && Southside.INSTANCE.getModuleManager().getModuleByClass(ClientSettings.class)
+            .mainMenuStyle.getCurrentValue().equals("Southside")) {
+         return new SouthsideTitleScreen();
       }
-
       return screen;
    }
 
@@ -257,12 +249,12 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
          && !(currentScreen instanceof RealmsMainScreen)
          && !(currentScreen instanceof OptionsScreen)
          && !(currentScreen instanceof RealmsGenericErrorScreen)) {
-         if (this.g == null) {
-            this.g = new AtomicBoolean(true);
+         if (this.screenCloseFlag == null) {
+            this.screenCloseFlag = new AtomicBoolean(true);
          }
 
-         if (!this.g.get()) {
-            this.g.set(true);
+         if (!this.screenCloseFlag.get()) {
+            this.screenCloseFlag.set(true);
          }
       }
 
@@ -311,15 +303,15 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    public abstract ClientPlayNetworkHandler getNetworkHandler();
 
    @Override
-   public boolean Q() {
-      return this.F.get();
+   public boolean hasTicked() {
+      return this.tickObserved.get();
    }
 
    @Inject(
       method = {"Lnet/minecraft/client/MinecraftClient;disconnect(Lnet/minecraft/client/gui/screen/Screen;Z)V"},
       at = {@At("HEAD")}
    )
-   private void onDisconnectHead(Screen screen, boolean flag, CallbackInfo callbackInfo) {
+   private void onDisconnectHead(Screen disconnectionScreen, boolean transferring, CallbackInfo callbackInfo) {
       Southside.INSTANCE.getEventBus().post(new DisconnectEvent());
    }
 
@@ -346,24 +338,17 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    private void onHandleInputEventsInvoke(CallbackInfo callbackInfo) {
-      if (!this.player.hasVehicle() && this.crosshairTarget != null) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<OldHitting> clazz = OldHitting.class;
-         Class clazz2 = clazz;
-         Class clazz3 = clazz2;
-         if (moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-            UseAction useAction = this.player.getActiveItem().getUseAction();
-            if ((
-                  this.player.getActiveItem().getItem() instanceof SwordItem
-                     || useAction.equals(UseAction.EAT)
-                     || useAction.equals(UseAction.BOW)
-                     || this.player.getActiveItem().getItem() instanceof PotionItem
-               )
-               && this.options.attackKey.isPressed()
-               && this.crosshairTarget.getType() == Type.BLOCK) {
-               this.player.swingHand(Hand.MAIN_HAND, false);
-            }
-         }
+      if (this.player.hasVehicle() || this.crosshairTarget == null
+         || !Southside.INSTANCE.getModuleManager().getModuleByClass(OldHitting.class).isEnabled()) {
+         return;
+      }
+      UseAction useAction = this.player.getActiveItem().getUseAction();
+      boolean canSwing = this.player.getActiveItem().getItem() instanceof SwordItem
+         || useAction.equals(UseAction.EAT)
+         || useAction.equals(UseAction.BOW)
+         || this.player.getActiveItem().getItem() instanceof PotionItem;
+      if (canSwing && this.options.attackKey.isPressed() && this.crosshairTarget.getType() == Type.BLOCK) {
+         this.player.swingHand(Hand.MAIN_HAND, false);
       }
    }
 
@@ -383,8 +368,8 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    }
 
    @Override
-   public boolean L() {
-      return this.g.get();
+   public boolean getScreenCloseFlag() {
+      return this.screenCloseFlag.get();
    }
 
    @Shadow
@@ -392,12 +377,12 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    public abstract Entity getCameraEntity();
 
    @Override
-   public void setAttackCooldown(int n) {
-      this.attackCooldown = n;
+   public void setAttackCooldown(int cooldownTicks) {
+      this.attackCooldown = cooldownTicks;
    }
 
    @Shadow
-   protected abstract void handleBlockBreaking(boolean flag);
+   protected abstract void handleBlockBreaking(boolean breaking);
 
    @Inject(
       method = {"Lnet/minecraft/client/MinecraftClient;render(Z)V"},
@@ -432,20 +417,20 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
       )}
    )
    public void onTickInvoke(CallbackInfo callbackInfo) {
-      if (this.F == null) {
-         this.F = new AtomicBoolean(false);
+      if (this.tickObserved == null) {
+         this.tickObserved = new AtomicBoolean(false);
       }
 
-      if (this.j == null) {
-         this.j = new AtomicInteger(0);
+      if (this.initialTickCount == null) {
+         this.initialTickCount = new AtomicInteger(0);
       }
 
-      if (!this.F.get()) {
-         this.F.set(true);
+      if (!this.tickObserved.get()) {
+         this.tickObserved.set(true);
       }
 
-      if (this.j.get() <= 50) {
-         this.j.getAndIncrement();
+      if (this.initialTickCount.get() <= 50) {
+         this.initialTickCount.getAndIncrement();
       }
    }
 
@@ -515,12 +500,12 @@ public abstract class MinecraftClientMixin implements AttackAccessor {
    }
 
    @Override
-   public void setEnabled(boolean flag) {
-      this.g.set(flag);
+   public void setScreenCloseFlag(boolean screenClosed) {
+      this.screenCloseFlag.set(screenClosed);
    }
 
    @Override
-   public int K() {
-      return this.j.get();
+   public int getInitialTickCount() {
+      return this.initialTickCount.get();
    }
 }

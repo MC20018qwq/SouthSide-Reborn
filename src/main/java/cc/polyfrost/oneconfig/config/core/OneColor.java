@@ -27,318 +27,350 @@
 package cc.polyfrost.oneconfig.config.core;
 
 import com.google.gson.annotations.SerializedName;
-import java.awt.Color;
-import java.io.Serializable;
 import org.jetbrains.annotations.NotNull;
 
+import java.awt.Color;
+import java.io.Serializable;
+
+/**
+ * OneColor is a class for storing colors in HSBA format. This format is used to allow the color selectors to work correctly.
+ * <p>
+ * <code>
+ * short[0] = hue (0-360)
+ * short[1] = saturation (0-100)
+ * short[2] = brightness (0-100)
+ * short[3] = alpha (0-255)
+ * </code>
+ */
+@SuppressWarnings("unused")
 public final class OneColor implements Serializable, Cloneable, Comparable<OneColor> {
-   private transient Integer argb;
-   @SerializedName(value = "hsba", alternate = {"shortValueArray"})
-   public short[] hsba;
-   @SerializedName(value = "dataBit", alternate = {"chromaPeriodMillis"})
-   public int chromaPeriodMillis = -1;
+    transient private Integer argb = null;
+    @SerializedName(value = "hsba", alternate = {"shortValueArray"})
+    public short[] hsba;
+    @SerializedName(value = "dataBit", alternate = {"chromaPeriodMillis"})
+    public int dataBit = -1;
 
-   public void setHsba(int hueDegrees, int saturationPercent, int brightnessPercent, int alpha) {
-      this.hsba[0] = (short)hueDegrees;
-      this.hsba[1] = (short)saturationPercent;
-      this.hsba[2] = (short)brightnessPercent;
-      this.hsba[3] = (short)alpha;
-      this.argb = hsbaToArgb(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
-   }
+    // hex constructor
 
-   public short[] getHsbaChannels() {
-      return this.hsba;
-   }
+    /** Create a OneColor from the given hex.
+     */
+    public OneColor(String hex) {
+        hsba = new short[]{0, 0, 0, 0};
+        if(hex.length() > 7) {
+            hsba[3] = (short) Integer.parseInt(hex.substring(6, 8), 16);
+        }
+        setColorFromHex(hex);
+    }
 
-   public int getAlpha() {
-      return this.hsba[3];
-   }
+    // rgb constructors
 
-   public int getSaturation() {
-      return this.hsba[1];
-   }
+    /**
+     * Create a new OneColor, converting the RGBA color to HSBA.
+     */
+    public OneColor(int argb) {
+        this.argb = argb;
+        this.hsba = ARGBtoHSBA(this.argb);
+    }
 
-   public static int hsbaToArgb(float hueDegrees, float saturationPercent, float brightnessPercent, int alpha) {
-      int rgb = Color.HSBtoRGB(hueDegrees / 360.0F, saturationPercent / 100.0F, brightnessPercent / 100.0F);
-      return rgb & 16777215 | alpha << 24;
-   }
+    /**
+     * Create a new OneColor from the given RGBA values.
+     */
+    public OneColor(int r, int g, int b, int a) {
+        this.argb = ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | ((b & 0xFF));
+        this.hsba = ARGBtoHSBA(this.argb);
+    }
 
-   public void setChannelValue(int channelIndex, int value) {
-      this.hsba[channelIndex] = (short)value;
-   }
+    /**
+     * Create a new OneColor, converting the RGB color to HSBA.
+     */
+    public OneColor(int r, int g, int b) {
+        this(r, g, b, 255);
+    }
 
-   public void setFromHexString(String hex) {
-      String normalizedHex = hex.replace("#", "");
-      if (normalizedHex.length() == 8) {
-         this.hsba[3] = (short)Integer.parseInt(normalizedHex.substring(6, 8), 16);
-      }
+    /**
+     * Convert the java.awt.Color to an OneColor (HSBA format).
+     */
+    public OneColor(@NotNull Color c) {
+        this(c.getRGB());
+    }
 
-      if (normalizedHex.length() > 6) {
-         normalizedHex = normalizedHex.substring(0, 6);
-      }
+    // hsb constructors
 
-      if (normalizedHex.length() == 3) {
-         normalizedHex = this.concatChars(normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(1), normalizedHex.charAt(1), normalizedHex.charAt(2), normalizedHex.charAt(2));
-      }
+    /**
+     * Create a new OneColor from the given HSBA values.
+     */
+    public OneColor(float hue, float saturation, float brightness, float alpha) {
+        this.hsba = new short[]{(short) hue, (short) saturation, (short) brightness, (short) alpha};
+        this.argb = HSBAtoARGB(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
 
-      if (normalizedHex.length() == 1) {
-         normalizedHex = this.concatChars(normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0));
-      }
+    }
 
-      if (normalizedHex.length() == 2 && normalizedHex.charAt(1) == normalizedHex.charAt(0)) {
-         normalizedHex = this.concatChars(normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0), normalizedHex.charAt(0));
-      }
+    /**
+     * Create a new OneColor from the given HSB values. (alpha is set to max)
+     */
+    public OneColor(float hue, float saturation, float brightness) {
+        this(hue, saturation, brightness, 1.0f);
+    }
 
-      StringBuilder paddedHex = new StringBuilder(normalizedHex);
+    // internal constructor
+    public OneColor(int hue, int saturation, int brightness, int alpha, int chromaSpeed) {
+        if (chromaSpeed == -1) {
+            this.hsba = new short[]{(short) hue, (short) saturation, (short) brightness, (short) alpha};
+            this.argb = HSBAtoARGB(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
+        } else {
+            this.dataBit = chromaSpeed;
+            this.hsba = new short[]{(short) hue, (short) saturation, (short) brightness, (short) alpha};
+        }
+    }
 
-      while (paddedHex.length() < 6) {
-         paddedHex.append("0");
-      }
 
-      normalizedHex = paddedHex.toString();
-      int red = Integer.parseInt(normalizedHex.substring(0, 2), 16);
-      int green = Integer.parseInt(normalizedHex.substring(2, 4), 16);
-      int blue = Integer.parseInt(normalizedHex.substring(4, 6), 16);
-      this.argb = (this.getAlpha() & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF;
-      this.hsba = rgbToHsba(this.argb);
-   }
+    // accessors
 
-   public static short[] rgbToHsba(int argb) {
-      short[] hsba = new short[4];
-      float[] hsb = Color.RGBtoHSB(argb >> 16 & 0xFF, argb >> 8 & 0xFF, argb & 0xFF, null);
-      hsba[0] = (short)((int)(hsb[0] * 360.0F));
-      hsba[1] = (short)((int)(hsb[1] * 100.0F));
-      hsba[2] = (short)((int)(hsb[2] * 100.0F));
-      hsba[3] = (short)(argb >> 24 & 0xFF);
-      return hsba;
-   }
+    /**
+     * Get the RGBA color from the HSB color, and apply the alpha.
+     */
+    public static int HSBAtoARGB(float hue, float saturation, float brightness, int alpha) {
+        int temp = Color.HSBtoRGB(hue / 360f, saturation / 100f, brightness / 100f);
+        return ((temp & 0x00ffffff) | (alpha << 24));
+    }
 
-   public int getHue() {
-      return this.hsba[0];
-   }
+    /**
+     * Get the HSBA color from the RGBA color.
+     */
+    public static short[] ARGBtoHSBA(int rgba) {
+        short[] hsb = new short[4];
+        float[] hsbArray = Color.RGBtoHSB((rgba >> 16 & 255), (rgba >> 8 & 255), (rgba & 255), null);
+        hsb[0] = (short) (hsbArray[0] * 360);
+        hsb[1] = (short) (hsbArray[1] * 100);
+        hsb[2] = (short) (hsbArray[2] * 100);
+        hsb[3] = (short) (rgba >> 24 & 255);
+        return hsb;
+    }
 
-   public OneColor(float hueDegrees, float saturationPercent, float brightnessPercent) {
-      this(hueDegrees, saturationPercent, brightnessPercent, 1.0F);
-   }
+    /**
+     * Get the red value of the color (0-255).
+     */
+    public int getRed() {
+        return getRGB() >> 16 & 255;
+    }
 
-   public OneColor(int red, int green, int blue) {
-      this(red, green, blue, 255);
-   }
+    /**
+     * Get the green value of the color (0-255).
+     */
+    public int getGreen() {
+        return getRGB() >> 8 & 255;
+    }
 
-   public int getRgbWithFullAlpha() {
-      return 0xFF000000 | this.getArgb();
-   }
+    /**
+     * Get the blue value of the color (0-255).
+     */
+    public int getBlue() {
+        return getRGB() & 255;
+    }
 
-   public int getArgb() {
-      if (this.chromaPeriodMillis == 0) {
-         this.chromaPeriodMillis = -1;
-      }
+    /**
+     * Get the hue value of the color (0-360).
+     */
+    public int getHue() {
+        return hsba[0];
+    }
 
-      if (this.chromaPeriodMillis == -1) {
-         if (this.argb == null) {
-            this.argb = hsbaToArgb(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
-         }
+    /**
+     * Get the saturation value of the color (0-100).
+     */
+    public int getSaturation() {
+        return hsba[1];
+    }
 
-         return this.argb;
-      } else {
-         int rgb = Color.HSBtoRGB(
-            (float)(System.currentTimeMillis() % (long)this.chromaPeriodMillis) / (float)this.chromaPeriodMillis,
-            (float)this.hsba[1] / 100.0F,
-            (float)this.hsba[2] / 100.0F
-         );
-         this.hsba[0] = (short)((int)((float)(System.currentTimeMillis() % (long)this.chromaPeriodMillis) / (float)this.chromaPeriodMillis * 360.0F));
-         return rgb & 16777215 | this.hsba[3] << 24;
-      }
-   }
+    /**
+     * Get the brightness value of the color (0-100).
+     */
+    public int getBrightness() {
+        return hsba[2];
+    }
 
-   public OneColor(int red, int green, int blue, int alpha) {
-      this((alpha & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF);
-   }
+    /**
+     * Get the alpha value of the color (0-255).
+     */
+    public int getAlpha() {
+        return hsba[3];
+    }
 
-   public OneColor(@NotNull Color color) {
-      this(color.getRGB());
-   }
+    public void setAlpha(int alpha) {
+        this.hsba[3] = (short) alpha;
+        argb = HSBAtoARGB(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
+    }
 
-   public OneColor(int hueDegrees, int saturationPercent, int brightnessPercent, int alpha, int periodMillis) {
-      this.hsba = new short[]{(short)hueDegrees, (short)saturationPercent, (short)brightnessPercent, (short)alpha};
-      this.chromaPeriodMillis = periodMillis;
-      if (periodMillis == -1) {
-         this.argb = hsbaToArgb(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
-      }
-   }
+    /**
+     * Get the chroma speed of the color (1s-30s).
+     */
+    public int getDataBit() {
+        return dataBit == -1 ? -1 : dataBit / 1000;
+    }
 
-   public OneColor(String hex) {
-      this.hsba = new short[]{0, 0, 0, 0};
-      if (hex.length() > 7) {
-         this.hsba[3] = (short)Integer.parseInt(hex.substring(6, 8), 16);
-      }
+    /**
+     * Set the current chroma speed of the color. -1 to disable.
+     */
+    public void setChromaSpeed(int speed) {
+        if (speed == -1) {
+            this.dataBit = -1;
+            return;
+        }
+        if (speed < 1) speed = 1;
+        if (speed > 30) speed = 30;
+        this.dataBit = speed * 1000;
+    }
 
-      this.setFromHexString(hex);
-   }
+    /**
+     * Set the HSBA values of the color.
+     */
+    public void setHSBA(int hue, int saturation, int brightness, int alpha) {
+        this.hsba[0] = (short) hue;
+        this.hsba[1] = (short) saturation;
+        this.hsba[2] = (short) brightness;
+        this.hsba[3] = (short) alpha;
+        this.argb = HSBAtoARGB(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
+    }
 
-   public int getBrightness() {
-      return this.hsba[2];
-   }
+    /** Set a part of this color based on the index in the array,<br> for example where hue is index 0, saturation is index 1... */
+    public void setHSBA(int index, final int val) {
+        this.hsba[index] = (short) val;
+    }
 
-   public void copyFrom(OneColor source) {
-      this.setHsba(source.hsba[0], source.hsba[1], source.hsba[2], source.hsba[3]);
-   }
+    /** get the HSBA values for this color. */
+    public short[] getHSBA() {
+        return hsba;
+    }
 
-   public String getHexString() {
-      return Integer.toHexString(0xFF000000 | this.getArgb()).toUpperCase().substring(2);
-   }
+    public void setFromOneColor(OneColor color) {
+        setHSBA(color.hsba[0], color.hsba[1], color.hsba[2], color.hsba[3]);
+    }
 
-   @NotNull
-   public OneColor copy() {
-      return new OneColor((float)this.getHue(), (float)this.getSaturation(), (float)this.getBrightness(), (float)this.getAlpha());
-   }
+    /**
+     * Return the current color in ARGB format. This is the format used by LWJGL and Minecraft.
+     * This method WILL return the color as a chroma, at the specified speed, if it is set.
+     * Otherwise, it will just return the current color.
+     *
+     * @return the current color in RGBA format (equivalent to getRGB of java.awt.Color)
+     */
+    public int getRGB() {
+        if (dataBit == 0) dataBit = -1;
+        if (dataBit == -1) {
+            // fix for when rgba is not set because of deserializing not calling constructor
+            if (argb == null) argb = HSBAtoARGB(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
+            return argb;
+        } else {
+            int temp = Color.HSBtoRGB(System.currentTimeMillis() % dataBit / (float) dataBit, hsba[1] / 100f, hsba[2] / 100f);
+            hsba[0] = (short) ((System.currentTimeMillis() % dataBit / (float) dataBit) * 360);
+            return ((temp & 0x00ffffff) | (hsba[3] << 24));
+        }
+    }
 
-   public void setChromaSpeed(int seconds) {
-      int clampedSeconds = seconds;
-      if (seconds == -1) {
-         this.chromaPeriodMillis = -1;
-      } else {
-         if (seconds < 1) {
-            clampedSeconds = 1;
-         }
+    /**
+     * return the current color without its alpha. Internal method.
+     */
+    public int getRGBNoAlpha() {
+        return 0xff000000 | getRGB();
+    }
 
-         if (clampedSeconds > 30) {
-            clampedSeconds = 30;
-         }
+    /**
+     * Return the color as if it had maximum saturation and brightness. Internal method.
+     */
+    public int getRGBMax(boolean maxBrightness) {
+        if (dataBit == 0) dataBit = -1;
+        if (dataBit == -1) {
+            return HSBAtoARGB(this.hsba[0], 100, maxBrightness ? 100 : 0, this.hsba[3]);
+        } else {
+            int temp = Color.HSBtoRGB(System.currentTimeMillis() % dataBit / (float) dataBit, 1, maxBrightness ? 1 : 0);
+            hsba[0] = (short) ((System.currentTimeMillis() % dataBit / (float) dataBit) * 360);
+            return ((temp & 0x00ffffff) | (hsba[3] << 24));
+        }
+    }
 
-         this.chromaPeriodMillis = clampedSeconds * 1000;
-      }
-   }
+    public String getHex() {
+        return Integer.toHexString(0xff000000 | getRGB()).toUpperCase().substring(2);
+    }
 
-   public OneColor(float hueDegrees, float saturationPercent, float brightnessPercent, float alpha) {
-      this((int)hueDegrees, (int)saturationPercent, (int)brightnessPercent, (int)alpha, -1);
-   }
+    public void setColorFromHex(String hex) {
+        hex = hex.replace("#", "");
+        if(hex.length() == 8) {
+            hsba[3] = (short) (Integer.parseInt(hex.substring(6, 8), 16));
+        }
+        if (hex.length() > 6) {
+            hex = hex.substring(0, 6);
+        }
+        if (hex.length() == 3) {
+            hex = charsToString(hex.charAt(0), hex.charAt(0), hex.charAt(1), hex.charAt(1), hex.charAt(2), hex.charAt(2));
+        }
+        if (hex.length() == 1) {
+            hex = charsToString(hex.charAt(0), hex.charAt(0), hex.charAt(0), hex.charAt(0), hex.charAt(0), hex.charAt(0));
+        }
+        if (hex.length() == 2 && hex.charAt(1) == hex.charAt(0)) {
+            hex = charsToString(hex.charAt(0), hex.charAt(0), hex.charAt(0), hex.charAt(0), hex.charAt(0), hex.charAt(0));
+        }
+        StringBuilder hexBuilder = new StringBuilder(hex);
+        while (hexBuilder.length() < 6) {
+            hexBuilder.append("0");
+        }
+        hex = hexBuilder.toString();
+        int r = Integer.valueOf(hex.substring(0, 2), 16);
+        int g = Integer.valueOf(hex.substring(2, 4), 16);
+        int b = Integer.valueOf(hex.substring(4, 6), 16);
+        this.argb = ((getAlpha() & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | ((b & 0xFF));
+        hsba = ARGBtoHSBA(argb);
+    }
 
-   @Override
-   public int compareTo(@NotNull OneColor other) {
-      return this.getHue()
-         - other.getHue()
-         + this.getSaturation()
-         - other.getSaturation()
-         + this.getBrightness()
-         - other.getBrightness()
-         + this.getAlpha()
-         - other.getAlpha();
-   }
+    private String charsToString(char... chars) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : chars) {
+            sb.append(c);
+        }
+        return sb.toString();
+    }
 
-   public int getRed() {
-      return this.getArgb() >> 16 & 0xFF;
-   }
+    public Color toJavaColor() {
+        return new Color(getRGB(), true);
+    }
 
-   public int getGreen() {
-      return this.getArgb() >> 8 & 0xFF;
-   }
+    @Override
+    public String toString() {
+        return "OneColor{rgba=[r=" + getRed() + ", g=" + getGreen() + ", b=" + getBlue() + ", a=" + getAlpha() + "], " +
+                "hsba=[h=" + getHue() + ", s=" + getSaturation() + ", b=" + getBrightness() + ", a=" + getAlpha() + "], hex=" + getHex() + "}";
+    }
 
-   public OneColor(int argb) {
-      this.argb = argb;
-      this.hsba = rgbToHsba(argb);
-   }
+    @Override
+    public boolean equals(Object o) {
+        if (o == null) return false;
+        if (o == this) return true;
+        if (o instanceof OneColor) {
+            final OneColor color = (OneColor) o;
+            // can't just check the RGB because of chroma, so we just check the HSBA + the data bit
+            return getHue() == color.getHue() && getSaturation() == color.getSaturation() &&
+                    getBrightness() == color.getBrightness() && getAlpha() == color.getAlpha() && getDataBit() == color.getDataBit();
+        } else return false;
+    }
 
-   public String concatChars(char... characters) {
-      StringBuilder builder = new StringBuilder();
+    @Override
+    public int compareTo(@NotNull OneColor o) {
+        return getHue() - o.getHue() + getSaturation() - o.getSaturation() + getBrightness() - o.getBrightness() + getAlpha() - o.getAlpha();
+    }
 
-      for (char character : characters) {
-         builder.append(character);
-      }
+    /**
+     * Return a "safe" copy of this OneColor. The precise meaning of this is that the returned OneColor will not be affected by any changes made to this OneColor.
+     */
+    @NotNull
+    @Override
+    public OneColor clone() {
+        return new OneColor((float) getHue(), getSaturation(), getBrightness(), getAlpha());
+    }
 
-      return builder.toString();
-   }
-
-   @Override
-   public String toString() {
-      int red = this.getRed();
-      int green = this.getGreen();
-      int blue = this.getBlue();
-      int rgbaAlpha = this.getAlpha();
-      int hue = this.getHue();
-      int saturation = this.getSaturation();
-      int brightness = this.getBrightness();
-      String hexString = this.getHexString();
-      int hsbaAlpha = this.getAlpha();
-      return "OneColor{rgba=[r="
-         + red
-         + ", g="
-         + green
-         + ", b="
-         + blue
-         + ", a="
-         + rgbaAlpha
-         + "], hsba=[h="
-         + hue
-         + ", s="
-         + saturation
-         + ", b="
-         + brightness
-         + ", a="
-         + hsbaAlpha
-         + "], hex="
-         + hexString
-         + "}";
-   }
-
-   @NotNull
-   public OneColor cloneColor() {
-      return this.copy();
-   }
-
-   public int getChromaSpeedSeconds() {
-      return this.chromaPeriodMillis == -1 ? -1 : this.chromaPeriodMillis / 1000;
-   }
-
-   @Override
-   public boolean equals(Object obj) {
-      if (obj == this) {
-         return true;
-      }
-      return obj instanceof OneColor other
-         && this.getHue() == other.getHue()
-         && this.getSaturation() == other.getSaturation()
-         && this.getBrightness() == other.getBrightness()
-         && this.getAlpha() == other.getAlpha()
-         && this.getChromaSpeedSeconds() == other.getChromaSpeedSeconds();
-   }
-
-   @NotNull
-   @Override
-   public Object clone() throws CloneNotSupportedException {
-      return this.copy();
-   }
-
-   public int getBlue() {
-      return this.getArgb() & 0xFF;
-   }
-
-   public int getArgbForPicker(boolean fullBrightness) {
-      if (this.chromaPeriodMillis == 0) {
-         this.chromaPeriodMillis = -1;
-      }
-
-      if (this.chromaPeriodMillis == -1) {
-         return hsbaToArgb(this.hsba[0], 100.0F, fullBrightness ? 100.0F : 0.0F, this.hsba[3]);
-      }
-
-      float chromaHue = (float)(System.currentTimeMillis() % (long)this.chromaPeriodMillis) / (float)this.chromaPeriodMillis;
-      int rgb = Color.HSBtoRGB(chromaHue, 1.0F, fullBrightness ? 1.0F : 0.0F);
-      this.hsba[0] = (short)((int)((float)(System.currentTimeMillis() % (long)this.chromaPeriodMillis) / (float)this.chromaPeriodMillis * 360.0F));
-      return rgb & 16777215 | this.hsba[3] << 24;
-   }
-
-   public void setAlpha(int alpha) {
-      this.hsba[3] = (short)alpha;
-      this.argb = hsbaToArgb(this.hsba[0], this.hsba[1], this.hsba[2], this.hsba[3]);
-   }
-
-   public Color toAwtColor() {
-      return new Color(this.getArgb(), true);
-   }
-
-   public Color toJavaColor() {
-      return new Color(this.getArgb(), true);
-   }
-
+    /**
+     * Return a "safe" copy of this OneColor. The precise meaning of this is that the returned OneColor will not be affected by any changes made to this OneColor.
+     * <br> same as {@link #clone()}
+     * @see #clone()
+     */
+    @NotNull
+    public OneColor copy() {
+        return clone();
+    }
 }

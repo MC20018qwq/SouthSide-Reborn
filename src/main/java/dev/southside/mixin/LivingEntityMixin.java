@@ -3,16 +3,11 @@ package dev.southside.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.southside.Southside;
 import dev.southside.event.events.JumpEvent;
-import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.utils.types.Rotation;
 import dev.southside.manager.ServerPacketManager;
-import dev.southside.utils.rotation.MoveFixMode;
 import dev.southside.utils.player.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
-import java.util.concurrent.LinkedBlockingQueue;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -32,13 +27,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({LivingEntity.class})
 public abstract class LivingEntityMixin extends Entity {
    @Unique
-   public boolean t = false;
+   public boolean wasDesyncing = false;
    @Unique
-   private TrackedPosition r;
+   private TrackedPosition trackedPositionSnapshot;
    @Unique
-   private Vec3d i = Vec3d.ZERO;
-   @Unique
-   public int L = 0;
+   public int remainingInterpolationTicks = 0;
    @Shadow
    protected double serverX;
    @Shadow
@@ -52,27 +45,27 @@ public abstract class LivingEntityMixin extends Entity {
    @Shadow
    protected int bodyTrackingIncrements;
    @Unique
-   private JumpEvent T;
+   private JumpEvent jumpEvent;
 
    @Inject(
       method = {"Lnet/minecraft/entity/LivingEntity;updateTrackedPositionAndAngles(DDDFFI)V"},
       at = {@At("TAIL")}
    )
-   @SneakyThrows
-   public void onUpdateTrackedPositionAndAnglesTail(double d, double d2, double d3, float f, float f2, int n, CallbackInfo callbackInfo) {
-      if ((Object)this instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
-         PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
+   public void onUpdateTrackedPositionAndAnglesTail(
+      double x, double y, double z, float yaw, float pitch, int interpolationTicks, CallbackInfo callbackInfo
+   ) {
+      if ((Object) this instanceof OtherClientPlayerEntity player) {
+         PositionAccess position = (PositionAccess) player;
          if (ServerPacketManager.deSyncing) {
-            LinkedBlockingQueue packetQueue = ServerPacketManager.packetQueue;
-            synchronized (packetQueue) {
+            synchronized (ServerPacketManager.packetQueue) {
                ServerPacketManager.packetQueue.add((Runnable) () -> {
-                  positionAccess.setPrevPosition(new Vec3d(d, d2, d3));
-                  positionAccess.setTicks(n);
+                  position.setTargetPosition(new Vec3d(x, y, z));
+                  position.setInterpolationTicks(interpolationTicks);
                });
             }
          } else {
-            positionAccess.setPrevPosition(new Vec3d(d, d2, d3));
-            positionAccess.setTicks(n);
+            position.setTargetPosition(new Vec3d(x, y, z));
+            position.setInterpolationTicks(interpolationTicks);
          }
       }
    }
@@ -82,23 +75,15 @@ public abstract class LivingEntityMixin extends Entity {
       at = {@At("RETURN")},
       cancellable = true
    )
-   private void onGetHandSwingDurationReturn(CallbackInfoReturnable<Integer> callbackInfoReturnable) {
-      if ((Object)this == MinecraftClient.getInstance().player) {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<OldHitting> clazz = OldHitting.class;
-         ModuleManager moduleManager2 = moduleManager;
-         Class clazz2 = clazz;
-         Class clazz3 = clazz2;
-         if (moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz3, var1x)).findFirst().orElseThrow().isEnabled()) {
-            moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<OldHitting> clazz4 = OldHitting.class;
-            moduleManager2 = moduleManager;
-            Class clazz5 = clazz4;
-            OldHitting oldHitting = (OldHitting)moduleManager2.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz5, var1x)).findFirst().orElseThrow();
-            double d = oldHitting.speed.asDouble();
-            if (d != 0.0) {
-               callbackInfoReturnable.setReturnValue((int)Math.max(1.0, (double)((Integer)callbackInfoReturnable.getReturnValue()).intValue() / Math.abs(d)));
-            }
+   private void onGetHandSwingDurationReturn(CallbackInfoReturnable<Integer> callbackInfo) {
+      if ((Object) this != MinecraftClient.getInstance().player) {
+         return;
+      }
+      OldHitting oldHitting = Southside.INSTANCE.getModuleManager().getModuleByClass(OldHitting.class);
+      if (oldHitting.isEnabled()) {
+         double swingSpeed = oldHitting.speed.asDouble();
+         if (swingSpeed != 0.0) {
+            callbackInfo.setReturnValue((int) Math.max(1.0, callbackInfo.getReturnValue() / Math.abs(swingSpeed)));
          }
       }
    }
@@ -109,8 +94,8 @@ public abstract class LivingEntityMixin extends Entity {
    )
    private void onJumpHead(CallbackInfo callbackInfo) {
       if (MinecraftClient.getInstance().player != null && (LivingEntity)(Object)this == MinecraftClient.getInstance().player) {
-         this.T = new JumpEvent(this.getYaw());
-         Southside.INSTANCE.getEventBus().dispatch(this.T);
+         this.jumpEvent = new JumpEvent(this.getYaw());
+         Southside.INSTANCE.getEventBus().dispatch(this.jumpEvent);
       }
    }
 
@@ -121,8 +106,8 @@ public abstract class LivingEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/LivingEntity;getYaw()F"
       )}
    )
-   private float modifyJump(float f) {
-      return this.T != null ? this.T.getYaw() : f;
+   private float modifyJumpYaw(float originalYaw) {
+      return this.jumpEvent == null ? originalYaw : this.jumpEvent.getYaw();
    }
 
    @ModifyExpressionValue(
@@ -132,47 +117,27 @@ public abstract class LivingEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/LivingEntity;getPitch()F"
       )}
    )
-   private float modifyCalcGlidingVelocity(float f) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
-         return f;
-      } else {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<StrafeFix> clazz = StrafeFix.class;
-         Class clazz2 = clazz;
-         boolean flag;
-         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-            flag = false;
-         } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
-            flag = false;
-         } else if (RotationUtils.getRotation() != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         if (!flag) {
-            return f;
-         } else {
-            return RotationUtils.getRotation() != null ? RotationUtils.getRotation().pitch : f;
-         }
+   private float modifyGlidingPitch(float originalPitch) {
+      if ((Object) this != MinecraftClient.getInstance().player || !RotationUtils.isSilentMoveFixActive()) {
+         return originalPitch;
       }
+      Rotation rotation = RotationUtils.getRotation();
+      return rotation == null ? originalPitch : rotation.pitch;
    }
 
    @Inject(
       method = {"Lnet/minecraft/entity/LivingEntity;resetLerp()V"},
       at = {@At("HEAD")}
    )
-   @SneakyThrows
    private void onResetLerpHead(CallbackInfo callbackInfo) {
-      if ((Object)this instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
-         PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
+      if ((Object) this instanceof OtherClientPlayerEntity player) {
+         PositionAccess position = (PositionAccess) player;
          if (ServerPacketManager.deSyncing) {
-            LinkedBlockingQueue packetQueue = ServerPacketManager.packetQueue;
-            synchronized (packetQueue) {
-               ServerPacketManager.packetQueue.add((Runnable) () -> positionAccess.setTicks(0));
+            synchronized (ServerPacketManager.packetQueue) {
+               ServerPacketManager.packetQueue.add((Runnable) () -> position.setInterpolationTicks(0));
             }
          } else {
-            positionAccess.setTicks(0);
+            position.setInterpolationTicks(0);
          }
       }
    }
@@ -186,20 +151,20 @@ public abstract class LivingEntityMixin extends Entity {
       at = {@At("HEAD")}
    )
    public void onTickMovementHead(CallbackInfo callbackInfo) {
-      if (this.r == null) {
-         this.r = new TrackedPosition();
+      if (this.trackedPositionSnapshot == null) {
+         this.trackedPositionSnapshot = new TrackedPosition();
       }
 
-      this.r.setPos(this.getTrackedPosition().getPos());
-      if (ServerPacketManager.deSyncing && !this.t) {
-         this.L = this.bodyTrackingIncrements;
+      this.trackedPositionSnapshot.setPos(this.getTrackedPosition().getPos());
+      if (ServerPacketManager.deSyncing && !this.wasDesyncing) {
+         this.remainingInterpolationTicks = this.bodyTrackingIncrements;
       }
 
-      if (ServerPacketManager.deSyncing && this.L > 0) {
-         this.L--;
+      if (ServerPacketManager.deSyncing && this.remainingInterpolationTicks > 0) {
+         this.remainingInterpolationTicks--;
       }
 
-      this.t = ServerPacketManager.deSyncing;
+      this.wasDesyncing = ServerPacketManager.deSyncing;
    }
 
    @ModifyExpressionValue(
@@ -216,17 +181,17 @@ public abstract class LivingEntityMixin extends Entity {
          )
       )}
    )
-   private float modifyTick(float f) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
-         return f;
-      } else {
-         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
+   private float modifyTickYaw(float originalYaw) {
+      if ((Object) this != MinecraftClient.getInstance().player) {
+         return originalYaw;
       }
+      Rotation rotation = RotationUtils.getRotation();
+      return rotation == null ? originalYaw : rotation.yaw;
    }
 
    @Shadow
    @Override
-   public abstract float getYaw(float f);
+   public abstract float getYaw(float tickDelta);
 
    @ModifyExpressionValue(
       method = {"Lnet/minecraft/entity/LivingEntity;turnHead(FF)F"},
@@ -235,12 +200,12 @@ public abstract class LivingEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/LivingEntity;getYaw()F"
       )}
    )
-   private float modifyTurnHead(float f) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
-         return f;
-      } else {
-         return RotationUtils.getRotation() != null ? RotationUtils.getRotation().yaw : f;
+   private float modifyHeadYaw(float originalYaw) {
+      if ((Object) this != MinecraftClient.getInstance().player) {
+         return originalYaw;
       }
+      Rotation rotation = RotationUtils.getRotation();
+      return rotation == null ? originalYaw : rotation.yaw;
    }
 
    @ModifyExpressionValue(
@@ -250,41 +215,18 @@ public abstract class LivingEntityMixin extends Entity {
          target = "Lnet/minecraft/entity/LivingEntity;getRotationVector()Lnet/minecraft/util/math/Vec3d;"
       )}
    )
-   private Vec3d modifyCalcGlidingVelocity(Vec3d vec3d) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
-         return vec3d;
-      } else {
-         ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-         Class<StrafeFix> clazz = StrafeFix.class;
-         Class clazz2 = clazz;
-         boolean flag;
-         if (!((StrafeFix)moduleManager.modules.stream().filter(var1x -> ModuleManager.hasExactClass(clazz2, var1x)).findFirst().orElseThrow()).isEnabled()) {
-            flag = false;
-         } else if (RotationUtils.getMoveFixMode() == MoveFixMode.Off || RotationUtils.getMoveFixMode() == MoveFixMode.Strict) {
-            flag = false;
-         } else if (RotationUtils.getRotation() != null) {
-            flag = true;
-         } else {
-            flag = false;
-         }
-
-         if (!flag) {
-            return vec3d;
-         } else {
-            Vec3d vec3d2;
-            if (RotationUtils.getRotation() != null) {
-               Rotation currentRotation = RotationUtils.getRotation();
-               float f = MathHelper.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
-               float f2 = MathHelper.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
-               float f3 = MathHelper.cos(currentRotation.pitch * (float) (Math.PI / 180.0));
-               float f4 = MathHelper.sin(currentRotation.pitch * (float) (Math.PI / 180.0));
-               vec3d2 = new Vec3d((double)(f2 * f3), (double)(-f4), (double)(f * f3));
-            } else {
-               vec3d2 = vec3d;
-            }
-
-            return vec3d2;
-         }
+   private Vec3d modifyGlidingDirection(Vec3d originalDirection) {
+      if ((Object) this != MinecraftClient.getInstance().player || !RotationUtils.isSilentMoveFixActive()) {
+         return originalDirection;
       }
+      Rotation rotation = RotationUtils.getRotation();
+      if (rotation == null) {
+         return originalDirection;
+      }
+      float cosYaw = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+      float sinYaw = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
+      float cosPitch = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
+      float sinPitch = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
+      return new Vec3d(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
    }
 }

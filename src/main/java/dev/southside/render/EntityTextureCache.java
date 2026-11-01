@@ -8,7 +8,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
-import org.lwjgl.nanovg.NanoVGGL2;
+import org.lwjgl.nanovg.NanoVGGL3;
 
 public class EntityTextureCache {
    public static LivingEntity cachedEntity;
@@ -20,7 +20,7 @@ public class EntityTextureCache {
       if (textureId != null && minecraftClient.getTextureManager().getTexture(textureId) != null) {
          int glTextureId = minecraftClient.getTextureManager().getTexture(textureId).getGlId();
          if (textureHandle == -1) {
-            textureHandle = NanoVGGL2.nvglCreateImageFromHandle(context, glTextureId, (int)width, -((int)height), 0);
+            textureHandle = NanoVGGL3.nvglCreateImageFromHandle(context, glTextureId, (int)width, -((int)height), 0);
          } else {
             float effectiveRadius = cornerRadius - 1.0F;
             int imageHandle = textureHandle;

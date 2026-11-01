@@ -21,7 +21,7 @@ public class Text extends Option<String> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.TEXT;
    }
 

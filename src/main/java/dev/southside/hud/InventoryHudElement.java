@@ -1,127 +1,110 @@
 package dev.southside.hud;
 
-import dev.southside.module.impl.render.InventoryHUD;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
-import dev.southside.utils.render.MatrixStackWrapper;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.hud.Hud;
+import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
+import dev.southside.module.impl.render.InventoryHUD;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 
-public class InventoryHudElement extends HudElement {
+public class InventoryHudElement extends Hud {
+   private static final int SLOT_SIZE = 16;
+   private static final int SLOT_SPACING = 18;
+   private static final int PADDING = 4;
+   private static final int TITLE_HEIGHT = 12;
+   private static final int COLUMNS = 9;
+   private static final int ROWS = 3;
+   private static final int PANEL_WIDTH = 168;
+   private static final int GRID_HEIGHT = 60;
+
    public final Switch background = new Switch("Background", true);
    public final Slider backgroundAlpha = new Slider("Background Alpha", 120, 0, 255, 1);
    public final Switch showTitle = new Switch("Show Title", true);
    public final Switch bindToTab = new Switch("Bind to Tab", false);
-   public static final int INT_VALUE = 16;
-   public static final int INT_VALUE2 = 2;
-   public static final int INT_VALUE3 = 4;
-   public static final int INT_VALUE4 = 12;
-   public static final int INT_VALUE5 = 9;
-   public static final int INT_VALUE6 = 3;
 
    @Override
-   public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      float f4 = f;
-      float f5 = f2;
-      if (client.player != null) {
-         if (!flag && this.bindToTab != null && this.bindToTab.getValue()) {
-            if (!client.options.playerListKey.isPressed()) {
-               return;
-            }
+   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+      if (client.player == null) {
+         return;
+      }
 
-            if (this.showTitle != null && this.showTitle.getValue()) {
-            } else {
-            }
-
-            int n = (int)((float)168 * f3);
-            int scaledWidth = client.getWindow().getScaledWidth();
-            int scaledHeight = client.getWindow().getScaledHeight();
-            f4 = (float)(scaledWidth - n) / 2.0F;
-            f5 = (float)scaledHeight / 2.0F + 10.0F;
+      if (!preview && bindToTab != null && bindToTab.getValue()) {
+         if (!client.options.playerListKey.isPressed()) {
+            return;
          }
 
-         this.drawInventoryGrid(drawContext, f4, f5, f3);
+         int scaledPanelWidth = (int)(PANEL_WIDTH * scale);
+         x = (float)(client.getWindow().getScaledWidth() - scaledPanelWidth) / 2.0F;
+         y = (float)client.getWindow().getScaledHeight() / 2.0F + 10.0F;
       }
+
+      drawInventoryGrid(context, x, y, scale);
    }
 
    @Override
-   public float getContentHeight(float f, boolean flag) {
-      Dropdown modeSetting = InventoryHUD.modeSetting;
-      String str = "Simple";
-      boolean flag2 = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
-      byte b;
-      if (!flag2 && this.showTitle != null && this.showTitle.getValue()) {
-         b = 12;
-      } else {
-         b = 0;
-      }
-
-      int n = 8 + b + 54 - 2;
-      return (float)n * f;
+   public float getWidth(float scale, boolean preview) {
+      return PANEL_WIDTH * scale;
    }
 
    @Override
-   public float getContentWidth(float f, boolean flag) {
-      return (float)168 * f;
+   public float getHeight(float scale, boolean preview) {
+      int titleHeight = !InventoryHUD.modeSetting.isMode("Simple") && isTitleVisible() ? TITLE_HEIGHT : 0;
+      return (GRID_HEIGHT + titleHeight) * scale;
    }
 
-   public void drawInventoryGrid(DrawContext drawContext, float f, float f2, float f3) {
+   private boolean isTitleVisible() {
+      return showTitle != null && showTitle.getValue();
+   }
+
+   private void drawInventoryGrid(DrawContext context, float x, float y, float scale) {
       PlayerInventory inventory = client.player.getInventory();
-      Dropdown modeSetting = InventoryHUD.modeSetting;
-      String str = "Simple";
-      boolean flag = modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str);
-      byte b;
-      if (!flag && this.showTitle != null && this.showTitle.getValue()) {
-         b = 12;
-      } else {
-         b = 0;
-      }
+      boolean simple = InventoryHUD.modeSetting.isMode("Simple");
+      int titleHeight = !simple && isTitleVisible() ? TITLE_HEIGHT : 0;
+      int panelHeight = GRID_HEIGHT + titleHeight;
 
-      int n = 8 + b + 54 - 2;
-      MatrixStack matrices = drawContext.getMatrices();
+      MatrixStack matrices = context.getMatrices();
       matrices.push();
-      matrices.translate(f, f2, 0.0F);
-      matrices.scale(f3, f3, 1.0F);
-      if (flag) {
-         drawContext.fill(0, 0, 168, n, -1275068416);
+      matrices.translate(x, y, 0.0F);
+      matrices.scale(scale, scale, 1.0F);
+
+      if (simple) {
+         context.fill(0, 0, PANEL_WIDTH, panelHeight, 0xB4000000);
       } else {
-         if (this.background != null && this.background.getValue()) {
-            int n2 = this.backgroundAlpha != null ? this.backgroundAlpha.getValue().intValue() : 120;
-
-            int n3 = n2 << 24 | 1315860;
-            drawContext.fill(0, 0, 168, n, n3);
-            if (this.showTitle != null && this.showTitle.getValue()) {
-               int n4 = Math.min(n2 + 30, 255);
-               int n5 = n4 << 24 | 1973790;
-               drawContext.fill(0, 0, 168, 12, n5);
-            }
-         }
-
-         if (this.showTitle != null && this.showTitle.getValue()) {
-            drawContext.drawText(client.textRenderer, "Inventory", 4, 2, -1, false);
-         }
+         drawPanel(context, panelHeight);
       }
 
-      float f4 = 4.0F;
-      float f5 = (float)(4 + b);
-
-      for (int i = 0; i < 3; i++) {
-         for (int j = 0; j < 9; j++) {
-            int n6 = 9 + i * 9 + j;
-            ItemStack stack = inventory.getStack(n6);
-            int n7 = (int)(f4 + (float)(j * 18));
-            int n8 = (int)(f5 + (float)(i * 18));
-            drawContext.fill(n7, n8, n7 + 16, n8 + 16, 1073741824);
+      for (int row = 0; row < ROWS; row++) {
+         for (int column = 0; column < COLUMNS; column++) {
+            int inventorySlot = COLUMNS + row * COLUMNS + column;
+            ItemStack stack = inventory.getStack(inventorySlot);
+            int slotX = PADDING + column * SLOT_SPACING;
+            int slotY = PADDING + titleHeight + row * SLOT_SPACING;
+            context.fill(slotX, slotY, slotX + SLOT_SIZE, slotY + SLOT_SIZE, 0x40000000);
             if (!stack.isEmpty()) {
-               drawContext.drawItem(stack, n7, n8);
-               drawContext.drawStackOverlay(client.textRenderer, stack, n7, n8);
+               context.drawItem(stack, slotX, slotY);
+               context.drawStackOverlay(client.textRenderer, stack, slotX, slotY);
             }
          }
       }
 
       matrices.pop();
+   }
+
+   private void drawPanel(DrawContext context, int height) {
+      if (background != null && background.getValue()) {
+         int alpha = backgroundAlpha != null ? backgroundAlpha.getValue().intValue() : 120;
+         context.fill(0, 0, PANEL_WIDTH, height, alpha << 24 | 0x141414);
+         if (isTitleVisible()) {
+            int titleAlpha = Math.min(alpha + 30, 255);
+            context.fill(0, 0, PANEL_WIDTH, TITLE_HEIGHT, titleAlpha << 24 | 0x1E1E1E);
+         }
+      }
+
+      if (isTitleVisible()) {
+         context.drawText(client.textRenderer, "Inventory", PADDING, 2, -1, false);
+      }
    }
 }

@@ -59,7 +59,7 @@ public class TabGUI extends Module {
       CategoryTab selected = state.selectedTab();
       List<Module> modules = modulesInCategory(selected.category);
       selected.clampSelection(modules.size());
-      NanoVGHelper.INSTANCE.renderFrame(vg -> renderPanels(vg, event.getTickDelta(), selected, modules));
+      NanoVGHelper.INSTANCE.setupAndDraw(vg -> renderPanels(vg, event.getTickDelta(), selected, modules));
    }
 
    private void renderPanels(long vg, float tickDelta, CategoryTab selected, List<Module> modules) {
@@ -69,7 +69,7 @@ public class TabGUI extends Module {
 
       for (int index = 0; index < state.categories.size(); index++) {
          CategoryTab tab = state.categories.get(index);
-         renderer.drawTextLeftTop(
+         renderer.drawText(
             vg, tab.category.name(), SCALE * (10.5F + tab.highlight.getEasedValue()),
             SCALE * (58.0F + index * ROW_HEIGHT), -1, 20.0F, Fonts.jelloLight
          );
@@ -83,7 +83,7 @@ public class TabGUI extends Module {
 
       for (int index = 0; index < modules.size(); index++) {
          Module module = modules.get(index);
-         renderer.drawTextLeftTop(
+         renderer.drawText(
             vg, module.getDisplayName(), SCALE * (90.5F + state.moduleOffset(module).getEasedValue()),
             SCALE * (58.0F + index * ROW_HEIGHT), -1, 20.0F,
             module.isEnabled() ? Fonts.jelloMedium : Fonts.jelloLight
@@ -94,7 +94,7 @@ public class TabGUI extends Module {
    private static void drawPanel(long vg, float tickDelta, BackdropSampler panel,
                                  float x, float width, int rows) {
       panel.setBounds(SCALE * x, SCALE * 50.0F, SCALE * width, SCALE * ROW_HEIGHT * rows);
-      NanoVGHelper.INSTANCE.drawRoundedGlowShadow(
+      NanoVGHelper.INSTANCE.drawDropShadow(
          vg, panel.x, panel.y, panel.width, panel.height, 4.0F, 4.0F, 0.0F, PANEL_SHADOW
       );
       panel.sampleAndDraw(vg, tickDelta);
@@ -105,9 +105,9 @@ public class TabGUI extends Module {
       if (!assets.loadImage(vg, SELECTOR_TEXTURE, TabGUI.class)) {
          return;
       }
-      NVGAsset image = assets.getBitmapTexture(SELECTOR_TEXTURE);
+      NVGAsset image = assets.getNVGImage(SELECTOR_TEXTURE);
       try (NVGPaint paint = NVGPaint.calloc()) {
-         NanoVG.nvgImagePattern(vg, x, y, width, SCALE * ROW_HEIGHT, 0.0F, image.getImageHandle(), 1.0F, paint);
+         NanoVG.nvgImagePattern(vg, x, y, width, SCALE * ROW_HEIGHT, 0.0F, image.getImage(), 1.0F, paint);
          NanoVG.nvgBeginPath(vg);
          NanoVG.nvgRect(vg, x, y, width, SCALE * ROW_HEIGHT);
          NanoVG.nvgFillPaint(vg, paint);
@@ -245,7 +245,7 @@ public class TabGUI extends Module {
             sampleBackground();
          }
          float progress = MathHelper.clamp(tickDelta, 0.0F, 1.0F);
-         NanoVGHelper.INSTANCE.fillRectGradient(
+         NanoVGHelper.INSTANCE.drawGradientRect(
             vg, x, y, width, height, interpolate(previousTop, top, progress).getRGB(),
             interpolate(previousBottom, bottom, progress).getRGB(), NanoVGHelper.GradientDirection.DOWN
          );

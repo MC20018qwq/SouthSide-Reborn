@@ -10,7 +10,7 @@ import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
-import dev.southside.utils.KeybindManager;
+import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
 import dev.southside.utils.Stopwatch;
 import dev.southside.utils.network.PacketUtils;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -40,18 +40,18 @@ public class InventoryMove extends Module {
 
    @Override
    public void onEnable() {
-      reset();
+      resetInventoryState();
    }
 
    @Override
    public void onDisable() {
       flushClickQueue();
-      reset();
+      resetInventoryState();
    }
 
    @EventHandler
    public void onSetWorld(SetWorldEvent event) {
-      reset();
+      resetInventoryState();
    }
 
    @EventHandler
@@ -90,7 +90,7 @@ public class InventoryMove extends Module {
          mc.setScreen(null);
          sendEmptyPlayerInput();
          flushClickQueue();
-         reset();
+         resetInventoryState();
       }
    }
 
@@ -98,7 +98,7 @@ public class InventoryMove extends Module {
    public void onSetScreen(SetScreenEvent event) {
       if (mc.player != null && mc.currentScreen instanceof HandledScreen<?>
          && closeIntercepted && event.screen == null) {
-         sprintKeyHeldOnClose = KeybindManager.isPhysicallyPressed(mc.options.sprintKey);
+         sprintKeyHeldOnClose = KeyBindHandler.isPhysicallyPressed(mc.options.sprintKey);
          wasSprintingOnClose = mc.player.isSprinting() || sprintKeyHeldOnClose;
          mc.player.setSprinting(false);
          mc.options.sprintKey.setPressed(false);
@@ -154,7 +154,7 @@ public class InventoryMove extends Module {
    private boolean canRestoreSprint() {
       return mc.player != null && !mc.player.isSneaking() && !mc.player.isUsingItem()
          && !mc.player.horizontalCollision && mc.player.input.movementForward > 0.0F
-         && KeybindManager.isPhysicallyPressed(mc.options.forwardKey);
+         && KeyBindHandler.isPhysicallyPressed(mc.options.forwardKey);
    }
 
    private void sendEmptyPlayerInput() {
@@ -163,10 +163,10 @@ public class InventoryMove extends Module {
    }
 
    private void updateKey(KeyBinding binding) {
-      binding.setPressed(KeybindManager.isPhysicallyPressed(binding));
+      binding.setPressed(KeyBindHandler.isPhysicallyPressed(binding));
    }
 
-   private void reset() {
+   private void resetInventoryState() {
       inHandledScreen = false;
       closeIntercepted = false;
       closePending = false;

@@ -376,7 +376,7 @@ public class FakeLag extends Module {
       float halfWidth = 0.3F;
       float height = 1.8F;
       Box box = new Box(position.x - halfWidth, position.y, position.z - halfWidth, position.x + halfWidth, position.y + height, position.z + halfWidth).expand(0.2);
-      Color color = this.boxColor.getValue().toAwtColor();
+      Color color = this.boxColor.getValue().toJavaColor();
       Render3D.boxSides(box, color);
    }
 }

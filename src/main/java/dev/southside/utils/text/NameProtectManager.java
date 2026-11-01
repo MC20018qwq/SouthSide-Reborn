@@ -50,7 +50,7 @@ public final class NameProtectManager implements MinecraftInstance {
       String serverReplacement = hud.serverReplaceTo.getValue();
       boolean enabled = nameProtect.isEnabled();
       String replacementName = nameProtect.replacementName.getValue();
-      int replacementColor = nameProtect.replacementColor.getValue().getArgb();
+      int replacementColor = nameProtect.replacementColor.getValue().getRGB();
       int rankHash = SERVER_RANK_REPLACEMENTS.hashCode();
       String playerName = client.player != null ? client.player.getGameProfile().getName() : "";
       int currentHash = Objects.hash(serverReplacement, enabled, replacementName, replacementColor, rankHash, playerName, IrcManager.nameOverrides);
@@ -68,7 +68,7 @@ public final class NameProtectManager implements MinecraftInstance {
       replacements.add(new TextReplacement("布吉岛", serverReplacement, List.of()));
       if (nameProtect.isEnabled() && !playerName.isEmpty()) {
          String replacementName = nameProtect.replacementName.getValue();
-         List<ColorRange> colors = List.of(new ColorRange(0, replacementName.length() - 1, nameProtect.replacementColor.getValue().getArgb()));
+         List<ColorRange> colors = List.of(new ColorRange(0, replacementName.length() - 1, nameProtect.replacementColor.getValue().getRGB()));
          replacements.add(new TextReplacement(playerName, replacementName, colors));
       }
       SERVER_RANK_REPLACEMENTS.forEach(NameProtectManager::addServerNameReplacement);
@@ -78,7 +78,7 @@ public final class NameProtectManager implements MinecraftInstance {
       String replacementName = "(" + user.getUsername() + ")";
       List<ColorRange> colors = List.of(
          new ColorRange(0, 0, GRAY_COLOR),
-         new ColorRange(1, replacementName.length() - 2, NameProtect.ircColor.getValue().getArgb()),
+         new ColorRange(1, replacementName.length() - 2, NameProtect.ircColor.getValue().getRGB()),
          new ColorRange(replacementName.length() - 1, replacementName.length() - 1, GRAY_COLOR)
       );
       replacements.add(new TextReplacement(playerName, replacementName, colors));

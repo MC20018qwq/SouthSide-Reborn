@@ -20,12 +20,12 @@ public class FontHelperImpl implements FontHelper {
 
    @Override
    public void loadFont(long context, Font font) {
-      if (!font.isInitialized()) {
-         font.setHandle(NanoVG.nvgCreateFontMem(context, font.getName(), font.getData(), false));
+      if (!font.isLoaded()) {
+         font.setHandle(NanoVG.nvgCreateFontMem(context, font.getName(), font.getBuffer(), false));
          if (font.getHandle() == -1) {
             throw new RuntimeException("Failed to initialize font " + font.getName());
          } else {
-            font.setInitialized(true);
+            font.setLoaded(true);
          }
       }
    }

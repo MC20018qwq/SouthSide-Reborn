@@ -95,7 +95,7 @@ public class AntiVoid extends Module {
    private boolean isFallingIntoVoid() {
       return mc.player.getVelocity().y < 0.1
          && new FallingPlayer(mc.player).findCollision(60) == null
-         && !VoidUtil.hasGroundBelow(mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()))
+         && !VoidUtil.hasNonCollidingBlockBelow(mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()))
          && mc.player.fallDistance > fallDistance.getValue().floatValue();
    }
 
@@ -238,7 +238,7 @@ public class AntiVoid extends Module {
       String assessment = "assessment: " + assessor.evaluateRotationGrid(RotationUtils.getRotationSafely());
       String angles = "(" + mc.player.getYaw() + ", " + mc.player.getPitch() + ")";
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.beginFrame(true, context -> {
+      renderer.setupAndDraw(true, context -> {
          renderer.drawText(context, assessment, 20.0F, 20.0F, Color.WHITE.getRGB(), 12.0F, Fonts.REGULAR);
          renderer.drawText(context, angles, 20.0F, 35.0F, Color.WHITE.getRGB(), 12.0F, Fonts.REGULAR);
       });

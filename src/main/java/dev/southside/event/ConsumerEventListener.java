@@ -7,13 +7,20 @@ public class ConsumerEventListener<T> implements EventListener {
    public final int priority;
    public final Consumer<T> consumer;
 
-   public ConsumerEventListener(long l, Class clazz, Consumer consumer) {
-      this(clazz, consumer);
+   public ConsumerEventListener(Class<T> eventClass, Consumer<T> consumer) {
+      this.eventClass = eventClass;
+      this.priority = 0;
+      this.consumer = consumer;
    }
 
    @Override
-   public void invoke(Object obj) {
-      this.consumer.accept((T)obj);
+   public Class<T> getEventClass() {
+      return this.eventClass;
+   }
+
+   @Override
+   public int getPriority() {
+      return this.priority;
    }
 
    @Override
@@ -22,18 +29,8 @@ public class ConsumerEventListener<T> implements EventListener {
    }
 
    @Override
-   public Class getEventClass() {
-      return this.eventClass;
-   }
-
-   public ConsumerEventListener(Class clazz, Consumer consumer) {
-      this.eventClass = clazz;
-      this.priority = 0;
-      this.consumer = consumer;
-   }
-
-   @Override
-   public int getPriority() {
-      return this.priority;
+   @SuppressWarnings("unchecked")
+   public void invoke(Object event) {
+      this.consumer.accept((T)event);
    }
 }

@@ -1,35 +1,60 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.gui.elements.config;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
-import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.gui.elements.BasicButton;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
-import dev.southside.gui.widget.IconButton;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+
 
 public class ConfigButton extends BasicOption {
-   private final IconButton button;
+    private final BasicButton button;
 
-   public ConfigButton(Runnable onClick, Object parent, String name, String description, String category, String subcategory, int size, String text) {
-      super(null, parent, name, description, category, subcategory, size);
-      this.button = new IconButton(size != 1 ? 256 : 128, 32, text, ColorPalette.PRIMARY);
-      this.button.setClickAction(onClick);
-   }
+    public ConfigButton(Runnable runnable, Object parent, String name, String description, String category, String subcategory, int size, String text) {
+        super(null, parent, name, description, category, subcategory, size);
+        this.button = new BasicButton(size == 1 ? 128 : 256, 32, text, BasicButton.ALIGNMENT_CENTER, ColorPalette.PRIMARY);
+        this.button.setClickAction(runnable);
+    }
 
-   @Override
-   public int getHeight() {
-      return 32;
-   }
+    @Override
+    public void draw(long vg, int x, int y, InputHandler inputHandler) {
+        button.disable(!isEnabled());
+        final NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
+        if (!isEnabled()) nanoVGHelper.setAlpha(vg, 0.5f);
+        nanoVGHelper.drawText(vg, name, x, y + 17, nameColor, 14f, Fonts.defaultFont);
+        button.draw(vg, x + (size == 1 ? 352 : 736), y, inputHandler);
+        nanoVGHelper.setAlpha(vg, 1f);
+    }
 
-   @Override
-   public void renderWidget(long context, int x, int y, RenderContext input) {
-      this.button.setWidgetDisabled(!this.isConditionMet());
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      if (!this.isConditionMet()) {
-         renderer.setAlpha(context, 0.5F);
-      }
-      renderer.drawTextLeftTop(context, this.displayName, (float)x, (float)(y + 17), this.textColor, 14.0F, Fonts.defaultFont);
-      this.button.draw(context, (float)(x + (this.layoutColumn != 1 ? 736 : 352)), (float)y, input);
-      renderer.setAlpha(context, 1.0F);
-   }
+    @Override
+    public int getHeight() {
+        return 32;
+    }
 }

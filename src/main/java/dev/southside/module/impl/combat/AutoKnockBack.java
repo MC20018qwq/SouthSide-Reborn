@@ -19,9 +19,7 @@ import dev.southside.utils.TrajectoryUtil;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.types.Rotation;
 import dev.southside.utils.rotation.RotationUtils;
-import java.util.ArrayDeque;
 import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
@@ -80,12 +78,7 @@ public class AutoKnockBack extends Module {
             double distanceSquared = Module.minecraftClient.player.squaredDistanceTo(player);
             double maximumDistance = this.maxRange.getValue().floatValue();
             if (distanceSquared <= maximumDistance * maximumDistance) {
-               UUID uuid = player.getUuid();
-               ArrayDeque<Vec3d> history = TrajectoryUtil.positionHistory.computeIfAbsent(uuid, TrajectoryUtil::createHistory);
-               history.addLast(player.getPos());
-               while (history.size() > 5) {
-                  history.removeFirst();
-               }
+               TrajectoryUtil.recordPosition(player);
             }
          }
       }

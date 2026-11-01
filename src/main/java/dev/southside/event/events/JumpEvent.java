@@ -6,13 +6,13 @@ public class JumpEvent {
    public float yaw;
 
    @Generated
-   public JumpEvent(float f) {
-      this.yaw = f;
+   public JumpEvent(float yaw) {
+      this.yaw = yaw;
    }
 
    @Generated
-   public void setYaw(float f) {
-      this.yaw = f;
+   public void setYaw(float yaw) {
+      this.yaw = yaw;
    }
 
    @Generated

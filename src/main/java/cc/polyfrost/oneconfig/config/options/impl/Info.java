@@ -20,7 +20,7 @@ public class Info extends Option<String> {
    }
 
    @Override
-   public OptionType widgetType() {
+   public OptionType type() {
       return OptionType.INFO;
    }
 

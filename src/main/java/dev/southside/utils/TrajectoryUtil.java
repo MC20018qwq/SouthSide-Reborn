@@ -13,99 +13,103 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
-public class TrajectoryUtil implements MinecraftInstance {
-   public static final double DOUBLE_VALUE = 1.5;
-   public static final double DOUBLE_VALUE2 = 0.99;
-   public static final double DOUBLE_VALUE3 = 0.91;
-   public static final int INT_VALUE = 8;
-   public static final int INT_VALUE2 = 5;
-   public static final Map<UUID, ArrayDeque<Vec3d>> positionHistory = new HashMap<>();
+public final class TrajectoryUtil implements MinecraftInstance {
+   private static final int HISTORY_LENGTH = 5;
+   private static final double GROUND_DRAG = 0.91;
+   private static final double FALL_GRAVITY = 0.08;
+   private static final Map<UUID, ArrayDeque<Vec3d>> positionHistory = new HashMap<>();
+
+   private TrajectoryUtil() {
+   }
 
    public static void clearHistory() {
       positionHistory.clear();
    }
 
-   public static Rotation getRotationTo(Vec3d vec3d) {
-      double x = client.player.getX();
-      double d = client.player.getY() + (double)client.player.getEyeHeight(client.player.getPose());
-      double z = client.player.getZ();
-      double d2 = vec3d.x - x;
-      double d3 = vec3d.z - z;
-      double d4 = vec3d.y + 1.0 - d;
-      double d5 = Math.sqrt(d2 * d2 + d3 * d3);
-      float f = (float)(Math.atan2(d3, d2) * 180.0 / Math.PI) - 90.0F;
-      float f2 = (float)d5;
-      float f3 = (float)d4;
-      float f4 = 1.0F;
-      float f5 = f3;
-      float f6 = f2;
-      float f7 = 0.006F;
-      float f8 = f4 * f4 * f4 * f4 - f7 * (f7 * f6 * f6 + 2.0F * f5 * f4 * f4);
-      float f9 = -((float)Math.toDegrees(Math.atan(((double)(f4 * f4) - Math.sqrt((double)f8)) / (double)(f7 * f6))));
-      if (Float.isNaN(f9)) {
-         f9 = (float)(-Math.atan2(d4, d5) * 180.0 / Math.PI);
+   public static Rotation getRotationTo(Vec3d target) {
+      double playerX = client.player.getX();
+      double eyeY = client.player.getY() + client.player.getEyeHeight(client.player.getPose());
+      double playerZ = client.player.getZ();
+      double deltaX = target.x - playerX;
+      double deltaZ = target.z - playerZ;
+      double deltaY = target.y + 1.0 - eyeY;
+      double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+      float yaw = (float) (Math.atan2(deltaZ, deltaX) * 180.0 / Math.PI) - 90.0F;
+      float shotDistance = (float) horizontalDistance;
+      float shotHeight = (float) deltaY;
+      float launchSpeed = 1.0F;
+      float gravity = 0.006F;
+      float discriminant = launchSpeed * launchSpeed * launchSpeed * launchSpeed
+         - gravity * (gravity * shotDistance * shotDistance + 2.0F * shotHeight * launchSpeed * launchSpeed);
+      float pitch = -(float) Math.toDegrees(Math.atan(
+         (launchSpeed * launchSpeed - Math.sqrt(discriminant)) / (gravity * shotDistance)));
+      if (Float.isNaN(pitch)) {
+         pitch = (float) (-Math.atan2(deltaY, horizontalDistance) * 180.0 / Math.PI);
       }
 
-      return new Rotation(f, f9);
+      return new Rotation(yaw, pitch);
    }
 
-   public static void removeHistory(UUID uuid) {
-      positionHistory.remove(uuid);
+   public static void removeHistory(UUID entityId) {
+      positionHistory.remove(entityId);
    }
 
-   public static Vec3d getVelocity(LivingEntity livingEntity) {
-      ArrayDeque<Vec3d> vec3ds = positionHistory.get(livingEntity.getUuid());
-      if (vec3ds != null && vec3ds.size() >= 2) {
-         Vec3d vec3d = vec3ds.peekFirst();
-         Vec3d vec3d2 = vec3ds.peekLast();
-         int n = vec3ds.size() - 1;
-         return new Vec3d((vec3d2.x - vec3d.x) / (double)n, (vec3d2.y - vec3d.y) / (double)n, (vec3d2.z - vec3d.z) / (double)n);
-      } else {
-         return new Vec3d(livingEntity.getX() - livingEntity.prevX, livingEntity.getY() - livingEntity.prevY, livingEntity.getZ() - livingEntity.prevZ);
+   public static Vec3d getVelocity(LivingEntity entity) {
+      ArrayDeque<Vec3d> history = positionHistory.get(entity.getUuid());
+      if (history != null && history.size() >= 2) {
+         Vec3d first = history.peekFirst();
+         Vec3d last = history.peekLast();
+         int intervals = history.size() - 1;
+         return new Vec3d((last.x - first.x) / intervals, (last.y - first.y) / intervals, (last.z - first.z) / intervals);
       }
+      return new Vec3d(entity.getX() - entity.prevX, entity.getY() - entity.prevY, entity.getZ() - entity.prevZ);
    }
 
-   public static Vec3d predictPosition(LivingEntity livingEntity, int n, boolean flag) {
-      Vec3d velocity = getVelocity(livingEntity);
-      double x = livingEntity.getX();
-      double y = livingEntity.getY();
-      double z = livingEntity.getZ();
-      double d = velocity.x;
-      double d2 = velocity.y;
-      double d3 = velocity.z;
-      boolean onGround = livingEntity.isOnGround();
+   public static Vec3d predictPosition(LivingEntity entity, int ticks, boolean checkWalls) {
+      Vec3d velocity = getVelocity(entity);
+      double x = entity.getX();
+      double y = entity.getY();
+      double z = entity.getZ();
+      double velocityX = velocity.x;
+      double velocityY = velocity.y;
+      double velocityZ = velocity.z;
+      boolean onGround = entity.isOnGround();
 
-      for (int i = 0; i < n; i++) {
-         x += d;
-         z += d3;
+      for (int tick = 0; tick < ticks; tick++) {
+         x += velocityX;
+         z += velocityZ;
          if (onGround) {
-            d *= 0.91;
-            d3 *= 0.91;
-            if (d2 <= 0.0) {
-               d2 = 0.0;
+            velocityX *= GROUND_DRAG;
+            velocityZ *= GROUND_DRAG;
+            if (velocityY <= 0.0) {
+               velocityY = 0.0;
             }
          }
 
-         y += d2;
+         y += velocityY;
          if (!onGround) {
-            d2 -= 0.08;
+            velocityY -= FALL_GRAVITY;
          }
       }
 
-      Vec3d vec3d = new Vec3d(x, y, z);
-      if (flag && client.world != null) {
-         Vec3d vec3d2 = livingEntity.getPos().add(0.0, (double)livingEntity.getHeight() / 2.0, 0.0);
-         Vec3d vec3d3 = vec3d.add(0.0, (double)livingEntity.getHeight() / 2.0, 0.0);
-         BlockHitResult blockHitResult = client.world.raycast(new RaycastContext(vec3d2, vec3d3, ShapeType.COLLIDER, FluidHandling.NONE, client.player));
-         if (blockHitResult.getType() == Type.BLOCK) {
-            vec3d = new Vec3d(blockHitResult.getPos().x, y, blockHitResult.getPos().z);
+      Vec3d predicted = new Vec3d(x, y, z);
+      if (checkWalls && client.world != null) {
+         Vec3d start = entity.getPos().add(0.0, entity.getHeight() / 2.0, 0.0);
+         Vec3d end = predicted.add(0.0, entity.getHeight() / 2.0, 0.0);
+         BlockHitResult hit = client.world.raycast(new RaycastContext(start, end, ShapeType.COLLIDER, FluidHandling.NONE, client.player));
+         if (hit.getType() == Type.BLOCK) {
+            predicted = new Vec3d(hit.getPos().x, y, hit.getPos().z);
          }
       }
 
-      return vec3d;
+      return predicted;
    }
 
-   public static ArrayDeque<Vec3d> createHistory(UUID uuid) {
-      return new ArrayDeque<>();
+   public static void recordPosition(LivingEntity entity) {
+      ArrayDeque<Vec3d> history = positionHistory.computeIfAbsent(entity.getUuid(), ignored -> new ArrayDeque<>());
+      history.addLast(entity.getPos());
+      while (history.size() > HISTORY_LENGTH) {
+         history.removeFirst();
+      }
    }
 }

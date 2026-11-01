@@ -148,7 +148,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    private void registerEventListeners() {
       Objects.requireNonNull(this.eventBus).registerListenerObject(this);
-      subscribeEventListener(this.eventBus, OwnBedTracker.instance);
+      subscribeEventListener(this.eventBus, OwnBedTracker.INSTANCE);
       subscribeEventListener(this.eventBus, MovementUtils.INSTANCE);
       subscribeEventListener(this.eventBus, BlinkUtils.instance);
       subscribeEventListener(this.eventBus, PathFinder.INSTANCE);
@@ -164,13 +164,13 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    private void initializeRenderResources() {
-      ShaderStage vertexShader = ShaderRegistry.createShader(
+      ShaderStage vertexShader = ShaderRegistry.loadShader(
          Identifier.of("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX
       );
-      ShaderStage fragmentShader = ShaderRegistry.createShader(
+      ShaderStage fragmentShader = ShaderRegistry.loadShader(
          Identifier.of("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT
       );
-      GlProgram positionColorProgram = ShaderRegistry.createShader(vertexShader, fragmentShader);
+      GlProgram positionColorProgram = ShaderRegistry.createProgram(vertexShader, fragmentShader);
       Render3D.quadBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
       Render3D.lineBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
 
@@ -204,7 +204,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    private void initializeClientUtilities() {
       DeepSeekChatClient.initialize();
       new RotationUtils();
-      Objects.requireNonNull(new PlayerUtils()).resetToDefaults();
+      new PlayerUtils().registerEvents();
       NameProtectManager.initialize();
       Objects.requireNonNull(ConfigSaveHandler.instance).onClientInit();
    }
@@ -235,8 +235,8 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    @Generated
-   public void setInitialized(boolean flag) {
-      this.initialized = flag;
+   public void setInitialized(boolean initialized) {
+      this.initialized = initialized;
    }
 
    @Generated

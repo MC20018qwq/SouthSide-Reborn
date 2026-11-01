@@ -1,3 +1,29 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.config.migration;
 
 import com.google.gson.JsonArray;
@@ -14,10 +40,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class JsonMigrator implements Migrator {
-   public JsonObject jsonRoot;
-   public HashMap<String, Object> flatValues = null;
+   protected JsonObject object;
+   protected HashMap<String, Object> values = null;
 
-   public Object readPrimitive(JsonPrimitive primitive) {
+   private Object cast(JsonPrimitive primitive) {
       if (primitive.isJsonNull()) {
          return null;
       } else if (primitive.isBoolean()) {
@@ -36,10 +62,10 @@ public class JsonMigrator implements Migrator {
 
    @Override
    public Object getValue(Field field, @Nullable String unusedName, @Nullable String unusedCategory, String unusedSubcategory) {
-      if (this.jsonRoot == null) {
+      if (this.object == null) {
          return null;
       } else {
-         if (this.flatValues == null) {
+         if (this.values == null) {
             this.generateValues();
          }
 
@@ -51,21 +77,21 @@ public class JsonMigrator implements Migrator {
             path = field.getName();
          }
 
-         return this.flatValues.get(this.normalizePath(path));
+         return this.values.get(this.parse(path));
       }
    }
 
-   public void generateValues() {
-      if (this.jsonRoot != null) {
-         this.flatValues = new HashMap<>();
+   protected void generateValues() {
+      if (this.object != null) {
+         this.values = new HashMap<>();
 
-         for (Entry<String, JsonElement> rootEntry : this.jsonRoot.entrySet()) {
-            this.flattenObject(rootEntry.getKey(), rootEntry.getValue().getAsJsonObject());
+         for (Entry<String, JsonElement> rootEntry : this.object.entrySet()) {
+            this.loopThroughChildren(rootEntry.getKey(), rootEntry.getValue().getAsJsonObject());
          }
       }
    }
 
-   public String normalizePath(@NotNull String path) {
+   protected String parse(@NotNull String path) {
       if (path.startsWith("/") || path.startsWith(".")) {
          path = path.substring(1);
       }
@@ -73,21 +99,21 @@ public class JsonMigrator implements Migrator {
       return path.replace('/', '.');
    }
 
-   public void putValue(String path, JsonElement value) {
+   protected void put(String path, JsonElement value) {
       if (value.isJsonNull()) {
-         this.flatValues.put(path, null);
+         this.values.put(path, null);
       } else if (value.isJsonPrimitive()) {
-         this.flatValues.put(path, this.readPrimitive(value.getAsJsonPrimitive()));
+         this.values.put(path, this.cast(value.getAsJsonPrimitive()));
       } else if (value.isJsonArray()) {
          JsonArray array = value.getAsJsonArray();
          Object[] values = new Object[array.size()];
          for (int index = 0; index < array.size(); index++) {
-            values[index] = this.readPrimitive(array.get(index).getAsJsonPrimitive());
+            values[index] = this.cast(array.get(index).getAsJsonPrimitive());
          }
 
-         this.flatValues.put(path, values);
+         this.values.put(path, values);
       } else {
-         this.flatValues.put(path, value);
+         this.values.put(path, value);
       }
    }
 
@@ -95,20 +121,20 @@ public class JsonMigrator implements Migrator {
       File file = new File(filePath);
 
       try (FileReader reader = new FileReader(file)) {
-         this.jsonRoot = JsonParser.parseReader(reader).getAsJsonObject();
+         this.object = JsonParser.parseReader(reader).getAsJsonObject();
       } catch (Exception exception) {
          exception.printStackTrace();
-         this.jsonRoot = null;
+         this.object = null;
       }
    }
 
-   public void flattenObject(String parentPath, JsonObject object) {
+   protected void loopThroughChildren(String parentPath, JsonObject object) {
       for (Entry<String, JsonElement> property : object.entrySet()) {
          String path = parentPath + "." + property.getKey();
          if (property.getValue().isJsonObject()) {
-            this.flattenObject(path, property.getValue().getAsJsonObject());
+            this.loopThroughChildren(path, property.getValue().getAsJsonObject());
          } else {
-            this.putValue(path, property.getValue());
+            this.put(path, property.getValue());
          }
       }
    }

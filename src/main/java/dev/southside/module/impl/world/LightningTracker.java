@@ -5,7 +5,7 @@ import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuad;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.PacketEvent;
-import dev.southside.gui.ComponentScreen;
+import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
@@ -39,9 +39,9 @@ public class LightningTracker extends Module {
    private void reportStrike(double x, double y, double z) {
       String message = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x, y, z);
       this.sendChatCaution(message);
-      if (minecraftClient.world != null || minecraftClient.currentScreen instanceof ComponentScreen) {
+      if (minecraftClient.world != null || minecraftClient.currentScreen instanceof OneUIScreen) {
          EaseInOutQuad animation = new EaseInOutQuad(NOTIFICATION_DURATION_MS, 0.0F, 1.0F, false);
-         Notifications.INSTANCE.show(
+         Notifications.INSTANCE.send(
             "LightningTracker", message, Notification.iconWarn, (float)NOTIFICATION_DURATION_MS,
             () -> Notification.getAnimationProgress(animation)
          );

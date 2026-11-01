@@ -1,14 +1,13 @@
 package dev.southside.hud;
 
-import dev.southside.Southside;
+import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import cc.polyfrost.oneconfig.hud.Hud;
+import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import dev.southside.Southside;
 import dev.southside.mixin.InGameHudAccessor;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ScoreBoard;
-import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
-import dev.southside.utils.render.MatrixStackWrapper;
-import java.util.NoSuchElementException;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
@@ -19,361 +18,224 @@ import net.minecraft.scoreboard.ScoreboardObjective;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.scoreboard.number.NumberFormat;
 import net.minecraft.scoreboard.number.StyledNumberFormat;
-import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 
-public class ScoreboardElement extends HudElement {
-   public static final Text text = Text.literal(": ");
+public class ScoreboardElement extends Hud {
+   private static final Text SCORE_SEPARATOR = Text.literal(": ");
+   private static final float PADDING = 5.0F;
+   private static final float HEADER_HEIGHT = 16.0F;
+   private static final float ROW_HEIGHT = 9.0F;
    public final Switch noScore = new Switch("No Score", true);
 
-   public boolean isVanillaStyle() {
-      ScoreBoard scoreBoardModule = this.getScoreBoardModule();
-      if (scoreBoardModule != null) {
-         Dropdown style = scoreBoardModule.style;
-         String str = "Vanilla";
-         if (style.options[style.getValue()].equalsIgnoreCase(str)) {
-            return true;
-         }
-      }
-
-      return false;
+   public ScoreboardElement(float x, float y, float scale) {
+      super(x, y, 1, scale);
    }
 
-   public boolean isNoScore() {
-      return (this.noScore == null || this.noScore.getValue());
+   private boolean isVanillaStyle() {
+      ScoreBoard module = getScoreBoardModule();
+      return module != null && module.style.isMode("Vanilla");
    }
 
-   @Override
-   public void renderContent(DrawContext drawContext, MatrixStackWrapper matrixStackWrapper, float f, float f2, float f3, boolean flag) {
-      ScoreboardElement.ScoreboardLayout scoreboardLayout = this.resolveData(flag);
-      if (scoreboardLayout != null) {
-         if (this.isVanillaStyle()) {
-            this.renderVanillaStyle(drawContext, scoreboardLayout, f, f2, f3);
-         } else if (this.isSimpleStyle()) {
-            this.renderSimpleStyle(drawContext, scoreboardLayout, f, f2, f3);
-         } else {
-            this.renderModernStyle(drawContext, scoreboardLayout, f, f2, f3);
-         }
-      }
+   private boolean isSimpleStyle() {
+      ScoreBoard module = getScoreBoardModule();
+      return module != null && module.style.isMode("Simple");
    }
 
-   public static void drawSimplePanelBackground(
-      NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, int n2, long l
-   ) {
-      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f5 * f4, n);
-      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f6 * f4, n2);
+   private boolean isNoScore() {
+      return noScore == null || noScore.getValue();
    }
 
-   public void renderSimpleStyle(DrawContext drawContext, ScoreboardElement.ScoreboardLayout scoreboardLayout, float f, float f2, float f3) {
-      ScoreboardElement.ScoreboardLine[] scoreboardLines = scoreboardLayout.lines();
-      float f4 = 5.0F;
-      float f5 = 16.0F;
-      float f6 = 9.0F;
-      float f7 = scoreboardLines.length > 0 ? (float)scoreboardLines.length * f6 + f4 * 2.0F : f6 + f4 * 2.0F;
-
-      float f8 = f5 + f7;
-      float f9 = (float)scoreboardLayout.width() + f4 * 2.0F;
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      instance.beginFrame(true, var7 -> drawVanillaPanelBackground(instance, f, f2, f9, f3, f8, -1275068416, f5, var7));
-      MatrixStack matrices = drawContext.getMatrices();
-      matrices.push();
-      matrices.translate(f, f2, 0.0F);
-      matrices.scale(f3, f3, 1.0F);
-      int n = (int)f4;
-      int n2 = (int)((float)n + (float)(scoreboardLayout.width() - scoreboardLayout.textWidth()) / 2.0F);
-      drawContext.drawText(client.textRenderer, scoreboardLayout.text(), n2, 5, -1, false);
-      float f10 = f5 + f4;
-
-      for (int i = 0; i < scoreboardLines.length; i++) {
-         ScoreboardElement.ScoreboardLine scoreboardLine = scoreboardLines[i];
-         int n3 = (int)(f10 + (float)i * f6);
-         drawContext.drawText(client.textRenderer, scoreboardLine.name, n, n3, -1, false);
-         this.drawEntryScore(drawContext, scoreboardLayout, scoreboardLine, n, n3);
-      }
-
-      matrices.pop();
-   }
-
-   public ScoreboardElement(float f, float f2, float f3) {
-      super(f, f2, 1, f3);
-   }
-
-   public ScoreboardElement.ScoreboardLayout createScoreboardData(Text text2, ScoreboardElement.ScoreboardLine[] scoreboardLines, InGameHudAccessor inGameHudAccessor) {
-      TextRenderer textRenderer = inGameHudAccessor.invokeGetTextRenderer();
-      int width = textRenderer.getWidth(text2);
-      int width2 = textRenderer.getWidth(text);
-      boolean flag = !this.isNoScore();
-
-      boolean flag2 = flag;
-      int n = width;
-
-      for (ScoreboardElement.ScoreboardLine scoreboardLine : scoreboardLines) {
-         int width3 = textRenderer.getWidth(scoreboardLine.name);
-         if (flag2 && scoreboardLine.scoreWidth > 0) {
-            width3 += width2 + scoreboardLine.scoreWidth;
-         }
-
-         n = Math.max(n, width3);
-      }
-
-      return new ScoreboardElement.ScoreboardLayout(text2, scoreboardLines, n, width, width2);
-   }
-
-   public ScoreboardElement.ScoreboardLine createDemoLine(TextRenderer textRenderer, String str, String str2) {
-      MutableText mutableText = Text.literal(str);
-      MutableText mutableText2 = Text.literal(str2);
-      int width = textRenderer.getWidth(mutableText2);
-      return new ScoreboardElement.ScoreboardLine(mutableText, mutableText2, width);
-   }
-
-   public void drawEntryScore(DrawContext drawContext, ScoreboardElement.ScoreboardLayout scoreboardLayout, ScoreboardElement.ScoreboardLine scoreboardLine, int n, int n2) {
-      if (!this.isNoScore() && scoreboardLine.scoreWidth > 0) {
-         int n3 = n + (scoreboardLayout.width() - scoreboardLine.scoreWidth);
-         int n4 = n3 - scoreboardLayout.separatorWidth();
-         drawContext.drawText(client.textRenderer, text, n4, n2, -1, false);
-         drawContext.drawText(client.textRenderer, scoreboardLine.score, n3, n2, -1, false);
-      }
-   }
-
-   public static boolean isEntryVisible(ScoreboardEntry scoreboardEntry) {
-      return !scoreboardEntry.hidden();
-   }
-
-   @Override
-   public float getContentWidth(float f, boolean flag) {
-      ScoreboardElement.ScoreboardLayout scoreboardLayout = this.resolveData(flag);
-      if (scoreboardLayout == null) {
-         return 0.0F;
-      } else {
-         float f2 = this.isVanillaStyle() ? (float)scoreboardLayout.width() + 8.0F : (float)scoreboardLayout.width() + 10.0F;
-
-         return f2 * f;
-      }
-   }
-
-   public ScoreboardObjective getDisplayObjective() {
-      Scoreboard scoreboard = null;
-      if (client.world != null) {
-         scoreboard = client.world.getScoreboard();
-      }
-
-      Team team = null;
-      if (scoreboard != null && client.player != null) {
-         team = scoreboard.getScoreHolderTeam(client.player.getNameForScoreboard());
-      }
-
-      ScoreboardObjective scoreboardObjective = null;
-      if (team != null) {
-         ScoreboardDisplaySlot scoreboardDisplaySlot = ScoreboardDisplaySlot.fromFormatting(team.getColor());
-         if (scoreboardDisplaySlot != null) {
-            scoreboardObjective = scoreboard.getObjectiveForSlot(scoreboardDisplaySlot);
-         }
-      }
-
-      if (scoreboard != null) {
-         return scoreboardObjective != null ? scoreboardObjective : scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
-      } else {
+   private ScoreBoard getScoreBoardModule() {
+      Southside southside = Southside.INSTANCE;
+      if (southside == null || southside.getModuleManager() == null) {
          return null;
       }
-   }
-
-   public static void drawModernPanelBackground(
-      NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, float f7, int n2, long l
-   ) {
-      nanoVGRenderer.drawRoundedRect(l, f, f2, f3 * f4, f5 * f4, n, f6 * f4);
-      float f8 = f3 * f4;
-      float f9 = f7 * f4;
-      float f10 = f6 * f4;
-      float f11 = f6 * f4;
-      float f12 = 0.0F;
-      float f13 = 0.0F;
-      float f14 = f11;
-      float f15 = f10;
-      float f16 = f9;
-      float f17 = f8;
-      nanoVGRenderer.drawRoundedRectVarying(l, f, f2, f17, f16, n2, f15, f14, f13, f12);
+      return southside.getModuleManager().modules.stream()
+         .filter(module -> ModuleManager.hasExactClass(ScoreBoard.class, module))
+         .map(ScoreBoard.class::cast)
+         .findFirst()
+         .orElse(null);
    }
 
    @Override
-   public float getContentHeight(float f, boolean flag) {
-      ScoreboardElement.ScoreboardLayout scoreboardLayout = this.resolveData(flag);
-      if (scoreboardLayout == null) {
+   public float getWidth(float scale, boolean preview) {
+      ScoreboardLayout layout = resolveData(preview);
+      if (layout == null) {
          return 0.0F;
+      }
+      return (layout.width() + (isVanillaStyle() ? 8.0F : 10.0F)) * scale;
+   }
+
+   @Override
+   public float getHeight(float scale, boolean preview) {
+      ScoreboardLayout layout = resolveData(preview);
+      if (layout == null) {
+         return 0.0F;
+      }
+      return getPanelHeight(layout, isVanillaStyle()) * scale;
+   }
+
+   private static float getPanelHeight(ScoreboardLayout layout, boolean vanilla) {
+      if (vanilla) {
+         return Math.max((layout.lines().length + 1) * ROW_HEIGHT, ROW_HEIGHT + 4.0F);
+      }
+      float bodyHeight = layout.lines().length > 0
+         ? layout.lines().length * ROW_HEIGHT + PADDING * 2.0F
+         : ROW_HEIGHT + PADDING * 2.0F;
+      return HEADER_HEIGHT + bodyHeight;
+   }
+
+   @Override
+   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+      ScoreboardLayout layout = resolveData(preview);
+      if (layout == null) {
+         return;
+      }
+      boolean vanilla = isVanillaStyle();
+      float width = layout.width() + (vanilla ? 8.0F : PADDING * 2.0F);
+      float height = getPanelHeight(layout, vanilla);
+      drawBackground(x, y, width, height, scale, vanilla);
+      drawContents(context, layout, x, y, scale, vanilla);
+   }
+
+   private void drawBackground(float x, float y, float width, float height, float scale, boolean vanilla) {
+      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+      if (vanilla) {
+         renderer.setupAndDraw(true, vg -> {
+            renderer.drawRect(vg, x, y, width * scale, height * scale, 0x50000000);
+            renderer.drawRect(vg, x, y, width * scale, ROW_HEIGHT * scale, 0x60303030);
+         });
+      } else if (isSimpleStyle()) {
+         renderer.setupAndDraw(true, vg -> {
+            renderer.drawRect(vg, x, y, width * scale, height * scale, 0xB4000000);
+            renderer.drawRect(vg, x, y, width * scale, HEADER_HEIGHT * scale, 0x20FFFFFF);
+         });
       } else {
-         float f2;
-         if (this.isVanillaStyle()) {
-            float f3 = 9.0F;
-            f2 = Math.max((float)(scoreboardLayout.lines().length + 1) * f3, f3 + 4.0F);
-         } else {
-            float f4 = 5.0F;
-            float f5 = 16.0F;
-            float f6 = 9.0F;
-            float f7 = scoreboardLayout.lines().length > 0 ? (float)scoreboardLayout.lines().length * f6 + f4 * 2.0F : f6 + f4 * 2.0F;
-
-            f2 = f5 + f7;
-         }
-
-         return f2 * f;
+         int backgroundColor = client.options.getTextBackgroundColor(0.3F);
+         int headerColor = client.options.getTextBackgroundColor(0.4F);
+         renderer.setupAndDraw(true, vg -> {
+            float radius = 5.0F * scale;
+            renderer.drawRoundedRect(vg, x, y, width * scale, height * scale, backgroundColor, radius);
+            renderer.drawRoundedRectVaried(vg, x, y, width * scale, HEADER_HEIGHT * scale,
+               headerColor, radius, radius, 0.0F, 0.0F);
+         });
       }
    }
 
-   public ScoreboardElement.ScoreboardLine[] getDemoLines(TextRenderer textRenderer) {
-      return new ScoreboardElement.ScoreboardLine[]{
-         this.createDemoLine(textRenderer, "Player 1", "12"), this.createDemoLine(textRenderer, "Player 2", "7"), this.createDemoLine(textRenderer, "Player 3", "3")
-      };
-   }
-
-   public boolean isSimpleStyle() {
-      ScoreBoard scoreBoardModule = this.getScoreBoardModule();
-      if (scoreBoardModule != null) {
-         Dropdown style = scoreBoardModule.style;
-         String str = "Simple";
-         if (style.options[style.getValue()].equalsIgnoreCase(str)) {
-            return true;
-         }
-      }
-
-      return false;
-   }
-
-   public static void drawVanillaPanelBackground(
-      NanoVGHelper nanoVGRenderer, float f, float f2, float f3, float f4, float f5, int n, float f6, long l
-   ) {
-      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f5 * f4, n);
-      nanoVGRenderer.drawRect(l, f, f2, f3 * f4, f6 * f4, 553648127);
-   }
-
-   public static ScoreboardElement.ScoreboardLine[] newLineArray(int n) {
-      return new ScoreboardElement.ScoreboardLine[n];
-   }
-
-   public void renderVanillaStyle(DrawContext drawContext, ScoreboardElement.ScoreboardLayout scoreboardLayout, float f, float f2, float f3) {
-      ScoreboardElement.ScoreboardLine[] scoreboardLines = scoreboardLayout.lines();
-      float f4 = 9.0F;
-      float f5 = (float)scoreboardLayout.width() + 8.0F;
-      float f6 = Math.max((float)(scoreboardLines.length + 1) * f4, f4 + 4.0F);
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      instance.beginFrame(true, var7 -> drawSimplePanelBackground(instance, f, f2, f5, f3, f6, 1342177280, f4, 1613770800, var7));
-      MatrixStack matrices = drawContext.getMatrices();
+   private void drawContents(DrawContext context, ScoreboardLayout layout, float x, float y, float scale, boolean vanilla) {
+      MatrixStack matrices = context.getMatrices();
       matrices.push();
-      matrices.translate(f, f2, 0.0F);
-      matrices.scale(f3, f3, 1.0F);
-      int n = (int)((f5 - (float)scoreboardLayout.textWidth()) / 2.0F);
-      drawContext.drawText(client.textRenderer, scoreboardLayout.text(), n, 1, -1, false);
+      matrices.translate(x, y, 0.0F);
+      matrices.scale(scale, scale, 1.0F);
+      int padding = vanilla ? 4 : (int) PADDING;
+      int titleX = vanilla
+         ? (int) ((layout.width() + 8.0F - layout.titleWidth()) / 2.0F)
+         : (int) (padding + (layout.width() - layout.titleWidth()) / 2.0F);
+      context.drawText(client.textRenderer, layout.title(), titleX, vanilla ? 1 : 5, -1, false);
 
-      for (int i = 0; i < scoreboardLines.length; i++) {
-         ScoreboardElement.ScoreboardLine scoreboardLine = scoreboardLines[i];
-         int n2 = (int)((float)(i + 1) * f4);
-         drawContext.drawText(client.textRenderer, scoreboardLine.name, 4, n2, -1, false);
-         this.drawEntryScore(drawContext, scoreboardLayout, scoreboardLine, 4, n2);
+      float firstRowY = vanilla ? ROW_HEIGHT : HEADER_HEIGHT + PADDING;
+      ScoreboardLine[] lines = layout.lines();
+      for (int index = 0; index < lines.length; index++) {
+         ScoreboardLine line = lines[index];
+         int rowY = (int) (firstRowY + index * ROW_HEIGHT);
+         context.drawText(client.textRenderer, line.name(), padding, rowY, -1, false);
+         drawEntryScore(context, layout, line, padding, rowY);
       }
-
       matrices.pop();
    }
 
-   public static ScoreboardElement.ScoreboardLine toScoreboardLine(NumberFormat numberFormat, InGameHudAccessor inGameHudAccessor, ScoreboardEntry scoreboardEntry) {
-      Team team = client.world.getScoreboard().getScoreHolderTeam(scoreboardEntry.owner());
-      MutableText mutableText = Team.decorateName(team, scoreboardEntry.name());
-      MutableText mutableText2 = scoreboardEntry.formatted(numberFormat);
-      int width = inGameHudAccessor.invokeGetTextRenderer().getWidth(mutableText2);
-      return new ScoreboardElement.ScoreboardLine(mutableText, mutableText2, width);
+   private void drawEntryScore(DrawContext context, ScoreboardLayout layout, ScoreboardLine line, int x, int y) {
+      if (!isNoScore() && line.scoreWidth() > 0) {
+         int scoreX = x + layout.width() - line.scoreWidth();
+         context.drawText(client.textRenderer, SCORE_SEPARATOR, scoreX - layout.separatorWidth(), y, -1, false);
+         context.drawText(client.textRenderer, line.score(), scoreX, y, -1, false);
+      }
    }
 
-   public ScoreBoard getScoreBoardModule() {
-      Southside southside = Southside.INSTANCE;
-      if (southside != null && southside.getModuleManager() != null) {
-         try {
-            ModuleManager moduleManager = southside.getModuleManager();
-            Class<ScoreBoard> clazz = ScoreBoard.class;
-            Class clazz2 = clazz;
-            return (ScoreBoard)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-         } catch (NoSuchElementException noSuchElementException) {
+   private ScoreboardLayout resolveData(boolean preview) {
+      ScoreboardObjective objective = getDisplayObjective();
+      InGameHudAccessor hud = (InGameHudAccessor) client.inGameHud;
+      if (hud == null) {
+         return null;
+      }
+      TextRenderer textRenderer = hud.invokeGetTextRenderer();
+      if (objective == null) {
+         if (!preview) {
             return null;
          }
-      } else {
+         ScoreboardLine[] demoLines = {
+            createDemoLine(textRenderer, "Player 1", "12"),
+            createDemoLine(textRenderer, "Player 2", "7"),
+            createDemoLine(textRenderer, "Player 3", "3")
+         };
+         return createLayout(Text.literal("Scoreboard"), demoLines, textRenderer);
+      }
+      return createLayout(objective.getDisplayName(), createEntriesFor(objective, textRenderer), textRenderer);
+   }
+
+   private ScoreboardObjective getDisplayObjective() {
+      if (client.world == null) {
          return null;
       }
-   }
-
-   public void renderModernStyle(DrawContext drawContext, ScoreboardElement.ScoreboardLayout scoreboardLayout, float f, float f2, float f3) {
-      ScoreboardElement.ScoreboardLine[] scoreboardLines = scoreboardLayout.lines();
-      float f4 = 5.0F;
-      float f5 = 16.0F;
-      float f6 = 9.0F;
-      float f7 = scoreboardLines.length > 0 ? (float)scoreboardLines.length * f6 + f4 * 2.0F : f6 + f4 * 2.0F;
-
-      float f8 = f5 + f7;
-      float f9 = (float)scoreboardLayout.width() + f4 * 2.0F;
-      float f10 = 5.0F;
-      int textBackgroundColor = client.options.getTextBackgroundColor(0.3F);
-      int textBackgroundColor2 = client.options.getTextBackgroundColor(0.4F);
-      NanoVGHelper instance = NanoVGHelper.INSTANCE;
-      instance.beginFrame(true, var10 -> drawModernPanelBackground(instance, f, f2, f9, f3, f8, textBackgroundColor, f10, f5, textBackgroundColor2, var10));
-      MatrixStack matrices = drawContext.getMatrices();
-      matrices.push();
-      matrices.translate(f, f2, 0.0F);
-      matrices.scale(f3, f3, 1.0F);
-      int n = (int)f4;
-      int n2 = (int)((float)n + (float)(scoreboardLayout.width() - scoreboardLayout.textWidth()) / 2.0F);
-      drawContext.drawText(client.textRenderer, scoreboardLayout.text(), n2, 5, -1, false);
-      float f11 = f5 + f4;
-
-      for (int i = 0; i < scoreboardLines.length; i++) {
-         ScoreboardElement.ScoreboardLine scoreboardLine = scoreboardLines[i];
-         int n3 = (int)(f11 + (float)i * f6);
-         drawContext.drawText(client.textRenderer, scoreboardLine.name, n, n3, -1, false);
-         this.drawEntryScore(drawContext, scoreboardLayout, scoreboardLine, n, n3);
-      }
-
-      matrices.pop();
-   }
-
-   public ScoreboardElement.ScoreboardLine[] createEntriesFor(ScoreboardObjective scoreboardObjective) {
-      InGameHudAccessor inGameHud = (InGameHudAccessor)client.inGameHud;
-      NumberFormat numberFormatOr = scoreboardObjective.getNumberFormatOr(StyledNumberFormat.RED);
-      return client.world != null
-         ? client.world
-            .getScoreboard()
-            .getScoreboardEntries(scoreboardObjective)
-            .stream()
-            .filter(ScoreboardElement::isEntryVisible)
-            .sorted(InGameHudAccessor.getSCOREBOARD_ENTRY_COMPARATOR())
-            .limit(15L)
-            .map(var2 -> toScoreboardLine(numberFormatOr, inGameHud, var2))
-            .toArray(ScoreboardElement::newLineArray)
-         : new ScoreboardElement.ScoreboardLine[0];
-   }
-
-   public ScoreboardElement.ScoreboardLayout resolveData(boolean flag) {
-      ScoreboardObjective displayObjective = this.getDisplayObjective();
-      InGameHudAccessor inGameHud = (InGameHudAccessor)client.inGameHud;
-      if (inGameHud == null) {
-         return null;
-      } else {
-         TextRenderer textRenderer = inGameHud.invokeGetTextRenderer();
-         if (displayObjective == null) {
-            return !flag ? null : this.createScoreboardData(Text.literal("Scoreboard"), this.getDemoLines(textRenderer), inGameHud);
-         } else {
-            return this.createScoreboardData(displayObjective.getDisplayName(), this.createEntriesFor(displayObjective), inGameHud);
+      Scoreboard scoreboard = client.world.getScoreboard();
+      Team team = client.player == null ? null : scoreboard.getScoreHolderTeam(client.player.getNameForScoreboard());
+      if (team != null) {
+         ScoreboardDisplaySlot teamSlot = ScoreboardDisplaySlot.fromFormatting(team.getColor());
+         if (teamSlot != null) {
+            ScoreboardObjective objective = scoreboard.getObjectiveForSlot(teamSlot);
+            if (objective != null) {
+               return objective;
+            }
          }
       }
+      return scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
    }
 
-   public static record ScoreboardLayout(Text text, ScoreboardElement.ScoreboardLine[] lines, int width, int textWidth, int separatorWidth) {
+   private ScoreboardLine[] createEntriesFor(ScoreboardObjective objective, TextRenderer textRenderer) {
+      NumberFormat numberFormat = objective.getNumberFormatOr(StyledNumberFormat.RED);
+      if (client.world == null) {
+         return new ScoreboardLine[0];
+      }
+      Scoreboard scoreboard = client.world.getScoreboard();
+      return scoreboard.getScoreboardEntries(objective).stream()
+         .filter(entry -> !entry.hidden())
+         .sorted(InGameHudAccessor.getSCOREBOARD_ENTRY_COMPARATOR())
+         .limit(15L)
+         .map(entry -> createLine(scoreboard, numberFormat, textRenderer, entry))
+         .toArray(ScoreboardLine[]::new);
    }
 
-   public static record ScoreboardLine(Text name, Text score, int scoreWidth) {
+   private static ScoreboardLine createLine(Scoreboard scoreboard, NumberFormat numberFormat,
+                                           TextRenderer textRenderer, ScoreboardEntry entry) {
+      Team team = scoreboard.getScoreHolderTeam(entry.owner());
+      Text name = Team.decorateName(team, entry.name());
+      Text score = entry.formatted(numberFormat);
+      return new ScoreboardLine(name, score, textRenderer.getWidth(score));
+   }
 
-      public int getScoreWidth() {
-         return this.scoreWidth;
-      }
+   private static ScoreboardLine createDemoLine(TextRenderer textRenderer, String name, String score) {
+      Text scoreText = Text.literal(score);
+      return new ScoreboardLine(Text.literal(name), scoreText, textRenderer.getWidth(scoreText));
+   }
 
-      public Text getName() {
-         return this.name;
+   private ScoreboardLayout createLayout(Text title, ScoreboardLine[] lines, TextRenderer textRenderer) {
+      int titleWidth = textRenderer.getWidth(title);
+      int separatorWidth = textRenderer.getWidth(SCORE_SEPARATOR);
+      boolean showScores = !isNoScore();
+      int width = titleWidth;
+      for (ScoreboardLine line : lines) {
+         int lineWidth = textRenderer.getWidth(line.name());
+         if (showScores && line.scoreWidth() > 0) {
+            lineWidth += separatorWidth + line.scoreWidth();
+         }
+         width = Math.max(width, lineWidth);
       }
+      return new ScoreboardLayout(title, lines, width, titleWidth, separatorWidth);
+   }
 
-      public Text getScore() {
-         return this.score;
-      }
+   private record ScoreboardLayout(Text title, ScoreboardLine[] lines, int width, int titleWidth, int separatorWidth) {
+   }
+
+   private record ScoreboardLine(Text name, Text score, int scoreWidth) {
    }
 }

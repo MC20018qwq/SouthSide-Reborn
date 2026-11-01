@@ -57,100 +57,85 @@ public class BlockPathFinder {
    public static final double diagonalCost = Math.sqrt(2.0);
    public static final double diagonal3dCost = Math.sqrt(3.0);
 
-   public static double distance(BlockPos blockPos, BlockPos blockPos2) {
-      double d = (double)(blockPos.getX() - blockPos2.getX());
-      double d2 = (double)(blockPos.getY() - blockPos2.getY());
-      double d3 = (double)(blockPos.getZ() - blockPos2.getZ());
-      return Math.sqrt(d * d + d2 * d2 + d3 * d3);
+   public static double distance(BlockPos from, BlockPos to) {
+      double dx = (double)(from.getX() - to.getX());
+      double dy = (double)(from.getY() - to.getY());
+      double dz = (double)(from.getZ() - to.getZ());
+      return Math.sqrt(dx * dx + dy * dy + dz * dz);
    }
 
    public static BlockPos findNearbySafePosition(
-      World world, BlockPos blockPos, BlockPathFinder.PathfinderSettings pathfinderSettings, BlockPathFinder.ChunkLoadCache chunkLoadCache, int n
+      World world, BlockPos origin, PathfinderSettings settings, ChunkLoadCache chunks, int range
    ) {
-      if (pathfinderSettings.requireLoadedChunks && !chunkLoadCache.isLoaded(new ChunkPos(blockPos)) && !pathfinderSettings.allowUnloadedChunks
-         || !hasClearance(world, blockPos, pathfinderSettings)
-         || !isSupported(world, blockPos)
-         || pathfinderSettings.avoidHazards && isDangerousBlock(world, blockPos)) {
-         int n2 = 1;
-
-         while (n2 <= n) {
-            BlockPos blockPos2 = blockPos.up(n2);
-            ChunkPos chunkPos = new ChunkPos(blockPos2);
-            if (pathfinderSettings.requireLoadedChunks && !chunkLoadCache.isLoaded(chunkPos) && !pathfinderSettings.allowUnloadedChunks
-               || !hasClearance(world, blockPos2, pathfinderSettings)
-               || !isSupported(world, blockPos2)
-               || pathfinderSettings.avoidHazards && isDangerousBlock(world, blockPos2)) {
-               BlockPos blockPos3 = blockPos.down(n2);
-               ChunkPos chunkPos2 = new ChunkPos(blockPos3);
-               if (pathfinderSettings.requireLoadedChunks && !chunkLoadCache.isLoaded(chunkPos2) && !pathfinderSettings.allowUnloadedChunks
-                  || !hasClearance(world, blockPos3, pathfinderSettings)
-                  || !isSupported(world, blockPos3)
-                  || pathfinderSettings.avoidHazards && isDangerousBlock(world, blockPos3)) {
-                  n2++;
-                  continue;
-               }
-
-               return blockPos3;
-            }
-
-            return blockPos2;
-         }
-
-         return null;
-      } else {
-         return blockPos;
+      if (isSafePosition(world, origin, settings, chunks)) {
+         return origin;
       }
+      for (int distance = 1; distance <= range; distance++) {
+         BlockPos above = origin.up(distance);
+         if (isSafePosition(world, above, settings, chunks)) {
+            return above;
+         }
+         BlockPos below = origin.down(distance);
+         if (isSafePosition(world, below, settings, chunks)) {
+            return below;
+         }
+      }
+      return null;
    }
 
-   public static boolean isDangerousBlock(World world, BlockPos blockPos) {
-      BlockState blockState = world.getBlockState(blockPos);
-      Fluid fluid = blockState.getFluidState().getFluid();
-      if (fluid == Fluids.LAVA) {
-         return true;
-      } else if (blockState.isOf(Blocks.FIRE) || blockState.isOf(Blocks.SOUL_FIRE)) {
-         return true;
-      } else if (blockState.isOf(Blocks.CACTUS)) {
-         return true;
-      } else {
-         return blockState.isOf(Blocks.SWEET_BERRY_BUSH) ? true : blockState.isOf(Blocks.MAGMA_BLOCK);
-      }
+   private static boolean isSafePosition(World world, BlockPos position, PathfinderSettings settings, ChunkLoadCache chunks) {
+      return (!settings.requireLoadedChunks || chunks.isLoaded(new ChunkPos(position)) || settings.allowUnloadedChunks)
+         && hasClearance(world, position, settings)
+         && isSupported(world, position)
+         && (!settings.avoidHazards || !isDangerousBlock(world, position));
+   }
+
+   public static boolean isDangerousBlock(World world, BlockPos position) {
+      BlockState state = world.getBlockState(position);
+      Fluid fluid = state.getFluidState().getFluid();
+      return fluid == Fluids.LAVA
+         || state.isOf(Blocks.FIRE)
+         || state.isOf(Blocks.SOUL_FIRE)
+         || state.isOf(Blocks.CACTUS)
+         || state.isOf(Blocks.SWEET_BERRY_BUSH)
+         || state.isOf(Blocks.MAGMA_BLOCK);
    }
 
    public static boolean isDiagonalMoveValid(
-      World world, BlockPos blockPos, int[] ns, BlockPathFinder.PathfinderSettings pathfinderSettings, BlockPathFinder.ChunkLoadCache chunkLoadCache
+      World world, BlockPos origin, int[] offset, PathfinderSettings settings, ChunkLoadCache chunks
    ) {
-      int n = ns[0];
-      int n2 = ns[1];
-      int n3 = ns[2];
-      if (Math.abs(n) + Math.abs(n3) >= 2) {
-         BlockPos blockPos2 = blockPos.add(n, 0, 0);
-         BlockPos blockPos3 = blockPos.add(0, 0, n3);
-         ChunkPos chunkPos = new ChunkPos(blockPos2);
-         ChunkPos chunkPos2 = new ChunkPos(blockPos3);
-         if (!pathfinderSettings.requireLoadedChunks || chunkLoadCache.isLoaded(chunkPos) && chunkLoadCache.isLoaded(chunkPos2)) {
-            if (!hasClearance(world, blockPos2, pathfinderSettings) || !hasClearance(world, blockPos3, pathfinderSettings)) {
+      int dx = offset[0];
+      int dy = offset[1];
+      int dz = offset[2];
+      if (Math.abs(dx) + Math.abs(dz) >= 2) {
+         BlockPos alongX = origin.add(dx, 0, 0);
+         BlockPos alongZ = origin.add(0, 0, dz);
+         ChunkPos xChunk = new ChunkPos(alongX);
+         ChunkPos zChunk = new ChunkPos(alongZ);
+         if (!settings.requireLoadedChunks || chunks.isLoaded(xChunk) && chunks.isLoaded(zChunk)) {
+            if (!hasClearance(world, alongX, settings) || !hasClearance(world, alongZ, settings)) {
                return false;
             }
 
-            if (n2 == 0 && !isSupported(world, blockPos2) && !isSupported(world, blockPos3)) {
+            if (dy == 0 && !isSupported(world, alongX) && !isSupported(world, alongZ)) {
                return false;
             }
-         } else if (!pathfinderSettings.allowUnloadedChunks) {
+         } else if (!settings.allowUnloadedChunks) {
             return false;
          }
       }
 
-      if (Math.abs(n) + Math.abs(n2) + Math.abs(n3) >= 3) {
-         BlockPos blockPos4 = blockPos.add(n, n2, 0);
-         BlockPos blockPos5 = blockPos.add(0, n2, n3);
-         BlockPos blockPos6 = blockPos.add(n, 0, n3);
-         if (pathfinderSettings.requireLoadedChunks
-            && (!chunkLoadCache.isLoaded(new ChunkPos(blockPos4)) || !chunkLoadCache.isLoaded(new ChunkPos(blockPos5)) || !chunkLoadCache.isLoaded(new ChunkPos(blockPos6)))
-            && !pathfinderSettings.allowUnloadedChunks) {
+      if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) >= 3) {
+         BlockPos alongXY = origin.add(dx, dy, 0);
+         BlockPos alongYZ = origin.add(0, dy, dz);
+         BlockPos alongXZ = origin.add(dx, 0, dz);
+         if (settings.requireLoadedChunks
+            && (!chunks.isLoaded(new ChunkPos(alongXY)) || !chunks.isLoaded(new ChunkPos(alongYZ)) || !chunks.isLoaded(new ChunkPos(alongXZ)))
+            && !settings.allowUnloadedChunks) {
             return false;
          }
 
-         if (!hasClearance(world, blockPos4, pathfinderSettings) || !hasClearance(world, blockPos5, pathfinderSettings) || !hasClearance(world, blockPos6, pathfinderSettings)) {
+         if (!hasClearance(world, alongXY, settings) || !hasClearance(world, alongYZ, settings) || !hasClearance(world, alongXZ, settings)) {
             return false;
          }
       }
@@ -158,200 +143,189 @@ public class BlockPathFinder {
       return true;
    }
 
-   public static BlockPathFinder.PathMovementType classifyMove(
-      World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathfinderSettings pathfinderSettings, BlockPathFinder.ChunkLoadCache chunkLoadCache
+   public static PathMovementType classifyMove(
+      World world, BlockPos from, BlockPos to, PathfinderSettings settings, ChunkLoadCache chunks
    ) {
-      ChunkPos chunkPos = new ChunkPos(blockPos2);
-      if (!chunkLoadCache.isLoaded(chunkPos) && !pathfinderSettings.allowUnloadedChunks) {
-         return BlockPathFinder.PathMovementType.INVALID;
-      } else {
-         boolean flag = !chunkLoadCache.isLoaded(chunkPos);
+      ChunkPos destinationChunk = new ChunkPos(to);
+      if (!chunks.isLoaded(destinationChunk) && !settings.allowUnloadedChunks) {
+         return PathMovementType.INVALID;
+      }
 
-         int y = blockPos2.getY() - blockPos.getY();
-         if (!flag) {
-            if (!hasClearance(world, blockPos2, pathfinderSettings)) {
-               return BlockPathFinder.PathMovementType.INVALID;
-            }
-
-            if (pathfinderSettings.avoidHazards && isDangerousBlock(world, blockPos2)) {
-               return BlockPathFinder.PathMovementType.INVALID;
-            }
+      boolean unloaded = !chunks.isLoaded(destinationChunk);
+      int heightChange = to.getY() - from.getY();
+      if (!unloaded) {
+         if (!hasClearance(world, to, settings)) {
+            return PathMovementType.INVALID;
          }
-
-         BlockState blockState = flag ? Blocks.AIR.getDefaultState() : world.getBlockState(blockPos2);
-
-         boolean flag2 = (blockState.getFluidState().isIn(FluidTags.WATER) || blockState.getFluidState().isStill());
-
-         boolean flag3 = pathfinderSettings.allowLadder && !flag && isClimbable(world, blockPos2);
-
-         if (flag2) {
-            if (!pathfinderSettings.allowSwim) {
-               return BlockPathFinder.PathMovementType.INVALID;
-            } else {
-               if (!flag) {
-                  int waterDepth = getWaterDepth(world, blockPos2, pathfinderSettings.maxSwimDepth + 1);
-                  if (waterDepth > pathfinderSettings.maxSwimDepth) {
-                     return BlockPathFinder.PathMovementType.INVALID;
-                  }
-               }
-
-               return BlockPathFinder.PathMovementType.SWIM;
-            }
-         } else {
-            boolean flag4 = flag ? true : isSupported(world, blockPos2);
-
-            if (!flag4 && !flag3) {
-               return BlockPathFinder.PathMovementType.INVALID;
-            } else if (y > 0) {
-               if (y > pathfinderSettings.maxJumpHeight) {
-                  return flag3 ? BlockPathFinder.PathMovementType.LADDER : BlockPathFinder.PathMovementType.INVALID;
-               } else {
-                  return !flag && !hasClearance(world, blockPos2, pathfinderSettings) ? BlockPathFinder.PathMovementType.INVALID : BlockPathFinder.PathMovementType.JUMP;
-               }
-            } else if (y < 0) {
-               if (Math.abs(y) > pathfinderSettings.maxFallDistance) {
-                  return BlockPathFinder.PathMovementType.INVALID;
-               } else {
-                  return !flag && !hasClearance(world, blockPos2, pathfinderSettings) ? BlockPathFinder.PathMovementType.INVALID : BlockPathFinder.PathMovementType.FALL;
-               }
-            } else {
-               return BlockPathFinder.PathMovementType.WALK;
-            }
+         if (settings.avoidHazards && isDangerousBlock(world, to)) {
+            return PathMovementType.INVALID;
          }
       }
+
+      BlockState state = unloaded ? Blocks.AIR.getDefaultState() : world.getBlockState(to);
+      boolean swimming = state.getFluidState().isIn(FluidTags.WATER) || state.getFluidState().isStill();
+      boolean climbable = settings.allowLadder && !unloaded && isClimbable(world, to);
+      if (swimming) {
+         if (!settings.allowSwim) {
+            return PathMovementType.INVALID;
+         }
+         if (!unloaded) {
+            int waterDepth = getWaterDepth(world, to, settings.maxSwimDepth + 1);
+            if (waterDepth > settings.maxSwimDepth) {
+               return PathMovementType.INVALID;
+            }
+         }
+         return PathMovementType.SWIM;
+      }
+
+      boolean supported = unloaded || isSupported(world, to);
+      if (!supported && !climbable) {
+         return PathMovementType.INVALID;
+      }
+      if (heightChange > 0) {
+         if (heightChange > settings.maxJumpHeight) {
+            return climbable ? PathMovementType.LADDER : PathMovementType.INVALID;
+         }
+         return !unloaded && !hasClearance(world, to, settings) ? PathMovementType.INVALID : PathMovementType.JUMP;
+      }
+      if (heightChange < 0) {
+         if (Math.abs(heightChange) > settings.maxFallDistance) {
+            return PathMovementType.INVALID;
+         }
+         return !unloaded && !hasClearance(world, to, settings) ? PathMovementType.INVALID : PathMovementType.FALL;
+      }
+      return PathMovementType.WALK;
    }
 
-   public static double chunkDistance(ChunkPos chunkPos, ChunkPos chunkPos2) {
-      int n = chunkPos.x - chunkPos2.x;
-      int n2 = chunkPos.z - chunkPos2.z;
-      return Math.sqrt((double)(n * n + n2 * n2));
+   public static double chunkDistance(ChunkPos from, ChunkPos to) {
+      int dx = from.x - to.x;
+      int dz = from.z - to.z;
+      return Math.sqrt((double)(dx * dx + dz * dz));
    }
 
-   public static double getMoveCost(int[] ns) {
-      int n = Math.abs(ns[0]) + Math.abs(ns[1]) + Math.abs(ns[2]);
-      if (n == 1) {
+   public static double getMoveCost(int[] offset) {
+      int axisDistance = Math.abs(offset[0]) + Math.abs(offset[1]) + Math.abs(offset[2]);
+      if (axisDistance == 1) {
          return 1.0;
       } else {
-         return n == 2 ? diagonalCost : diagonal3dCost;
+         return axisDistance == 2 ? diagonalCost : diagonal3dCost;
       }
    }
 
-   public static boolean isSupported(World world, BlockPos blockPos) {
-      BlockState blockState = world.getBlockState(blockPos.down());
-      return (blockState.isSolidBlock(world, blockPos.down()) || blockState.getFluidState().isIn(FluidTags.WATER) || isClimbable(world, blockPos.down()));
+   public static boolean isSupported(World world, BlockPos position) {
+      BlockState support = world.getBlockState(position.down());
+      return (support.isSolidBlock(world, position.down()) || support.getFluidState().isIn(FluidTags.WATER) || isClimbable(world, position.down()));
    }
 
-   public static BlockPathFinder.PathResult searchPath(
-      World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathfinderSettings pathfinderSettings, BlockPathFinder.ChunkLoadCache chunkLoadCache, AtomicBoolean atomicBoolean
+   public static PathResult searchPath(
+      World world, BlockPos start, BlockPos target, PathfinderSettings settings,
+      ChunkLoadCache chunks, AtomicBoolean cancelled
    ) {
-      PriorityQueue<BlockPathFinder.AStarNode> aStarNodes = new PriorityQueue<>(Comparator.comparingDouble(BlockPathFinder::getTotalCost));
-      HashMap<Object, BlockPathFinder.AStarNode> aStarNodeMap = new HashMap<>();
-      HashSet hashSet = new HashSet();
-      BlockPathFinder.AStarNode aStarNode = new BlockPathFinder.AStarNode(blockPos);
-      aStarNode.gCost = 0.0;
-      aStarNode.hCost = distance(blockPos, blockPos2);
-      aStarNode.fCost = aStarNode.hCost;
-      aStarNodes.add(aStarNode);
-      aStarNodeMap.put(blockPos, aStarNode);
-      BlockPathFinder.AStarNode aStarNode2 = aStarNode;
-      double hCost = aStarNode.hCost;
-      int n = 0;
+      PriorityQueue<AStarNode> openNodes = new PriorityQueue<>(Comparator.comparingDouble((AStarNode node) -> node.fCost));
+      HashMap<BlockPos, AStarNode> nodesByPosition = new HashMap<>();
+      HashSet<BlockPos> closedPositions = new HashSet<>();
+      AStarNode startNode = new AStarNode(start);
+      startNode.gCost = 0.0;
+      startNode.hCost = distance(start, target);
+      startNode.fCost = startNode.hCost;
+      openNodes.add(startNode);
+      nodesByPosition.put(start, startNode);
 
-      while (!aStarNodes.isEmpty() && n++ < pathfinderSettings.maxSearchIterations) {
-         if (atomicBoolean.get()) {
-            return new BlockPathFinder.PathResult(reconstructPath(aStarNode2), false, aStarNode2.blockPos, n);
+      AStarNode closestNode = startNode;
+      double closestDistance = startNode.hCost;
+      int iterations = 0;
+      while (!openNodes.isEmpty() && iterations++ < settings.maxSearchIterations) {
+         if (cancelled.get()) {
+            return new PathResult(reconstructPath(closestNode), false, closestNode.blockPos, iterations);
          }
 
-         BlockPathFinder.AStarNode aStarNode3 = aStarNodes.poll();
-         if (aStarNode3.hCost < hCost) {
-            hCost = aStarNode3.hCost;
-            aStarNode2 = aStarNode3;
+         AStarNode current = openNodes.poll();
+         if (current.hCost < closestDistance) {
+            closestDistance = current.hCost;
+            closestNode = current;
+         }
+         if (current.blockPos.equals(target)) {
+            return new PathResult(reconstructPath(current), true, target, iterations);
          }
 
-         if (aStarNode3.blockPos.equals(blockPos2)) {
-            return new BlockPathFinder.PathResult(reconstructPath(aStarNode3), true, blockPos2, n);
+         closedPositions.add(current.blockPos);
+         ChunkPos currentChunk = new ChunkPos(current.blockPos);
+         if (settings.requireLoadedChunks && !chunks.isLoaded(currentChunk) && !settings.allowUnloadedChunks) {
+            continue;
          }
 
-         hashSet.add(aStarNode3.blockPos);
-         ChunkPos chunkPos = new ChunkPos(aStarNode3.blockPos);
-         if (!pathfinderSettings.requireLoadedChunks || chunkLoadCache.isLoaded(chunkPos) || pathfinderSettings.allowUnloadedChunks) {
-            for (int[] ns : moveOffsets) {
-               BlockPos blockPos3 = aStarNode3.blockPos.add(ns[0], ns[1], ns[2]);
-               if (!hashSet.contains(blockPos3)) {
-                  ChunkPos chunkPos2 = new ChunkPos(blockPos3);
-                  if (!pathfinderSettings.requireLoadedChunks || chunkLoadCache.isLoaded(chunkPos2) || pathfinderSettings.allowUnloadedChunks) {
-                     BlockPathFinder.PathMovementType pathMovementType = classifyMove(world, aStarNode3.blockPos, blockPos3, pathfinderSettings, chunkLoadCache);
-                     if (pathMovementType != BlockPathFinder.PathMovementType.INVALID && isDiagonalMoveValid(world, aStarNode3.blockPos, ns, pathfinderSettings, chunkLoadCache)) {
-                        double moveCost = getMoveCost(ns);
-                        if (!chunkLoadCache.isLoaded(chunkPos2) && pathfinderSettings.allowUnloadedChunks) {
-                           moveCost += pathfinderSettings.unloadedChunkPenalty;
-                        }
+         for (int[] offset : moveOffsets) {
+            BlockPos neighborPosition = current.blockPos.add(offset[0], offset[1], offset[2]);
+            if (closedPositions.contains(neighborPosition)) {
+               continue;
+            }
+            ChunkPos neighborChunk = new ChunkPos(neighborPosition);
+            if (settings.requireLoadedChunks && !chunks.isLoaded(neighborChunk) && !settings.allowUnloadedChunks) {
+               continue;
+            }
 
-                        if (pathMovementType == BlockPathFinder.PathMovementType.JUMP) {
-                           moveCost *= 1.4;
-                        } else if (pathMovementType == BlockPathFinder.PathMovementType.FALL) {
-                           moveCost *= 1.2;
-                        } else if (pathMovementType == BlockPathFinder.PathMovementType.SWIM) {
-                           moveCost *= 1.8;
-                        } else if (pathMovementType == BlockPathFinder.PathMovementType.LADDER) {
-                           moveCost *= 1.5;
-                        }
+            PathMovementType movement = classifyMove(world, current.blockPos, neighborPosition, settings, chunks);
+            if (movement == PathMovementType.INVALID || !isDiagonalMoveValid(world, current.blockPos, offset, settings, chunks)) {
+               continue;
+            }
 
-                        double d = aStarNode3.gCost + moveCost;
-                        BlockPathFinder.AStarNode aStarNode4 = aStarNodeMap.get(blockPos3);
-                        if (aStarNode4 == null) {
-                           aStarNode4 = new BlockPathFinder.AStarNode(blockPos3);
-                           aStarNodeMap.put(blockPos3, aStarNode4);
-                        }
+            double moveCost = getMoveCost(offset);
+            if (!chunks.isLoaded(neighborChunk) && settings.allowUnloadedChunks) {
+               moveCost += settings.unloadedChunkPenalty;
+            }
+            if (movement == PathMovementType.JUMP) {
+               moveCost *= 1.4;
+            } else if (movement == PathMovementType.FALL) {
+               moveCost *= 1.2;
+            } else if (movement == PathMovementType.SWIM) {
+               moveCost *= 1.8;
+            } else if (movement == PathMovementType.LADDER) {
+               moveCost *= 1.5;
+            }
 
-                        if (!(d >= aStarNode4.gCost)) {
-                           aStarNode4.gCost = d;
-                           aStarNode4.hCost = distance(blockPos3, blockPos2);
-                           aStarNode4.fCost = aStarNode4.gCost + aStarNode4.hCost;
-                           aStarNode4.parent = aStarNode3;
-                           if (!aStarNodes.contains(aStarNode4)) {
-                              aStarNodes.add(aStarNode4);
-                           }
-                        }
-                     }
-                  }
-               }
+            double tentativeCost = current.gCost + moveCost;
+            AStarNode neighbor = nodesByPosition.get(neighborPosition);
+            if (neighbor == null) {
+               neighbor = new AStarNode(neighborPosition);
+               nodesByPosition.put(neighborPosition, neighbor);
+            }
+            if (tentativeCost >= neighbor.gCost) {
+               continue;
+            }
+            neighbor.gCost = tentativeCost;
+            neighbor.hCost = distance(neighborPosition, target);
+            neighbor.fCost = neighbor.gCost + neighbor.hCost;
+            neighbor.parent = current;
+            if (!openNodes.contains(neighbor)) {
+               openNodes.add(neighbor);
             }
          }
       }
-
-      return new BlockPathFinder.PathResult(reconstructPath(aStarNode2), false, aStarNode2.blockPos, n);
-   }
-
-   public static double getTotalCost(BlockPathFinder.AStarNode aStarNode) {
-      return aStarNode.fCost;
+      return new PathResult(reconstructPath(closestNode), false, closestNode.blockPos, iterations);
    }
 
    public static BlockPos findNearestReachablePosition(
-      World world, BlockPos blockPos, BlockPathFinder.PathfinderSettings pathfinderSettings, BlockPathFinder.ChunkLoadCache chunkLoadCache, int n
+      World world, BlockPos origin, PathfinderSettings settings, ChunkLoadCache chunks, int radius
    ) {
-      ArrayDeque<BlockPos> blockPoses = new ArrayDeque<>();
-      HashSet hashSet = new HashSet();
-      blockPoses.add(blockPos);
-      hashSet.add(blockPos);
-      int n2 = 0;
+      ArrayDeque<BlockPos> pending = new ArrayDeque<>();
+      HashSet<BlockPos> visited = new HashSet<>();
+      pending.add(origin);
+      visited.add(origin);
+      int iterations = 0;
 
-      while (!blockPoses.isEmpty() && n2++ < n * n * 20) {
-         BlockPos blockPos2 = blockPoses.poll();
-         if ((!pathfinderSettings.requireLoadedChunks || chunkLoadCache.isLoaded(new ChunkPos(blockPos2)) || pathfinderSettings.allowUnloadedChunks)
-            && hasClearance(world, blockPos2, pathfinderSettings)
-            && isSupported(world, blockPos2)
-            && (!pathfinderSettings.avoidHazards || !isDangerousBlock(world, blockPos2))) {
-            return blockPos2;
+      while (!pending.isEmpty() && iterations++ < radius * radius * 20) {
+         BlockPos current = pending.poll();
+         if (isSafePosition(world, current, settings, chunks)) {
+            return current;
          }
 
-         for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-               for (int k = -1; k <= 1; k++) {
-                  if (i != 0 || j != 0 || k != 0) {
-                     BlockPos blockPos3 = blockPos2.add(i, j, k);
-                     if (hashSet.add(blockPos3)) {
-                        blockPoses.add(blockPos3);
+         for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+               for (int dz = -1; dz <= 1; dz++) {
+                  if (dx != 0 || dy != 0 || dz != 0) {
+                     BlockPos neighbor = current.add(dx, dy, dz);
+                     if (visited.add(neighbor)) {
+                        pending.add(neighbor);
                      }
                   }
                }
@@ -359,16 +333,16 @@ public class BlockPathFinder {
          }
       }
 
-      return blockPos;
+      return origin;
    }
 
-   public static boolean hasClearance(World world, BlockPos blockPos, BlockPathFinder.PathfinderSettings pathfinderSettings) {
-      int n = (int)Math.ceil(pathfinderSettings.entityHeight);
+   public static boolean hasClearance(World world, BlockPos position, PathfinderSettings settings) {
+      int height = (int)Math.ceil(settings.entityHeight);
 
-      for (int i = 0; i < n; i++) {
-         BlockPos blockPos2 = blockPos.up(i);
-         BlockState blockState = world.getBlockState(blockPos2);
-         if (!blockState.isAir() && !blockState.getFluidState().isStill() && !blockState.getCollisionShape(world, blockPos2).isEmpty()) {
+      for (int offsetY = 0; offsetY < height; offsetY++) {
+         BlockPos occupiedPosition = position.up(offsetY);
+         BlockState state = world.getBlockState(occupiedPosition);
+         if (!state.isAir() && !state.getFluidState().isStill() && !state.getCollisionShape(world, occupiedPosition).isEmpty()) {
             return false;
          }
       }
@@ -376,69 +350,64 @@ public class BlockPathFinder {
       return true;
    }
 
-   public static int getWaterDepth(World world, BlockPos blockPos, int n) {
-      int n2 = 0;
-      BlockPos blockPos2 = blockPos;
+   public static int getWaterDepth(World world, BlockPos position, int maxDepth) {
+      int depth = 0;
+      BlockPos current = position;
 
-      for (int i = 0; i < n; i++) {
-         BlockState blockState = world.getBlockState(blockPos2);
-         if (!blockState.getFluidState().isIn(FluidTags.WATER) && !blockState.getFluidState().isStill()) {
+      for (int step = 0; step < maxDepth; step++) {
+         BlockState state = world.getBlockState(current);
+         if (!state.getFluidState().isIn(FluidTags.WATER) && !state.getFluidState().isStill()) {
             break;
          }
 
-         n2++;
-         blockPos2 = blockPos2.down();
+         depth++;
+         current = current.down();
       }
 
-      return n2;
+      return depth;
    }
 
-   public static boolean isClimbable(World world, BlockPos blockPos) {
-      BlockState blockState = world.getBlockState(blockPos);
-      return (blockState.isOf(Blocks.LADDER) || blockState.isOf(Blocks.VINE) || blockState.isOf(Blocks.SCAFFOLDING));
+   public static boolean isClimbable(World world, BlockPos position) {
+      BlockState state = world.getBlockState(position);
+      return (state.isOf(Blocks.LADDER) || state.isOf(Blocks.VINE) || state.isOf(Blocks.SCAFFOLDING));
    }
 
-   public static List reconstructPath(BlockPathFinder.AStarNode aStarNode) {
-      BlockPathFinder.AStarNode aStarNode2 = aStarNode;
+   public static List<BlockPos> reconstructPath(AStarNode end) {
+      List<BlockPos> path = new ArrayList<>();
+      for (AStarNode node = end; node != null; node = node.parent) {
+         path.add(node.blockPos);
+      }
+      Collections.reverse(path);
+      return path;
+   }
 
-      ArrayList arrayList;
-      for (arrayList = new ArrayList(); aStarNode2 != null; aStarNode2 = aStarNode2.parent) {
-         arrayList.add(aStarNode2.blockPos);
+   public static PathResult findPath(World world, BlockPos start, BlockPos target, PathfinderSettings settings) {
+      PathfinderSettings activeSettings = settings == null ? new PathfinderSettings() : settings;
+      ChunkLoadCache chunks = new ChunkLoadCache(world);
+      AtomicBoolean cancelled = new AtomicBoolean(false);
+      PathResult result = searchPath(world, start, target, activeSettings, chunks, cancelled);
+      if (result == null) {
+         return new PathResult(Collections.emptyList(), false, start, 0);
+      }
+      if (result.reachedTarget && result.endPos.equals(target)) {
+         return result;
       }
 
-      Collections.reverse(arrayList);
-      return arrayList;
-   }
-
-   public static BlockPathFinder.PathResult findPath(World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathfinderSettings pathfinderSettings) {
-      BlockPathFinder.PathfinderSettings pathfinderSettings2 = pathfinderSettings;
-      if (pathfinderSettings == null) {
-         pathfinderSettings2 = new BlockPathFinder.PathfinderSettings();
-      }
-
-      BlockPathFinder.ChunkLoadCache chunkLoadCache = new BlockPathFinder.ChunkLoadCache(world);
-      AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-      BlockPathFinder.PathResult pathResult = searchPath(world, blockPos, blockPos2, pathfinderSettings2, chunkLoadCache, atomicBoolean);
-      if (pathResult == null) {
-         return new BlockPathFinder.PathResult(Collections.emptyList(), false, blockPos, 0);
-      } else if (pathResult.reachedTarget && pathResult.endPos.equals(blockPos2)) {
-         return pathResult;
-      } else {
-         BlockPos blockPos3 = findNearestReachablePosition(world, blockPos2, pathfinderSettings2, chunkLoadCache, Math.max(6, pathfinderSettings2.nearestSearchRadius));
-         if (blockPos3 != null && !blockPos3.equals(blockPos2)) {
-            BlockPathFinder.PathResult pathResult2 = searchPath(world, blockPos, blockPos3, pathfinderSettings2, chunkLoadCache, atomicBoolean);
-            if (pathResult2 != null && !pathResult2.blockPath.isEmpty()) {
-               return new BlockPathFinder.PathResult(pathResult2.blockPath, false, pathResult2.endPos, pathResult2.iterations);
-            }
+      BlockPos fallback = findNearestReachablePosition(
+         world, target, activeSettings, chunks, Math.max(6, activeSettings.nearestSearchRadius)
+      );
+      if (fallback != null && !fallback.equals(target)) {
+         PathResult fallbackResult = searchPath(world, start, fallback, activeSettings, chunks, cancelled);
+         if (fallbackResult != null && !fallbackResult.blockPath.isEmpty()) {
+            return new PathResult(fallbackResult.blockPath, false, fallbackResult.endPos, fallbackResult.iterations);
          }
-
-         return pathResult;
       }
+      return result;
    }
 
    public static class AStarNode {
       public BlockPos blockPos;
-      public BlockPathFinder.AStarNode parent;
+      public AStarNode parent;
       public double gCost = Double.MAX_VALUE;
       public double hCost;
       public double fCost;
@@ -449,42 +418,36 @@ public class BlockPathFinder {
    }
 
    public static class AsyncPathfinder {
-      public final ExecutorService executorService = Executors.newSingleThreadExecutor(BlockPathFinder.AsyncPathfinder::newWorkerThread);
+      public final ExecutorService executorService = Executors.newSingleThreadExecutor(AsyncPathfinder::newWorkerThread);
       public Future<?> future;
       public final AtomicBoolean cancelled = new AtomicBoolean(false);
-      public BlockPathFinder.PathResult result;
+      public PathResult result;
 
-      public void computePath(BlockPathFinder.PathfinderSettings pathfinderSettings, World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathCallback pathCallback) {
+      public void computePath(PathfinderSettings settings, World world, BlockPos start, BlockPos target, PathCallback callback) {
          try {
-            BlockPathFinder.PathfinderSettings pathfinderSettings2;
-            if (pathfinderSettings == null) {
-               BlockPathFinder.PathfinderSettings pathfinderSettings3 = new BlockPathFinder.PathfinderSettings();
-               pathfinderSettings2 = pathfinderSettings3;
-            } else {
-               pathfinderSettings2 = pathfinderSettings;
-            }
-
-            BlockPathFinder.PathfinderSettings pathfinderSettings4 = pathfinderSettings2;
-            BlockPathFinder.ChunkLoadCache chunkLoadCache = new BlockPathFinder.ChunkLoadCache(world);
-            AtomicBoolean cancelled = this.cancelled;
-            BlockPathFinder.PathResult pathResult = BlockPathFinder.searchPath(world, blockPos, blockPos2, pathfinderSettings4, chunkLoadCache, cancelled);
-            if (!pathResult.reachedTarget) {
-               BlockPos blockPos3 = BlockPathFinder.findNearestReachablePosition(world, blockPos2, pathfinderSettings4, chunkLoadCache, Math.max(6, pathfinderSettings4.nearestSearchRadius));
-               if (!blockPos3.equals(blockPos2)) {
-                  BlockPathFinder.PathResult pathResult2 = BlockPathFinder.searchPath(world, blockPos, blockPos3, pathfinderSettings4, chunkLoadCache, cancelled);
-                  if (!pathResult2.blockPath.isEmpty()) {
-                     pathResult = new BlockPathFinder.PathResult(pathResult2.blockPath, false, pathResult2.endPos, pathResult2.iterations);
+            PathfinderSettings activeSettings = settings == null ? new PathfinderSettings() : settings;
+            ChunkLoadCache chunks = new ChunkLoadCache(world);
+            AtomicBoolean cancellation = this.cancelled;
+            PathResult computed = searchPath(world, start, target, activeSettings, chunks, cancellation);
+            if (!computed.reachedTarget) {
+               BlockPos fallback = findNearestReachablePosition(
+                  world, target, activeSettings, chunks, Math.max(6, activeSettings.nearestSearchRadius)
+               );
+               if (!fallback.equals(target)) {
+                  PathResult fallbackResult = searchPath(world, start, fallback, activeSettings, chunks, cancellation);
+                  if (!fallbackResult.blockPath.isEmpty()) {
+                     computed = new PathResult(fallbackResult.blockPath, false, fallbackResult.endPos, fallbackResult.iterations);
                   }
                }
             }
 
-            this.result = pathResult;
-            if (!this.cancelled.get() && pathCallback != null) {
-               pathCallback.onPathComputed2();
+            this.result = computed;
+            if (!this.cancelled.get() && callback != null) {
+               callback.onComplete();
             }
          } catch (Exception exception) {
-            if (pathCallback != null) {
-               pathCallback.onPathComputed();
+            if (callback != null) {
+               callback.onError();
             }
          }
       }
@@ -493,8 +456,8 @@ public class BlockPathFinder {
          this.executorService.shutdownNow();
       }
 
-      public static Thread newWorkerThread(Runnable runnable) {
-         Thread thread = new Thread(runnable, "Pathfinder-Thread");
+      public static Thread newWorkerThread(Runnable task) {
+         Thread thread = new Thread(task, "Pathfinder-Thread");
          thread.setDaemon(true);
          return thread;
       }
@@ -506,13 +469,13 @@ public class BlockPathFinder {
          }
       }
 
-      public BlockPathFinder.PathResult getResult() {
+      public PathResult getResult() {
          return this.result;
       }
 
-      public void startPathfinding(World world, BlockPos blockPos, BlockPos blockPos2, BlockPathFinder.PathfinderSettings pathfinderSettings, BlockPathFinder.PathCallback pathCallback) {
+      public void startPathfinding(World world, BlockPos start, BlockPos target, PathfinderSettings settings, PathCallback callback) {
          this.cancelled.set(false);
-         this.future = this.executorService.submit(() -> this.computePath(pathfinderSettings, world, blockPos, blockPos2, pathCallback));
+         this.future = this.executorService.submit(() -> this.computePath(settings, world, start, target, callback));
       }
 
       public boolean isCancelled() {
@@ -528,11 +491,9 @@ public class BlockPathFinder {
          return this.loadedChunks.computeIfAbsent(chunkPos, this::computeLoaded);
       }
 
-      public Boolean computeLoaded(ChunkPos chunkPos) {
-         Chunk chunk = this.world.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false);
-         boolean flag = chunk != null;
-
-         return flag;
+      public Boolean computeLoaded(ChunkPos position) {
+         Chunk chunk = this.world.getChunk(position.x, position.z, ChunkStatus.FULL, false);
+         return chunk != null;
       }
 
       public ChunkLoadCache(World world) {
@@ -541,28 +502,18 @@ public class BlockPathFinder {
    }
 
    public interface PathCallback {
-      void onPathComputed();
+      void onError();
 
-      void onPathComputed2();
+      void onComplete();
    }
 
-   public static enum PathMovementType {
+   public enum PathMovementType {
       WALK,
       JUMP,
       FALL,
       SWIM,
       LADDER,
-      INVALID;
-
-      public static final BlockPathFinder.PathMovementType[] values = getValues();
-
-      public static BlockPathFinder.PathMovementType valueOfName(String str) {
-         return Enum.valueOf(BlockPathFinder.PathMovementType.class, str);
-      }
-
-      public static BlockPathFinder.PathMovementType[] getValues() {
-         return new BlockPathFinder.PathMovementType[]{WALK, JUMP, FALL, SWIM, LADDER, INVALID};
-      }
+      INVALID
    }
 
    public static class PathResult {
@@ -571,11 +522,11 @@ public class BlockPathFinder {
       public final BlockPos endPos;
       public final int iterations;
 
-      public PathResult(List<BlockPos> blockPoses, boolean flag, BlockPos blockPos, int n) {
-         this.blockPath = blockPoses;
-         this.reachedTarget = flag;
-         this.endPos = blockPos;
-         this.iterations = n;
+      public PathResult(List<BlockPos> path, boolean reachedTarget, BlockPos endPos, int iterations) {
+         this.blockPath = path;
+         this.reachedTarget = reachedTarget;
+         this.endPos = endPos;
+         this.iterations = iterations;
       }
    }
 

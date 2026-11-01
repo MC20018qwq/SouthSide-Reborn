@@ -8,9 +8,9 @@ public class Render2DEvent {
    public float tickDelta;
 
    @Generated
-   public Render2DEvent(DrawContext drawContext, float f) {
+   public Render2DEvent(DrawContext drawContext, float tickDelta) {
       this.drawContext = drawContext;
-      this.tickDelta = f;
+      this.tickDelta = tickDelta;
    }
 
    @Generated

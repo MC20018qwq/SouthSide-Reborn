@@ -1,49 +1,162 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.utils.color;
 
-
+/**
+ * A class to help with color manipulation.
+ */
 public final class ColorUtils {
-   public static int blue(int argb) {
-      return argb & 0xFF;
-   }
+    /**
+     * Get the red component of an RGB color.
+     *
+     * @param color the color.
+     * @return the red component.
+     */
+    public static int getRed(int color) {
+        return (color >> 16) & 0xFF;
+    }
 
-   public static int packAlphaRgb(int argb, int alpha) {
-      return argb & 16777215 | alpha << 24;
-   }
+    /**
+     * Get the green component of an RGB color.
+     *
+     * @param color the color.
+     * @return the green component.
+     */
+    public static int getGreen(int color) {
+        return (color >> 8) & 0xFF;
+    }
 
-   public static int alpha(int argb) {
-      return argb >> 24 & 0xFF;
-   }
+    /**
+     * Get the blue component of an RGB color.
+     *
+     * @param color the color.
+     * @return the blue component.
+     */
+    public static int getBlue(int color) {
+        return color & 0xFF;
+    }
 
-   public static int packArgbMasked(int red, int green, int blue, int alpha) {
-      int maskedRed = red & 0xFF;
-      int maskedGreen = green & 0xFF;
-      int maskedBlue = blue & 0xFF;
-      int maskedAlpha = alpha & 0xFF;
-      return packArgb(maskedRed, maskedGreen, maskedBlue, maskedAlpha);
-   }
+    /**
+     * Get the alpha component of an ARGB color.
+     *
+     * @param color the color.
+     * @return the alpha component.
+     */
+    public static int getAlpha(int color) {
+        return (color >> 24) & 0xFF;
+    }
 
-   public static int fromFloats(float red, float green, float blue, float alpha) {
-      int redByte = (int)(red * 255.0F);
-      int greenByte = (int)(green * 255.0F);
-      int blueByte = (int)(blue * 255.0F);
-      int alphaByte = (int)(alpha * 255.0F);
-      return packArgb(redByte, greenByte, blueByte, alphaByte);
-   }
+    /**
+     * Get the RGB color from the given color components.
+     *
+     * @param red   the red component.
+     * @param green the green component.
+     * @param blue  the blue component.
+     * @param alpha the alpha component.
+     * @return the RGB color.
+     */
+    public static int getColor(float red, float green, float blue, float alpha) {
+        return getColor((int) (red * 255f), (int) (green * 255f), (int) (blue * 255f), (int) (alpha * 255f));
+    }
 
-   public static int green(int argb) {
-      return argb >> 8 & 0xFF;
-   }
+    /**
+     * Get the RGB color from the given color components.
+     *
+     * @param red   the red component.
+     * @param green the green component.
+     * @param blue  the blue component.
+     * @return the RGB color.
+     */
+    public static int getColor(int red, int green, int blue) {
+        return getColor(red, green, blue, 255);
+    }
 
-   public static int red(int argb) {
-      return argb >> 16 & 0xFF;
-   }
+    /**
+     * Get the RGB color from the given color components.
+     *
+     * @param red   the red component.
+     * @param green the green component.
+     * @param blue  the blue component.
+     * @param alpha the alpha component.
+     * @return the RGB color.
+     */
+    public static int getColor(int red, int green, int blue, int alpha) {
+        return (alpha << 24) | (red << 16) | (green << 8) | blue;
+    }
 
-   public static int fromRgb(int red, int green, int blue) {
-      return packArgb(red, green, blue, 255);
-   }
+    /**
+     * Return the RGBA color from the given bytes (0-255)
+     * @return the color
+     */
+    public static int getColor(byte red, byte green, byte blue, byte alpha) {
+        return getColor((red & 0xFF), (green & 0xFF), (blue & 0xFF), (alpha & 0xFF));
+    }
 
-   public static int packArgb(int red, int green, int blue, int alpha) {
-      return alpha << 24 | red << 16 | green << 8 | blue;
-   }
+    /**
+     * Return the color with the given red component.
+     *
+     * @param color the color.
+     * @param red   the red component.
+     * @return the color with the given red component.
+     */
+    public static int setRed(int color, int red) {
+        return (color & 0x00FFFF) | (red << 16);
+    }
 
+    /**
+     * Return the color with the given green component.
+     *
+     * @param color the color.
+     * @param green the green component.
+     * @return the color with the given green component.
+     */
+    public static int setGreen(int color, int green) {
+        return (color & 0xFF00FF) | (green << 8);
+    }
+
+    /**
+     * Return the color with the given blue component.
+     *
+     * @param color the color.
+     * @param blue  the blue component.
+     * @return the color with the given blue component.
+     */
+    public static int setBlue(int color, int blue) {
+        return (color & 0xFFFF00) | blue;
+    }
+
+    /**
+     * Return the color with the given alpha component.
+     *
+     * @param color the color.
+     * @param alpha the alpha component.
+     * @return the color with the given alpha component.
+     */
+    public static int setAlpha(int color, int alpha) {
+        return (color & 0xFFFFFF) | (alpha << 24);
+    }
 }

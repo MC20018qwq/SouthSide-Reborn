@@ -6,14 +6,14 @@ import net.minecraft.client.util.math.MatrixStack;
 
 public class ItemTransformEvent extends Event {
    public static ItemTransformEvent itemTransformEvent = new ItemTransformEvent();
-   public boolean transformation;
-   public Object leftHanded;
-   public Object matrixStack;
+   public Transformation transformation;
+   public boolean leftHanded;
+   public MatrixStack matrixStack;
 
-   public static ItemTransformEvent getInstance(Transformation transformation, boolean flag, MatrixStack matrixStack) {
+   public static ItemTransformEvent getInstance(Transformation transformation, boolean leftHanded, MatrixStack matrixStack) {
       itemTransformEvent.setCancelled(false);
-      itemTransformEvent.transformation = transformation != null;
-      itemTransformEvent.leftHanded = flag;
+      itemTransformEvent.transformation = transformation;
+      itemTransformEvent.leftHanded = leftHanded;
       itemTransformEvent.matrixStack = matrixStack;
       return itemTransformEvent;
    }

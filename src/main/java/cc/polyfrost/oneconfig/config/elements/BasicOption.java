@@ -1,244 +1,299 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.config.elements;
 
-import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import dev.southside.gui.ScreenManager;
-import cc.polyfrost.oneconfig.gui.animations.Animation;
-import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
-import dev.southside.gui.clickgui.TooltipRenderer;
-import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
-import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
 import cc.polyfrost.oneconfig.config.options.Option;
-import dev.southside.utils.WindowUtil;
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
+import cc.polyfrost.oneconfig.internal.assets.Colors;
+import cc.polyfrost.oneconfig.internal.utils.DescriptionRenderer;
+import cc.polyfrost.oneconfig.libs.universal.UResolution;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import dev.southside.utils.color.ColorUtil;
+import org.jetbrains.annotations.Nullable;
+
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.Map.Entry;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
-import lombok.SneakyThrows;
 
 public abstract class BasicOption {
-   public final int layoutColumn;
-   public final Field field;
-   public Object boundObject;
-   public final String displayName;
-   public final String tooltipText;
-   public String category;
-   public String subcategory;
-   public final ColorAnimation hoverPalette;
-   public int textColor;
-   public final Map<String, Supplier<Boolean>> visibilityConditions;
-   public final List<Runnable> changeListeners;
-   public final List<Supplier<Boolean>> hideConditions;
-   public Animation animation;
-   public float hoverTime;
+    public final int size;
+    protected final Field field;
+    protected Object parent;
+    public final String name;
+    public final String description;
+    public String category;
+    public String subcategory;
+    private final ColorAnimation nameColorAnimation = new ColorAnimation(new ColorPalette(Colors.WHITE_90, Colors.WHITE, Colors.WHITE_90));
+    protected int nameColor = Colors.WHITE_90;
+    private final Map<String, Supplier<Boolean>> dependencies = new HashMap<>();
+    private final List<Runnable> listeners = new ArrayList<>();
+    private final List<Supplier<Boolean>> hideConditions = new ArrayList<>();
+    private Animation descriptionAnimation = new DummyAnimation(0f);
+    private float hoverTime = 0f;
 
-   public boolean isConditionMet() {
-      for (Supplier condition : this.visibilityConditions.values()) {
-         if (!(Boolean)condition.get()) {
-            return false;
-         }
-      }
+    /**
+     * Initialize option
+     *
+     * @param field       variable attached to option (null for category)
+     * @param parent      the parent object of the field, used for getting and setting the variable
+     * @param name        name of option
+     * @param description The description
+     * @param category    The category
+     * @param subcategory The subcategory
+     * @param size        size of option, 0 for single column, 1 for double.
+     */
+    public BasicOption(Field field, Object parent, String name, String description, String category, String subcategory, int size) {
+        this.field = field;
+        this.parent = parent;
+        this.name = name;
+        this.description = ColorUtil.stripFormatCodes(description);
 
-      return true;
-   }
+        this.category = category;
+        this.subcategory = subcategory;
+        this.size = size;
+        if (field != null) field.setAccessible(true);
 
-   @SneakyThrows
-   public Object readFieldValue() throws IllegalAccessException {
-      return this.field == null ? null : this.field.get(this.boundObject);
-   }
+        if (parent instanceof Option<?>) {
+            ((Option<?>) parent).basicOption = this;
+        }
+    }
 
-   @SneakyThrows
-   public void writeFieldValue(Object value) throws IllegalAccessException {
-      if (this.field != null) {
-         if (!value.equals(this.field.get(this.boundObject))) {
-            this.field.set(this.boundObject, value);
-            this.fireChangeListeners();
-         }
-      }
-   }
+    /**
+     * @param object Java object to set the variable to
+     */
+    protected void set(Object object) throws IllegalAccessException {
+        if (field == null) return;
+        if (object.equals(field.get(parent))) return;
+        field.set(parent, object);
+        this.triggerListeners();
+    }
 
-   public void onCharTyped(int character) {
-   }
+    public void triggerListeners() {
+        for (Runnable listener : listeners) listener.run();
+    }
 
-   public abstract int getHeight();
+    /**
+     * @return value of variable as Java object
+     */
+    public Object get() throws IllegalAccessException {
+        if (field == null) return null;
+        return field.get(parent);
+    }
 
-   public void putCondition(String description, Supplier condition) {
-      this.visibilityConditions.put(description, condition);
-   }
+    /**
+     * @return height of option to align other options accordingly
+     */
+    public abstract int getHeight();
 
-   public Object getBoundObject() {
-      return this.boundObject;
-   }
+    /**
+     * Function that gets called when drawing option
+     *
+     * @param vg NanoVG context
+     * @param x  x position
+     * @param y  y position
+     */
+    public abstract void draw(long vg, int x, int y, InputHandler inputHandler);
 
-   public void setBoundObject(Object boundObject) {
-      this.boundObject = boundObject;
-   }
+    /**
+     * Function that gets called last drawing option,
+     * should be used for things that draw above other options
+     *
+     * @param vg NanoVG context
+     * @param x  x position
+     * @param y  y position
+     */
+    public void drawLast(long vg, int x, int y, InputHandler inputHandler) {
+        drawDescription(vg, x, y, inputHandler);
+    }
 
-   public void addHideCondition(Supplier condition) {
-      this.hideConditions.add(condition);
-   }
+    public void onCharTyped(int character) {
+    }
 
-   public void addChangeListener(Runnable listener) {
-      this.changeListeners.add(listener);
-   }
+    public void onKeyPressed(int keyCode) {
+    }
 
-   public boolean isTooltipHoveredLong() {
-      return this.hoverTime > 350.0F;
-   }
+    public void onMouseClicked(double mouseX, double mouseY, int button) {
+    }
 
-   public boolean isHidden() {
-      for (Supplier condition : this.hideConditions) {
-         if ((Boolean)condition.get()) {
-            return true;
-         }
-      }
+    public void onMouseReleased(double mouseX, double mouseY, int button) {
+    }
 
-      return false;
-   }
+    public void drawDescription(long vg, int x, int y, InputHandler inputHandler) {
+        if (description.trim().isEmpty() && dependencies.isEmpty()) return;
+        boolean hovered = inputHandler.isAreaHovered(getNameX(x), y, NanoVGHelper.INSTANCE.getTextWidth(vg, name, 14f, Fonts.defaultFont), 32f);
+        nameColor = nameColorAnimation.getColor(hovered, false);
+        if (hovered) hoverTime += GuiUtils.getDeltaTime();
+        else hoverTime = 0;
 
-   public void onFocusLost() {
-   }
+        @Nullable String warningDescription = null;
+        int others = 0;
+        List<String> options = new ArrayList<>();
+        if (!dependencies.isEmpty()) {
+            for (Map.Entry<String, Supplier<Boolean>> dependency : dependencies.entrySet()) {
+                String name = dependency.getKey();
+                Supplier<Boolean> supplier = dependency.getValue();
+                if (name.startsWith("unknown-")) {
+                    others++;
+                    continue;
+                }
 
-   public void onKeyPressed(int keyCode) {
-   }
-
-   public void setHoverAnimation(Animation animation) {
-      this.animation = animation;
-   }
-
-   public float getContentOffsetX(int x) {
-      return (float)x;
-   }
-
-   public void fireChangeListeners() {
-      for (Runnable listener : this.changeListeners) {
-         listener.run();
-      }
-   }
-
-   public void onMouseReleased(double mouseX, double mouseY, int button) {
-   }
-
-   public void renderOverlay(long context, int x, int y, RenderContext renderContext) {
-      this.renderTooltip(context, x, y, renderContext);
-   }
-
-   public void onMouseClicked(double mouseX, double mouseY, int button) {
-   }
-
-   public BasicOption(Field field, Object boundObject, String displayName, String tooltipText, String category, String subcategory, int layoutColumn) {
-      super();
-      this.hoverPalette = new ColorAnimation(new ColorPalette(-436207617, -1, -436207617));
-      this.textColor = -436207617;
-      this.visibilityConditions = new HashMap<>();
-      this.changeListeners = new ArrayList<>();
-      this.hideConditions = new ArrayList<>();
-      this.animation = new DummyAnimation(0.0F);
-      this.hoverTime = 0.0F;
-      this.field = field;
-      this.boundObject = boundObject;
-      this.displayName = displayName;
-      this.tooltipText = ColorUtil.stripFormatCodes(tooltipText);
-      this.category = category;
-      this.subcategory = subcategory;
-      this.layoutColumn = layoutColumn;
-      if (field != null) {
-         field.setAccessible(true);
-      }
-
-      if (boundObject instanceof Option) {
-         ((Option)boundObject).option = this;
-      }
-   }
-
-   public abstract void renderWidget(long context, int x, int y, RenderContext renderContext);
-
-   public Animation getHoverAnimation() {
-      return this.animation;
-   }
-
-   public Field getField() {
-      return this.field;
-   }
-
-   public void renderTooltip(long context, int x, int y, RenderContext renderContext) {
-      if (!this.tooltipText.trim().isEmpty() || !this.visibilityConditions.isEmpty()) {
-         boolean hovered = renderContext.isMouseOverDirect(
-            this.getContentOffsetX(x),
-            (float)y,
-            NanoVGHelper.INSTANCE.getTextWidth(context, this.displayName, 14.0F, Fonts.defaultFont),
-            32.0F
-         );
-         this.textColor = this.hoverPalette.getColor(hovered, false);
-         if (hovered) {
-            this.hoverTime = this.hoverTime + ScreenManager.getFrameDelta();
-         } else {
-            this.hoverTime = 0.0F;
-         }
-
-         String disabledReason = null;
-         int anonymousConditionCount = 0;
-         ArrayList<String> failedDescriptions = new ArrayList<>();
-         if (!this.visibilityConditions.isEmpty()) {
-            for (Entry dependency : this.visibilityConditions.entrySet()) {
-               String description = (String)dependency.getKey();
-               Supplier condition = (Supplier)dependency.getValue();
-               if (description.startsWith("unknown-")) {
-                  anonymousConditionCount++;
-               } else if (!(Boolean)condition.get()) {
-                  failedDescriptions.add(description);
-               }
+                if (!supplier.get()) {
+                    options.add(name);
+                }
             }
-         }
-
-         if (!failedDescriptions.isEmpty() || anonymousConditionCount != 0) {
-            boolean noNamedReasons = failedDescriptions.isEmpty();
-            StringBuilder reasonBuilder = new StringBuilder("Option disabled by ");
-
-            for (String failedDescription : failedDescriptions) {
-               reasonBuilder.append("\"").append(failedDescription).append("\", ");
+        }
+        if (!options.isEmpty() || others != 0) {
+            boolean knownOptions = options.isEmpty();
+            StringBuilder builder = new StringBuilder("Option disabled by ");
+            for (String mod : options) {
+                builder.append("\"")
+                        .append(mod)
+                        .append("\", ");
             }
-
-            reasonBuilder = new StringBuilder(reasonBuilder.substring(0, reasonBuilder.length() - 2));
-            if (anonymousConditionCount != 0) {
-               if (noNamedReasons) {
-                  reasonBuilder.append(" and ");
-               }
-
-               StringBuilder countBuilder = reasonBuilder.append(anonymousConditionCount).append(" other option");
-               countBuilder.append(anonymousConditionCount != 1 ? "s" : "");
+            builder = new StringBuilder(builder.substring(0, builder.length() - 2));
+            if (others != 0) {
+                if (knownOptions) builder.append(" and ");
+                builder.append(others)
+                        .append(" other option")
+                        .append(others == 1 ? "" : "s");
             }
+            builder.append(".");
+            warningDescription = builder.toString();
+        }
 
-            reasonBuilder.append(".");
-            disabledReason = reasonBuilder.toString();
-         }
+        if (!description.trim().isEmpty()) {
+            DescriptionRenderer.drawDescription(vg, x, y, description, warningDescription, () -> descriptionAnimation, (a) -> descriptionAnimation = a, null, shouldDrawDescription(), (UResolution.getWindowWidth() / 2f < inputHandler.mouseX()) ? DescriptionRenderer.DescriptionPosition.RIGHT : DescriptionRenderer.DescriptionPosition.LEFT, inputHandler);
+        }
+    }
 
-         if (!this.tooltipText.trim().isEmpty()) {
-            String tooltipText = this.tooltipText;
-            Supplier animationGetter = this::getHoverAnimation;
-            Consumer<Animation> animationSetter = this::setHoverAnimation;
-            boolean visible = this.isTooltipHoveredLong();
-            TooltipRenderer.HorizontalAlignment alignment;
-            if (!((float)WindowUtil.getFramebufferWidth() / 2.0F < renderContext.getMouseX())) {
-               alignment = TooltipRenderer.HorizontalAlignment.LEFT;
-            } else {
-               alignment = TooltipRenderer.HorizontalAlignment.RIGHT;
-            }
+    /**
+     * @return If this option should draw its description
+     */
+    protected boolean shouldDrawDescription() {
+        return hoverTime > 350;
+    }
 
-            TooltipRenderer.renderTooltip(context, x, y, tooltipText, disabledReason, animationGetter, animationSetter, null, visible, alignment, renderContext);
-         }
-      }
-   }
+    /**
+     * Get the X of the name of the option, used to trigger the description
+     *
+     * @param x The x coordinate of the option
+     * @return The x coordinate of the option's name
+     */
+    protected float getNameX(int x) {
+        return x;
+    }
 
-   @Deprecated
-   public void addAnonymousCondition(Supplier condition) {
-      this.visibilityConditions.put("unknown-" + UUID.randomUUID(), condition);
-   }
+    /**
+     * @return If the option is enabled, based on the dependencies
+     */
+    public boolean isEnabled() {
+        for (Supplier<Boolean> dependency : dependencies.values()) {
+            if (!dependency.get()) return false;
+        }
+        return true;
+    }
+
+    public boolean isHidden() {
+        for (Supplier<Boolean> condition : hideConditions) {
+            if (condition.get()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Add a condition to this option
+     *
+     * @param optionName The name of the option that adds this dependency
+     * @param supplier The dependency
+     */
+    public void addDependency(String optionName, Supplier<Boolean> supplier) {
+        this.dependencies.put(optionName, supplier);
+    }
+
+    /**
+     * Add a condition to this option
+     *
+     * @param supplier The dependency
+     * @deprecated Use {@link #addDependency(String, Supplier)} instead
+     */
+    @Deprecated
+    public void addDependency(Supplier<Boolean> supplier) {
+        this.dependencies.put("unknown-" + UUID.randomUUID(), supplier);
+    }
+
+    /**
+     * Add a listener to this option
+     *
+     * @param runnable The listener
+     */
+    public void addListener(Runnable runnable) {
+        this.listeners.add(runnable);
+    }
+
+    /**
+     * Hide an option if a condition is met
+     *
+     * @param supplier The condition
+     */
+    public void addHideCondition(Supplier<Boolean> supplier) {
+        this.hideConditions.add(supplier);
+    }
+
+    /**
+     * @return The field
+     */
+    public Field getField() {
+        return field;
+    }
+
+    /**
+     * @return The parent of the field
+     */
+    public Object getParent() {
+        return parent;
+    }
+
+    /**
+     * @param parent The new parent object
+     */
+    public void setParent(Object parent) {
+        this.parent = parent;
+    }
+
+    public void finishUpAndClose() {
+    }
 }

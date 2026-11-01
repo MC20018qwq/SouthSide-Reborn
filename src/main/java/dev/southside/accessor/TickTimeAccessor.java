@@ -1,5 +1,5 @@
 package dev.southside.accessor;
 
 public interface TickTimeAccessor {
-   void setTickTime(float f);
+   void setTickTime(float tickTime);
 }

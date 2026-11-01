@@ -1,73 +1,123 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.internal.renderer;
 
 import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
-import java.util.ArrayList;
-import java.util.List;
 import org.lwjgl.nanovg.NanoVG;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Provides an easy way to manage and group scissor rectangles.
+ */
 public class ScissorHelperImpl implements ScissorHelper {
-   public final List<List<Scissor>> savedScissorLists = new ArrayList<>();
-   public List<Scissor> activeScissorRects = new ArrayList<>();
+    private final List<List<Scissor>> previousScissors = new ArrayList<>();
+    private List<Scissor> scissors = new ArrayList<>();
 
-   @Override
-   public void push() {
-      this.savedScissorLists.add(new ArrayList<>(this.activeScissorRects));
-   }
+    /**
+     * Adds and applies a scissor rectangle to the list of scissor rectangles.
+     *
+     * @param vg     The NanoVG context.
+     * @param x      The x coordinate of the scissor rectangle.
+     * @param y      The y coordinate of the scissor rectangle.
+     * @param width  The width of the scissor rectangle.
+     * @param height The height of the scissor rectangle.
+     * @return The scissor rectangle.
+     */
+    public Scissor scissor(long vg, float x, float y, float width, float height) {
+        Scissor scissor = new Scissor(x, y, width, height);
+        if (scissors.contains(scissor)) return scissor;
+        scissors.add(scissor);
+        applyScissors(vg);
+        return scissor;
+    }
 
-   public Scissor intersect(List<Scissor> rectangles) {
-      Scissor intersection = new Scissor(rectangles.get(0));
+    /**
+     * Resets the scissor rectangle provided.
+     *
+     * @param vg      The NanoVG context.
+     * @param scissor The scissor rectangle to reset.
+     */
+    public void resetScissor(long vg, Scissor scissor) {
+        if (scissors.contains(scissor)) {
+            scissors.remove(scissor);
+            applyScissors(vg);
+        }
+    }
 
-      for (int index = 1; index < rectangles.size(); index++) {
-         Scissor nextRect = rectangles.get(index);
-         float right = Math.min(nextRect.x + nextRect.width, intersection.x + intersection.width);
-         float bottom = Math.min(nextRect.y + nextRect.height, intersection.y + intersection.height);
-         intersection.x = Math.max(intersection.x, nextRect.x);
-         intersection.y = Math.max(intersection.y, nextRect.y);
-         intersection.width = right - intersection.x;
-         intersection.height = bottom - intersection.y;
-      }
+    /**
+     * Clear all scissor rectangles.
+     *
+     * @param vg The NanoVG context.
+     */
+    public void clearScissors(long vg) {
+        scissors.clear();
+        NanoVG.nvgResetScissor(vg);
+    }
 
-      return intersection;
-   }
+    /**
+     * Save the current scissors
+     */
+    @Override
+    public void save() {
+        previousScissors.add(new ArrayList<>(scissors));
+    }
 
-   @Override
-   public void resetScissor(long nvgContext, Scissor scissor) {
-      if (this.activeScissorRects.contains(scissor)) {
-         this.activeScissorRects.remove(scissor);
-         this.applyScissor(nvgContext);
-      }
-   }
+    /**
+     * Restore the scissors from the last save
+     *
+     * @param vg The NanoVG context.
+     */
+    @Override
+    public void restore(long vg) {
+        scissors = previousScissors.remove(0);
+        applyScissors(vg);
+    }
 
-   @Override
-   public void pop(long nvgContext) {
-      this.activeScissorRects = this.savedScissorLists.remove(0);
-      this.applyScissor(nvgContext);
-   }
+    private void applyScissors(long vg) {
+        NanoVG.nvgResetScissor(vg);
+        if (scissors.size() == 0) return;
+        Scissor finalScissor = getFinalScissor(scissors);
+        NanoVG.nvgScissor(vg, finalScissor.x, finalScissor.y, finalScissor.width, finalScissor.height);
+    }
 
-   public void applyScissor(long nvgContext) {
-      NanoVG.nvgResetScissor(nvgContext);
-      if (!this.activeScissorRects.isEmpty()) {
-         Scissor intersection = this.intersect(this.activeScissorRects);
-         NanoVG.nvgScissor(nvgContext, intersection.x, intersection.y, intersection.width, intersection.height);
-      }
-   }
-
-   @Override
-   public Scissor scissor(long nvgContext, float x, float y, float width, float height) {
-      Scissor scissor = new Scissor(x, y, width, height);
-      if (this.activeScissorRects.contains(scissor)) {
-         return scissor;
-      } else {
-         this.activeScissorRects.add(scissor);
-         this.applyScissor(nvgContext);
-         return scissor;
-      }
-   }
-
-   @Override
-   public void reset(long nvgContext) {
-      this.activeScissorRects.clear();
-      NanoVG.nvgResetScissor(nvgContext);
-   }
+    private Scissor getFinalScissor(List<Scissor> scissors) {
+        Scissor finalScissor = new Scissor(scissors.get(0));
+        for (int i = 1; i < scissors.size(); i++) {
+            Scissor scissor = scissors.get(i);
+            float rightX = Math.min(scissor.x + scissor.width, finalScissor.x + finalScissor.width);
+            float rightY = Math.min(scissor.y + scissor.height, finalScissor.y + finalScissor.height);
+            finalScissor.x = Math.max(finalScissor.x, scissor.x);
+            finalScissor.y = Math.max(finalScissor.y, scissor.y);
+            finalScissor.width = rightX - finalScissor.x;
+            finalScissor.height = rightY - finalScissor.y;
+        }
+        return finalScissor;
+    }
 }

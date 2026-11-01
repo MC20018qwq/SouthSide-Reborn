@@ -6,18 +6,22 @@ import net.minecraft.client.render.entity.state.ItemEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 
 public class ItemEntityRenderEvent extends Event {
-   public static ItemEntityRenderEvent itemEntityRenderEvent = new ItemEntityRenderEvent();
-   public Object renderState;
+   private static final ItemEntityRenderEvent INSTANCE = new ItemEntityRenderEvent();
+
+   public ItemEntityRenderState renderState;
    public MatrixStack matrixStack;
    public VertexConsumerProvider vertexConsumerProvider;
-   public Number number;
+   public int light;
 
-   public static ItemEntityRenderEvent prepare(ItemEntityRenderState itemEntityRenderState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n) {
-      itemEntityRenderEvent.setCancelled(false);
-      itemEntityRenderEvent.renderState = itemEntityRenderState;
-      itemEntityRenderEvent.matrixStack = matrixStack;
-      itemEntityRenderEvent.vertexConsumerProvider = vertexConsumerProvider;
-      itemEntityRenderEvent.number = n;
-      return itemEntityRenderEvent;
+   public static ItemEntityRenderEvent prepare(
+      ItemEntityRenderState renderState, MatrixStack matrixStack,
+      VertexConsumerProvider vertexConsumerProvider, int light
+   ) {
+      INSTANCE.setCancelled(false);
+      INSTANCE.renderState = renderState;
+      INSTANCE.matrixStack = matrixStack;
+      INSTANCE.vertexConsumerProvider = vertexConsumerProvider;
+      INSTANCE.light = light;
+      return INSTANCE;
    }
 }

@@ -1,76 +1,72 @@
 package dev.southside.utils.anim;
 
-import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.time.TickTimer;
 
-public class SmoothFloat implements MinecraftInstance {
-   public float value;
-   public float previousValue;
-   public boolean completed;
-   public static TickTimer easingTimer = null;
+public class SmoothFloat {
+   private float value;
+   private float previousValue;
+   private static TickTimer easingTimer;
 
-   public float getEasedValue() {
-      return ease((double)this.value, (double)this.previousValue);
-   }
-
-   public static float approach(float f, float f2, double d) {
-      float f3 = f2 - f;
-      double d2 = d * 3.0;
-      if ((double)f3 > d) {
-         f2 -= (float)(d2 - 0.005);
-         if (f2 < f) {
-            f2 = f;
-         }
-      } else if ((double)f3 < -d) {
-         f2 += (float)(d2 + 0.005);
-         if (f2 > f) {
-            f2 = f;
-         }
-      } else {
-         f2 = f;
-      }
-
-      return f2;
+   public SmoothFloat(float initialValue) {
+      value = initialValue;
    }
 
    public float getValue() {
-      return this.value;
+      return value;
    }
 
-   public void setPreviousValue(float f) {
-      this.previousValue = f;
+   public float getEasedValue() {
+      return ease(value, previousValue);
    }
 
-   public void setValueImmediate(float f) {
-      this.previousValue = f;
-      this.value = f;
+   public void setPreviousValue(float previousValue) {
+      this.previousValue = previousValue;
    }
 
-   public static float ease(double d, double d2) {
+   public void setValueImmediate(float value) {
+      previousValue = value;
+      this.value = value;
+   }
+
+   public void animateTo(float target, double speed) {
+      if (speed == 0.0) {
+         return;
+      }
+      previousValue = value;
+      double step = Math.max((Math.abs(target - value) * 0.35F) / (10.0 / speed), 0.05);
+      if (speed <= 0.0) {
+         step = -speed;
+      }
+      value = approach(target, value, step);
+      if ((double) Math.abs(target - value) <= 0.05) {
+         value = target;
+      }
+   }
+
+   public static float approach(float target, float current, double step) {
+      float difference = current - target;
+      double movement = step * 3.0;
+      if (difference > step) {
+         current -= (float) (movement - 0.005);
+         if (current < target) {
+            current = target;
+         }
+      } else if (difference < -step) {
+         current += (float) (movement + 0.005);
+         if (current > target) {
+            current = target;
+         }
+      } else {
+         current = target;
+      }
+      return current;
+   }
+
+   public static float ease(double current, double previous) {
       if (easingTimer == null) {
          easingTimer = new TickTimer(20.0F, System.currentTimeMillis());
       }
-
-      float f = (float)easingTimer.update(System.currentTimeMillis());
-      return (float)(d * (double)f + d2 * (double)(1.0F - f));
-   }
-
-   public SmoothFloat(float f) {
-      this.value = f;
-   }
-
-   public void animateTo(float f, double d) {
-      if (d != 0.0) {
-         this.previousValue = this.value;
-         double d2 = Math.max((double)(Math.abs(f - this.value) * 0.35F) / (10.0 / d), 0.05);
-         if (d <= 0.0) {
-            d2 = -d;
-         }
-
-         this.value = approach(f, this.value, d2);
-         if ((double)Math.abs(f - this.value) <= 0.05) {
-            this.value = f;
-         }
-      }
+      float elapsedTicks = easingTimer.update(System.currentTimeMillis());
+      return (float) (current * elapsedTicks + previous * (1.0F - elapsedTicks));
    }
 }

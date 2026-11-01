@@ -23,8 +23,8 @@ public class ArrayList extends Module {
       hideIf(ArrayListHud.showSuffix.getLabel(), ArrayList::isSigmaJelloMode);
       hideIf(ArrayListHud.background.getLabel(), ArrayList::isSigmaJelloMode);
       hideIf(ArrayListHud.roundBackground.getLabel(), () -> !ArrayListHud.background.getValue() || isSigmaJelloMode());
-      addOptionChangeListener(hud.customColorA.getLabel(), hud::updateGradient);
-      addOptionChangeListener(hud.customColorB.getLabel(), hud::updateGradient);
+      addListener(hud.customColorA.getLabel(), hud::updateGradient);
+      addListener(hud.customColorB.getLabel(), hud::updateGradient);
    }
 
    private static boolean isSigmaJelloMode() {

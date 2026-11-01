@@ -7,8 +7,8 @@ import net.minecraft.world.World;
 
 public class RemoveEntityEvent {
    public Entity entity;
-   public Object removalReason;
-   public Object world;
+   public RemovalReason removalReason;
+   public World world;
 
    @Generated
    public RemoveEntityEvent(Entity entity, RemovalReason removalReason, World world) {

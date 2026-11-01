@@ -2,7 +2,6 @@ package dev.southside.mixin;
 
 import dev.southside.module.impl.world.EntityEditor;
 import java.util.Map;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -42,10 +41,10 @@ public abstract class EntityRenderDispatcherMixin {
    public Camera camera;
 
    @Unique
-   private LivingEntityRenderState v() {
+   private LivingEntityRenderState createReplacementRenderState() {
       int modelModeIndex = EntityEditor.getModelModeIndex();
 
-      return (LivingEntityRenderState)(switch (modelModeIndex) {
+      return switch (modelModeIndex) {
          case 1 -> new SheepEntityRenderState();
          case 2 -> new WolfEntityRenderState();
          case 3 -> new CamelEntityRenderState();
@@ -56,81 +55,70 @@ public abstract class EntityRenderDispatcherMixin {
          case 8 -> new LivingEntityRenderState();
          case 9 -> new IronGolemEntityRenderState();
          default -> new PigEntityRenderState();
-      });
+      };
    }
 
    @Shadow
-   public abstract <T extends Entity> EntityRenderer<? super T, ?> getRenderer(T t);
+   public abstract <T extends Entity> EntityRenderer<? super T, ?> getRenderer(T entity);
 
    @Unique
-   @SneakyThrows
-   private void S(
-      Entity entity, double d, double d2, double d3, float f, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, EntityRenderer entityRenderer
+   private void renderReplacementEntity(
+      Entity entity, double renderX, double renderY, double renderZ, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, EntityRenderer renderer
    ) {
-      LivingEntityRenderState livingEntityRenderState = this.v();
-      livingEntityRenderState.x = MathHelper.lerp((double)f, entity.lastRenderX, entity.getX());
-      livingEntityRenderState.y = MathHelper.lerp((double)f, entity.lastRenderY, entity.getY());
-      livingEntityRenderState.z = MathHelper.lerp((double)f, entity.lastRenderZ, entity.getZ());
-      livingEntityRenderState.invisible = entity.isInvisible();
-      livingEntityRenderState.age = (float)entity.age + f;
-      livingEntityRenderState.width = entity.getWidth();
-      livingEntityRenderState.height = entity.getHeight();
-      livingEntityRenderState.standingEyeHeight = entity.getStandingEyeHeight();
-      livingEntityRenderState.squaredDistanceToCamera = entity.squaredDistanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
-      livingEntityRenderState.sneaking = entity.isSneaky();
-      livingEntityRenderState.onFire = entity.doesRenderOnFire();
+      LivingEntityRenderState renderState = this.createReplacementRenderState();
+      renderState.x = MathHelper.lerp((double)tickDelta, entity.lastRenderX, entity.getX());
+      renderState.y = MathHelper.lerp((double)tickDelta, entity.lastRenderY, entity.getY());
+      renderState.z = MathHelper.lerp((double)tickDelta, entity.lastRenderZ, entity.getZ());
+      renderState.invisible = entity.isInvisible();
+      renderState.age = (float)entity.age + tickDelta;
+      renderState.width = entity.getWidth();
+      renderState.height = entity.getHeight();
+      renderState.standingEyeHeight = entity.getStandingEyeHeight();
+      renderState.squaredDistanceToCamera = entity.squaredDistanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
+      renderState.sneaking = entity.isSneaky();
+      renderState.onFire = entity.doesRenderOnFire();
       if (entity instanceof LivingEntity livingEntity) {
-         livingEntityRenderState.bodyYaw = MathHelper.lerpAngleDegrees(f, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
-         livingEntityRenderState.yawDegrees = MathHelper.lerpAngleDegrees(f, livingEntity.prevYaw, livingEntity.getYaw());
-         livingEntityRenderState.pitch = MathHelper.lerp(f, livingEntity.prevPitch, livingEntity.getPitch());
-         livingEntityRenderState.baseScale = livingEntity.getScale();
-         livingEntityRenderState.ageScale = 1.0F;
-         livingEntityRenderState.baby = livingEntity.isBaby();
-         LivingEntityRenderState livingEntityRenderState2;
-         boolean flag;
-         if (livingEntity.hurtTime <= 0) {
-            flag = false;
-            livingEntityRenderState2 = livingEntityRenderState;
-         } else {
-            flag = true;
-            livingEntityRenderState2 = livingEntityRenderState;
-         }
-
-         livingEntityRenderState2.hurt = flag;
-         livingEntityRenderState.deathTime = (float)livingEntity.deathTime;
-         livingEntityRenderState.limbFrequency = livingEntity.limbAnimator.getSpeed(f);
-         livingEntityRenderState.limbAmplitudeMultiplier = livingEntity.limbAnimator.getPos(f);
-         livingEntityRenderState.touchingWater = livingEntity.isTouchingWater();
+         renderState.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
+         renderState.yawDegrees = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevYaw, livingEntity.getYaw());
+         renderState.pitch = MathHelper.lerp(tickDelta, livingEntity.prevPitch, livingEntity.getPitch());
+         renderState.baseScale = livingEntity.getScale();
+         renderState.ageScale = 1.0F;
+         renderState.baby = livingEntity.isBaby();
+         renderState.hurt = livingEntity.hurtTime > 0;
+         renderState.deathTime = (float)livingEntity.deathTime;
+         renderState.limbFrequency = livingEntity.limbAnimator.getSpeed(tickDelta);
+         renderState.limbAmplitudeMultiplier = livingEntity.limbAnimator.getPos(tickDelta);
+         renderState.touchingWater = livingEntity.isTouchingWater();
       } else {
-         livingEntityRenderState.bodyYaw = MathHelper.lerpAngleDegrees(f, entity.prevYaw, entity.getYaw());
-         livingEntityRenderState.yawDegrees = livingEntityRenderState.bodyYaw;
-         livingEntityRenderState.pitch = MathHelper.lerp(f, entity.prevPitch, entity.getPitch());
-         livingEntityRenderState.baseScale = 1.0F;
-         livingEntityRenderState.ageScale = 1.0F;
+         renderState.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, entity.prevYaw, entity.getYaw());
+         renderState.yawDegrees = renderState.bodyYaw;
+         renderState.pitch = MathHelper.lerp(tickDelta, entity.prevPitch, entity.getPitch());
+         renderState.baseScale = 1.0F;
+         renderState.ageScale = 1.0F;
       }
 
       if (entity instanceof PlayerEntity playerEntity) {
-         String str = playerEntity.getGameProfile() != null ? playerEntity.getGameProfile().getName() : playerEntity.getDisplayName().getString();
+         String displayName = playerEntity.getGameProfile() != null ? playerEntity.getGameProfile().getName() : playerEntity.getDisplayName().getString();
 
-         livingEntityRenderState.displayName = Text.literal(str);
+         renderState.displayName = Text.literal(displayName);
       } else {
-         livingEntityRenderState.displayName = entity.getType().getName();
+         renderState.displayName = entity.getType().getName();
       }
 
-      Vec3d vec3d = entity.getAttachments().getPointNullable(EntityAttachmentType.NAME_TAG, 0, entity.getLerpedYaw(f));
-      livingEntityRenderState.nameLabelPos = vec3d;
-      matrixStack.push();
+      Vec3d nameLabelPosition = entity.getAttachments().getPointNullable(EntityAttachmentType.NAME_TAG, 0, entity.getLerpedYaw(tickDelta));
+      renderState.nameLabelPos = nameLabelPosition;
+      matrices.push();
 
       try {
-         Vec3d positionOffset = entityRenderer.getPositionOffset(livingEntityRenderState);
-         double x = d + positionOffset.getX();
-         double y = d2 + positionOffset.getY();
-         double z = d3 + positionOffset.getZ();
-         matrixStack.translate(x, y, z);
-         entityRenderer.render(livingEntityRenderState, matrixStack, vertexConsumerProvider, n);
-         matrixStack.translate(-positionOffset.getX(), -positionOffset.getY(), -positionOffset.getZ());
+         Vec3d positionOffset = renderer.getPositionOffset(renderState);
+         double x = renderX + positionOffset.getX();
+         double y = renderY + positionOffset.getY();
+         double z = renderZ + positionOffset.getZ();
+         matrices.translate(x, y, z);
+         renderer.render(renderState, matrices, vertexConsumers, light);
+         matrices.translate(-positionOffset.getX(), -positionOffset.getY(), -positionOffset.getZ());
       } finally {
-         matrixStack.pop();
+         matrices.pop();
       }
    }
 
@@ -140,14 +128,14 @@ public abstract class EntityRenderDispatcherMixin {
       cancellable = true
    )
    private <E extends Entity> void onRenderHead(
-      E e, double d, double d2, double d3, float f, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int n, CallbackInfo callbackInfo
+      E entity, double renderX, double renderY, double renderZ, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo callbackInfo
    ) {
-      if (EntityEditor.shouldReplaceEntity(e)) {
-         EntityType modelEntityType = EntityEditor.getModelEntityType();
-         EntityRenderer entityRenderer = this.renderers.get(modelEntityType);
-         if (entityRenderer != null) {
+      if (EntityEditor.shouldReplaceEntity(entity)) {
+         EntityType<?> modelEntityType = EntityEditor.getModelEntityType();
+         EntityRenderer renderer = this.renderers.get(modelEntityType);
+         if (renderer != null) {
             try {
-               this.S(e, d, d2, d3, f, matrixStack, vertexConsumerProvider, n, entityRenderer);
+               this.renderReplacementEntity(entity, renderX, renderY, renderZ, tickDelta, matrices, vertexConsumers, light, renderer);
                callbackInfo.cancel();
             } catch (Exception exception) {
             }

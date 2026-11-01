@@ -12,10 +12,10 @@ import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import dev.southside.gui.render.RenderContext;
+import cc.polyfrost.oneconfig.utils.InputHandler;
 import dev.southside.utils.MinecraftInstance;
-import dev.southside.utils.WindowUtil;
-import dev.southside.utils.math.InterpolationUtil;
+import cc.polyfrost.oneconfig.libs.universal.UResolution;
+import cc.polyfrost.oneconfig.utils.MathUtils;
 import java.util.concurrent.Callable;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,7 +28,7 @@ public final class Notification {
    private final Animation animation;
    private final Callable<Float> progressBar;
    private final Runnable action;
-   private final RenderContext input = new RenderContext();
+   private final InputHandler input = new InputHandler();
    private final ColorAnimation backgroundPaint = new ColorAnimation(new ColorPalette(Colors.GRAY_800, Colors.GRAY_700, Colors.GRAY_900));
    private final ColorAnimation titlePaint = new ColorAnimation(new ColorPalette(Colors.WHITE_80, Colors.WHITE, Colors.WHITE));
    private final ColorAnimation messagePaint = new ColorAnimation(new ColorPalette(Colors.WHITE_60, Colors.WHITE_90, Colors.WHITE_90));
@@ -51,28 +51,28 @@ public final class Notification {
    public float draw(long nvgContext, float bottom, float scale, float frameDelta) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       renderer.scale(nvgContext, scale, scale);
-      this.input.setScale(scale, scale);
-      float x = (float)WindowUtil.getFramebufferWidth() / scale - this.animation.advance(frameDelta);
+      this.input.scale(scale, scale);
+      float x = (float)UResolution.getWindowWidth() / scale - this.animation.get(frameDelta);
       float textX = this.icon == null ? x + 16.0F : x + 64.0F;
       float textWidth = this.icon == null ? 268.0F : 220.0F;
-      float messageHeight = renderer.getTextBoxHeight(nvgContext, this.message, textWidth, 12.0F, 1.0F, Fonts.REGULAR);
+      float messageHeight = renderer.getWrappedStringHeight(nvgContext, this.message, textWidth, 12.0F, 1.0F, Fonts.REGULAR);
       float height = this.getHeight(messageHeight);
       float y = bottom - height;
-      this.hovered = this.input.isMouseOverDirect(x, y, WIDTH, height);
-      if (this.hovered && this.input.isClickReady() && this.action != null) {
+      this.hovered = this.input.isAreaHovered(x, y, WIDTH, height);
+      if (this.hovered && this.input.isClicked() && this.action != null) {
          this.action.run();
       }
 
-      int backgroundColor = this.backgroundPaint.getColor(this.hovered, this.hovered && this.input.isLeftButtonDown());
-      int titleColor = this.titlePaint.getColor(this.hovered, this.hovered && this.input.isLeftButtonDown());
-      int messageColor = this.messagePaint.getColor(this.hovered, this.hovered && this.input.isLeftButtonDown());
+      int backgroundColor = this.backgroundPaint.getColor(this.hovered, this.hovered && this.input.isMouseDown());
+      int titleColor = this.titlePaint.getColor(this.hovered, this.hovered && this.input.isMouseDown());
+      int messageColor = this.messagePaint.getColor(this.hovered, this.hovered && this.input.isMouseDown());
       renderer.drawRoundedRect(nvgContext, x, y, WIDTH, height, backgroundColor, 8.0F);
       if (this.icon != null) {
          float iconY = y + (height - (this.progressBar != null ? PROGRESS_HEIGHT : 0.0F)) / 2.0F - 16.0F;
-         this.icon.drawScaled(nvgContext, x + 16.0F, iconY, 32.0F, 32.0F, titleColor, scale);
+         this.icon.draw(nvgContext, x + 16.0F, iconY, 32.0F, 32.0F, titleColor, scale);
       }
-      renderer.drawTextLeftTop(nvgContext, this.title, textX, y + 30.0F, titleColor, 16.0F, Fonts.SEMIBOLD);
-      renderer.drawText(nvgContext, this.message, textX, y + 46.0F, textWidth, messageColor, 12.0F, 1.0F, Fonts.REGULAR);
+      renderer.drawText(nvgContext, this.title, textX, y + 30.0F, titleColor, 16.0F, Fonts.SEMIBOLD);
+      renderer.drawWrappedString(nvgContext, this.message, textX, y + 46.0F, textWidth, messageColor, 12.0F, 1.0F, Fonts.REGULAR);
       if (this.progressBar != null) {
          this.drawProgressBar(nvgContext, renderer, x, y, height);
       }
@@ -83,7 +83,7 @@ public final class Notification {
    private void drawProgressBar(long nvgContext, NanoVGHelper renderer, float x, float y, float height) {
       try {
          ScissorHelper scissors = ScissorHelper.INSTANCE;
-         float progress = InterpolationUtil.clamp01(this.progressBar.call());
+         float progress = MathUtils.clamp(this.progressBar.call());
          Scissor trackClip = scissors.scissor(nvgContext, x + WIDTH * progress,
             y + height - PROGRESS_HEIGHT, WIDTH * (1.0F - progress), PROGRESS_HEIGHT);
          int trackColor = MinecraftInstance.client.world != null ? Colors.GRAY_400 : Colors.PRIMARY_800;

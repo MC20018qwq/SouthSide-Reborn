@@ -1,34 +1,21 @@
 package dev.southside.module;
 
 public enum Category {
-   Combat(Category.ModuleCategory.COMBAT),
-   Movement(Category.ModuleCategory.MOVEMENT),
-   World(Category.ModuleCategory.WORLD),
-   Player(Category.ModuleCategory.PLAYER),
-   Misc(Category.ModuleCategory.MISC),
-   Render(Category.ModuleCategory.RENDER),
-   Client(Category.ModuleCategory.CLIENT);
+   Combat(ModuleCategory.COMBAT),
+   Movement(ModuleCategory.MOVEMENT),
+   World(ModuleCategory.WORLD),
+   Player(ModuleCategory.PLAYER),
+   Misc(ModuleCategory.MISC),
+   Render(ModuleCategory.RENDER),
+   Client(ModuleCategory.CLIENT);
 
-   public final Category.ModuleCategory moduleCategory;
-   public static final Category[] CATEGORY_ARRAY = getCategoryValues();
+   public final ModuleCategory moduleCategory;
 
-   private Category(Category.ModuleCategory moduleCategory) {
+   Category(ModuleCategory moduleCategory) {
       this.moduleCategory = moduleCategory;
    }
 
-   public Category.ModuleCategory[] getModuleCategories() {
-      return Category.ModuleCategory.values();
-   }
-
-   public static Category[] getCategoryValues() {
-      return new Category[]{Combat, Movement, World, Player, Misc, Render, Client};
-   }
-
-   public static Category fromName(String str) {
-      return Enum.valueOf(Category.class, str);
-   }
-
-   public static enum ModuleCategory {
+   public enum ModuleCategory {
       COMBAT(true, false),
       MOVEMENT(true, false),
       RENDER(true, false),
@@ -42,19 +29,10 @@ public enum Category {
 
       public final boolean showInSidebar;
       public final boolean isHudCategory;
-      public static final Category.ModuleCategory[] values = getValues();
 
-      public static Category.ModuleCategory fromName(String str) {
-         return Enum.valueOf(Category.ModuleCategory.class, str);
-      }
-
-      public static Category.ModuleCategory[] getValues() {
-         return new Category.ModuleCategory[]{COMBAT, MOVEMENT, RENDER, WORLD, PLAYER, MISC, HUD, CONFIGS, LUA, CLIENT};
-      }
-
-      private ModuleCategory(boolean flag, boolean flag2) {
-         this.showInSidebar = flag;
-         this.isHudCategory = flag2;
+      ModuleCategory(boolean showInSidebar, boolean isHudCategory) {
+         this.showInSidebar = showInSidebar;
+         this.isHudCategory = isHudCategory;
       }
    }
 }

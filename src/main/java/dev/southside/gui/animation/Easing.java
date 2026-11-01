@@ -36,12 +36,9 @@ public enum Easing {
    EASE_IN_OUT_BACK(Easing::easeInOutBack);
 
    public final Function<Double, Double> function;
-   public static final Easing[] values = valuesArray();
 
-   public static Double easeInOutCirc(Double progress) {
-      double easedProgress = progress < 0.5 ? (1.0 - Math.sqrt(1.0 - 4.0 * progress * progress)) / 2.0 : (Math.sqrt(1.0 - 4.0 * (progress - 1.0) * progress) + 1.0) / 2.0;
-
-      return easedProgress;
+   private Easing(Function<Double, Double> function) {
+      this.function = function;
    }
 
    @Generated
@@ -49,58 +46,95 @@ public enum Easing {
       return this.function;
    }
 
-   public static Double easeOutCubic(Double progress) {
-      progress = progress - 1.0;
-      return progress * progress * progress + 1.0;
+   public static Double linear(Double progress) {
+      return progress;
    }
 
-   public static Double easeInExpo(Double progress) {
-      double easedProgress = progress == 0.0 ? 0.0 : Math.pow(2.0, 10.0 * progress - 10.0);
-
-      return easedProgress;
+   public static Double easeInQuad(Double progress) {
+      return progress * progress;
    }
 
-   public static Easing[] valuesArray() {
-      return new Easing[]{
-         LINEAR,
-         EASE_IN_QUAD,
-         EASE_OUT_QUAD,
-         EASE_IN_OUT_QUAD,
-         EASE_IN_CUBIC,
-         EASE_OUT_CUBIC,
-         EASE_IN_OUT_CUBIC,
-         EASE_IN_QUART,
-         EASE_OUT_QUART,
-         EASE_IN_OUT_QUART,
-         EASE_IN_QUINT,
-         EASE_OUT_QUINT,
-         EASE_IN_OUT_QUINT,
-         EASE_IN_SINE,
-         EASE_OUT_SINE,
-         EASE_IN_OUT_SINE,
-         EASE_IN_EXPO,
-         EASE_OUT_EXPO,
-         EASE_IN_OUT_EXPO,
-         EASE_IN_CIRC,
-         EASE_OUT_CIRC,
-         EASE_IN_OUT_CIRC,
-         SIGMOID,
-         EASE_OUT_ELASTIC,
-         EASE_IN_BACK,
-         EASE_OUT_BACK,
-         EASE_IN_OUT_ELASTIC,
-         EASE_OUT_BOUNCE,
-         EASE_IN_OUT_BOUNCE,
-         EASE_IN_OUT_BACK
-      };
+   public static Double easeOutQuad(Double progress) {
+      return progress * (2.0 - progress);
+   }
+
+   public static Double easeInOutQuad(Double progress) {
+      return progress < 0.5 ? 2.0 * progress * progress : -1.0 + (4.0 - 2.0 * progress) * progress;
    }
 
    public static Double easeInCubic(Double progress) {
       return progress * progress * progress;
    }
 
-   public static Easing fromName(String name) {
-      return Enum.valueOf(Easing.class, name);
+   public static Double easeOutCubic(Double progress) {
+      progress = progress - 1.0;
+      return progress * progress * progress + 1.0;
+   }
+
+   public static Double easeInOutCubic(Double progress) {
+      return progress < 0.5 ? 4.0 * progress * progress * progress : (progress - 1.0) * (2.0 * progress - 2.0) * (2.0 * progress - 2.0) + 1.0;
+   }
+
+   public static Double easeInQuart(Double progress) {
+      return progress * progress * progress * progress;
+   }
+
+   public static Double easeOutQuart(Double progress) {
+      progress = progress - 1.0;
+      return 1.0 - progress * progress * progress * progress;
+   }
+
+   public static Double easeInOutQuart(Double progress) {
+      double easedProgress;
+      if (progress < 0.5) {
+         easedProgress = 8.0 * progress * progress * progress * progress;
+      } else {
+         progress = progress - 1.0;
+         easedProgress = 1.0 - 8.0 * progress * progress * progress * progress;
+      }
+
+      return easedProgress;
+   }
+
+   public static Double easeInQuint(Double progress) {
+      return progress * progress * progress * progress * progress;
+   }
+
+   public static Double easeOutQuint(Double progress) {
+      progress = progress - 1.0;
+      return 1.0 + progress * progress * progress * progress * progress;
+   }
+
+   public static Double easeInOutQuint(Double progress) {
+      double easedProgress;
+      if (progress < 0.5) {
+         easedProgress = 16.0 * progress * progress * progress * progress * progress;
+      } else {
+         progress = progress - 1.0;
+         easedProgress = 1.0 + 16.0 * progress * progress * progress * progress * progress;
+      }
+
+      return easedProgress;
+   }
+
+   public static Double easeInSine(Double progress) {
+      return 1.0 - Math.cos(progress * Math.PI / 2.0);
+   }
+
+   public static Double easeOutSine(Double progress) {
+      return Math.sin(progress * Math.PI / 2.0);
+   }
+
+   public static Double easeInOutSine(Double progress) {
+      return 1.0 - Math.cos(Math.PI * progress / 2.0);
+   }
+
+   public static Double easeInExpo(Double progress) {
+      return progress == 0.0 ? 0.0 : Math.pow(2.0, 10.0 * progress - 10.0);
+   }
+
+   public static Double easeOutExpo(Double progress) {
+      return progress == 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * progress);
    }
 
    public static Double easeInOutExpo(Double progress) {
@@ -118,50 +152,42 @@ public enum Easing {
       return easedProgress;
    }
 
-   public static Double linear(Double progress) {
-      return progress;
+   public static Double easeInCirc(Double progress) {
+      return 1.0 - Math.sqrt(1.0 - progress * progress);
    }
 
-   public static Double easeInSine(Double progress) {
-      return 1.0 - Math.cos(progress * Math.PI / 2.0);
+   public static Double easeOutCirc(Double progress) {
+      progress = progress - 1.0;
+      return Math.sqrt(1.0 - progress * progress);
    }
 
-   public static Double easeInOutCubic(Double progress) {
-      double easedProgress = progress < 0.5 ? 4.0 * progress * progress * progress : (progress - 1.0) * (2.0 * progress - 2.0) * (2.0 * progress - 2.0) + 1.0;
-
-      return easedProgress;
+   public static Double easeInOutCirc(Double progress) {
+      return progress < 0.5 ? (1.0 - Math.sqrt(1.0 - 4.0 * progress * progress)) / 2.0 : (Math.sqrt(1.0 - 4.0 * (progress - 1.0) * progress) + 1.0) / 2.0;
    }
 
-   public static Double easeInOutBack(Double progress) {
-      double overshoot = 1.70158;
-      double scaledOvershoot = overshoot * 1.525;
-      double easedProgress = progress < 0.5 ? Math.pow(2.0 * progress, 2.0) * ((scaledOvershoot + 1.0) * 2.0 * progress - scaledOvershoot) / 2.0 : (Math.pow(2.0 * progress - 2.0, 2.0) * ((scaledOvershoot + 1.0) * (progress * 2.0 - 2.0) + scaledOvershoot) + 2.0) / 2.0;
-
-      return easedProgress;
+   public static Double sigmoid(Double progress) {
+      return 1.0 / (1.0 + Math.exp(-progress));
    }
 
-   public static Double easeOutBack(Double progress) {
-      return 1.0 + 2.70158 * Math.pow(progress - 1.0, 3.0) + 1.70158 * Math.pow(progress - 1.0, 2.0);
-   }
-
-   public static Double easeInQuint(Double progress) {
-      return progress * progress * progress * progress * progress;
-   }
-
-   public static Double easeInOutQuint(Double progress) {
+   public static Double easeOutElastic(Double progress) {
       double easedProgress;
-      if (progress < 0.5) {
-         easedProgress = 16.0 * progress * progress * progress * progress * progress;
+      if (progress == 0.0) {
+         easedProgress = 0.0;
+      } else if (progress == 1.0) {
+         easedProgress = 1.0;
       } else {
-         progress = progress - 1.0;
-         easedProgress = 1.0 + 16.0 * progress * progress * progress * progress * progress;
+         easedProgress = Math.pow(2.0, -10.0 * progress) * Math.sin((progress * 10.0 - 0.75) * (Math.PI * 2.0 / 3.0)) * 0.5 + 1.0;
       }
 
       return easedProgress;
    }
 
-   public static Double easeOutQuad(Double progress) {
-      return progress * (2.0 - progress);
+   public static Double easeInBack(Double progress) {
+      return 2.70158 * progress * progress * progress - 1.70158 * progress * progress;
+   }
+
+   public static Double easeOutBack(Double progress) {
+      return 1.0 + 2.70158 * Math.pow(progress - 1.0, 3.0) + 1.70158 * Math.pow(progress - 1.0, 2.0);
    }
 
    public static Double easeInOutElastic(Double progress) {
@@ -181,96 +207,6 @@ public enum Easing {
       return easedProgress;
    }
 
-   public static Double easeInQuad(Double progress) {
-      return progress * progress;
-   }
-
-   public static Double easeInBack(Double progress) {
-      return 2.70158 * progress * progress * progress - 1.70158 * progress * progress;
-   }
-
-   public static Double easeInCirc(Double progress) {
-      return 1.0 - Math.sqrt(1.0 - progress * progress);
-   }
-
-   public static Double easeInOutQuart(Double progress) {
-      double easedProgress;
-      if (progress < 0.5) {
-         easedProgress = 8.0 * progress * progress * progress * progress;
-      } else {
-         progress = progress - 1.0;
-         easedProgress = 1.0 - 8.0 * progress * progress * progress * progress;
-      }
-
-      return easedProgress;
-   }
-
-   public static Double easeInOutQuad(Double progress) {
-      double easedProgress = progress < 0.5 ? 2.0 * progress * progress : -1.0 + (4.0 - 2.0 * progress) * progress;
-
-      return easedProgress;
-   }
-
-   public static Double easeInOutSine(Double progress) {
-      return 1.0 - Math.cos(Math.PI * progress / 2.0);
-   }
-
-   public static Double easeOutElastic(Double progress) {
-      double easedProgress;
-      if (progress == 0.0) {
-         easedProgress = 0.0;
-      } else if (progress == 1.0) {
-         easedProgress = 1.0;
-      } else {
-         easedProgress = Math.pow(2.0, -10.0 * progress) * Math.sin((progress * 10.0 - 0.75) * (Math.PI * 2.0 / 3.0)) * 0.5 + 1.0;
-      }
-
-      return easedProgress;
-   }
-
-   public static Double easeInOutBounce(Double progress) {
-      double easedProgress = progress < 0.5 ? (1.0 - EASE_OUT_BOUNCE.getFunction().apply(1.0 - 2.0 * progress)) / 2.0 : (1.0 + EASE_OUT_BOUNCE.getFunction().apply(2.0 * progress - 1.0)) / 2.0;
-
-      return easedProgress;
-   }
-
-   public static Double easeOutQuart(Double progress) {
-      progress = progress - 1.0;
-      return 1.0 - progress * progress * progress * progress;
-   }
-
-   public static Double easeInQuart(Double progress) {
-      return progress * progress * progress * progress;
-   }
-
-   private Easing(Function<Double, Double> function) {
-      this.function = function;
-   }
-
-   public static Double easeOutSine(Double progress) {
-      return Math.sin(progress * Math.PI / 2.0);
-   }
-
-   public static Double easeOutCirc(Double progress) {
-      progress = progress - 1.0;
-      return Math.sqrt(1.0 - progress * progress);
-   }
-
-   public static Double sigmoid(Double progress) {
-      return 1.0 / (1.0 + Math.exp(-progress));
-   }
-
-   public static Double easeOutQuint(Double progress) {
-      progress = progress - 1.0;
-      return 1.0 + progress * progress * progress * progress * progress;
-   }
-
-   public static Double easeOutExpo(Double progress) {
-      double easedProgress = progress == 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * progress);
-
-      return easedProgress;
-   }
-
    public static Double easeOutBounce(Double progress) {
       double quadraticCoefficient = 7.5625;
       double segmentScale = 2.75;
@@ -286,5 +222,15 @@ public enum Easing {
          progress = progress - 2.625 / segmentScale;
          return quadraticCoefficient * progress * progress + 0.984375;
       }
+   }
+
+   public static Double easeInOutBounce(Double progress) {
+      return progress < 0.5 ? (1.0 - EASE_OUT_BOUNCE.getFunction().apply(1.0 - 2.0 * progress)) / 2.0 : (1.0 + EASE_OUT_BOUNCE.getFunction().apply(2.0 * progress - 1.0)) / 2.0;
+   }
+
+   public static Double easeInOutBack(Double progress) {
+      double overshoot = 1.70158;
+      double scaledOvershoot = overshoot * 1.525;
+      return progress < 0.5 ? Math.pow(2.0 * progress, 2.0) * ((scaledOvershoot + 1.0) * 2.0 * progress - scaledOvershoot) / 2.0 : (Math.pow(2.0 * progress - 2.0, 2.0) * ((scaledOvershoot + 1.0) * (progress * 2.0 - 2.0) + scaledOvershoot) + 2.0) / 2.0;
    }
 }

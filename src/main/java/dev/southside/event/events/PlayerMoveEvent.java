@@ -13,10 +13,10 @@ public class PlayerMoveEvent extends Event {
       return this.z;
    }
 
-   public PlayerMoveEvent(double d, double d2, double d3) {
-      this.x = d;
-      this.y = d2;
-      this.z = d3;
+   public PlayerMoveEvent(double x, double y, double z) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
    }
 
    @Generated
@@ -25,13 +25,13 @@ public class PlayerMoveEvent extends Event {
    }
 
    @Generated
-   public void setY(double d) {
-      this.y = d;
+   public void setY(double y) {
+      this.y = y;
    }
 
    @Generated
-   public void setX(double d) {
-      this.x = d;
+   public void setX(double x) {
+      this.x = x;
    }
 
    @Generated
@@ -40,7 +40,7 @@ public class PlayerMoveEvent extends Event {
    }
 
    @Generated
-   public void setZ(double d) {
-      this.z = d;
+   public void setZ(double z) {
+      this.z = z;
    }
 }

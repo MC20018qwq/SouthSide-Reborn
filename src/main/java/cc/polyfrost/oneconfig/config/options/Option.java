@@ -1,50 +1,53 @@
 package cc.polyfrost.oneconfig.config.options;
 
-import com.google.gson.JsonObject;
-import dev.southside.config.Configurable;
+import cc.polyfrost.oneconfig.config.Config;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import java.util.Objects;
+import com.google.gson.JsonObject;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
+
 public abstract class Option<V> implements IOption {
-   public final String name;
-   public final V defaultValue;
-   public V value;
-   public transient BasicOption option = null;
 
-   public void setValue(Object value) {
-      this.value = (V)value;
-      if (this.option != null) {
-         this.option.fireChangeListeners();
-      }
-   }
+    private final String label;
 
-   public V getValue() {
-      return this.value;
-   }
+    private final V defaultValue;
 
-   public V getDefaultValue() {
-      return this.defaultValue;
-   }
+    public V value;
+    public transient BasicOption basicOption = null;
 
-   public void resetToDefault() {
-      try {
-         this.value = this.defaultValue;
-         Configurable.readFromJson(Configurable.writeToJson(new JsonObject(), this), this);
-      } catch (Exception exception) {
-         throw new RuntimeException(exception);
-      }
-   }
+    public Option(@NotNull String label, @NotNull V defaultValue) {
+        this.label = Objects.requireNonNull(label);
+        this.defaultValue = defaultValue;
+        this.value = defaultValue;
+        this.reset();
+    }
 
-   public Option(@NotNull String name, @NotNull Object defaultValue) {
-      this.name = Objects.requireNonNull(name);
-      this.defaultValue = (V)defaultValue;
-      this.value = (V)defaultValue;
-      this.resetToDefault();
-   }
+    public String getLabel() {
+        return label;
+    }
 
-   public String getLabel() {
-      return this.name;
-   }
+    public V getDefaultValue() {
+        return defaultValue;
+    }
 
+    public void setValue(V value) {
+        this.value = value;
+        if (basicOption != null) {
+            basicOption.triggerListeners();
+        }
+    }
+
+    public V getValue() {
+        return value;
+    }
+
+    public void reset() {
+        try {
+            value = defaultValue;
+            Config.parseConfig(Config.saveConfig(new JsonObject(), this), this);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

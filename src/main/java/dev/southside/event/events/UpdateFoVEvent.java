@@ -11,12 +11,12 @@ public class UpdateFoVEvent extends Event {
    }
 
    @Generated
-   public void setFovMultiplier(float f) {
-      this.fovMultiplier = f;
+   public void setFovMultiplier(float fovMultiplier) {
+      this.fovMultiplier = fovMultiplier;
    }
 
-   public UpdateFoVEvent(float f) {
-      this.fovMultiplier = f;
+   public UpdateFoVEvent(float fovMultiplier) {
+      this.fovMultiplier = fovMultiplier;
    }
 
    @Generated

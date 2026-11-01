@@ -7,7 +7,7 @@ import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.command.argument.ConfigArgumentType;
 import dev.southside.config.ConfigFile;
-import dev.southside.config.ConfigReloadScheduler;
+import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import net.minecraft.command.CommandSource;
 import net.minecraft.util.Formatting;
 
@@ -48,7 +48,7 @@ public class ConfigCommand extends Command {
       String name = context.getArgument("name", String.class);
 
       try {
-         ConfigReloadScheduler.scheduledSave();
+         ConfigCore.saveAll();
          Southside.INSTANCE.getConfigManager().loadConfig(name);
          this.sendChatGrayPlaceholder("成功加载参数 " + name + ".");
       } catch (Exception exception) {

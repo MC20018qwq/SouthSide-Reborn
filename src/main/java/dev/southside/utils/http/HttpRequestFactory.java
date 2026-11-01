@@ -13,13 +13,11 @@ import java.util.Date;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import lombok.SneakyThrows;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.CookieStore;
 import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.config.RequestConfig.Builder;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
 import org.apache.http.client.methods.HttpPost;
@@ -33,359 +31,287 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 
 public class HttpRequestFactory {
-   public static final Gson gson = new GsonBuilder()
-      .setExclusionStrategies(new JsonUtil.AnnotationExclusionStrategy())
-      .registerTypeAdapter(Date.class, new DateJsonDeserializer())
-      .create();
+    private static final Gson GSON = new GsonBuilder()
+            .setExclusionStrategies(new JsonUtil.AnnotationExclusionStrategy())
+            .registerTypeAdapter(Date.class, new DateJsonDeserializer())
+            .create();
 
-   public static HttpRequestFactory.HttpRequestBuilder createPost(String str) {
-      return new HttpRequestFactory.HttpRequestBuilder(HttpRequestFactory.HttpMethod.POST, str);
-   }
+    public static HttpRequestBuilder createPost(String url) {
+        return createRequest(HttpMethod.POST, url);
+    }
 
-   public static HttpRequestFactory.HttpRequestBuilder createRequest(HttpRequestFactory.HttpMethod httpMethod, String str) {
-      return new HttpRequestFactory.HttpRequestBuilder(httpMethod, str);
-   }
+    public static HttpRequestBuilder createGet(String url) {
+        return createRequest(HttpMethod.GET, url);
+    }
 
-   public static HttpRequestFactory.HttpRequestBuilder createGet(String str) {
-      return new HttpRequestFactory.HttpRequestBuilder(HttpRequestFactory.HttpMethod.GET, str);
-   }
+    public static HttpRequestBuilder createRequest(HttpMethod method, String url) {
+        return new HttpRequestBuilder(method, url);
+    }
 
-   public interface HttpEntityMapper<T> {
-      T mapEntity(HttpEntity httpEntity);
-   }
+    public enum HttpMethod {
+        GET,
+        POST
+    }
 
-   public static enum HttpMethod {
-      GET,
-      POST;
+    @FunctionalInterface
+    public interface HttpEntityMapper<T> {
+        T mapEntity(HttpEntity entity);
+    }
 
-      public static final HttpRequestFactory.HttpMethod[] valuesCache = valuesArray();
+    @FunctionalInterface
+    public interface HttpResponseMapper<T> {
+        T mapResponse(HttpResponse response);
+    }
 
-      public static HttpRequestFactory.HttpMethod fromName(String str) {
-         return Enum.valueOf(HttpRequestFactory.HttpMethod.class, str);
-      }
+    @FunctionalInterface
+    public interface HttpResultCallback<T> {
+        T getResult();
+    }
 
-      public static HttpRequestFactory.HttpMethod[] valuesArray() {
-         return new HttpRequestFactory.HttpMethod[]{GET, POST};
-      }
-   }
+    public static class HttpRequestBuilder {
+        private final HttpClientContext context = HttpClientContext.create();
+        private final CookieStore cookieStore = new BasicCookieStore();
+        private final HttpRequestBase request;
+        private final RequestConfig.Builder requestConfig = RequestConfig.custom();
+        private boolean keepAlive = true;
+        private String charset = "UTF-8";
 
-   public static class HttpRequestBuilder {
-      public final HttpClientContext httpClientContext = HttpClientContext.create();
-      public final CookieStore cookieStore = new BasicCookieStore();
-      public final HttpRequestBase httpRequestBase;
-      public final Builder requestConfigBuilder = RequestConfig.custom();
-      public boolean keepAlive = true;
-      public String charset = "UTF-8";
+        public HttpRequestBuilder(HttpMethod method, String url) {
+            request = method.equals(HttpMethod.GET) ? new HttpGet(url) : new HttpPost(url);
+            defaultCookieSpec();
+            context.setCookieStore(cookieStore);
+            setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36");
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setProxy(String str, int n) {
-         this.requestConfigBuilder.setProxy(new HttpHost(str, n));
-         return this;
-      }
+        public HttpRequestBuilder setProxy(String host, int port) {
+            requestConfig.setProxy(new HttpHost(host, port));
+            return this;
+        }
 
-      public Object mapBytes(Function function) {
-         return function.apply(this.getBytes());
-      }
+        public HttpRequestBuilder defaultCookieSpec() {
+            requestConfig.setCookieSpec("default");
+            return this;
+        }
 
-      public Object mapBodyWithArg(BiFunction biFunction, Object obj) {
-         return biFunction.apply(this.getBody(), obj);
-      }
+        public HttpRequestBuilder closeConnection() {
+            keepAlive = false;
+            return this;
+        }
 
-      public byte[] readBytesWithBufferSize(int n) {
-         return (byte[])this.executeWithEntityMapper(var1x -> readEntityBytes(n, var1x));
-      }
+        public HttpRequestBuilder setCharset(String charset) {
+            this.charset = charset;
+            return this;
+        }
 
-      public Object parseJson(Function function, Type type) {
-         String str = (String)function.apply(this.getBytes());
-         return str == null ? null : HttpRequestFactory.gson.fromJson(str, type);
-      }
+        public HttpRequestBuilder setHeader(String name, Object value) {
+            request.setHeader(name, value.toString());
+            return this;
+        }
 
-      public InputStream getInputStream() {
-         return (InputStream)this.executeWithEntityMapper(HttpRequestFactory.HttpRequestBuilder::getEntityStream);
-      }
+        public HttpRequestBuilder setAccept(String accept) {
+            request.setHeader("Accept", accept);
+            return this;
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setBinaryBodyFromJson(Function function, Object obj) {
-         return this.setBinaryBody((byte[])function.apply(HttpRequestFactory.gson.toJson(obj)));
-      }
+        public HttpRequestBuilder acceptJson() {
+            return setAccept("application/json, text/json, text/x-json, text/javascript");
+        }
 
-      @SneakyThrows
-      public static byte[] readEntityBytes(int n, HttpEntity httpEntity) {
-         try (ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
-            byte[] bs = new byte[n];
+        public HttpRequestBuilder acceptAll() {
+            return setAccept("*/*");
+        }
 
-            while (true) {
-               int n2 = httpEntity.getContent().read(bs);
-               if (n2 <= 0) {
-                  return byteArrayOutputStream.toByteArray();
-               }
+        public HttpRequestBuilder setAuthorization(String authorization) {
+            request.setHeader("Authorization", authorization);
+            return this;
+        }
 
-               byteArrayOutputStream.write(bs, 0, n2);
+        public HttpRequestBuilder setBearerToken(String token) {
+            return setAuthorization("Bearer " + token);
+        }
+
+        public HttpRequestBuilder setUserAgent(String userAgent) {
+            request.setHeader("User-Agent", userAgent);
+            return this;
+        }
+
+        public HttpRequestBuilder setCookie(String cookie) {
+            request.setHeader("Cookie", cookie);
+            return this;
+        }
+
+        public HttpRequestBuilder setFormBody(String body) {
+            request.setHeader("Content-Type", ContentType.APPLICATION_FORM_URLENCODED.getMimeType());
+            if (request instanceof HttpPost post) {
+                post.setEntity(new StringEntity(body, ContentType.APPLICATION_FORM_URLENCODED.withCharset(charset)));
             }
-         } catch (IOException ioException) {
-            return null;
-         }
-      }
+            return this;
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setHeader(String str, Object obj) {
-         this.httpRequestBase.setHeader(str, obj.toString());
-         return this;
-      }
-
-      @SneakyThrows
-      public Object setHeader(HttpRequestFactory.HttpResultCallback httpResultCallback) {
-         try {
-            Object obj;
-            try (CloseableHttpClient closeableHttpClient = HttpClientBuilder.create().build()) {
-               if (!this.keepAlive) {
-                  this.httpRequestBase.setHeader("Connection", "close");
-               }
-
-               this.httpRequestBase.setConfig(this.requestConfigBuilder.build());
-               closeableHttpClient.execute(this.httpRequestBase);
-               obj = httpResultCallback.getResult();
+        public HttpRequestBuilder setFormEntity(StringEntity entity) {
+            request.setHeader("Content-Type", ContentType.APPLICATION_FORM_URLENCODED.getMimeType());
+            if (request instanceof HttpPost post) {
+                post.setEntity(entity);
             }
+            return this;
+        }
 
-            return obj;
-         } catch (IOException ioException) {
-            ioException.printStackTrace();
-            return null;
-         }
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder setAccept(String str) {
-         this.httpRequestBase.setHeader("Accept", str);
-         return this;
-      }
-
-      public Object mapBodyThenParseJson(BiFunction biFunction, String str, Type type) {
-         String str2 = (String)biFunction.apply(this.getBody(), str);
-         return str2 == null ? null : HttpRequestFactory.gson.fromJson(str2, type);
-      }
-
-      @SneakyThrows
-      public Object executeWithResponseMapper(HttpRequestFactory.HttpResponseMapper httpResponseMapper) {
-         try {
-            Object obj;
-            try (CloseableHttpClient closeableHttpClient = HttpClientBuilder.create().build()) {
-               if (!this.keepAlive) {
-                  this.httpRequestBase.setHeader("Connection", "close");
-               }
-
-               this.httpRequestBase.setConfig(this.requestConfigBuilder.build());
-               CloseableHttpResponse closeableHttpResponse = closeableHttpClient.execute(this.httpRequestBase);
-               obj = httpResponseMapper.mapResponse(closeableHttpResponse);
+        public HttpRequestBuilder setJsonBody(String json) {
+            request.setHeader("Content-Type", ContentType.APPLICATION_JSON.getMimeType());
+            if (request instanceof HttpPost post) {
+                post.setEntity(new StringEntity(json, ContentType.APPLICATION_JSON.withCharset(charset)));
             }
+            return this;
+        }
 
-            return obj;
-         } catch (IOException ioException) {
-            ioException.printStackTrace();
-            return null;
-         }
-      }
+        public HttpRequestBuilder setJsonFrom(Object value) {
+            return setJsonBody(GSON.toJson(value));
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder acceptJson() {
-         return this.setAccept("application/json, text/json, text/x-json, text/javascript");
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder setJsonFrom(Object obj) {
-         return this.setJsonBody(HttpRequestFactory.gson.toJson(obj));
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder closeConnection() {
-         this.keepAlive = false;
-         return this;
-      }
-
-      public Object mapBytesThenParseJson(BiFunction biFunction, String str, Type type) {
-         String str2 = (String)biFunction.apply(this.getBytes(), str);
-         return str2 == null ? null : HttpRequestFactory.gson.fromJson(str2, type);
-      }
-
-      public static Object ignoreEntity(HttpEntity httpEntity) {
-         return null;
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder setAuthorization(String str) {
-         this.httpRequestBase.setHeader("Authorization", str);
-         return this;
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder setBinaryBodyFromString(Function function, String str) {
-         return this.setBinaryBody((byte[])function.apply(str));
-      }
-
-      public Object getJson(Type type) {
-         String body = this.getBody();
-         return body == null ? null : HttpRequestFactory.gson.fromJson(body, type);
-      }
-
-      public Object mapBody(Function function) {
-         return function.apply(this.getBody());
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder defaultCookieSpec() {
-         String str = "default";
-         this.requestConfigBuilder.setCookieSpec(str);
-         return this;
-      }
-
-      public Object mapBytesWithArg(BiFunction biFunction, Object obj) {
-         return biFunction.apply(this.getBytes(), obj);
-      }
-
-      public Object mapBodyThenParseJsonWithType(Function function, Type type) {
-         String str = (String)function.apply(this.getBody());
-         return str == null ? null : HttpRequestFactory.gson.fromJson(str, type);
-      }
-
-      public Stream getLines() {
-         return Stream.of(this.getBody().split("\\r?\\n"));
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder setUserAgent(String str) {
-         this.httpRequestBase.setHeader("User-Agent", str);
-         return this;
-      }
-
-      public HttpRequestFactory.HttpRequestBuilder acceptAll() {
-         return this.setAccept("*/*");
-      }
-
-      public byte[] getBytes() {
-         return (byte[])this.executeWithEntityMapper(HttpRequestFactory.HttpRequestBuilder::readEntityBytesDefault);
-      }
-
-      @SneakyThrows
-      public Object executeWithEntityMapper(HttpRequestFactory.HttpEntityMapper httpEntityMapper) {
-         try {
-            Object obj;
-            try (CloseableHttpClient closeableHttpClient = HttpClientBuilder.create().build()) {
-               if (!this.keepAlive) {
-                  this.httpRequestBase.setHeader("Connection", "close");
-               }
-
-               this.httpRequestBase.setConfig(this.requestConfigBuilder.build());
-               CloseableHttpResponse closeableHttpResponse = closeableHttpClient.execute(this.httpRequestBase, this.httpClientContext);
-               obj = httpEntityMapper.mapEntity(closeableHttpResponse.getEntity());
+        public HttpRequestBuilder setBinaryBody(byte[] bytes) {
+            request.setHeader("Content-Type", ContentType.DEFAULT_BINARY.getMimeType());
+            if (request instanceof HttpPost post) {
+                post.setEntity(new ByteArrayEntity(bytes));
             }
+            return this;
+        }
 
-            return obj;
-         } catch (IOException ioException) {
-            ioException.printStackTrace();
-            return null;
-         }
-      }
+        public HttpRequestBuilder setBinaryBodyFromString(Function<String, byte[]> encoder, String value) {
+            return setBinaryBody(encoder.apply(value));
+        }
 
-      public String getBody() {
-         return new String(this.getBytes(), Charset.forName(this.charset));
-      }
+        public HttpRequestBuilder setBinaryBodyFromJson(Function<String, byte[]> encoder, Object value) {
+            return setBinaryBody(encoder.apply(GSON.toJson(value)));
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setCharset(String str) {
-         this.charset = str;
-         return this;
-      }
-
-      public void executeAndDiscard() {
-         this.executeWithEntityMapper(HttpRequestFactory.HttpRequestBuilder::ignoreEntity);
-      }
-
-      public static HttpEntity identityEntity(HttpEntity httpEntity) {
-         return httpEntity;
-      }
-
-      @SneakyThrows
-      public static byte[] readEntityBytesDefault(HttpEntity httpEntity) {
-         try (ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
-            byte[] bs = new byte[4096];
-
-            while (true) {
-               int n = httpEntity.getContent().read(bs);
-               if (n <= 0) {
-                  return byteArrayOutputStream.toByteArray();
-               }
-
-               byteArrayOutputStream.write(bs, 0, n);
+        private void prepareRequest() {
+            if (!keepAlive) {
+                request.setHeader("Connection", "close");
             }
-         } catch (IOException ioException) {
-            return null;
-         }
-      }
+            request.setConfig(requestConfig.build());
+        }
 
-      public static InputStream getEntityStream(HttpEntity httpEntity) {
-         try {
-            return httpEntity.getContent();
-         } catch (IOException ioException) {
-            return null;
-         }
-      }
+        public <T> T executeWithCallback(HttpResultCallback<T> callback) {
+            try (CloseableHttpClient client = HttpClientBuilder.create().build()) {
+                prepareRequest();
+                client.execute(request);
+                return callback.getResult();
+            } catch (IOException exception) {
+                exception.printStackTrace();
+                return null;
+            }
+        }
 
-      public HttpRequestBuilder(HttpRequestFactory.HttpMethod httpMethod, String str) {
-         Object obj;
-         if (!httpMethod.equals(HttpRequestFactory.HttpMethod.GET)) {
-            obj = new HttpPost(str);
-         } else {
-            obj = new HttpGet(str);
-         }
+        public <T> T executeWithResponseMapper(HttpResponseMapper<T> mapper) {
+            try (CloseableHttpClient client = HttpClientBuilder.create().build()) {
+                prepareRequest();
+                CloseableHttpResponse response = client.execute(request);
+                return mapper.mapResponse(response);
+            } catch (IOException exception) {
+                exception.printStackTrace();
+                return null;
+            }
+        }
 
-         this.httpRequestBase = (HttpRequestBase)obj;
-         this.defaultCookieSpec().httpClientContext.setCookieStore(this.cookieStore);
-         this.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36");
-      }
+        public <T> T executeWithEntityMapper(HttpEntityMapper<T> mapper) {
+            try (CloseableHttpClient client = HttpClientBuilder.create().build()) {
+                prepareRequest();
+                CloseableHttpResponse response = client.execute(request, context);
+                return mapper.mapEntity(response.getEntity());
+            } catch (IOException exception) {
+                exception.printStackTrace();
+                return null;
+            }
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setFormBody(String str) {
-         this.httpRequestBase.setHeader("Content-Type", ContentType.APPLICATION_FORM_URLENCODED.getMimeType());
-         if (this.httpRequestBase instanceof HttpPost httpPost) {
-            httpPost.setEntity(new StringEntity(str, ContentType.APPLICATION_FORM_URLENCODED.withCharset(this.charset)));
-         }
+        public void executeAndDiscard() {
+            executeWithEntityMapper(entity -> null);
+        }
 
-         return this;
-      }
+        public HttpEntity getEntity() {
+            return executeWithEntityMapper(entity -> entity);
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setFormEntity(StringEntity stringEntity) {
-         this.httpRequestBase.setHeader("Content-Type", ContentType.APPLICATION_FORM_URLENCODED.getMimeType());
-         if (this.httpRequestBase instanceof HttpPost httpPost) {
-            httpPost.setEntity(stringEntity);
-         }
+        public InputStream getInputStream() {
+            return executeWithEntityMapper(HttpRequestBuilder::getEntityStream);
+        }
 
-         return this;
-      }
+        public byte[] getBytes() {
+            return readBytesWithBufferSize(4096);
+        }
 
-      public HttpEntity getEntity() {
-         return (HttpEntity)this.executeWithEntityMapper(HttpRequestFactory.HttpRequestBuilder::identityEntity);
-      }
+        public byte[] readBytesWithBufferSize(int bufferSize) {
+            return executeWithEntityMapper(entity -> readEntityBytes(bufferSize, entity));
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setBearerToken(String str) {
-         return this.setAuthorization("Bearer " + str);
-      }
+        public static byte[] readEntityBytes(int bufferSize, HttpEntity entity) {
+            try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[bufferSize];
+                int bytesRead;
+                while ((bytesRead = entity.getContent().read(buffer)) > 0) {
+                    output.write(buffer, 0, bytesRead);
+                }
+                return output.toByteArray();
+            } catch (IOException exception) {
+                return null;
+            }
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setJsonBody(String str) {
-         this.httpRequestBase.setHeader("Content-Type", ContentType.APPLICATION_JSON.getMimeType());
-         if (this.httpRequestBase instanceof HttpPost httpPost) {
-            httpPost.setEntity(new StringEntity(str, ContentType.APPLICATION_JSON.withCharset(this.charset)));
-         }
+        private static InputStream getEntityStream(HttpEntity entity) {
+            try {
+                return entity.getContent();
+            } catch (IOException exception) {
+                return null;
+            }
+        }
 
-         return this;
-      }
+        public String getBody() {
+            return new String(getBytes(), Charset.forName(charset));
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setCookie(String str) {
-         this.httpRequestBase.setHeader("Cookie", str);
-         return this;
-      }
+        public Stream<String> getLines() {
+            return Stream.of(getBody().split("\\r?\\n"));
+        }
 
-      public HttpRequestFactory.HttpRequestBuilder setBinaryBody(byte[] bs) {
-         this.httpRequestBase.setHeader("Content-Type", ContentType.DEFAULT_BINARY.getMimeType());
-         if (this.httpRequestBase instanceof HttpPost httpPost) {
-            httpPost.setEntity(new ByteArrayEntity(bs));
-         }
+        public <T> T getJson(Type type) {
+            String body = getBody();
+            return body == null ? null : GSON.fromJson(body, type);
+        }
 
-         return this;
-      }
-   }
+        public <T> T mapBytes(Function<byte[], T> mapper) {
+            return mapper.apply(getBytes());
+        }
 
-   public interface HttpResponseMapper<T> {
-      T mapResponse(HttpResponse httpResponse);
-   }
+        public <A, T> T mapBytesWithArg(BiFunction<byte[], A, T> mapper, A argument) {
+            return mapper.apply(getBytes(), argument);
+        }
 
-   public interface HttpResultCallback<T> {
-      Object getResult();
-   }
+        public <T> T mapBody(Function<String, T> mapper) {
+            return mapper.apply(getBody());
+        }
+
+        public <A, T> T mapBodyWithArg(BiFunction<String, A, T> mapper, A argument) {
+            return mapper.apply(getBody(), argument);
+        }
+
+        public <T> T parseJson(Function<byte[], String> decoder, Type type) {
+            String json = decoder.apply(getBytes());
+            return json == null ? null : GSON.fromJson(json, type);
+        }
+
+        public <T> T mapBytesThenParseJson(BiFunction<byte[], String, String> decoder, String argument, Type type) {
+            String json = decoder.apply(getBytes(), argument);
+            return json == null ? null : GSON.fromJson(json, type);
+        }
+
+        public <T> T mapBodyThenParseJson(BiFunction<String, String, String> mapper, String argument, Type type) {
+            String json = mapper.apply(getBody(), argument);
+            return json == null ? null : GSON.fromJson(json, type);
+        }
+
+        public <T> T mapBodyThenParseJsonWithType(Function<String, String> mapper, Type type) {
+            String json = mapper.apply(getBody());
+            return json == null ? null : GSON.fromJson(json, type);
+        }
+    }
 }

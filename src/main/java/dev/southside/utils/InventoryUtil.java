@@ -9,21 +9,19 @@ import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.BowItem;
 import net.minecraft.item.BlockItem;
+import net.minecraft.item.BowItem;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.TridentItem;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
 
 public class InventoryUtil {
-   public static final InventoryUtil.SlotClickExecutor slotClickHelper = new InventoryUtil.SlotClickExecutor();
+   private static final SlotClickExecutor SLOT_CLICK_EXECUTOR = new SlotClickExecutor();
 
    public static boolean isFullBlock(ItemStack stack) {
       return stack.getItem() instanceof BlockItem;
@@ -32,171 +30,124 @@ public class InventoryUtil {
    public static void swap(int slot, int hotbarSlot) {
       MinecraftInstance.client.interactionManager.clickSlot(
          MinecraftInstance.client.player.currentScreenHandler.syncId, slot, hotbarSlot,
-         SlotActionType.SWAP, MinecraftInstance.client.player);
+         SlotActionType.SWAP, MinecraftInstance.client.player
+      );
    }
 
-   public static boolean isGodSlimeBall(ItemStack itemStack) {
-      return itemStack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, itemStack) == 3;
+   public static boolean isGodSlimeBall(ItemStack stack) {
+      return stack.getItem() == Items.SLIME_BALL && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, stack) == 3;
    }
 
-   public static double getBowScore(ItemStack itemStack) {
-      double d = 0.0;
-      if (itemStack.getItem() instanceof BowItem && itemStack.hasEnchantments()) {
-         d += (double)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack);
-      }
-
-      return d;
+   public static double getBowScore(ItemStack stack) {
+      return stack.getItem() instanceof BowItem && stack.hasEnchantments() ? EnchantmentUtil.getLevel(Enchantments.POWER, stack) : 0.0;
    }
 
-   public static boolean isInventoryFull(PlayerInventory playerInventory) {
-      for (ItemStack itemStack : playerInventory.main) {
-         if (itemStack.isEmpty()) {
+   public static double getCrossbowScore(ItemStack stack) {
+      return stack.getItem() instanceof CrossbowItem && stack.hasEnchantments() ? EnchantmentUtil.getLevel(Enchantments.POWER, stack) : 0.0;
+   }
+
+   public static boolean isInventoryFull(PlayerInventory inventory) {
+      for (ItemStack stack : inventory.main) {
+         if (stack.isEmpty()) {
             return false;
          }
       }
-
       return true;
    }
 
-   public static boolean isBestWeapon(ScreenHandler screenHandler, ItemStack itemStack, boolean flag) {
-      ItemStack itemStack2 = itemStack;
-      Hand hand = Hand.MAIN_HAND;
-      RegistryEntry registryEntry = EntityAttributes.ATTACK_DAMAGE;
-      ItemStack itemStack3 = itemStack2;
-      RegistryEntry registryEntry2 = registryEntry;
-      Hand hand2 = hand;
-      EquipmentSlot equipmentSlot = hand2.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+   public static boolean isBestWeapon(ScreenHandler screenHandler, ItemStack candidate, boolean comparePlayerInventory) {
+      // The recovered source compares the last scanned score, which can replace the candidate score.
+      double lastWeaponScore = getWeaponScore(candidate);
+      double bestScreenScore = 0.0;
+      ItemStack bestScreenWeapon = ItemStack.EMPTY;
 
-      double d = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2) : 0.0;
-
-      AttributeModifiersComponent orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-      double d2 = orDefault.applyOperations(d, equipmentSlot);
-      int level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2);
-      if (level > 0) {
-         d2 += 1.0 + (double)(level - 1) * 0.5;
-      }
-
-      double d3 = 0.0;
-      ItemStack itemStack4 = ItemStack.EMPTY;
-
-      for (int i = 9; i < 45; i++) {
-         ItemStack stack = screenHandler.getSlot(i).getStack();
-         if (!stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.getItem() instanceof TridentItem)) {
-            itemStack2 = stack;
-            Hand hand3 = Hand.MAIN_HAND;
-            RegistryEntry registryEntry3 = EntityAttributes.ATTACK_DAMAGE;
-            itemStack3 = itemStack2;
-            registryEntry2 = registryEntry3;
-            hand2 = hand3;
-            EquipmentSlot equipmentSlot2 = hand2.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-            double d4 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2) : 0.0;
-
-            orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-            d2 = orDefault.applyOperations(d4, equipmentSlot2);
-            level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2);
-            if (level > 0) {
-               d2 += 1.0 + (double)(level - 1) * 0.5;
-            }
-
-            if (d2 > d3) {
-               d3 = d2;
-               itemStack4 = stack;
+      for (int slot = 9; slot < 45; slot++) {
+         ItemStack stack = screenHandler.getSlot(slot).getStack();
+         if (isWeapon(stack)) {
+            lastWeaponScore = getWeaponScore(stack);
+            if (lastWeaponScore > bestScreenScore) {
+               bestScreenScore = lastWeaponScore;
+               bestScreenWeapon = stack;
             }
          }
       }
 
-      if (flag && MinecraftInstance.client.player != null) {
-         double d5 = 0.0;
-
-         for (int j = 0; j < 36; j++) {
-            ItemStack stack2 = MinecraftInstance.client.player.getInventory().getStack(j);
-            if (!stack2.isEmpty() && (stack2.getItem() instanceof SwordItem || stack2.getItem() instanceof TridentItem)) {
-               itemStack2 = stack2;
-               Hand hand4 = Hand.MAIN_HAND;
-               RegistryEntry registryEntry4 = EntityAttributes.ATTACK_DAMAGE;
-               itemStack3 = itemStack2;
-               registryEntry2 = registryEntry4;
-               hand2 = hand4;
-               EquipmentSlot equipmentSlot3 = hand2.equals(Hand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-
-               double d6 = MinecraftInstance.client.player.getAttributes().hasAttribute(registryEntry2) ? MinecraftInstance.client.player.getAttributeBaseValue(registryEntry2) : 0.0;
-
-               orDefault = itemStack3.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-               d2 = orDefault.applyOperations(d6, equipmentSlot3);
-               level = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, itemStack2);
-               if (level > 0) {
-                  d2 += 1.0 + (double)(level - 1) * 0.5;
-               }
-
-               if (d2 > d5) {
-                  d5 = d2;
+      if (comparePlayerInventory && MinecraftInstance.client.player != null) {
+         double bestInventoryScore = 0.0;
+         for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = MinecraftInstance.client.player.getInventory().getStack(slot);
+            if (isWeapon(stack)) {
+               lastWeaponScore = getWeaponScore(stack);
+               if (lastWeaponScore > bestInventoryScore) {
+                  bestInventoryScore = lastWeaponScore;
                }
             }
          }
-
-         return d2 > d5;
-      } else {
-         return (itemStack4.equals(itemStack) || d2 > d3);
+         return lastWeaponScore > bestInventoryScore;
       }
+      return bestScreenWeapon.equals(candidate) || lastWeaponScore > bestScreenScore;
    }
 
-   public static double getCrossbowScore(ItemStack itemStack) {
-      double d = 0.0;
-      if (itemStack.getItem() instanceof CrossbowItem && itemStack.hasEnchantments()) {
-         d += (double)EnchantmentUtil.getLevel(Enchantments.POWER, itemStack);
-      }
-
-      return d;
+   private static boolean isWeapon(ItemStack stack) {
+      return !stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.getItem() instanceof TridentItem);
    }
 
-   public static InventorySlot findSlotAndCount(Predicate<ItemStack> predicate, int n) {
+   private static double getWeaponScore(ItemStack stack) {
+      double baseDamage = MinecraftInstance.client.player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE)
+         ? MinecraftInstance.client.player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE) : 0.0;
+      AttributeModifiersComponent modifiers = stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+      double score = modifiers.applyOperations(baseDamage, EquipmentSlot.MAINHAND);
+      int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
+      if (sharpness > 0) {
+         score += 1.0 + (sharpness - 1) * 0.5;
+      }
+      return score;
+   }
+
+   public static InventorySlot findSlotAndCount(Predicate<ItemStack> predicate, int lastSlotInclusive) {
       if (MinecraftInstance.client.player == null) {
          return new InventorySlot(0, 0);
-      } else {
-         int n2 = -1;
-         int n3 = 0;
-
-         for (int i = 0; i <= n; i++) {
-            ItemStack stack = MinecraftInstance.client.player.getInventory().getStack(i);
-            if (predicate.test(stack)) {
-               if (n2 == -1) {
-                  n2 = i;
-               }
-
-               n3 += stack.getCount();
-            }
-         }
-
-         return new InventorySlot(n2, n3);
       }
+
+      int firstSlot = -1;
+      int count = 0;
+      for (int slot = 0; slot <= lastSlotInclusive; slot++) {
+         ItemStack stack = MinecraftInstance.client.player.getInventory().getStack(slot);
+         if (predicate.test(stack)) {
+            if (firstSlot == -1) {
+               firstSlot = slot;
+            }
+            count += stack.getCount();
+         }
+      }
+      return new InventorySlot(firstSlot, count);
    }
 
-   public static boolean isItemIn(Item[] items, ItemStack itemStack) {
+   public static boolean isItemIn(Item[] items, ItemStack stack) {
       for (Item item : items) {
-         if (itemStack.getItem() == item) {
+         if (stack.getItem() == item) {
             return true;
          }
       }
-
       return false;
    }
 
    public static InventorySlot findSlotAndCountByPredicate(Predicate<ItemStack> predicate) {
-      return MinecraftInstance.client.player == null ? new InventorySlot(0, 0) : findSlotAndCount(predicate, MinecraftInstance.client.player.getInventory().size());
+      return MinecraftInstance.client.player == null
+         ? new InventorySlot(0, 0)
+         : findSlotAndCount(predicate, MinecraftInstance.client.player.getInventory().size());
    }
 
    public static InventorySlot findInventorySlot(Item... items) {
-      return findSlotAndCountByPredicate(var1 -> isItemIn(items, var1));
+      return findSlotAndCountByPredicate(stack -> isItemIn(items, stack));
    }
 
-   public static InventoryUtil.SlotClickExecutor pickup() {
-      slotClickHelper.slotActionType = SlotActionType.PICKUP;
-      return slotClickHelper;
+   public static SlotClickExecutor pickup() {
+      SLOT_CLICK_EXECUTOR.slotActionType = SlotActionType.PICKUP;
+      return SLOT_CLICK_EXECUTOR;
    }
 
-   public static record ScoredItemSlot(int slotIndex, double score, ItemStack itemStack) {
-
+   public record ScoredItemSlot(int slotIndex, double score, ItemStack itemStack) {
       public int getSlotIndex() {
          return this.slotIndex;
       }
@@ -207,36 +158,51 @@ public class InventoryUtil {
    }
 
    public static class SlotClickExecutor {
-      public SlotActionType slotActionType = null;
-      public boolean clickBothSlots = false;
+      public SlotActionType slotActionType;
+      public boolean clickBothSlots;
       public int primarySlot = -1;
       public int secondarySlot = -1;
-      public int button = 0;
-      public boolean clickInProgress = false;
+      public int button;
+      public boolean clickInProgress;
+
+      private SlotClickExecutor() {
+      }
+
+      public SlotClickExecutor withPrimarySlot(int screenSlot) {
+         this.primarySlot = screenSlot;
+         return this;
+      }
+
+      public SlotClickExecutor withResolvedSlot(int inventorySlot) {
+         return this.withPrimarySlot(SlotUtils.toScreenSlot(inventorySlot));
+      }
+
+      public void clickSlotAsSecondary(int screenSlot) {
+         this.secondarySlot = screenSlot;
+         this.execute();
+      }
+
+      public void resolveThenClickSecondary(int inventorySlot) {
+         this.clickSlotAsSecondary(SlotUtils.toScreenSlot(inventorySlot));
+      }
+
+      public void clickSlotBoth(int screenSlot) {
+         this.primarySlot = this.secondarySlot = screenSlot;
+         this.execute();
+      }
 
       public void resolveAndClickBothSlots(int inventorySlot) {
          this.clickSlotBoth(SlotUtils.toScreenSlot(inventorySlot));
       }
 
-      public void clickSlotAsSecondary(int n) {
-         this.secondarySlot = n;
-         this.execute();
-      }
-
-      public InventoryUtil.SlotClickExecutor resolveSlotOffset(int hotbarSlot) {
-         return this.withResolvedSlot(hotbarSlot);
-      }
-
-      public void resolveThenClickBoth(int hotbarSlot) {
-         this.resolveThenClickSecondary(hotbarSlot);
-      }
-
-      public InventoryUtil.SlotClickExecutor withResolvedSlot(int inventorySlot) {
-         return this.withPrimarySlot(SlotUtils.toScreenSlot(inventorySlot));
+      public void clickSlot(int screenSlot) {
+         MinecraftInstance.client.interactionManager.clickSlot(
+            MinecraftInstance.client.player.currentScreenHandler.syncId, screenSlot, this.button, this.slotActionType, MinecraftInstance.client.player
+         );
       }
 
       public void execute() {
-         boolean flag = MinecraftInstance.client.player.currentScreenHandler.getCursorStack().isEmpty();
+         boolean cursorWasEmpty = MinecraftInstance.client.player.currentScreenHandler.getCursorStack().isEmpty();
          if (this.slotActionType == SlotActionType.SWAP) {
             this.button = this.primarySlot;
             this.primarySlot = this.secondarySlot;
@@ -249,55 +215,27 @@ public class InventoryUtil {
             }
          }
 
-         SlotActionType slotActionType = this.slotActionType;
-         boolean clickBothSlots = this.clickBothSlots;
-         int primarySlot = this.primarySlot;
-         int secondarySlot = this.secondarySlot;
+         SlotActionType completedAction = this.slotActionType;
+         boolean clickedBothSlots = this.clickBothSlots;
+         int completedPrimarySlot = this.primarySlot;
+         int completedSecondarySlot = this.secondarySlot;
          this.slotActionType = null;
          this.clickBothSlots = false;
          this.primarySlot = -1;
          this.secondarySlot = -1;
          this.button = 0;
+
          if (!this.clickInProgress
-            && flag
-            && slotActionType == SlotActionType.PICKUP
-            && clickBothSlots
-            && primarySlot != -1
-            && secondarySlot != -1
+            && cursorWasEmpty
+            && completedAction == SlotActionType.PICKUP
+            && clickedBothSlots
+            && completedPrimarySlot != -1
+            && completedSecondarySlot != -1
             && !MinecraftInstance.client.player.currentScreenHandler.getCursorStack().isEmpty()) {
             this.clickInProgress = true;
-            InventoryUtil.pickup().clickSlotBoth(primarySlot);
+            InventoryUtil.pickup().clickSlotBoth(completedPrimarySlot);
             this.clickInProgress = false;
          }
       }
-
-      public void resolveThenClickSecondary(int inventorySlot) {
-         this.clickSlotAsSecondary(SlotUtils.toScreenSlot(inventorySlot));
-      }
-
-      public void resolveFromZeroAndClick(int hotbarSlot) {
-         this.resolveAndClickBothSlots(hotbarSlot);
-      }
-
-
-      public void clickSlotBoth(int n) {
-         this.primarySlot = this.secondarySlot = n;
-         this.execute();
-      }
-
-      public InventoryUtil.SlotClickExecutor withPrimarySlot(int n) {
-         this.primarySlot = n;
-         return this;
-      }
-
-      private SlotClickExecutor() {
-      }
-
-      public void clickSlot(int n) {
-         MinecraftInstance.client
-            .interactionManager
-            .clickSlot(MinecraftInstance.client.player.currentScreenHandler.syncId, n, this.button, this.slotActionType, MinecraftInstance.client.player);
-      }
-
    }
 }

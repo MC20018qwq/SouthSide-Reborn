@@ -1,72 +1,89 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
 package cc.polyfrost.oneconfig.renderer.asset;
 
-import com.google.gson.annotations.SerializedName;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import com.google.gson.annotations.SerializedName;
 
 public class Icon {
-   public final Object resource;
-   public final Type type;
+    private final Object icon;
+    public final Type type;
 
-   public void draw(long context, float x, float y, float width, float height, int argb) {
-      if (this.type == Type.SVG) {
-         NanoVGHelper.INSTANCE.drawSvgIconTinted(context, this.asSvg(), x, y, width, height, argb);
-      } else if (this.type == Type.IMAGE) {
-         NanoVGHelper.INSTANCE.drawImageTinted(context, this.asImage(), x, y, width, height, argb);
-      }
-   }
+    public Icon(String filePath) {
+        this.icon = filePath.endsWith(".svg") ? new SVG(filePath) : new Image(filePath);
+        this.type = filePath.endsWith(".svg") ? Type.SVG : Type.IMAGE;
+    }
 
-   public Icon(Image image) {
-      this.resource = image;
-      this.type = Type.IMAGE;
-   }
+    public Icon(SVG svg) {
+        this.icon = svg;
+        this.type = Type.SVG;
+    }
 
-   public SVG asSvg() {
-      return (SVG)this.resource;
-   }
+    public Icon(Image image) {
+        this.icon = image;
+        this.type = Type.IMAGE;
+    }
 
-   public Image asImage() {
-      return (Image)this.resource;
-   }
+    public SVG getSVG() {
+        return (SVG) icon;
+    }
 
-   public void drawScaled(long context, float x, float y, float width, float height, int argb, float scale) {
-      if (this.type == Type.SVG) {
-         NanoVGHelper.INSTANCE.drawSvgIconTinted(context, this.asSvg(), x, y, width, height, argb, scale);
-      } else if (this.type == Type.IMAGE) {
-         NanoVGHelper.INSTANCE.drawImageTinted(context, this.asImage(), x, y, width, height, argb);
-      }
-   }
+    public Image getImage() {
+        return (Image) icon;
+    }
 
-   public void drawUncolored(long context, float x, float y, float width, float height) {
-      if (this.type == Type.SVG) {
-         NanoVGHelper.INSTANCE.drawSvgIcon(context, this.asSvg(), x, y, width, height);
-      } else if (this.type == Type.IMAGE) {
-         NanoVGHelper.INSTANCE.drawImage(context, this.asImage(), x, y, width, height);
-      }
-   }
+    public void draw(long vg, float x, float y, float width, float height, int color, float scale) {
+        if (type == Type.SVG) {
+            NanoVGHelper.INSTANCE.drawSvg(vg, getSVG(), x, y, width, height, color, scale);
+        } else if (type == Type.IMAGE) {
+            NanoVGHelper.INSTANCE.drawImage(vg, getImage(), x, y, width, height, color);
+        }
+    }
 
-   public Icon(String resourcePath) {
-      if (resourcePath.endsWith(".svg")) {
-         this.resource = new SVG(resourcePath);
-         this.type = Type.SVG;
-      } else {
-         this.resource = new Image(resourcePath);
-         this.type = Type.IMAGE;
-      }
-   }
+    public void draw(long vg, float x, float y, float width, float height, int color) {
+        if (type == Type.SVG) {
+            NanoVGHelper.INSTANCE.drawSvg(vg, getSVG(), x, y, width, height, color);
+        } else if (type == Type.IMAGE) {
+            NanoVGHelper.INSTANCE.drawImage(vg, getImage(), x, y, width, height, color);
+        }
+    }
 
-   public Icon(SVG svgIcon) {
-      this.resource = svgIcon;
-      this.type = Type.SVG;
-   }
+    public void draw(long vg, float x, float y, float width, float height) {
+        if (type == Type.SVG) {
+            NanoVGHelper.INSTANCE.drawSvg(vg, getSVG(), x, y, width, height);
+        } else if (type == Type.IMAGE) {
+            NanoVGHelper.INSTANCE.drawImage(vg, getImage(), x, y, width, height);
+        }
+    }
 
-   public enum Type {
-      @SerializedName("0")
-      SVG,
-      @SerializedName("1")
-      IMAGE;
-
-      public static Type fromName(String name) {
-         return Enum.valueOf(Type.class, name);
-      }
-   }
+    public enum Type {
+        @SerializedName("0")
+        SVG,
+        @SerializedName("1")
+        IMAGE
+    }
 }

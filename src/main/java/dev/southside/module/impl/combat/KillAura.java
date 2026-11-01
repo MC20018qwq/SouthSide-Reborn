@@ -32,7 +32,7 @@ import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.render.ColorUtil;
 import dev.southside.utils.render.EntityEffectRenderer;
 import dev.southside.render.Render3D;
-import dev.southside.utils.render.ScissorBatcher;
+import dev.southside.utils.render.WorldRenderBatch;
 import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -404,22 +404,22 @@ public class KillAura extends Module {
       float tickDelta = event.tickDelta;
       switch (this.targetMarker.getCurrentValue()) {
          case "NurikZapen" -> {
-            ScissorBatcher.end();
+            WorldRenderBatch.end();
             EntityEffectRenderer.renderCaptureMarker(renderedTarget);
-            ScissorBatcher.begin(event.getMatrixStack());
+            WorldRenderBatch.begin(event.getMatrixStack());
          }
          case "ThunderHack2" -> {
-            ScissorBatcher.end();
+            WorldRenderBatch.end();
             EntityEffectRenderer.renderFireflySwirl(14, 8, 1.8F, 3.0F, renderedTarget);
-            ScissorBatcher.begin(event.getMatrixStack());
+            WorldRenderBatch.begin(event.getMatrixStack());
          }
          case "Box" -> {
             Box bounds = renderedTarget.getBoundingBox().expand(0.1, 0.2, 0.1)
                .offset(-motionX + motionX * (double)tickDelta, -motionY + motionY * (double)tickDelta, -motionZ + motionZ * (double)tickDelta);
             Color fill = this.healthColor.getValue()
-               ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 50) : this.sideColor.getValue().toAwtColor();
+               ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 50) : this.sideColor.getValue().toJavaColor();
             Color outline = this.healthColor.getValue()
-               ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 90) : this.lineColor.getValue().toAwtColor();
+               ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 90) : this.lineColor.getValue().toJavaColor();
             Render3D.quadBatch.addBoxFaces(bounds, fill);
             Render3D.lineBatch.addBoxEdges(bounds, outline);
          }

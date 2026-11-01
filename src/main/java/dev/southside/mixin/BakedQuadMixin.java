@@ -13,17 +13,17 @@ public abstract class BakedQuadMixin implements BakedQuadAccessor {
    protected int[] vertexData;
 
    @Override
-   public float vertexY(int n) {
-      return Float.intBitsToFloat(this.vertexData[n * 8 + 1]);
+   public float vertexY(int vertexIndex) {
+      return Float.intBitsToFloat(this.vertexData[vertexIndex * 8 + 1]);
    }
 
    @Override
-   public float vertexX(int n) {
-      return Float.intBitsToFloat(this.vertexData[n * 8]);
+   public float vertexX(int vertexIndex) {
+      return Float.intBitsToFloat(this.vertexData[vertexIndex * 8]);
    }
 
    @Override
-   public float vertexZ(int n) {
-      return Float.intBitsToFloat(this.vertexData[n * 8 + 2]);
+   public float vertexZ(int vertexIndex) {
+      return Float.intBitsToFloat(this.vertexData[vertexIndex * 8 + 2]);
    }
 }
