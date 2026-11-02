@@ -59,6 +59,7 @@ import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
+import dev.southside.input.TextInputManager;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.orbit.EventHandler;
 import org.jetbrains.annotations.NotNull;
@@ -445,6 +446,7 @@ public class OneConfigGui extends OneUIScreen {
 
         if (page == currentPage) return;
         currentPage.finishUpAndClose();
+        TextInputManager.INSTANCE.stopTextInput();
         textInputField.setInput("");
         if (page.parents.size() == 0) {
             page.parents.addAll(currentPage.parents);

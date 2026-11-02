@@ -1,6 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
+import dev.southside.input.TextInputManager;
 import dev.southside.event.events.KeyPressEvent;
 import dev.southside.event.events.KeyInputEvent;
 import net.minecraft.client.Keyboard;
@@ -14,6 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({Keyboard.class})
 public class KeyboardMixin {
+   @Inject(method = "onChar", at = @At("HEAD"), cancellable = true)
+   private void onUnicodeInput(long window, int codePoint, int modifiers, CallbackInfo callback) {
+      if (window == client.getWindow().getHandle() && TextInputManager.INSTANCE.commitCodePoint(codePoint)) {
+         callback.cancel();
+      }
+   }
+
    @Shadow
    @Final
    private MinecraftClient client;

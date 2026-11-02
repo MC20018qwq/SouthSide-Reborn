@@ -51,6 +51,14 @@ public class Preferences extends InternalConfig {
         }
     };
 
+    public Switch imeSupport = new Switch("IME Support",
+            "Enable composition text and cursor-following IME candidates on Windows", 2, true) {
+        @Override
+        public String subcategory() {
+            return "GUI Settings";
+        }
+    };
+
     public Switch enableBlur = new Switch("Enable Blur", true) {
         @Override
         public String subcategory() {

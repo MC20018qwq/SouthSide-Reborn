@@ -1,6 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
+import dev.southside.input.TextInputManager;
 import dev.southside.event.Stage;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import cc.polyfrost.oneconfig.events.event.FramebufferRenderEvent;
@@ -78,6 +79,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin({MinecraftClient.class})
 public abstract class MixinMinecraftClient implements IMinecraftClient {
+   @Inject(method = "render", at = @At("HEAD"))
+   private void beginTextInputFrame(boolean tick, CallbackInfo callback) {
+      TextInputManager.INSTANCE.beginFrame();
+   }
+
+   @Inject(method = "render", at = @At("RETURN"))
+   private void endTextInputFrame(boolean tick, CallbackInfo callback) {
+      TextInputManager.INSTANCE.endFrame();
+   }
+
+   @Inject(method = "setScreen", at = @At("RETURN"))
+   private void updateTextInputScreen(Screen screen, CallbackInfo callback) {
+      TextInputManager.INSTANCE.screenChanged();
+   }
+
+   @Inject(method = "close", at = @At("HEAD"))
+   private void closeTextInput(CallbackInfo callback) {
+      TextInputManager.INSTANCE.close();
+   }
+
    @Shadow
    public Screen currentScreen;
    @Final

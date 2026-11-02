@@ -2,6 +2,8 @@ package dev.southside.mixin;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
+import dev.southside.input.TextInputManager;
+import net.minecraft.client.gui.DrawContext;
 import dev.southside.utils.ChatUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -14,9 +16,15 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public class ScreenMixin {
+   @Inject(method = "renderWithTooltip", at = @At("TAIL"))
+   private void renderPreedit(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo callback) {
+      TextInputManager.INSTANCE.renderPreedit(context);
+   }
+
    @Inject(
       method = "Lnet/minecraft/client/gui/screen/Screen;handleTextClick(Lnet/minecraft/text/Style;)Z",
       at = @At("HEAD"),

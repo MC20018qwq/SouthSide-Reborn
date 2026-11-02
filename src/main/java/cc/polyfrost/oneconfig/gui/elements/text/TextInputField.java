@@ -27,6 +27,9 @@
 package cc.polyfrost.oneconfig.gui.elements.text;
 
 import cc.polyfrost.oneconfig.events.EventManager;
+import cc.polyfrost.oneconfig.gui.OneConfigGui;
+import dev.southside.input.TextInputManager;
+import dev.southside.input.TextInputTarget;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.event.Stage;
 import cc.polyfrost.oneconfig.gui.elements.BasicElement;
@@ -42,15 +45,13 @@ import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import cc.polyfrost.oneconfig.utils.InputHandler;
 import cc.polyfrost.oneconfig.utils.MathUtils;
 import cc.polyfrost.oneconfig.utils.TextUtils;
-import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
 import java.util.ArrayList;
-import java.util.Objects;
 
-public class TextInputField extends BasicElement {
+public class TextInputField extends BasicElement implements TextInputTarget {
 
     protected final String defaultText;
     protected final boolean multiLine;
@@ -237,6 +238,15 @@ public class TextInputField extends BasicElement {
             }
 
             float globalAlpha = nanoVGHelper.getGlobalAlpha();
+            if (toggled && !disabled && MinecraftClient.getInstance().currentScreen instanceof OneConfigGui) {
+                float caretX = centered && !multiLine
+                        ? x + this.width / 2f - halfTextWidth + width : x + width + 12;
+                float caretY = multiLine ? y + 20 + getCaretLine(caretPos) * 24 : y + height / 2f;
+                TextInputManager.INSTANCE.setNanoVgArea(this, vg, caretX, caretY - 10,
+                        caretX + 1, caretY + 10, password);
+            } else {
+                TextInputManager.INSTANCE.stopTextInput(this);
+            }
             if (disabled) nanoVGHelper.setAlpha(vg, 0.5f);
             if (toggled) {
                 if (multiLine) {
@@ -286,31 +296,37 @@ public class TextInputField extends BasicElement {
     }
 
     public void charTyped(int character) {
-        try {
-            if (!toggled) return;
-            if (onlyNums && !Character.isDigit((char) character) && character != '.') return;
-            if (!Character.isDefined((char) character)) return;
-            if (UKeyboard.isCtrlKeyDown()) return;
+        if (UKeyboard.isCtrlKeyDown() && !TextInputManager.INSTANCE.isCommittingText()
+                || !Character.isValidCodePoint(character)) return;
+        commitText(Character.toString(character));
+    }
 
-            if (isAllowedCharacter(character)) {
-                if (selectedText != null) {
-                    if (caretPos > prevCaret) caretPos = prevCaret;
-                    if (selectedText.equals(input)) {
-                        input = "";
-                        caretPos = 0;
-                    }
-                    selectedText = null;
-                }
-                input = addCharAtPoint(caretPos, character);
-                caretPos++;
-            }
-            if (start != 0f && end != 0f) {
-                start = 0f;
-                end = 0f;
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+    @Override
+    public void commitText(String text) {
+        if (!toggled || disabled) return;
+        StringBuilder accepted = new StringBuilder();
+        text.codePoints().filter(codePoint -> isAllowedCharacter(codePoint) && Character.isDefined(codePoint)
+                && (!onlyNums || Character.isDigit(codePoint) || codePoint == '.'))
+                .forEach(accepted::appendCodePoint);
+        if (accepted.isEmpty()) return;
+        int from = Math.max(0, Math.min(input.length(), caretPos));
+        int to = from;
+        if (selectedText != null) {
+            from = Math.min(input.length(), Math.max(0, Math.min(caretPos, prevCaret)));
+            to = Math.max(from, Math.min(input.length(), Math.max(caretPos, prevCaret)));
         }
+        input = input.substring(0, from) + accepted + input.substring(to);
+        caretPos = from + accepted.length();
+        prevCaret = caretPos;
+        selectedText = null;
+        start = end = 0f;
+    }
+
+    @Override
+    public void releaseTextInputFocus() {
+        toggled = false;
+        selectedText = null;
+        start = end = 0f;
     }
 
     public void keyPressed(int key) {
@@ -325,8 +341,7 @@ public class TextInputField extends BasicElement {
                 if (Screen.isPaste(key)) {
                     try {
                         String clip = MinecraftClient.getInstance().keyboard.getClipboard();
-                        input = input.substring(0, caretPos) + clip + input.substring(caretPos);
-                        caretPos = caretPos + Objects.requireNonNull(clip).length();
+                        commitText(clip);
                         return;
                     } catch (Exception e) {
                         e.printStackTrace();
@@ -388,14 +403,17 @@ public class TextInputField extends BasicElement {
                             if (caretPos < prevCaret) {
                                 input = input.substring(0, caretPos) + input.substring(prevCaret);
                             }
+                            prevCaret = caretPos;
+                            selectedText = null;
                             return;
                         }
-                        if (caretPos == input.length()) {
-                            input = input.substring(0, input.length() - 1);
-                        } else {
-                            input = input.substring(0, caretPos - 1) + input.substring(caretPos);
+                        if (caretPos > 0) {
+                            int previous = input.offsetByCodePoints(caretPos, -1);
+                            input = input.substring(0, previous) + input.substring(caretPos);
+                            caretPos = previous;
                         }
-                        caretPos--;
+                        prevCaret = caretPos;
+                        selectedText = null;
                     }
                     return;
                 }
@@ -407,10 +425,9 @@ public class TextInputField extends BasicElement {
                 }
 
                 if (key == GLFW.GLFW_KEY_RIGHT) {
-                    caretPos++;
-                    if (caretPos > input.length()) {
-                        caretPos = input.length();
-                    }
+                    if (caretPos < input.length()) caretPos = input.offsetByCodePoints(caretPos, 1);
+                    selectedText = null;
+                    prevCaret = caretPos;
                     if (start != 0f && end != 0f) {
                         start = 0f;
                         end = 0f;
@@ -418,10 +435,9 @@ public class TextInputField extends BasicElement {
                     return;
                 }
                 if (key == GLFW.GLFW_KEY_LEFT) {
-                    caretPos--;
-                    if (caretPos < 0) {
-                        caretPos = 0;
-                    }
+                    if (caretPos > 0) caretPos = input.offsetByCodePoints(caretPos, -1);
+                    selectedText = null;
+                    prevCaret = caretPos;
                     if (start != 0f && end != 0f) {
                         start = 0f;
                         end = 0f;
@@ -464,10 +480,6 @@ public class TextInputField extends BasicElement {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    private @NotNull String addCharAtPoint(int index, int character) {
-        return input.substring(0, index) + (char) character + input.substring(index);
     }
 
     @Override
@@ -546,6 +558,7 @@ public class TextInputField extends BasicElement {
     }
 
     public void onClose() {
+        TextInputManager.INSTANCE.stopTextInput(this);
     }
 
     private float getTextWidth(long vg, String s) {
