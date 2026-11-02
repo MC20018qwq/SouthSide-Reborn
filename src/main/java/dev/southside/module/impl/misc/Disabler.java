@@ -90,7 +90,7 @@ public class Disabler extends Module {
         boolean flyingWithoutDelay = grimFly.isEnabled() && grimFly.tickCounter % 2 == 0
                 && (grimFly.tickCounter >= 20 || grimFly.tickCounter % 4 == 0);
         boolean shouldDelay = disabler.isEnabled() && grimPost.getValue()
-                && !flyingWithoutDelay && !(noFall.isEnabled() && noFall.isJumpPending());
+                && !flyingWithoutDelay && !(noFall.isEnabled() && noFall.isAwaitingCorrection());
         if (inboundDelayActive && !shouldDelay) {
             inboundDelayActive = false;
             mc.execute(Disabler::flushBufferedPackets);
