@@ -71,7 +71,7 @@ public class PlayerAppearance extends Module {
          if (!Files.exists(destination) || !Files.isSameFile(source, destination)) {
             Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
          }
-         if (isEnabled()) {
+         if (isEnabled() || "skin".equals(category) && skinTexture != null) {
             NativeImage selectedImage = image;
             image = null;
             updateTexture.accept(registerTexture(category, selectedImage));
@@ -169,6 +169,14 @@ public class PlayerAppearance extends Module {
    }
 
    public Identifier getSkinTexture() {
+      return skinTexture;
+   }
+
+   /** The offline menu preview also uses the saved skin while the module is disabled. */
+   public Identifier getMenuSkinTexture() {
+      if (skinTexture == null) {
+         skinTexture = loadSavedTexture("skin", DEFAULT_SKIN);
+      }
       return skinTexture;
    }
 }

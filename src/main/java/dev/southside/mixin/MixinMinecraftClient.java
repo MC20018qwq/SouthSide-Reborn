@@ -12,8 +12,7 @@ import dev.southside.event.events.PlaceEvent;
 import dev.southside.event.events.PreRunTasksEvent;
 import dev.southside.event.events.SetScreenEvent;
 import dev.southside.event.events.SetWorldEvent;
-import dev.southside.gui.SouthsideMenuScreen;
-import dev.southside.module.impl.client.ClientSettings;
+import dev.southside.gui.menu.MenuScreens;
 import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.player.ItemUseHandler;
@@ -35,7 +34,6 @@ import net.minecraft.client.RunArgs;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.gui.screen.Overlay;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
@@ -215,12 +213,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
       argsOnly = true
    )
    private Screen modifySetScreen(Screen screen) {
-      if (screen instanceof TitleScreen
-         && Southside.INSTANCE.getModuleManager().getModuleByClass(ClientSettings.class)
-            .mainMenuStyle.getCurrentValue().equals("Southside")) {
-         return new SouthsideMenuScreen();
-      }
-      return screen;
+      return MenuScreens.route(this.currentScreen, screen);
    }
 
    @Shadow

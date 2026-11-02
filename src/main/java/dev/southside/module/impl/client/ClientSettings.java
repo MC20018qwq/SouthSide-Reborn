@@ -9,7 +9,8 @@ import dev.southside.module.Module;
 import wtf.southside.UserUUIDList;
 
 public class ClientSettings extends Module {
-   public final Dropdown mainMenuStyle = new Dropdown("MainMenu Style", "Minecraft", "Southside", "Minecraft");
+   public final Switch customMainMenu = new Switch("Custom Main Menu",
+      "Animated main menu only; all other screens keep their original interface", true);
    public static final Dropdown soundStyle = new Dropdown("Sound Style", "Default", "None", "Default", "Piano", "Sigma");
    public static final Slider soundVolume = new Slider("Volume", 1, 0.1, 1, 0.01);
    public static final Dropdown progressBarStyle = new Dropdown("ProgressBar Style", "Simple", "Simple", "Classic");

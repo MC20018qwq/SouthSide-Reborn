@@ -1,0 +1,182 @@
+package dev.southside.gui.menu;
+
+import cc.polyfrost.oneconfig.internal.assets.Colors;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Font;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import dev.southside.gui.SouthsideMenuScreen;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.LongConsumer;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.gui.widget.PressableWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.client.gui.widget.CheckboxWidget;
+import org.joml.Matrix4f;
+import org.lwjgl.nanovg.NanoVG;
+
+/** Uses OneConfig's renderer, typefaces and palette. Paints retain their original transform and clip. */
+public final class MenuTheme {
+    private static final List<Paint> PAINTS = new ArrayList<>();
+    private static ScreenRect clip;
+
+    private MenuTheme() {}
+
+    public static void beginPage() {
+        PAINTS.clear();
+        clip = null;
+    }
+
+    public static void setClip(ScreenRect rectangle) { clip = rectangle; }
+
+    public static void queue(DrawContext context, LongConsumer painter) {
+        PAINTS.add(new Paint(new Matrix4f(context.getMatrices().peek().getPositionMatrix()), clip, painter));
+    }
+
+    public static void flush(DrawContext context) {
+        if (PAINTS.isEmpty()) return;
+        context.draw();
+        try {
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                for (Paint paint : PAINTS) {
+                    NanoVG.nvgSave(vg);
+                    try {
+                        NanoVG.nvgResetTransform(vg);
+                        if (paint.clip != null) {
+                            NanoVG.nvgScissor(vg, paint.clip.getLeft(), paint.clip.getTop(),
+                                    paint.clip.width(), paint.clip.height());
+                        }
+                        Matrix4f m = paint.matrix;
+                        NanoVG.nvgTransform(vg, m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31());
+                        paint.painter.accept(vg);
+                    } finally {
+                        NanoVG.nvgRestore(vg);
+                    }
+                }
+            });
+        } finally {
+            PAINTS.clear();
+        }
+    }
+
+    public static void title(DrawContext context, float x, float y) {
+        queue(context, vg -> NanoVGHelper.INSTANCE.drawText(vg, "SOUTHSIDE", x, y, Colors.WHITE, 30, Fonts.SEMIBOLD));
+    }
+
+    public static void button(DrawContext context, PressableWidget button) {
+        button(context, button, button.isHovered());
+    }
+
+    public static void button(DrawContext context, PressableWidget button, boolean hovered) {
+        boolean home = MinecraftClient.getInstance().currentScreen instanceof SouthsideMenuScreen;
+        boolean highlighted = button.active && (hovered || button.isFocused());
+        int x = button.getX(), y = button.getY(), width = button.getWidth(), height = button.getHeight();
+        String label = button.getMessage().getString();
+        int fill = highlighted ? ColorPalette.SECONDARY.getHoveredColor() : ColorPalette.SECONDARY.getNormalColor();
+        int text = button.active ? Colors.WHITE_90 : Colors.WHITE_50;
+        queue(context, vg -> {
+            var renderer = NanoVGHelper.INSTANCE;
+            renderer.drawRoundedRect(vg, x, y, width, height, fill, home ? 7 : 4);
+            if (button.isFocused() && button.active) {
+                renderer.drawHollowRoundRect(vg, x, y, width, height, Colors.PRIMARY_500, home ? 7 : 4, 1);
+            }
+            float size = home ? 15 : 12;
+            Font font = font(label);
+            NanoVG.nvgIntersectScissor(vg, x + 6, y, width - 12, height);
+            String fitted = fit(vg, label, width - (home ? 48 : 12), size, font);
+            if (button instanceof CheckboxWidget checkbox) {
+                renderer.drawRoundedRect(vg, x + 10, y + height / 2F - 6, 12, 12,
+                        checkbox.isChecked() ? Colors.PRIMARY_500 : Colors.GRAY_800, 3);
+                if (checkbox.isChecked()) {
+                    renderer.drawLine(vg, x + 13, y + height / 2F, x + 16, y + height / 2F + 3, 1.5F, Colors.WHITE);
+                    renderer.drawLine(vg, x + 16, y + height / 2F + 3, x + 20, y + height / 2F - 3, 1.5F, Colors.WHITE);
+                }
+                renderer.drawText(vg, fit(vg, label, width - 42, size, font), x + 32, y + height / 2F, text, size, font);
+            } else if (home) {
+                renderer.drawText(vg, fitted, x + 16, y + height / 2F, text, size, font);
+                renderer.drawLine(vg, x + width - 20, y + height / 2F - 3, x + width - 17, y + height / 2F, 1, text);
+                renderer.drawLine(vg, x + width - 17, y + height / 2F, x + width - 20, y + height / 2F + 3, 1, text);
+            } else {
+                renderer.drawCenteredText(vg, fitted, x + width / 2F, y + height / 2F, text, size, font);
+            }
+        });
+    }
+
+    public static void slider(DrawContext context, SliderWidget slider, double value) {
+        int x = slider.getX(), y = slider.getY(), width = slider.getWidth(), height = slider.getHeight();
+        String label = slider.getMessage().getString();
+        queue(context, vg -> {
+            var renderer = NanoVGHelper.INSTANCE;
+            renderer.drawRoundedRect(vg, x, y, width, height, Colors.GRAY_700, 4);
+            float trackWidth = width - 8, filled = (float) (trackWidth * value);
+            float trackY = y + height - 4;
+            renderer.drawRoundedRect(vg, x + 4, trackY, trackWidth, 2, Colors.GRAY_500, 1);
+            if (filled > 0) renderer.drawRoundedRect(vg, x + 4, trackY, filled, 2, Colors.PRIMARY_500, 1);
+            renderer.drawCircle(vg, x + 4 + filled, trackY + 1, 2.5F, Colors.WHITE_90);
+            NanoVG.nvgIntersectScissor(vg, x + 4, y, width - 8, height);
+            renderer.drawCenteredText(vg, fit(vg, label, width - 12, 10, font(label)),
+                    x + width / 2F, y + (height - 3) / 2F, slider.active ? Colors.WHITE_90 : Colors.WHITE_50, 10, font(label));
+        });
+    }
+
+    private static Font font(String text) {
+        return text.codePoints().anyMatch(c -> c > 255) ? Fonts.WQY : Fonts.REGULAR;
+    }
+
+    public static void text(DrawContext context, String text, float x, float y, float size, int color) {
+        queue(context, vg -> NanoVGHelper.INSTANCE.drawText(vg, text, x, y, color, size, font(text)));
+    }
+
+    public static void paragraph(DrawContext context, String text, float x, float y, float width) {
+        queue(context, vg -> NanoVGHelper.INSTANCE.drawWrappedString(vg, text, x, y, width, Colors.WHITE_80, 13, 1.3F, font(text)));
+    }
+
+    public static void arrow(DrawContext context, float x, float y, boolean up) {
+        queue(context, vg -> {
+            float sign = up ? 1 : -1;
+            var renderer = NanoVGHelper.INSTANCE;
+            renderer.drawRoundedRect(vg, x - 4, y - 5, 20, 18, Colors.GRAY_600, 4);
+            renderer.drawLine(vg, x, y + sign * 4, x + 6, y, 1.5F, Colors.WHITE_90);
+            renderer.drawLine(vg, x + 6, y, x + 12, y + sign * 4, 1.5F, Colors.WHITE_90);
+        });
+    }
+
+    public static void row(DrawContext context, String title, String detail, int x, int y, int width, int height,
+                           boolean selected, boolean hovered) {
+        queue(context, vg -> {
+            var renderer = NanoVGHelper.INSTANCE;
+            renderer.drawRoundedRect(vg, x, y, width, height, selected ? Colors.GRAY_500 : hovered ? Colors.GRAY_700 : Colors.GRAY_800_95, 7);
+            if (selected) renderer.drawRoundedRect(vg, x, y + 12, 3, height - 24, Colors.PRIMARY_500, 1.5F);
+            NanoVG.nvgIntersectScissor(vg, x + 12, y + 4, width - 24, height - 8);
+            renderer.drawText(vg, fit(vg, title, width - 28, 14, font(title)), x + 14,
+                    y + (detail.isBlank() ? height / 2F : 18), Colors.WHITE_90, 14, font(title));
+            if (!detail.isBlank()) renderer.drawText(vg, fit(vg, detail.replace('\n', ' '), width - 28, 10, font(detail)),
+                    x + 14, y + height - 15, Colors.WHITE_60, 10, font(detail));
+        });
+    }
+
+    public static void scrollbar(DrawContext context, float x, float y, float height, float contentHeight, float offset) {
+        queue(context, vg -> {
+            float thumb = Math.max(22, height * height / contentHeight);
+            float position = (height - thumb) * offset / Math.max(1, contentHeight - height);
+            NanoVGHelper.INSTANCE.drawRoundedRect(vg, x, y + position, 3, thumb, Colors.GRAY_400_80, 1.5F);
+        });
+    }
+
+    private static String fit(long vg, String text, float width, float size, Font font) {
+        var renderer = NanoVGHelper.INSTANCE;
+        if (renderer.getTextWidth(vg, text, size, font) <= width) return text;
+        int end = text.length();
+        while (end > 0) {
+            end = text.offsetByCodePoints(end, -1);
+            String shortened = text.substring(0, end) + "…";
+            if (renderer.getTextWidth(vg, shortened, size, font) <= width) return shortened;
+        }
+        return "";
+    }
+
+    private record Paint(Matrix4f matrix, ScreenRect clip, LongConsumer painter) {}
+}

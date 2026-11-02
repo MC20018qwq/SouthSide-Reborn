@@ -3,6 +3,7 @@ package dev.southside.mixin;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.input.TextInputManager;
+import dev.southside.gui.menu.MenuScreens;
 import net.minecraft.client.gui.DrawContext;
 import dev.southside.utils.ChatUtils;
 import net.minecraft.client.MinecraftClient;
@@ -22,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ScreenMixin {
    @Inject(method = "renderWithTooltip", at = @At("TAIL"))
    private void renderPreedit(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo callback) {
-      TextInputManager.INSTANCE.renderPreedit(context);
+      if (!MenuScreens.renderingPage()) TextInputManager.INSTANCE.renderPreedit(context);
    }
 
    @Inject(
