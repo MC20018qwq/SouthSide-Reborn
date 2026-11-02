@@ -5,7 +5,7 @@ import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ServerSessionResetEvent;
 import dev.southside.event.events.TickEvent;
-import dev.southside.irc.IrcManager;
+import dev.southside.manager.IrcManager;
 import dev.southside.module.impl.render.HUD;
 import dev.southside.module.impl.render.NameProtect;
 import dev.southside.utils.MinecraftInstance;

@@ -115,7 +115,7 @@ public class AutoKnockBack extends Module {
       if (!Module.minecraftClient.player.canSee(player)) {
          return;
       }
-      if (!this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())) {
+      if (!this.throwTimer.hasElapsed(this.delay.getValue().longValue())) {
          return;
       }
 
@@ -167,11 +167,11 @@ public class AutoKnockBack extends Module {
          return;
       }
 
-      if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())
+      if (this.throwTimer.hasElapsed(this.delay.getValue().longValue())
          && this.hasUsableOffhandProjectile() && !this.autoSwitchOnlyMainHand.getValue()) {
          this.throwProjectile(Hand.OFF_HAND);
       }
-      if (this.throwTimer.hasElapsed((double)this.delay.getValue().longValue())) {
+      if (this.throwTimer.hasElapsed(this.delay.getValue().longValue())) {
          int projectileSlot = this.findProjectileSlot();
          if (projectileSlot != -1 && this.autoSwitchOnlyMainHand.getValue()) {
             if (KillAura.targetList.isEmpty() && Module.minecraftClient.player.getInventory().getMainHandStack().getItem() != Items.BOW) {

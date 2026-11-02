@@ -38,7 +38,6 @@ import dev.southside.module.impl.misc.AntiExploit;
 import dev.southside.module.impl.misc.AntiStaff;
 import dev.southside.module.impl.misc.AutoPixelParty;
 import dev.southside.module.impl.misc.AutoPlay;
-import dev.southside.module.impl.misc.AutoReply;
 import dev.southside.module.impl.misc.BlockHunter;
 import dev.southside.module.impl.misc.BundleDupe;
 import dev.southside.module.impl.misc.ChatBypass;
@@ -187,7 +186,6 @@ public class ModuleManager {
       this.registerModule(new ClientSpoof());
       this.registerModule(new BundleDupe());
       this.registerModule(new ChatBypass());
-      this.registerModule(new AutoReply());
       this.registerModule(new Disabler());
       this.registerModule(new AutoPlay());
       this.registerModule(new AntiStaff());

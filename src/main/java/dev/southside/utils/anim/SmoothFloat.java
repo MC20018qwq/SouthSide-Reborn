@@ -38,7 +38,7 @@ public class SmoothFloat {
          step = -speed;
       }
       value = approach(target, value, step);
-      if ((double) Math.abs(target - value) <= 0.05) {
+      if (Math.abs(target - value) <= 0.05) {
          value = target;
       }
    }

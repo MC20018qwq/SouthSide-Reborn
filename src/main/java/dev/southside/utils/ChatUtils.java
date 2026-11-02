@@ -1,8 +1,6 @@
 package dev.southside.utils;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -56,11 +54,4 @@ public interface ChatUtils {
       }
    }
 
-   static void sendReconnectNotice() {
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText text = Text.empty().append(chatPrefix);
-         chatHud.addMessage(text.append(Text.literal("Disconnected, reconnecting...")));
-      }
-   }
 }

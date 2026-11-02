@@ -398,7 +398,7 @@ public class BowSpammer extends Module {
       float gravity = 0.006F;
       float discriminant = speed * speed * speed * speed
          - gravity * (gravity * horizontalRange * horizontalRange + 2.0F * heightDifference * speed * speed);
-      float pitch = -((float)Math.toDegrees(Math.atan(((double)(speed * speed) - Math.sqrt((double)discriminant)) / (double)(gravity * horizontalRange))));
+      float pitch = -(float)Math.toDegrees(Math.atan((speed * speed - Math.sqrt(discriminant)) / (gravity * horizontalRange)));
       if (Float.isNaN(pitch)) {
          pitch = (float)(-Math.atan2(deltaY, horizontalDistance) * 180.0 / Math.PI);
       }

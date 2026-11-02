@@ -203,8 +203,8 @@ public class KillAura extends Module {
    }
 
    private double nextCps() {
-      double minimum = (double)this.minCps.getValue().intValue();
-      double maximum = (double)this.maxCps.getValue().intValue();
+      double minimum = this.minCps.getValue().intValue();
+      double maximum = this.maxCps.getValue().intValue();
       return minimum < maximum ? minimum + (maximum - minimum) * RandomUtils.random.nextDouble() : minimum;
    }
 
@@ -280,7 +280,7 @@ public class KillAura extends Module {
          return;
       }
       if (this.requireRaycastForRotation.getValue()
-         && !ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, (double)this.range.getValue().floatValue(), target.getBoundingBox())) {
+         && !ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, this.range.getValue().floatValue(), target.getBoundingBox())) {
          return;
       }
       RotationUtils.rotationList.add(new Pair<>(rotation, this.rotationPriority()));

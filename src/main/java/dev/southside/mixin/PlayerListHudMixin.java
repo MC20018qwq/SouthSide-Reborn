@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.irc.IrcManager;
+import dev.southside.manager.IrcManager;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.render.NameProtect;

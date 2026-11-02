@@ -77,7 +77,7 @@ public final class GuiUtils {
    }
 
    public static float getDeltaTime() {
-      return (float)deltaTime;
+      return deltaTime;
    }
 
    public static boolean wasMouseDown() {

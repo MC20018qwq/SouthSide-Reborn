@@ -22,10 +22,10 @@ public class WingModel extends EntityModel<PlayerEntityRenderState> {
    }
 
    public void applyWingAnimation(float animationPhase) {
-      this.wing.pitch = (float)Math.toRadians(-80.0) - (float)Math.cos((double)animationPhase) * 0.2F;
-      this.wing.yaw = (float)Math.toRadians(20.0) + (float)Math.sin((double)animationPhase) * 0.4F;
+      this.wing.pitch = (float)Math.toRadians(-80.0) - (float)Math.cos(animationPhase) * 0.2F;
+      this.wing.yaw = (float)Math.toRadians(20.0) + (float)Math.sin(animationPhase) * 0.4F;
       this.wing.roll = (float)Math.toRadians(20.0);
-      this.wingTip.roll = -((float)(Math.sin((double)(animationPhase + 2.0F)) + 0.5)) * 0.75F;
+      this.wingTip.roll = -((float)(Math.sin(animationPhase + 2.0F) + 0.5)) * 0.75F;
    }
 
    public static TexturedModelData getTexturedModelData() {

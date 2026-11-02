@@ -18,7 +18,7 @@ public class Vec2f {
    }
 
    public float length() {
-      return (float)Math.sqrt((double)this.lengthSquared());
+      return (float)Math.sqrt(this.lengthSquared());
    }
 
    public float dot(Vec2f other) {

@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.southside.command.Command;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.utils.ChatUtils;
-import dev.southside.irc.IrcManager;
+import dev.southside.manager.IrcManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.command.CommandSource;
 import net.minecraft.text.HoverEvent;
@@ -17,6 +17,7 @@ import net.minecraft.text.HoverEvent.Action;
 import net.minecraft.util.Formatting;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
+import wtf.southside.WebsocketClient;
 
 public class IrcCommand extends Command {
 
@@ -27,12 +28,12 @@ public class IrcCommand extends Command {
    private int sendIrcMessage(CommandContext<CommandSource> context) {
       String message = StringArgumentType.getString(context, "message");
       if (ClientSettings.ircEnabled.getValue()) {
-         IrcManager.INSTANCE.sendIrcMessage(message);
+         return IrcManager.INSTANCE.sendIrcMessage(message) ? SINGLE_SUCCESS : 0;
       } else {
          this.sendChatErrorPlaceholder("未开启IRC聊天");
       }
 
-      return SINGLE_SUCCESS;
+      return 0;
    }
 
    @Override
@@ -42,6 +43,10 @@ public class IrcCommand extends Command {
    }
 
    private static int listOnlineUsers(CommandContext<CommandSource> context) {
+      if (!WebsocketClient.getInstance().isConnected()) {
+         ChatUtils.sendError(Text.literal("IRC 尚未连接，无法获取在线用户。"));
+         return 0;
+      }
       MutableText message = Text.literal(" ").formatted(Formatting.GRAY).append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ");
       message.append(Text.literal("online(" + UserUUIDList.onlineUsers.size() + "): ").formatted(Formatting.GRAY));
       UserUUIDList.onlineUsers.forEach(user -> appendOnlineUser(message, user));

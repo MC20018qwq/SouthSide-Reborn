@@ -23,7 +23,7 @@ public class SmoothRotationUtil {
          Vec3d eyePos = minecraftClient.player.getEyePos();
          Vec3d offset = faceTarget.subtract(eyePos);
          float yaw = minecraftClient.player.getYaw();
-         double yawRadians = Math.toRadians((double)yaw);
+         double yawRadians = Math.toRadians(yaw);
          double forwardDistance = offset.x * -Math.sin(yawRadians) + offset.z * Math.cos(yawRadians);
          float pitch = (float)Math.toDegrees(-Math.atan2(offset.y, Math.abs(forwardDistance)));
          return new Rotation(yaw, pitch);

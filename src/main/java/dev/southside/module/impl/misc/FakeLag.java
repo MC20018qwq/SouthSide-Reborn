@@ -8,7 +8,7 @@ import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.Render3DEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.event.events.RotationEvent;
-import dev.southside.irc.IrcManager;
+import dev.southside.manager.IrcManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;

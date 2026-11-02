@@ -122,7 +122,7 @@ public class BalanceHitselect extends Module {
       }
       double deltaX = target.getX() - minecraftClient.player.getX();
       double deltaZ = target.getZ() - minecraftClient.player.getZ();
-      double yawDifference = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - (double)minecraftClient.player.getYaw() - 90.0;
+      double yawDifference = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - minecraftClient.player.getYaw() - 90.0;
       yawDifference = MathHelper.wrapDegrees(yawDifference);
       return Math.abs(yawDifference) <= fieldOfView / 2.0;
    }

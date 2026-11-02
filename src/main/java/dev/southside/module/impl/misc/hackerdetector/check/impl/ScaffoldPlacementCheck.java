@@ -18,7 +18,7 @@ public class ScaffoldPlacementCheck implements NormalCheck {
 
    public double expectedPlacementIntervalMillis(boolean useStandingThreshold, boolean sneaking, boolean previouslySneaking, float yaw) {
       if (!useStandingThreshold && sneaking && previouslySneaking) {
-         double yawAdjustment = 110.0 * Math.abs(Math.cos(2.0 * Math.toRadians((double) yaw)));
+         double yawAdjustment = 110.0 * Math.abs(Math.cos(2.0 * Math.toRadians(yaw)));
          return 328.0 + yawAdjustment;
       }
       return 238.0;

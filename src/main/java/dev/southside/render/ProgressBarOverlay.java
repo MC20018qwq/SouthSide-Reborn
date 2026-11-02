@@ -188,7 +188,7 @@ public class ProgressBarOverlay implements MinecraftInstance {
    }
 
    private static void drawClassicBar(DrawContext context, float progress, int x, int y, int width, float alpha) {
-      int fillWidth = (int)Math.ceil((double)((float)width * progress));
+      int fillWidth = (int)Math.ceil(width * progress);
       int borderColor = multiplyAlpha(1627389951, alpha);
       int fillColor = multiplyAlpha(-11552513, alpha);
       context.fill(x - 1, y - 1, x + width + 1, y, borderColor);
@@ -343,7 +343,7 @@ public class ProgressBarOverlay implements MinecraftInstance {
 
    private record ProgressRenderEntry(long id, int totalSteps, int currentStep, String label, Text text, boolean hasLabel, int index, float alpha) {
       float progress() {
-         float ratio = this.totalSteps <= 0 ? 0.0F : (float)this.currentStep / (float)this.totalSteps;
+         float ratio = this.totalSteps <= 0 ? 0.0F : (float)this.currentStep / this.totalSteps;
          return MathHelper.clamp(ratio, 0.0F, 1.0F);
       }
    }

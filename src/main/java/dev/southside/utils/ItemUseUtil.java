@@ -14,7 +14,7 @@ public class ItemUseUtil {
       double retainedX = velocity.x * (1.0 - blendFactor);
       double retainedZ = velocity.z * (1.0 - blendFactor);
       double acceleration = speed * blendFactor;
-      double yawRadians = Math.toRadians((double)yaw);
+      double yawRadians = Math.toRadians(yaw);
       double x = -Math.sin(yawRadians) * acceleration + retainedX;
       double z = Math.cos(yawRadians) * acceleration + retainedZ;
       return new Vec3d(x, velocity.y, z);

@@ -58,9 +58,9 @@ public class BlockPathFinder {
    public static final double diagonal3dCost = Math.sqrt(3.0);
 
    public static double distance(BlockPos from, BlockPos to) {
-      double dx = (double)(from.getX() - to.getX());
-      double dy = (double)(from.getY() - to.getY());
-      double dz = (double)(from.getZ() - to.getZ());
+      double dx = from.getX() - to.getX();
+      double dy = from.getY() - to.getY();
+      double dz = from.getZ() - to.getZ();
       return Math.sqrt(dx * dx + dy * dy + dz * dz);
    }
 
@@ -200,7 +200,7 @@ public class BlockPathFinder {
    public static double chunkDistance(ChunkPos from, ChunkPos to) {
       int dx = from.x - to.x;
       int dz = from.z - to.z;
-      return Math.sqrt((double)(dx * dx + dz * dz));
+      return Math.sqrt(dx * dx + dz * dz);
    }
 
    public static double getMoveCost(int[] offset) {

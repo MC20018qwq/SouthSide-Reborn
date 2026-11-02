@@ -110,7 +110,7 @@ public class ChestAura extends Module {
    private BlockPos findNearestChest() {
       BlockPos origin = minecraftClient.player.getBlockPos();
       Vec3d playerPosition = minecraftClient.player.getPos();
-      int radius = (int)Math.ceil((double)this.range.getValue().floatValue());
+      int radius = (int)Math.ceil(this.range.getValue().floatValue());
       BlockPos nearest = null;
       double nearestDistance = Double.MAX_VALUE;
       for (int x = -radius; x <= radius; x++) {

@@ -63,8 +63,8 @@ public class MathUtils {
    }
 
    public static double cosOfAngleDifference(float firstAngleDegrees, float secondAngleDegrees) {
-      double firstRadians = Math.toRadians((double)firstAngleDegrees);
-      double secondRadians = Math.toRadians((double)secondAngleDegrees);
+      double firstRadians = Math.toRadians(firstAngleDegrees);
+      double secondRadians = Math.toRadians(secondAngleDegrees);
       double firstCos = Math.cos(firstRadians);
       double firstSin = Math.sin(firstRadians);
       double secondCos = Math.cos(secondRadians);

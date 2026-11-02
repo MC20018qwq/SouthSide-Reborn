@@ -2,7 +2,7 @@ package dev.southside;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import dev.southside.ai.DeepSeekChatClient;
+import dev.southside.auth.LoginService;
 import dev.southside.manager.CommandManager;
 import dev.southside.manager.ConfigManager;
 import cc.polyfrost.oneconfig.internal.OneConfig;
@@ -11,7 +11,6 @@ import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.orbit.IEventBus;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.ModuleManager;
-import dev.southside.ai.GptPromptSync;
 import dev.southside.player.FriendManager;
 import dev.southside.render.FontManager;
 import dev.southside.render.nanovg.NanoVgFontRenderer;
@@ -24,7 +23,7 @@ import dev.southside.render.ShaderType;
 import dev.southside.render.StickerManager;
 import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.utils.AttackCounter;
-import dev.southside.irc.IrcManager;
+import dev.southside.manager.IrcManager;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.text.NameProtectManager;
 import dev.southside.utils.OwnBedTracker;
@@ -57,7 +56,7 @@ import org.apache.logging.log4j.Logger;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
-import wtf.southside.UserUUIDList;
+import wtf.southside.WebsocketClient;
 
 public class Southside implements ClientModInitializer, MinecraftInstance {
    public static String NAME;
@@ -77,6 +76,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    public StickerManager stickerManager;
    public ScheduledExecutorService scheduler;
    public AtomicBoolean shutdownStarted;
+   private LoginService loginService = LoginService.unavailable();
 
    public void shutdown() {
       if (!this.shutdownStarted.compareAndSet(false, true)) {
@@ -89,8 +89,9 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
          exception.printStackTrace();
       }
 
+      this.loginService.logout();
+      WebsocketClient.getInstance().disconnect();
       NanoVgCleanup.shutdown();
-      DeepSeekChatClient.resetHistory();
       EventManager.INSTANCE.postShutdownEvent();
    }
 
@@ -124,6 +125,18 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.scheduler;
    }
 
+   public LoginService getLoginService() {
+      return this.loginService;
+   }
+
+   public void setLoginService(LoginService replacement) {
+      Objects.requireNonNull(replacement, "replacement");
+      if (this.loginService != replacement) {
+         this.loginService.logout();
+         this.loginService = replacement;
+      }
+   }
+
    @Generated
    public ModuleManager getModuleManager() {
       return this.moduleManager;
@@ -139,7 +152,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       initializeClientUtilities();
 
       log("Finish Initializing");
-      UserUUIDList.startUuidSync();
       Runtime runtime = Runtime.getRuntime();
       Thread shutdownHook = new Thread(this::shutdown);
       Objects.requireNonNull(runtime).addShutdownHook(shutdownHook);
@@ -152,7 +164,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       subscribeEventListener(this.eventBus, BlinkUtils.instance);
       subscribeEventListener(this.eventBus, PathFinder.INSTANCE);
       subscribeEventListener(this.eventBus, AttackCounter.instance);
-      subscribeEventListener(this.eventBus, GptPromptSync.INSTANCE);
       subscribeEventListener(this.eventBus, IrcManager.INSTANCE);
 
       this.chestTracker = new ChestTracker();
@@ -201,7 +212,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    private void initializeClientUtilities() {
-      DeepSeekChatClient.initialize();
       new RotationUtils();
       new PlayerUtils().registerEvents();
       NameProtectManager.initialize();

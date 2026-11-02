@@ -58,8 +58,8 @@ public class KawaseBlurRenderer implements MinecraftInstance {
 
       for (int level = 1; (float)level <= levels; level++) {
          SimpleFramebuffer levelBuffer = new SimpleFramebuffer(
-            (int)((double)client.getWindow().getWidth() / Math.pow(2.0, (double)level)),
-            (int)((double)client.getWindow().getWidth() / Math.pow(2.0, (double)level)),
+            (int)(client.getWindow().getWidth() / Math.pow(2.0, level)),
+            (int)(client.getWindow().getWidth() / Math.pow(2.0, level)),
             false
          );
          levelBuffer.setTexFilter(9729);

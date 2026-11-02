@@ -102,7 +102,7 @@ public class AutoRod extends Module {
       }
       long now = System.currentTimeMillis();
       if (this.rodThrown) {
-         if (this.target != null && minecraftClient.player.getPos().distanceTo(this.target.getPos()) < (double)this.minRange.getValue().floatValue()
+         if (this.target != null && minecraftClient.player.getPos().distanceTo(this.target.getPos()) < this.minRange.getValue().floatValue()
             || now >= this.retractAt) {
             this.retractRod();
          }
@@ -160,7 +160,7 @@ public class AutoRod extends Module {
    }
 
    private void prepareCast(long now) {
-      if (!this.rodTimer.hasPassed((long)this.delay.getValue().intValue())) {
+      if (!this.rodTimer.hasPassed(this.delay.getValue().intValue())) {
          return;
       }
       List<Entity> candidates = KillAura.target != null
@@ -175,7 +175,7 @@ public class AutoRod extends Module {
       }
       this.rodTimer.reset();
       double predictionDuration = this.keepTime.getValue().doubleValue() / 50.0;
-      this.retractAt = now + (long)this.keepTime.getValue().intValue();
+      this.retractAt = now + this.keepTime.getValue().intValue();
       this.target = player;
       Vec3d predictedPosition = this.predictTargetPosition(player, predictionDuration);
       if (predictedPosition == null || this.isThrowPathBlocked(predictedPosition, predictionDuration)) {

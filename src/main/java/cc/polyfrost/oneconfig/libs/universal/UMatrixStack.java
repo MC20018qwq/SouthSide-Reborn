@@ -46,7 +46,7 @@ public final class UMatrixStack {
             float inverseX = 1.0F / x;
             float inverseY = 1.0F / y;
             float inverseZ = 1.0F / z;
-            float inverseVolumeRoot = (float)Math.cbrt((double)(inverseX * inverseY * inverseZ));
+            float inverseVolumeRoot = (float)Math.cbrt(inverseX * inverseY * inverseZ);
             Matrix3f normalTransform = new Matrix3f();
             normalTransform.m00 = inverseVolumeRoot * inverseX;
             normalTransform.m11 = inverseVolumeRoot * inverseY;

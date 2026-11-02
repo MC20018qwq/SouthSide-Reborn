@@ -120,7 +120,7 @@ public class ChromaJS {
             if (!(rgbComponents[rgbIndex] > 0.04045F)) {
                rgbComponents[rgbIndex] /= 12.92F;
             } else {
-               rgbComponents[rgbIndex] = (float)Math.pow(((double)rgbComponents[rgbIndex] + 0.055) / 1.055, 2.4);
+               rgbComponents[rgbIndex] = (float)Math.pow((rgbComponents[rgbIndex] + 0.055) / 1.055, 2.4);
             }
             rgbComponents[rgbIndex] = (float)((double)rgbComponents[rgbIndex] * 100.0);
          }

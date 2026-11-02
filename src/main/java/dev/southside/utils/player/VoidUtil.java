@@ -52,9 +52,9 @@ public final class VoidUtil {
       if (MinecraftInstance.client.player != null && MinecraftInstance.client.world != null) {
          Vec3d playerPosition = MinecraftInstance.client.player.getPos();
          BlockPos behindPosition = new BlockPos(
-            (int)Math.floor(playerPosition.x + Math.sin(Math.toRadians((double)MinecraftInstance.client.player.getYaw())) * 0.8),
+            (int)Math.floor(playerPosition.x + Math.sin(Math.toRadians(MinecraftInstance.client.player.getYaw())) * 0.8),
             (int)Math.floor(playerPosition.y),
-            (int)Math.floor(playerPosition.z + -Math.cos(Math.toRadians((double)MinecraftInstance.client.player.getYaw())) * 0.8)
+            (int)Math.floor(playerPosition.z + -Math.cos(Math.toRadians(MinecraftInstance.client.player.getYaw())) * 0.8)
          );
          if (MinecraftInstance.client.world.getBlockState(behindPosition).getBlock() == Blocks.LAVA) {
             return false;

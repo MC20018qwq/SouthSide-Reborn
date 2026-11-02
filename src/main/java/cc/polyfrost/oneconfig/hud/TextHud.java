@@ -84,7 +84,7 @@ public abstract class TextHud extends BasicHud {
    }
 
    protected float getLineWidth(String line, float scale) {
-      return (float)Platform.getGLPlatform().getStringWidth(line) * scale;
+      return Platform.getGLPlatform().getStringWidth(line) * scale;
    }
 
    @Override
@@ -107,7 +107,7 @@ public abstract class TextHud extends BasicHud {
 
    @Override
    public float getHeight(float scale, boolean example) {
-      return lines == null ? 0.0F : (float)(lines.size() * 12 - 4) * scale;
+      return lines == null ? 0.0F : (lines.size() * 12 - 4) * scale;
    }
 
    @Override

@@ -322,7 +322,7 @@ public class RotationUtils implements MinecraftInstance {
       float horizontalRange = floatHorizontalDistance;
       float gravity = 0.006F;
       float discriminant = launchSpeed * launchSpeed * launchSpeed * launchSpeed - gravity * (gravity * horizontalRange * horizontalRange + 2.0F * heightDelta * launchSpeed * launchSpeed);
-      float pitch = -((float)Math.toDegrees(Math.atan(((double)(launchSpeed * launchSpeed) - Math.sqrt((double)discriminant)) / (double)(gravity * horizontalRange))));
+      float pitch = -(float)Math.toDegrees(Math.atan((launchSpeed * launchSpeed - Math.sqrt(discriminant)) / (gravity * horizontalRange)));
       return new Rotation(yaw, pitch);
    }
 
@@ -370,7 +370,7 @@ public class RotationUtils implements MinecraftInstance {
       }
 
       Float boxedEyeHeight = eyeHeight;
-      Vec3d eyePosition = pos.add(horizontalOffset, (double)boxedEyeHeight.floatValue(), 0.0);
+      Vec3d eyePosition = pos.add(horizontalOffset, boxedEyeHeight.floatValue(), 0.0);
       Vec3 offset = faceTarget.subtract(new Vec3(eyePosition.x, eyePosition.y, eyePosition.z));
       return new Rotation(
          (float)(MathHelper.atan2(offset.getZ(), offset.getX()) * 180.0F / (float)Math.PI) - 90.0F,
@@ -399,7 +399,7 @@ public class RotationUtils implements MinecraftInstance {
          movementYaw += 90.0F * strafeMultiplier;
       }
 
-      return Math.toRadians((double)movementYaw);
+      return Math.toRadians(movementYaw);
    }
 
    public static float[] getRotationToEntityCenter(Entity target) {
@@ -832,7 +832,7 @@ public class RotationUtils implements MinecraftInstance {
       }
 
       double halfExtentV = extentV * 0.5;
-      double headingRadians = Math.toRadians((double)(yaw + 90.0F));
+      double headingRadians = Math.toRadians(yaw + 90.0F);
       Vec3d rayDirection = new Vec3d(Math.cos(headingRadians), 0.0, Math.sin(headingRadians));
       Vec3d faceNormal = new Vec3d((double)face.getOffsetX(), (double)face.getOffsetY(), (double)face.getOffsetZ());
       double directionDotNormal = faceNormal.dotProduct(rayDirection);
@@ -1247,8 +1247,8 @@ public class RotationUtils implements MinecraftInstance {
       double rayRange = 6.0;
       float yaw = getPlayerRotationToPoint(target.getPos()).yaw;
       float pitch = getPlayerRotationToPoint(target.getPos()).pitch;
-      double negativeYawRadians = Math.toRadians((double)(-yaw));
-      double negativePitchRadians = Math.toRadians((double)(-pitch));
+      double negativeYawRadians = Math.toRadians(-yaw);
+      double negativePitchRadians = Math.toRadians(-pitch);
       double directionX = Math.cos(negativePitchRadians) * Math.sin(negativeYawRadians);
       double directionY = Math.sin(negativePitchRadians);
       double directionZ = Math.cos(negativePitchRadians) * Math.cos(negativeYawRadians);
@@ -1381,7 +1381,7 @@ public class RotationUtils implements MinecraftInstance {
          }
 
          points.add(new Vec3d(sideCenterX, sideCenterY, sideCenterZ));
-         double yawRadians = Math.toRadians((double)yaw);
+         double yawRadians = Math.toRadians(yaw);
          double directionX = -Math.sin(yawRadians);
          double directionZ = Math.cos(yawRadians);
          double columnX = sideCenterX;

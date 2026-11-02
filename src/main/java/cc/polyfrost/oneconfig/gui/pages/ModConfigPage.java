@@ -143,7 +143,7 @@ public class ModConfigPage extends Page {
       for (BasicButton button : this.categories) {
          if (button.getWidth() == 0) {
             button.setWidth(
-               (int)(Math.ceil((double)(NanoVGHelper.INSTANCE.getTextWidth(context, button.getText(), 12.0F, Fonts.defaultFont) / 8.0F)) * 8.0 + 16.0)
+               (int)(Math.ceil(NanoVGHelper.INSTANCE.getTextWidth(context, button.getText(), 12.0F, Fonts.defaultFont) / 8.0F) * 8.0 + 16.0)
             );
          }
          if (buttonX + button.getWidth() >= x + 1024 - 16) {

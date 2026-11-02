@@ -6,7 +6,6 @@ import com.mojang.serialization.Lifecycle;
 import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.command.impl.BindCommand;
-import dev.southside.command.impl.ChatCommand;
 import dev.southside.command.impl.ConfigCommand;
 import dev.southside.command.impl.FakePlayerCommand;
 import dev.southside.command.impl.FriendCommand;
@@ -45,7 +44,6 @@ public class CommandManager {
 
    public void init() {
       Southside.INSTANCE.getEventBus().registerListenerObject(this);
-      this.registerCommand(new ChatCommand());
       this.registerCommand(new BindCommand());
       this.registerCommand(new ToggleCommand());
       this.registerCommand(new ConfigCommand());

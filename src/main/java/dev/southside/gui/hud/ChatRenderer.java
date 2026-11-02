@@ -183,8 +183,8 @@ public class ChatRenderer {
    private static void drawChatLines(DrawContext context, ChatHudAccessor chat, int tick, boolean focused,
       boolean limitMessageAge, double chatOpacity, int lineHeight, int textYOffset, int bottom,
       int hoveredLine, float scroll, int visibleLineCount, float openAlpha, float slideOffset) {
-      int first = Math.max(0, (int) Math.floor((double) scroll) - 1);
-      int end = Math.min(chat.getVisibleMessages().size(), (int) Math.ceil((double) scroll) + visibleLineCount + 1);
+      int first = Math.max(0, (int) Math.floor(scroll) - 1);
+      int end = Math.min(chat.getVisibleMessages().size(), (int) Math.ceil(scroll) + visibleLineCount + 1);
       for (int index = first; index < end; index++) {
          Visible line = chat.getVisibleMessages().get(index);
          if (line == null) {

@@ -194,7 +194,7 @@ public class ItemUtil {
          }
       }
       score += EnchantmentUtil.getLevel(Enchantments.PROTECTION, stack);
-      return (float) score;
+      return score;
    }
 
    public static float getToolMiningSpeed(ItemStack stack) {
@@ -213,7 +213,7 @@ public class ItemUtil {
       }
       int efficiency = EnchantmentUtil.getLevel(Enchantments.EFFICIENCY, stack);
       if (efficiency > 0) {
-         score += (float) efficiency * 0.0075F;
+         score += efficiency * 0.0075F;
       }
       return score;
    }
@@ -240,7 +240,7 @@ public class ItemUtil {
       }
       int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
       if (sharpness > 0) {
-         score += 1.25F * (float) sharpness;
+         score += 1.25F * sharpness;
       }
       return score;
    }
@@ -259,7 +259,7 @@ public class ItemUtil {
       }
       int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
       if (sharpness > 0) {
-         score += 1.25F * (float) sharpness;
+         score += 1.25F * sharpness;
       }
       return (int) (score * 100.0F);
    }
@@ -271,7 +271,7 @@ public class ItemUtil {
       int score = EnchantmentUtil.getLevel(Enchantments.QUICK_CHARGE, stack);
       score += EnchantmentUtil.getLevel(Enchantments.MULTISHOT, stack);
       score += EnchantmentUtil.getLevel(Enchantments.PIERCING, stack);
-      return (float) score;
+      return score;
    }
 
    public static int getCrossbowScoreInt(ItemStack stack) {
@@ -283,11 +283,11 @@ public class ItemUtil {
          return 0.0F;
       }
       float score = 10.0F;
-      score += (float) EnchantmentUtil.getLevel(Enchantments.PUNCH, stack) / 10.0F;
-      score += (float) EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
-      score += (float) EnchantmentUtil.getLevel(Enchantments.FLAME, stack);
-      score += (float) EnchantmentUtil.getLevel(Enchantments.POWER, stack);
-      return score + (float) stack.getDamage() / (float) stack.getMaxDamage();
+      score += EnchantmentUtil.getLevel(Enchantments.PUNCH, stack) / 10.0F;
+      score += EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
+      score += EnchantmentUtil.getLevel(Enchantments.FLAME, stack);
+      score += EnchantmentUtil.getLevel(Enchantments.POWER, stack);
+      return score + (float) stack.getDamage() / stack.getMaxDamage();
    }
 
    public static int getBowPowerScoreInt(ItemStack stack) {
@@ -299,11 +299,11 @@ public class ItemUtil {
          return 0.0F;
       }
       float score = 10.0F;
-      score += (float) EnchantmentUtil.getLevel(Enchantments.PUNCH, stack);
-      score += (float) EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
-      score += (float) EnchantmentUtil.getLevel(Enchantments.FLAME, stack);
-      score += (float) EnchantmentUtil.getLevel(Enchantments.POWER, stack) / 10.0F;
-      return score + (float) stack.getDamage() / (float) stack.getMaxDamage();
+      score += EnchantmentUtil.getLevel(Enchantments.PUNCH, stack);
+      score += EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
+      score += EnchantmentUtil.getLevel(Enchantments.FLAME, stack);
+      score += EnchantmentUtil.getLevel(Enchantments.POWER, stack) / 10.0F;
+      return score + (float) stack.getDamage() / stack.getMaxDamage();
    }
 
    public static int getBowPunchScoreInt(ItemStack stack) {
@@ -315,11 +315,11 @@ public class ItemUtil {
          return 0.0F;
       }
       float score = 10.0F;
-      score += (float) EnchantmentUtil.getLevel(Enchantments.FLAME, stack) * 2.0F;
-      score += (float) EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
-      score += (float) EnchantmentUtil.getLevel(Enchantments.POWER, stack) / 10.0F;
-      score += (float) EnchantmentUtil.getLevel(Enchantments.PUNCH, stack) / 10.0F;
-      return score + (float) stack.getDamage() / (float) stack.getMaxDamage();
+      score += EnchantmentUtil.getLevel(Enchantments.FLAME, stack) * 2.0F;
+      score += EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
+      score += EnchantmentUtil.getLevel(Enchantments.POWER, stack) / 10.0F;
+      score += EnchantmentUtil.getLevel(Enchantments.PUNCH, stack) / 10.0F;
+      return score + (float) stack.getDamage() / stack.getMaxDamage();
    }
 
    public static int getBowFlameScoreInt(ItemStack stack) {

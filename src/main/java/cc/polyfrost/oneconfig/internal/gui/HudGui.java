@@ -73,7 +73,7 @@ public class HudGui extends UScreen implements GuiPause {
    @Override
    public void onDrawScreen(@NotNull UMatrixStack matrices, DrawContext context, int mouseX, int mouseY, float partialTicks) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      int lineWidth = Math.max(1, Math.round(Math.min((float)UResolution.getWindowWidth() / 1920.0F, (float)UResolution.getWindowHeight() / 1080.0F)));
+      int lineWidth = Math.max(1, Math.round(Math.min(UResolution.getWindowWidth() / 1920.0F, UResolution.getWindowHeight() / 1080.0F)));
       if (isDragging) {
          renderer.setupAndDraw(vg -> setHudPositions(vg, mouseX, mouseY, true, true, lineWidth));
       } else if (isSelecting) {
@@ -121,31 +121,31 @@ public class HudGui extends UScreen implements GuiPause {
 
       if (isSelecting) {
          renderer.setupAndDraw(true, vg -> renderer.drawRect(
-            vg, selectX, selectY, (float)mouseX - selectX, (float)mouseY - selectY, new Color(0, 0, 255, 100).getRGB()
+            vg, selectX, selectY, mouseX - selectX, mouseY - selectY, new Color(0, 0, 255, 100).getRGB()
          ));
       }
    }
 
    private static void drawSelectionBorder(NanoVGHelper renderer, Position position, float scale, int lineWidth, long vg) {
       renderer.drawLine(
-         vg, position.getX() * scale - (float)lineWidth / 2.0F, position.getY() * scale - (float)lineWidth / 2.0F,
-         position.getRightX() * scale + (float)lineWidth / 2.0F, position.getY() * scale - (float)lineWidth / 2.0F,
-         (float)lineWidth, new Color(255, 255, 255).getRGB()
+         vg, position.getX() * scale - lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
+         position.getRightX() * scale + lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
+         lineWidth, new Color(255, 255, 255).getRGB()
       );
       renderer.drawLine(
-         vg, position.getX() * scale - (float)lineWidth / 2.0F, position.getBottomY() * scale + (float)lineWidth / 2.0F,
-         position.getRightX() * scale + (float)lineWidth / 2.0F, position.getBottomY() * scale + (float)lineWidth / 2.0F,
-         (float)lineWidth, new Color(255, 255, 255).getRGB()
+         vg, position.getX() * scale - lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
+         position.getRightX() * scale + lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
+         lineWidth, new Color(255, 255, 255).getRGB()
       );
       renderer.drawLine(
-         vg, position.getX() * scale - (float)lineWidth / 2.0F, position.getY() * scale - (float)lineWidth / 2.0F,
-         position.getX() * scale - (float)lineWidth / 2.0F, position.getBottomY() * scale + (float)lineWidth / 2.0F,
-         (float)lineWidth, new Color(255, 255, 255).getRGB()
+         vg, position.getX() * scale - lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
+         position.getX() * scale - lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
+         lineWidth, new Color(255, 255, 255).getRGB()
       );
       renderer.drawLine(
-         vg, position.getRightX() * scale + (float)lineWidth / 2.0F, position.getY() * scale - (float)lineWidth / 2.0F,
-         position.getRightX() * scale + (float)lineWidth / 2.0F, position.getBottomY() * scale + (float)lineWidth / 2.0F,
-         (float)lineWidth, new Color(255, 255, 255).getRGB()
+         vg, position.getRightX() * scale + lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
+         position.getRightX() * scale + lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
+         lineWidth, new Color(255, 255, 255).getRGB()
       );
    }
 
@@ -173,8 +173,8 @@ public class HudGui extends UScreen implements GuiPause {
       isScaling = false;
       if (editingHuds.size() == 1) {
          Position position = ((Hud)editingHuds.keySet().toArray()[0]).position.getValue();
-         if (mouseX >= (double)(position.getRightX() - 7.0F) && mouseX <= (double)(position.getRightX() + 7.0F)
-            && mouseY >= (double)(position.getBottomY() - 7.0F) && mouseY <= (double)(position.getBottomY() + 7.0F)) {
+         if (mouseX >= (position.getRightX() - 7.0F) && mouseX <= (position.getRightX() + 7.0F)
+            && mouseY >= (position.getBottomY() - 7.0F) && mouseY <= (position.getBottomY() + 7.0F)) {
             isScaling = true;
             return;
          }
@@ -190,8 +190,8 @@ public class HudGui extends UScreen implements GuiPause {
             }
             isDragging = true;
             editingHuds.forEach((selectedHud, offset) -> offset.setOffset(
-               (float)(mouseX - (double)selectedHud.position.getValue().getX()),
-               (float)(mouseY - (double)selectedHud.position.getValue().getY())
+               (float)(mouseX - selectedHud.position.getValue().getX()),
+               (float)(mouseY - selectedHud.position.getValue().getY())
             ));
             return;
          }
@@ -285,13 +285,13 @@ public class HudGui extends UScreen implements GuiPause {
          if (locked) {
             if (x < 0.0F) {
                x = 0.0F;
-            } else if (x + position.getWidth() > (float)UResolution.getScaledWidth()) {
-               x = (float)UResolution.getScaledWidth() - position.getWidth();
+            } else if (x + position.getWidth() > UResolution.getScaledWidth()) {
+               x = UResolution.getScaledWidth() - position.getWidth();
             }
             if (y < 0.0F) {
                y = 0.0F;
-            } else if (y + position.getHeight() > (float)UResolution.getScaledHeight()) {
-               y = (float)UResolution.getScaledHeight() - position.getHeight();
+            } else if (y + position.getHeight() > UResolution.getScaledHeight()) {
+               y = UResolution.getScaledHeight() - position.getHeight();
             }
          }
          position.setPosition(x, y);
@@ -332,7 +332,7 @@ public class HudGui extends UScreen implements GuiPause {
 
    private ArrayList<Float> getXSnappingLines() {
       ArrayList<Float> lines = new ArrayList<>();
-      lines.add((float)UResolution.getScaledWidth() / 2.0F);
+      lines.add(UResolution.getScaledWidth() / 2.0F);
       for (Hud hud : HudCore.huds.values()) {
          if (hud.isEnabled() && !editingHuds.containsKey(hud)) {
             lines.add(hud.position.getValue().getX());
@@ -368,7 +368,7 @@ public class HudGui extends UScreen implements GuiPause {
 
    private ArrayList<Float> getYSnappingLines() {
       ArrayList<Float> lines = new ArrayList<>();
-      lines.add((float)UResolution.getScaledHeight() / 2.0F);
+      lines.add(UResolution.getScaledHeight() / 2.0F);
       for (Hud hud : HudCore.huds.values()) {
          if (hud.isEnabled() && !editingHuds.containsKey(hud)) {
             lines.add(hud.position.getValue().getY());
@@ -408,8 +408,8 @@ public class HudGui extends UScreen implements GuiPause {
          NVGAsset image = assets.getNVGImage(url);
          int width = image.getWidth();
          int height = image.getHeight();
-         float scale = Math.min(300.0F / (float)width, 300.0F / (float)height);
-         HudCore.huds.put(new HUD("bigrat", null), new ImageHud(url, (float)width * scale, (float)height * scale));
+         float scale = Math.min(300.0F / width, 300.0F / height);
+         HudCore.huds.put(new HUD("bigrat", null), new ImageHud(url, width * scale, height * scale));
       }
    }
 

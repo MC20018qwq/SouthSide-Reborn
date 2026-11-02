@@ -14,8 +14,8 @@ public class HitBox extends Module {
    }
 
    public Box expandBoundingBox(Box bounds) {
-      double horizontal = (double)(this.horizontalExpansion.getValue().floatValue() / 2.0F);
-      double vertical = (double)(this.verticalExpansion.getValue().floatValue() / 2.0F);
+      double horizontal = this.horizontalExpansion.getValue().floatValue() / 2.0F;
+      double vertical = this.verticalExpansion.getValue().floatValue() / 2.0F;
       return new Box(
          bounds.minX - horizontal, bounds.minY - vertical, bounds.minZ - horizontal,
          bounds.maxX + horizontal, bounds.maxY + vertical, bounds.maxZ + horizontal

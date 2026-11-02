@@ -16,7 +16,7 @@ public class TimerUtil {
    }
 
    public TimerUtil startAfter(int delayMillis) {
-      this.startTime = this.nowMillis() + (long)delayMillis;
+      this.startTime = this.nowMillis() + delayMillis;
       return this;
    }
 
@@ -25,7 +25,7 @@ public class TimerUtil {
    }
 
    public boolean hasElapsed(double durationMillis) {
-      return durationMillis == 0.0 || (double)(this.nowMillis() - this.startTime) >= durationMillis;
+      return durationMillis == 0.0 || this.nowMillis() - this.startTime >= durationMillis;
    }
 
    public void setStartTime(long timestampMillis) {

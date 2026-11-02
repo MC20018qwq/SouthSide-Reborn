@@ -141,9 +141,9 @@ public class PathFinder {
          return;
       }
 
-      double deltaX = (double) nearest.getX() + 0.5 - position.x;
-      double deltaZ = (double) nearest.getZ() + 0.5 - position.z;
-      double deltaY = (double) nearest.getY() - position.y;
+      double deltaX = nearest.getX() + 0.5 - position.x;
+      double deltaZ = nearest.getZ() + 0.5 - position.z;
+      double deltaY = nearest.getY() - position.y;
       double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
       if (lastPosition == null) {
          lastPosition = position;
@@ -219,10 +219,10 @@ public class PathFinder {
          return true;
       }
       Vec3d position = minecraftClient.player.getPos();
-      double deltaX = position.x - ((double) target.getX() + 0.5);
-      double deltaZ = position.z - ((double) target.getZ() + 0.5);
+      double deltaX = position.x - (target.getX() + 0.5);
+      double deltaZ = position.z - (target.getZ() + 0.5);
       double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
-      double verticalDistance = Math.abs(position.y - (double) target.getY());
+      double verticalDistance = Math.abs(position.y - target.getY());
       return horizontalDistance <= 0.7 && verticalDistance <= 0.9;
    }
 

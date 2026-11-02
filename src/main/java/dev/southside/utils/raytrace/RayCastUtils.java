@@ -40,8 +40,8 @@ public class RayCastUtils implements MinecraftInstance {
       Vec3d origin = player.getCameraPosVec(1.0F);
       float pitch = rotation.getPitch();
       float yaw = rotation.getYaw();
-      float shiftedYawRadians = (float)Math.toRadians((double)(-yaw - 180.0F));
-      float negativePitchRadians = (float)Math.toRadians((double)(-pitch));
+      float shiftedYawRadians = (float)Math.toRadians(-yaw - 180.0F);
+      float negativePitchRadians = (float)Math.toRadians(-pitch);
       float directionX = MathHelper.cos(negativePitchRadians) * MathHelper.sin(shiftedYawRadians);
       float directionY = MathHelper.sin(negativePitchRadians);
       float directionZ = MathHelper.cos(negativePitchRadians) * MathHelper.cos(shiftedYawRadians);
@@ -201,10 +201,10 @@ public class RayCastUtils implements MinecraftInstance {
       if (client.player != null && client.world != null) {
          Vec3d origin = client.player.getCameraPosVec(1.0F);
          Rotation rotation = new Rotation(yaw, pitch);
-         float shiftedYawCos = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float shiftedYawSin = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float negativePitchCos = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
-         float pitchSin = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
+         float shiftedYawCos = (float)Math.cos(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI);
+         float shiftedYawSin = (float)Math.sin(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI);
+         float negativePitchCos = (float)(-Math.cos(-rotation.getPitch() * (float) (Math.PI / 180.0)));
+         float pitchSin = (float)Math.sin(-rotation.getPitch() * (float) (Math.PI / 180.0));
          Vec3d rayDirection = new Vec3d((double)(shiftedYawSin * negativePitchCos), (double)pitchSin, (double)(shiftedYawCos * negativePitchCos));
          Vec3d end = origin.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
          return client.world.raycast(new RaycastContext(origin, end, ShapeType.OUTLINE, FluidHandling.NONE, client.player));
@@ -222,10 +222,10 @@ public class RayCastUtils implements MinecraftInstance {
       if (viewEntity != null && client.world != null) {
          float tickDelta = client.getRenderTickCounter().getTickDelta(false);
          Vec3d origin = viewEntity.getCameraPosVec(tickDelta);
-         float shiftedYawCos = (float)Math.cos((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float shiftedYawSin = (float)Math.sin((double)(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI));
-         float negativePitchCos = (float)(-Math.cos((double)(-rotation.getPitch() * (float) (Math.PI / 180.0))));
-         float pitchSin = (float)Math.sin((double)(-rotation.getPitch() * (float) (Math.PI / 180.0)));
+         float shiftedYawCos = (float)Math.cos(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI);
+         float shiftedYawSin = (float)Math.sin(-rotation.getYaw() * (float) (Math.PI / 180.0) - (float) Math.PI);
+         float negativePitchCos = (float)(-Math.cos(-rotation.getPitch() * (float) (Math.PI / 180.0)));
+         float pitchSin = (float)Math.sin(-rotation.getPitch() * (float) (Math.PI / 180.0));
          Vec3d rayDirection = new Vec3d((double)(shiftedYawSin * negativePitchCos), (double)pitchSin, (double)(shiftedYawCos * negativePitchCos));
          Vec3d end = origin.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
          double searchRadius = maxDistance + (double)extraMargin;

@@ -170,8 +170,8 @@ public class PlayerUtils implements MinecraftInstance {
          }
       }
 
-      double sinYaw = Math.sin(Math.toRadians((double)(yaw + 90.0F)));
-      double cosYaw = Math.cos(Math.toRadians((double)(yaw + 90.0F)));
+      double sinYaw = Math.sin(Math.toRadians(yaw + 90.0F));
+      double cosYaw = Math.cos(Math.toRadians(yaw + 90.0F));
       double x = (double)forward * speed * cosYaw + (double)sideways * speed * sinYaw;
       double z = (double)forward * speed * sinYaw - (double)sideways * speed * cosYaw;
       return new double[]{x, z};
@@ -213,7 +213,7 @@ public class PlayerUtils implements MinecraftInstance {
       }
       float sideways = client.player.input.movementSideways;
       float forward = client.player.input.movementForward;
-      double yawRadians = Math.toRadians((double)getMovementYawFromInput(forward, sideways));
+      double yawRadians = Math.toRadians(getMovementYawFromInput(forward, sideways));
       double x = (double)(-MathHelper.sin((float)yawRadians)) * speed;
       double z = (double)MathHelper.cos((float)yawRadians) * speed;
       player.addVelocity(x, 0.0, z);

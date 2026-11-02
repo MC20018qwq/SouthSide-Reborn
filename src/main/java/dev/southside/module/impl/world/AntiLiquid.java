@@ -210,13 +210,13 @@ public class AntiLiquid extends Module {
       this.cooldowns.entrySet().removeIf(AntiLiquid::tickCooldown);
       this.updateRaycastOrigin();
       BlockPos origin = minecraftClient.player.getBlockPos();
-      int radius = (int)Math.ceil((double)this.range.getValue().floatValue());
+      int radius = (int)Math.ceil(this.range.getValue().floatValue());
       Vec3d eyePosition = minecraftClient.player.getEyePos();
       for (int x = -radius; x <= radius; x++) {
          for (int y = -radius; y <= radius; y++) {
             for (int z = -radius; z <= radius; z++) {
                BlockPos candidate = origin.add(x, y, z);
-               if (this.cooldowns.containsKey(candidate) || eyePosition.distanceTo(Vec3d.ofCenter(candidate)) > (double)this.range.getValue().floatValue()) {
+               if (this.cooldowns.containsKey(candidate) || eyePosition.distanceTo(Vec3d.ofCenter(candidate)) > this.range.getValue().floatValue()) {
                   continue;
                }
                FluidState fluid = minecraftClient.world.getFluidState(candidate);

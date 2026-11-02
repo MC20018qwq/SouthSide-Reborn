@@ -210,7 +210,7 @@ public class ChestWreck extends Module {
       }
       BlockPos origin = minecraftClient.player.getBlockPos();
       Vec3d playerPosition = minecraftClient.player.getPos();
-      int radius = (int)Math.ceil((double)this.range.getValue().floatValue());
+      int radius = (int)Math.ceil(this.range.getValue().floatValue());
       BlockPos nearest = null;
       double nearestDistance = Double.MAX_VALUE;
       ChestTracker tracker = Southside.INSTANCE.getChestTracker();
@@ -219,7 +219,7 @@ public class ChestWreck extends Module {
             for (int z = -radius; z <= radius; z++) {
                BlockPos candidate = origin.add(x, y, z);
                double distance = playerPosition.distanceTo(Vec3d.ofCenter(candidate));
-               if (distance > (double)this.range.getValue().floatValue()) {
+               if (distance > this.range.getValue().floatValue()) {
                   continue;
                }
                if (this.blockAllOpened.getValue() ? !tracker.chestPositions.contains(candidate) : !tracker.openedChestHistory.contains(candidate)) {

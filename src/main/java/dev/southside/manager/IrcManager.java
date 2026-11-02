@@ -1,10 +1,11 @@
-package dev.southside.irc;
+package dev.southside.manager;
 
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
 import dev.southside.event.events.AddEntityEvent;
 import dev.southside.event.events.ConnectionPacketEvent;
 import dev.southside.event.events.DisconnectEvent;
+import dev.southside.event.events.GameJoinPostEvent;
 import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.SendChatMessageEvent;
 import dev.southside.event.events.SetWorldEvent;
@@ -47,7 +48,7 @@ public final class IrcManager implements MinecraftInstance {
    }
 
    public static OnlineUser getSelfUser() {
-      return findOnlineUser(client.player.getUuid().toString());
+      return client.player == null ? null : findOnlineUser(client.player.getUuid().toString());
    }
 
    @EventHandler
@@ -78,14 +79,20 @@ public final class IrcManager implements MinecraftInstance {
       UserUUIDList.onlineUsers.forEach(user -> trackUserEntity(event, user));
    }
 
-   public void sendIrcMessage(String message) {
-      if (message.isBlank()) {
-         return;
+   public boolean sendIrcMessage(String message) {
+      if (message == null || message.isBlank()) {
+         return false;
       }
       if (message.length() > 255) {
          message = message.substring(0, 255);
       }
-      WebsocketClient.INSTANCE.sendChatMessage(message);
+
+      WebsocketClient connection = WebsocketClient.getInstance();
+      if (!connection.isConnected() || !connection.sendChatMessage(message)) {
+         ChatUtils.sendError(Text.literal("IRC 尚未连接，消息未发送。"));
+         return false;
+      }
+      return true;
    }
 
    @EventHandler
@@ -95,11 +102,19 @@ public final class IrcManager implements MinecraftInstance {
    }
 
    @EventHandler
+   public void onGameJoin(GameJoinPostEvent event) {
+      UserUUIDList.syncLocalPresence();
+   }
+
+   @EventHandler
    public void onDisconnect(DisconnectEvent event) {
-      WebsocketClient connection = WebsocketClient.INSTANCE;
-      if (connection != null && client.player != null) {
-         connection.updateLocalPresence("!" + client.player.getUuid().toString(), ClientSettings.ircAllowPvp.getValue());
+      WebsocketClient connection = WebsocketClient.getInstance();
+      if (connection.isConnected() && client.player != null) {
+         connection.clearLocalPresence(client.player.getUuid().toString());
       }
+      UserUUIDList.clear();
+      trackedPlayers.clear();
+      nameOverrides.clear();
    }
 
    @EventHandler
@@ -107,7 +122,7 @@ public final class IrcManager implements MinecraftInstance {
       if (ClientSettings.ircEnabled.getValue() && ClientSettings.ircFastChatEnabled.getValue()) {
          String message = event.message;
          String prefix = ClientSettings.ircChatPrefix.getValue();
-         if (message.startsWith(prefix)) {
+         if (!prefix.isEmpty() && message.startsWith(prefix)) {
             this.sendIrcMessage(message.substring(prefix.length()));
             event.cancel();
          }
@@ -124,7 +139,7 @@ public final class IrcManager implements MinecraftInstance {
       synchronized (messages) {
          while (!messages.isEmpty()) {
             TextComponent component = messages.poll();
-            if (ClientSettings.ircEnabled.getValue()) {
+            if (component != null && ClientSettings.ircEnabled.getValue()) {
                MutableText message = Text.empty().formatted(Formatting.GRAY)
                   .append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ")
                   .append(component.toText());
@@ -139,9 +154,13 @@ public final class IrcManager implements MinecraftInstance {
    @EventHandler
    public void onPacket(PacketEvent event) {
       if (event.isSend() && event.getPacket() instanceof PlayerInteractEntityC2SPacket packet && packet.type.getType().equals(InteractType.ATTACK)) {
+         OnlineUser self = getSelfUser();
+         if (self == null) {
+            return;
+         }
          for (PlayerEntity player : trackedPlayers) {
             OnlineUser user = findOnlineUser(player.getUuid().toString());
-            if (player.getId() == packet.entityId && (!user.isPvpEnabled() || !getSelfUser().isPvpEnabled())) {
+            if (player.getId() == packet.entityId && user != null && (!user.isPvpEnabled() || !self.isPvpEnabled())) {
                event.setCancelled(true);
                return;
             }

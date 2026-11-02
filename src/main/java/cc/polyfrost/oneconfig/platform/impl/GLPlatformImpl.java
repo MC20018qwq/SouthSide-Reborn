@@ -56,7 +56,7 @@ public class GLPlatformImpl implements GLPlatform {
       Immediate vertexConsumers = buffer.getVertexConsumers();
       int endX = textRenderer.draw(text, x, y, argb, shadow, buffer.getMatrix(), vertexConsumers, TextLayerType.NORMAL, 0, 15728880);
       vertexConsumers.draw();
-      return (float)endX;
+      return endX;
    }
 
    @Override

@@ -9,9 +9,9 @@ public class ColorUtil {
 
    public static Color scaleRgb(Color color, float rgbFactor) {
       return new Color(
-         Math.max((int)((float)color.getRed() * rgbFactor), 0),
-         Math.max((int)((float)color.getGreen() * rgbFactor), 0),
-         Math.max((int)((float)color.getBlue() * rgbFactor), 0),
+         Math.max((int)(color.getRed() * rgbFactor), 0),
+         Math.max((int)(color.getGreen() * rgbFactor), 0),
+         Math.max((int)(color.getBlue() * rgbFactor), 0),
          color.getAlpha()
       );
    }
@@ -29,7 +29,7 @@ public class ColorUtil {
          green = blue;
          red = blue;
       } else {
-         float upperComponent = (double)hsl[2] < 0.5 ? hsl[2] * (1.0F + hsl[1]) : hsl[2] + hsl[1] - hsl[2] * hsl[1];
+         float upperComponent = hsl[2] < 0.5 ? hsl[2] * (1.0F + hsl[1]) : hsl[2] + hsl[1] - hsl[2] * hsl[1];
 
          float lowerComponent = 2.0F * hsl[2] - upperComponent;
          red = hueToRgb(lowerComponent, upperComponent, hsl[0] + 0.33333334F);
@@ -44,7 +44,7 @@ public class ColorUtil {
    }
 
    public static float lerpFloat(float start, float end, double progress) {
-      return lerpDouble((double)start, (double)end, (double)((float)progress)).floatValue();
+      return lerpDouble(start, end, (float)progress).floatValue();
    }
 
    public static Double lerpDouble(double start, double end, double progress) {
@@ -53,10 +53,10 @@ public class ColorUtil {
 
    public static Color mixRgbUnclamped(Color startColor, Color endColor, float progress) {
       return new Color(
-         startColor.getRed() + (int)((float)(endColor.getRed() - startColor.getRed()) * progress),
-         startColor.getGreen() + (int)((float)(endColor.getGreen() - startColor.getGreen()) * progress),
-         startColor.getBlue() + (int)((float)(endColor.getBlue() - startColor.getBlue()) * progress),
-         startColor.getAlpha() + (int)((float)(endColor.getAlpha() - startColor.getAlpha()) * progress)
+         startColor.getRed() + (int)((endColor.getRed() - startColor.getRed()) * progress),
+         startColor.getGreen() + (int)((endColor.getGreen() - startColor.getGreen()) * progress),
+         startColor.getBlue() + (int)((endColor.getBlue() - startColor.getBlue()) * progress),
+         startColor.getAlpha() + (int)((endColor.getAlpha() - startColor.getAlpha()) * progress)
       );
    }
 
@@ -92,7 +92,7 @@ public class ColorUtil {
 
    public static Color scaleAlpha(Color color, float alphaFactor) {
       float clampedFactor = Math.min(1.0F, Math.max(0.0F, alphaFactor));
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), (int)((float)color.getAlpha() * clampedFactor));
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), (int)(color.getAlpha() * clampedFactor));
    }
 
    public static int withAlphaFactor(int rgb, float alphaFactor) {
@@ -105,16 +105,16 @@ public class ColorUtil {
    }
 
    public static int lerpInt(int start, int end, double progress) {
-      return lerpDouble((double)start, (double)end, (double)((float)progress)).intValue();
+      return lerpDouble(start, end, (float)progress).intValue();
    }
 
    public static Color mixRgb(Color startColor, Color endColor, float progress) {
       float clampedProgress = Math.min(1.0F, Math.max(0.0F, progress));
       return new Color(
-         lerpInt(startColor.getRed(), endColor.getRed(), (double)clampedProgress),
-         lerpInt(startColor.getGreen(), endColor.getGreen(), (double)clampedProgress),
-         lerpInt(startColor.getBlue(), endColor.getBlue(), (double)clampedProgress),
-         lerpInt(startColor.getAlpha(), endColor.getAlpha(), (double)clampedProgress)
+         lerpInt(startColor.getRed(), endColor.getRed(), clampedProgress),
+         lerpInt(startColor.getGreen(), endColor.getGreen(), clampedProgress),
+         lerpInt(startColor.getBlue(), endColor.getBlue(), clampedProgress),
+         lerpInt(startColor.getAlpha(), endColor.getAlpha(), clampedProgress)
       );
    }
 
@@ -137,12 +137,12 @@ public class ColorUtil {
    }
 
    public static Color rainbowColor(long timeValue, int phaseIndex, float saturation, float brightness) {
-      Color rainbow = new Color(Color.HSBtoRGB(((float)timeValue + (float)phaseIndex * -3000000.0F) / 2.0F / 1.0E9F, saturation, brightness));
+      Color rainbow = new Color(Color.HSBtoRGB((timeValue + phaseIndex * -3000000.0F) / 2.0F / 1.0E9F, saturation, brightness));
       return new Color(
-         (float)rainbow.getRed() / 255.0F * 1.0F,
-         (float)rainbow.getGreen() / 255.0F * 1.0F,
-         (float)rainbow.getBlue() / 255.0F * 1.0F,
-         (float)rainbow.getAlpha() / 255.0F
+         rainbow.getRed() / 255.0F * 1.0F,
+         rainbow.getGreen() / 255.0F * 1.0F,
+         rainbow.getBlue() / 255.0F * 1.0F,
+         rainbow.getAlpha() / 255.0F
       );
    }
 

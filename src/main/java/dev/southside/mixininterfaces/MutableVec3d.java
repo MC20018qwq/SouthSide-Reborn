@@ -11,6 +11,6 @@ public interface MutableVec3d {
    }
 
    default void set(Vec3i vector) {
-      this.set((double)vector.getX(), (double)vector.getY(), (double)vector.getZ());
+      this.set(vector.getX(), vector.getY(), vector.getZ());
    }
 }
