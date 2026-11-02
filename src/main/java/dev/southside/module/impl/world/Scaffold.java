@@ -69,7 +69,7 @@ public class Scaffold extends Module {
     public final Switch randomSlow = new Switch("SlowUpTelly", false);
     public final Switch blockFly = new Switch("Block Fly", false);
 //    public final Switch grimRotation = new Switch("Grim rotation", true);
-    public final Switch abuseRotation = new Switch("Abuse Rotation", true);
+    public final Switch abuseRotation = new Switch("Abuse Rotation", false);
     public final Dropdown blockSlotMode = new Dropdown("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
     public final Dropdown jumpMode = new Dropdown("Jump Mode", "Normal", "Parkour", "Normal", "None");
     public final Slider safeDistance = new Slider("Clutch Safe Distance", 4.5d, 1d, 5d, 0.25d);
@@ -292,46 +292,41 @@ public class Scaffold extends Module {
         }
     }
 
-    @EventHandler
-    public void onMoveInput(StrafeEvent event) {
-        this.setSuffix(mode.getMode());
-        if (this.blockSlot == null || blockSlot.check()) {
+    private void updateJumpInput(MovementInputEvent event) {
+        if (mc.player == null || mc.world == null || blockSlot == null || blockSlot.check()
+                || !mc.player.isOnGround() || mc.player.hasVehicle() || mc.player.getAbilities().flying
+                || mc.player.isTouchingWater() || mc.player.isInLava() || event.isJump()) {
             return;
         }
-        if (PlayerUtils.onGroundTicks > (smoothed.getValue() && safeMode.getValue() && !testOnGround.getValue() ? 1 : 0) && !mc.options.jumpKey.isPressed() && PlayerUtils.isMoving() && mode.isMode("Telly")) {
 
-            switch (jumpMode.getMode()) {
-                case "None" -> {
-                }
-                case "Normal" -> mc.player.jump();
-                case "Parkour" -> {
-                    double yaw = toRadians(mc.player.getYaw());
-                    double forwardX = -sin(yaw);
-                    double forwardZ = cos(yaw);
+        boolean moving = event.isForward() != event.isBackward() || event.isLeft() != event.isRight();
+        int groundDelay = smoothed.getValue() && safeMode.getValue() && !testOnGround.getValue() ? 1 : 0;
+        if (!moving || PlayerUtils.onGroundTicks <= groundDelay || !mode.isMode("Telly")) {
+            return;
+        }
 
-                    BlockPos frontPos1 = new BlockPos(
-                            (int) (mc.player.getX() + forwardX),
-                            (int) (mc.player.getY() - 0.1),
-                            (int) (mc.player.getZ() + forwardZ)
-                    );
-                    BlockPos frontPos2 = new BlockPos(
-                            (int) (mc.player.getX() + forwardX * 2),
-                            (int) (mc.player.getY() - 0.1),
-                            (int) (mc.player.getZ() + forwardZ * 2)
-                    );
-
-                    if (mc.world.getBlockState(frontPos1).getBlock() instanceof AirBlock ||
-                            mc.world.getBlockState(frontPos2).getBlock() instanceof AirBlock) {
-                        mc.player.jump();
-                    }
+        // Let vanilla apply the jump and include it in the same tick's PlayerInput packet.
+        switch (jumpMode.getMode()) {
+            case "None" -> {
+            }
+            case "Normal" -> event.setJump(true);
+            case "Parkour" -> {
+                double yaw = toRadians(mc.player.getYaw());
+                double forwardX = -sin(yaw);
+                double forwardZ = cos(yaw);
+                BlockPos frontPos1 = BlockPos.ofFloored(
+                        mc.player.getX() + forwardX, mc.player.getY() - 0.1, mc.player.getZ() + forwardZ);
+                BlockPos frontPos2 = BlockPos.ofFloored(
+                        mc.player.getX() + forwardX * 2, mc.player.getY() - 0.1, mc.player.getZ() + forwardZ * 2);
+                if (mc.world.getBlockState(frontPos1).isAir() || mc.world.getBlockState(frontPos2).isAir()) {
+                    event.setJump(true);
                 }
             }
+        }
 
-
-            if (eagle.getValue() && mode.isMode("Telly")) {
-                waitingForEagleSneak = true;
-                tellyJumpTicks = 0;
-            }
+        if (event.isJump() && eagle.getValue()) {
+            waitingForEagleSneak = true;
+            tellyJumpTicks = 0;
         }
     }
 
@@ -652,6 +647,8 @@ public class Scaffold extends Module {
 
     @EventHandler
     public void onMoveInput(MovementInputEvent event) {
+        this.setSuffix(mode.getMode());
+        updateJumpInput(event);
         if (mode.isMode("Telly") && eagle.getValue()) {
             event.setSneak(placeCount % 4 == 0);
         }

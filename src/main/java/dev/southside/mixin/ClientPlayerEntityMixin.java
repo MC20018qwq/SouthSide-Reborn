@@ -98,9 +98,10 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
          PlayerUtils.lastPitchDiff = Math.abs(deltaPitch);
          this.ticksSinceLastPositionPacketSent++;
          boolean positionChanged = MathHelper.squaredMagnitude(deltaX, deltaY, deltaZ) > MathHelper.square(2.0E-4)
-            || this.ticksSinceLastPositionPacketSent >= POSITION_PACKET_INTERVAL_TICKS;
+             || this.ticksSinceLastPositionPacketSent >= POSITION_PACKET_INTERVAL_TICKS
+             || motionEvent.isForceFullPacket();
 
-         boolean rotationChanged = deltaYaw != 0.0 || deltaPitch != 0.0;
+         boolean rotationChanged = deltaYaw != 0.0 || deltaPitch != 0.0 || motionEvent.isForceFullPacket();
 
          if (positionChanged && rotationChanged) {
             this.networkHandler

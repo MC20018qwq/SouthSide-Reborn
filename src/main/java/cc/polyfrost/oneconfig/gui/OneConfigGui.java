@@ -84,6 +84,7 @@ public class OneConfigGui extends OneUIScreen {
     private Animation pageAnimation;
 
     private long lastClosedTime = -1;
+    private boolean openingPagePending = true;
 
     private Animation containerAnimation = new DummyAnimation(0);
     public boolean isClosed = true;
@@ -116,7 +117,10 @@ public class OneConfigGui extends OneUIScreen {
             currentPage.parents.add(currentPage);
         }
 
-        handleOpeningPage();
+        if (openingPagePending) {
+            handleOpeningPage();
+            openingPagePending = false;
+        }
 
         if (Preferences.INSTANCE.guiOpenAnimation.getValue()) {
             shouldDisplayHud = false;
@@ -125,6 +129,13 @@ public class OneConfigGui extends OneUIScreen {
 
     private void handleOpeningPage() {
         boolean instant = !Preferences.INSTANCE.showPageAnimationOnOpen.getValue();
+        // Reopen module navigation at its category, including nested configuration pages.
+        if (!currentPage.parents.isEmpty() && currentPage.parents.get(0) instanceof ModsPage categoryPage) {
+            previousPages.clear();
+            nextPages.clear();
+            openPage(categoryPage, false, instant);
+            return;
+        }
         switch (Preferences.INSTANCE.openingBehavior.getValue()) {
             case 0:
                 if (currentPage instanceof ModsPage) {
@@ -526,6 +537,7 @@ public class OneConfigGui extends OneUIScreen {
     @Override
     public void onScreenClose() {
         currentPage.finishUpAndClose();
+        openingPagePending = true;
 
         lastClosedTime = System.currentTimeMillis();
 

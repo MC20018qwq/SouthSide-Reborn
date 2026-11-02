@@ -55,6 +55,8 @@ public class ClientPlayNetworkHandlerMixin {
    private float savedClientYaw;
    @Unique
    private float savedClientPitch;
+   @Unique
+   private boolean restoreClientRotation;
    @Shadow
    private ClientWorld world;
    @Unique
@@ -85,6 +87,7 @@ public class ClientPlayNetworkHandlerMixin {
       target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
       shift = Shift.AFTER), cancellable = true)
    private void onTp2BedPosition(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
+      this.restoreClientRotation = false;
       if (TP2Bed.onServerPosition((ClientPlayNetworkHandler)(Object)this, packet)) {
          callbackInfo.cancel();
       }
@@ -97,16 +100,21 @@ public class ClientPlayNetworkHandlerMixin {
 
    @Inject(
       method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onPlayerPositionLook(Lnet/minecraft/network/packet/s2c/play/PlayerPositionLookS2CPacket;)V"},
-      at = {@At(
-         value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;setPosition(Lnet/minecraft/entity/player/PlayerPosition;Ljava/util/Set;Lnet/minecraft/entity/Entity;Z)Z",
-         shift = Shift.AFTER
-      )}
+      at = @At("TAIL")
    )
    public void restoreRotationAfterPositionUpdate(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
-      if (MinecraftClient.getInstance().player != null) {
-         MinecraftClient.getInstance().player.setYaw(this.savedClientYaw);
-         MinecraftClient.getInstance().player.setPitch(this.savedClientPitch);
+      if (!this.restoreClientRotation) {
+         return;
+      }
+      this.restoreClientRotation = false;
+      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+      if (player != null) {
+         // The teleport acknowledgement must use the resolved server rotation.
+         // Match the sent rotation before restoring the camera so the next move sends its look change.
+         player.lastYaw = player.getYaw();
+         player.lastPitch = player.getPitch();
+         player.setYaw(this.savedClientYaw);
+         player.setPitch(this.savedClientPitch);
       }
    }
 
@@ -144,6 +152,7 @@ public class ClientPlayNetworkHandlerMixin {
    )
    public void applyRotationBeforePositionUpdate(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
       if (MinecraftClient.getInstance().player != null) {
+         this.restoreClientRotation = true;
          this.savedClientYaw = MinecraftClient.getInstance().player.getYaw();
          this.savedClientPitch = MinecraftClient.getInstance().player.getPitch();
          ClientPlayerEntity clientPlayerEntity = MinecraftClient.getInstance().player;

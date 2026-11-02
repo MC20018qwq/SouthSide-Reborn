@@ -85,6 +85,7 @@ import dev.southside.module.impl.player.HealthBypass;
 import dev.southside.module.impl.player.InvManager;
 import dev.southside.module.impl.player.KeyPearl;
 import dev.southside.module.impl.player.NoFall;
+import dev.southside.module.impl.player.NoteBot;
 import dev.southside.module.impl.player.Stealer;
 import dev.southside.module.impl.player.Stuck;
 import dev.southside.module.impl.render.BedShow;
@@ -223,6 +224,7 @@ public class ModuleManager {
       this.registerModule(new KeyPearl());
       this.registerModule(new AntiWeb());
       this.registerModule(new NoFall());
+      this.registerModule(new NoteBot());
       this.registerModule(new Blink());
       this.registerModule(new Stuck());
       this.registerModule(new Eagle());

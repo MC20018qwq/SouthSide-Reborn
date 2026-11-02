@@ -1,6 +1,7 @@
 package dev.southside.module.impl.misc;
 
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import com.google.gson.JsonObject;
 import dev.southside.Southside;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.events.PacketEvent;
@@ -29,29 +30,33 @@ import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.SlotChangedStateC2SPacket;
+import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class Disabler extends Module {
-    public final Switch badPacketsA = new Switch("BadPackets A", true);
-    public final Switch badPacketsB = new Switch("BadPackets B", true);
-    public final Switch badPacketsD = new Switch("BadPackets D", true);
-    public final Switch badPacketsF = new Switch("BadPackets F", true);
-    public final Switch badPacketsP = new Switch("BadPackets P", true);
-    public final Switch badPacketsW = new Switch("BadPackets W", true);
-    public final Switch badPacketsX = new Switch("BadPackets X", true);
-    public final Switch badPacketsY = new Switch("BadPackets Y", true);
-    public final Switch inventory = new Switch("Inventory", false);
-    public final Switch aimDuplicateLook = new Switch("AimDuplicateLook", true);
-    public final Switch fastSwitch = new Switch("FastSwitch", false);
-    public final Switch aimStep = new Switch("AimStep", true);
-    public final Switch equalRotation = new Switch("equalRotation", true);
-    public static final Switch grimPost = new Switch("GrimPost", true);
-    public final Switch showLogging = new Switch("ShowLogging", true);
-    public final Switch loggingLag = new Switch("LoggingLag", false);
+    public final Switch badPacketsA = option("Grim", "Bad Packets A", "Filter duplicate selected-slot packets", true);
+    public final Switch badPacketsB = option("Grim", "Bad Packets B", "Filter interactions with your own entity", false);
+    public final Switch badPacketsD = option("Grim", "Bad Packets D", "Filter pitch outside the valid range", false);
+    public final Switch badPacketsF = option("Grim", "Bad Packets F", "Filter repeated sprint-state commands", false);
+    public final Switch badPacketsP = option("Grim", "Bad Packets P", "Filter invalid inventory click buttons", false);
+    public final Switch badPacketsW = option("Grim", "Bad Packets W", "Filter interactions with missing entities", false);
+    public final Switch badPacketsX = option("Grim", "Bad Packets X", "Filter additional sprint commands", false);
+    public final Switch badPacketsY = option("Grim", "Bad Packets Y", "Filter invalid slot-state updates", false);
+    public final Switch inventory = option("Grim", "Inventory Sprint", "Suspend sprinting around inventory actions", false);
+    public final Switch aimDuplicateLook = option("Grim", "Duplicate Look", "Adjust duplicate look packets", false);
+    public static final Switch grimPost = option("Grim", "Grim Post", "Delay incoming packets until the movement update", false);
+    public final Switch showLogging = option("Grim", "Show Logging", "Show adjustment messages for both Grim and ACA", true);
+    public final Switch loggingLag = option("Grim", "Log Corrections", "Log server position and velocity corrections", false);
+
+    public final Switch fastSwitch = option("ACA", "Fast Switch", "Send intermediate hotbar selections", false);
+    public final Switch aimStep = option("ACA", "Aim Step", "Adjust isolated yaw or pitch steps", true);
+    public final Switch equalRotation = option("ACA", "Equal Rotation", "Adjust identical consecutive rotations", false);
+    public final Switch perfectRotation = option("ACA", "Perfect Rotation", "Adjust exact 0.1 or 0.25 degree rotation multiples", true);
 
     private static final List<Packet<?>> bufferedPackets = new CopyOnWriteArrayList<>();
     private static boolean inboundDelayActive;
@@ -63,9 +68,60 @@ public class Disabler extends Module {
     private int lastSelectedSlot;
     private float lastYaw;
     private float lastPitch;
+    private boolean perfectRotationInitialized;
+    private boolean teleportRotationPending;
 
     public Disabler() {
         super(Category.Misc, "Disabler", "ABCDEFG");
+    }
+
+    private static Switch option(String category, String name, String description, boolean defaultValue) {
+        return new Switch(name, description, defaultValue) {
+            @Override
+            public String category() {
+                return category;
+            }
+        };
+    }
+
+    @Override
+    public void load(JsonObject root) {
+        JsonObject original = root.getAsJsonObject(mod.name);
+        if (original == null) {
+            return;
+        }
+        JsonObject settings = original.deepCopy();
+        copyLegacySetting(settings, badPacketsA, "BadPackets A");
+        copyLegacySetting(settings, badPacketsB, "BadPackets B");
+        copyLegacySetting(settings, badPacketsD, "BadPackets D");
+        copyLegacySetting(settings, badPacketsF, "BadPackets F");
+        copyLegacySetting(settings, badPacketsP, "BadPackets P");
+        copyLegacySetting(settings, badPacketsW, "BadPackets W");
+        copyLegacySetting(settings, badPacketsX, "BadPackets X");
+        copyLegacySetting(settings, badPacketsY, "BadPackets Y");
+        copyLegacySetting(settings, inventory, "Inventory");
+        copyLegacySetting(settings, aimDuplicateLook, "AimDuplicateLook");
+        copyLegacySetting(settings, grimPost, "GrimPost");
+        copyLegacySetting(settings, showLogging, "ShowLogging");
+        copyLegacySetting(settings, loggingLag, "LoggingLag");
+        copyLegacySetting(settings, fastSwitch, "FastSwitch");
+        copyLegacySetting(settings, aimStep, "AimStep");
+        copyLegacySetting(settings, equalRotation, "equalRotation");
+        JsonObject migrated = new JsonObject();
+        migrated.add(mod.name, settings);
+        super.load(migrated);
+    }
+
+    private static void copyLegacySetting(JsonObject settings, Switch option, String oldName) {
+        if (!settings.has(option.getLabel()) && settings.has(oldName)) {
+            settings.add(option.getLabel(), settings.get(oldName));
+        }
+    }
+
+    @Override
+    public void onEnable() {
+        perfectRotationInitialized = false;
+        teleportRotationPending = false;
     }
 
     public static float wrapAngleTo(float angle, float reference) {
@@ -133,6 +189,8 @@ public class Disabler extends Module {
     public void onSetWorld(SetWorldEvent event) {
         sprintingStarted = false;
         lastSelectedSlot = -1;
+        perfectRotationInitialized = false;
+        teleportRotationPending = false;
     }
 
     @EventHandler
@@ -147,10 +205,14 @@ public class Disabler extends Module {
             }
             return;
         }
+        if (packet instanceof TeleportConfirmC2SPacket) {
+            teleportRotationPending = true;
+        }
         if (packet instanceof PlayerMoveC2SPacket movement && !rotationAdjustmentsSuppressed) {
             if (!movement.changesLook()) {
                 return;
             }
+            applyPerfectRotation(movement);
             adjustRotation(movement, event);
         }
         if (packet instanceof ClickSlotC2SPacket click && badPacketsP.getValue()
@@ -209,6 +271,57 @@ public class Disabler extends Module {
             lastSentYaw = packet.yaw;
         }
         lastYaw = packet.yaw;
+    }
+
+    private void applyPerfectRotation(PlayerMoveC2SPacket packet) {
+        boolean teleportRotation = teleportRotationPending;
+        teleportRotationPending = false;
+        if (!perfectRotationInitialized) {
+            perfectRotationInitialized = true;
+            return;
+        }
+        if (!perfectRotation.getValue() || teleportRotation
+                || !Float.isFinite(packet.yaw) || !Float.isFinite(packet.pitch)
+                || !Float.isFinite(lastSentYaw) || !Float.isFinite(lastPitch)) {
+            return;
+        }
+        // Apply the new option first; the original AimStep logic still handles the resulting rotation.
+        float yaw = adjustPerfectRotation(packet.yaw, lastSentYaw, true);
+        float pitch = adjustPerfectRotation(packet.pitch, lastPitch, false);
+        if (yaw != packet.yaw || pitch != packet.pitch) {
+            packet.yaw = yaw;
+            packet.pitch = pitch;
+            logRotationIssue("Adjusted ACA Perfect Rotation");
+        }
+    }
+
+    private static float adjustPerfectRotation(float angle, float previous, boolean yaw) {
+        if (!yaw && (angle < -90.0F || angle > 90.0F)) {
+            return angle;
+        }
+        float current = yaw ? MathHelper.wrapDegrees(angle) : angle;
+        float reference = yaw ? MathHelper.wrapDegrees(previous) : previous;
+        double difference = (double) current - reference;
+        double delta = Math.abs(yaw ? MathHelper.wrapDegrees(difference) : difference);
+        if (delta <= 1.0E-10 || !isRotationMultiple(delta, 0.1) && !isRotationMultiple(delta, 0.25)) {
+            return angle;
+        }
+        // Keep the original yaw revolution; wrapping the outgoing value creates a full-circle jump.
+        float step = Math.max(1.0E-4F, Math.ulp(angle));
+        if (step >= 0.25F) {
+            // Float precision cannot express a finer adjustment at this magnitude.
+            return angle;
+        }
+        float adjusted = angle + step;
+        if (!yaw && adjusted > 90.0F) {
+            adjusted = angle - step;
+        }
+        return adjusted;
+    }
+
+    private static boolean isRotationMultiple(double delta, double step) {
+        double multiple = delta / step;
+        return Math.abs(multiple - Math.rint(multiple)) <= 1.0E-10;
     }
 
     private static void nudgePitch(PlayerMoveC2SPacket packet) {

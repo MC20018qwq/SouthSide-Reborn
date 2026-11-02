@@ -15,6 +15,15 @@ public class MotionEvent extends Event {
    public boolean rotationModified = false;
    public Stage phase;
    public boolean forceGroundPacket;
+   private boolean forceFullPacket;
+
+   public boolean isForceFullPacket() {
+      return this.forceFullPacket;
+   }
+
+   public void setForceFullPacket(boolean forceFullPacket) {
+      this.forceFullPacket = forceFullPacket;
+   }
 
    @Generated
    public boolean isForceGroundPacket() {

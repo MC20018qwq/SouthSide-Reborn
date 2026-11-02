@@ -18,8 +18,6 @@ import dev.southside.module.impl.world.Scaffold;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.ItemUseUtil;
 import dev.southside.utils.network.PacketUtils;
-import dev.southside.utils.rotation.RotationUtils;
-import dev.southside.utils.types.Rotation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.consume.UseAction;
@@ -66,8 +64,10 @@ public class NoSlowTest extends Module {
             swapHands();
             swapPending = true;
             Hand useHand = interact.getHand() == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
-            Rotation rotation = RotationUtils.getRotationSafely();
-            PacketUtils.sendPacketNoEvent(new PlayerInteractItemC2SPacket(useHand, 0, rotation.getYaw(), rotation.getPitch()));
+            // This replaces the cancelled interaction, so retain its allocated sequence and rotation.
+            PacketUtils.sendPacketNoEvent(new PlayerInteractItemC2SPacket(
+               useHand, interact.getSequence(), interact.getYaw(), interact.getPitch()
+            ));
          }
          ServerPacketManager.setup();
       }

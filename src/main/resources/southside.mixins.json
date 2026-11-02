@@ -32,6 +32,8 @@
     "Vec3dMixin",
     "ClientCommonNetworkHandlerMixin",
     "ClientConnectionMixin",
+    "NoteBotConnectionMixin",
+    "NoteBotNetworkHandlerMixin",
     "ClientLoginNetworkHandlerMixin",
     "CustomPayloadS2CPacketMixin",
     "HandshakeC2SPacketMixin",
