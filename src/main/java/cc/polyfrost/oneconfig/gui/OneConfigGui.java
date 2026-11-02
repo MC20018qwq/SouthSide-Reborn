@@ -57,9 +57,9 @@ import cc.polyfrost.oneconfig.utils.MathUtils;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
-import dev.southside.event.EventManager;
+import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.orbit.EventHandler;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
@@ -96,10 +96,10 @@ public class OneConfigGui extends OneUIScreen {
 
     public OneConfigGui() {
         if (INSTANCE != null)
-            EventManager.instance.unregister(INSTANCE);
+            EventManager.INSTANCE.unregister(INSTANCE);
         INSTANCE = this;
 
-        EventManager.instance.register(INSTANCE);
+        EventManager.INSTANCE.register(INSTANCE);
     }
 
     public OneConfigGui(Page page) {
@@ -540,7 +540,7 @@ public class OneConfigGui extends OneUIScreen {
     }
 
     @EventHandler
-    private void onRenderHUD(ClientRenderEvent event) {
+    private void onRenderHUD(RenderEvent event) {
         if (!shouldDisplayHud || event.phase == Stage.PRE) return;
         if (Platform.getGuiPlatform().getCurrentScreen() == this) return;
 

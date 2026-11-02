@@ -28,8 +28,8 @@ package cc.polyfrost.oneconfig.platform.impl;
 
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.platform.MousePlatform;
-import dev.southside.mixin.MouseAccessor;
-import dev.southside.mixin.ScrollerAccessor;
+import cc.polyfrost.oneconfig.internal.mixin.MouseAccessor;
+import cc.polyfrost.oneconfig.internal.mixin.ScrollerAccessor;
 import cc.polyfrost.oneconfig.libs.universal.UMouse;
 import org.lwjgl.glfw.GLFW;
 

@@ -20,7 +20,6 @@ import dev.southside.module.impl.world.Scaffold;
 import dev.southside.utils.AttackCounter;
 import dev.southside.utils.misc.Pair;
 import dev.southside.utils.math.RandomUtils;
-import dev.southside.utils.Stopwatch;
 import dev.southside.utils.TimerUtil;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.math.RayBoxIntersection;
@@ -75,7 +74,7 @@ public class KillAura extends Module {
       new cc.polyfrost.oneconfig.config.options.impl.Color("Line Color", true, new OneColor(255, 10, 10, 150));
    public static List<Entity> targetList = new ArrayList<>();
    private static final Map<Entity, Rotation> targetRotations = new HashMap<>();
-   private final Stopwatch switchTimer = new Stopwatch();
+   private final dev.southside.utils.misc.TimerUtil switchTimer = new dev.southside.utils.misc.TimerUtil();
    public static final TimerUtil attackTimer = new TimerUtil();
    private Rotation targetRotation = new Rotation(0.0F, 0.0F);
    private boolean attackReady;

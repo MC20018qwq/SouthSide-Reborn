@@ -12,8 +12,8 @@ public class Sprint extends Module {
    }
 
    @EventHandler
-   public void onClientTickPost(TickEvent clientTickPostEvent) {
-      if (!clientTickPostEvent.getState().equals(Stage.POST)) {
+   public void onTick(TickEvent event) {
+      if (!event.getState().equals(Stage.POST)) {
          Module.minecraftClient.options.sprintKey.setPressed(true);
          Module.minecraftClient.options.sprintToggled.setValue(false);
       }

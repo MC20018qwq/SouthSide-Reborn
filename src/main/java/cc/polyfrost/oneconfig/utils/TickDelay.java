@@ -1,6 +1,6 @@
 package cc.polyfrost.oneconfig.utils;
 
-import dev.southside.event.EventManager;
+import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.TickEvent;
@@ -13,7 +13,7 @@ public class TickDelay {
       if (ticks < 1) {
          runnable.run();
       } else {
-         EventManager.instance.register(this);
+         EventManager.INSTANCE.register(this);
          this.ticksRemaining = ticks;
       }
 
@@ -25,7 +25,7 @@ public class TickDelay {
       if (event.getState() == Stage.PRE) {
          if (this.ticksRemaining < 1) {
             this.runnable.run();
-            EventManager.instance.unregister(this);
+            EventManager.INSTANCE.unregister(this);
          }
 
          this.ticksRemaining--;

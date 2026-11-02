@@ -1,7 +1,7 @@
 package dev.southside.module.impl.client;
 
 import cc.polyfrost.oneconfig.config.options.impl.HUD;
-import dev.southside.hud.ArrayListHud;
+import dev.southside.gui.hud.ArrayListHud;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 

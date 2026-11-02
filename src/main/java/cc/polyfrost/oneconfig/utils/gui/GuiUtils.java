@@ -29,9 +29,9 @@ package cc.polyfrost.oneconfig.utils.gui;
 import cc.polyfrost.oneconfig.libs.universal.UScreen;
 import cc.polyfrost.oneconfig.platform.Platform;
 import cc.polyfrost.oneconfig.utils.TickDelay;
-import dev.southside.event.EventManager;
+import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import dev.southside.orbit.EventHandler;
 import java.util.Deque;
@@ -47,7 +47,7 @@ public final class GuiUtils {
    private static final Deque<Optional<Screen>> screenQueue = new ConcurrentLinkedDeque<>();
 
    static {
-      EventManager.instance.register(new GuiUtils());
+      EventManager.INSTANCE.register(new GuiUtils());
    }
 
    @Deprecated
@@ -85,7 +85,7 @@ public final class GuiUtils {
    }
 
    @EventHandler
-   private void onRenderEvent(ClientRenderEvent event) {
+   private void onRenderEvent(RenderEvent event) {
       if (event.phase == Stage.PRE) {
          if (time == -1L) {
             time = Util.getMeasuringTimeMs();

@@ -29,10 +29,10 @@ package cc.polyfrost.oneconfig.internal.gui.impl;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import dev.southside.event.Stage;
 import dev.southside.orbit.EventHandler;
-import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.event.events.SetScreenEvent;
 import cc.polyfrost.oneconfig.utils.gui.BlurScreen;
-import dev.southside.mixin.GameRendererAccessor;
+import cc.polyfrost.oneconfig.internal.mixin.GameRendererAccessor;
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
 import net.minecraft.client.gl.PostEffectProcessor;
@@ -179,7 +179,7 @@ public class BlurHandlerImpl implements BlurHandler {
    }
 
    @EventHandler
-   public void onClientRender(ClientRenderEvent event) {
+   public void onClientRender(RenderEvent event) {
       if (event.phase == Stage.PRE) {
          long nowNanos = System.nanoTime();
          if (UMinecraft.getWorld() == null) {

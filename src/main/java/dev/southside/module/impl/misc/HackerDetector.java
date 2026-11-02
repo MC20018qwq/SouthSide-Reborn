@@ -3,15 +3,15 @@ package dev.southside.module.impl.misc;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.detector.BlinkCheck;
-import dev.southside.detector.DetectionCheck;
-import dev.southside.detector.FastWebCheck;
-import dev.southside.detector.HackerProfile;
-import dev.southside.detector.PacketCheck;
-import dev.southside.detector.PlayerCheck;
-import dev.southside.detector.ScaffoldPlacementCheck;
-import dev.southside.detector.ScaffoldRotationCheck;
-import dev.southside.detector.ScaffoldTowerCheck;
+import dev.southside.module.impl.misc.hackerdetector.check.impl.BlinkCheck;
+import dev.southside.module.impl.misc.hackerdetector.check.Check;
+import dev.southside.module.impl.misc.hackerdetector.check.impl.FastWebCheck;
+import dev.southside.module.impl.misc.hackerdetector.player.PlayerData;
+import dev.southside.module.impl.misc.hackerdetector.check.PacketCheck;
+import dev.southside.module.impl.misc.hackerdetector.check.NormalCheck;
+import dev.southside.module.impl.misc.hackerdetector.check.impl.ScaffoldPlacementCheck;
+import dev.southside.module.impl.misc.hackerdetector.check.impl.ScaffoldRotationCheck;
+import dev.southside.module.impl.misc.hackerdetector.check.impl.ScaffoldTowerCheck;
 import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.event.events.SetWorldEvent;
@@ -44,8 +44,8 @@ public class HackerDetector extends Module {
     public final Switch testSelf = new Switch("Test (Self)", false);
     public final Slider violationDecay = new Slider("VL Decay/s", 0.5, 0.0, 5.0, 0.1);
 
-    private final Map<UUID, HackerProfile> profiles = new ConcurrentHashMap<>();
-    private volatile List<DetectionCheck> checks = List.of();
+    private final Map<UUID, PlayerData> profiles = new ConcurrentHashMap<>();
+    private volatile List<Check> checks = List.of();
     private Map<UUID, Float> savedViolationLevels = Map.of();
 
     public HackerDetector() {
@@ -60,16 +60,16 @@ public class HackerDetector extends Module {
         super.onEnable();
     }
 
-    public HackerProfile getProfileByUuid(UUID uuid) {
+    public PlayerData getProfileByUuid(UUID uuid) {
         return profiles.get(uuid);
     }
 
     public boolean isFlaggedHacker(Entity entity) {
-        HackerProfile profile = entity == null ? null : profiles.get(entity.getUuid());
+        PlayerData profile = entity == null ? null : profiles.get(entity.getUuid());
         return profile != null && profile.getViolationLevel() > flagVL.getValue().intValue();
     }
 
-    private boolean isCheckEnabled(DetectionCheck check) {
+    private boolean isCheckEnabled(Check check) {
         if (check instanceof FastWebCheck) {
             return fastWebCheck.getValue();
         }
@@ -82,7 +82,7 @@ public class HackerDetector extends Module {
 
     @EventHandler
     public void onPacket(PacketEvent event) {
-        for (DetectionCheck check : checks) {
+        for (Check check : checks) {
             if (check instanceof PacketCheck packetCheck && isCheckEnabled(check)) {
                 packetCheck.handlePacket();
             }
@@ -100,8 +100,8 @@ public class HackerDetector extends Module {
             if (!(entity instanceof PlayerEntity player) || testSelf.getValue() != (player == mc.player)) {
                 continue;
             }
-            HackerProfile profile = profiles.computeIfAbsent(player.getUuid(), uuid -> {
-                HackerProfile created = new HackerProfile(player);
+            PlayerData profile = profiles.computeIfAbsent(player.getUuid(), uuid -> {
+                PlayerData created = new PlayerData(player);
                 if (persist.getValue()) {
                     created.setViolationLevel(savedViolationLevels.getOrDefault(uuid, 0.0F));
                 }
@@ -110,9 +110,9 @@ public class HackerDetector extends Module {
             if (decay > 0.0F && profile.getViolationLevel() > 0.0F) {
                 profile.setViolationLevel(Math.max(0.0F, profile.getViolationLevel() - decay));
             }
-            for (DetectionCheck check : checks) {
-                if (check instanceof PlayerCheck playerCheck && isCheckEnabled(check)) {
-                    playerCheck.checkPlayer(profile);
+            for (Check check : checks) {
+                if (check instanceof NormalCheck playerCheck && isCheckEnabled(check)) {
+                    playerCheck.onUpdate(profile);
                 }
             }
             if (profile.getViolationLevel() > threshold && profile.isFlagAnnouncementReady()) {

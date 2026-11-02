@@ -22,7 +22,7 @@ public class ConfigFile {
     }
 
     public void loadFromDisk() {
-        if (!file.exists() && !file.isFile()) {
+        if (!file.isFile()) {
             return;
         }
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {

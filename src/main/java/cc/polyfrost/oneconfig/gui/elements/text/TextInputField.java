@@ -26,8 +26,8 @@
 
 package cc.polyfrost.oneconfig.gui.elements.text;
 
-import dev.southside.event.EventManager;
-import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.events.EventManager;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.event.Stage;
 import cc.polyfrost.oneconfig.gui.elements.BasicElement;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
@@ -83,7 +83,7 @@ public class TextInputField extends BasicElement {
         super(width, height, false);
         if (!anyCheckInit) {
             anyCheckInit = true;
-            EventManager.instance.register(new TextInputSelectionChecker());
+            EventManager.INSTANCE.register(new TextInputSelectionChecker());
         }
         this.multiLine = multiLine;
         this.defaultText = defaultText;
@@ -614,7 +614,7 @@ public class TextInputField extends BasicElement {
 
     private static class TextInputSelectionChecker {
         @EventHandler
-        private void onRender(ClientRenderEvent event) {
+        private void onRender(RenderEvent event) {
             if (event.phase == Stage.PRE) {
                 isAnySelected = false;
             }

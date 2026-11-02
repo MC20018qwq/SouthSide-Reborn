@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.event.IEventBus;
+import dev.southside.orbit.IEventBus;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.events.ConnectionPacketEvent;
 import dev.southside.event.events.PacketEvent;
@@ -11,7 +11,7 @@ import dev.southside.utils.player.MovementUtils;
 import dev.southside.utils.misc.BlinkUtils;
 import dev.southside.utils.network.ItemComponentSpoofer;
 import dev.southside.manager.ServerPacketManager;
-import dev.southside.utils.network.PacketDelayQueue;
+import dev.southside.manager.PingSpoofManager;
 import dev.southside.utils.network.PacketUtils;
 import dev.southside.event.events.PacketSendPostEvent;
 import dev.southside.utils.player.PlayerUtils;
@@ -154,7 +154,7 @@ public class ClientConnectionMixin {
    @Unique
    private boolean prepareIncomingPacket(Packet<?> packet) {
       this.updateSprintState(packet);
-      if (PacketDelayQueue.delayIfKeepAlive(packet)) {
+      if (PingSpoofManager.delayIfKeepAlive(packet)) {
          return false;
       }
 

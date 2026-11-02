@@ -5,7 +5,7 @@ import cc.polyfrost.oneconfig.config.options.impl.Text;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.event.events.Render2DEvent;
-import dev.southside.hud.StickerHudElement;
+import dev.southside.gui.hud.StickerHudElement;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;

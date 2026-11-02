@@ -30,7 +30,7 @@ import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.options.impl.Color;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.internal.hud.HudCore;
-import dev.southside.event.EventManager;
+import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
 import dev.southside.event.events.TickEvent;
 import dev.southside.orbit.EventHandler;
@@ -51,12 +51,12 @@ public abstract class TextHud extends BasicHud {
       float paddingX, float paddingY, OneColor bgColor, boolean border, float borderSize, OneColor borderColor
    ) {
       super(x, y, scale, background, rounded, cornerRadius, paddingX, paddingY, bgColor, border, borderSize, borderColor);
-      EventManager.instance.register(new TickHandler());
+      EventManager.INSTANCE.register(new TickHandler());
    }
 
    public TextHud(int x, int y) {
       super(x, y);
-      EventManager.instance.register(new TickHandler());
+      EventManager.INSTANCE.register(new TickHandler());
    }
 
    public TextHud() {

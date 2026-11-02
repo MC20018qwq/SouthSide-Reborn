@@ -14,7 +14,7 @@ import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.player.KeyPearl;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.utils.misc.Pair;
-import dev.southside.utils.Stopwatch;
+import dev.southside.utils.misc.TimerUtil;
 import dev.southside.utils.TrajectoryUtil;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.types.Rotation;
@@ -42,7 +42,7 @@ public class AutoKnockBack extends Module {
    public Switch prediction = new Switch("Prediction", true);
    public Slider predictTicks = new Slider("Predict Ticks", 4, 1, 10, 1);
    public Switch wallCheck = new Switch("Wall Check", true);
-   public Stopwatch throwTimer = new Stopwatch();
+   public TimerUtil throwTimer = new TimerUtil();
    public PlayerEntity target;
    public int previousSlot = -1;
    public boolean throwQueued;
@@ -102,8 +102,8 @@ public class AutoKnockBack extends Module {
       if (nearestPlayer.isEmpty()) {
          return;
       }
-      this.target = nearestPlayer.get();
       PlayerEntity player = nearestPlayer.get();
+      this.target = player;
       Rotation rotation;
       if (this.prediction.getValue()) {
          int predictionTicks = this.predictTicks.getValue().intValue();

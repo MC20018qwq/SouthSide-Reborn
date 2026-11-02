@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.accessor.MutableVec3d;
+import dev.southside.mixininterfaces.MutableVec3d;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;

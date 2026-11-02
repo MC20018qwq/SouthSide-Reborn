@@ -21,7 +21,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isBold() {
-      return this.bold == Boolean.TRUE;
+      return Boolean.TRUE.equals(this.bold);
    }
 
    public boolean isEmpty() {
@@ -33,7 +33,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isObfuscated() {
-      return this.obfuscated == Boolean.TRUE;
+      return Boolean.TRUE.equals(this.obfuscated);
    }
 
    public TextStyleBuilder withBold(boolean bold) {
@@ -92,58 +92,18 @@ public class TextStyleBuilder {
    public TextStyleBuilder(TextStyleBuilder other) {
       this(
          other.color,
-         other.isBold(),
-         other.isItalic(),
-         other.isUnderlined(),
-         other.isStrikethrough(),
-         other.isObfuscated(),
+         other.bold,
+         other.italic,
+         other.underlined,
+         other.strikethrough,
+         other.obfuscated,
          other.getClickEvent(),
          other.getHoverEvent()
       );
    }
 
    public TextStyleBuilder applyFormatting(Formatting formatting) {
-      NamedColor color = this.color;
-      boolean bold = this.bold;
-      boolean italic = this.italic;
-      boolean strikethrough = this.strikethrough;
-      boolean underlined = this.underlined;
-      boolean obfuscated = this.obfuscated;
-      switch (formatting) {
-         case OBFUSCATED:
-            obfuscated = true;
-            break;
-         case BOLD:
-            bold = true;
-            break;
-         case STRIKETHROUGH:
-            strikethrough = true;
-            break;
-         case UNDERLINE:
-            underlined = true;
-            break;
-         case ITALIC:
-            italic = true;
-            break;
-         case RESET:
-            color = null;
-            bold = false;
-            italic = false;
-            strikethrough = false;
-            underlined = false;
-            obfuscated = false;
-            break;
-         default:
-            color = NamedColor.fromFormatting(formatting);
-      }
-
-      this.color = color;
-      this.bold = bold;
-      this.italic = italic;
-      this.strikethrough = strikethrough;
-      this.underlined = underlined;
-      this.obfuscated = obfuscated;
-      return this;
+      return this.applyFormattings(formatting);
    }
 
    private TextStyleBuilder(
@@ -203,12 +163,12 @@ public class TextStyleBuilder {
       } else if (!(obj instanceof TextStyleBuilder other)) {
          return false;
       } else {
-         return this.bold == other.bold
+         return Objects.equals(this.bold, other.bold)
             && Objects.equals(this.getColor(), other.getColor())
-            && this.italic == other.italic
-            && this.obfuscated == other.obfuscated
-            && this.strikethrough == other.strikethrough
-            && this.underlined == other.underlined
+            && Objects.equals(this.italic, other.italic)
+            && Objects.equals(this.obfuscated, other.obfuscated)
+            && Objects.equals(this.strikethrough, other.strikethrough)
+            && Objects.equals(this.underlined, other.underlined)
             && Objects.equals(this.clickEvent, other.clickEvent)
             && Objects.equals(this.hoverEvent, other.hoverEvent);
       }
@@ -220,7 +180,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isUnderlined() {
-      return this.underlined == Boolean.TRUE;
+      return Boolean.TRUE.equals(this.underlined);
    }
 
    public TextStyleBuilder withObfuscated(boolean obfuscated) {
@@ -249,7 +209,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isItalic() {
-      return this.italic == Boolean.TRUE;
+      return Boolean.TRUE.equals(this.italic);
    }
 
    public ClickEvent getClickEvent() {
@@ -293,7 +253,7 @@ public class TextStyleBuilder {
    }
 
    public boolean isStrikethrough() {
-      return this.strikethrough == Boolean.TRUE;
+      return Boolean.TRUE.equals(this.strikethrough);
    }
 
    public static TextStyleBuilder fromJson(JsonObject json) {

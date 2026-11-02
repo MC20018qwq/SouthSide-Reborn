@@ -26,7 +26,7 @@
 
 package cc.polyfrost.oneconfig.renderer.font;
 
-import dev.southside.utils.misc.ByteBufferLoader;
+import cc.polyfrost.oneconfig.utils.ByteBufferLoader;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 

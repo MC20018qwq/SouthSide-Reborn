@@ -1,6 +1,6 @@
 package dev.southside.module.impl.render;
 
-import dev.southside.hud.PotionHud;
+import dev.southside.gui.hud.PotionHud;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.HUD;

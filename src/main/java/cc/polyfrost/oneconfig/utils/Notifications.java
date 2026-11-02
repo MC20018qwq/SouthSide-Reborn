@@ -35,7 +35,7 @@ import cc.polyfrost.oneconfig.renderer.asset.Icon;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
-import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.event.events.TickEvent;
 import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import cc.polyfrost.oneconfig.gui.OneConfigGui;
@@ -117,7 +117,7 @@ public final class Notifications {
    }
 
    @EventHandler
-   public void onClientRender(ClientRenderEvent event) {
+   public void onClientRender(RenderEvent event) {
       if (event.phase == Stage.PRE) {
          this.frameDelta += GuiUtils.getDeltaTime();
       } else if (this.notifications.isEmpty()) {

@@ -6,7 +6,7 @@ import dev.southside.event.events.ItemTransformEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
-import dev.southside.utils.render.EntityRenderStateAccessor;
+import dev.southside.mixininterfaces.EntityRenderStateAccessor;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.entity.state.ItemEntityRenderState;
 import net.minecraft.client.render.item.ItemRenderState;

@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.utils.render.BakedQuadAccessor;
+import dev.southside.mixininterfaces.BakedQuadAccessor;
 import net.minecraft.client.render.model.BakedQuad;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;

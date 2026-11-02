@@ -1,6 +1,8 @@
 package dev.southside.event;
 
-public abstract class Event implements Cancellable {
+import dev.southside.orbit.ICancellable;
+
+public abstract class Event implements ICancellable {
    public boolean cancelled;
 
    @Override

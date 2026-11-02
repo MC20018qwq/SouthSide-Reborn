@@ -3,7 +3,7 @@ package dev.southside.mixin;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestions;
-import dev.southside.command.CommandManager;
+import dev.southside.manager.CommandManager;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.screen.ChatInputSuggestor;
 import net.minecraft.client.gui.screen.ChatInputSuggestor.SuggestionWindow;

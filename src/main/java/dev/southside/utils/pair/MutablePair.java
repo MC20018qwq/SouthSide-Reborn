@@ -4,24 +4,24 @@ public class MutablePair<A, B> {
    public A first;
    public B second;
 
-   public MutablePair(Object obj, Object obj2) {
-      this.first = (A)obj;
-      this.second = (B)obj2;
+   public MutablePair(A first, B second) {
+      this.first = first;
+      this.second = second;
    }
 
-   public void setFirst(Object obj) {
-      this.first = (A)obj;
+   public void setFirst(A first) {
+      this.first = first;
    }
 
-   public void setSecond(Object obj) {
-      this.second = (B)obj;
+   public void setSecond(B second) {
+      this.second = second;
    }
 
-   public Object getFirst() {
+   public A getFirst() {
       return this.first;
    }
 
-   public Object getSecond() {
+   public B getSecond() {
       return this.second;
    }
 }

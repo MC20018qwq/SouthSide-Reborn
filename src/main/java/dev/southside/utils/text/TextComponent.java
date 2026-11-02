@@ -8,6 +8,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -124,13 +126,21 @@ public class TextComponent {
    }
 
    public static String formatPlaceholders(String template, Object... arguments) {
-      String result = template;
-      for (Object argument : arguments) {
-         result = result.replaceFirst("\\{}", String.valueOf(argument));
+      if (arguments.length == 0) {
+         return template;
       }
-      return result;
-   }
 
+      Matcher placeholders = Pattern.compile("\\{}").matcher(template);
+      StringBuilder result = new StringBuilder();
+      for (Object argument : arguments) {
+         if (!placeholders.find()) {
+            break;
+         }
+         placeholders.appendReplacement(result, Matcher.quoteReplacement(String.valueOf(argument)));
+      }
+      placeholders.appendTail(result);
+      return result.toString();
+   }
    public TextComponent color(Formatting... formattings) {
       this.setStyle(this.getStyle().applyFormattings(formattings));
       return this;

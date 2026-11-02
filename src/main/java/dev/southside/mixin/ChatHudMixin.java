@@ -1,7 +1,7 @@
 package dev.southside.mixin;
 
 import dev.southside.Southside;
-import dev.southside.hud.ChatRenderer;
+import dev.southside.gui.hud.ChatRenderer;
 import dev.southside.module.impl.render.Chatting;
 import dev.southside.utils.MinecraftInstance;
 import net.minecraft.client.gui.DrawContext;

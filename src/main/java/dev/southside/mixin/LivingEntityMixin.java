@@ -6,7 +6,7 @@ import dev.southside.event.events.JumpEvent;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.utils.types.Rotation;
 import dev.southside.manager.ServerPacketManager;
-import dev.southside.utils.player.PositionAccess;
+import dev.southside.mixininterfaces.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.OtherClientPlayerEntity;

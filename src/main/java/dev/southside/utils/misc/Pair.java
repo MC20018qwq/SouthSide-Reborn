@@ -4,21 +4,21 @@ public class Pair<K, V> {
    public K first;
    public V second;
 
-   public Object getFirst() {
+   public K getFirst() {
       return this.first;
    }
 
-   public void setFirst(Object obj) {
-      this.first = (K)obj;
+   public void setFirst(K first) {
+      this.first = first;
    }
 
-   public void setSecond(Object obj) {
-      this.second = (V)obj;
+   public void setSecond(V second) {
+      this.second = second;
    }
 
-   public Pair(K k, V v) {
-      this.first = (K)k;
-      this.second = (V)v;
+   public Pair(K first, V second) {
+      this.first = first;
+      this.second = second;
    }
 
    public V getSecond() {

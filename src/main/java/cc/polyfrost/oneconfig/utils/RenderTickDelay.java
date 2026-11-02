@@ -1,20 +1,20 @@
 package cc.polyfrost.oneconfig.utils;
 
-import dev.southside.event.EventManager;
+import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
 import dev.southside.orbit.EventHandler;
-import dev.southside.event.events.ClientRenderEvent;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 
 public class RenderTickDelay {
    private final Runnable runnable;
    private int framesRemaining;
 
    @EventHandler
-   public void onClientRender(ClientRenderEvent clientRenderEvent) {
+   public void onClientRender(RenderEvent clientRenderEvent) {
       if (clientRenderEvent.phase == Stage.PRE) {
          if (this.framesRemaining < 1) {
             this.runnable.run();
-            EventManager.instance.unregister(this);
+            EventManager.INSTANCE.unregister(this);
          }
 
          this.framesRemaining--;
@@ -22,7 +22,7 @@ public class RenderTickDelay {
    }
 
    public RenderTickDelay(Runnable runnable) {
-      EventManager.instance.register(this);
+      EventManager.INSTANCE.register(this);
       this.framesRemaining = 1;
       this.runnable = runnable;
    }

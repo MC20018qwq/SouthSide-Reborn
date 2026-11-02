@@ -16,7 +16,7 @@ import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.types.Rotation;
 import dev.southside.event.events.UnknownCustomPayloadEvent;
 import dev.southside.manager.ServerPacketManager;
-import dev.southside.utils.player.PositionAccess;
+import dev.southside.mixininterfaces.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;

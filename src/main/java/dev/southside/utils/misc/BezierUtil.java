@@ -1,10 +1,9 @@
 package dev.southside.utils.misc;
 
 import dev.southside.utils.MinecraftInstance;
-import dev.southside.utils.Stopwatch;
 
 public class BezierUtil {
-   private final Stopwatch timer;
+   private final TimerUtil timer;
    private final float speed;
    private float prevValue;
    private float scale;
@@ -14,7 +13,7 @@ public class BezierUtil {
 
    public BezierUtil(float speed, float value) {
       this.speed = speed;
-      this.timer = new Stopwatch();
+      this.timer = new TimerUtil();
       this.update(value);
       this.set(value);
    }

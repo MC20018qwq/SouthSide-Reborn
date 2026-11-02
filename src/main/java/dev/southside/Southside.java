@@ -3,12 +3,12 @@ package dev.southside;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.southside.ai.DeepSeekChatClient;
-import dev.southside.command.CommandManager;
-import dev.southside.config.ConfigManager;
-import dev.southside.config.ConfigSaveHandler;
-import dev.southside.event.EventBus;
-import dev.southside.event.EventManager;
-import dev.southside.event.IEventBus;
+import dev.southside.manager.CommandManager;
+import dev.southside.manager.ConfigManager;
+import cc.polyfrost.oneconfig.internal.OneConfig;
+import dev.southside.orbit.EventBus;
+import cc.polyfrost.oneconfig.events.EventManager;
+import dev.southside.orbit.IEventBus;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.ModuleManager;
 import dev.southside.ai.GptPromptSync;
@@ -16,8 +16,8 @@ import dev.southside.player.FriendManager;
 import dev.southside.render.FontManager;
 import dev.southside.render.nanovg.NanoVgFontRenderer;
 import dev.southside.render.GlProgram;
-import dev.southside.render.ImmediateVertexBuffer;
-import dev.southside.render.RenderBuffers;
+import cc.polyfrost.oneconfig.platform.impl.ImmediateVertexBuffer;
+import cc.polyfrost.oneconfig.platform.impl.RenderBuffers;
 import dev.southside.render.ShaderRegistry;
 import dev.southside.render.ShaderStage;
 import dev.southside.render.ShaderType;
@@ -82,7 +82,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       if (!this.shutdownStarted.compareAndSet(false, true)) {
          return;
       }
-      EventManager.instance.postInitEvent();
 
       try {
          this.moduleManager.saveToFile();
@@ -92,7 +91,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
       NanoVgCleanup.shutdown();
       DeepSeekChatClient.resetHistory();
-      EventManager.instance.postShutdownEvent();
+      EventManager.INSTANCE.postShutdownEvent();
    }
 
    @Generated
@@ -130,7 +129,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.moduleManager;
    }
 
-   // Invoked from MinecraftClientMixin after Minecraft has created its rendering context.
+   // Invoked from MixinMinecraftClient after Minecraft has created its rendering context.
    public void init() {
       log("Start Initializing");
 
@@ -206,7 +205,8 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       new RotationUtils();
       new PlayerUtils().registerEvents();
       NameProtectManager.initialize();
-      Objects.requireNonNull(ConfigSaveHandler.instance).onClientInit();
+      EventManager.INSTANCE.postInitEvent();
+      Objects.requireNonNull(OneConfig.INSTANCE).init();
    }
 
    @Generated

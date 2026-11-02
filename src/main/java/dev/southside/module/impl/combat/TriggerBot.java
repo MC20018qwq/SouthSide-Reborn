@@ -9,7 +9,7 @@ import dev.southside.module.Module;
 import dev.southside.utils.AttackCounter;
 import dev.southside.utils.math.RandomUtils;
 import dev.southside.utils.TimerUtil;
-import dev.southside.utils.misc.AttackAccessor;
+import dev.southside.mixininterfaces.IMinecraftClient;
 import dev.southside.utils.rotation.RotationUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -43,7 +43,7 @@ public class TriggerBot extends Module {
          return;
       }
       if (!this.useAttackCooldown.getValue() || (double)minecraftClient.player.getAttackCooldownProgress(0.0F) >= 1.0) {
-         ((AttackAccessor)minecraftClient).attack();
+         ((IMinecraftClient)minecraftClient).attack();
          AttackCounter.instance.recordAttack();
       }
       this.updateAttackDelay();

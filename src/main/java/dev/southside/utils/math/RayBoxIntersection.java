@@ -38,18 +38,15 @@ public class RayBoxIntersection {
    }
 
    public static BlockHitResult raycastBox(Box box, Vec3d rayStart, Rotation rotation, double maxDistance) {
-      Integer boxedControlFlowMarker = 1;
       float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
       float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
       float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
       float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
       Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));
-      int controlFlowMarker = boxedControlFlowMarker;
       Vec3d rayEnd = rayStart.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
       Vec3d westHit = intersectPlaneX(rayStart, rayEnd, box.minX);
       Vec3d eastHit = intersectPlaneX(rayStart, rayEnd, box.maxX);
       Vec3d downHit = intersectPlaneY(rayStart, rayEnd, box.minY);
-      int copiedControlFlowMarker = controlFlowMarker;
       Vec3d upHit = intersectPlaneY(rayStart, rayEnd, box.maxY);
       Vec3d northHit = intersectPlaneZ(rayStart, rayEnd, box.minZ);
       Vec3d southHit = intersectPlaneZ(rayStart, rayEnd, box.maxZ);
@@ -117,9 +114,7 @@ public class RayBoxIntersection {
             hitFace = Direction.SOUTH;
          }
 
-         BlockHitResult hitResult = new BlockHitResult(closestHit, hitFace, BlockPos.ORIGIN, false);
-
-         return hitResult;
+         return new BlockHitResult(closestHit, hitFace, BlockPos.ORIGIN, false);
       }
    }
 

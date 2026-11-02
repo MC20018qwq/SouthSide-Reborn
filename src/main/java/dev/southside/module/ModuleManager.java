@@ -6,7 +6,7 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.southside.Southside;
-import dev.southside.hud.ArrayListHud;
+import dev.southside.gui.hud.ArrayListHud;
 import dev.southside.module.impl.client.Account;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.MCF;

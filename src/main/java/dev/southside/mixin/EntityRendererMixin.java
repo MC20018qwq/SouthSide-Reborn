@@ -5,7 +5,7 @@ import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.LineBreakFormatter;
 import dev.southside.module.impl.render.NameTags;
 import dev.southside.module.impl.render.NoRender;
-import dev.southside.utils.render.EntityRenderStateAccessor;
+import dev.southside.mixininterfaces.EntityRenderStateAccessor;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderer;

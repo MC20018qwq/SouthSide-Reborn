@@ -43,9 +43,9 @@ import cc.polyfrost.oneconfig.utils.IOUtils;
 import cc.polyfrost.oneconfig.utils.InputHandler;
 import cc.polyfrost.oneconfig.utils.NetworkUtils;
 import cc.polyfrost.oneconfig.utils.color.ColorUtils;
-import dev.southside.event.EventManager;
+import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.event.events.FramebufferRenderEvent;
+import cc.polyfrost.oneconfig.events.event.FramebufferRenderEvent;
 import dev.southside.orbit.EventHandler;
 import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.utils.render.GlStateStack;
@@ -68,7 +68,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    public float globalAlpha = 1.0F;
 
    public NanoVGHelperImpl() {
-      EventManager.instance.register(new NanoVGHelperImpl.RenderFrameStateListener());
+      EventManager.INSTANCE.register(new NanoVGHelperImpl.RenderFrameStateListener());
    }
 
    @Override

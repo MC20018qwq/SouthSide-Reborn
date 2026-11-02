@@ -9,14 +9,14 @@ import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.orbit.EventHandler;
 import dev.southside.player.FriendManager;
-import dev.southside.utils.Stopwatch;
+import dev.southside.utils.misc.TimerUtil;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.hit.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class MCF extends Module {
-   private final Stopwatch clickTimer = new Stopwatch();
+   private final TimerUtil clickTimer = new TimerUtil();
    private boolean middleClickPending;
 
    public MCF() {

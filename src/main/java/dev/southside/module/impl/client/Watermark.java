@@ -1,6 +1,6 @@
 package dev.southside.module.impl.client;
 
-import dev.southside.hud.WatermarkHud;
+import dev.southside.gui.hud.WatermarkHud;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.HUD;

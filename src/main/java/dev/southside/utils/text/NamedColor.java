@@ -1,8 +1,8 @@
 package dev.southside.utils.text;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Locale;
-import java.util.Objects;
 import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
@@ -12,11 +12,12 @@ public class NamedColor {
 
    @Override
    public int hashCode() {
-      return Objects.hash(this.rgb, this.name);
+      return Integer.hashCode(this.rgb);
    }
 
    public static NamedColor fromFormatting(Formatting formatting) {
-      return new NamedColor(formatting.getColorValue(), formatting.name());
+      Integer rgb = formatting == null ? null : formatting.getColorValue();
+      return rgb == null ? null : new NamedColor(rgb, formatting.name());
    }
 
    @Override
@@ -40,9 +41,9 @@ public class NamedColor {
    }
 
    public static NamedColor fromJson(JsonObject jsonObject) {
-      String name = jsonObject.get("1").getAsString();
+      JsonElement name = jsonObject.get("1");
       int rgb = jsonObject.get("2").getAsInt();
-      return new NamedColor(rgb, name);
+      return new NamedColor(rgb, name == null || name.isJsonNull() ? null : name.getAsString());
    }
 
    private NamedColor(int rgb, String name) {

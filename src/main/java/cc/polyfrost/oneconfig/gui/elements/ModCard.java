@@ -35,7 +35,7 @@ import cc.polyfrost.oneconfig.gui.pages.ModsPage;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
-import dev.southside.manager.ModuleGeneratorRegistry;
+import cc.polyfrost.oneconfig.internal.config.compatibility.forge.ForgeCompat;
 import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import cc.polyfrost.oneconfig.platform.Platform;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
@@ -138,8 +138,8 @@ public class ModCard extends BasicElement {
 
     public void onClick() {
         if (isHoveredMain) {
-            if (modData instanceof ModuleGeneratorRegistry.ActionModuleDescriptor) {
-                Runnable runnable = ModuleGeneratorRegistry.factories.get(modData);
+            if (modData instanceof ForgeCompat.ForgeCompatMod) {
+                Runnable runnable = ForgeCompat.compatMods.get(modData);
                 if (runnable != null) {
                     runnable.run();
                     return;

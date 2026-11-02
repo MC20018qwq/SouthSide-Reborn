@@ -1,6 +1,6 @@
 package dev.southside.mixin;
 
-import dev.southside.accessor.TickTimeAccessor;
+import dev.southside.mixininterfaces.TickTimeAccessor;
 import dev.southside.utils.MinecraftTickTimerUtils;
 import net.minecraft.client.render.RenderTickCounter.Dynamic;
 import org.spongepowered.asm.mixin.Final;

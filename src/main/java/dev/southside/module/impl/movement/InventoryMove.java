@@ -11,7 +11,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
-import dev.southside.utils.Stopwatch;
+import dev.southside.utils.misc.TimerUtil;
 import dev.southside.utils.network.PacketUtils;
 import java.util.concurrent.LinkedBlockingQueue;
 import net.minecraft.client.gui.screen.ChatScreen;
@@ -25,8 +25,8 @@ import net.minecraft.util.PlayerInput;
 
 public class InventoryMove extends Module {
    private final LinkedBlockingQueue<Packet<?>> clickQueue = new LinkedBlockingQueue<>();
-   private final Stopwatch screenCloseTimer = new Stopwatch();
-   private final Stopwatch sprintRestoreTimer = new Stopwatch();
+   private final TimerUtil screenCloseTimer = new TimerUtil();
+   private final TimerUtil sprintRestoreTimer = new TimerUtil();
    private boolean inHandledScreen;
    private boolean closeIntercepted;
    private boolean closePending;

@@ -48,7 +48,7 @@ public class CustomPayloadManager implements MinecraftInstance {
    @EventHandler(
       priority = 11451
    )
-   public static void onClientTickPost(TickEvent event) {
+   public static void onTick(TickEvent event) {
       if (event.state == Stage.PRE && isInGame() && client.getNetworkHandler() != null) {
          for (Runnable runnable : pendingTasks) {
             runnable.run();

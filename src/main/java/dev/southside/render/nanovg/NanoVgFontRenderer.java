@@ -44,18 +44,18 @@ public class NanoVgFontRenderer {
       gradientY = y - textSize / 2.0F;
       Color startColor = Color.WHITE;
       Color endColor = Color.YELLOW;
-      NVGPaint gradientPaint = NVGPaint.calloc();
       long context = NanoVgCleanup.nvgContextHandle;
-      NVGColor nativeStartColor = NVGColor.calloc();
-      nativeStartColor.r((float)startColor.getRed() / 255.0F).g((float)startColor.getGreen() / 255.0F).b((float)startColor.getBlue() / 255.0F).a((float)startColor.getAlpha() / 255.0F);
-      NVGColor nativeEndColor = NVGColor.calloc();
-      nativeEndColor.r((float)endColor.getRed() / 255.0F).g((float)endColor.getGreen() / 255.0F).b((float)endColor.getBlue() / 255.0F).a((float)endColor.getAlpha() / 255.0F);
-      NanoVG.nvgLinearGradient(context, x, gradientY, gradientEndX, gradientY, nativeStartColor, nativeEndColor, gradientPaint);
-      NanoVG.nvgFillPaint(NanoVgCleanup.nvgContextHandle, gradientPaint);
-      NanoVG.nvgRect(NanoVgCleanup.nvgContextHandle, x, y, textWidth, textSize);
-      this.drawTextRaw(text, x, y, textSize);
-      NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
-      gradientPaint.free();
+      try (NVGPaint gradientPaint = NVGPaint.calloc();
+             NVGColor nativeEndColor = NVGColor.calloc()) {
+         NVGColor nativeStartColor = NVGColor.calloc();
+         nativeStartColor.r((float)startColor.getRed() / 255.0F).g((float)startColor.getGreen() / 255.0F).b((float)startColor.getBlue() / 255.0F).a((float)startColor.getAlpha() / 255.0F);
+         nativeEndColor.r((float)endColor.getRed() / 255.0F).g((float)endColor.getGreen() / 255.0F).b((float)endColor.getBlue() / 255.0F).a((float)endColor.getAlpha() / 255.0F);
+         NanoVG.nvgLinearGradient(context, x, gradientY, gradientEndX, gradientY, nativeStartColor, nativeEndColor, gradientPaint);
+         NanoVG.nvgFillPaint(NanoVgCleanup.nvgContextHandle, gradientPaint);
+         NanoVG.nvgRect(NanoVgCleanup.nvgContextHandle, x, y, textWidth, textSize);
+         this.drawTextRaw(text, x, y, textSize);
+         NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
+      }
    }
 
    public void drawTextShadowed(String text, float x, float y, Color color, boolean shadow) {

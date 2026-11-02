@@ -1,7 +1,7 @@
 package dev.southside.utils.player;
 
 import dev.southside.Southside;
-import dev.southside.accessor.MutableVec3d;
+import dev.southside.mixininterfaces.MutableVec3d;
 import dev.southside.event.Stage;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.PacketDirection;
