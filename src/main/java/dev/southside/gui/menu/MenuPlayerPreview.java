@@ -1,5 +1,7 @@
 package dev.southside.gui.menu;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.model.ModelPart;
@@ -13,6 +15,7 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Util;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -30,6 +33,7 @@ public final class MenuPlayerPreview {
     private final MenuHeartParticles hearts = new MenuHeartParticles();
     private final Matrix4f headPose = new Matrix4f();
     private final Vector3f point = new Vector3f();
+    private final List<HitPart> hitParts = new ArrayList<>();
     private LoadedEntityModels loadedModels;
     private PlayerEntityModel slimModel;
     private float unit = 1;
@@ -41,7 +45,6 @@ public final class MenuPlayerPreview {
     private boolean pointerCaptured;
     private ClickTarget pressedTarget;
     private double pointerTravel;
-    private float hitLeft, hitTop, hitRight, hitBottom;
     private float headLeft, headTop, headRight, headBottom;
     private float groinLeft, groinTop, groinRight, groinBottom;
     private long hurtAt = -10000;
@@ -60,6 +63,7 @@ public final class MenuPlayerPreview {
     public void render(MatrixStack matrices, VertexConsumerProvider consumers, float time, long now, float unit) {
         this.unit = Math.max(1, unit);
         hitBoxValid = false;
+        hitParts.clear();
         if (visibility <= 0.005F) return;
 
         LoadedEntityModels models = MinecraftClient.getInstance().getLoadedEntityModels();
@@ -90,8 +94,9 @@ public final class MenuPlayerPreview {
             look.update(headPose, pointerX, pointerY, this.unit, follow);
             model.head.yaw = look.yaw();
             model.head.pitch = look.pitch();
-            updateHitBox(matrices.peek().getPositionMatrix());
+            updateGroinHitBox(matrices.peek().getPositionMatrix());
             updateHeadHitBox(matrices, model.head);
+            updatePartHitBoxes(matrices, model);
             int overlay = now - hurtAt < 450 ? OverlayTexture.getUv(0, true) : OverlayTexture.DEFAULT_UV;
             model.render(matrices, consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(textures.texture())),
                     LIGHT, overlay, 0xFFFFFFFF);
@@ -147,19 +152,12 @@ public final class MenuPlayerPreview {
         return visibility;
     }
 
-    private void updateHitBox(Matrix4f pose) {
-        hitLeft = hitTop = Float.POSITIVE_INFINITY;
-        hitRight = hitBottom = Float.NEGATIVE_INFINITY;
+    private void updateGroinHitBox(Matrix4f pose) {
         groinLeft = groinTop = Float.POSITIVE_INFINITY;
         groinRight = groinBottom = Float.NEGATIVE_INFINITY;
         for (int x = -1; x <= 1; x += 2) {
             for (int y = -1; y <= 1; y += 2) {
                 for (int z = -1; z <= 1; z += 2) {
-                    pose.transformPosition(point.set(x * 0.56F, y > 0 ? 1.45F : -0.55F, z > 0 ? 0.65F : -0.90F));
-                    hitLeft = Math.min(hitLeft, point.x);
-                    hitRight = Math.max(hitRight, point.x);
-                    hitTop = Math.min(hitTop, point.y);
-                    hitBottom = Math.max(hitBottom, point.y);
                     pose.transformPosition(point.set(x * 0.22F, y > 0 ? 0.94F : 0.63F, z * 0.15F));
                     groinLeft = Math.min(groinLeft, point.x);
                     groinRight = Math.max(groinRight, point.x);
@@ -193,25 +191,65 @@ public final class MenuPlayerPreview {
         } finally {
             matrices.pop();
         }
-        hitLeft = Math.min(hitLeft, headLeft);
-        hitRight = Math.max(hitRight, headRight);
-        hitTop = Math.min(hitTop, headTop);
-        hitBottom = Math.max(hitBottom, headBottom);
+    }
+
+    private void updatePartHitBoxes(MatrixStack matrices, PlayerEntityModel model) {
+        model.getRootPart().forEachCuboid(matrices, (entry, path, index, cuboid) -> {
+            float minX = Float.POSITIVE_INFINITY, minY = minX, minZ = minX;
+            float maxX = Float.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
+            // Actual vertices include the skin's jacket, sleeves and hat dilation.
+            for (var side : cuboid.sides) {
+                for (var vertex : side.vertices()) {
+                    Vector3f position = vertex.pos();
+                    minX = Math.min(minX, position.x);
+                    minY = Math.min(minY, position.y);
+                    minZ = Math.min(minZ, position.z);
+                    maxX = Math.max(maxX, position.x);
+                    maxY = Math.max(maxY, position.y);
+                    maxZ = Math.max(maxZ, position.z);
+                }
+            }
+            if (!Float.isFinite(minX)) return;
+            Matrix4f inverse = new Matrix4f(entry.getPositionMatrix()).invert();
+            if (!inverse.isFinite()) return;
+            hitParts.add(new HitPart(inverse,
+                    new Box(minX / 16F, minY / 16F, minZ / 16F, maxX / 16F, maxY / 16F, maxZ / 16F),
+                    path.equals("/head") || path.startsWith("/head/")));
+        });
+    }
+
+    double hitFraction(double x, double y) {
+        PlayerHit hit = pick(x, y);
+        return hit == null ? Double.POSITIVE_INFINITY : hit.fraction;
+    }
+
+    private PlayerHit pick(double x, double y) {
+        if (!canInteract()) return null;
+        PlayerHit closest = null;
+        for (HitPart part : hitParts) {
+            MenuPointerRay ray = MenuPointerRay.fromScreen(part.inverse, x, y);
+            if (ray == null) continue;
+            var intersection = part.bounds.raycast(ray.start(), ray.end());
+            if (intersection.isEmpty()) continue;
+            double fraction = ray.fraction(intersection.get());
+            if (closest != null && fraction >= closest.fraction) continue;
+            ClickTarget target = part.head ? ClickTarget.HEAD : ClickTarget.BODY;
+            if (!part.head && x >= groinLeft && x <= groinRight && y >= groinTop && y <= groinBottom) {
+                target = ClickTarget.GROIN;
+            }
+            closest = new PlayerHit(fraction, target);
+        }
+        return closest;
     }
 
     public boolean mouseClicked(double x, double y, int button) {
-        if (!canInteract() || x < hitLeft || x > hitRight || y < hitTop || y > hitBottom) return false;
         if (button != 0) return false;
+        PlayerHit hit = pick(x, y);
+        if (hit == null) return false;
         pointerCaptured = true;
         pointerTravel = 0;
         // Capture the target at press time so head tracking cannot change it during the click.
-        if (x >= headLeft && x <= headRight && y >= headTop && y <= headBottom) {
-            pressedTarget = ClickTarget.HEAD;
-        } else if (x >= groinLeft && x <= groinRight && y >= groinTop && y <= groinBottom) {
-            pressedTarget = ClickTarget.GROIN;
-        } else {
-            pressedTarget = ClickTarget.BODY;
-        }
+        pressedTarget = hit.target;
         return true;
     }
 
@@ -244,6 +282,7 @@ public final class MenuPlayerPreview {
         pointerCaptured = false;
         pressedTarget = null;
         hitBoxValid = false;
+        hitParts.clear();
         waveStarted = -10000;
         hearts.clear();
     }
@@ -253,4 +292,7 @@ public final class MenuPlayerPreview {
     }
 
     private enum ClickTarget { HEAD, BODY, GROIN }
+
+    private record HitPart(Matrix4f inverse, Box bounds, boolean head) {}
+    private record PlayerHit(double fraction, ClickTarget target) {}
 }

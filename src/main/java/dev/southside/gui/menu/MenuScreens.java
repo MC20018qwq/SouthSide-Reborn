@@ -87,7 +87,7 @@ public final class MenuScreens {
         double pointerY = scalePointer(client.mouse.getY(), window.getHeight(), window.getScaledHeight());
         // Input uses the transform of the last displayed frame, including during slide animations.
         Viewport view = state.view = calculateViewport(screen);
-        MenuScene.INSTANCE.render(context, (float) pointerX, (float) pointerY);
+        MenuScene.INSTANCE.render(context, (float) pointerX, (float) pointerY, !view.contains(pointerX, pointerY));
         MenuTheme.beginPage();
         context.getMatrices().push();
         context.getMatrices().translate(view.x, view.y, 0);

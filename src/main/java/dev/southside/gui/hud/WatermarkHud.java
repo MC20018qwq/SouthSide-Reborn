@@ -106,13 +106,16 @@ public class WatermarkHud extends Hud {
 
    private String getClientName() {
       String name = watermarkModule.clientName.getValue();
-      return name != null && !name.isBlank() ? name.trim() : "Southside";
+      String displayName = name != null && !name.isBlank() ? name.trim() : "Southside";
+      String legacy = displayName.replaceAll("[\\s_-]", "");
+      return legacy.equalsIgnoreCase("Southside") || legacy.equalsIgnoreCase("SouthsideNextGen")
+         || legacy.equalsIgnoreCase("SouthSideReborn") ? "SouthSide" : displayName;
    }
 
    private void drawCompactPanel(NanoVGHelper renderer, long vg, float x, float y, float scale, boolean editing) {
       String name = getClientName();
       String subtitle = getSubtitle();
-      String text = subtitle.isEmpty() ? name + " NextGen" : name + " NextGen · " + subtitle;
+      String text = subtitle.isEmpty() ? name + " Reborn" : name + " Reborn · " + subtitle;
       targetPanelWidth = renderer.getTextWidth(vg, text, 10.0F, Fonts.SEMIBOLD) + 6.0F + 22.0F;
       panelHeight = renderer.getTextHeight(vg, 10.0F, Fonts.SEMIBOLD) * 2.0F;
       animatedPanelWidth += (targetPanelWidth - animatedPanelWidth) * 0.15F;
@@ -151,7 +154,7 @@ public class WatermarkHud extends Hud {
       renderer.drawRoundedRectVaried(vg, x, y, logoPanelWidth, height, -1, radius, 0.0F, 0.0F, radius);
       renderer.drawText(vg, name, x + logoPanelWidth + 12.0F * scale, y + 31.0F * scale,
          -1, 25.0F * scale, Fonts.SEMIBOLD);
-      renderer.drawText(vg, "Next Generation", x + logoPanelWidth + 12.0F * scale, y + 53.0F * scale,
+      renderer.drawText(vg, "Reborn", x + logoPanelWidth + 12.0F * scale, y + 53.0F * scale,
          0xFFC8C8C8, 18.0F * scale, Fonts.REGULAR);
       float logoSize = 50.0F * scale;
       float logoX = x + (logoPanelWidth - logoSize) / 2.0F;
@@ -161,7 +164,7 @@ public class WatermarkHud extends Hud {
 
    private void drawClassicPanel(float x, float y, float scale) {
       String name = getClientName() + "   ";
-      String version = "nextgen";
+      String version = "Reborn";
       float nameSize = 28.0F * scale;
       float versionSize = 20.0F * scale;
       NanoVgFontRenderer font = FontManager.defaultFont;
