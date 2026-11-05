@@ -16,7 +16,7 @@ public abstract class AbstractClientPlayerEntityMixin {
       cancellable = true
    )
    private void onGetFovMultiplierReturn(CallbackInfoReturnable<Float> callbackInfoReturnable) {
-      Float returnValue = (Float)callbackInfoReturnable.getReturnValue();
+      Float returnValue = callbackInfoReturnable.getReturnValue();
       UpdateFoVEvent getFovMultiplierEvent = new UpdateFoVEvent(returnValue);
       Southside.INSTANCE.getEventBus().postCancellable(getFovMultiplierEvent);
       callbackInfoReturnable.setReturnValue(getFovMultiplierEvent.getFovMultiplier());

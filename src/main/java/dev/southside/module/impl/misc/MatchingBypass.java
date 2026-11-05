@@ -23,7 +23,7 @@ public class MatchingBypass extends Module {
     private boolean pendingBypass;
 
     public MatchingBypass() {
-        super(Category.Misc, "MatchingBypass");
+        super(Category.Misc, "MatchingBypass",false,false);
     }
 
     private boolean isOnGlassBlock() {

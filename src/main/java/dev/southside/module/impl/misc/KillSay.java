@@ -99,7 +99,7 @@ public class KillSay extends Module {
                     length = 50;
                 }
             }
-            length = Math.max(1, Math.min(length, 50));
+            length = Math.clamp(length, 1, 50);
             StringBuilder replacement = new StringBuilder(length);
             for (int index = 0; index < length; index++) {
                 replacement.append(RANDOM_CHARACTERS.charAt(random.nextInt(RANDOM_CHARACTERS.length())));

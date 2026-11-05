@@ -45,7 +45,7 @@ public class AutoPlay extends Module {
     private boolean pendingScreenshot;
 
     public AutoPlay() {
-        super(Category.Misc, "AutoPlay", true);
+        super(Category.Misc, "AutoPlay");
     }
 
     @EventHandler

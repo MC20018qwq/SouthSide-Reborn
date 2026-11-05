@@ -8,7 +8,7 @@ import dev.southside.module.Module;
 
 public class Sprint extends Module {
    public Sprint() {
-      super(Category.Movement, "Sprint", "自动疾跑");
+      super(Category.Movement, "Sprint", "自动疾跑", true);
    }
 
    @EventHandler

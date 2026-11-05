@@ -89,7 +89,7 @@ public class DiscordPresence extends Module {
    public void onEnable() {
       DiscordIPC.start(APPLICATION_ID, null);
       ACTIVITY.setStart(System.currentTimeMillis() / 1000L);
-      ACTIVITY.setLargeImage("southside", "SouthSide Reborn 1.20.4");
+      ACTIVITY.setLargeImage("southside", "SouthSide Reborn 1.21.4");
       this.currentBadge = DiscordBadge.LecitronArts;
       this.refreshLine1Texts();
       this.refreshLine2Texts();

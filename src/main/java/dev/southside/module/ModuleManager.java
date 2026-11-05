@@ -317,7 +317,7 @@ public class ModuleManager {
       }
 
       PrintWriter writer = new PrintWriter(new FileWriter(MODULES_FILE));
-      writer.println(Southside.GSON.toJson((JsonElement)moduleConfigurations));
+      writer.println(Southside.GSON.toJson(moduleConfigurations));
       writer.close();
    }
 

@@ -77,6 +77,10 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
       this(category, name, "NONE", -1, false, true);
    }
 
+   public Module(Category category, String name, boolean enabledByDefault, boolean visible) {
+      this(category, name, "NONE", -1, enabledByDefault, visible);
+   }
+
    @Override
    public void initialize() {
       super.initialize();

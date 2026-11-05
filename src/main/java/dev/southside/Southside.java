@@ -59,12 +59,12 @@ import org.lwjgl.opengl.GL;
 import wtf.southside.WebsocketClient;
 
 public class Southside implements ClientModInitializer, MinecraftInstance {
-   public static String NAME;
-   public static String VERSION;
-   public static Logger LOGGER;
-   public static File DIRECTORY;
+   public static String NAME = "Southside";
+   public static String VERSION = "2.3.3";
+   public static Logger LOGGER = LogManager.getLogger("Southside");
+   public static File DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen-reborn");
    public static Southside INSTANCE;
-   public static Gson GSON;
+   public static Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    public IEventBus eventBus;
    public ModuleManager moduleManager;
    public CommandManager commandManager;
@@ -123,18 +123,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    @Generated
    public ScheduledExecutorService getScheduler() {
       return this.scheduler;
-   }
-
-   public LoginService getLoginService() {
-      return this.loginService;
-   }
-
-   public void setLoginService(LoginService replacement) {
-      Objects.requireNonNull(replacement, "replacement");
-      if (this.loginService != replacement) {
-         this.loginService.logout();
-         this.loginService = replacement;
-      }
    }
 
    @Generated
@@ -234,14 +222,6 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       if (!DIRECTORY.exists()) {
          DIRECTORY.mkdirs();
       }
-   }
-
-   static {
-      NAME = "Southside";
-      VERSION = "2.3.3";
-      LOGGER = LogManager.getLogger("Southside");
-      DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen");
-      GSON = new GsonBuilder().setPrettyPrinting().create();
    }
 
    @Generated
