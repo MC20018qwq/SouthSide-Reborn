@@ -102,6 +102,7 @@
     "LivingEntityRendererMixin",
     "ParticleManagerMixin",
     "PlayerEntityRendererMixin",
+    "PlayerEntityModelMixin",
     "TransformationMixin",
     "TranslationStorageMixin",
     "WorldRendererMixin"

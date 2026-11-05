@@ -105,8 +105,24 @@ public final class MenuTheme {
         });
     }
 
-    public static void slider(DrawContext context, SliderWidget slider, double value) {
-        int x = slider.getX(), y = slider.getY(), width = slider.getWidth(), height = slider.getHeight();
+    /** Themed call-to-action painted at raw screen coordinates, outside the page transform. */
+    public static void primaryButton(DrawContext context, float x, float y, float width, float height,
+                                     String label, boolean hovered, boolean enabled, float fontSize) {
+        int fill = !enabled ? Colors.GRAY_800
+                : hovered ? ColorPalette.SECONDARY.getHoveredColor() : ColorPalette.SECONDARY.getNormalColor();
+        int text = enabled ? Colors.WHITE_90 : Colors.WHITE_50;
+        float radius = Math.max(3.0F, height * 0.2F);
+        queue(context, vg -> {
+            var renderer = NanoVGHelper.INSTANCE;
+            renderer.drawRoundedRect(vg, x, y, width, height, fill, radius);
+            if (enabled && hovered) {
+                renderer.drawHollowRoundRect(vg, x, y, width, height, Colors.PRIMARY_500, radius, 1);
+            }
+            renderer.drawCenteredText(vg, label, x + width / 2F, y + height / 2F, text, fontSize, font(label));
+        });
+    }
+
+    public static void slider(DrawContext context, SliderWidget slider, double value) {        int x = slider.getX(), y = slider.getY(), width = slider.getWidth(), height = slider.getHeight();
         String label = slider.getMessage().getString();
         queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;

@@ -7,6 +7,7 @@ import dev.southside.module.impl.misc.Disabler;
 import dev.southside.utils.types.Rotation;
 import dev.southside.manager.PacketOrderManager;
 import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.world.MenuIslandVisitor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
@@ -15,6 +16,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -97,6 +99,25 @@ public abstract class ClientPlayerInteractionManagerMixin {
       if (MinecraftClient.getInstance().player == playerEntity) {
          this.applyInteractionRotation(playerEntity);
       }
+   }
+
+   /** A sneaking player right-clicking the seated menu figure gets its own reaction. */
+   @Inject(
+      method = {"Lnet/minecraft/client/network/ClientPlayerInteractionManager;interactEntityAtLocation(Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/hit/EntityHitResult;Lnet/minecraft/util/Hand;)Lnet/minecraft/util/ActionResult;"},
+      at = {@At("HEAD")},
+      cancellable = true
+   )
+   private void onInteractEntityAtLocationHead(PlayerEntity playerEntity, Entity entity, EntityHitResult hitResult,
+                                               Hand hand, CallbackInfoReturnable<ActionResult> callbackInfoReturnable) {
+      if (hand != Hand.MAIN_HAND || !(entity instanceof MenuIslandVisitor visitor)) {
+         return;
+      }
+      if (!playerEntity.isSneaking()) {
+         return;
+      }
+      MenuIslandVisitor.onTouched(visitor, playerEntity);
+      callbackInfoReturnable.setReturnValue(ActionResult.SUCCESS);
+      callbackInfoReturnable.cancel();
    }
 
    @Inject(

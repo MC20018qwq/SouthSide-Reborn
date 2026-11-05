@@ -9,12 +9,12 @@ import net.minecraft.client.session.Session;
 import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.client.util.SkinTextures;
 
-final class MenuSkin {
+public final class MenuSkin {
     private GameProfile profile;
     private Session session;
     private Supplier<SkinTextures> accountSkin;
 
-    SkinTextures get() {
+    public SkinTextures get() {
         MinecraftClient client = MinecraftClient.getInstance();
         Session currentSession = client.getSession();
         GameProfile currentProfile = client.getGameProfile();

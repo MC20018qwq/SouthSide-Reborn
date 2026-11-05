@@ -104,6 +104,13 @@ public final class MenuScreens {
             context.disableScissor();
             context.getMatrices().pop();
         }
+        if (screen instanceof SouthsideMenuScreen) {
+            // The page's scissor is captured by MenuDrawContextMixin and stays behind after the page
+            // has been drawn; the corner button lives outside that clip.
+            MenuTheme.setClip(null);
+            MenuJoinButton.render(context, screen, (float) pointerX, (float) pointerY);
+            MenuTheme.flush(context);
+        }
         TextInputManager.INSTANCE.renderPreedit(context);
     }
 
@@ -117,6 +124,8 @@ public final class MenuScreens {
     public static boolean clickScene(Screen screen, double x, double y, int button) {
         screen.blur();
         TextInputManager.INSTANCE.stopTextInput();
+        // The main menu's join button lives inside the scene area, not inside the page.
+        if (button == 0 && screen instanceof SouthsideMenuScreen && MenuJoinButton.click(screen, x, y)) return true;
         return MenuScene.INSTANCE.mouseClicked(x, y, button);
     }
 
