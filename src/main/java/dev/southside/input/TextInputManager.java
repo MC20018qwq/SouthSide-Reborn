@@ -133,6 +133,13 @@ public final class TextInputManager {
                             if (screen instanceof OneConfigGui gui) {
                                 // Preserve the option handlers that persist edits and refresh search.
                                 gui.onCharTyped(codePoint, 0);
+                            } else if (screen != null) {
+                                // 走 Screen.charTyped，和 GLFW 字符事件一样派发；
+                                // 直接 field.write() 会绕过创造物品栏等界面自己的 charTyped，搜索不会刷新
+                                boolean handled = false;
+                                for (char c : Character.toChars(codePoint)) handled |= screen.charTyped(c, 0);
+                                // 界面没接住（焦点不在控件链上）时退回直接写入
+                                if (!handled) target.commitText(Character.toString(codePoint));
                             } else {
                                 target.commitText(Character.toString(codePoint));
                             }

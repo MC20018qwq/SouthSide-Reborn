@@ -201,7 +201,7 @@ public final class MenuPage {
 
     private void drawControl(DrawContext context, Control control, int mouseX, int mouseY) {
         var widget = control.widget;
-        if (widget != captured && widget instanceof OptionSliderWidgetAccessor pending) pending.applyPendingValue();
+        if (widget != captured && widget instanceof OptionSliderWidgetAccessor pending) pending.southside$applyPendingValue();
         visibleControls.add(control);
         if (widget instanceof TextFieldWidget field) fields.computeIfAbsent(field, ignored -> new MenuTextField()).draw(context, field);
         else if (widget instanceof SliderWidget slider) MenuTheme.slider(context, slider, ((MenuSliderAccess) slider).menuValue());

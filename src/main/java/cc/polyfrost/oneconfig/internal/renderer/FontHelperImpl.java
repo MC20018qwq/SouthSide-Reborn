@@ -16,6 +16,14 @@ public class FontHelperImpl implements FontHelper {
             throw new RuntimeException("Could not initialize fonts");
          }
       }
+      // Inter 等拉丁字体没有中文字形：挂上文泉驿作为回退，绘制和测宽都会用它，光标和文字才能对齐
+      if (Fonts.WQY.isLoaded()) {
+         for (Font font : Fonts.fonts) {
+            if (font != Fonts.WQY && font.isLoaded()) {
+               NanoVG.nvgAddFallbackFontId(context, font.getHandle(), Fonts.WQY.getHandle());
+            }
+         }
+      }
    }
 
    @Override
