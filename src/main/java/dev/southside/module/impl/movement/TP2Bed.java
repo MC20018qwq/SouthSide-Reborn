@@ -8,6 +8,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.ChatUtils;
 import dev.southside.utils.network.PacketUtils;
+import dev.southside.utils.world.BedTeamColor;
 import dev.southside.utils.world.BlockEntityIterator;
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.BlockState;
@@ -31,6 +32,7 @@ public class TP2Bed extends Module {
    private static TP2Bed activeInstance;
 
    public final Switch autoDisable = new Switch("Auto Disable", true);
+   public final Switch ignoreOwnBed = new Switch("Ignore Own Bed", true);
    public final Switch debug = new Switch("Debug", false);
 
    private Session session;
@@ -39,6 +41,8 @@ public class TP2Bed extends Module {
    private boolean wasFlying;
    private boolean wasSpectating;
    private boolean awaitingRespawnPosition;
+   private int skippedOwnBeds;
+   private BedTeamColor lastOwnTeam;
 
    public TP2Bed() {
       super(Category.Movement, "TP2Bed", "旁观或飞行结束后传送到已加载区块中最近的床");
@@ -89,6 +93,11 @@ public class TP2Bed extends Module {
          return null;
       }
 
+      boolean filterOwn = this.ignoreOwnBed.getValue();
+      BedTeamColor ownTeam = filterOwn ? BedTeamColor.ownTeam() : null;
+      this.lastOwnTeam = ownTeam;
+      this.skippedOwnBeds = 0;
+
       Vec3d playerPosition = current.player.getPos();
       BlockPos nearestBed = null;
       double nearestDistanceSquared = Double.POSITIVE_INFINITY;
@@ -115,6 +124,12 @@ public class TP2Bed extends Module {
             continue;
          }
 
+         // 与本方队伍同色的床跳过
+         if (ownTeam != null && BedTeamColor.fromState(headState) == ownTeam) {
+            this.skippedOwnBeds++;
+            continue;
+         }
+
          double distanceSquared = playerPosition.squaredDistanceTo(Vec3d.ofCenter(head));
          if (distanceSquared < nearestDistanceSquared) {
             nearestDistanceSquared = distanceSquared;
@@ -132,8 +147,21 @@ public class TP2Bed extends Module {
 
       BlockPos bed = findNearestBed();
       if (bed == null) {
-         ChatUtils.sendError(Text.literal("[TP2Bed] 已加载区块中未找到床"));
+         if (this.skippedOwnBeds > 0) {
+            ChatUtils.sendError(Text.literal("[TP2Bed] 只找到本方队伍颜色的床, 已跳过 " + this.skippedOwnBeds + " 张"));
+         } else {
+            ChatUtils.sendError(Text.literal("[TP2Bed] 已加载区块中未找到床"));
+         }
          return;
+      }
+
+      if (this.debug.getValue()) {
+         String ownName = this.lastOwnTeam == null ? "未知" : this.lastOwnTeam.getChineseName();
+         int armorRgb = BedTeamColor.armorRgb();
+         String armorText = armorRgb < 0 ? "无" : String.format("#%06X", armorRgb & 0xFFFFFF);
+         BedTeamColor targetColor = BedTeamColor.fromState(current.world.getBlockState(bed));
+         String targetName = targetColor == null ? "未知" : targetColor.getChineseName();
+         debugMessage("本方床色: " + ownName + "(皮甲 " + armorText + ") / 目标床色: " + targetName);
       }
 
       Vec3d destination = new Vec3d(bed.getX() + 0.5, bed.getY() + 1.0, bed.getZ() + 0.5);

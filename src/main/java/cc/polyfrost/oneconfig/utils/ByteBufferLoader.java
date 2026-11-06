@@ -6,11 +6,9 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.SeekableByteChannel;
-import lombok.SneakyThrows;
 import org.lwjgl.system.MemoryUtil;
 
 public class ByteBufferLoader {
-   @SneakyThrows
    public static ByteBuffer readByteBuffer(ReadableByteChannel channel) throws IOException {
       ByteBuffer buffer = null;
 
@@ -44,7 +42,6 @@ public class ByteBufferLoader {
       }
    }
 
-   @SneakyThrows
    public static ByteBuffer readStream(InputStream inputStream) throws IOException {
       return readByteBuffer(Channels.newChannel(inputStream));
    }

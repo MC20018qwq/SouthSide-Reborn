@@ -19,7 +19,6 @@ import javax.imageio.ImageReader;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageInputStream;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
@@ -41,7 +40,6 @@ public class StickerManager {
    public final Map<String, StickerManager.StickerAnimation> stickers = new LinkedHashMap<>();
    public String selectedSticker = null;
 
-   @SneakyThrows
    public void extractDefaultStickers() {
       for (String fileName : DEFAULT_STICKER_FILES) {
          File destination = new File(this.stickersDirectory, fileName);
@@ -142,7 +140,6 @@ public class StickerManager {
       minecraftClient.getTextureManager().destroyTexture(frame.identifier);
    }
 
-   @SneakyThrows
    public void loadGifSticker(String stickerName, File stickerFile) throws IOException {
       ImageReader gifReader = ImageIO.getImageReadersByFormatName("gif").next();
 
@@ -328,7 +325,6 @@ public class StickerManager {
       return 100;
    }
 
-   @SneakyThrows
    public void loadStaticSticker(String stickerName, File stickerFile) throws IOException {
       Identifier textureId = Identifier.of("southside", "sticker/" + this.sanitizeTextureName(stickerName));
 

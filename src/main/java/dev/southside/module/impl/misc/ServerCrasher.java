@@ -21,51 +21,40 @@ public class ServerCrasher extends Module {
 
    @Override
    public void onEnable() {
-      boolean flag = (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null);
+      if (MinecraftClient.getInstance() == null
+         || MinecraftClient.getInstance().player == null
+         || MinecraftClient.getInstance().world == null) {
+         return;
+      }
 
-      if (!flag) {
-         this.highYaw = Module.minecraftClient.player.getYaw();
-         Dropdown mode = this.mode;
-         Dropdown modeSetting = mode;
-         String str = "FarPosition";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+      this.highYaw = MinecraftClient.getInstance().player.getYaw();
+
+      switch (this.mode.getCurrentValue()) {
+         case "FarPosition" -> {
             Vec3d vec3d = new Vec3d(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
             Module.minecraftClient
-               .player
-               .networkHandler
-               .sendPacket(
-                  new PositionAndOnGround(vec3d.x, vec3d.y, vec3d.z, Module.minecraftClient.player.isOnGround(), Module.minecraftClient.player.horizontalCollision)
-               );
+                    .player
+                    .networkHandler
+                    .sendPacket(
+                            new PositionAndOnGround(vec3d.x, vec3d.y, vec3d.z, Module.minecraftClient.player.isOnGround(), Module.minecraftClient.player.horizontalCollision)
+                    );
          }
-
-         mode = this.mode;
-         modeSetting = mode;
-         str = "InfYaw";
-         if (modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
+         case "InfYaw" -> {
             Module.minecraftClient
-               .player
-               .networkHandler
-               .sendPacket(
-                  new LookAndOnGround(
-                     Float.MAX_VALUE,
-                     Module.minecraftClient.player.getPitch(),
-                     Module.minecraftClient.player.isOnGround(),
-                     Module.minecraftClient.player.horizontalCollision
-                  )
-               );
+                    .player
+                    .networkHandler
+                    .sendPacket(
+                            new LookAndOnGround(
+                                    Float.MAX_VALUE,
+                                    Module.minecraftClient.player.getPitch(),
+                                    Module.minecraftClient.player.isOnGround(),
+                                    Module.minecraftClient.player.horizontalCollision
+                            )
+                    );
          }
-
-         mode = this.mode;
-         modeSetting = mode;
-         str = "HighYaw";
-         if (!modeSetting.options[modeSetting.getValue()].equalsIgnoreCase(str)) {
-            ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
-            Class<ServerCrasher> clazz = ServerCrasher.class;
-            Class clazz2 = clazz;
-            ServerCrasher serverCrasher = (ServerCrasher)moduleManager.modules.stream().filter(var1 -> ModuleManager.hasExactClass(clazz2, var1)).findFirst().orElseThrow();
-            boolean flag2 = false;
-            serverCrasher.setEnabled(flag2);
+         case "HighYaw" -> {
          }
+         default -> this.setEnabled(false);
       }
    }
 
@@ -75,14 +64,13 @@ public class ServerCrasher extends Module {
 
    @EventHandler
    public void onMotion(MotionEvent motionEvent) {
-      if (motionEvent.getPhase() == Stage.PRE) {
-         Dropdown mode = this.mode;
-         String str = "HighYaw";
-         if (mode.options[mode.getValue()].equalsIgnoreCase(str)) {
-            this.highYaw = this.highYaw + this.yawIncrement.getValue().floatValue();
-            motionEvent.setYaw(this.highYaw);
-            motionEvent.setRotationModified(true);
-         }
+      if (motionEvent.getPhase() != Stage.PRE || !this.mode.isMode("HighYaw")) {
+         return;
       }
+
+      this.highYaw += this.yawIncrement.getValue().floatValue();
+
+      motionEvent.setYaw(this.highYaw);
+      motionEvent.setRotationModified(true);
    }
 }

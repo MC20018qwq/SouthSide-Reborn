@@ -413,7 +413,7 @@ public class Velocity extends Module {
    }
 
    private static void renderDelayHud(NanoVGHelper renderer, long context) {
-      String text = "Delaying SPacket Ticks: 0";
+      String text = "Delaying SPacket Ticks: " + ServerPacketManager.deSyncTick;
       float textWidth = renderer.getTextWidth(context, text, 8.0F, Fonts.REGULAR);
       float x = ((float)minecraftClient.getWindow().getScaledWidth() - textWidth) / 2.0F;
       float y = (float)minecraftClient.getWindow().getScaledHeight() / 2.0F + 50.0F;

@@ -9,7 +9,6 @@ import dev.southside.event.events.QueuedPacketEvent;
 import dev.southside.utils.player.MovementUtils;
 import java.util.concurrent.LinkedBlockingQueue;
 import lombok.Generated;
-import lombok.SneakyThrows;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.network.packet.Packet;
@@ -28,7 +27,6 @@ public final class ServerPacketManager {
       }
    }
 
-   @SneakyThrows
    public static boolean queuePacket(Packet<?> packet) {
       if (client.currentScreen instanceof ConnectScreen) {
          releaseAll();

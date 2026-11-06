@@ -138,14 +138,12 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import lombok.Generated;
-import lombok.SneakyThrows;
 import net.minecraft.util.Formatting;
 
 public class ModuleManager {
    public static File MODULES_FILE = Southside.DIRECTORY.toPath().resolve("module.json").toFile();
    public List<Module> modules = new ArrayList<>();
 
-   @SneakyThrows
    public void init() {
       Southside.INSTANCE.getEventBus().subscribe(this);
       this.registerModule(new dev.southside.module.impl.client.ArrayList());
@@ -270,25 +268,25 @@ public class ModuleManager {
       this.registerModule(new TNTips());
       this.registerModule(new FakerVSBin());
       this.registerModule(new InventoryHUD());
-      Iterator<Module> initializingModules = this.modules.iterator();
 
-      while (initializingModules.hasNext()) {
-         Module module = initializingModules.next();
-         module.mod.config = module;
-         boolean enabledByDefault = module.isEnabledByDefault();
-         if (enabledByDefault) {
-            module.setEnabled(true);
-         }
+       for (Module module : this.modules) {
+           module.mod.config = module;
+           boolean enabledByDefault = module.isEnabledByDefault();
+           if (enabledByDefault) {
+               module.setEnabled(true);
+           }
+       }
+
+      try {
+         this.loadFromFile();
+      } catch (IOException e) {
+         Southside.LOGGER.error("Failed to load module configuration", e);
       }
 
-      this.loadFromFile();
-      Iterator<Module> configuredModules = this.modules.iterator();
-
-      while (configuredModules.hasNext()) {
-         Module module = configuredModules.next();
-         module.initialize();
-         module.initPostRunnable();
-      }
+       for (Module module : this.modules) {
+           module.initialize();
+           module.initPostRunnable();
+       }
    }
 
    public static void loadModuleFromJson(JsonObject configuration, Module module) {
@@ -303,7 +301,6 @@ public class ModuleManager {
       return moduleClass.cast(this.modules.stream().filter(module -> hasExactClass(moduleClass, module)).findFirst().orElseThrow());
    }
 
-   @SneakyThrows
    public void saveToFile() throws IOException {
       if (!MODULES_FILE.exists()) {
          MODULES_FILE.createNewFile();
@@ -349,7 +346,6 @@ public class ModuleManager {
       }
    }
 
-   @SneakyThrows
    public void loadFromFile() throws IOException {
       if (!MODULES_FILE.exists()) {
          this.saveToFile();
@@ -385,7 +381,6 @@ public class ModuleManager {
       return this.modules.stream().filter(Config::isEnabled).toList();
    }
 
-   @SneakyThrows
    public void loadModulesFromFile(List<Module> modules) throws IOException {
       JsonElement configurationData = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
       if (!(configurationData instanceof JsonNull)) {

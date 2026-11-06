@@ -5,7 +5,6 @@ import java.awt.Color;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import lombok.SneakyThrows;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
@@ -269,7 +268,6 @@ public class NanoVgFontRenderer {
       this.drawGlowTextColored(text, x, y, textSize, 3.0F, foregroundColor, glowColor);
    }
 
-   @SneakyThrows
    public NanoVgFontRenderer(String fontKey, String resourceName) {
       this.fontKey = fontKey;
 
