@@ -5,7 +5,7 @@ import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.input.TextInputManager;
 import dev.southside.input.TextInputTarget;
-import dev.southside.mixin.MenuTextFieldAccessor;
+import dev.southside.mixin.TextFieldWidgetAccessor;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
@@ -33,7 +33,7 @@ final class MenuTextField {
                 }
             }
             int cursor = Math.min(field.getCursor(), text.length());
-            int selected = Math.min(((MenuTextFieldAccessor) field).menuSelectionEnd(), text.length());
+            int selected = Math.min(((TextFieldWidgetAccessor) field).selectionEnd(), text.length());
             float innerWidth = field.getWidth() - 20;
             if (advances[cursor] - offset > innerWidth) offset = advances[cursor] - innerWidth;
             if (advances[cursor] < offset) offset = advances[cursor];
@@ -48,10 +48,9 @@ final class MenuTextField {
                         Math.abs(advances[cursor] - advances[selected]), height - 14, Colors.PRIMARY_600);
             }
             renderer.drawText(vg, text, start, y + height / 2, Colors.WHITE_90, 13, Fonts.WQY);
-            if (field.isFocused() && ((MenuTextFieldAccessor) field).menuEditable()) {
+            if (field.isFocused() && ((TextFieldWidgetAccessor) field).editable()) {
                 float caret = start + advances[cursor];
                 if (Util.getMeasuringTimeMs() / 500 % 2 == 0) renderer.drawRect(vg, caret, y + 8, 1, height - 16, Colors.WHITE);
-                // This canvas is in scaled GUI coordinates, unlike OneConfig's framebuffer canvas.
                 TextInputManager.INSTANCE.setGuiArea((TextInputTarget) field, context, caret, y + 6, caret + 1, y + height - 6);
             }
         });

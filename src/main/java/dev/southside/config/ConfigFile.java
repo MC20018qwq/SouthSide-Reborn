@@ -39,7 +39,7 @@ public class ConfigFile {
             }
             Southside.INSTANCE.getModuleManager().saveToFile();
         } catch (IOException exception) {
-            exception.printStackTrace();
+            Southside.LOGGER.error("Unexpected error in ConfigFile", exception);
         }
     }
 

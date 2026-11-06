@@ -2,8 +2,6 @@ package dev.southside.utils.player;
 
 import dev.southside.utils.raytrace.RayCastUtils;
 import dev.southside.utils.rotation.RotationUtils;
-import lombok.Getter;
-import lombok.Setter;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.BlockHitResult;
@@ -13,8 +11,6 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-@Getter
-@Setter
 public class FallingPlayer {
 
     private double x;
@@ -150,5 +146,21 @@ public class FallingPlayer {
     }
     public Vec3d getPos() {
         return new Vec3d(x, y, z);
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public double getZ() {
+        return z;
+    }
+
+    public Vec3d getMotion() {
+        return motion;
     }
 }

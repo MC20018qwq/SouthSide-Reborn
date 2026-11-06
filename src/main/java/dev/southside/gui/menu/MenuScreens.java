@@ -4,8 +4,6 @@ import dev.southside.Southside;
 import dev.southside.gui.SouthsideMenuScreen;
 import dev.southside.input.TextInputManager;
 import dev.southside.module.impl.client.ClientSettings;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -14,11 +12,9 @@ import net.minecraft.client.gui.screen.TitleScreen;
 /** Custom rendering and input apply only to Southside's main menu. */
 public final class MenuScreens {
     private static final int PAGE_WIDTH = 440;
-    private static final Map<Screen, PageState> PAGES = new WeakHashMap<>();
     private static boolean renderingPage;
 
-    private MenuScreens() {
-    }
+    private MenuScreens() {}
 
     public static ClientSettings settings() {
         if (Southside.INSTANCE == null || Southside.INSTANCE.getModuleManager() == null) return null;
@@ -43,7 +39,6 @@ public final class MenuScreens {
             MenuScene.INSTANCE.releasePointer();
         }
         if (applies(next)) {
-            PAGES.put(next, new PageState());
             page(next).shown();
         }
         return next;
@@ -53,7 +48,9 @@ public final class MenuScreens {
         return renderingPage;
     }
 
-    public static MenuPage page(Screen screen) { return ((MenuPageHost) screen).menuPage(); }
+    public static MenuPage page(Screen screen) {
+        return ((MenuPageHost) screen).menuPage();
+    }
 
     public static int pageWidth(Screen screen, int original) {
         return applies(screen) ? PAGE_WIDTH : original;
@@ -64,8 +61,7 @@ public final class MenuScreens {
     }
 
     public static Viewport viewport(Screen screen) {
-        PageState state = PAGES.get(screen);
-        return state != null && state.view != null ? state.view : calculateViewport(screen);
+        return calculateViewport(screen);
     }
 
     private static Viewport calculateViewport(Screen screen) {
@@ -78,15 +74,12 @@ public final class MenuScreens {
         return new Viewport(margin, margin, width, height, scale, Math.round(height / scale));
     }
 
-    public static void render(Screen screen, DrawContext context, int mouseX, int mouseY,
-                              float delta) {
-        PageState state = PAGES.computeIfAbsent(screen, ignored -> new PageState());
+    public static void render(Screen screen, DrawContext context, int mouseX, int mouseY, float delta) {
         var client = MinecraftClient.getInstance();
         var window = client.getWindow();
         double pointerX = scalePointer(client.mouse.getX(), window.getWidth(), window.getScaledWidth());
         double pointerY = scalePointer(client.mouse.getY(), window.getHeight(), window.getScaledHeight());
-        // Input uses the transform of the last displayed frame, including during slide animations.
-        Viewport view = state.view = calculateViewport(screen);
+        Viewport view = calculateViewport(screen);
         MenuScene.INSTANCE.render(context, (float) pointerX, (float) pointerY, !view.contains(pointerX, pointerY));
         MenuTheme.beginPage();
         context.getMatrices().push();
@@ -105,8 +98,6 @@ public final class MenuScreens {
             context.getMatrices().pop();
         }
         if (screen instanceof SouthsideMenuScreen) {
-            // The page's scissor is captured by MenuDrawContextMixin and stays behind after the page
-            // has been drawn; the corner button lives outside that clip.
             MenuTheme.setClip(null);
             MenuJoinButton.render(context, screen, (float) pointerX, (float) pointerY);
             MenuTheme.flush(context);
@@ -115,7 +106,6 @@ public final class MenuScreens {
     }
 
     private static double scalePointer(double position, int windowSize, int guiSize) {
-        // GLFW can report a zero-sized window while Minecraft retains its previous GUI dimensions.
         if (windowSize <= 0 || !Double.isFinite(position)) return guiSize * 0.5;
         double scaled = position / windowSize * guiSize;
         return Double.isFinite(scaled) && Float.isFinite((float) scaled) ? scaled : guiSize * 0.5;
@@ -124,7 +114,6 @@ public final class MenuScreens {
     public static boolean clickScene(Screen screen, double x, double y, int button) {
         screen.blur();
         TextInputManager.INSTANCE.stopTextInput();
-        // The main menu's join button lives inside the scene area, not inside the page.
         if (button == 0 && screen instanceof SouthsideMenuScreen && MenuJoinButton.click(screen, x, y)) return true;
         return MenuScene.INSTANCE.mouseClicked(x, y, button);
     }
@@ -135,9 +124,5 @@ public final class MenuScreens {
         public boolean contains(double screenX, double screenY) {
             return screenX >= x && screenX < x + width && screenY >= y && screenY < y + height;
         }
-    }
-
-    private static final class PageState {
-        private Viewport view;
     }
 }

@@ -6,6 +6,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(PackListWidget.class)
-public interface MenuPackListAccessor {
-    @Accessor("title") Text menuTitle();
+public interface PackListWidgetAccessor {
+    @Accessor("title") Text title();
 }

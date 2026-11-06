@@ -1,5 +1,6 @@
 package dev.southside.orbit.listeners;
 
+import dev.southside.Southside;
 import dev.southside.orbit.EventHandler;
 
 import java.lang.invoke.LambdaMetafactory;
@@ -38,7 +39,7 @@ public class LambdaListener implements IListener {
          ).getTarget();
          this.consumer = this.isStatic ? (Consumer<Object>)factory.invoke() : (Consumer<Object>)factory.invoke(receiver);
       } catch (Throwable throwable) {
-         throwable.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in LambdaListener", throwable);
       }
    }
 
@@ -47,7 +48,7 @@ public class LambdaListener implements IListener {
       try {
          this.consumer.accept(event);
       } catch (Throwable throwable) {
-         throwable.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in LambdaListener", throwable);
       }
    }
 

@@ -1,5 +1,6 @@
 package dev.southside.mixin;
 
+import dev.southside.Southside;
 import net.minecraft.client.network.ClientCommonNetworkHandler;
 import net.minecraft.network.packet.Packet;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +16,7 @@ public class ClientCommonNetworkHandlerMixin {
       cancellable = true
    )
    public void onOnPacketExceptionHead(Packet packet, Exception exception, CallbackInfo callbackInfo) {
-      exception.printStackTrace();
+      Southside.LOGGER.error("Unexpected error in ClientCommonNetworkHandlerMixin", exception);
       callbackInfo.cancel();
    }
 }

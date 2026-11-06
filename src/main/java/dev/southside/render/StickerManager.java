@@ -365,29 +365,9 @@ public class StickerManager {
       }
    }
 
-   public static record StickerFrame(Identifier identifier, int delayMs) {
-
-      public int getDelayMs() {
-         return this.delayMs;
-      }
-
-      public Identifier getIdentifier() {
-         return this.identifier;
-      }
+   public record StickerFrame(Identifier identifier, int delayMs) {
    }
 
-   public static record StickerRenderInfo(Identifier identifier, int width, int height) {
-
-      public int getHeight() {
-         return this.height;
-      }
-
-      public int getWidth() {
-         return this.width;
-      }
-
-      public Identifier getIdentifier() {
-         return this.identifier;
-      }
+   public record StickerRenderInfo(Identifier identifier, int width, int height) {
    }
 }

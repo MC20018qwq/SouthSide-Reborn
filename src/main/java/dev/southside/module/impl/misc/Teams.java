@@ -12,7 +12,7 @@ import net.minecraft.scoreboard.Team;
 import org.jetbrains.annotations.Nullable;
 
 public class Teams extends Module {
-   public static Dropdown colorMode;
+   public static Dropdown colorMode = new Dropdown("Mode", "Color", "Color", "Scoreboard");
 
    public Teams() {
       super(Category.Misc, "Teams", "队伍");
@@ -29,10 +29,6 @@ public class Teams extends Module {
       }
       Team team = entry.getScoreboardTeam();
       return team != null ? team.getName() : null;
-   }
-
-   static {
-      colorMode = new Dropdown("Mode", "Color", "Color", "Scoreboard");
    }
 
    public static boolean isTeammate(Entity entity) {

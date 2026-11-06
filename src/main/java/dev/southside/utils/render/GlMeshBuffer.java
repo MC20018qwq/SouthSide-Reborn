@@ -7,7 +7,6 @@ import dev.southside.render.ShaderRegistry;
 import dev.southside.utils.MinecraftInstance;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import lombok.Generated;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Camera;
@@ -52,7 +51,6 @@ public class GlMeshBuffer {
       GlStateManager._glBindVertexArray(0);
    }
 
-   @Generated
    public void setShader(GlProgram shader) {
       this.shader = shader;
    }
@@ -61,17 +59,14 @@ public class GlMeshBuffer {
       return this.shader;
    }
 
-   @Generated
    public void setProjectionMatrix(Matrix4f projectionMatrix) {
       this.projectionMatrix = projectionMatrix;
    }
 
-   @Generated
    public void setModelViewMatrix(Matrix4f modelViewMatrix) {
       this.modelViewMatrix = modelViewMatrix;
    }
 
-   @Generated
    public void setFramebuffer(Framebuffer framebuffer) {
       this.framebuffer = framebuffer;
    }

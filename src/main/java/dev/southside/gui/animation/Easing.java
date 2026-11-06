@@ -1,7 +1,6 @@
 package dev.southside.gui.animation;
 
 import java.util.function.Function;
-import lombok.Generated;
 
 public enum Easing {
    LINEAR(Easing::linear),
@@ -41,7 +40,6 @@ public enum Easing {
       this.function = function;
    }
 
-   @Generated
    public Function<Double, Double> getFunction() {
       return this.function;
    }

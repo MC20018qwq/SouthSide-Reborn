@@ -2,18 +2,7 @@ package dev.southside.gui.menu;
 
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import dev.southside.gui.SouthsideMenuScreen;
-import dev.southside.mixin.MenuKeyBindingAccessor;
-import dev.southside.mixin.MenuKeyCategoryAccessor;
-import dev.southside.mixin.MenuConnectAccessor;
-import dev.southside.mixin.MenuServerEntryAccessor;
-import dev.southside.mixin.MenuServerListAccessor;
-import dev.southside.mixin.MenuWorldListAccessor;
-import dev.southside.mixin.MenuWorldEntryAccessor;
-import dev.southside.mixin.MenuPackListAccessor;
-import dev.southside.mixin.MenuPackEntryAccessor;
-import dev.southside.mixin.MenuRuleNameAccessor;
-import dev.southside.mixin.MenuRuleCategoryAccessor;
-import dev.southside.mixin.MenuOptionSliderAccessor;
+import dev.southside.mixin.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -46,14 +35,19 @@ public final class MenuPage {
     private ClickableWidget lastFocused;
     private float scroll, maxScroll;
     private int bodyTop, bodyBottom;
-    private long shownAt = -1;
+    private long shownAt;
 
-    public MenuPage(Screen screen) { this.screen = screen; }
+    public MenuPage(Screen screen) {
+        this.screen = screen;
+    }
 
-    public void shown() { captured = null; lastFocused = null; shownAt = -1; }
+    public void shown() {
+        captured = null;
+        lastFocused = null;
+        shownAt = Util.getMeasuringTimeMs();
+    }
 
     public void draw(DrawContext context, int mouseX, int mouseY) {
-        if (shownAt < 0 && MinecraftClient.getInstance().getOverlay() == null) shownAt = Util.getMeasuringTimeMs();
         body.clear();
         footer.clear();
         options.clear();
@@ -68,7 +62,7 @@ public final class MenuPage {
         for (Element root : roots) collect(root, List.of(screen), true, home);
         if (captured == null) for (var list : options) list.applyAllPendingValues();
         if (!home) {
-            String message = screen instanceof MenuConnectAccessor connecting ? connecting.menuStatus().getString()
+            String message = screen instanceof ConnectScreenAccessor connecting ? connecting.status().getString()
                     : screen.getNarratedTitle().getString();
             String title = screen.getTitle().getString();
             if (message.startsWith(title)) message = message.substring(title.length()).strip();
@@ -106,25 +100,25 @@ public final class MenuPage {
                 }
             } else if (item.entry != null) {
                 item.list.setDimensionsAndPosition(screen.width - 56, bodyBottom - bodyTop, 28, bodyTop);
-                if (y + height >= bodyTop && y < bodyBottom) {
+                if (onScreen) {
                     String title, detail = "";
                     if (item.entry instanceof MultiplayerServerListWidget.ServerEntry serverEntry) {
                         var server = serverEntry.getServer();
-                        var access = (MenuServerEntryAccessor) serverEntry;
+                        var access = (ServerEntryWidgetAccessor) serverEntry;
                         if (server.getStatus() == ServerInfo.Status.INITIAL) {
                             server.setStatus(ServerInfo.Status.PINGING);
                             server.label = Text.empty();
                             server.playerCountLabel = Text.empty();
-                            MenuServerListAccessor.menuPinger().submit(access::menuPing);
+                            ServerListWidgetAccessor.pinger().submit(access::ping);
                         }
-                        access.menuUpdateStatus();
+                        access.updateStatus();
                         title = server.name;
                         detail = server.label == null || server.label.getString().isBlank() ? server.address : server.label.getString();
                     } else if (item.entry instanceof WorldListWidget.WorldEntry worldEntry) {
                         title = worldEntry.getLevelDisplayName();
-                        detail = ((MenuWorldEntryAccessor) (Object) worldEntry).menuSummary().getDetails().getString();
+                        detail = ((WorldEntryWidgetAccessor) (Object) worldEntry).summary().getDetails().getString();
                     } else if (item.entry instanceof PackListWidget.ResourcePackEntry packEntry) {
-                        var pack = ((MenuPackEntryAccessor) packEntry).menuPack();
+                        var pack = ((PackEntryAccessor) packEntry).pack();
                         title = pack.getDisplayName().getString();
                         detail = pack.getDescription().getString();
                     } else if (item.entry instanceof AlwaysSelectedEntryListWidget.Entry<?> entry) {
@@ -133,14 +127,14 @@ public final class MenuPage {
                     boolean hover = mouseX >= rowX && mouseX < rowX + screen.width - 56 && mouseY >= y && mouseY < y + height - 6;
                     MenuTheme.row(context, title, detail, rowX, y, screen.width - 56, height - 6,
                             item.list.getSelectedOrNull() == item.entry, hover);
-                    if (item.entry instanceof MenuPackEntryAccessor packEntry) {
-                        var pack = packEntry.menuPack();
+                    if (item.entry instanceof PackEntryAccessor packEntry) {
+                        var pack = packEntry.pack();
                         if (pack.canMoveTowardStart()) MenuTheme.arrow(context, rowX + screen.width - 80, y + 12, true);
                         if (pack.canMoveTowardEnd()) MenuTheme.arrow(context, rowX + screen.width - 80, y + 38, false);
                     }
                     visibleRows.add(new RowHit(item, rowX, y, screen.width - 56, height - 6));
                 }
-            } else if (y + height >= bodyTop && y < bodyBottom) {
+            } else if (onScreen) {
                 MenuTheme.paragraph(context, item.label, rowX + 2, y + 12, screen.width - 60);
             }
             y += height;
@@ -165,28 +159,28 @@ public final class MenuPage {
 
     private void collect(Element element, List<ParentElement> path, boolean root, boolean home) {
         if (element instanceof EntryListWidget<?> list) {
-            if (list instanceof MenuPackListAccessor packList) body.add(Item.label(packList.menuTitle().getString()));
+            if (list instanceof PackListWidgetAccessor packList) body.add(Item.label(packList.title().getString()));
             if (list instanceof WorldListWidget) {
-                var access = (MenuWorldListAccessor) list;
-                var loaded = access.menuLoadedWorlds();
-                if (loaded != access.menuVisibleWorlds()) access.menuShowWorlds(loaded);
+                var access = (WorldListWidgetAccessor) list;
+                var loaded = access.loadedWorlds();
+                if (loaded != access.visibleWorlds()) access.showWorlds(loaded);
             }
             if (list instanceof OptionListWidget optionList) options.add(optionList);
             var nested = append(path, list);
             for (Element entry : list.children()) {
-                if (entry instanceof MenuKeyCategoryAccessor category) {
-                    body.add(Item.label(category.menuCategory().getString()));
+                if (entry instanceof KeyCategoryEntryAccessor category) {
+                    body.add(Item.label(category.category().getString()));
                     continue;
                 }
-                if (entry instanceof MenuRuleCategoryAccessor category) {
-                    body.add(Item.label(category.menuName().getString()));
+                if (entry instanceof RuleCategoryWidgetAccessor category) {
+                    body.add(Item.label(category.name().getString()));
                     continue;
                 }
                 if (entry instanceof ParentElement parent && !parent.children().isEmpty()) {
-                    if (entry instanceof MenuKeyBindingAccessor binding) body.add(Item.label(binding.menuBindingName().getString()));
-                    if (entry instanceof MenuRuleNameAccessor rule) {
+                    if (entry instanceof KeyBindingEntryAccessor binding) body.add(Item.label(binding.bindingName().getString()));
+                    if (entry instanceof RuleNameWidgetAccessor rule) {
                         var name = new StringBuilder();
-                        for (var line : rule.menuName()) line.accept((index, style, codePoint) -> { name.appendCodePoint(codePoint); return true; });
+                        for (var line : rule.name()) line.accept((index, style, codePoint) -> { name.appendCodePoint(codePoint); return true; });
                         body.add(Item.label(name.toString()));
                     }
                     for (Element child : parent.children()) collect(child, append(nested, parent), false, home);
@@ -207,7 +201,7 @@ public final class MenuPage {
 
     private void drawControl(DrawContext context, Control control, int mouseX, int mouseY) {
         var widget = control.widget;
-        if (widget != captured && widget instanceof MenuOptionSliderAccessor pending) pending.menuApplyPendingValue();
+        if (widget != captured && widget instanceof OptionSliderWidgetAccessor pending) pending.applyPendingValue();
         visibleControls.add(control);
         if (widget instanceof TextFieldWidget field) fields.computeIfAbsent(field, ignored -> new MenuTextField()).draw(context, field);
         else if (widget instanceof SliderWidget slider) MenuTheme.slider(context, slider, ((MenuSliderAccess) slider).menuValue());
@@ -236,7 +230,7 @@ public final class MenuPage {
             if (x < row.x || x >= row.x + row.width || y < row.y || y >= row.y + row.height) continue;
             screen.setFocused(row.item.list);
             if (row.item.entry instanceof PackListWidget.ResourcePackEntry packEntry && button == 0) {
-                var pack = ((MenuPackEntryAccessor) packEntry).menuPack();
+                var pack = ((PackEntryAccessor) packEntry).pack();
                 if (x >= row.x + row.width - 32 && y < row.y + row.height / 2 && pack.canMoveTowardStart()) pack.moveTowardStart();
                 else if (x >= row.x + row.width - 32 && y >= row.y + row.height / 2 && pack.canMoveTowardEnd()) pack.moveTowardEnd();
                 else packEntry.toggle();
@@ -296,7 +290,7 @@ public final class MenuPage {
     }
 
     private int entranceOffset(int index) {
-        long elapsed = shownAt < 0 ? 0 : Util.getMeasuringTimeMs() - shownAt;
+        long elapsed = Util.getMeasuringTimeMs() - shownAt;
         float progress = Math.max(0, Math.min(1, (elapsed - Math.min(index, 10) * 55) / 320F));
         return -Math.round((screen.width + 32) * (float) Math.pow(1 - progress, 4));
     }

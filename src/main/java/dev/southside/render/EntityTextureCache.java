@@ -2,7 +2,6 @@ package dev.southside.render;
 
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.Render3DEvent;
-import lombok.Generated;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
@@ -47,12 +46,10 @@ public class EntityTextureCache {
       }
    }
 
-   @Generated
    public static void setTargetEntity(LivingEntity entity) {
       targetEntity = entity;
    }
 
-   @Generated
    public static LivingEntity getCachedEntity() {
       return cachedEntity;
    }
@@ -69,7 +66,6 @@ public class EntityTextureCache {
       }
    }
 
-   @Generated
    public static LivingEntity getTargetEntity() {
       return targetEntity;
    }

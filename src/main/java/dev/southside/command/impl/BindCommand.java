@@ -16,8 +16,8 @@ public class BindCommand extends Command {
       Module module = context.getArgument("module", Module.class);
       KeyArgumentType.KeyInput key = context.getArgument("bind", KeyArgumentType.KeyInput.class);
       module.bind.getValue().clearKeys();
-      module.bind.getValue().addKey(key.getKeyCode());
-      module.sendChatPrefix("Bound module '" + module.getName() + "' to " + key.getKeyName());
+      module.bind.getValue().addKey(key.keyCode());
+      module.sendChatPrefix("Bound module '" + module.getName() + "' to " + key.keyName());
       return SINGLE_SUCCESS;
    }
 

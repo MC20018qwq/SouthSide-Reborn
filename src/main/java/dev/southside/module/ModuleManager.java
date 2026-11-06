@@ -7,7 +7,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.southside.Southside;
 import dev.southside.gui.hud.ArrayListHud;
-import dev.southside.module.impl.client.Account;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.MCF;
 import dev.southside.module.impl.client.Notification;
@@ -35,11 +34,11 @@ import dev.southside.module.impl.combat.TriggerBot;
 import dev.southside.module.impl.combat.Velocity;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.AntiExploit;
+import dev.southside.module.impl.misc.AntiNick;
 import dev.southside.module.impl.misc.AntiStaff;
 import dev.southside.module.impl.misc.AutoPixelParty;
 import dev.southside.module.impl.misc.AutoPlay;
 import dev.southside.module.impl.misc.BlockHunter;
-import dev.southside.module.impl.misc.BundleDupe;
 import dev.southside.module.impl.misc.ChatBypass;
 import dev.southside.module.impl.misc.ClientSpoof;
 import dev.southside.module.impl.misc.Disabler;
@@ -50,7 +49,6 @@ import dev.southside.module.impl.misc.GodItemDetector;
 import dev.southside.module.impl.misc.HackerDetector;
 import dev.southside.module.impl.misc.MatchingBypass;
 import dev.southside.module.impl.misc.MurderFinder;
-import dev.southside.module.impl.misc.ServerCrasher;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.FastWeb;
 import dev.southside.module.impl.movement.Flight;
@@ -135,9 +133,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
-import lombok.Generated;
 import net.minecraft.util.Formatting;
 
 public class ModuleManager {
@@ -153,7 +149,6 @@ public class ModuleManager {
       this.registerModule(new Targets());
       this.registerModule(new Renders());
       this.registerModule(new TabGUI());
-      this.registerModule(new Account());
       this.registerModule(new SuperKnockBack());
       this.registerModule(new KBController());
       this.registerModule(new AutoKnockBack());
@@ -178,16 +173,15 @@ public class ModuleManager {
       this.registerModule(new HackerDetector());
       this.registerModule(new AutoPixelParty());
       this.registerModule(new MatchingBypass());
-      this.registerModule(new ServerCrasher());
       this.registerModule(new FuckOffHand());
       this.registerModule(new MurderFinder());
       this.registerModule(new AntiExploit());
       this.registerModule(new ClientSpoof());
-      this.registerModule(new BundleDupe());
       this.registerModule(new ChatBypass());
       this.registerModule(new Disabler());
       this.registerModule(new AutoPlay());
       this.registerModule(new AntiStaff());
+      this.registerModule(new AntiNick());
       this.registerModule(new FakeLag());
       this.registerModule(new AntiBot());
       this.registerModule(new Teams());
@@ -330,7 +324,6 @@ public class ModuleManager {
       }
    }
 
-   @Generated
    public List<Module> getConfigModules() {
       return this.modules;
    }

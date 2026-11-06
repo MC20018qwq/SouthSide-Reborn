@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(MultiplayerServerListWidget.class)
-public interface MenuServerListAccessor {
+public interface ServerListWidgetAccessor {
     @Accessor("SERVER_PINGER_THREAD_POOL")
-    static ThreadPoolExecutor menuPinger() { throw new AssertionError(); }
+    static ThreadPoolExecutor pinger() { throw new AssertionError(); }
 }

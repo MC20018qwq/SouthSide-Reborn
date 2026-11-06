@@ -69,7 +69,7 @@ public class PacketUtils implements MinecraftInstance {
          }
       } catch (OffThreadException offThreadException) {
       } catch (Throwable throwable) {
-         throwable.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in PacketUtils", throwable);
       }
    }
 
@@ -93,7 +93,7 @@ public class PacketUtils implements MinecraftInstance {
          }
       } catch (OffThreadException offThreadException) {
       } catch (Throwable throwable) {
-         throwable.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in PacketUtils", throwable);
       }
    }
 

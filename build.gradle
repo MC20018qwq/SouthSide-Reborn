@@ -22,10 +22,6 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // the decompiled code keeps @lombok.Generated
-    compileOnly "org.projectlombok:lombok:1.18.38"
-    annotationProcessor "org.projectlombok:lombok:1.18.38"
-
     // bundled in the original jar (fabric.mod.json "jars")
     implementation "org.java-websocket:Java-WebSocket:1.5.7"
     include "org.java-websocket:Java-WebSocket:1.5.7"

@@ -5,7 +5,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 
 public record InventorySlot(int slotIndex, int count) {
-
    @Override
    public int hashCode() {
       return this.slotIndex;
@@ -13,10 +12,6 @@ public record InventorySlot(int slotIndex, int count) {
 
    public boolean isHotbar() {
       return this.slotIndex >= 0 && this.slotIndex <= 8;
-   }
-
-   public int getSlot() {
-      return this.slotIndex;
    }
 
    public boolean isValid() {
@@ -46,10 +41,6 @@ public record InventorySlot(int slotIndex, int count) {
 
    public boolean isOffHand() {
       return this.getHand() == Hand.OFF_HAND;
-   }
-
-   public int getCount() {
-      return this.count;
    }
 
    public Hand getHand() {

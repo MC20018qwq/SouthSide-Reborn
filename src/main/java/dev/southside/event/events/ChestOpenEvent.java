@@ -1,6 +1,5 @@
 package dev.southside.event.events;
 
-import lombok.Generated;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -8,17 +7,14 @@ public class ChestOpenEvent {
    public PlayerEntity player;
    public BlockPos pos;
 
-   @Generated
    public BlockPos getPos() {
       return this.pos;
    }
 
-   @Generated
    public PlayerEntity getPlayer() {
       return this.player;
    }
 
-   @Generated
    public ChestOpenEvent(PlayerEntity playerEntity, BlockPos blockPos) {
       this.player = playerEntity;
       this.pos = blockPos;

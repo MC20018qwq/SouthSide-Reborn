@@ -1,7 +1,6 @@
 package dev.southside.utils.math;
 
 import java.nio.FloatBuffer;
-import lombok.Generated;
 
 public class Vec2f {
    public float x;
@@ -42,7 +41,6 @@ public class Vec2f {
       buffer.flip();
    }
 
-   @Generated
    public float getY() {
       return this.y;
    }
@@ -72,7 +70,6 @@ public class Vec2f {
       this.y = y;
    }
 
-   @Generated
    public float getX() {
       return this.x;
    }

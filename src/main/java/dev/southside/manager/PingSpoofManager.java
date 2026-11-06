@@ -54,7 +54,7 @@ public final class PingSpoofManager implements MinecraftInstance {
         try {
             delayedPacket.getPacket().apply(client.getNetworkHandler());
         } catch (Exception exception) {
-            exception.printStackTrace();
+            Southside.LOGGER.error("Unexpected error in PingSpoofManager", exception);
         }
     }
 

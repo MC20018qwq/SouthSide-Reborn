@@ -1,5 +1,6 @@
 package dev.southside.utils.http;
 
+import dev.southside.Southside;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.southside.utils.DateJsonDeserializer;
@@ -197,7 +198,7 @@ public class HttpRequestFactory {
                 client.execute(request);
                 return callback.getResult();
             } catch (IOException exception) {
-                exception.printStackTrace();
+                Southside.LOGGER.error("Unexpected error in HttpRequestFactory", exception);
                 return null;
             }
         }
@@ -208,7 +209,7 @@ public class HttpRequestFactory {
                 CloseableHttpResponse response = client.execute(request);
                 return mapper.mapResponse(response);
             } catch (IOException exception) {
-                exception.printStackTrace();
+                Southside.LOGGER.error("Unexpected error in HttpRequestFactory", exception);
                 return null;
             }
         }
@@ -219,7 +220,7 @@ public class HttpRequestFactory {
                 CloseableHttpResponse response = client.execute(request, context);
                 return mapper.mapEntity(response.getEntity());
             } catch (IOException exception) {
-                exception.printStackTrace();
+                Southside.LOGGER.error("Unexpected error in HttpRequestFactory", exception);
                 return null;
             }
         }

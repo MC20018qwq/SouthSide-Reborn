@@ -1,7 +1,6 @@
 package dev.southside.event.events;
 
 import dev.southside.event.Event;
-import lombok.Generated;
 
 public class UpdateFoVEvent extends Event {
    public float fovMultiplier;
@@ -10,7 +9,6 @@ public class UpdateFoVEvent extends Event {
       this.fovMultiplier = fov;
    }
 
-   @Generated
    public void setFovMultiplier(float fovMultiplier) {
       this.fovMultiplier = fovMultiplier;
    }
@@ -19,7 +17,6 @@ public class UpdateFoVEvent extends Event {
       this.fovMultiplier = fovMultiplier;
    }
 
-   @Generated
    public float getFovMultiplier() {
       return this.fovMultiplier;
    }

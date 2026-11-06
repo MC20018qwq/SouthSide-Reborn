@@ -1,7 +1,6 @@
 package dev.southside.event.events;
 
 import dev.southside.event.Event;
-import lombok.Generated;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 
@@ -9,17 +8,14 @@ public class InteractItemEvent extends Event {
    public Hand hand;
    public ItemStack itemStack;
 
-   @Generated
    public ItemStack getItemStack() {
       return this.itemStack;
    }
 
-   @Generated
    public Hand getHand() {
       return this.hand;
    }
 
-   @Generated
    public InteractItemEvent(Hand hand, ItemStack itemStack) {
       this.hand = hand;
       this.itemStack = itemStack;

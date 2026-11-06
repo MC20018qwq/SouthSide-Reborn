@@ -6,6 +6,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(PackListWidget.ResourcePackEntry.class)
-public interface MenuPackEntryAccessor {
-    @Accessor("pack") ResourcePackOrganizer.Pack menuPack();
+public interface PackEntryAccessor {
+    @Accessor("pack") ResourcePackOrganizer.Pack pack();
 }

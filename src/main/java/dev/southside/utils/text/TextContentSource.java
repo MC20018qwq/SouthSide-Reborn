@@ -36,7 +36,7 @@ public interface TextContentSource {
       }
    }
 
-   public static record LiteralTextNode(String text) implements TextContentSource {
+   public record LiteralTextNode(String text) implements TextContentSource {
 
       @Override
       public String getText() {

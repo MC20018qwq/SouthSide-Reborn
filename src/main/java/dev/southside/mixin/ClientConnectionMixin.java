@@ -89,6 +89,10 @@ public class ClientConnectionMixin {
       return eventBus.postCancellable(event).isCancelled();
    }
 
+   /**
+    * @author Southside
+    * @reason Route every outgoing packet through PacketEvent and Blink buffering.
+    */
    @Overwrite
    public void send(Packet<?> packet) {
       PacketEvent event = new PacketEvent(PacketDirection.SEND, packet, (ClientConnection)(Object)this);
@@ -103,6 +107,10 @@ public class ClientConnectionMixin {
       }
    }
 
+   /**
+    * @author Southside
+    * @reason Route every incoming packet through PacketEvent before it reaches the listener.
+    */
    @Overwrite
    public void channelRead0(ChannelHandlerContext context, Packet<?> packet) {
       if (!this.channel.isOpen()) {

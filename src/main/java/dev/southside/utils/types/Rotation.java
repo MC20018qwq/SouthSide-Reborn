@@ -1,6 +1,5 @@
 package dev.southside.utils.types;
 
-import lombok.Generated;
 import net.minecraft.util.math.Vec3d;
 
 public final class Rotation {
@@ -16,17 +15,14 @@ public final class Rotation {
       this.pitch -= this.pitch % step;
    }
 
-   @Generated
    public void setYaw(float yaw) {
       this.yaw = yaw;
    }
 
-   @Generated
    public float getPitch() {
       return this.pitch;
    }
 
-   @Generated
    public float getYaw() {
       return this.yaw;
    }
@@ -38,12 +34,10 @@ public final class Rotation {
       this.sourcePosition = sourcePosition;
    }
 
-   @Generated
    public Vec3d getSourcePosition() {
       return this.sourcePosition;
    }
 
-   @Generated
    public void setTargetPosition(Vec3d targetPosition) {
       this.targetPosition = targetPosition;
    }
@@ -53,17 +47,14 @@ public final class Rotation {
       this.pitch = pitch;
    }
 
-   @Generated
    public Vec3d getTargetPosition() {
       return this.targetPosition;
    }
 
-   @Generated
    public void setPitch(float pitch) {
       this.pitch = pitch;
    }
 
-   @Generated
    public void setSourcePosition(Vec3d sourcePosition) {
       this.sourcePosition = sourcePosition;
    }

@@ -2,7 +2,6 @@ package dev.southside.utils.render;
 
 import dev.southside.mixin.WorldRendererAccessor;
 import dev.southside.utils.MinecraftInstance;
-import lombok.Generated;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.Frustum;
 import net.minecraft.entity.Entity;
@@ -14,7 +13,6 @@ public final class FrustumUtil {
       return ((WorldRendererAccessor)MinecraftInstance.client.worldRenderer).getFrustum();
    }
 
-   @Generated
    private FrustumUtil() {
       throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
    }

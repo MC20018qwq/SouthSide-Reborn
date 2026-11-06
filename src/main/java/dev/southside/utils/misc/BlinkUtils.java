@@ -184,7 +184,7 @@ public class BlinkUtils {
             }
          }
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in BlinkUtils", exception);
       }
    }
 

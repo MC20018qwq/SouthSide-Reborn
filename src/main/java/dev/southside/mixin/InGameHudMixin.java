@@ -218,6 +218,10 @@ public abstract class InGameHudMixin {
       return 0;
    }
 
+   /**
+    * @author Southside
+    * @reason Reposition the status bars when the HUD module's custom hotbar is enabled.
+    */
    @Overwrite
    private void renderStatusBars(DrawContext drawContext) {
       PlayerEntity player = this.getCameraPlayer();
@@ -350,6 +354,10 @@ public abstract class InGameHudMixin {
       }
    }
 
+   /**
+    * @author Southside
+    * @reason Reposition the experience bar for the custom hotbar.
+    */
    @Overwrite
    private void renderExperienceBar(DrawContext drawContext, int x) {
       HUD hud = Southside.INSTANCE.getModuleManager().getModuleByClass(HUD.class);

@@ -52,7 +52,7 @@ public class ClickEvent {
       return 31 * this.clickAction.hashCode() + this.value.hashCode();
    }
 
-   public static enum ClickAction {
+   public enum ClickAction {
       OPEN_URL("open_url", true, 0, Action.OPEN_URL),
       OPEN_FILE("open_file", false, 1, Action.OPEN_FILE),
       RUN_COMMAND("run_command", true, 2, Action.RUN_COMMAND),

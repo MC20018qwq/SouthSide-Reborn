@@ -11,6 +11,7 @@ import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.orbit.IEventBus;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.module.ModuleManager;
+import dev.southside.module.impl.misc.AntiNick;
 import dev.southside.player.FriendManager;
 import dev.southside.render.FontManager;
 import dev.southside.render.nanovg.NanoVgFontRenderer;
@@ -40,12 +41,9 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
-import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
-import lombok.Generated;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexFormats;
@@ -86,7 +84,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       try {
          this.moduleManager.saveToFile();
       } catch (IOException exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in Southside", exception);
       }
 
       this.loginService.logout();
@@ -95,12 +93,10 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       EventManager.INSTANCE.postShutdownEvent();
    }
 
-   @Generated
    public ChestTracker getChestTracker() {
       return this.chestTracker;
    }
 
-   @Generated
    public FriendManager getFriendManager() {
       return this.friendManager;
    }
@@ -108,24 +104,21 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    @Override
    public void onInitializeClient() {
       log("Loading Southside");
+      AntiNick.registerPayloadType();
    }
 
-   @Generated
    public StickerManager getStickerManager() {
       return this.stickerManager;
    }
 
-   @Generated
    public ProgressBarOverlay getProgressBarOverlay() {
       return this.progressBarOverlay;
    }
 
-   @Generated
    public ScheduledExecutorService getScheduler() {
       return this.scheduler;
    }
 
-   @Generated
    public ModuleManager getModuleManager() {
       return this.moduleManager;
    }
@@ -140,13 +133,11 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       initializeClientUtilities();
 
       log("Finish Initializing");
-      Runtime runtime = Runtime.getRuntime();
-      Thread shutdownHook = new Thread(this::shutdown);
-      Objects.requireNonNull(runtime).addShutdownHook(shutdownHook);
+      Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown));
    }
 
    private void registerEventListeners() {
-      Objects.requireNonNull(this.eventBus).registerListenerObject(this);
+      this.eventBus.registerListenerObject(this);
       subscribeEventListener(this.eventBus, OwnBedTracker.INSTANCE);
       subscribeEventListener(this.eventBus, MovementUtils.INSTANCE);
       subscribeEventListener(this.eventBus, BlinkUtils.instance);
@@ -175,14 +166,10 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       NanoVgCleanup.nvgContextHandle = NanoVGGL3.nvgCreate(3);
       NanoVG.nvgShapeAntiAlias(NanoVgCleanup.nvgContextHandle, true);
       GL.createCapabilities();
-      FontHelper fontHelper = FontHelper.INSTANCE;
-      long context = NanoVgCleanup.nvgContextHandle;
-      Objects.requireNonNull(fontHelper).initialize(context);
+      FontHelper.INSTANCE.initialize(NanoVgCleanup.nvgContextHandle);
 
       FontManager.defaultFont = new NanoVgFontRenderer("harmony", "harmony");
-      List<NanoVgFontRenderer> fonts = FontManager.fonts;
-      NanoVgFontRenderer defaultFont = FontManager.defaultFont;
-      Objects.requireNonNull(fonts).add(defaultFont);
+      FontManager.fonts.add(FontManager.defaultFont);
       log("Initializing GUI vertex buffer");
       RenderBuffers.guiQuadBuffer = new ImmediateVertexBuffer(16384);
       log("Initializing text vertex buffer");
@@ -191,11 +178,11 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    private void initializeManagers() {
       this.moduleManager = new ModuleManager();
-      Objects.requireNonNull(this.moduleManager).init();
+      this.moduleManager.init();
       this.configManager = new ConfigManager();
-      Objects.requireNonNull(this.configManager).refreshConfigList();
+      this.configManager.refreshConfigList();
       this.commandManager = new CommandManager();
-      Objects.requireNonNull(this.commandManager).init();
+      this.commandManager.init();
       this.friendManager = new FriendManager();
    }
 
@@ -204,16 +191,14 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       new PlayerUtils().registerEvents();
       NameProtectManager.initialize();
       EventManager.INSTANCE.postInitEvent();
-      Objects.requireNonNull(OneConfig.INSTANCE).init();
+      OneConfig.INSTANCE.init();
    }
 
-   @Generated
    public boolean isInitialized() {
       return this.initialized;
    }
 
    public Southside() {
-      super();
       this.eventBus = new Southside.EventBusProxy(this);
       this.initialized = false;
       this.scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -224,37 +209,32 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       }
    }
 
-   @Generated
    public void setInitialized(boolean initialized) {
       this.initialized = initialized;
    }
 
-   @Generated
    public CommandManager getCommandManager() {
       return this.commandManager;
    }
 
-   @Generated
    public ConfigManager getConfigManager() {
       return this.configManager;
    }
 
-   @Generated
    public AtomicBoolean getShutdownStartedFlag() {
       return this.shutdownStarted;
    }
 
-   @Generated
    public IEventBus getEventBus() {
       return this.eventBus;
    }
 
    private static void log(String message) {
-      Objects.requireNonNull(LOGGER).info(message);
+      LOGGER.info(message);
    }
 
    private static void subscribeEventListener(IEventBus bus, Object listener) {
-      Objects.requireNonNull(bus).subscribe(listener);
+      bus.subscribe(listener);
    }
 
    public static class EventBusProxy extends EventBus {

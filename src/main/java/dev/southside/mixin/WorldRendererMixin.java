@@ -17,6 +17,10 @@ public class WorldRendererMixin {
    @Shadow
    private ClientWorld world;
 
+   /**
+    * @author Southside
+    * @reason Null-safe particle mode lookup.
+    */
    @Overwrite
    private ParticlesMode getRandomParticleSpawnChance(boolean canSpawnOnMinimal) {
       if (this.client == null || this.world == null) {

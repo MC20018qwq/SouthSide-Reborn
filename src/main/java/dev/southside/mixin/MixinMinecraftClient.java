@@ -13,11 +13,8 @@ import dev.southside.event.events.PreRunTasksEvent;
 import dev.southside.event.events.SetScreenEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.gui.menu.MenuScreens;
-import dev.southside.module.impl.movement.StrafeFix;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.player.ItemUseHandler;
-import dev.southside.utils.misc.Pair;
-import dev.southside.utils.types.Rotation;
 import dev.southside.mixininterfaces.IMinecraftClient;
 import dev.southside.manager.PacketOrderManager;
 import dev.southside.utils.MinecraftTickTimerUtils;
@@ -305,7 +302,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
       try {
          Southside.INSTANCE.shutdown();
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in MixinMinecraftClient", exception);
       }
    }
 

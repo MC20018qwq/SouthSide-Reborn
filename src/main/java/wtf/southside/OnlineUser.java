@@ -2,7 +2,6 @@ package wtf.southside;
 
 import java.util.List;
 import java.util.Objects;
-import lombok.Generated;
 
 public class OnlineUser {
    private String username;
@@ -24,22 +23,18 @@ public class OnlineUser {
       return Objects.hashCode(this.username);
    }
 
-   @Generated
    public String getUsername() {
       return this.username;
    }
 
-   @Generated
    public boolean isPvpEnabled() {
       return this.pvp;
    }
 
-   @Generated
    public List<String> getUuids() {
       return this.uuids;
    }
 
-   @Generated
    public OnlineUser(String username, boolean pvp, List<String> uuids) {
       this.username = username;
       this.pvp = pvp;

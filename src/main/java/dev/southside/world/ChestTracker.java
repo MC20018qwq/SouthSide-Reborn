@@ -9,7 +9,6 @@ import java.util.LinkedHashSet;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
-import lombok.Generated;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.client.gui.screen.Screen;
@@ -37,7 +36,6 @@ public class ChestTracker implements MinecraftInstance, ChatLogger {
       return currentScreen instanceof GenericContainerScreen && !this.openedChests.isEmpty() ? this.openedChests.peek() : null;
    }
 
-   @Generated
    public Set getChestPositions() {
       return this.chestPositions;
    }
@@ -64,17 +62,14 @@ public class ChestTracker implements MinecraftInstance, ChatLogger {
       }
    }
 
-   @Generated
    public Queue getPendingOpenChests() {
       return this.pendingOpenChests;
    }
 
-   @Generated
    public Queue<BlockPos> getOpenedChests() {
       return this.openedChests;
    }
 
-   @Generated
    public Set getOpenedChestHistory() {
       return this.openedChestHistory;
    }

@@ -61,12 +61,13 @@ public final class MenuIslandWorld {
     private static final double SPAWN_X = 0.5;
     private static final double SPAWN_Z = -2.5;
 
-    private static Path tempDirectory;
-    private static boolean pending;
-    private static boolean active;
-    private static boolean joinedClientWorld;
-    private static boolean visitorSpawned;
-    private static MenuIslandVisitor visitor;
+    private static MenuIslandWorld pending;
+    private static MenuIslandWorld active;
+
+    private final Path tempDirectory;
+    private boolean joinedClientWorld;
+    private boolean visitorSpawned;
+    private MenuIslandVisitor visitor;
 
     static {
         ServerLifecycleEvents.SERVER_STARTED.register(MenuIslandWorld::onServerStarted);
@@ -75,20 +76,21 @@ public final class MenuIslandWorld {
         ClientTickEvents.END_CLIENT_TICK.register(MenuIslandWorld::onClientTick);
     }
 
-    private MenuIslandWorld() {}
+    private MenuIslandWorld(Path tempDirectory) {
+        this.tempDirectory = tempDirectory;
+    }
 
     public static boolean isJoining() {
-        return pending;
+        return pending != null;
     }
 
     /** Creates the throwaway world and hands control to the vanilla loading screen. */
     public static void join(Screen parent) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (pending || active || client.world != null) return;
-        pending = true;
+        if (pending != null || active != null || client.world != null) return;
         try {
             Path directory = Files.createTempDirectory("southside-island-");
-            tempDirectory = directory;
+            pending = new MenuIslandWorld(directory);
             Southside.LOGGER.info("Opening the menu island world in {}", directory);
             Runtime.getRuntime().addShutdownHook(
                     new Thread(() -> deleteRecursively(directory), "Southside-Island-Cleanup"));
@@ -100,9 +102,10 @@ public final class MenuIslandWorld {
             GeneratorOptions options = new GeneratorOptions(0L, false, false);
             loader.createAndStart(LEVEL_NAME, levelInfo, options, MenuIslandWorld::createDimensions, parent);
         } catch (Throwable throwable) {
-            pending = false;
+            MenuIslandWorld failed = pending;
+            pending = null;
             Southside.LOGGER.error("Could not open the Southside island world", throwable);
-            discardTempDirectory();
+            if (failed != null) failed.discardTempDirectory();
         }
     }
 
@@ -116,12 +119,16 @@ public final class MenuIslandWorld {
     }
 
     private static void onServerStarted(MinecraftServer server) {
-        if (!pending) return;
-        pending = false;
-        active = true;
-        ServerWorld world = server.getOverworld();
-        buildIsland(world);
-        world.setSpawnPos(new BlockPos((int) Math.floor(SPAWN_X), (int) SURFACE_Y, (int) Math.floor(SPAWN_Z)), 0.0F);
+        MenuIslandWorld world = pending;
+        if (world == null) return;
+        pending = null;
+        active = world;
+        if (server instanceof dev.southside.mixininterfaces.IntegratedServerSkipSave skipSave) {
+            skipSave.southside$setSkipSaveOnShutdown(true);
+        }
+        ServerWorld overworld = server.getOverworld();
+        buildIsland(overworld);
+        overworld.setSpawnPos(new BlockPos((int) Math.floor(SPAWN_X), (int) SURFACE_Y, (int) Math.floor(SPAWN_Z)), 0.0F);
         Southside.LOGGER.info("Built the menu island at y={} ({} blocks)",
                 Y_OFFSET + 1, MenuIslandLayout.island().size() + MenuIslandLayout.tree().size());
     }
@@ -139,7 +146,7 @@ public final class MenuIslandWorld {
     }
 
     private static void onPlayerJoin(ServerPlayerEntity player, MinecraftServer server) {
-        if (!active) return;
+        if (active == null) return;
         ServerWorld world = server.getOverworld();
         if (player.getWorld() != world) return;
         // Spawn looking slightly down at the seated figure so the visitor is the first thing seen.
@@ -148,20 +155,17 @@ public final class MenuIslandWorld {
     }
 
     private static void onClientTick(MinecraftClient client) {
-        if (!active) return;
+        MenuIslandWorld world = active;
+        if (world == null) return;
         if (client.world == null || client.player == null) {
-            if (joinedClientWorld) leave();
+            if (world.joinedClientWorld) leave();
             return;
         }
-        joinedClientWorld = true;
-        if (visitor != null && visitor.isRemoved()) {
-            visitor = null;
-            visitorSpawned = false;
-        }
-        if (!visitorSpawned) spawnVisitor(client);
+        world.joinedClientWorld = true;
+        if (!world.visitorSpawned) world.spawnVisitor(client);
     }
 
-    private static void spawnVisitor(MinecraftClient client) {
+    private void spawnVisitor(MinecraftClient client) {
         GameProfile profile = new GameProfile(client.player.getUuid(), client.player.getGameProfile().getName());
         MenuIslandVisitor seated = new MenuIslandVisitor(client.world, profile, VISITOR_X, VISITOR_Y, VISITOR_Z, 0.0F);
         client.world.addEntity(seated);
@@ -169,38 +173,49 @@ public final class MenuIslandWorld {
             Southside.LOGGER.warn("The client world refused the menu visitor entity");
             return;
         }
-        visitor = seated;
-        visitorSpawned = true;
+        this.visitor = seated;
+        this.visitorSpawned = true;
         Southside.LOGGER.info("Seated the menu visitor at {}, {}, {}", VISITOR_X, VISITOR_Y, VISITOR_Z);
     }
 
     private static void leave() {
-        if (visitor != null) {
-            visitor.despawn();
-            visitor = null;
+        MenuIslandWorld world = active;
+        if (world == null) return;
+        if (world.visitor != null) {
+            world.visitor.despawn();
+            world.visitor = null;
         }
-        visitorSpawned = false;
-        joinedClientWorld = false;
-        active = false;
-        pending = false;
-        discardTempDirectory();
+        world.joinedClientWorld = false;
+        world.visitorSpawned = false;
+        active = null;
+        pending = null;
+        world.discardTempDirectory();
     }
 
     private static void onServerStopped() {
-        boolean wasIsland = active || pending;
-        active = false;
-        pending = false;
-        joinedClientWorld = false;
-        visitor = null;
-        visitorSpawned = false;
-        if (wasIsland) discardTempDirectory();
+        MenuIslandWorld wasActive = active;
+        MenuIslandWorld wasPending = pending;
+        active = null;
+        pending = null;
+        if (wasActive != null) {
+            wasActive.joinedClientWorld = false;
+            wasActive.visitor = null;
+            wasActive.visitorSpawned = false;
+            wasActive.discardTempDirectory();
+        }
+        if (wasPending != null) {
+            wasPending.discardTempDirectory();
+        }
     }
 
-    private static void discardTempDirectory() {
-        Path directory = tempDirectory;
-        tempDirectory = null;
-        if (directory == null) return;
-        Thread thread = new Thread(() -> deleteRecursively(directory), "Southside-Island-Cleanup");
+    private void discardTempDirectory() {
+        Path directory = this.tempDirectory;
+        Thread thread = new Thread(() -> {
+            deleteRecursively(directory);
+            if (!Files.exists(directory)) {
+                Southside.LOGGER.info("Removed temporary island world at {}", directory);
+            }
+        }, "Southside-Island-Cleanup");
         thread.setDaemon(true);
         thread.start();
     }

@@ -8,7 +8,6 @@ import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.QueuedPacketEvent;
 import dev.southside.utils.player.MovementUtils;
 import java.util.concurrent.LinkedBlockingQueue;
-import lombok.Generated;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.network.packet.Packet;
@@ -53,7 +52,6 @@ public final class ServerPacketManager {
       }
    }
 
-   @Generated
    private ServerPacketManager() {
       throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
    }
@@ -149,7 +147,7 @@ public final class ServerPacketManager {
       try {
          applyQueuedPacket(packet);
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in ServerPacketManager", exception);
       }
    }
 

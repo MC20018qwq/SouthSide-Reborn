@@ -380,7 +380,7 @@ public class AntiVoid extends Module {
          }
          ProjectileSimulationResult simulation = assessor.simulateProjectile(
             rotation, (assessor.minVelocityY + assessor.maxVelocityY) * 0.5);
-         return simulation.getHitResult() == null ? null : simulation.getHitResult().getBlockPos();
+         return simulation.blockHitResult() == null ? null : simulation.blockHitResult().getBlockPos();
       }
 
       private void publishResult(ElapsedTimer timer) {

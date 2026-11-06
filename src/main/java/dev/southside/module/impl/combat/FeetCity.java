@@ -221,12 +221,5 @@ public class FeetCity extends Module {
    }
 
    public record FeetTarget(PlayerEntity player, BlockPos blockPos) {
-      public BlockPos getBlockPos() {
-         return this.blockPos;
-      }
-
-      public PlayerEntity getPlayer() {
-         return this.player;
-      }
    }
 }

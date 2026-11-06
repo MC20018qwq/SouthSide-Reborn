@@ -1,5 +1,6 @@
 package dev.southside.utils.render;
 
+import dev.southside.Southside;
 import dev.southside.utils.MinecraftInstance;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -28,7 +29,7 @@ public class ShaderUtil implements MinecraftInstance {
          );
          GL20.glAttachShader(program, vertexShader);
       } catch (IOException exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in ShaderUtil", exception);
       }
 
       linkProgram(program, "Shader failed to link!");
@@ -87,7 +88,7 @@ public class ShaderUtil implements MinecraftInstance {
       GL20.glShaderSource(shader, readShaderSource(input));
       GL20.glCompileShader(shader);
       if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == 0) {
-         System.out.println(GL20.glGetShaderInfoLog(shader, 4096));
+         Southside.LOGGER.error("Shader compile log: {}", GL20.glGetShaderInfoLog(shader, 4096));
          throw new IllegalStateException(String.format("Shader (%s) failed to compile!", shaderType));
       }
       return shader;
@@ -102,7 +103,7 @@ public class ShaderUtil implements MinecraftInstance {
             source.append(line).append('\n');
          }
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in ShaderUtil", exception);
       }
       return source.toString();
    }

@@ -212,7 +212,7 @@ public class Velocity extends Module {
             try {
                ServerPacketManager.applyQueuedPacket(packet);
             } catch (Exception exception) {
-               exception.printStackTrace();
+               Southside.LOGGER.error("Unexpected error in Velocity", exception);
             }
             if (stopAfterVelocity && packet.equals(this.heldVelocityPacket)) {
                velocityApplied = true;

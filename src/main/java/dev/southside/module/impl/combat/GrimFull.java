@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.Southside;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.MovementInputEvent;
 import dev.southside.event.events.PacketEvent;
@@ -130,7 +131,7 @@ public class GrimFull extends Module {
             try {
                ServerPacketManager.applyQueuedPacket(packet);
             } catch (Exception exception) {
-               exception.printStackTrace();
+               Southside.LOGGER.error("Unexpected error in GrimFull", exception);
             }
          }
       }

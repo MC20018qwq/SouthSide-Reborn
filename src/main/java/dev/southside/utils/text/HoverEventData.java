@@ -24,7 +24,7 @@ public class HoverEventData {
       return new HoverEventData(hoverEventAction, textComponent);
    }
 
-   public static enum HoverEventAction {
+   public enum HoverEventAction {
       SHOW_TEXT(true, Action.SHOW_TEXT);
 
       public final String name;

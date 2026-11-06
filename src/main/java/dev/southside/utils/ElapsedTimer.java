@@ -1,11 +1,9 @@
 package dev.southside.utils;
 
-import lombok.Generated;
 
 public class ElapsedTimer {
    public long startTime;
 
-   @Generated
    public long getStartTime() {
       return this.startTime;
    }
@@ -14,7 +12,6 @@ public class ElapsedTimer {
       this.reset();
    }
 
-   @Generated
    public void setStartTime(long startTimeMillis) {
       this.startTime = startTimeMillis;
    }

@@ -72,6 +72,10 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
    @Override
    public abstract boolean isSneaking();
 
+   /**
+    * @author Southside
+    * @reason Fire motion events and apply silent rotations to outgoing movement packets.
+    */
    @Overwrite
    private void sendMovementPackets() {
       if (!this.isOnGround()) {
@@ -177,6 +181,10 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntity {
       }
    }
 
+   /**
+    * @author Southside
+    * @reason Let SprintPacketEvent override the sprint state sent to the server.
+    */
    @Overwrite
    private void sendSprintingPacket() {
       SprintPacketEvent sprintPacketEvent = new SprintPacketEvent(this.isSprinting());

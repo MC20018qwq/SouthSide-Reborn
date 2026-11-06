@@ -27,13 +27,11 @@
 package cc.polyfrost.oneconfig.events.event;
 
 import dev.southside.event.Stage;
-import lombok.Generated;
 
 public class RenderEvent {
    public Stage phase;
    public float tickDelta;
 
-   @Generated
    public RenderEvent(Stage phase, float tickDelta) {
       this.phase = phase;
       this.tickDelta = tickDelta;

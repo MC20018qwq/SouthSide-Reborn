@@ -6,6 +6,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(EditGameRulesScreen.RuleCategoryWidget.class)
-public interface MenuRuleCategoryAccessor {
-    @Accessor("name") Text menuName();
+public interface RuleCategoryWidgetAccessor {
+    @Accessor("name") Text name();
 }

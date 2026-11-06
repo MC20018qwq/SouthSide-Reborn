@@ -77,3 +77,4 @@ accessible	field	net/minecraft/client/render/entity/EntityRenderDispatcher	rende
 accessible	field	net/minecraft/entity/LivingEntity	serverX	D
 accessible	field	net/minecraft/entity/LivingEntity	serverY	D
 accessible	field	net/minecraft/entity/LivingEntity	serverZ	D
+accessible	class	net/minecraft/client/gui/EditBox$Substring

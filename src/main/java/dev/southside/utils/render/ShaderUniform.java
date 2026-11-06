@@ -4,7 +4,6 @@ import dev.southside.render.GlProgram;
 import java.awt.Color;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
-import lombok.Generated;
 import org.joml.Matrix3fc;
 import org.joml.Matrix4fc;
 import org.joml.Vector2dc;
@@ -33,32 +32,26 @@ public class ShaderUniform {
       this.location = GL45C.glGetUniformLocation(program.getProgramId(), name);
    }
 
-   @Generated
    public GlProgram getProgram() {
       return this.program;
    }
 
-   @Generated
    public String getName() {
       return this.name;
    }
 
-   @Generated
    public int getLocation() {
       return this.location;
    }
 
-   @Generated
    public Runnable getPendingSetter() {
       return this.pendingSetter;
    }
 
-   @Generated
    public FloatBuffer getMatrix3Buffer() {
       return this.matrix3Buffer;
    }
 
-   @Generated
    public FloatBuffer getMatrix4Buffer() {
       return this.matrix4Buffer;
    }

@@ -1,6 +1,5 @@
 package dev.southside.gui.animation;
 
-import lombok.Generated;
 
 public class EasedValue {
    public Easing easing;
@@ -54,82 +53,66 @@ public class EasedValue {
       return (double)(System.currentTimeMillis() - this.startTime) / (double)this.duration;
    }
 
-   @Generated
    public Easing getEasing() {
       return this.easing;
    }
 
-   @Generated
    public void setEasing(Easing easing) {
       this.easing = easing;
    }
 
-   @Generated
    public long getDuration() {
       return this.duration;
    }
 
-   @Generated
    public void setDuration(long durationMillis) {
       this.duration = durationMillis;
    }
 
-   @Generated
    public long getLastUpdateTime() {
       return this.lastUpdateTime;
    }
 
-   @Generated
    public void setLastUpdateTime(long lastUpdateTimeMillis) {
       this.lastUpdateTime = lastUpdateTimeMillis;
    }
 
-   @Generated
    public long getStartTime() {
       return this.startTime;
    }
 
-   @Generated
    public void setStartTime(long startTimeMillis) {
       this.startTime = startTimeMillis;
    }
 
-   @Generated
    public double getStartValue() {
       return this.startValue;
    }
 
-   @Generated
    public void setStartValue(double startValue) {
       this.startValue = startValue;
    }
 
-   @Generated
    public double getTargetValue() {
       return this.targetValue;
    }
 
-   @Generated
    public void setTargetValue(double targetValue) {
       this.targetValue = targetValue;
    }
 
-   @Generated
    public double getValue() {
       return this.currentValue;
    }
 
-   @Generated
    public void setCurrentValue(double currentValue) {
       this.currentValue = currentValue;
    }
 
-   @Generated
    public boolean isFinished() {
       return this.finished;
    }
 
-   @Generated
    public void setFinished(boolean finished) {
       this.finished = finished;
    }

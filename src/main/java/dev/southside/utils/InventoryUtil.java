@@ -148,13 +148,6 @@ public class InventoryUtil {
    }
 
    public record ScoredItemSlot(int slotIndex, double score, ItemStack itemStack) {
-      public int getSlotIndex() {
-         return this.slotIndex;
-      }
-
-      public ItemStack getItemStack() {
-         return this.itemStack;
-      }
    }
 
    public static class SlotClickExecutor {

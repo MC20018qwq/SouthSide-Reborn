@@ -53,7 +53,7 @@ public class ConfigManager {
         try (Stream<Path> paths = Files.list(configDirectory.toPath())) {
             paths.forEach(this::registerConfigFile);
         } catch (IOException exception) {
-            exception.printStackTrace();
+            Southside.LOGGER.error("Unexpected error in ConfigManager", exception);
         }
     }
 

@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(WorldListWidget.class)
-public interface MenuWorldListAccessor {
-    @Invoker("tryGet") List<LevelSummary> menuLoadedWorlds();
-    @Accessor("levels") List<LevelSummary> menuVisibleWorlds();
-    @Invoker("show") void menuShowWorlds(List<LevelSummary> worlds);
+public interface WorldListWidgetAccessor {
+    @Invoker("tryGet") List<LevelSummary> loadedWorlds();
+    @Accessor("levels") List<LevelSummary> visibleWorlds();
+    @Invoker("show") void showWorlds(List<LevelSummary> worlds);
 }

@@ -134,23 +134,23 @@ public class LandingAssessor {
 
       public double evaluate(Rotation rotation, double inheritedVelocityY, boolean debug) {
          ProjectileSimulationResult simulationResult = simulateProjectile(rotation, inheritedVelocityY);
-         if (!simulationResult.hasHitBlock()) {
+         if (!simulationResult.hitBlock()) {
             if (debug) {
                sendDebugMessage(String.format(
                   "§7[assess] yaw=%.0f pitch=%.0f → §cNO LANDING§7 endPos=(%.0f, %.0f, %.0f) ticks=%d",
                   rotation.yaw,
                   rotation.pitch,
-                  simulationResult.getEndX(),
-                  simulationResult.getEndY(),
-                  simulationResult.getEndZ(),
-                  simulationResult.getSteps()
+                  simulationResult.endX(),
+                  simulationResult.endY(),
+                  simulationResult.endZ(),
+                  simulationResult.steps()
                ));
             }
 
             return 0.05;
          } else {
-            BlockHitResult hitResult = simulationResult.getHitResult();
-            if (hitResult != null && !simulationResult.hasHitEntity()) {
+            BlockHitResult hitResult = simulationResult.blockHitResult();
+            if (hitResult != null && !simulationResult.hitEntity()) {
                BlockPos collidedBlockPos = hitResult.getBlockPos();
                BlockPos adjacentBlockPos = collidedBlockPos.offset(hitResult.getSide());
                Direction side = hitResult.getSide();
@@ -167,7 +167,7 @@ public class LandingAssessor {
                      "§7[assess] yaw=%.0f pitch=%.0f → §a%s§7 at (%d,%d,%d) ticks=%d finalScore=%.3f",
                      rotation.yaw, rotation.pitch, side == Direction.UP ? "TOP" : side.name(),
                      adjacentBlockPos.getX(), adjacentBlockPos.getY(), adjacentBlockPos.getZ(),
-                     simulationResult.getSteps(), landingScore
+                     simulationResult.steps(), landingScore
                   ));
                }
 
@@ -176,7 +176,7 @@ public class LandingAssessor {
                if (debug) {
                   sendDebugMessage(String.format(
                      "§7[assess] yaw=%.0f pitch=%.0f → §eHIT ENTITY§7 ticks=%d",
-                     rotation.yaw, rotation.pitch, simulationResult.getSteps()
+                     rotation.yaw, rotation.pitch, simulationResult.steps()
                   ));
                }
 
@@ -269,36 +269,8 @@ public class LandingAssessor {
       MinecraftClient.getInstance().execute(() -> ChatUtils.info(message));
    }
 
-   public static record ProjectileSimulationResult(
+   public record ProjectileSimulationResult(
       double endX, double endY, double endZ, boolean hitEntity, boolean hitBlock, BlockHitResult blockHitResult, int steps
    ) {
-
-      public boolean hasHitEntity() {
-         return this.hitEntity;
-      }
-
-      public int getSteps() {
-         return this.steps;
-      }
-
-      public double getEndZ() {
-         return this.endZ;
-      }
-
-      public boolean hasHitBlock() {
-         return this.hitBlock;
-      }
-
-      public double getEndY() {
-         return this.endY;
-      }
-
-      public BlockHitResult getHitResult() {
-         return this.blockHitResult;
-      }
-
-      public double getEndX() {
-         return this.endX;
-      }
    }
 }

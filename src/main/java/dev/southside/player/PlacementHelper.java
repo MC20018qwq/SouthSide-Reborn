@@ -55,7 +55,7 @@ public class PlacementHelper implements MinecraftInstance {
          target = new BlockData(supportPos, face);
       }
 
-      return this.isReplaceable(target.getPos().offset(target.getFace())) ? target : null;
+      return this.isReplaceable(target.pos().offset(target.facing())) ? target : null;
    }
 
    public static double squaredDistance(BlockPos origin, BlockPos pos) {
@@ -72,7 +72,7 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public static boolean isTargetOccupied(BlockData target) {
-      return !client.world.getBlockState(target.getPos().offset(target.getFace())).isAir();
+      return !client.world.getBlockState(target.pos().offset(target.facing())).isAir();
    }
 
    public float distanceTo(Vec3d position, BlockPos pos) {
@@ -102,7 +102,7 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public static double squaredDistance(BlockPos origin, BlockData target) {
-      return target.getPos().getSquaredDistance(origin);
+      return target.pos().getSquaredDistance(origin);
    }
 
    public BlockData findAdjacentPlacement(BlockPos pos) {
@@ -161,6 +161,6 @@ public class PlacementHelper implements MinecraftInstance {
 
       placementTargets.sort(Comparator.comparingDouble(target -> squaredDistance(blockPos2, target)));
       placementTargets.removeIf(PlacementHelper::isTargetOccupied);
-      return placementTargets.isEmpty() ? null : placementTargets.getFirst().getFace();
+      return placementTargets.isEmpty() ? null : placementTargets.getFirst().facing();
    }
 }

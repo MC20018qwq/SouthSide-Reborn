@@ -323,7 +323,7 @@ public class PathFinder {
             minecraftClient.execute(PathFinder::notifyReplanFailed);
          }
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in PathFinder", exception);
       }
    }
 
@@ -352,7 +352,7 @@ public class PathFinder {
             minecraftClient.execute(this::notifyStitchFailed);
          }
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in PathFinder", exception);
       }
    }
 
@@ -368,7 +368,7 @@ public class PathFinder {
          }
          minecraftClient.execute(() -> setPath(path));
       } catch (Exception exception) {
-         exception.printStackTrace();
+         Southside.LOGGER.error("Unexpected error in PathFinder", exception);
          minecraftClient.execute(() -> notifyError(exception));
       }
    }

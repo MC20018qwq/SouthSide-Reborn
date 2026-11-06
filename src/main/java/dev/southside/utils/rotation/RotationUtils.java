@@ -1,6 +1,5 @@
 package dev.southside.utils.rotation;
 
-import dev.southside.utils.player.PlayerUtils;
 import dev.southside.utils.player.AimPoint;
 import dev.southside.utils.raytrace.RayCastUtils;
 
@@ -26,7 +25,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
-import lombok.Generated;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.client.MinecraftClient;
@@ -347,7 +345,6 @@ public class RotationUtils implements MinecraftInstance {
       return nearestPoint.distanceTo(eyePos);
    }
 
-   @Generated
    public static void setMoveFixMode(MoveFixMode moveFixMode) {
       strafeFixMode = moveFixMode;
    }
@@ -637,7 +634,6 @@ public class RotationUtils implements MinecraftInstance {
       return new Vec3d(worldX, worldY, worldZ);
    }
 
-   @Generated
    public static List<Pair<Rotation, Integer>> getRotationList() {
       return rotationList;
    }
@@ -1011,7 +1007,6 @@ public class RotationUtils implements MinecraftInstance {
       }
    }
 
-   @Generated
    public static Rotation getRotation() {
       return rotation;
    }
@@ -1077,7 +1072,6 @@ public class RotationUtils implements MinecraftInstance {
       return selectedHit;
    }
 
-   @Generated
    public static MoveFixMode getMoveFixMode() {
       return strafeFixMode;
    }
@@ -1192,7 +1186,6 @@ public class RotationUtils implements MinecraftInstance {
       }
    }
 
-   @Generated
    public static Rotation getServerRotation() {
       return serverRotation;
    }
@@ -1421,7 +1414,6 @@ public class RotationUtils implements MinecraftInstance {
       return points;
    }
 
-   @Generated
    public static Rotation getLastRotation() {
       return lastRotation;
    }
@@ -1461,6 +1453,6 @@ public class RotationUtils implements MinecraftInstance {
       return new Vec3d(x, y, z);
    }
 
-   public static record WeightedBox(Box box, double weight) {
+   public record WeightedBox(Box box, double weight) {
    }
 }

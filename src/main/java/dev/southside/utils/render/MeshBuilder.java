@@ -5,7 +5,6 @@ import dev.southside.render.GlProgram;
 import dev.southside.utils.MinecraftInstance;
 import java.awt.Color;
 import java.nio.ByteBuffer;
-import lombok.Generated;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormat.DrawMode;
 import net.minecraft.client.util.math.MatrixStack;
@@ -244,17 +243,14 @@ public class MeshBuilder {
       this.flush();
    }
 
-   @Generated
    public boolean isBuilding() {
       return this.building;
    }
 
-   @Generated
    public int getVertexCount() {
       return this.vertexCount;
    }
 
-   @Generated
    public int getIndexCount() {
       return this.indexCount;
    }

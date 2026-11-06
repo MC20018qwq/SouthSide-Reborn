@@ -13,13 +13,13 @@ public class StickerHudElement extends Hud {
    @Override
    public float getHeight(float scale, boolean preview) {
       StickerManager.StickerRenderInfo sticker = getSelectedSticker();
-      return (sticker == null ? PREVIEW_SIZE : sticker.getHeight()) * scale;
+      return (sticker == null ? PREVIEW_SIZE : sticker.height()) * scale;
    }
 
    @Override
    public float getWidth(float scale, boolean preview) {
       StickerManager.StickerRenderInfo sticker = getSelectedSticker();
-      return (sticker == null ? PREVIEW_SIZE : sticker.getWidth()) * scale;
+      return (sticker == null ? PREVIEW_SIZE : sticker.width()) * scale;
    }
 
    private StickerManager.StickerRenderInfo getSelectedSticker() {
@@ -41,9 +41,9 @@ public class StickerHudElement extends Hud {
          }
          return;
       }
-      int width = (int) (sticker.getWidth() * scale);
-      int height = (int) (sticker.getHeight() * scale);
-      context.drawTexture(RenderLayer::getGuiTextured, sticker.getIdentifier(),
+      int width = (int) (sticker.width() * scale);
+      int height = (int) (sticker.height() * scale);
+      context.drawTexture(RenderLayer::getGuiTextured, sticker.identifier(),
          (int) x, (int) y, 0.0F, 0.0F, width, height, width, height);
    }
 }
