@@ -376,7 +376,10 @@ public class OneConfigGui extends OneUIScreen {
                 }
             }
 
-            if (!TextInputField.isAnySelected()) {
+            // 音乐页搜索框自己处理方向键移动光标，不能同时触发页面前进/后退
+            boolean musicTyping = this.currentPage instanceof cc.polyfrost.oneconfig.gui.pages.MusicPlayerPage music
+                    && music.isTyping();
+            if (!TextInputField.isAnySelected() && !musicTyping) {
                 this.handleHistoryMovement(keyCode == GLFW.GLFW_KEY_LEFT, keyCode == GLFW.GLFW_KEY_RIGHT);
             }
         } catch (Exception exception) {
