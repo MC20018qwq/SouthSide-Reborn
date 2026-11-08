@@ -1,0 +1,15 @@
+plugins { id 'application'; id 'dev.veil.fabric' }
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+dependencies { compileOnly 'dev.veil:annotations:0.1.0' }
+application { mainClass = 'demo.Main' }
+jar { manifest { attributes('Main-Class': 'demo.Main') } }
+veil {
+    includePrefixes = ['demo']
+    strength = 'EXTREME'
+    seed = 918273645L
+    swiftCompiler = providers.environmentVariable('VEIL_TEST_SWIFTC').orElse('swiftc')
+    swiftRuntimeDirectory = providers.environmentVariable('VEIL_TEST_SWIFT_RUNTIME').orElse('')
+    def sdk = providers.environmentVariable('VEIL_TEST_SWIFT_SDK').orNull
+    if (sdk) swiftArguments = ['-sdk', sdk]
+}

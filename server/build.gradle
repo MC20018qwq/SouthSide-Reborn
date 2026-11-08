@@ -1,0 +1,17 @@
+plugins { id 'java'; id 'application' }
+repositories { mavenCentral() }
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+sourceSets.main.java.srcDir('../protocol/src/main/java')
+dependencies {
+    implementation 'io.javalin:javalin:6.7.0'
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    implementation 'org.flywaydb:flyway-core:10.20.1'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql:10.20.1'
+    runtimeOnly 'org.postgresql:postgresql:42.7.4'
+    runtimeOnly 'com.h2database:h2:2.3.232'
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+}
+application { mainClass = 'dev.southside.server.Main' }

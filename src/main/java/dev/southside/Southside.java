@@ -3,6 +3,8 @@ package dev.southside;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.southside.auth.LoginService;
+import dev.southside.bridge.HoldScreen;
+import dev.southside.bridge.LaunchBridge;
 import dev.southside.manager.CommandManager;
 import dev.southside.manager.ConfigManager;
 import cc.polyfrost.oneconfig.internal.OneConfig;
@@ -74,7 +76,12 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    public StickerManager stickerManager;
    public ScheduledExecutorService scheduler;
    public AtomicBoolean shutdownStarted;
-   private LoginService loginService = LoginService.unavailable();
+   private final LoginService loginService = LaunchBridge.service();
+   private boolean entryStarted;
+   private boolean managersStarted;
+   private boolean activating;
+   private boolean startupFailed;
+   private long nextSocketAttempt;
 
    public void shutdown() {
       if (!this.shutdownStarted.compareAndSet(false, true)) {
@@ -82,15 +89,17 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       }
 
       try {
-         this.moduleManager.saveToFile();
+         if (this.moduleManager != null) this.moduleManager.saveToFile();
       } catch (IOException exception) {
          Southside.LOGGER.error("Unexpected error in Southside", exception);
       }
 
-      this.loginService.logout();
+      this.loginService.close();
+      LaunchBridge.dispose();
       WebsocketClient.getInstance().disconnect();
+      this.scheduler.shutdownNow();
       NanoVgCleanup.shutdown();
-      EventManager.INSTANCE.postShutdownEvent();
+      if (this.managersStarted) EventManager.INSTANCE.postShutdownEvent();
    }
 
    public ChestTracker getChestTracker() {
@@ -124,16 +133,66 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    // Invoked from MixinMinecraftClient after Minecraft has created its rendering context.
-   public void init() {
-      log("Start Initializing");
-
-      registerEventListeners();
+   public void beginEntry() {
       initializeRenderResources();
-      initializeManagers();
-      initializeClientUtilities();
+      this.entryStarted = true;
+      this.loginService.onChanged(() -> MinecraftClient.getInstance().execute(this::checkEntry));
+      LaunchBridge.callbacks(() -> MinecraftClient.getInstance().execute(this::enterClient),
+         () -> MinecraftClient.getInstance().execute(() -> MinecraftClient.getInstance().scheduleStop()));
+      if (this.loginService.ready()) enterClient();
+      else checkEntry();
+      Runtime.getRuntime().addShutdownHook(new Thread(this.loginService::close, "southside-stop"));
+   }
 
-      log("Finish Initializing");
-      Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown));
+   public LoginService getLoginService() { return this.loginService; }
+   public boolean entryRequired() { return this.entryStarted && !isOperational(); }
+   public boolean isOperational() { return this.managersStarted && this.loginService.ready() && !this.startupFailed; }
+   public String entryMessage() {
+      return this.startupFailed ? "客户端初始化失败，请查看日志并重新启动" : this.loginService.message();
+   }
+
+   public void enterClient() {
+      if (!this.loginService.ready() || this.activating || this.startupFailed) return;
+      if (!this.managersStarted) {
+         this.activating = true;
+         try {
+            initializeGrantedResources();
+            registerEventListeners();
+            initializeManagers();
+            initializeClientUtilities();
+            this.managersStarted = true;
+         } catch (RuntimeException exception) {
+            this.startupFailed = true;
+            LOGGER.error("Client initialization failed; restart required", exception);
+            return;
+         } finally { this.activating = false; }
+      }
+      if (!this.loginService.ready()) return;
+      WebsocketClient.getInstance().connect();
+      MinecraftClient.getInstance().setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+   }
+
+   /** Runs on the client thread; never performs network or hardware I/O. */
+   public void checkEntry() {
+      if (!this.entryStarted || this.shutdownStarted.get()) return;
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (!isOperational()) {
+         WebsocketClient.getInstance().disconnect();
+         BlinkUtils.queuedPackets.clear();
+         BlinkUtils.blinking = false;
+         BlinkUtils.replaying = false;
+         dev.southside.manager.ServerPacketManager.releaseAll();
+         dev.southside.manager.PingSpoofManager.delayedPackets.clear();
+         dev.southside.manager.PingSpoofManager.delaying = false;
+         if (mc.world != null) mc.disconnect();
+         if (!(mc.currentScreen instanceof HoldScreen)) {
+            mc.setScreen(new HoldScreen());
+            LaunchBridge.show();
+         }
+      } else if (!WebsocketClient.getInstance().isConnected() && System.nanoTime() >= this.nextSocketAttempt) {
+         this.nextSocketAttempt = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+         WebsocketClient.getInstance().connect();
+      }
    }
 
    private void registerEventListeners() {
@@ -152,17 +211,17 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       subscribeEventListener(this.eventBus, this.progressBarOverlay);
    }
 
-   private void initializeRenderResources() {
-      ShaderStage vertexShader = ShaderRegistry.loadShader(
-         Identifier.of("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX
-      );
-      ShaderStage fragmentShader = ShaderRegistry.loadShader(
-         Identifier.of("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT
-      );
+   private void initializeGrantedResources() {
+      ShaderStage vertexShader = ShaderRegistry.compileShader(this.loginService.resource(true), "v_pos_color", ShaderType.VERTEX);
+      ShaderStage fragmentShader = ShaderRegistry.compileShader(this.loginService.resource(false), "f_pos_color", ShaderType.FRAGMENT);
+      if (vertexShader == null || fragmentShader == null) throw new IllegalStateException("Invalid startup resources");
       GlProgram positionColorProgram = ShaderRegistry.createProgram(vertexShader, fragmentShader);
+      if (positionColorProgram == null) throw new IllegalStateException("Startup program unavailable");
       Render3D.quadBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
       Render3D.lineBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
+   }
 
+   private void initializeRenderResources() {
       NanoVgCleanup.nvgContextHandle = NanoVGGL3.nvgCreate(3);
       NanoVG.nvgShapeAntiAlias(NanoVgCleanup.nvgContextHandle, true);
       GL.createCapabilities();
@@ -238,11 +297,19 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    }
 
    public static class EventBusProxy extends EventBus {
+      private final Southside owner;
+      @Override public Object dispatch(Object event) {
+         return owner.loginService.ready() && (owner.managersStarted || owner.activating) ? super.dispatch(event) : event;
+      }
+      @Override public dev.southside.orbit.ICancellable postCancellableEvent(dev.southside.orbit.ICancellable event) {
+         return owner.loginService.ready() && (owner.managersStarted || owner.activating) ? super.postCancellableEvent(event) : event;
+      }
       public static Lookup createPrivateLookup(Class<?> clazz) throws IllegalAccessException {
          return MethodHandles.privateLookupIn(clazz, MethodHandles.lookup());
       }
 
       EventBusProxy(Southside southside) {
+         this.owner = southside;
          this.registerLambdaLookup(Southside.EventBusProxy::createPrivateLookup);
       }
    }

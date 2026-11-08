@@ -1,0 +1,53 @@
+allprojects {
+    group = 'dev.veil'
+    version = '0.1.0'
+    repositories { mavenCentral() }
+}
+subprojects {
+    apply plugin: 'java-library'
+    java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        jvmArgs '-Xverify:all'
+    }
+}
+project(':engine') {
+    apply plugin: 'application'
+    application { mainClass = 'dev.veil.engine.Main' }
+    dependencies {
+        implementation project(':annotations')
+        implementation project(':runtime')
+        implementation 'org.ow2.asm:asm:9.9'
+        implementation 'org.ow2.asm:asm-tree:9.9'
+        implementation 'org.ow2.asm:asm-commons:9.9'
+        implementation 'org.ow2.asm:asm-analysis:9.9'
+        implementation 'com.google.code.gson:gson:2.13.2'
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    tasks.named('test') {
+        inputs.property('swiftCompilerForTest', providers.environmentVariable('VEIL_TEST_SWIFTC').orElse(''))
+        jvmArgs '-Xcheck:jni', '--enable-native-access=ALL-UNNAMED'
+    }
+}
+project(':gradle-plugin') {
+    apply plugin: 'java-gradle-plugin'
+    dependencies {
+        implementation project(':engine')
+        testImplementation gradleTestKit()
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    gradlePlugin {
+        plugins {
+            veil { id = 'dev.veil.fabric'; implementationClass = 'dev.veil.gradle.VeilPlugin' }
+        }
+    }
+}
+project(':runtime') {
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+}

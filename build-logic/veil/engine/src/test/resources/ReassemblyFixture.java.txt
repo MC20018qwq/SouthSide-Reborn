@@ -1,0 +1,24 @@
+package sample;
+public class ReassemblyFixture extends java.io.FilterInputStream {
+    private static int initial = 73;
+    public ReassemblyFixture(java.io.InputStream input) { super(input); }
+    private static int hidden(int value) { return initial ^ value * 7; }
+    public static int direct(int value) { return hidden(value) + hidden(value + 1); }
+    public static int handle(int value) {
+        java.util.function.IntUnaryOperator op = ReassemblyFixture::hidden;
+        return op.applyAsInt(value);
+    }
+    public static int cloneArray(int[] values) {
+        int[] copy = values.clone(); copy[0] ^= 11; return copy[0] + values[0];
+    }
+    public boolean publicParent(java.io.FilterInputStream other) { return other.markSupported(); }
+    public boolean protectedParent() { return in.markSupported(); }
+    public static String references(Object[] values, int seed) {
+        Object current = null;
+        for (int i = 0; i < values.length; i++) {
+            current = (seed & 1) == 0 ? values[i] : current;
+            if (current != null) seed += current.hashCode();
+        }
+        return current == null ? "nil" : current.toString();
+    }
+}

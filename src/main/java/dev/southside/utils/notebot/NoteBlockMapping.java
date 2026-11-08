@@ -1,6 +1,5 @@
 package dev.southside.utils.notebot;
 
-import dev.southside.utils.types.Rotation;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -43,14 +42,16 @@ public final class NoteBlockMapping {
 
     private final List<Integer> neededKeys;
     private final boolean autoTune;
+    private final boolean wallCheck;
     private final Map<Integer, BlockPos> noteBlockMap = new HashMap<>();
     private final List<TuneTask> tuneTasks = new ArrayList<>();
     private ScanCursor scanCursor;
     private MappingCursor mappingCursor;
 
-    public NoteBlockMapping(BlockPos center, int radius, List<Integer> neededKeys, boolean autoTune) {
+    public NoteBlockMapping(BlockPos center, int radius, List<Integer> neededKeys, boolean autoTune, boolean wallCheck) {
         this.neededKeys = List.copyOf(neededKeys);
         this.autoTune = autoTune;
+        this.wallCheck = wallCheck;
         scanCursor = new ScanCursor(center.toImmutable(), radius);
     }
 
@@ -73,8 +74,7 @@ public final class NoteBlockMapping {
                     || !level.getBlockState(pos.up()).isAir()) {
                 continue;
             }
-            Rotation aim = dev.southside.utils.rotation.RotationUtils.getRotationBetweenPoints(player.getEyePos(), Vec3d.ofCenter(pos));
-            if (NoteBlockRaycast.hit(player, level, pos, aim) == null) continue;
+            if (NoteBlockRaycast.target(player, level, pos, wallCheck) == null) continue;
 
             NoteBlockInstrument instrument = state.get(NoteBlock.INSTRUMENT);
             int pitch = state.get(NoteBlock.NOTE);

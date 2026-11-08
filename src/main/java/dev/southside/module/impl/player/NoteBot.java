@@ -30,7 +30,6 @@ import net.minecraft.network.packet.s2c.play.*;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import java.io.IOException;
@@ -56,6 +55,7 @@ public final class NoteBot extends Module {
     public final Switch autoTune = new Switch("Auto Tune", true);
     public final Switch autoNext = new Switch("Auto Next", false);
     public final Switch lookAt = new Switch("Look At Note Blocks", true);
+    public final Switch wallCheck = new Switch("Wall Check", "Skip note blocks obstructed by other blocks", true);
     public final Switch keepTempo = new Switch("Keep Tempo", true);
     public final Switch swing = new Switch("Swing", true);
     public final Slider rotationSpeed = new Slider("Rotation Speed", 120, 10, 365, 5);
@@ -87,6 +87,7 @@ public final class NoteBot extends Module {
     private int tuningSequence = -1;
     private boolean tuningStateReceived;
     private boolean tuningAcknowledged;
+    private boolean observedWallCheck;
 
     public NoteBot() {
         super(Category.Player, "NoteBot", "Play NBS songs with nearby note blocks");
@@ -99,6 +100,12 @@ public final class NoteBot extends Module {
     }
 
     public void refreshSongs() { loader.refreshPlaylist(songDirectory()); }
+
+    @Override public void initPostRunnable() {
+        super.initPostRunnable();
+        addDependency(keepTempo.getLabel(), lookAt.getLabel());
+        addDependency(rotationSpeed.getLabel(), lookAt.getLabel());
+    }
 
     private String selectedSong() {
         String selected = songFile.getCurrentValue();
@@ -176,6 +183,7 @@ public final class NoteBot extends Module {
 
     @Override public void onEnable() {
         NoteBotTransport.setTracking(true);
+        observedWallCheck = wallCheck.getValue();
         observedSongName = NbsSongLoader.normalizeName(selectedSong());
         selectionPending = false;
         sessionWorld = mc.world;
@@ -202,6 +210,13 @@ public final class NoteBot extends Module {
         if ((!pendingWrites.isEmpty() || tuningPos != null) && System.nanoTime() > writeDeadline) {
             fail("interaction was cancelled, replaced, delayed or not confirmed; rescan");
             return;
+        }
+        // 等待正在发送的调音完成，再按新的墙检设置重新扫描当前歌曲。
+        if (current != null && observedWallCheck != wallCheck.getValue() && pendingWrites.isEmpty()
+                && (tuningPos == null || tuningStateReceived && tuningAcknowledged)) {
+            observedWallCheck = wallCheck.getValue();
+            resetWorld();
+            phase = Phase.IDLE;
         }
         String selected = NbsSongLoader.normalizeName(selectedSong());
         long now = System.nanoTime();
@@ -251,8 +266,9 @@ public final class NoteBot extends Module {
                 || mc.interactionManager.isBreakingBlock() || player.isUsingItem() || player.hasVehicle()
                 || player.isDead() || mc.options.attackKey.isPressed() || mc.options.useKey.isPressed()
                 || PacketOrderManager.rightClicking || PacketOrderManager.swap || BlinkUtils.blinking
-                || event.isDisableRotation() || !RotationUtils.accepted(ROTATION_PRIORITY)) return;
+                || lookAt.getValue() && (event.isDisableRotation() || !RotationUtils.accepted(ROTATION_PRIORITY))) return;
         if (!player.getMainHandStack().isEmpty()) { fail("NoteBot requires an empty main hand"); return; }
+        if (!lookAt.getValue()) requestedRotation = null;
         updatePlayback(player);
         if (lookAt.getValue() && requestedRotation != null) {
             RotationUtils.setRotation(requestedRotation, ROTATION_PRIORITY);
@@ -262,14 +278,17 @@ public final class NoteBot extends Module {
     private void updatePlayback(ClientPlayerEntity player) {
         // Waiting for a write or tuning response must keep the last requested rotation.
         if (!pendingWrites.isEmpty()) return;
-        if (NoteBotTransport.position() == null || NoteBotTransport.rotation() == null) {
-            synchronizePose = System.nanoTime() >= nextPrime;
-            return;
+        if (lookAt.getValue()) {
+            if (NoteBotTransport.position() == null || NoteBotTransport.rotation() == null) {
+                synchronizePose = System.nanoTime() >= nextPrime;
+                return;
+            }
+            // The previous written pose must still describe this eye position.
+            if (NoteBotTransport.position().squaredDistanceTo(player.getPos()) > 1.0E-6) return;
         }
-        // The previous written pose must still describe this eye position.
-        if (NoteBotTransport.position().squaredDistanceTo(player.getPos()) > 1.0E-6) return;
         if (phase == Phase.IDLE) {
-            mapping = new NoteBlockMapping(player.getBlockPos(), radius.getValue().intValue(), current.neededKeys(), autoTune.getValue());
+            mapping = new NoteBlockMapping(player.getBlockPos(), radius.getValue().intValue(),
+                    current.neededKeys(), autoTune.getValue(), wallCheck.getValue());
             phase = Phase.PREPARING;
         }
         switch (phase) {
@@ -375,8 +394,8 @@ public final class NoteBot extends Module {
             if (note.tick() > targetTick) break;
             BlockPos pos = layout.blocks().get(note.key());
             if (pos != null) {
-                // 一 tick 只同步一个朝向；换目标先预瞄，下一 tick 命中后再点击。
-                if (playedBlock != null && !playedBlock.equals(pos)) {
+                // 转头模式一 tick 只同步一个朝向；关闭后可按数量上限连续演奏多个盒子。
+                if (lookAt.getValue() && playedBlock != null && !playedBlock.equals(pos)) {
                     if (!keepTime) break;
                     noteCursor++;
                     continue;
@@ -423,18 +442,21 @@ public final class NoteBot extends Module {
         noteCursor = low;
     }
 
-    // 已写入通道的朝向必须真正命中目标；角度接近不能代替射线与距离检查。
+    // 仅转头模式要求已写入通道的朝向命中；两种模式都使用独立的墙检设置。
     private BlockHitResult prepareHit(ClientPlayerEntity player, BlockPos pos, boolean mayRotate) {
         if (!mc.world.getBlockState(pos).isOf(Blocks.NOTE_BLOCK) || !player.canInteractWithBlockAt(pos, 0.0)) {
             fail("note block is missing or out of reach; rescan");
             return null;
         }
-        Rotation sent = sentRotation();
-        BlockHitResult hit = NoteBlockRaycast.hit(player, mc.world, pos, sent);
         if (!lookAt.getValue()) {
-            Rotation view = new Rotation(player.getYaw(), player.getPitch());
-            return hit != null && NoteBlockRaycast.hit(player, mc.world, pos, view) != null ? hit : null;
+            BlockHitResult hit = NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue());
+            if (hit == null) {
+                fail("note block is obstructed or out of reach; rescan");
+            }
+            return hit;
         }
+        Rotation sent = sentRotation();
+        BlockHitResult hit = NoteBlockRaycast.hit(player, mc.world, pos, sent, wallCheck.getValue());
         if (hit != null) {
             // 调音和演奏均使用已同步的朝向，点击后才预瞄下一目标。
             requestedRotation = sent;
@@ -462,8 +484,9 @@ public final class NoteBot extends Module {
         if (!mc.world.getBlockState(pos).isOf(Blocks.NOTE_BLOCK)
                 || !player.canInteractWithBlockAt(pos, 0.0)) return false;
         Rotation target = RotationUtils.getRotationBetweenPoints(player.getEyePos(), Vec3d.ofCenter(pos));
-        if (NoteBlockRaycast.hit(player, mc.world, pos, target) == null) return false;
+        if (NoteBlockRaycast.hit(player, mc.world, pos, target, wallCheck.getValue()) == null) return false;
         Rotation sent = sentRotation();
+        if (sent == null) sent = new Rotation(player.getYaw(), player.getPitch());
         float yaw = MathHelper.wrapDegrees(target.yaw - sent.yaw);
         float pitch = target.pitch - sent.pitch;
         float step = rotationSpeed.getValue().floatValue();
@@ -486,7 +509,7 @@ public final class NoteBot extends Module {
             return packet;
         });
         swingHand();
-        sendTracked(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos, Direction.DOWN));
+        sendTracked(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos, hit.getSide()));
         return true;
     }
 

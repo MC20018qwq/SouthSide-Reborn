@@ -10,6 +10,9 @@
   "environment": "client",
   "accessWidener": "southside.accesswidener",
   "entrypoints": {
+    "preLaunch": [
+      "dev.southside.bridge.LaunchBridge"
+    ],
     "client": [
       "dev.southside.Southside"
     ]
@@ -19,6 +22,7 @@
     "oneconfig.mixins.json"
   ],
   "depends": {
+    "java": ">=25",
     "fabricloader": ">=0.18.1",
     "fabric": "*",
     "minecraft": "1.21.4"

@@ -314,6 +314,7 @@ public class ModuleManager {
       writer.close();
    }
 
+   @dev.veil.annotation.Reflective
    public static boolean matchesName(String name, Module module) {
       return module.getName().equalsIgnoreCase(name);
    }

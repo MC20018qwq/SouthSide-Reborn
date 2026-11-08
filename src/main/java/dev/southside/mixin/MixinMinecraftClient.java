@@ -196,20 +196,21 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
       at = {@At("TAIL")}
    )
    public void onInitTail(RunArgs runArgs, CallbackInfo callbackInfo) {
-      Southside.INSTANCE.init();
+      Southside.INSTANCE.beginEntry();
    }
 
    @ModifyVariable(
       method = {"Lnet/minecraft/client/MinecraftClient;setScreen(Lnet/minecraft/client/gui/screen/Screen;)V"},
-      at = @At(
-         value = "FIELD",
-         target = "Lnet/minecraft/client/MinecraftClient;currentScreen:Lnet/minecraft/client/gui/screen/Screen;",
-         shift = Shift.AFTER
-      ),
+      at = @At("HEAD"),
       ordinal = 0,
       argsOnly = true
    )
    private Screen modifySetScreen(Screen screen) {
+      if (Southside.INSTANCE != null && Southside.INSTANCE.entryRequired()) {
+         if (screen instanceof dev.southside.bridge.HoldScreen) return screen;
+         if (this.currentScreen instanceof dev.southside.bridge.HoldScreen) return this.currentScreen;
+         return new dev.southside.bridge.HoldScreen();
+      }
       return MenuScreens.route(this.currentScreen, screen);
    }
 
@@ -237,9 +238,13 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
 
    @Inject(
       method = {"Lnet/minecraft/client/MinecraftClient;setWorld(Lnet/minecraft/client/world/ClientWorld;)V"},
-      at = {@At("HEAD")}
+      at = {@At("HEAD")}, cancellable = true
    )
    public void onSetWorldHead(ClientWorld clientWorld, CallbackInfo callbackInfo) {
+      if (clientWorld != null && Southside.INSTANCE.entryRequired()) {
+         callbackInfo.cancel();
+         return;
+      }
       Southside.INSTANCE.getEventBus().post(new SetWorldEvent(clientWorld));
       PlayerUtils.sprinting = false;
       PingSpoofManager.delayedPackets.clear();
@@ -504,7 +509,9 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
       at = {@At("HEAD")}
    )
    public void onTickHead(CallbackInfo callbackInfo) {
+      Southside.INSTANCE.checkEntry();
       MinecraftTickTimerUtils.setMultiplier(1.0F);
+      if (!Southside.INSTANCE.isOperational()) return;
       Southside.INSTANCE.getEventBus().post(new TickEvent(Stage.PRE));
       PingSpoofManager.tick();
       ServerPacketManager.tick();
@@ -518,5 +525,10 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
    @Override
    public int getInitialTickCount() {
       return this.initialTickCount.get();
+   }
+
+   @Inject(method = "handleInputEvents", at = @At("HEAD"), cancellable = true)
+   private void gateInput(CallbackInfo callback) {
+      if (Southside.INSTANCE.entryRequired()) callback.cancel();
    }
 }

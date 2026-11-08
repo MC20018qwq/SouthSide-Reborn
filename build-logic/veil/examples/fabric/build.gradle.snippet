@@ -1,0 +1,32 @@
+// Add this id inside the existing plugins block, alongside your Fabric Loom plugin.
+plugins { id 'dev.veil.fabric' }
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+dependencies { compileOnly 'dev.veil:annotations:0.1.0' }
+
+veil {
+    includePrefixes = ['com.example.yourmod']
+    strength = 'EXTREME'
+    seed = 918273645L
+    mergeMixinConfigs = true
+    // Only enable if your code does not depend on literal identity (==/monitor/IdentityHashMap).
+    encodeStrings = false
+    nativeStrings = true
+    relocatePackages = true
+    reassemble = true
+    virtualize = true
+    javaVirtualize = true
+    hotPrefixes = ['com.example.yourmod.render']
+    hotMethodPatterns = ['render*', 'draw*', 'onRender*']
+    reflectionPrefixes = ['com.example.yourmod.reflect']
+    keepClasses = ['com.example.yourmod.api.PublicApi']
+    swiftCompiler = 'swiftc'
+    // For portable Windows Swift installations, point this at the directory containing swiftCore.dll.
+    // swiftRuntimeDirectory = 'F:/CodexToolchains/swift-6.1.3/toolchain'
+    // swiftArguments = ['-sdk', 'F:/.../Windows.sdk']
+    // If Loom's compile classpath cannot resolve a merged frame type, add the matching intermediary JAR:
+    // classpath.from(files('path/to/minecraft-intermediary.jar'))
+}
+
+// ./gradlew build -> remapJar -> obfuscateJar
+// Publish build/libs/<project>-veil.jar. The input remapped JAR remains available.

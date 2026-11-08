@@ -1,0 +1,56 @@
+package sample;
+import dev.veil.annotation.*;
+@Obfuscate(Strength.EXTREME)
+public class Fixture {
+    @HotPath public static int renderHot(int x) { return hotHelper(x); }
+    private static int hotHelper(int x) { int value=7;for(int i=0;i<8;i++)value=(value*31)^x;return value; }
+    public static final String CONSTANT = "stored-in-native\u0000\ud800\ud83d\ude80";
+    public static String concat(int x,Object y) { return "prefix<" + x + ">=" + y + ":tail"; }
+    public static String constant() { return CONSTANT; }
+    public static String referenceLoop(String input,int x) {
+        String current=input;
+        for(int i=0;i<7;i++){if(current==null)current="empty";else if((x&i)==0)current=current.substring(0,current.length()/2);else current=current+i;}
+        return current;
+    }
+    public record Pair(int x,String y) {}
+    public static String record(int x) { return new Pair(x,"record-data").toString(); }
+    public static int objectFlow(Object input,int x) {
+        Object current=input;
+        try {
+            for(int i=0;i<5;i++) {
+                if(current==null)current="fallback";
+                else if((x&i)==0)current=current.toString()+i;
+                x+=current.hashCode();
+            }
+            if(x==0)throw new IllegalStateException("zero");
+            return x;
+        }catch(IllegalStateException error){return error.getMessage().length();}
+    }
+    private int A = 7, B = 13;
+    public int getA() { return A; }
+    public int getB() { return B; }
+    private int instance(int x) { return (A + x) * B; }
+    private static int hidden(int x) { return x * 31 ^ 0x66ab; }
+    public static int calculate(int x) {
+        int result = 17 + (x < 0 ? x * 7 : x ^ 9);
+        for (int i = 0; i < 12; i++) {
+            if ((i & 1) == 0) result = result * 31 + x; else result ^= x >>> i;
+        }
+        switch (x & 3) { case 0: result += 33; break; case 1: result -= 15; break; case 2: result ^= 71; break; default: result = ~result; }
+        return hidden(result);
+    }
+    public static long wide(long x, int y) { long r = x; for (int i = 0; i < 10; i++) r = (r * -37L) ^ (x >>> (y + i)); return r + (y > 0 ? x : -x); }
+    public static int sparse(int x) { return switch(x) { case -1000 -> 1; case 7789 -> 2; default -> 3; }; }
+    public static String ordinary() { return "sample.Fixture"; }
+    public static boolean identity() { return "shared-value" == literal(); }
+    private static String literal() { return "shared-value"; }
+    public static Class<?> lookup() throws Exception { return Class.forName("sample.Fixture"); }
+    @Reflective public static Fixture echo(Fixture value) { return value; }
+    @Reflective public static long reflectLong(int x, long y) { return x + y; }
+    @Reflective public static int fail(int x) { return 4 / x; }
+    public static int reflection(int x) { return echo(new Fixture()).instance(x) + (int) reflectLong(x, 91L); }
+    public static int exceptional(int x) { try { return fail(x); } catch (ArithmeticException e) { return 951; } }
+    public static int lambda(int x) { java.util.function.IntUnaryOperator fn = Fixture::hidden; return fn.applyAsInt(x); }
+    public static int nested() { return new Nested().read(new Fixture()); }
+    static class Nested { int read(Fixture f) { return f.A + f.B; } }
+}

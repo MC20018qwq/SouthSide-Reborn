@@ -1,8 +1,10 @@
 pluginManagement {
+	includeBuild('build-logic/veil')
 	repositories {
 		maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
 		mavenCentral()
 		gradlePluginPortal()
 	}
 }
+includeBuild('build-logic/veil')
 rootProject.name = 'southside'

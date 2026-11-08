@@ -1,0 +1,43 @@
+// Release pipeline: Loom remapJar -> Veil -> platform-specific native-enabled JAR.
+def veilMachine = new Properties()
+def veilMachineFile = file('gradle/veil.local.properties')
+if (veilMachineFile.isFile()) veilMachineFile.withInputStream { veilMachine.load(it) }
+def veilSetting = { String name, String environment, String fallback ->
+    providers.gradleProperty('veil.' + name)
+        .orElse(providers.environmentVariable(environment))
+        .orElse(veilMachine.getProperty(name, fallback))
+}
+
+veil {
+    includePrefixes = ['dev', 'wtf', 'cc', 'meteordevelopment']
+    strength = 'EXTREME'
+    seed = 918273645L
+    mergeMixinConfigs = true
+    encodeStrings = false
+    relocatePackages = true
+    nativeStrings = true
+    virtualize = true
+    javaVirtualize = true
+    reassemble = true
+    renameMembers = true
+    hotControlFlow = true
+    mergeRegions = true
+    // Keep frame-time code in Java; names and native-backed constants remain protected.
+    hotPrefixes = [
+        'dev.southside.render', 'dev.southside.gui', 'dev.southside.utils.render',
+        'dev.southside.utils.color', 'dev.southside.module.impl.render', 'dev.southside.mixin',
+        'cc.polyfrost.oneconfig.renderer', 'cc.polyfrost.oneconfig.gui', 'cc.polyfrost.oneconfig.hud',
+        'cc.polyfrost.oneconfig.internal.renderer', 'cc.polyfrost.oneconfig.internal.gui',
+        'cc.polyfrost.oneconfig.internal.hud', 'cc.polyfrost.oneconfig.internal.mixin',
+        'cc.polyfrost.oneconfig.utils.color', 'cc.polyfrost.oneconfig.utils.gui'
+    ]
+    hotMethodPatterns = ['render*', 'draw*', 'onRender*', 'onGameRendererRender*']
+    // Record component names retain the wire schema; class names are free to change.
+    keepClasses = []
+    compileNative = true
+    swiftCompiler = veilSetting('swiftCompiler', 'VEIL_SWIFTC', 'swiftc')
+    swiftRuntimeDirectory = veilSetting('swiftRuntimeDirectory', 'VEIL_SWIFT_RUNTIME', '')
+    def sdk = veilSetting('swiftSdk', 'VEIL_SWIFT_SDK', '').get()
+    if (!sdk.isBlank()) swiftArguments = ['-sdk', sdk]
+    outputJar = layout.buildDirectory.file("libs/${project.archives_base_name}-${project.version}-veil.jar")
+}
