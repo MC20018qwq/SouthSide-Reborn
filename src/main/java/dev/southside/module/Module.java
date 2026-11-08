@@ -105,7 +105,6 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
    }
 
    public void setEnabled(boolean enabled) {
-      if (enabled && !Southside.INSTANCE.getLoginService().ready()) return;
       if (enabled == this.enabled.getValue()) {
          return;
       }
@@ -127,11 +126,6 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
    @Override
    public void setEnable(boolean enabled) {
       this.setEnabled(enabled);
-   }
-
-   @Override
-   public boolean isEnabled() {
-      return Southside.INSTANCE != null && Southside.INSTANCE.getLoginService().ready() && super.isEnabled();
    }
 
    private void showToggleNotification(boolean enabled) {

@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.regex.Pattern;
 
-@dev.veil.annotation.Obfuscate(dev.veil.annotation.Strength.EXTREME)
 public class ColorUtil {
    public static Pattern formatCodePattern = Pattern.compile("(?i)§[0-9A-FK-OR]");
 

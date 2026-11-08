@@ -1,3 +1,0 @@
-pluginManagement { includeBuild('../..') }
-includeBuild('../..')
-rootProject.name = 'veil-demo'

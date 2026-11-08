@@ -17,11 +17,6 @@ public final class PingSpoofManager implements MinecraftInstance {
     }
 
     public static void updateActiveState() {
-        if (!Southside.INSTANCE.isOperational()) {
-            delaying = false;
-            delayedPackets.clear();
-            return;
-        }
         Stealer stealer = Southside.INSTANCE.getModuleManager().getModuleByClass(Stealer.class);
         if (stealer.instant.getValue()) {
             delaying = true;
