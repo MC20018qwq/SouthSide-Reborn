@@ -330,6 +330,7 @@ public class TextInputField extends BasicElement implements TextInputTarget {
     }
 
     public void keyPressed(int key) {
+        if (key == GLFW.GLFW_KEY_KP_ENTER) key = GLFW.GLFW_KEY_ENTER;
         try {
             if (toggled) {
                 if (Screen.isCopy(key)) {
@@ -559,6 +560,13 @@ public class TextInputField extends BasicElement implements TextInputTarget {
 
     public void onClose() {
         TextInputManager.INSTANCE.stopTextInput(this);
+    }
+
+    public boolean onEscape() {
+        if (!toggled) return false;
+        releaseTextInputFocus();
+        onClose();
+        return true;
     }
 
     private float getTextWidth(long vg, String s) {

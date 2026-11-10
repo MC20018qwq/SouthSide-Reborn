@@ -432,6 +432,25 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    }
 
    @Override
+   public void drawEllipsizedText(long context, String text, float x, float y, float maxWidth, int argb, float fontSize, Font font) {
+      if (text == null || text.isEmpty() || maxWidth <= 0f) return;
+      String fitted = text;
+      if (getTextWidth(context, fitted, fontSize, font) > maxWidth) {
+         while (!fitted.isEmpty() && getTextWidth(context, fitted + "...", fontSize, font) > maxWidth) {
+            fitted = fitted.substring(0, fitted.offsetByCodePoints(fitted.length(), -1));
+         }
+         fitted += "...";
+      }
+      drawText(context, fitted, x, y, argb, fontSize, font);
+   }
+
+   @Override
+   public void drawSpinner(long context, float x, float y, float radius, float stroke) {
+      float start = (System.nanoTime() % 1_000_000_000L) / 1_000_000_000f * 6.2832f;
+      drawArcStroke(context, x, y, radius, start, start + 4.7124f, stroke);
+   }
+
+   @Override
    public void drawText(long context, String text, float x, float y, int argb, float fontSize, Font font) {
       NanoVG.nvgBeginPath(context);
       NanoVG.nvgFontSize(context, fontSize);

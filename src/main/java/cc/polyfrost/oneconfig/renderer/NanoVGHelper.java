@@ -88,6 +88,10 @@ public interface NanoVGHelper {
 
    void drawText(long context, String text, float x, float y, int argb, float fontSize, Font font);
 
+   void drawEllipsizedText(long context, String text, float x, float y, float maxWidth, int argb, float fontSize, Font font);
+
+   void drawSpinner(long context, float x, float y, float radius, float stroke);
+
    void drawCenteredText(long context, String text, float x, float y, int argb, float fontSize, Font font);
 
    void drawWrappedString(long context, String text, float x, float y, float wrapWidth, int argb, float fontSize, Font font);

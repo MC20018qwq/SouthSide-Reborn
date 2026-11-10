@@ -4,7 +4,9 @@ import dev.southside.Southside;
 import dev.southside.music.netease.NeteaseClient;
 import dev.southside.music.player.MusicPlayer;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -19,6 +21,7 @@ public final class MusicController {
 
     private static final MusicController INSTANCE = new MusicController();
     private static final String DEFAULT_PLAYLIST = "3778678";
+    private static final int PAGE_SIZE = 50;
 
     public static MusicController get() {
         return INSTANCE;
@@ -32,6 +35,13 @@ public final class MusicController {
     private volatile String keywords = "";
     private volatile LoadState state = LoadState.IDLE;
     private volatile String error;
+    private volatile boolean loadingMore;
+    private volatile boolean hasMore;
+    private volatile String loadMoreError;
+    private long listRequest;
+    private int nextOffset;
+    private String activeQuery;
+    private CompletableFuture<List<String>> playlistIds;
     private volatile int currentIndex = -1;
     private volatile String resolvingSongId;
 
@@ -54,56 +64,109 @@ public final class MusicController {
     public String getKeywords() { return keywords; }
     public List<NeteaseClient.Song> getResults() { return results; }
     public int getCurrentIndex() { return currentIndex; }
+    public boolean isLoadingMore() { return loadingMore; }
+    public boolean hasMore() { return hasMore; }
+    public String getLoadMoreError() { return loadMoreError; }
 
-    public NeteaseClient.Song getCurrentSong() {
+    public synchronized NeteaseClient.Song getCurrentSong() {
         List<NeteaseClient.Song> songs = results;
-        return currentIndex >= 0 && currentIndex < songs.size() ? songs.get(currentIndex) : null;
+        int index = currentIndex;
+        return index >= 0 && index < songs.size() ? songs.get(index) : null;
     }
 
     /** 首次打开页面时加载默认热歌榜 */
-    public void ensureLoaded() {
+    public synchronized void ensureLoaded() {
         if (!defaultLoaded.compareAndSet(false, true)) return;
         if (results.isEmpty()) loadPlaylist();
     }
 
-    public void loadPlaylist() {
-        state = LoadState.LOADING;
-        error = null;
-        client.playlistTracks(DEFAULT_PLAYLIST, 50).whenComplete((songs, err) -> {
-            if (err != null) fail(err);
-            else complete(songs);
-        });
+    public synchronized void loadPlaylist() {
+        beginLoading(null);
     }
 
-    public void search(String query) {
-        keywords = query;
+    public synchronized void search(String query) {
+        String trimmed = query.trim();
+        beginLoading(trimmed.isEmpty() ? null : trimmed);
+    }
+
+    private void beginLoading(String query) {
+        defaultLoaded.set(true);
+        listRequest++;
+        activeQuery = query;
+        keywords = query == null ? "" : query;
+        playlistIds = null;
+        results = List.of();
+        currentIndex = -1;
+        playRequest.incrementAndGet();
+        resolvingSongId = null;
+        nextOffset = 0;
+        hasMore = false;
+        loadingMore = false;
+        loadMoreError = null;
         state = LoadState.LOADING;
         error = null;
-        client.search(query, 50).whenComplete((songs, err) -> {
-            if (err != null) fail(err);
-            else complete(songs);
-        });
+        requestPage();
+    }
+
+    public synchronized void loadMore() {
+        if (state != LoadState.IDLE || loadingMore || !hasMore || loadMoreError != null) return;
+        loadingMore = true;
+        requestPage();
+    }
+
+    public synchronized void retryLoading() {
+        if (state == LoadState.ERROR) beginLoading(activeQuery);
+        else if (loadMoreError != null) {
+            loadMoreError = null;
+            loadMore();
+        }
+    }
+
+    private void requestPage() {
+        long request = listRequest;
+        int offset = nextOffset;
+        try {
+            CompletableFuture<NeteaseClient.SongPage> future;
+            if (activeQuery == null) {
+                if (playlistIds == null) playlistIds = client.playlistTrackIds(DEFAULT_PLAYLIST);
+                future = playlistIds.thenCompose(ids -> client.playlistTracks(ids, offset, PAGE_SIZE));
+            } else {
+                future = client.search(activeQuery, offset, PAGE_SIZE);
+            }
+            future.whenComplete((page, failure) -> completePage(request, offset, page, failure));
+        } catch (RuntimeException failure) {
+            completePage(request, offset, null, failure);
+        }
     }
 
     public void setKeywords(String value) {
         this.keywords = value;
     }
 
-    private void complete(List<NeteaseClient.Song> songs) {
-        results = songs == null ? List.of() : List.copyOf(songs);
-        currentIndex = -1;
+    private synchronized void completePage(long request, int offset, NeteaseClient.SongPage page, Throwable failure) {
+        if (request != listRequest) return;
+        if (failure != null) {
+            String message = messageOf(failure);
+            if (loadingMore) loadMoreError = message;
+            else {
+                error = message;
+                state = LoadState.ERROR;
+            }
+            loadingMore = false;
+            Southside.LOGGER.warn("Music list request failed: {}", message);
+            return;
+        }
+        LinkedHashMap<String, NeteaseClient.Song> songs = new LinkedHashMap<>();
+        for (NeteaseClient.Song song : results) songs.put(song.id(), song);
+        for (NeteaseClient.Song song : page.songs()) songs.putIfAbsent(song.id(), song);
+        results = List.copyOf(songs.values());
+        nextOffset = page.nextOffset();
+        hasMore = page.hasMore() && nextOffset > offset;
         state = LoadState.IDLE;
+        loadingMore = false;
     }
 
-    private void fail(Throwable err) {
-        results = List.of();
-        currentIndex = -1;
-        error = messageOf(err);
-        state = LoadState.ERROR;
-        Southside.LOGGER.warn("Music request failed: {}", error);
-    }
-
-    public void playIndex(int index) {
+    public synchronized void playIndex(int index) {
         List<NeteaseClient.Song> songs = results;
         if (index < 0 || index >= songs.size()) return;
         currentIndex = index;
@@ -137,7 +200,7 @@ public final class MusicController {
         return player.getState() == MusicPlayer.State.LOADING && songId.equals(player.getCurrentId());
     }
 
-    public void playNext() {
+    public synchronized void playNext() {
         List<NeteaseClient.Song> songs = results;
         if (songs.isEmpty()) return;
         if (shuffle) {
@@ -148,7 +211,7 @@ public final class MusicController {
         playSong(songs.get(currentIndex));
     }
 
-    public void playPrev() {
+    public synchronized void playPrev() {
         List<NeteaseClient.Song> songs = results;
         if (songs.isEmpty()) return;
         currentIndex = currentIndex <= 0 ? songs.size() - 1 : currentIndex - 1;
@@ -240,7 +303,16 @@ public final class MusicController {
         thread.start();
     }
 
-    public void close() {
+    public synchronized void close() {
+        listRequest++;
+        playlistIds = null;
+        activeQuery = null;
+        defaultLoaded.set(false);
+        nextOffset = 0;
+        hasMore = false;
+        loadingMore = false;
+        loadMoreError = null;
+        error = null;
         playRequest.incrementAndGet();
         resolvingSongId = null;
         polling = false;

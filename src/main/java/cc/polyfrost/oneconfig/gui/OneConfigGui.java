@@ -45,6 +45,7 @@ import cc.polyfrost.oneconfig.gui.pages.Page;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
+import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
 import cc.polyfrost.oneconfig.internal.renderer.NanoVGHelperImpl;
 import cc.polyfrost.oneconfig.libs.universal.UResolution;
 import cc.polyfrost.oneconfig.platform.Platform;
@@ -59,6 +60,7 @@ import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
+import dev.southside.Southside;
 import dev.southside.input.TextInputManager;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.orbit.EventHandler;
@@ -85,6 +87,7 @@ public class OneConfigGui extends OneUIScreen {
 
     private long lastClosedTime = -1;
     private boolean openingPagePending = true;
+    private boolean screenOpen;
 
     private Animation containerAnimation = new DummyAnimation(0);
     public boolean isClosed = true;
@@ -112,6 +115,10 @@ public class OneConfigGui extends OneUIScreen {
     @Override
     public void initScreen(int width, int height) {
         super.initScreen(width, height);
+        if (!screenOpen) {
+            screenOpen = true;
+            saveRunningConfiguration();
+        }
         if (currentPage == null) {
             currentPage = new ModsPage(0);
             currentPage.parents.add(currentPage);
@@ -185,7 +192,24 @@ public class OneConfigGui extends OneUIScreen {
     @Override
     public void draw(long vg, InputHandler inputHandler) {
         this.isDrawing = true;
+        try {
+            drawContents(vg, inputHandler);
+        } catch (RuntimeException exception) {
+            // A failed page must not leave modal input blocks or a closing animation active.
+            if (inputHandler != null) inputHandler.stopBlockingInput();
+            allowClose = true;
+            prevPage = null;
+            pageAnimation = null;
+            shouldDisplayHud = false;
+            throw exception;
+        } finally {
+            isDrawing = false;
+            ScissorHelper.INSTANCE.clearScissors(vg);
+            NanoVGHelper.INSTANCE.resetTransform(vg);
+        }
+    }
 
+    private void drawContents(long vg, InputHandler inputHandler) {
         final NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
         final ScissorHelper scissorHelper = ScissorHelper.INSTANCE;
 
@@ -324,8 +348,6 @@ public class OneConfigGui extends OneUIScreen {
             currentColorSelector.draw(vg);
         }
         GuiNotifications.INSTANCE.draw(vg, x + 224 + 528, y + 720 + 72, inputHandler);
-        nanoVGHelper.resetTransform(vg);
-        isDrawing = false;
     }
 
     @Override
@@ -349,8 +371,13 @@ public class OneConfigGui extends OneUIScreen {
     @Override
     public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
         try {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE && (textInputField.onEscape()
+                    || currentPage != null && currentPage.onEscape())) {
+                return;
+            }
             if (this.allowClose) {
                 super.onKeyPressed(keyCode, scanCode, modifiers);
+                if (keyCode == GLFW.GLFW_KEY_ESCAPE) return;
             }
 
             this.textInputField.keyPressed(keyCode);
@@ -376,10 +403,7 @@ public class OneConfigGui extends OneUIScreen {
                 }
             }
 
-            // 音乐页搜索框自己处理方向键移动光标，不能同时触发页面前进/后退
-            boolean musicTyping = this.currentPage instanceof cc.polyfrost.oneconfig.gui.pages.MusicPlayerPage music
-                    && music.isTyping();
-            if (!TextInputField.isAnySelected() && !musicTyping) {
+            if (!TextInputField.isAnySelected()) {
                 this.handleHistoryMovement(keyCode == GLFW.GLFW_KEY_LEFT, keyCode == GLFW.GLFW_KEY_RIGHT);
             }
         } catch (Exception exception) {
@@ -539,21 +563,44 @@ public class OneConfigGui extends OneUIScreen {
 
     @Override
     public void onScreenClose() {
-        currentPage.finishUpAndClose();
-        openingPagePending = true;
-
-        lastClosedTime = System.currentTimeMillis();
-
-        isClosed = true;
-        if (Preferences.INSTANCE.guiOpenAnimation.getValue()) {
-            if (Preferences.INSTANCE.guiClosingAnimation.getValue()) {
-                shouldDisplayHud = true;
-            } else {
-                animationScaleFactor = transparencyFactor = 0;
-            }
+        if (!screenOpen) return;
+        screenOpen = false;
+        boolean finished = false;
+        try {
+            if (currentPage != null) currentPage.finishUpAndClose();
+            TextInputManager.INSTANCE.stopTextInput();
+            finished = true;
+        } finally {
+            openingPagePending = true;
+            lastClosedTime = System.currentTimeMillis();
+            isClosed = true;
+            allowClose = true;
+            shouldDisplayHud = finished && Preferences.INSTANCE.guiOpenAnimation.getValue()
+                    && Preferences.INSTANCE.guiClosingAnimation.getValue();
+            if (!shouldDisplayHud) animationScaleFactor = transparencyFactor = 0;
+            saveRunningConfiguration();
+            super.onScreenClose();
         }
+    }
 
-        super.onScreenClose();
+    @Override
+    public void removed() {
+        try {
+            // Sidebar Close and switching to the HUD editor also remove the screen.
+            onScreenClose();
+        } finally {
+            super.removed();
+        }
+    }
+
+    private void saveRunningConfiguration() {
+        try {
+            Southside.INSTANCE.getModuleManager().saveToFile();
+        } catch (java.io.IOException exception) {
+            Southside.LOGGER.error("Failed to save running configuration at ClickGUI transition", exception);
+        }
+        Preferences.INSTANCE.save();
+        OneConfigConfig.getInstance().save();
     }
 
     @EventHandler

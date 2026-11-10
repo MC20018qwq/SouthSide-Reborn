@@ -51,7 +51,7 @@ public abstract class Page {
     protected float scrollTarget;
     private long scrollTime;
     private boolean mouseWasDown, dragging;
-    private float yStart;
+    private float yStart, dragStartScroll, dragScrollScale;
     protected float scroll;
     public final ArrayList<Page> parents = new ArrayList<>();
     private String previousSearch = "";
@@ -76,12 +76,19 @@ public abstract class Page {
         scrollTarget = 0;
         scrollTime = 0;
         scrollAnimation = null;
+        dragging = false;
+        mouseWasDown = false;
     }
 
     public void scrollWithDraw(long vg, int x, int y, InputHandler inputHandler) {
+        scrollWithDraw(vg, x, y, 1056, 728, inputHandler);
+    }
+
+    /** Reuse page scrolling for a smaller viewport, including scrollbar dragging. */
+    public void scrollWithDraw(long vg, int x, int y, int width, int height, InputHandler inputHandler) {
         ScissorHelper scissorHelper = ScissorHelper.INSTANCE;
         int maxScroll = getMaxScrollHeight();
-        int scissorOffset = drawStatic(vg, x, y, inputHandler);
+        int scissorOffset = Math.max(0, Math.min(height - 1, drawStatic(vg, x, y, inputHandler)));
         if (OneConfigGui.INSTANCE != null) {
             if (!Objects.equals(previousSearch, OneConfigGui.INSTANCE.getSearchValue())) {
                 previousSearch = OneConfigGui.INSTANCE.getSearchValue();
@@ -89,49 +96,66 @@ public abstract class Page {
             }
         }
         scroll = scrollAnimation == null ? scrollTarget : scrollAnimation.get();
-        final float scrollBarLength = (728f / maxScroll) * 728f;
-        Scissor scissor = scissorHelper.scissor(vg, x, y + scissorOffset, 1056, 728 - scissorOffset);
-        Scissor inputScissor = inputHandler.blockInputArea(x, y,1056, scissorOffset);
-        if (maxScroll <= 728) {
-            draw(vg, x, y, inputHandler);
-            scissorHelper.resetScissor(vg, scissor);
-            inputHandler.stopBlock(inputScissor);
-            return;
+        float limit = Math.max(0, maxScroll - height);
+        float viewportHeight = height - scissorOffset;
+        scrollTarget = Math.max(-limit, Math.min(0, scrollTarget));
+        scroll = Math.max(-limit, Math.min(0, scroll));
+        float scrollBarLength = Math.min(viewportHeight, Math.max(24f,
+                viewportHeight * viewportHeight / Math.max(viewportHeight, maxScroll - scissorOffset)));
+        float travel = viewportHeight - scrollBarLength;
+        float scrollBarY = y + scissorOffset + (limit == 0 ? 0 : -scroll / limit * travel);
+        boolean inside = inputHandler.isAreaHovered(x, y + scissorOffset, width, viewportHeight);
+        boolean scrollHover = limit > 0 && inputHandler.isAreaHovered(
+                x + width - 14, scrollBarY, 12, scrollBarLength);
+        boolean mouseDown = Platform.getMousePlatform().isButtonDown(0);
+        boolean wasDragging = dragging;
+        if (!mouseDown || limit == 0) dragging = false;
+        if (scrollHover && mouseDown && !mouseWasDown) {
+            yStart = inputHandler.mouseY();
+            dragStartScroll = scroll;
+            dragScrollScale = travel > 0 ? limit / travel : 0;
+            dragging = true;
         }
-        draw(vg, x, (int) (y + scroll), inputHandler);
-        if (dragging && inputHandler.isClicked(true)) {
-            dragging = false;
-        }
-
-        scissorHelper.resetScissor(vg, scissor);
-        inputHandler.stopBlock(inputScissor);
-        float dWheel = (float) inputHandler.getDWheel();
-        if (dWheel != 0) {
-            scrollTarget += dWheel;
-
-            if (scrollTarget > 0f) scrollTarget = 0f;
-            else if (scrollTarget < -maxScroll + 728) scrollTarget = -maxScroll + 728;
-
-            scrollAnimation = new EaseOutQuad(150, scroll, scrollTarget, false);
-            scrollTime = System.currentTimeMillis();
-        } else if (scrollAnimation != null && scrollAnimation.isFinished()) scrollAnimation = null;
-        if (!(scrollBarLength > 727f)) {
-            final float scrollBarY = (scroll / maxScroll) * 720f;
-            final boolean isMouseDown = Platform.getMousePlatform().isButtonDown(0);
-            final boolean scrollHover = inputHandler.isAreaHovered(x + 1042, (int) (y - scrollBarY), 12, (int) scrollBarLength);
-            final boolean scrollTimePeriod = (System.currentTimeMillis() - scrollTime < 1000);
-            if (scrollHover && isMouseDown && !mouseWasDown) {
+        mouseWasDown = mouseDown;
+        float dWheel = limit > 0 ? (float) inputHandler.getDWheel() : 0;
+        if (dragging) {
+            float scale = travel > 0 ? limit / travel : 0;
+            if (scale != dragScrollScale) {
                 yStart = inputHandler.mouseY();
-                dragging = true;
+                dragStartScroll = scroll;
+                dragScrollScale = scale;
             }
-            mouseWasDown = isMouseDown;
-            if (dragging) {
-                scrollTarget = -(inputHandler.mouseY() - yStart) * maxScroll / 728f;
-                if (scrollTarget > 0f) scrollTarget = 0f;
-                else if (scrollTarget < -maxScroll + 728) scrollTarget = -maxScroll + 728;
+            scrollTarget = Math.max(-limit, Math.min(0,
+                    dragStartScroll - (inputHandler.mouseY() - yStart) * dragScrollScale));
+            scroll = scrollTarget;
+            scrollAnimation = null;
+            scrollTime = System.currentTimeMillis();
+        } else if (limit > 0 && inside) {
+            if (dWheel != 0) {
+                scrollTarget = Math.max(-limit, Math.min(0, scrollTarget + dWheel));
                 scrollAnimation = new EaseOutQuad(150, scroll, scrollTarget, false);
+                scrollTime = System.currentTimeMillis();
             }
-            NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 1048, y - scrollBarY, 4, scrollBarLength, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
+        }
+        if (scrollAnimation != null && scrollAnimation.isFinished()) scrollAnimation = null;
+        Scissor scissor = scissorHelper.scissor(vg, x, y + scissorOffset, width, viewportHeight);
+        // Clip input as well as drawing; a scrollbar release must not select a row.
+        Scissor inputScissor = !inside || dragging || wasDragging
+                ? inputHandler.blockAllInput()
+                : inputHandler.blockInputArea(x + width - 14, y, limit > 0 ? 14 : 0, height);
+        try {
+            draw(vg, x, (int) (y + scroll), inputHandler);
+        } finally {
+            inputHandler.stopBlock(inputScissor);
+            scissorHelper.resetScissor(vg, scissor);
+        }
+        // Let nested pages consume the wheel first, then discard unused input for this frame.
+        if (limit == 0) inputHandler.getDWheel();
+        if (limit > 0) {
+            scrollBarY = y + scissorOffset - scroll / limit * travel;
+            boolean scrollTimePeriod = System.currentTimeMillis() - scrollTime < 1000;
+            NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + width - 8, scrollBarY, 4, scrollBarLength,
+                    colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
         }
     }
 
@@ -143,6 +167,11 @@ public abstract class Page {
     }
 
     public void onKeyPressed(int keyCode) {
+    }
+
+    /** Return true only when Escape dismissed an active page control. */
+    public boolean onEscape() {
+        return false;
     }
 
     public void onMouseClicked(double mouseX, double mouseY, int button) {

@@ -187,8 +187,11 @@ public abstract class UScreen extends Screen {
 
    @Override
    public final void close() {
-      onScreenClose();
-      super.close();
+      try {
+         onScreenClose();
+      } finally {
+         super.close();
+      }
    }
 
    public void onScreenClose() {

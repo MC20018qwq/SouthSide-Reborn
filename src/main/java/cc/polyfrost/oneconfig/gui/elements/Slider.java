@@ -40,6 +40,7 @@ public class Slider extends BasicElement {
     private boolean dragging = false;
     private final int mode;
     private boolean mouseWasDown = false;
+    private InputHandler inputHandler;
 
     public Slider(int length, float min, float max, float startValue, int mode) {
         super(mode == HORIZONTAL ? length : 8, mode == HORIZONTAL ? 8 : length, false);
@@ -52,6 +53,9 @@ public class Slider extends BasicElement {
     @Override
     public void draw(long vg, float x, float y, InputHandler inputHandler) {
         NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
+        this.inputHandler = inputHandler;
+        if (mode == HORIZONTAL) currentDragPoint = x + (width - dragPointerSize) * value;
+        else currentDragPoint = y + (height - dragPointerSize) * value;
 
         if(!disabled) update(x, y, inputHandler);
         else nanoVGHelper.setAlpha(vg, 0.5f);
@@ -124,5 +128,17 @@ public class Slider extends BasicElement {
 
     public boolean isDragging() {
         return dragging;
+    }
+
+    @Override
+    public void disable(boolean state) {
+        if (state) onClose();
+        super.disable(state);
+    }
+
+    public void onClose() {
+        if (dragging && inputHandler != null) inputHandler.stopBlockingInput();
+        dragging = false;
+        mouseWasDown = false;
     }
 }

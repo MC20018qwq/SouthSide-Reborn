@@ -50,57 +50,75 @@ public final class NeteaseClient {
 
     public record Song(String id, String title, String artist, String coverUrl, long durationMs) {}
 
+    public record SongPage(List<Song> songs, int nextOffset, boolean hasMore) {}
+
     public record QrCheck(int code) {}
 
     public record Account(String nickname, String avatarUrl) {}
 
     /** 搜索歌曲，eapi /api/cloudsearch/pc */
-    public CompletableFuture<List<Song>> search(String keywords, int limit) {
+    public CompletableFuture<SongPage> search(String keywords, int offset, int limit) {
         JsonObject data = new JsonObject();
         data.addProperty("s", keywords);
         data.addProperty("type", 1);
         data.addProperty("limit", limit);
-        data.addProperty("offset", 0);
+        data.addProperty("offset", offset);
         data.addProperty("total", true);
 
         return requestEapi("/api/cloudsearch/pc", data).thenCompose(body -> {
             JsonObject result = body.getAsJsonObject("result");
             JsonArray songs = result == null ? null : result.getAsJsonArray("songs");
             if (songs == null || songs.isEmpty()) {
-                return CompletableFuture.completedFuture(List.of());
+                return CompletableFuture.completedFuture(new SongPage(List.of(), offset, false));
             }
+            int received = Math.min(songs.size(), limit);
+            int nextOffset = offset + received;
+            boolean hasMore = result.has("songCount") && !result.get("songCount").isJsonNull()
+                    ? nextOffset < result.get("songCount").getAsInt()
+                    : result.has("hasMore") && !result.get("hasMore").isJsonNull()
+                    ? result.get("hasMore").getAsBoolean() : received == limit;
             List<Song> summaries = parseSongs(songs, limit);
-            return enrich(summaries, limit);
+            return songDetails(summaries, limit).exceptionally(failure -> summaries)
+                    .thenApply(details -> new SongPage(details, nextOffset, hasMore));
         });
     }
 
     /** 歌单详情，eapi /api/v6/playlist/detail */
-    public CompletableFuture<List<Song>> playlistTracks(String playlistId, int limit) {
+    public CompletableFuture<List<String>> playlistTrackIds(String playlistId) {
         JsonObject data = new JsonObject();
         data.addProperty("id", Long.parseLong(playlistId));
         data.addProperty("n", 0);
         data.addProperty("s", 0);
 
-        return requestEapi("/api/v6/playlist/detail", data).thenCompose(body -> {
+        return requestEapi("/api/v6/playlist/detail", data).thenApply(body -> {
             JsonObject playlist = body.getAsJsonObject("playlist");
             JsonArray trackIds = playlist == null ? null : playlist.getAsJsonArray("trackIds");
             if (trackIds == null || trackIds.isEmpty()) {
-                return CompletableFuture.completedFuture(List.of());
+                return List.of();
             }
             List<String> ids = new ArrayList<>();
             for (JsonElement e : trackIds) {
                 JsonObject id = e.getAsJsonObject();
                 if (id.has("id")) {
                     ids.add(id.get("id").getAsString());
-                    if (ids.size() >= limit) break;
                 }
             }
-            return enrich(ids.stream().map(id -> new Song(id, "", "", null, 0)).toList(), limit);
+            return List.copyOf(ids);
         });
     }
 
+    /** 使用同一次歌单详情返回的 ID 分页，避免每页重新获取整个歌单。 */
+    public CompletableFuture<SongPage> playlistTracks(List<String> trackIds, int offset, int limit) {
+        int start = Math.min(offset, trackIds.size());
+        int end = Math.min(start + limit, trackIds.size());
+        List<Song> summaries = trackIds.subList(start, end).stream()
+                .map(id -> new Song(id, "", "", null, 0)).toList();
+        return songDetails(summaries, limit)
+                .thenApply(songs -> new SongPage(songs, end, end < trackIds.size()));
+    }
+
     /** 批量补齐歌曲详情，weapi /api/v3/song/detail */
-    private CompletableFuture<List<Song>> enrich(List<Song> summaries, int limit) {
+    private CompletableFuture<List<Song>> songDetails(List<Song> summaries, int limit) {
         if (summaries.isEmpty()) {
             return CompletableFuture.completedFuture(List.of());
         }
@@ -113,10 +131,10 @@ public final class NeteaseClient {
         JsonObject data = new JsonObject();
         data.addProperty("c", GSON.toJson(ids));
 
-        return requestWeapi("/api/v3/song/detail", data).handle((body, failure) -> {
-            if (failure != null) return summaries;
+        return requestWeapi("/api/v3/song/detail", data).thenApply(body -> {
             JsonArray details = body.getAsJsonArray("songs");
-            return details == null ? summaries : parseSongs(details, limit);
+            if (details == null) throw new IllegalStateException("Missing song details");
+            return parseSongs(details, limit);
         });
     }
 

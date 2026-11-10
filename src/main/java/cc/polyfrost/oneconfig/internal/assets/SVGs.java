@@ -3,6 +3,19 @@ package cc.polyfrost.oneconfig.internal.assets;
 import cc.polyfrost.oneconfig.renderer.asset.SVG;
 
 public class SVGs {
+   public static final class Media {
+      public static final SVG MUSIC = new SVG("/assets/oneconfig/icons/media/music.svg");
+      public static final SVG PLAY = new SVG("/assets/oneconfig/icons/media/play.svg");
+      public static final SVG PAUSE = new SVG("/assets/oneconfig/icons/media/pause.svg");
+      public static final SVG NEXT = new SVG("/assets/oneconfig/icons/media/skip-next.svg");
+      public static final SVG PREVIOUS = new SVG("/assets/oneconfig/icons/media/skip-prev.svg");
+      public static final SVG SHUFFLE = new SVG("/assets/oneconfig/icons/media/shuffle.svg");
+      public static final SVG REPEAT = new SVG("/assets/oneconfig/icons/media/refresh.svg");
+      public static final SVG VOLUME = new SVG("/assets/oneconfig/icons/media/volume.svg");
+
+      private Media() {}
+   }
+
    public static final SVG ONECONFIG_FULL_DARK = new SVG("/assets/oneconfig/icons/OneConfigFullDark.svg");
    public static final SVG ONECONFIG_HEAD_DARK = new SVG("/assets/oneconfig/icons/OneConfigHeadDark.svg");
    public static final SVG COPYRIGHT_FILL = new SVG("/assets/oneconfig/icons/CopyrightFill.svg");
