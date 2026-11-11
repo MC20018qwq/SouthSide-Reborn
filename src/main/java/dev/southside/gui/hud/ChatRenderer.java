@@ -3,7 +3,7 @@ package dev.southside.gui.hud;
 import cc.polyfrost.oneconfig.gui.animations.CubicBezier;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.animation.ChatLineAnimations;
-import dev.southside.mixin.ChatHudAccessor;
+import dev.southside.mixin.hud.ChatHudAccessor;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

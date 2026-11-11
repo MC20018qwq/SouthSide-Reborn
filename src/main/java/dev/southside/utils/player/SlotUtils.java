@@ -7,8 +7,8 @@ package dev.southside.utils.player;
 
 import dev.southside.utils.MinecraftInstance;
 
-import dev.southside.mixin.CreativeInventoryScreenAccessor;
-import dev.southside.mixin.HorseScreenHandlerAccessor;
+import dev.southside.mixin.accessors.ICreativeInventoryScreen;
+import dev.southside.mixin.accessors.IHorseScreenHandler;
 import net.minecraft.block.AirBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -216,7 +216,7 @@ public class SlotUtils implements MinecraftInstance {
 
    public static int mapCreativeSlot(int slot) {
       return client.currentScreen instanceof CreativeInventoryScreen
-            && CreativeInventoryScreenAccessor.getSelectedTab() == Registries.ITEM_GROUP.get(ItemGroups.INVENTORY)
+            && ICreativeInventoryScreen.getSelectedTab() == Registries.ITEM_GROUP.get(ItemGroups.INVENTORY)
          ? mapPlayerInventorySlot(slot)
          : -1;
    }
@@ -242,7 +242,7 @@ public class SlotUtils implements MinecraftInstance {
    }
 
    public static int mapHorseSlot(ScreenHandler screenHandler, int slot) {
-      AbstractHorseEntity entity = ((HorseScreenHandlerAccessor)screenHandler).getEntity();
+      AbstractHorseEntity entity = ((IHorseScreenHandler)screenHandler).getEntity();
       if (entity instanceof LlamaEntity llamaEntity) {
          return mapStorageSlots(slot, 3 + 3 * llamaEntity.getStrength());
       } else if (entity instanceof HorseEntity || entity instanceof SkeletonHorseEntity || entity instanceof ZombieHorseEntity) {

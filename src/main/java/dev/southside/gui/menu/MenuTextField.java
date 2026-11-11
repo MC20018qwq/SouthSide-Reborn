@@ -5,7 +5,7 @@ import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.input.TextInputManager;
 import dev.southside.input.TextInputTarget;
-import dev.southside.mixin.TextFieldWidgetAccessor;
+import dev.southside.mixin.accessors.TextFieldWidgetAccessor;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;

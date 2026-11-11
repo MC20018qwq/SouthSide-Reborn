@@ -26,7 +26,7 @@ import net.minecraft.world.World;
  *
  * <p>It is a client-side entity only: the integrated server never knows about it, so it cannot be
  * hit, saved or replicated. The seated model pose itself is applied by
- * {@code PlayerEntityModelMixin}, which asks {@link #isSeated(int)} about the render state id.
+ * {@code MixinPlayerEntityModel}, which asks {@link #isSeated(int)} about the render state id.
  */
 public class MenuIslandVisitor extends OtherClientPlayerEntity {
     private static final float HEAD_TURN_SPEED = 0.22F;

@@ -2,7 +2,7 @@ package dev.southside.gui.menu;
 
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import dev.southside.gui.SouthsideMenuScreen;
-import dev.southside.mixin.*;
+import dev.southside.mixin.accessors.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;

@@ -1,6 +1,6 @@
 package dev.southside.utils.render;
 
-import dev.southside.mixin.WorldRendererAccessor;
+import dev.southside.mixin.accessors.WorldRendererAccessor;
 import dev.southside.utils.MinecraftInstance;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.Frustum;

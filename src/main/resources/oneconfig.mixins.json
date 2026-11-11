@@ -1,5 +1,5 @@
 {
-  "package": "cc.polyfrost.oneconfig.internal.mixin",
+  "package": "dev.southside.mixin.accessors",
   "refmap": "southside-refmap.json",
   "mixinPriority": 3,
   "minVersion": "0.8",
@@ -10,9 +10,9 @@
   "priority": 3,
   "required": true,
   "mixins": [
-    "GameRendererAccessor",
-    "MouseAccessor",
-    "PostEffectProcessorAccessor",
-    "ScrollerAccessor"
+    "IGameRenderer",
+    "IMouse",
+    "IPostEffectProcessor",
+    "IScroller"
   ]
 }

@@ -5,7 +5,7 @@ import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.Southside;
-import dev.southside.mixin.InGameHudAccessor;
+import dev.southside.mixin.hud.InGameHudAccessor;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ScoreBoard;
 import net.minecraft.client.font.TextRenderer;

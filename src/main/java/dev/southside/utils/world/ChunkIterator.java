@@ -1,19 +1,19 @@
 package dev.southside.utils.world;
 
-import dev.southside.mixin.ClientChunkManagerAccessor;
-import dev.southside.mixin.ClientChunkManagerClientChunkMapAccessor;
+import dev.southside.mixin.accessors.ClientChunkManagerAccessor;
+import dev.southside.mixin.accessors.ClientChunkMapAccessor;
 import dev.southside.utils.MinecraftInstance;
 import java.util.Iterator;
 import net.minecraft.client.world.ClientChunkManager;
 import net.minecraft.world.chunk.Chunk;
 
 public class ChunkIterator implements Iterator<Chunk> {
-   public final ClientChunkManagerClientChunkMapAccessor chunkMap = asClientChunkMap(
+   public final ClientChunkMapAccessor chunkMap = asClientChunkMap(
       ((ClientChunkManagerAccessor)MinecraftInstance.client.world.getChunkManager()).getChunks()
    );
 
-   static ClientChunkManagerClientChunkMapAccessor asClientChunkMap(ClientChunkManager.ClientChunkMap clientChunkMap) {
-      return (ClientChunkManagerClientChunkMapAccessor)(Object)clientChunkMap;
+   static ClientChunkMapAccessor asClientChunkMap(ClientChunkManager.ClientChunkMap clientChunkMap) {
+      return (ClientChunkMapAccessor)(Object)clientChunkMap;
    }
 
    public final boolean requireLoadedNeighbors;

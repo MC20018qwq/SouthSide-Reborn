@@ -28,8 +28,8 @@ package cc.polyfrost.oneconfig.platform.impl;
 
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.platform.MousePlatform;
-import cc.polyfrost.oneconfig.internal.mixin.MouseAccessor;
-import cc.polyfrost.oneconfig.internal.mixin.ScrollerAccessor;
+import dev.southside.mixin.accessors.IMouse;
+import dev.southside.mixin.accessors.IScroller;
 import cc.polyfrost.oneconfig.libs.universal.UMouse;
 import org.lwjgl.glfw.GLFW;
 
@@ -48,7 +48,7 @@ public class MousePlatformImpl implements MousePlatform {
 
    @Override
    public double getDWheel() {
-      double cumulativeScroll = ((ScrollerAccessor)((MouseAccessor)UMinecraft.getMinecraft().mouse).getScroller()).getCumulVertical();
+      double cumulativeScroll = ((IScroller)((IMouse)UMinecraft.getMinecraft().mouse).getScroller()).getCumulVertical();
       double scrollDelta = cumulativeScroll - lastScrollValue;
       lastScrollValue = cumulativeScroll;
       return scrollDelta;
@@ -56,12 +56,12 @@ public class MousePlatformImpl implements MousePlatform {
 
    @Override
    public double getMouseDX() {
-      return ((MouseAccessor)UMinecraft.getMinecraft().mouse).getCursorDeltaX();
+      return ((IMouse)UMinecraft.getMinecraft().mouse).getCursorDeltaX();
    }
 
    @Override
    public double getMouseDY() {
-      return ((MouseAccessor)UMinecraft.getMinecraft().mouse).getCursorDeltaY();
+      return ((IMouse)UMinecraft.getMinecraft().mouse).getCursorDeltaY();
    }
 
    @Override

@@ -32,7 +32,7 @@ import dev.southside.orbit.EventHandler;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.event.events.SetScreenEvent;
 import cc.polyfrost.oneconfig.utils.gui.BlurScreen;
-import cc.polyfrost.oneconfig.internal.mixin.GameRendererAccessor;
+import dev.southside.mixin.accessors.IGameRenderer;
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
 import net.minecraft.client.gl.PostEffectProcessor;
@@ -91,7 +91,7 @@ public class BlurHandlerImpl implements BlurHandler {
    public void disableBlurShader(String reason) {
       if (this.isBlurActive()) {
          try {
-            ((GameRendererAccessor)UMinecraft.getMinecraft().gameRenderer).invokeClearPostProcessor();
+            ((IGameRenderer)UMinecraft.getMinecraft().gameRenderer).invokeClearPostProcessor();
             this.postEffectProcessor = null;
             this.appliedRadius = -1.0F;
             this.appliedSampleRate = -1.0F;
@@ -127,7 +127,7 @@ public class BlurHandlerImpl implements BlurHandler {
             if (!this.hasPostProcessor()) {
                try {
                   this.logger.info("Attempting to load blur shader: {}", BLUR_SHADER_ID);
-                  ((GameRendererAccessor)UMinecraft.getMinecraft().gameRenderer).invokeSetPostProcessor(BLUR_SHADER_ID);
+                  ((IGameRenderer)UMinecraft.getMinecraft().gameRenderer).invokeSetPostProcessor(BLUR_SHADER_ID);
                   this.postEffectProcessor = null;
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;
@@ -220,7 +220,7 @@ public class BlurHandlerImpl implements BlurHandler {
                   }
                } else if (!this.hasPostProcessor()) {
                   try {
-                     ((GameRendererAccessor)UMinecraft.getMinecraft().gameRenderer).invokeSetPostProcessor(BLUR_SHADER_ID);
+                     ((IGameRenderer)UMinecraft.getMinecraft().gameRenderer).invokeSetPostProcessor(BLUR_SHADER_ID);
                      this.postEffectProcessor = null;
                      this.appliedRadius = -1.0F;
                      this.appliedSampleRate = -1.0F;

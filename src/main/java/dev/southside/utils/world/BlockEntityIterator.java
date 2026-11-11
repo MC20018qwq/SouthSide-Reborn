@@ -1,6 +1,6 @@
 package dev.southside.utils.world;
 
-import dev.southside.mixin.ChunkAccessor;
+import dev.southside.mixin.accessors.ChunkAccessor;
 import java.util.Iterator;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.world.chunk.Chunk;
