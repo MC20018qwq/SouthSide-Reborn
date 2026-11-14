@@ -9,6 +9,7 @@ import dev.southside.orbit.EventBus;
 import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.orbit.IEventBus;
 import dev.southside.render.ProgressBarOverlay;
+import dev.southside.item.SpecialCreativeItems;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.AntiNick;
 import dev.southside.player.FriendManager;
@@ -107,6 +108,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
          throw new IllegalStateException("Native login closed without authentication");
       }
       AntiNick.registerPayloadType();
+      SpecialCreativeItems.register();
    }
 
    public StickerManager getStickerManager() {
