@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +45,7 @@ import java.util.Set;
 /** NyaClient/packageClient NoteBot port, adapted to Yarn 1.21.4. */
 public final class NoteBot extends Module {
     private static final int MAX_NOTE_RECORDS_PER_TICK = 32768;
+    private static final int MAX_LOOKAHEAD_NOTES = 256;
     private static final long SONG_CHANGE_DEBOUNCE_NANOS = 500_000_000L;
     private static final long RESPONSE_TIMEOUT = 5_000_000_000L;
     private static final int ROTATION_PRIORITY = -100;
@@ -63,6 +65,7 @@ public final class NoteBot extends Module {
 
     private final NbsSongLoader loader = new NbsSongLoader();
     private final Set<Packet<?>> pendingWrites = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Integer> unavailableKeys = new HashSet<>();
     private List<String> playlist = List.of();
     private String playlistError = "";
     private long nextPlaylistRefresh;
@@ -312,7 +315,7 @@ public final class NoteBot extends Module {
         var prepared = mapping.step(player, mc.world);
         if (prepared == null) return;
         mapping = null;
-        if (prepared.blocks().isEmpty()) { fail("no reachable, uncovered note blocks found nearby"); return; }
+        if (prepared.blocks().isEmpty()) { fail("no reachable note blocks match this song"); return; }
         layout = prepared;
         sendChat("NoteBot mapped " + layout.blocks().size() + "/" + current.neededKeys().size() + " notes");
         if (layout.tuning().isEmpty()) startPlayback(player);
@@ -338,8 +341,13 @@ public final class NoteBot extends Module {
             if (++tuneIndex == layout.tuning().size()) startPlayback(player);
             return;
         }
-        BlockHitResult hit = prepareHit(player, task.pos(), true);
-        if (hit == null) return;
+        BlockHitResult hit = prepareHit(player, task.pos());
+        if (hit == null) {
+            if (!lookAt.getValue() || !aimAt(player, task.pos())) {
+                fail("note block is obstructed or out of reach; rescan");
+            }
+            return;
+        }
         mc.interactionManager.syncSelectedSlot();
         tuningPos = task.pos();
         tuningPitch = (pitch + 1) % 25;
@@ -402,17 +410,23 @@ public final class NoteBot extends Module {
                 }
                 // 保节拍时检查同一时间段内其余音符，不被首个尚未瞄准的目标阻塞。
                 if (!matchesKey(pos, note.key())) {
-                    fail("note block pitch/instrument changed; rescan");
-                    return;
+                    unavailableKeys.add(note.key());
+                    noteCursor++;
+                    continue;
                 }
-                BlockHitResult hit = prepareHit(player, pos, !keepTime);
+                BlockHitResult hit = prepareHit(player, pos);
                 if (hit == null) {
-                    if (!keepTime || phase == Phase.ERROR) return;
+                    // 朝向还没同步时按原节拍策略等待或跳过；实际不可用的盒子留到循环结束再重扫。
+                    if (lookAt.getValue() && !keepTime && aimAt(player, pos)) return;
+                    if (!keepTime || NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue()) == null) {
+                        unavailableKeys.add(note.key());
+                    }
                 } else {
                     if (!attackNoteBlock(hit)) {
                         fail("block interaction failed; rescan the note blocks");
                         return;
                     }
+                    unavailableKeys.remove(note.key());
                     played++;
                     playedBlock = pos;
                 }
@@ -426,8 +440,21 @@ public final class NoteBot extends Module {
         // 最后一个音符发出后仍保留本 tick 朝向，下一 tick 再切歌清理旋转。
         if (played == 0 && noteCursor == song.notes().size() && targetTick > song.notes().getLast().tick()) {
             if (autoNext.getValue() && current.playlistSize() > 1) requestLoad(true);
-            else startPlayback(player);
+            else if (shouldRescanLayout(player)) {
+                resetWorld();
+                phase = Phase.IDLE;
+            } else startPlayback(player);
         }
+    }
+
+    private boolean shouldRescanLayout(ClientPlayerEntity player) {
+        for (int key : unavailableKeys) {
+            BlockPos pos = layout.blocks().get(key);
+            if (!matchesKey(pos, key) || NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue()) == null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void skipNotesThrough(NbsSong song, double position) {
@@ -443,44 +470,27 @@ public final class NoteBot extends Module {
     }
 
     // 仅转头模式要求已写入通道的朝向命中；两种模式都使用独立的墙检设置。
-    private BlockHitResult prepareHit(ClientPlayerEntity player, BlockPos pos, boolean mayRotate) {
-        if (!mc.world.getBlockState(pos).isOf(Blocks.NOTE_BLOCK) || !player.canInteractWithBlockAt(pos, 0.0)) {
-            fail("note block is missing or out of reach; rescan");
-            return null;
-        }
-        if (!lookAt.getValue()) {
-            BlockHitResult hit = NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue());
-            if (hit == null) {
-                fail("note block is obstructed or out of reach; rescan");
-            }
-            return hit;
-        }
+    private BlockHitResult prepareHit(ClientPlayerEntity player, BlockPos pos) {
+        if (!lookAt.getValue()) return NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue());
         Rotation sent = sentRotation();
         BlockHitResult hit = NoteBlockRaycast.hit(player, mc.world, pos, sent, wallCheck.getValue());
-        if (hit != null) {
-            // 调音和演奏均使用已同步的朝向，点击后才预瞄下一目标。
-            requestedRotation = sent;
-            return hit;
-        }
-        if (!mayRotate) return null;
-        if (!aimAt(player, pos)) fail("note block is obstructed or out of reach; rescan");
-        return null;
+        if (hit != null) requestedRotation = sent;
+        return hit;
     }
 
     private void aimAtNextNote(ClientPlayerEntity player) {
         if (!lookAt.getValue()) return;
         var notes = current.song().notes();
-        int end = Math.min(notes.size(), noteCursor + MAX_NOTE_RECORDS_PER_TICK);
+        int end = Math.min(notes.size(), noteCursor + MAX_LOOKAHEAD_NOTES);
         for (int i = noteCursor; i < end; i++) {
-            BlockPos pos = layout.blocks().get(notes.get(i).key());
-            if (pos == null) continue;
-            aimAt(player, pos);
-            return;
+            int key = notes.get(i).key();
+            BlockPos pos = layout.blocks().get(key);
+            if (pos != null && matchesKey(pos, key) && aimAt(player, pos)) return;
         }
     }
 
     private boolean aimAt(ClientPlayerEntity player, BlockPos pos) {
-        // 预瞄失效目标时保留当前旋转，实际轮到该目标时由 prepareHit 报错。
+        // 无法预瞄时保留当前旋转，由调用方决定跳过或报错。
         if (!mc.world.getBlockState(pos).isOf(Blocks.NOTE_BLOCK)
                 || !player.canInteractWithBlockAt(pos, 0.0)) return false;
         Rotation target = RotationUtils.getRotationBetweenPoints(player.getEyePos(), Vec3d.ofCenter(pos));
@@ -542,6 +552,7 @@ public final class NoteBot extends Module {
     }
 
     private void startPlayback(ClientPlayerEntity player) {
+        unavailableKeys.clear();
         noteCursor = 0;
         songPosition = -1.0;
         phase = Phase.PLAYING;
@@ -573,6 +584,7 @@ public final class NoteBot extends Module {
         synchronizePose = false;
         nextPrime = 0;
         pendingWrites.clear();
+        unavailableKeys.clear();
         tuningPos = null;
         tuningSequence = -1;
     }
