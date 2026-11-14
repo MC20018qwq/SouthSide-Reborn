@@ -42,3 +42,33 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+def nativeBuildDirectory = layout.buildDirectory.dir('native')
+def nativeSourceDirectory = layout.projectDirectory.dir('src/main/native')
+def nativeDll = nativeBuildDirectory.map { it.file('southside_auth.dll') }
+
+tasks.register('configureNativeLogin', Exec) {
+    inputs.files(fileTree(nativeSourceDirectory) { include '**/CMakeLists.txt' })
+    outputs.file(nativeBuildDirectory.map { it.file('CMakeCache.txt') })
+    environment 'JAVA_HOME', System.getProperty('java.home')
+    commandLine providers.gradleProperty('nativeCmake').getOrElse('cmake'),
+        '-S', nativeSourceDirectory.asFile.absolutePath,
+        '-B', nativeBuildDirectory.get().asFile.absolutePath,
+        '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+        '-DCMAKE_CXX_COMPILER=' + providers.gradleProperty('nativeCxx').getOrElse('g++'),
+        '-DCMAKE_MAKE_PROGRAM=' + providers.gradleProperty('nativeNinja').getOrElse('ninja')
+}
+
+tasks.register('buildNativeLogin', Exec) {
+    dependsOn 'configureNativeLogin'
+    inputs.dir(nativeSourceDirectory)
+    outputs.file(nativeDll)
+    environment 'JAVA_HOME', System.getProperty('java.home')
+    commandLine providers.gradleProperty('nativeCmake').getOrElse('cmake'),
+        '--build', nativeBuildDirectory.get().asFile.absolutePath, '--parallel', '4'
+}
+
+tasks.named('processResources') {
+    dependsOn 'buildNativeLogin'
+    from(nativeDll) { into 'native/windows-x86_64' }
+}

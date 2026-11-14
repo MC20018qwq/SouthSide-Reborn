@@ -16,3 +16,5 @@ device.bin
 device.bin.tmp
 auth.dat
 auth.dat.tmp
+!server/.dockerignore
+SouthCredentials.dat

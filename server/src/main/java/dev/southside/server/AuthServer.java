@@ -1,0 +1,197 @@
+package dev.southside.server;
+
+import com.google.gson.JsonObject;
+import java.net.InetSocketAddress;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.java_websocket.WebSocket;
+import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.extensions.DefaultExtension;
+import org.java_websocket.handshake.ClientHandshake;
+import org.java_websocket.server.WebSocketServer;
+
+/** Bounded WebSocket decoding with ordered, off-selector authentication work. */
+final class AuthServer extends WebSocketServer implements AutoCloseable {
+    private static final System.Logger LOG = System.getLogger(AuthServer.class.getName());
+    private final AccountStore store;
+    private final ServerConfig config;
+    private final ConcurrentHashMap<WebSocket, Session> sessions = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Rate> attempts = new ConcurrentHashMap<>();
+    private final ThreadPoolExecutor workers;
+    private final ScheduledExecutorService maintenance = Executors.newSingleThreadScheduledExecutor();
+    private final CountDownLatch startup = new CountDownLatch(1);
+    private volatile Exception startupError;
+    private final AtomicBoolean stopped = new AtomicBoolean();
+
+    AuthServer(AccountStore store, ServerConfig config) {
+        super(new InetSocketAddress(config.host(), config.port()), Math.min(4, config.workers()),
+            List.of(new Draft_6455(List.of(new DefaultExtension()), 65536)));
+        this.store = store; this.config = config;
+        workers = new ThreadPoolExecutor(config.workers(), config.workers(), 0, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(config.maxConnections()), Thread.ofPlatform().name("auth-worker-", 0).factory());
+        setConnectionLostTimeout(30);
+        setMaxPendingConnections(128);
+    }
+
+    void awaitStartup() throws InterruptedException {
+        if (!startup.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("WebSocket bind timed out");
+        if (startupError != null) throw new IllegalStateException("WebSocket bind failed", startupError);
+    }
+    @Override public void onStart() {
+        startup.countDown();
+        maintenance.scheduleAtFixedRate(this::maintain, 30, 30, TimeUnit.SECONDS);
+        LOG.log(System.Logger.Level.INFO, "Native auth listening on {0}:{1}/ws/secure", config.host(), config.port());
+    }
+    @Override public void onOpen(WebSocket socket, ClientHandshake request) {
+        if (!"/ws/secure".equals(request.getResourceDescriptor())) { socket.close(1008, "Unknown WebSocket path"); return; }
+        if (getConnections().size() > config.maxConnections()) { socket.close(1013, "Server is busy"); return; }
+        String address = socket.getRemoteSocketAddress().getAddress().getHostAddress();
+        if (attempts.size() >= 10000 && !attempts.containsKey(address)) { socket.close(1013, "Server is busy"); return; }
+        sessions.put(socket, new Session(socket, address));
+    }
+    @Override public void onClose(WebSocket socket, int code, String reason, boolean remote) {
+        Session session = sessions.remove(socket);
+        if (session != null) session.queue.clear();
+    }
+    @Override public void onError(WebSocket socket, Exception error) {
+        if (socket == null && startup.getCount() != 0) { startupError = error; startup.countDown(); }
+        LOG.log(System.Logger.Level.WARNING, "WebSocket error: {0}", error.getClass().getSimpleName());
+    }
+    @Override public void onMessage(WebSocket socket, String message) {
+        Session session = sessions.get(socket);
+        if (session == null) return;
+        if (message.length() > 65536 || session.queued.incrementAndGet() > 32) { socket.close(1009, "Too many pending messages"); return; }
+        session.queue.add(message);
+        session.schedule();
+    }
+    private void maintain() {
+        long now = System.currentTimeMillis();
+        try {
+            store.cleanExpiredRequests();
+            attempts.entrySet().removeIf(entry -> now - entry.getValue().started > 600000);
+            sessions.values().forEach(session -> {
+                if (now > session.deadline) session.socket.close(1008, "Session expired; reconnect");
+            });
+        } catch (Exception failure) { LOG.log(System.Logger.Level.WARNING, "Maintenance failed: {0}", failure.getClass().getSimpleName()); }
+    }
+    private static final class Rate {
+        volatile long started = System.currentTimeMillis();
+        int count;
+        synchronized boolean accept(int maximum, long interval) {
+            long now = System.currentTimeMillis();
+            if (now - started >= interval) { started = now; count = 0; }
+            return ++count <= maximum;
+        }
+    }
+    private enum Phase { NEW, CHALLENGE, PROFILE, AUTHENTICATED, REJECTED }
+    private final class Session {
+        final WebSocket socket;
+        final String address;
+        final ConcurrentLinkedQueue<String> queue = new ConcurrentLinkedQueue<>();
+        final AtomicInteger queued = new AtomicInteger();
+        final AtomicBoolean draining = new AtomicBoolean();
+        final Rate messages = new Rate();
+        volatile long deadline = System.currentTimeMillis() + 65000;
+        Phase phase = Phase.NEW;
+        AccountStore.Account account;
+        String hardware, token;
+        long tokenExpiry;
+        boolean versionAccepted;
+        Session(WebSocket socket, String address) { this.socket = socket; this.address = address; }
+        void schedule() {
+            if (!draining.compareAndSet(false, true)) return;
+            try { workers.execute(this::drain); }
+            catch (java.util.concurrent.RejectedExecutionException rejected) {
+                draining.set(false); queue.clear(); socket.close(1013, "Server is busy");
+            }
+        }
+        void drain() {
+            try {
+                for (String message; socket.isOpen() && (message = queue.poll()) != null;) {
+                    queued.decrementAndGet();
+                    try {
+                        if (!messages.accept(120, 60000)) throw new ProtocolException("Too many requests.");
+                        handle(NativeProtocol.decode(message));
+                    } catch (ProtocolException rejection) {
+                        phase = Phase.REJECTED;
+                        send(Map.of("t", 20, "m", rejection.getMessage()));
+                        LOG.log(System.Logger.Level.INFO, "Authentication request rejected: {0}", rejection.getMessage());
+                    } catch (SQLException failure) {
+                        phase = Phase.REJECTED;
+                        send(Map.of("t", 20, "m", "Authentication service temporarily unavailable."));
+                        LOG.log(System.Logger.Level.ERROR, "Database request failed; SQL state {0}", failure.getSQLState());
+                    } catch (RuntimeException failure) {
+                        phase = Phase.REJECTED;
+                        send(Map.of("t", 20, "m", "Malformed or unsupported request."));
+                        LOG.log(System.Logger.Level.WARNING, "Request processing failed: {0}", failure.getClass().getSimpleName());
+                    }
+                }
+            } finally {
+                draining.set(false);
+                if (!queue.isEmpty() && socket.isOpen()) schedule();
+            }
+        }
+        void handle(JsonObject packet) throws SQLException {
+            long kind = NativeProtocol.integer(packet, "t");
+            if (kind == 1 || kind == 4 || kind == 5) {
+                require(Phase.NEW);
+                if (!attempts.computeIfAbsent(address, ignored -> new Rate()).accept(20, 60000)) throw new ProtocolException("Too many authentication attempts. Please wait.");
+                NativeProtocol.Credentials credentials = NativeProtocol.credentials(packet);
+                if (!store.rememberRequest(credentials.replayKey())) throw new ProtocolException("Request was already processed.");
+                account = store.authenticate(credentials);
+                hardware = credentials.hardware(); token = NativeProtocol.randomToken();
+                tokenExpiry = System.currentTimeMillis() + config.sessionMinutes() * 60000L;
+                if (account.expiresAt() != null) tokenExpiry = Math.min(tokenExpiry, account.expiresAt());
+                phase = Phase.CHALLENGE;
+                send(NativeProtocol.profile(16, account, hardware, token, tokenExpiry));
+            } else if (kind == 11) {
+                require(Phase.CHALLENGE);
+                if (!"9999".equals(NativeProtocol.text(packet, "v", 32))) throw new ProtocolException("Unsupported client version.");
+                versionAccepted = true;
+            } else if (kind == 2) {
+                require(Phase.CHALLENGE);
+                if (!versionAccepted) throw new ProtocolException("Client version is missing.");
+                String user = NativeProtocol.text(packet, "u", 255), receivedToken = NativeProtocol.text(packet, "tk", 256);
+                long timestamp = NativeProtocol.timestamp(packet);
+                NativeProtocol.verify(packet, user + receivedToken + timestamp);
+                if (!NativeProtocol.equal(account.username(), user) || !NativeProtocol.equal(token, receivedToken)) throw new ProtocolException("Invalid session confirmation.");
+                account = store.current(account.id(), hardware);
+                phase = Phase.PROFILE;
+                send(NativeProtocol.profile(17, account, hardware, token, tokenExpiry));
+            } else if (kind == 12) {
+                require(Phase.PROFILE);
+                if (!"crc_salt".equals(NativeProtocol.text(packet, "ct", 32))) throw new ProtocolException("Invalid completion request.");
+                account = store.current(account.id(), hardware);
+                if (System.currentTimeMillis() >= tokenExpiry) throw new ProtocolException("Session expired.");
+                phase = Phase.AUTHENTICATED; deadline = tokenExpiry;
+                send(Map.of("t", 19, "tk", NativeProtocol.token(hardware, account.username(), token)));
+                LOG.log(System.Logger.Level.INFO, "Native authentication completed; account id {0}", account.id());
+            } else {
+                if (phase != Phase.AUTHENTICATED) throw new ProtocolException("Authentication is required.");
+                store.current(account.id(), hardware);
+                send(Map.of("t", 20, "m", "This service provides authentication only; application packet is unsupported."));
+            }
+        }
+        void require(Phase expected) { if (phase != expected) throw new ProtocolException("Unexpected authentication sequence."); }
+        void send(Map<String, Object> packet) { if (socket.isOpen()) socket.send(NativeProtocol.encode(packet)); }
+    }
+    @Override public void close() {
+        if (!stopped.compareAndSet(false, true)) return;
+        maintenance.shutdownNow();
+        try { stop(5000); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        workers.shutdown();
+        try { if (!workers.awaitTermination(10, TimeUnit.SECONDS)) workers.shutdownNow(); }
+        catch (InterruptedException interrupted) { workers.shutdownNow(); Thread.currentThread().interrupt(); }
+    }
+}

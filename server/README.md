@@ -1,0 +1,40 @@
+# Southside 登录服务
+
+服务使用 Java 21 和 PostgreSQL。Flyway 在启动时创建账号、卡密和请求去重表。此服务处理 native 客户端的登录、注册和充值，尚未实现聊天和在线状态同步。
+
+开发版的地址固定在 [`NativeAuth.cpp`](../src/main/native/auth/NativeAuth.cpp)：`ws://127.0.0.1:13789/ws/secure`。部署到其他主机时，改成部署后的 `wss://` 地址并重新打包客户端。开发版只能连接运行客户端的同一台机器。
+
+## 使用 Docker Compose 部署
+
+进入 `server` 目录，把 `.env.example` 复制为 `.env`，设置随机且足够长的 `SOUTHSIDE_DB_PASSWORD`，然后运行：
+
+```sh
+docker compose up -d --build
+docker compose logs -f auth
+```
+
+默认只在主机的 `127.0.0.1:13789` 发布服务，PostgreSQL 不映射主机端口。正式部署可用反向代理终止 TLS，将 `/ws/secure` 原样转发到本机 `13789`，并保留 WebSocket Upgrade。PostgreSQL 数据保存在 `postgres-data` 卷里，请定期备份该数据库。
+
+### 账号和卡密
+
+```sh
+docker compose exec auth /opt/southside/bin/southside-auth-server create-user example 30
+docker compose exec -T auth /opt/southside/bin/southside-auth-server issue-card 30 5
+docker compose exec -T auth /opt/southside/bin/southside-auth-server list-users
+```
+
+`issue-card DAYS [COUNT]` 生成一次性卡密，注册和充值都能使用。天数从实际兑换时算起；充值会从现有到期时间和当前时间中较晚的一个起算。forever` 代表永久卡。明文只在发卡时输出，数据库只存摘要，发卡后请立即保存明文。卡密仅在发卡所用的数据库里有效。
+
+## 直接运行发行包
+
+在仓库根目录执行 `gradlew.bat :server:distZip`，zip 在 `server/build/distributions`。将整个包解压，保留 `bin` 和 `lib`。应用需要 Java 21 或以上，以及一个可用的 PostgreSQL 数据库。连接参数通过服务端环境变量提供：
+
+| 变量 | 值 |
+| --- | --- |
+| `SOUTHSIDE_DB_URL` | `jdbc:postgresql://127.0.0.1:5432/southside` |
+| `SOUTHSIDE_DB_USER` | 数据库用户，需要在目标 schema 创建和修改表的权限 |
+| `SOUTHSIDE_DB_PASSWORD` | 数据库密码 |
+| `SOUTHSIDE_BIND` | 默认 `127.0.0.1` |
+| `SOUTHSIDE_PORT` | 默认 `13789` |
+
+用 `bin\southside-auth-server.bat serve`（Windows）或 `bin/southside-auth-server serve` 启动。将 `serve` 换成 `--help` 可看迁移、发卡、账号启停和解绑设备命令。

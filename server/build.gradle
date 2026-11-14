@@ -1,0 +1,26 @@
+plugins { id 'application' }
+
+group = 'dev.southside'
+version = '1.0.0'
+repositories { mavenCentral() }
+dependencies {
+    implementation 'org.java-websocket:Java-WebSocket:1.5.7'
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'org.postgresql:postgresql:42.7.7'
+    implementation 'com.zaxxer:HikariCP:6.3.0'
+    implementation 'org.flywaydb:flyway-core:11.10.0'
+    implementation 'org.flywaydb:flyway-database-postgresql:11.10.0'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+}
+application {
+    mainClass = 'dev.southside.server.ServerMain'
+    applicationName = 'southside-auth-server'
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+tasks.named('jar') {
+    archiveFileName = 'southside-auth-server.jar'
+    manifest { attributes 'Main-Class': application.mainClass.get() }
+}
