@@ -108,6 +108,7 @@ import dev.southside.module.impl.render.ItemPhysics;
 import dev.southside.module.impl.render.ItemTag;
 import dev.southside.module.impl.render.KillEffect;
 import dev.southside.module.impl.render.LineBreakFormatter;
+import dev.southside.module.impl.render.BrokenClouds;
 import dev.southside.module.impl.render.MotionBlur;
 import dev.southside.module.impl.render.MotionCamera;
 import dev.southside.module.impl.render.NameProtect;
@@ -254,6 +255,7 @@ public class ModuleManager {
       this.registerModule(new MotionCamera());
       this.registerModule(new MotionBlur());
       this.registerModule(new RainLove());
+      this.registerModule(new BrokenClouds());
       this.registerModule(new NoRender());
       this.registerModule(new ViewClip());
       this.registerModule(new Detector());

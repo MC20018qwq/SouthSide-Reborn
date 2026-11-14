@@ -94,6 +94,7 @@
     "render.MixinBossBarHud",
     "render.MixinCamera",
     "render.MixinChatHudLine",
+    "render.MixinCloudRenderer",
     "render.MixinEntityRenderer",
     "render.MixinEntityRenderDispatcherEditor",
     "render.MixinEntityRenderState",
