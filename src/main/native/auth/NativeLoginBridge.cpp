@@ -30,7 +30,7 @@ public:
 };
 struct Session : std::enable_shared_from_this<Session> {
     jobject transport = nullptr;
-    jmethodID connectMethod = nullptr, sendMethod = nullptr;
+    jmethodID connectMethod = nullptr, sendMethod = nullptr, deliverMethod = nullptr;
     std::mutex mutex;
     std::optional<std::string> firstPacket;
     std::unique_ptr<NativeAuth> auth;
@@ -43,7 +43,10 @@ struct Session : std::enable_shared_from_this<Session> {
             [weak](const std::string& endpoint, const std::string& packet) {
                 if (auto self = weak.lock()) self->connect(endpoint, packet);
             }, [weak](const std::string& packet) {
-                if (auto self = weak.lock()) self->send(packet);
+                if (auto self = weak.lock()) return self->send(packet);
+                return false;
+            }, [weak](int type, const std::string& payload) {
+                if (auto self = weak.lock()) self->deliver(type, payload);
             });
     }
     void connect(const std::string& endpoint, const std::string& packet) {
@@ -60,17 +63,29 @@ struct Session : std::enable_shared_from_this<Session> {
             throw std::runtime_error("Java WebSocket connection failed");
         }
     }
-    void send(const std::string& packet) {
+    bool send(const std::string& packet) {
         Environment access;
         const auto text = access.env->NewStringUTF(packet.c_str());
-        if (text) access.env->CallBooleanMethod(transport, sendMethod, text);
+        const bool accepted = text && access.env->CallBooleanMethod(transport, sendMethod, text) == JNI_TRUE;
         access.clearException();
         if (text) access.env->DeleteLocalRef(text);
+        return accepted;
+    }
+    void deliver(int type, const std::string& payload) {
+        Environment access;
+        const auto size = static_cast<jsize>(payload.size());
+        const auto bytes = access.env->NewByteArray(size);
+        if (bytes) {
+            access.env->SetByteArrayRegion(bytes, 0, size, reinterpret_cast<const jbyte*>(payload.data()));
+            if (!access.env->ExceptionCheck()) access.env->CallVoidMethod(transport, deliverMethod, type, bytes);
+            access.env->DeleteLocalRef(bytes);
+        }
+        access.clearException();
     }
     void opened() {
         std::optional<std::string> packet;
         { std::lock_guard lock(mutex); packet = std::move(firstPacket); firstPacket.reset(); }
-        if (packet) send(*packet); else auth->reopen();
+        if (!packet || !send(*packet)) auth->disconnected();
     }
     ~Session() {
         if (!transport) return;
@@ -115,8 +130,9 @@ Java_wtf_southside_NativeWebsocketClient_create0(JNIEnv* env, jobject object) {
         auto type = env->GetObjectClass(object);
         self->connectMethod = env->GetMethodID(type, "connectTransport", "(Ljava/lang/String;)V");
         self->sendMethod = env->GetMethodID(type, "sendServerMessage", "(Ljava/lang/String;)Z");
+        self->deliverMethod = env->GetMethodID(type, "receiveApplicationPacket", "(I[B)V");
         env->DeleteLocalRef(type);
-        if (!self->transport || !self->connectMethod || !self->sendMethod)
+        if (!self->transport || !self->connectMethod || !self->sendMethod || !self->deliverMethod)
             throw std::runtime_error("Native login transport methods are missing");
         self->initialize();
         const auto handle = nextHandle.fetch_add(1);
@@ -153,6 +169,13 @@ Java_wtf_southside_NativeWebsocketClient_onOpen0(JNIEnv* env, jobject, jlong han
     try { if (auto self = session(handle)) self->opened(); }
     catch (const std::exception& failure) { throwJava(env, failure.what()); }
 }
+extern "C" JNIEXPORT jboolean JNICALL
+Java_wtf_southside_NativeWebsocketClient_reconnect0(JNIEnv* env, jobject, jlong handle) {
+    using namespace southside::auth;
+    try { if (auto self = session(handle)) return self->auth->reconnect() ? JNI_TRUE : JNI_FALSE; }
+    catch (const std::exception& failure) { throwJava(env, failure.what()); }
+    return JNI_FALSE;
+}
 extern "C" JNIEXPORT void JNICALL
 Java_wtf_southside_NativeWebsocketClient_receive0(JNIEnv* env, jobject, jlong handle, jstring packet) {
     using namespace southside::auth;
@@ -176,15 +199,25 @@ Java_wtf_southside_NativeWebsocketClient_release0(JNIEnv*, jobject, jlong handle
       if (found != sessions.end()) { old = std::move(found->second); sessions.erase(found); } }
     if (old) old->auth->disconnected();
 }
-extern "C" JNIEXPORT void JNICALL
-Java_wtf_southside_NativeWebsocketClient_chat0(JNIEnv* env, jobject, jlong handle, jstring text) {
+extern "C" JNIEXPORT jboolean JNICALL
+Java_wtf_southside_NativeWebsocketClient_chat0(JNIEnv* env, jobject, jlong handle, jbyteArray text) {
     using namespace southside::auth;
-    try { if (auto self = session(handle)) self->auth->chat(stringBytes(env, text)); }
-    catch (const std::exception& failure) { throwJava(env, failure.what()); }
+    try {
+        if (auto self = session(handle)) {
+            const auto size = env->GetArrayLength(text);
+            std::string message(size, '\0');
+            env->GetByteArrayRegion(text, 0, size, reinterpret_cast<jbyte*>(message.data()));
+            if (!env->ExceptionCheck() && self->auth->chat(message)) return JNI_TRUE;
+        }
+    } catch (const std::exception& failure) { throwJava(env, failure.what()); }
+    return JNI_FALSE;
 }
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jboolean JNICALL
 Java_wtf_southside_NativeWebsocketClient_presence0(JNIEnv* env, jobject, jlong handle, jstring uuid, jboolean enabled) {
     using namespace southside::auth;
-    try { if (auto self = session(handle)) self->auth->presence(stringBytes(env, uuid), enabled == JNI_TRUE); }
-    catch (const std::exception& failure) { throwJava(env, failure.what()); }
+    try {
+        if (auto self = session(handle))
+            return self->auth->presence(stringBytes(env, uuid), enabled == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
+    } catch (const std::exception& failure) { throwJava(env, failure.what()); }
+    return JNI_FALSE;
 }

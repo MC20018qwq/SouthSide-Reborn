@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Connection boundary for a future backend. The default implementation performs no network I/O.
+ * Connection to the Southside service. The initial implementation is offline.
  */
 public abstract class WebsocketClient {
    private static volatile WebsocketClient instance = new Unavailable();
@@ -39,7 +39,7 @@ public abstract class WebsocketClient {
 
    public abstract boolean updateLocalPresence(String uuid, boolean pvpEnabled);
 
-   public abstract boolean clearLocalPresence(String uuid);
+   public abstract boolean clearLocalPresence();
 
    private static final class Unavailable extends WebsocketClient {
       @Override
@@ -72,7 +72,7 @@ public abstract class WebsocketClient {
       }
 
       @Override
-      public boolean clearLocalPresence(String uuid) {
+      public boolean clearLocalPresence() {
          return false;
       }
    }

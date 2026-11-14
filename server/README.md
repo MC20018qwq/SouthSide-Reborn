@@ -1,6 +1,8 @@
-# Southside 登录服务
+# Southside 登录与 IRC 服务
 
-服务使用 Java 21 和 PostgreSQL。Flyway 在启动时创建账号、卡密和请求去重表。此服务处理 native 客户端的登录、注册和充值，尚未实现聊天和在线状态同步。
+服务使用 Java 21 和 PostgreSQL。Flyway 在启动时创建账号、卡密和请求去重表。此服务处理 native 客户端的登录、注册、充值，以及认证后的 IRC 聊天、在线名单和游戏内状态同步。游戏内可用 `.irc users` 查看在线用户，`.irc chat <消息>` 或默认快捷前缀 `!` 发送聊天。在线状态保存在连接中，退出游戏世界会清除该连接的游戏 UUID，断开连接后会从名单中移除。
+
+在 IRC 中发送 `$ zd 组队号`。在游戏聊天框中可输入 `.irc chat $ zd 123456`，也可用默认快捷写法 `!$ zd 123456`。IRC 服务端会把消息转成可点击的组队邀请。接收者点击「点击加入」时，Minecraft 会把 `/zd j 组队号` 发给当前游戏服务器；游戏服需要支持该命令。
 
 开发版的地址固定在 [`NativeAuth.cpp`](../src/main/native/auth/NativeAuth.cpp)：`ws://127.0.0.1:13789/ws/secure`。部署到其他主机时，改成部署后的 `wss://` 地址并重新打包客户端。开发版只能连接运行客户端的同一台机器。
 
@@ -23,7 +25,7 @@ docker compose exec -T auth /opt/southside/bin/southside-auth-server issue-card 
 docker compose exec -T auth /opt/southside/bin/southside-auth-server list-users
 ```
 
-`issue-card DAYS [COUNT]` 生成一次性卡密，注册和充值都能使用。天数从实际兑换时算起；充值会从现有到期时间和当前时间中较晚的一个起算。forever` 代表永久卡。明文只在发卡时输出，数据库只存摘要，发卡后请立即保存明文。卡密仅在发卡所用的数据库里有效。
+`issue-card DAYS [COUNT]` 生成一次性卡密，注册和充值都能使用。天数从实际兑换时算起；充值会从现有到期时间和当前时间中较晚的一个起算。`forever` 代表永久卡。明文只在发卡时输出，数据库只存摘要，发卡后请立即保存明文。卡密仅在发卡所用的数据库里有效。
 
 ## 直接运行发行包
 

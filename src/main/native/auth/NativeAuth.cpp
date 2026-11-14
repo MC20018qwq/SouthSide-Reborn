@@ -54,7 +54,8 @@ Json credentialPacket(int type, const std::string& username, const std::string& 
 }
 }
 
-NativeAuth::NativeAuth(Connect connect, Send send) : connect_(std::move(connect)), send_(std::move(send)) {}
+NativeAuth::NativeAuth(Connect connect, Send send, Deliver deliver)
+    : connect_(std::move(connect)), send_(std::move(send)), deliver_(std::move(deliver)) {}
 
 std::string NativeAuth::encode(const Json& packet) const {
     // std::map-backed JSON preserves the original sorted, compact UTF-8 form.
@@ -64,18 +65,21 @@ std::string NativeAuth::encode(const Json& packet) const {
     padded.insert(padded.end(), padding, padding);
     return crypto::base64Encode(crypto::aes256Ecb(padded, crypto::base64Decode(outgoingKey), true));
 }
-void NativeAuth::send(const Json& packet) { send_(encode(packet)); }
+bool NativeAuth::send(const Json& packet) { return send_(encode(packet)); }
 
-bool NativeAuth::request(int type, const std::string& username, const std::string& password, const std::string& card) {
+bool NativeAuth::request(int type, const std::string& username, const std::string& passwordHash, const std::string& card,
+    std::chrono::seconds timeout) {
     std::future<bool> future;
     std::string firstPacket;
     {
         std::lock_guard lock(mutex_);
-        requestUsername_ = username;
-        requestPasswordHash_ = crypto::lowercaseHex(crypto::sha256(password));
-        firstPacket = encode(credentialPacket(type, username, requestPasswordHash_, card));
+        firstPacket = encode(credentialPacket(type, username, passwordHash, card));
         error_.clear();
         pendingCiphertext_.clear();
+        profile_ = {};
+        profileComplete_ = false;
+        currentToken_.clear();
+        encodedToken_.clear();
         authenticated_ = false;
         result_ = std::promise<bool>();
         future = result_.get_future();
@@ -88,11 +92,15 @@ bool NativeAuth::request(int type, const std::string& username, const std::strin
         std::lock_guard lock(mutex_);
         if (pending_) reject("无法连接登录服务器，请稍后重试。");
     }
-    if (future.wait_for(std::chrono::seconds(60)) != std::future_status::ready) {
+    if (future.wait_for(timeout) != std::future_status::ready) {
         std::lock_guard lock(mutex_);
         if (pending_) reject("登录服务器响应超时，请重试。");
     }
-    return future.get();
+    if (!future.get()) return false;
+    std::lock_guard lock(mutex_);
+    authenticatedUsername_ = username;
+    authenticatedPasswordHash_ = passwordHash;
+    return true;
 }
 
 std::string NativeAuth::failure(const char* fallback) {
@@ -101,7 +109,7 @@ std::string NativeAuth::failure(const char* fallback) {
 }
 std::string NativeAuth::login(const std::string& username, const std::string& password,
     bool remember, bool automatic, std::string& expiry) {
-    if (!request(1, username, password, {})) return failure("Login failed. Check console.");
+    if (!request(1, username, crypto::lowercaseHex(crypto::sha256(password)), {})) return failure("Login failed. Check console.");
     saveCredentials({username, password, remember, automatic});
     std::lock_guard lock(mutex_);
     if (profile_.accessExpiry) {
@@ -114,14 +122,19 @@ std::string NativeAuth::login(const std::string& username, const std::string& pa
     return {};
 }
 std::string NativeAuth::registerUser(const std::string& username, const std::string& password, const std::string& card) {
-    return request(4, username, password, card) ? std::string{} : failure("Registration failed.");
+    return request(4, username, crypto::lowercaseHex(crypto::sha256(password)), card) ? std::string{} : failure("Registration failed.");
 }
 std::string NativeAuth::topUp(const std::string& username, const std::string& password, const std::string& card) {
-    return request(5, username, password, card) ? std::string{} : failure("Top-up failed.");
+    return request(5, username, crypto::lowercaseHex(crypto::sha256(password)), card) ? std::string{} : failure("Top-up failed.");
 }
-void NativeAuth::reopen() {
-    std::lock_guard lock(mutex_);
-    send(credentialPacket(1, requestUsername_, requestPasswordHash_, {}));
+bool NativeAuth::reconnect() {
+    std::string username, passwordHash;
+    {
+        std::lock_guard lock(mutex_);
+        username = authenticatedUsername_;
+        passwordHash = authenticatedPasswordHash_;
+    }
+    return !username.empty() && !passwordHash.empty() && request(1, username, passwordHash, {}, std::chrono::seconds(10));
 }
 bool NativeAuth::authenticated() { std::lock_guard lock(mutex_); return authenticated_; }
 void NativeAuth::disconnected() {
@@ -129,10 +142,13 @@ void NativeAuth::disconnected() {
     authenticated_ = false;
     if (pending_) reject("与登录服务器的连接已断开，请重试。");
 }
-void NativeAuth::chat(const std::string& message) { std::lock_guard lock(mutex_); send({{"t", 7}, {"m", message}}); }
-void NativeAuth::presence(const std::string& uuid, bool enabled) {
+bool NativeAuth::chat(const std::string& message) {
     std::lock_guard lock(mutex_);
-    send({{"t", 6}, {"ui", uuid}, {"a", enabled}});
+    return authenticated_ && send({{"t", 7}, {"m", message}});
+}
+bool NativeAuth::presence(const std::string& uuid, bool enabled) {
+    std::lock_guard lock(mutex_);
+    return authenticated_ && send({{"t", 6}, {"ui", uuid}, {"a", enabled}});
 }
 
 // The caller holds mutex_. A reply, disconnect, or timeout can complete a request once.
@@ -184,14 +200,26 @@ void NativeAuth::profileResponse(int type, const Json& packet) {
 void NativeAuth::dispatch(const Json& packet) {
     const auto type = number(packet.at("t"));
     switch (type) {
-    case 16: case 17: profileResponse(static_cast<int>(type), packet); break;
+    case 16: case 17:
+        if (pending_) profileResponse(static_cast<int>(type), packet);
+        break;
     case 19:
+        if (!pending_ || !profileComplete_) break;
         if (packet.contains("tk")) encodedToken_ = packet.at("tk").get<std::string>();
         if (matchesLoginToken(decodeLoginToken(encodedToken_), currentHardwareId(), profile_.username,
                 profile_.token, milliseconds())) finish(true);
         break;
-    case 20:
-        reject(packet.value("m", std::string("Unknown Error")));
+    case 20: {
+        auto message = packet.value("m", std::string("Unknown Error"));
+        if (authenticated_) deliver_(20, message);
+        else reject(std::move(message));
+        break;
+    }
+    case 21:
+        if (authenticated_) deliver_(21, packet.at("ul").get_ref<const std::string&>());
+        break;
+    case 22:
+        if (authenticated_) deliver_(22, packet.at("m").get_ref<const std::string&>());
         break;
     default: break;
     }

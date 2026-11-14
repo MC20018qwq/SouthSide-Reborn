@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <future>
@@ -11,18 +12,19 @@ namespace southside::auth {
 class NativeAuth {
 public:
     using Connect = std::function<void(const std::string&, const std::string&)>;
-    using Send = std::function<void(const std::string&)>;
-    NativeAuth(Connect connect, Send send);
+    using Send = std::function<bool(const std::string&)>;
+    using Deliver = std::function<void(int, const std::string&)>;
+    NativeAuth(Connect connect, Send send, Deliver deliver);
     std::string login(const std::string& username, const std::string& password,
         bool remember, bool automatic, std::string& expiry);
     std::string registerUser(const std::string& username, const std::string& password, const std::string& card);
     std::string topUp(const std::string& username, const std::string& password, const std::string& card);
     void receive(const std::string& ciphertext);
-    void reopen();
+    bool reconnect();
     bool authenticated();
     void disconnected();
-    void chat(const std::string& message);
-    void presence(const std::string& uuid, bool enabled);
+    bool chat(const std::string& message);
+    bool presence(const std::string& uuid, bool enabled);
 private:
     struct Profile {
         std::int64_t id = 0, tokenExpiry = 0;
@@ -30,9 +32,10 @@ private:
         std::string username, hardware, token;
         bool idPresent = false, enabled = false;
     };
-    bool request(int type, const std::string& username, const std::string& password, const std::string& card);
+    bool request(int type, const std::string& username, const std::string& passwordHash, const std::string& card,
+        std::chrono::seconds timeout = std::chrono::seconds(60));
     std::string encode(const nlohmann::json& packet) const;
-    void send(const nlohmann::json& packet);
+    bool send(const nlohmann::json& packet);
     void dispatch(const nlohmann::json& packet);
     void profileResponse(int type, const nlohmann::json& packet);
     void finish(bool success);
@@ -41,11 +44,12 @@ private:
     std::mutex mutex_;
     Connect connect_;
     Send send_;
+    Deliver deliver_;
     std::promise<bool> result_;
     bool pending_ = false, profileComplete_ = false;
     bool authenticated_ = false;
     Profile profile_;
     std::string currentToken_, encodedToken_, error_, pendingCiphertext_;
-    std::string requestUsername_, requestPasswordHash_;
+    std::string authenticatedUsername_, authenticatedPasswordHash_;
 };
 }

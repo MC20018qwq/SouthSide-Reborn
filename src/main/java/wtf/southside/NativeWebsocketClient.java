@@ -6,34 +6,57 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.MinecraftClient;
 
 /** JDK transport and JNI boundary. Widgets, credentials and authentication live in the DLL. */
 public final class NativeWebsocketClient extends WebsocketClient {
     static { loadNativeLibrary(); }
+    private static final System.Logger LOG = System.getLogger(NativeWebsocketClient.class.getName());
+    private static final int PING_SECONDS = 3;
+    private static final int HEALTH_CHECK_SECONDS = 5;
+    private static final int MAX_RETRY_SECONDS = 30;
     private final AtomicBoolean windowOpen = new AtomicBoolean();
-    private volatile long nativeHandle = create0();
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final ScheduledExecutorService maintenance = Executors.newSingleThreadScheduledExecutor(task -> {
+        Thread thread = new Thread(task, "Southside IRC connection");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final Object receiveLock = new Object();
     private final Object transportLock = new Object();
+    private volatile long nativeHandle = create0();
     private volatile WebSocket socket;
+    private Listener activeListener;
     private CompletableFuture<WebSocket> pendingSend = CompletableFuture.completedFuture(null);
     private volatile WebsocketState transportState = WebsocketState.DISCONNECTED;
-    private volatile long lastReceived = System.currentTimeMillis();
+    private volatile boolean keepConnected;
+    private long lastReceived;
+    // Only the maintenance thread updates retry state.
+    private boolean reconnecting;
+    private long retryAt;
+    private int retrySeconds = PING_SECONDS;
 
     private native long create0();
     private native boolean showLogin0(long handle);
+    private native boolean reconnect0(long handle);
     private native void onOpen0(long handle);
     private native void receive0(long handle, String packet);
     private native void disconnected0(long handle);
     private native boolean authenticated0(long handle);
     private native void release0(long handle);
-    private native void chat0(long handle, String message);
-    private native void presence0(long handle, String uuid, boolean enabled);
+    private native boolean chat0(long handle, byte[] message);
+    private native boolean presence0(long handle, String uuid, boolean enabled);
 
     public static boolean initializeLogin() {
         NativeWebsocketClient connection = new NativeWebsocketClient();
@@ -44,9 +67,18 @@ public final class NativeWebsocketClient extends WebsocketClient {
     private boolean showLogin() {
         if (!windowOpen.compareAndSet(false, true)) throw new IllegalStateException("Login window is already open");
         try {
+            if (keepConnected) throw new IllegalStateException("IRC connection is already managed");
             long handle = nativeHandle;
             if (handle == 0) throw new IllegalStateException("Native login connection is closed");
-            return showLogin0(handle);
+            if (!showLogin0(handle)) return false;
+            synchronized (receiveLock) {
+                if (nativeHandle != handle) return false;
+                keepConnected = true;
+                lastReceived = System.nanoTime();
+                maintenance.scheduleWithFixedDelay(this::ping, PING_SECONDS, PING_SECONDS, TimeUnit.SECONDS);
+                maintenance.scheduleWithFixedDelay(this::checkConnection, PING_SECONDS, 1, TimeUnit.SECONDS);
+            }
+            return true;
         } finally {
             windowOpen.set(false);
         }
@@ -55,22 +87,27 @@ public final class NativeWebsocketClient extends WebsocketClient {
     /** Original i(): create a JDK client and wait for buildAsync().join(). */
     private void connectTransport(String endpoint) {
         WebSocket previous;
-        long handle;
-        synchronized (transportLock) {
-            handle = nativeHandle;
-            if (handle == 0) throw new IllegalStateException("Native login connection is closed");
-            previous = socket;
-            socket = null;
-            transportState = WebsocketState.CONNECTING;
+        Listener listener;
+        synchronized (receiveLock) {
+            synchronized (transportLock) {
+                if (nativeHandle == 0) throw new IllegalStateException("Native login connection is closed");
+                listener = new Listener(nativeHandle);
+                activeListener = listener;
+                previous = socket;
+                socket = null;
+                transportState = WebsocketState.CONNECTING;
+            }
         }
         if (previous != null) previous.abort();
         try {
-            HttpClient.newHttpClient().newWebSocketBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
-                .buildAsync(URI.create(endpoint), new Listener(handle)).join();
+            http.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10))
+                .buildAsync(URI.create(endpoint), listener).join();
         } catch (RuntimeException failure) {
             synchronized (transportLock) {
-                if (nativeHandle == handle && socket == null) transportState = WebsocketState.DISCONNECTED;
+                if (activeListener == listener && socket == null) {
+                    activeListener = null;
+                    transportState = WebsocketState.DISCONNECTED;
+                }
             }
             throw failure;
         }
@@ -85,23 +122,101 @@ public final class NativeWebsocketClient extends WebsocketClient {
 
     @Override public CompletableFuture<Void> connect() {
         if (isConnected()) return CompletableFuture.completedFuture(null);
+        if (keepConnected) return CompletableFuture.failedFuture(new IllegalStateException("IRC is reconnecting in the background"));
         return CompletableFuture.runAsync(() -> {
             if (!showLogin()) throw new IllegalStateException("Native login was closed without authentication");
         });
     }
 
     @Override public void disconnect() {
+        synchronized (receiveLock) {
+            long handle;
+            WebSocket value;
+            synchronized (transportLock) {
+                handle = nativeHandle;
+                nativeHandle = 0;
+                keepConnected = false;
+                transportState = WebsocketState.DISCONNECTED;
+                value = socket;
+                socket = null;
+                activeListener = null;
+                pendingSend = CompletableFuture.completedFuture(null);
+            }
+            maintenance.shutdownNow();
+            if (value != null) value.abort();
+            http.shutdownNow();
+            if (handle != 0) release0(handle);
+            UserUUIDList.clear();
+        }
+    }
+
+    private void ping() {
+        WebSocket value = socket;
+        if (value != null && !value.isOutputClosed() && !value.isInputClosed()) {
+            value.sendPing(ByteBuffer.allocate(0)).exceptionally(failure -> null);
+        }
+    }
+
+    private void checkConnection() {
         long handle;
         WebSocket value;
-        synchronized (transportLock) {
+        synchronized (receiveLock) {
             handle = nativeHandle;
-            nativeHandle = 0;
-            transportState = WebsocketState.DISCONNECTED;
+            if (handle == 0) return;
             value = socket;
-            socket = null;
+            if (value != null) {
+                boolean stale = System.nanoTime() - lastReceived > TimeUnit.SECONDS.toNanos(HEALTH_CHECK_SECONDS);
+                if (!value.isInputClosed() && !value.isOutputClosed() && !stale) return;
+                clearSocket(value);
+            }
         }
-        if (value != null) value.abort();
-        if (handle != 0) release0(handle);
+        if (reconnecting && System.nanoTime() - retryAt < 0) return;
+        if (!reconnecting) {
+            reconnecting = true;
+            LOG.log(System.Logger.Level.INFO, "IRC disconnected; reconnecting.");
+            UserUUIDList.enqueueServerError("IRC 连接已断开，正在重连…");
+        }
+        boolean connected = false;
+        try {
+            connected = reconnect0(handle);
+        } catch (RuntimeException failure) {
+            LOG.log(System.Logger.Level.WARNING, "IRC reconnect failed: {0}", failure.getMessage());
+        }
+        synchronized (receiveLock) {
+            if (nativeHandle != handle) return;
+            value = socket;
+            if (connected && value != null && !value.isInputClosed() && !value.isOutputClosed()) {
+                reconnecting = false;
+                retrySeconds = PING_SECONDS;
+                LOG.log(System.Logger.Level.INFO, "IRC reconnected and authenticated.");
+                UserUUIDList.enqueueNotice("IRC 已重新连接。");
+                MinecraftClient client = MinecraftClient.getInstance();
+                if (client != null) client.execute(UserUUIDList::syncLocalPresence);
+                return;
+            }
+            if (value != null) clearSocket(value);
+        }
+        retryAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(retrySeconds);
+        retrySeconds = Math.min(MAX_RETRY_SECONDS, retrySeconds * 2);
+    }
+
+    /** Serializes inbound callbacks with clearing their socket and resetting the native handshake. */
+    private boolean clearSocket(WebSocket value) {
+        synchronized (receiveLock) {
+            long handle;
+            synchronized (transportLock) {
+                handle = nativeHandle;
+                if (handle == 0 || socket != value) return false;
+                socket = null;
+                activeListener = null;
+                transportState = WebsocketState.DISCONNECTED;
+                pendingSend = CompletableFuture.completedFuture(null);
+            }
+            value.abort();
+            disconnected0(handle);
+            UserUUIDList.clear();
+            return true;
+        }
     }
 
     /** This JNI send callback must also work before authentication completes. */
@@ -115,17 +230,23 @@ public final class NativeWebsocketClient extends WebsocketClient {
         }
     }
     @Override public boolean sendChatMessage(String message) {
-        if (!isConnected() || message == null) return false;
-        chat0(nativeHandle, message);
-        return true;
+        return isConnected() && message != null && chat0(nativeHandle, message.getBytes(StandardCharsets.UTF_8));
     }
     @Override public boolean updateLocalPresence(String uuid, boolean enabled) {
-        if (!isConnected() || uuid == null) return false;
-        presence0(nativeHandle, uuid, enabled);
-        return true;
+        return isConnected() && uuid != null && presence0(nativeHandle, uuid, enabled);
     }
-    @Override public boolean clearLocalPresence(String uuid) {
+    @Override public boolean clearLocalPresence() {
         return updateLocalPresence("", false);
+    }
+
+    /** Called by the native dispatcher with a UTF-8 payload from the authenticated session. */
+    private void receiveApplicationPacket(int type, byte[] payload) {
+        String text = new String(payload, StandardCharsets.UTF_8);
+        switch (type) {
+            case 20 -> UserUUIDList.enqueueServerError(text);
+            case 21 -> UserUUIDList.parseOnlineUserList(text);
+            case 22 -> UserUUIDList.enqueueChatMessage(text);
+        }
     }
 
     private final class Listener implements WebSocket.Listener {
@@ -133,30 +254,37 @@ public final class NativeWebsocketClient extends WebsocketClient {
         private final StringBuilder fragments = new StringBuilder();
         Listener(long handle) { this.handle = handle; }
         @Override public void onOpen(WebSocket value) {
-            synchronized (transportLock) {
-                if (nativeHandle != handle || handle == 0) { value.abort(); return; }
-                socket = value;
-                pendingSend = CompletableFuture.completedFuture(value);
-                transportState = WebsocketState.CONNECTED;
+            synchronized (receiveLock) {
+                synchronized (transportLock) {
+                    if (nativeHandle != handle || activeListener != this) { value.abort(); return; }
+                    lastReceived = System.nanoTime();
+                    socket = value;
+                    pendingSend = CompletableFuture.completedFuture(value);
+                    transportState = WebsocketState.CONNECTED;
+                }
+                onOpen0(handle);
+                value.request(1);
             }
-            value.request(1);
-            onOpen0(handle);
         }
         @Override public CompletionStage<?> onText(WebSocket value, CharSequence text, boolean last) {
-            if (nativeHandle != handle || socket != value) return null;
-            fragments.append(text);
-            if (last) {
-                receive0(handle, fragments.toString());
-                fragments.setLength(0);
+            synchronized (receiveLock) {
+                if (socket != value) return null;
+                lastReceived = System.nanoTime();
+                fragments.append(text);
+                if (last) {
+                    receive0(handle, fragments.toString());
+                    fragments.setLength(0);
+                }
+                value.request(1);
             }
-            value.request(1);
-            lastReceived = System.currentTimeMillis();
             return null;
         }
         @Override public CompletionStage<?> onPong(WebSocket value, ByteBuffer message) {
-            if (nativeHandle != handle || socket != value) return null;
-            lastReceived = System.currentTimeMillis();
-            value.request(1);
+            synchronized (receiveLock) {
+                if (socket != value) return null;
+                lastReceived = System.nanoTime();
+                value.request(1);
+            }
             return null;
         }
         @Override public void onError(WebSocket value, Throwable error) {
@@ -165,15 +293,6 @@ public final class NativeWebsocketClient extends WebsocketClient {
         @Override public CompletionStage<?> onClose(WebSocket value, int code, String reason) {
             clearSocket(value);
             return null;
-        }
-        private boolean clearSocket(WebSocket value) {
-            synchronized (transportLock) {
-                if (nativeHandle != handle || socket != value) return false;
-                socket = null;
-                transportState = WebsocketState.DISCONNECTED;
-            }
-            disconnected0(handle);
-            return true;
         }
     }
 

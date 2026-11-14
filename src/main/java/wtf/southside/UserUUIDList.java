@@ -8,17 +8,20 @@ import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.text.TextComponent;
 import java.util.ArrayList;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.LinkedHashSet;
+import java.util.Queue;
+import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import net.minecraft.util.Formatting;
 
 public class UserUUIDList implements MinecraftInstance {
-   public static final CopyOnWriteArraySet<OnlineUser> onlineUsers = new CopyOnWriteArraySet<>();
-   public static final ConcurrentLinkedQueue<TextComponent> pendingChatMessages = new ConcurrentLinkedQueue<>();
+   public static volatile Set<OnlineUser> onlineUsers = Set.of();
+   public static final Queue<TextComponent> pendingChatMessages = new ArrayBlockingQueue<>(256);
 
    public static void parseOnlineUserList(String json) {
       try {
          JsonArray users = JsonParser.parseString(json).getAsJsonArray();
-         onlineUsers.clear();
+         Set<OnlineUser> snapshot = new LinkedHashSet<>();
 
          for (JsonElement element : users) {
             JsonObject userData = element.getAsJsonObject();
@@ -29,8 +32,9 @@ public class UserUUIDList implements MinecraftInstance {
             for (JsonElement uuid : uuids) {
                user.getUuids().add(uuid.getAsString());
             }
-            onlineUsers.add(user);
+            snapshot.add(user);
          }
+         onlineUsers = Set.copyOf(snapshot);
       } catch (Exception exception) {
          exception.printStackTrace();
       }
@@ -44,8 +48,16 @@ public class UserUUIDList implements MinecraftInstance {
       }
    }
 
+   public static void enqueueServerError(String message) {
+      pendingChatMessages.offer(TextComponent.literal(message).color(Formatting.RED));
+   }
+
+   public static void enqueueNotice(String message) {
+      pendingChatMessages.offer(TextComponent.literal(message));
+   }
+
    public static void clear() {
-      onlineUsers.clear();
+      onlineUsers = Set.of();
       pendingChatMessages.clear();
    }
 

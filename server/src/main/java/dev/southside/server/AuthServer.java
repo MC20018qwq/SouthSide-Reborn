@@ -1,6 +1,7 @@
 package dev.southside.server;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import java.net.InetSocketAddress;
 import java.sql.SQLException;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.java_websocket.WebSocket;
 import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.java_websocket.extensions.DefaultExtension;
 import org.java_websocket.handshake.ClientHandshake;
 import org.java_websocket.server.WebSocketServer;
@@ -26,6 +28,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     private static final System.Logger LOG = System.getLogger(AuthServer.class.getName());
     private final AccountStore store;
     private final ServerConfig config;
+    private final IrcChannel irc = new IrcChannel();
     private final ConcurrentHashMap<WebSocket, Session> sessions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Rate> attempts = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor workers;
@@ -62,7 +65,10 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     }
     @Override public void onClose(WebSocket socket, int code, String reason, boolean remote) {
         Session session = sessions.remove(socket);
-        if (session != null) session.queue.clear();
+        if (session != null) {
+            session.queue.clear();
+            irc.leave(socket);
+        }
     }
     @Override public void onError(WebSocket socket, Exception error) {
         if (socket == null && startup.getCount() != 0) { startupError = error; startup.countDown(); }
@@ -77,13 +83,13 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     }
     private void maintain() {
         long now = System.currentTimeMillis();
-        try {
-            store.cleanExpiredRequests();
-            attempts.entrySet().removeIf(entry -> now - entry.getValue().started > 600000);
-            sessions.values().forEach(session -> {
-                if (now > session.deadline) session.socket.close(1008, "Session expired; reconnect");
-            });
-        } catch (Exception failure) { LOG.log(System.Logger.Level.WARNING, "Maintenance failed: {0}", failure.getClass().getSimpleName()); }
+        irc.expire(now);
+        sessions.values().forEach(session -> {
+            if (now >= session.deadline) session.socket.close(1008, "Session expired; reconnect");
+        });
+        attempts.entrySet().removeIf(entry -> now - entry.getValue().started > 600000);
+        try { store.cleanExpiredRequests(); }
+        catch (SQLException failure) { LOG.log(System.Logger.Level.WARNING, "Maintenance failed; SQL state {0}", failure.getSQLState()); }
     }
     private static final class Rate {
         volatile long started = System.currentTimeMillis();
@@ -121,19 +127,19 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
                 for (String message; socket.isOpen() && (message = queue.poll()) != null;) {
                     queued.decrementAndGet();
                     try {
-                        if (!messages.accept(120, 60000)) throw new ProtocolException("Too many requests.");
-                        handle(NativeProtocol.decode(message));
+                        if (phase == Phase.AUTHENTICATED) handleApplication(message);
+                        else {
+                            if (!messages.accept(120, 60000)) throw new ProtocolException("Too many requests.");
+                            handleAuthentication(NativeProtocol.decode(message));
+                        }
                     } catch (ProtocolException rejection) {
-                        phase = Phase.REJECTED;
-                        send(Map.of("t", 20, "m", rejection.getMessage()));
+                        reject(rejection.getMessage());
                         LOG.log(System.Logger.Level.INFO, "Authentication request rejected: {0}", rejection.getMessage());
                     } catch (SQLException failure) {
-                        phase = Phase.REJECTED;
-                        send(Map.of("t", 20, "m", "Authentication service temporarily unavailable."));
+                        reject("Authentication service temporarily unavailable.");
                         LOG.log(System.Logger.Level.ERROR, "Database request failed; SQL state {0}", failure.getSQLState());
                     } catch (RuntimeException failure) {
-                        phase = Phase.REJECTED;
-                        send(Map.of("t", 20, "m", "Malformed or unsupported request."));
+                        reject("Malformed or unsupported request.");
                         LOG.log(System.Logger.Level.WARNING, "Request processing failed: {0}", failure.getClass().getSimpleName());
                     }
                 }
@@ -142,7 +148,18 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
                 if (!queue.isEmpty() && socket.isOpen()) schedule();
             }
         }
-        void handle(JsonObject packet) throws SQLException {
+        void handleApplication(String message) throws SQLException {
+            if (System.currentTimeMillis() >= deadline) throw new ProtocolException("Session expired; reconnect.");
+            if (!messages.accept(120, 60000)) {
+                send(Map.of("t", 20, "m", "Too many requests."));
+                return;
+            }
+            store.current(account.id(), hardware);
+            try { irc.handle(socket, NativeProtocol.decode(message)); }
+            catch (ProtocolException invalid) { send(Map.of("t", 20, "m", invalid.getMessage())); }
+            catch (JsonParseException invalid) { send(Map.of("t", 20, "m", "Malformed application request.")); }
+        }
+        void handleAuthentication(JsonObject packet) throws SQLException {
             long kind = NativeProtocol.integer(packet, "t");
             if (kind == 1 || kind == 4 || kind == 5) {
                 require(Phase.NEW);
@@ -176,15 +193,26 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
                 if (System.currentTimeMillis() >= tokenExpiry) throw new ProtocolException("Session expired.");
                 phase = Phase.AUTHENTICATED; deadline = tokenExpiry;
                 send(Map.of("t", 19, "tk", NativeProtocol.token(hardware, account.username(), token)));
+                irc.join(socket, account.username(), deadline);
                 LOG.log(System.Logger.Level.INFO, "Native authentication completed; account id {0}", account.id());
             } else {
-                if (phase != Phase.AUTHENTICATED) throw new ProtocolException("Authentication is required.");
-                store.current(account.id(), hardware);
-                send(Map.of("t", 20, "m", "This service provides authentication only; application packet is unsupported."));
+                throw new ProtocolException("Authentication is required.");
             }
         }
+        void reject(String message) {
+            boolean authenticated = phase == Phase.AUTHENTICATED;
+            phase = Phase.REJECTED;
+            if (authenticated) irc.leave(socket);
+            send(Map.of("t", 20, "m", message));
+            if (authenticated) socket.close(1008, "Session rejected");
+        }
         void require(Phase expected) { if (phase != expected) throw new ProtocolException("Unexpected authentication sequence."); }
-        void send(Map<String, Object> packet) { if (socket.isOpen()) socket.send(NativeProtocol.encode(packet)); }
+        void send(Map<String, Object> packet) {
+            if (socket.isOpen()) {
+                try { socket.send(NativeProtocol.encode(packet)); }
+                catch (WebsocketNotConnectedException ignored) { /* Socket closed before send. */ }
+            }
+        }
     }
     @Override public void close() {
         if (!stopped.compareAndSet(false, true)) return;
