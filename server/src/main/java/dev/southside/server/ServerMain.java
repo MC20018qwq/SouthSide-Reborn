@@ -15,6 +15,7 @@ public final class ServerMain {
                     case "serve" -> {
                         exact(args, 1);
                         try (AuthServer server = new AuthServer(store, config)) {
+                            ServerTls.configure(server);
                             CountDownLatch stop = new CountDownLatch(1);
                             Thread shutdown = new Thread(() -> { server.close(); stop.countDown(); }, "auth-shutdown");
                             Runtime.getRuntime().addShutdownHook(shutdown);

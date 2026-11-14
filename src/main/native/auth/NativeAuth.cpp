@@ -18,8 +18,8 @@ using Json = nlohmann::json;
 constexpr auto incomingKey = "L+akszqYQPkvoQg/JGdk0uEU/HT158mJa+t/iyOmvFg=";
 constexpr auto outgoingKey = "hwoa1+KlkH0kkkQYH7u1jbInVdZbDBbg/I9Z72iZIJk=";
 constexpr auto signingKey = "YUCcKp93q0whbW7ce07VbfM0NOsAZCLHnlA9KwaPAvU=";
-// Fixed endpoint for the development build.
-constexpr auto endpoint = "ws://127.0.0.1:13789/ws/secure";
+// Fixed public authentication and IRC endpoint.
+constexpr auto endpoint = "wss://125.106.145.234:8923/ws/secure";
 std::int64_t milliseconds() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
