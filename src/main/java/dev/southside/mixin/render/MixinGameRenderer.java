@@ -5,7 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.Southside;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.Render3DEvent;
+import dev.southside.module.impl.render.MotionBlur;
 import dev.southside.module.impl.render.NoRender;
+import dev.southside.module.impl.render.RainLove;
 import dev.southside.utils.types.Rotation;
 import dev.southside.utils.raytrace.RayCastUtils;
 import dev.southside.utils.rotation.RotationUtils;
@@ -61,6 +63,24 @@ public abstract class MixinGameRenderer {
    private Camera camera;
    @Unique
    private Matrix4f worldRenderMatrix;
+
+   @Inject(method = "render", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/gl/Framebuffer;beginWrite(Z)V",
+      shift = Shift.AFTER))
+   private void blurWorld(RenderTickCounter tickCounter, boolean renderWorld, CallbackInfo ci) {
+      Southside southside = Southside.INSTANCE;
+      if (southside != null && southside.getModuleManager() != null) {
+         southside.getModuleManager().getModuleByClass(MotionBlur.class).render();
+      }
+   }
+
+   @Inject(method = {"reset", "close"}, at = @At("HEAD"))
+   private void releaseMotionBlur(CallbackInfo ci) {
+      Southside southside = Southside.INSTANCE;
+      if (southside != null && southside.getModuleManager() != null) {
+         southside.getModuleManager().getModuleByClass(MotionBlur.class).release();
+      }
+   }
 
    @Shadow
    protected abstract void tiltViewWhenHurt(MatrixStack matrices, float tickDelta);
@@ -121,7 +141,13 @@ public abstract class MixinGameRenderer {
       boolean renderFlag, Camera camera, GameRenderer gameRenderer, Matrix4f worldMatrix, Matrix4f projectionMatrix
    ) {
       this.worldRenderMatrix = worldMatrix;
-      worldRenderer.render(allocator, tickCounter, renderFlag, camera, gameRenderer, worldMatrix, projectionMatrix);
+      RainLove rainLove = Southside.INSTANCE.getModuleManager().getModuleByClass(RainLove.class);
+      rainLove.setRenderingWorld(true);
+      try {
+         worldRenderer.render(allocator, tickCounter, renderFlag, camera, gameRenderer, worldMatrix, projectionMatrix);
+      } finally {
+         rainLove.setRenderingWorld(false);
+      }
    }
 
    @Inject(

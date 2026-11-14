@@ -12,6 +12,7 @@ import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.Notification;
 import dev.southside.utils.ChatLogger;
 import dev.southside.utils.ClientSounds;
+import java.util.Map;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
@@ -170,6 +171,22 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
       if (value.getValue().floatValue() < minimum.getValue().floatValue()) {
          value.setValue(minimum.getValue());
       }
+   }
+
+   protected final void loadWithLegacyLabels(JsonObject root, Map<String, String> legacyLabels) {
+      if (!root.has(mod.name) || !root.get(mod.name).isJsonObject()) {
+         super.load(root);
+         return;
+      }
+      JsonObject settings = root.getAsJsonObject(mod.name).deepCopy();
+      legacyLabels.forEach((label, oldLabel) -> {
+         if (!settings.has(label) && settings.has(oldLabel)) {
+            settings.add(label, settings.get(oldLabel));
+         }
+      });
+      JsonObject migrated = new JsonObject();
+      migrated.add(mod.name, settings);
+      super.load(migrated);
    }
 
    @Override

@@ -1,5 +1,7 @@
 package dev.southside.mixin.render;
 
+import dev.southside.Southside;
+import dev.southside.module.impl.render.RainLove;
 import dev.southside.render.DragonWingsFeatureRenderer;
 import dev.southside.world.MenuIslandVisitor;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -17,6 +19,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({PlayerEntityRenderer.class})
 public class MixinPlayerEntityRenderer {
+   @Inject(method = "scale(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;)V",
+      at = @At("RETURN"))
+   private void animatePlayerScale(PlayerEntityRenderState state, MatrixStack matrices, CallbackInfo callbackInfo) {
+      Southside southside = Southside.INSTANCE;
+      if (southside != null && southside.getModuleManager() != null) {
+         RainLove rainLove = southside.getModuleManager().getModuleByClass(RainLove.class);
+         if (rainLove.isEnabled()) {
+            rainLove.apply(state, matrices);
+         }
+      }
+   }
+
    @Inject(
       method = {"Lnet/minecraft/client/render/entity/PlayerEntityRenderer;<init>(Lnet/minecraft/client/render/entity/EntityRendererFactory$Context;Z)V"},
       at = {@At("RETURN")}
