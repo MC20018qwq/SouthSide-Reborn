@@ -47,7 +47,6 @@ import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
 import cc.polyfrost.oneconfig.events.event.FramebufferRenderEvent;
 import dev.southside.orbit.EventHandler;
-import dev.southside.render.nanovg.ContinuousCorners;
 import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.utils.render.GlStateStack;
 import java.awt.Color;
@@ -175,7 +174,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    @Override
    public void drawRoundedRect(long context, float x, float y, float width, float height, int argb, float radius) {
       NanoVG.nvgBeginPath(context);
-      ContinuousCorners.rect(context, x, y, width, height, radius);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
       NVGColor nvgColor = this.color(context, argb);
       NanoVG.nvgFill(context);
       nvgColor.free();
@@ -189,7 +188,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    @Override
    public void drawRoundedRectVaried(long context, float x, float y, float width, float height, int argb, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius) {
       NanoVG.nvgBeginPath(context);
-      ContinuousCorners.rect(context, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius);
+      NanoVG.nvgRoundedRectVarying(context, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius);
       NVGColor nvgColor = this.color(context, argb);
       NanoVG.nvgFill(context);
       nvgColor.free();
@@ -197,13 +196,59 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    @Override
    public void fillRoundedRectVarying(long context, float x, float y, float width, float height, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int argb) {
-      this.drawRoundedRectVaried(context, x, y, width, height, argb, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius);
+      try (NVGColor nvgColor = NanoVGHelper.INSTANCE.color(context, argb)) {
+         float curveControlFactor = 0.625F;
+         float radiusScale = 1.25F;
+         NanoVG.nvgBeginPath(context);
+         float maxRadius = Math.min(width, height) / (2.0F * radiusScale);
+         float clampedTopLeftRadius = Math.min(topLeftRadius, maxRadius);
+         float clampedTopRightRadius = Math.min(topRightRadius, maxRadius);
+         float clampedBottomRightRadius = Math.min(bottomRightRadius, maxRadius);
+         float clampedBottomLeftRadius = Math.min(bottomLeftRadius, maxRadius);
+         if (clampedTopLeftRadius > 0.0F) {
+            float scaledTopLeftRadius = clampedTopLeftRadius * radiusScale;
+            NanoVG.nvgMoveTo(context, x, y + scaledTopLeftRadius);
+            NanoVG.nvgBezierTo(context, x, y + scaledTopLeftRadius * (1.0F - curveControlFactor), x + scaledTopLeftRadius * (1.0F - curveControlFactor), y, x + scaledTopLeftRadius, y);
+         } else {
+            NanoVG.nvgMoveTo(context, x, y);
+         }
+
+         if (clampedTopRightRadius > 0.0F) {
+            float scaledTopRightRadius = clampedTopRightRadius * radiusScale;
+            NanoVG.nvgLineTo(context, x + width - scaledTopRightRadius, y);
+            NanoVG.nvgBezierTo(context, x + width - scaledTopRightRadius * (1.0F - curveControlFactor), y, x + width, y + scaledTopRightRadius * (1.0F - curveControlFactor), x + width, y + scaledTopRightRadius);
+         } else {
+            NanoVG.nvgLineTo(context, x + width, y);
+         }
+
+         if (clampedBottomRightRadius > 0.0F) {
+            float scaledBottomRightRadius = clampedBottomRightRadius * radiusScale;
+            NanoVG.nvgLineTo(context, x + width, y + height - scaledBottomRightRadius);
+            NanoVG.nvgBezierTo(
+               context, x + width, y + height - scaledBottomRightRadius * (1.0F - curveControlFactor), x + width - scaledBottomRightRadius * (1.0F - curveControlFactor), y + height, x + width - scaledBottomRightRadius, y + height
+            );
+         } else {
+            NanoVG.nvgLineTo(context, x + width, y + height);
+         }
+
+         if (clampedBottomLeftRadius > 0.0F) {
+            float scaledBottomLeftRadius = clampedBottomLeftRadius * radiusScale;
+            NanoVG.nvgLineTo(context, x + scaledBottomLeftRadius, y + height);
+            NanoVG.nvgBezierTo(context, x + scaledBottomLeftRadius * (1.0F - curveControlFactor), y + height, x, y + height - scaledBottomLeftRadius * (1.0F - curveControlFactor), x, y + height - scaledBottomLeftRadius);
+         } else {
+            NanoVG.nvgLineTo(context, x, y + height);
+         }
+
+         NanoVG.nvgClosePath(context);
+         NanoVG.nvgFillColor(context, nvgColor);
+         NanoVG.nvgFill(context);
+      }
    }
 
    @Override
    public void drawHollowRoundRect(long context, float x, float y, float width, float height, int argb, float radius, float strokeInset) {
       NanoVG.nvgBeginPath(context);
-      ContinuousCorners.rect(context, x + strokeInset, y + strokeInset, width - strokeInset, height - strokeInset, radius);
+      NanoVG.nvgRoundedRect(context, x + strokeInset, y + strokeInset, width - strokeInset, height - strokeInset, radius);
       NanoVG.nvgStrokeWidth(context, strokeInset + 0.5F);
       NanoVG.nvgPathWinding(context, NanoVG.NVG_HOLE);
       NVGColor nvgColor = this.color(context, argb);
@@ -249,7 +294,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    ) {
       NVGPaint nvgPaint = NVGPaint.create();
       NanoVG.nvgBeginPath(context);
-      ContinuousCorners.rect(context, x, y, width, height, radius);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
       NVGColor startColor = this.color(context, startArgb);
       NVGColor endColor = this.color(context, endArgb);
       float[] gradientLine = NanoVGHelper.GradientDirection.getValues(x, y, width, height, gradientDirection);
@@ -264,7 +309,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
       this.drawRoundedRect(context, x, y, width, height, argb, 8.0F);
       NVGPaint nvgPaint = NVGPaint.create();
       NanoVG.nvgBeginPath(context);
-      ContinuousCorners.rect(context, x, y, width, height, 8.0F);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, 8.0F);
       NVGColor nvgColor = this.color(context, -1);
       NVGColor nvgColor2 = this.color(context, 0);
       NanoVG.nvgFillPaint(context, NanoVG.nvgLinearGradient(context, x, y, x + width, y, nvgColor, nvgColor2, nvgPaint));
@@ -273,7 +318,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
       nvgColor2.free();
       NVGPaint nvgPaint2 = NVGPaint.create();
       NanoVG.nvgBeginPath(context);
-      ContinuousCorners.rect(context, x, y, width, height, 8.0F);
+      NanoVG.nvgRoundedRect(context, x, y, width, height, 8.0F);
       NVGColor nvgColor3 = this.color(context, 0);
       NVGColor nvgColor4 = this.color(context, -16777216);
       NanoVG.nvgFillPaint(context, NanoVG.nvgLinearGradient(context, x, y, x, y + height, nvgColor3, nvgColor4, nvgPaint2));
@@ -584,7 +629,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
          int imageId = textureCache.getImage(resourcePath);
          NanoVG.nvgBeginPath(context);
          NanoVG.nvgImagePattern(context, x, y, width, height, 0.0F, imageId, 1.0F, imagePaint);
-         ContinuousCorners.rect(context, x, y, width, height, radius);
+         NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
          NanoVG.nvgFillPaint(context, imagePaint);
          NanoVG.nvgFill(context);
          imagePaint.free();
@@ -660,8 +705,8 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
          this.fillNVGColorWithRGBA((float)color.getRed() / 255.0F, (float)color.getGreen() / 255.0F, (float)color.getBlue() / 255.0F, 0.0F, outerColor);
          NanoVG.nvgBoxGradient(context, x - spread, y - spread, width + 2.0F * spread, height + 2.0F * spread, radius + spread, blur, innerColor, outerColor, shadowPaint);
          NanoVG.nvgBeginPath(context);
-         ContinuousCorners.rect(context, x - spread - blur, y - spread - blur, width + 2.0F * spread + 2.0F * blur, height + 2.0F * spread + 2.0F * blur, radius + spread);
-         ContinuousCorners.rect(context, x, y, width, height, radius);
+         NanoVG.nvgRoundedRect(context, x - spread - blur, y - spread - blur, width + 2.0F * spread + 2.0F * blur, height + 2.0F * spread + 2.0F * blur, radius + spread);
+         NanoVG.nvgRoundedRect(context, x, y, width, height, radius);
          NanoVG.nvgPathWinding(context, NanoVG.NVG_HOLE);
          NanoVG.nvgFillPaint(context, shadowPaint);
          NanoVG.nvgFill(context);
