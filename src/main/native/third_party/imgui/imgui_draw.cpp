@@ -1456,11 +1456,25 @@ static inline ImDrawFlags FixRectCornerFlags(ImDrawFlags flags)
     return flags;
 }
 
+// Southside: use the same continuous corners as the NanoVG interface.
+static void PathContinuousCorner(ImDrawList* draw_list, const ImVec2& corner, const ImVec2& start, const ImVec2& end)
+{
+    draw_list->PathLineTo(corner + start);
+    if (start.x == 0.0f && start.y == 0.0f)
+        return;
+    constexpr float midpoint = 0.1591036f;
+    constexpr float edge_control = 0.556f;
+    draw_list->PathBezierCubicCurveTo(corner + start * edge_control, corner + start * (2.0f * midpoint),
+        corner + (start + end) * midpoint);
+    draw_list->PathBezierCubicCurveTo(corner + end * (2.0f * midpoint), corner + end * edge_control, corner + end);
+}
+
 void ImDrawList::PathRect(const ImVec2& a, const ImVec2& b, float rounding, ImDrawFlags flags)
 {
     if (rounding >= 0.5f)
     {
         flags = FixRectCornerFlags(flags);
+        rounding *= 1.25f;
         rounding = ImMin(rounding, ImFabs(b.x - a.x) * (((flags & ImDrawFlags_RoundCornersTop) == ImDrawFlags_RoundCornersTop) || ((flags & ImDrawFlags_RoundCornersBottom) == ImDrawFlags_RoundCornersBottom) ? 0.5f : 1.0f) - 1.0f);
         rounding = ImMin(rounding, ImFabs(b.y - a.y) * (((flags & ImDrawFlags_RoundCornersLeft) == ImDrawFlags_RoundCornersLeft) || ((flags & ImDrawFlags_RoundCornersRight) == ImDrawFlags_RoundCornersRight) ? 0.5f : 1.0f) - 1.0f);
     }
@@ -1477,10 +1491,10 @@ void ImDrawList::PathRect(const ImVec2& a, const ImVec2& b, float rounding, ImDr
         const float rounding_tr = (flags & ImDrawFlags_RoundCornersTopRight)    ? rounding : 0.0f;
         const float rounding_br = (flags & ImDrawFlags_RoundCornersBottomRight) ? rounding : 0.0f;
         const float rounding_bl = (flags & ImDrawFlags_RoundCornersBottomLeft)  ? rounding : 0.0f;
-        PathArcToFast(ImVec2(a.x + rounding_tl, a.y + rounding_tl), rounding_tl, 6, 9);
-        PathArcToFast(ImVec2(b.x - rounding_tr, a.y + rounding_tr), rounding_tr, 9, 12);
-        PathArcToFast(ImVec2(b.x - rounding_br, b.y - rounding_br), rounding_br, 0, 3);
-        PathArcToFast(ImVec2(a.x + rounding_bl, b.y - rounding_bl), rounding_bl, 3, 6);
+        PathContinuousCorner(this, a, ImVec2(0.0f, rounding_tl), ImVec2(rounding_tl, 0.0f));
+        PathContinuousCorner(this, ImVec2(b.x, a.y), ImVec2(-rounding_tr, 0.0f), ImVec2(0.0f, rounding_tr));
+        PathContinuousCorner(this, b, ImVec2(0.0f, -rounding_br), ImVec2(-rounding_br, 0.0f));
+        PathContinuousCorner(this, ImVec2(a.x, b.y), ImVec2(rounding_bl, 0.0f), ImVec2(0.0f, -rounding_bl));
     }
 }
 

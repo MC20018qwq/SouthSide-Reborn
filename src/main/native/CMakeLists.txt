@@ -27,7 +27,7 @@ if(MSVC)
 else()
     target_compile_options(southside_login_ui PRIVATE -finput-charset=UTF-8 -fexec-charset=UTF-8)
 endif()
-target_link_libraries(southside_login_ui PUBLIC d3d11 dxgi d3dcompiler dwmapi gdi32 imm32)
+target_link_libraries(southside_login_ui PUBLIC d3d11 dxgi dcomp d3dcompiler dwmapi gdi32 imm32)
 
 add_library(southside_auth_core STATIC
     auth/Crypto.cpp auth/HardwareId.cpp auth/LoginToken.cpp auth/CredentialStore.cpp auth/NativeAuth.cpp)

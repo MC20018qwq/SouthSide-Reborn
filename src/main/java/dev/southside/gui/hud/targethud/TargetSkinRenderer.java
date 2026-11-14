@@ -1,5 +1,6 @@
 package dev.southside.gui.hud.targethud;
 
+import dev.southside.render.nanovg.ContinuousCorners;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.texture.AbstractTexture;
@@ -49,7 +50,7 @@ public final class TargetSkinRenderer {
 
    private static void drawLayer(long vg, float x, float y, float size, float radius, NVGPaint paint) {
       NanoVG.nvgBeginPath(vg);
-      NanoVG.nvgRoundedRect(vg, x, y, size, size, radius);
+      ContinuousCorners.rect(vg, x, y, size, size, radius);
       NanoVG.nvgFillPaint(vg, paint);
       NanoVG.nvgFill(vg);
       NanoVG.nvgClosePath(vg);

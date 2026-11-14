@@ -2,6 +2,7 @@ package dev.southside.render;
 
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.Render3DEvent;
+import dev.southside.render.nanovg.ContinuousCorners;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
@@ -31,13 +32,13 @@ public class EntityTextureCache {
             float patternHeight = height * textureScale;
             NanoVG.nvgImagePattern(context, x - width / 4.0F * textureScale / 2.0F, patternY, patternWidth, patternHeight, 0.0F, imageHandle, 1.0F, paint);
             NanoVG.nvgBeginPath(context);
-            NanoVG.nvgRoundedRect(context, x, y, width, height, effectiveRadius);
+            ContinuousCorners.rect(context, x, y, width, height, effectiveRadius);
             NanoVG.nvgFillPaint(context, paint);
             NanoVG.nvgFill(context);
             NanoVG.nvgClosePath(context);
             NanoVG.nvgImagePattern(context, x - width * 3.25F * textureScale / 2.0F, patternY, patternWidth, patternHeight, 0.0F, imageHandle, 1.0F, paint);
             NanoVG.nvgBeginPath(context);
-            NanoVG.nvgRoundedRect(context, x, y - 0.1F, width, height, effectiveRadius);
+            ContinuousCorners.rect(context, x, y - 0.1F, width, height, effectiveRadius);
             NanoVG.nvgFillPaint(context, paint);
             NanoVG.nvgFill(context);
             NanoVG.nvgClosePath(context);

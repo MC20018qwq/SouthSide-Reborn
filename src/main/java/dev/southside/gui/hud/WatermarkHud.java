@@ -12,6 +12,7 @@ import dev.southside.Southside;
 import dev.southside.module.impl.client.Theme;
 import dev.southside.module.impl.client.Watermark;
 import dev.southside.render.FontManager;
+import dev.southside.render.nanovg.ContinuousCorners;
 import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.render.nanovg.NanoVgFontRenderer;
 import dev.southside.render.nanovg.NanoVgPainter;
@@ -189,7 +190,7 @@ public class WatermarkHud extends Hud {
       try (NVGColor background = NVGColor.calloc()) {
          background.r(0.0F).g(0.0F).b(0.0F).a(100.0F / 255.0F);
          NanoVG.nvgBeginPath(vg);
-         NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+         ContinuousCorners.rect(vg, x, y, width, height, radius);
          NanoVG.nvgFillColor(vg, background);
          NanoVG.nvgFill(vg);
          NanoVgPainter.closePath();
@@ -203,7 +204,7 @@ public class WatermarkHud extends Hud {
          NanoVG.nvgBoxGradient(vg, x, y, width, height, radius, shadowSize, inner, outer, paint);
          NanoVG.nvgBeginPath(vg);
          NanoVG.nvgRect(vg, x - shadowSize, y - shadowSize, width + shadowSize * 2.0F, height + shadowSize * 2.0F);
-         NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+         ContinuousCorners.rect(vg, x, y, width, height, radius);
          NanoVG.nvgPathWinding(vg, 2);
          NanoVG.nvgFillPaint(vg, paint);
          NanoVG.nvgFill(vg);

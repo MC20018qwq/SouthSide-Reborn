@@ -252,12 +252,12 @@ public class ProgressBarOverlay implements MinecraftInstance {
          NanoVG.nvgBoxGradient(context, x, y, PANEL_WIDTH, height, 0.0F, edgeSize, innerShadowColor, outerShadowColor, shadowPaint);
          NanoVG.nvgBeginPath(context);
          NanoVG.nvgRect(context, x - edgeSize, y - edgeSize, PANEL_WIDTH + edgeSize * 2.0F, height + edgeSize * 2.0F);
-         NanoVG.nvgRoundedRect(context, x, y, PANEL_WIDTH, height, 0.0F);
+         NanoVG.nvgRect(context, x, y, PANEL_WIDTH, height);
          NanoVG.nvgPathWinding(context, NanoVG.NVG_HOLE);
          NanoVG.nvgFillPaint(context, shadowPaint);
          NanoVG.nvgFill(context);
       }
-      fillRoundedRect(x, y, PANEL_WIDTH, height, multiplyAlpha(BACKGROUND_COLOR, alpha));
+      fillRect(x, y, PANEL_WIDTH, height, multiplyAlpha(BACKGROUND_COLOR, alpha));
    }
 
    private static void drawModernEntry(ProgressRenderEntry entry, float x, float y, float alpha) {
@@ -277,17 +277,17 @@ public class ProgressBarOverlay implements MinecraftInstance {
          percentageText, contentX + barWidth - percentageWidth, y + 1.0F, PERCENT_FONT_SIZE, multiplyAlpha(percentageColor, alpha)
       );
       float barY = y + ENTRY_HEIGHT - BAR_HEIGHT;
-      fillRoundedRect(contentX, barY, barWidth, BAR_HEIGHT, multiplyAlpha(TRACK_COLOR, alpha));
+      fillRect(contentX, barY, barWidth, BAR_HEIGHT, multiplyAlpha(TRACK_COLOR, alpha));
       float fillWidth = barWidth * progress;
       if (fillWidth > 0.5F) {
-         fillRoundedRect(contentX, barY, fillWidth, BAR_HEIGHT, multiplyAlpha(FILL_COLOR, alpha));
+         fillRect(contentX, barY, fillWidth, BAR_HEIGHT, multiplyAlpha(FILL_COLOR, alpha));
       }
    }
 
-   private static void fillRoundedRect(float x, float y, float width, float height, Color color) {
+   private static void fillRect(float x, float y, float width, float height, Color color) {
       long context = NanoVgCleanup.nvgContextHandle;
       NanoVG.nvgBeginPath(context);
-      NanoVG.nvgRoundedRect(context, x, y, width, height, 0.0F);
+      NanoVG.nvgRect(context, x, y, width, height);
       try (NVGColor nvgColor = NVGColor.calloc()) {
          setColor(nvgColor, color);
          NanoVG.nvgFillColor(context, nvgColor);

@@ -71,7 +71,7 @@ public class NanoVgPainter {
       float topLeft, float topRight, float bottomRight, float bottomLeft, Color color
    ) {
       NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-      NanoVG.nvgRoundedRectVarying(
+      ContinuousCorners.rect(
          NanoVgCleanup.nvgContextHandle, x, y, width, height, topLeft, topRight, bottomRight, bottomLeft
       );
       setFillColor(color);
@@ -100,7 +100,7 @@ public class NanoVgPainter {
       float x, float y, float width, float height, float radius, float strokeWidth, Color fillColor, Color strokeColor
    ) {
       NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-      NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, x, y, width, height, radius);
+      ContinuousCorners.rect(NanoVgCleanup.nvgContextHandle, x, y, width, height, radius);
       setFillColor(fillColor);
       NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
       closePath();
@@ -135,7 +135,7 @@ public class NanoVgPainter {
       try (paint; NVGColor start = toNvgColor(startColor); NVGColor end = toNvgColor(endColor)) {
          NanoVG.nvgLinearGradient(context, x, y, endX, endY, start, end, paint);
          NanoVG.nvgBeginPath(NanoVgCleanup.nvgContextHandle);
-         NanoVG.nvgRoundedRect(NanoVgCleanup.nvgContextHandle, x, y, width, height, radius);
+         ContinuousCorners.rect(NanoVgCleanup.nvgContextHandle, x, y, width, height, radius);
          NanoVG.nvgFillPaint(NanoVgCleanup.nvgContextHandle, paint);
          NanoVG.nvgFill(NanoVgCleanup.nvgContextHandle);
       }

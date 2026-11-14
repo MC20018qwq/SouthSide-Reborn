@@ -6,6 +6,8 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <d3d11.h>
+#include <dcomp.h>
+#include <wrl/client.h>
 #include <algorithm>
 #include <cstring>
 #include <iostream>
@@ -14,28 +16,74 @@
 #include <stdexcept>
 #include <thread>
 
+#ifndef WS_EX_NOREDIRECTIONBITMAP
+#define WS_EX_NOREDIRECTIONBITMAP 0x00200000L
+#endif
+
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 
 namespace southside::auth {
 namespace {
 struct Graphics {
-    ID3D11Device* device = nullptr;
-    ID3D11DeviceContext* context = nullptr;
-    IDXGISwapChain* swapChain = nullptr;
-    ID3D11RenderTargetView* target = nullptr;
-    void releaseTarget() { if (target) { target->Release(); target = nullptr; } }
-    void createTarget() {
-        ID3D11Texture2D* buffer = nullptr;
-        if (SUCCEEDED(swapChain->GetBuffer(0, IID_PPV_ARGS(&buffer)))) {
-            device->CreateRenderTargetView(buffer, nullptr, &target);
-            buffer->Release();
-        }
+    Microsoft::WRL::ComPtr<ID3D11Device> device;
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
+    Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain;
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> target;
+    Microsoft::WRL::ComPtr<IDCompositionDevice> composition;
+    Microsoft::WRL::ComPtr<IDCompositionTarget> windowTarget;
+    Microsoft::WRL::ComPtr<IDCompositionVisual> visual;
+
+    HRESULT createTarget() {
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> buffer;
+        const auto result = swapChain->GetBuffer(0, IID_PPV_ARGS(buffer.GetAddressOf()));
+        if (FAILED(result)) return result;
+        return device->CreateRenderTargetView(buffer.Get(), nullptr, target.ReleaseAndGetAddressOf());
     }
-    ~Graphics() {
-        releaseTarget();
-        if (swapChain) swapChain->Release();
-        if (context) context->Release();
-        if (device) device->Release();
+
+    HRESULT initialize(HWND window) {
+        const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0};
+        auto result = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT, levels, 2, D3D11_SDK_VERSION,
+            device.GetAddressOf(), nullptr, context.GetAddressOf());
+        if (FAILED(result)) return result;
+
+        Microsoft::WRL::ComPtr<IDXGIDevice> dxgiDevice;
+        Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;
+        Microsoft::WRL::ComPtr<IDXGIFactory2> factory;
+        if (FAILED(result = device.As(&dxgiDevice))) return result;
+        if (FAILED(result = dxgiDevice->GetAdapter(adapter.GetAddressOf()))) return result;
+        if (FAILED(result = adapter->GetParent(IID_PPV_ARGS(factory.GetAddressOf())))) return result;
+
+        RECT bounds{};
+        GetClientRect(window, &bounds);
+        DXGI_SWAP_CHAIN_DESC1 desc{};
+        desc.Width = bounds.right - bounds.left;
+        desc.Height = bounds.bottom - bounds.top;
+        desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        desc.SampleDesc.Count = 1;
+        desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        desc.BufferCount = 2;
+        desc.Scaling = DXGI_SCALING_STRETCH;
+        desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+        desc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
+        if (FAILED(result = factory->CreateSwapChainForComposition(device.Get(), &desc, nullptr,
+            swapChain.GetAddressOf()))) return result;
+        if (FAILED(result = createTarget())) return result;
+        if (FAILED(result = DCompositionCreateDevice(dxgiDevice.Get(),
+            IID_PPV_ARGS(composition.GetAddressOf())))) return result;
+        if (FAILED(result = composition->CreateTargetForHwnd(window, TRUE, windowTarget.GetAddressOf()))) return result;
+        if (FAILED(result = composition->CreateVisual(visual.GetAddressOf()))) return result;
+        if (FAILED(result = visual->SetContent(swapChain.Get()))) return result;
+        if (FAILED(result = windowTarget->SetRoot(visual.Get()))) return result;
+        return composition->Commit();
+    }
+
+    void resize(UINT width, UINT height) {
+        if (!width || !height) return;
+        context->OMSetRenderTargets(0, nullptr, nullptr);
+        target.Reset();
+        swapChain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+        createTarget();
     }
 };
 // The original keeps the device and swap chain in module globals.
@@ -44,12 +92,12 @@ LRESULT CALLBACK windowProcedure(HWND window, UINT message, WPARAM wparam, LPARA
     if (ImGui_ImplWin32_WndProcHandler(window, message, wparam, lparam)) return 1;
     switch (message) {
     case WM_SIZE:
-        if (activeGraphics && activeGraphics->device && wparam != SIZE_MINIMIZED) {
-            activeGraphics->releaseTarget();
-            activeGraphics->swapChain->ResizeBuffers(0, LOWORD(lparam), HIWORD(lparam), DXGI_FORMAT_UNKNOWN, 0);
-            activeGraphics->createTarget();
+        if (activeGraphics && wparam != SIZE_MINIMIZED) {
+            activeGraphics->resize(LOWORD(lparam), HIWORD(lparam));
         }
         return 0;
+    case WM_ERASEBKGND:
+        return 1;
     case WM_SYSCOMMAND:
         if ((wparam & 0xfff0) == SC_KEYMENU) return 0;
         break;
@@ -108,42 +156,27 @@ bool runLoginWindow(LoginOperations operations, const std::optional<SavedCredent
     const auto instance = GetModuleHandleW(nullptr);
     WNDCLASSEXW windowClass{};
     windowClass.cbSize = sizeof(windowClass);
-    windowClass.style = CS_CLASSDC;
     windowClass.lpfnWndProc = windowProcedure;
     windowClass.hInstance = instance;
     windowClass.lpszClassName = L"ModernAuthClient";
     if (!RegisterClassExW(&windowClass)) throw std::runtime_error("RegisterClassExW failed");
-    HWND window = CreateWindowExW(WS_EX_TOPMOST, windowClass.lpszClassName, L"Security Verification",
+    HWND window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, windowClass.lpszClassName, L"Security Verification",
         WS_POPUP, (GetSystemMetrics(SM_CXSCREEN) - 400) / 2, (GetSystemMetrics(SM_CYSCREEN) - 340) / 2,
         400, 340, nullptr, nullptr, instance, nullptr);
     if (!window) { UnregisterClassW(windowClass.lpszClassName, instance); throw std::runtime_error("CreateWindowExW failed"); }
     bool succeeded = false;
     {
         Graphics graphics;
-        DXGI_SWAP_CHAIN_DESC desc{};
-        desc.BufferDesc.RefreshRate = {60, 1};
-        desc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-        desc.SampleDesc.Count = 1;
-        desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-        desc.BufferCount = 2;
-        desc.OutputWindow = window;
-        desc.Windowed = TRUE;
-        desc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
-        desc.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-        const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0};
-        D3D_FEATURE_LEVEL selected{};
-        const auto result = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0,
-            levels, 2, D3D11_SDK_VERSION, &desc, &graphics.swapChain, &graphics.device, &selected, &graphics.context);
+        const auto result = graphics.initialize(window);
         if (SUCCEEDED(result)) {
             activeGraphics = &graphics;
-            graphics.createTarget();
             ShowWindow(window, SW_SHOWDEFAULT);
             UpdateWindow(window);
             IMGUI_CHECKVERSION();
             ImGui::CreateContext();
             configureLoginAppearance();
             ImGui_ImplWin32_Init(window);
-            ImGui_ImplDX11_Init(graphics.device, graphics.context);
+            ImGui_ImplDX11_Init(graphics.device.Get(), graphics.context.Get());
             auto shared = std::make_shared<SharedView>();
             if (saved) {
                 const auto copy = [](auto& out, const std::string& value) {
@@ -186,10 +219,10 @@ bool runLoginWindow(LoginOperations operations, const std::optional<SavedCredent
                 }
                 if (request) submit(shared, operations, std::move(*request));
                 ImGui::Render();
-                constexpr float clear[] = {0.08f, 0.08f, 0.09f, 1.0f};
-                if (graphics.target) {
-                    graphics.context->OMSetRenderTargets(1, &graphics.target, nullptr);
-                    graphics.context->ClearRenderTargetView(graphics.target, clear);
+                constexpr float clear[] = {0.0f, 0.0f, 0.0f, 0.0f};
+                if (auto* target = graphics.target.Get()) {
+                    graphics.context->OMSetRenderTargets(1, &target, nullptr);
+                    graphics.context->ClearRenderTargetView(target, clear);
                     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
                 }
                 graphics.swapChain->Present(1, 0);
@@ -198,6 +231,8 @@ bool runLoginWindow(LoginOperations operations, const std::optional<SavedCredent
             ImGui_ImplWin32_Shutdown();
             ImGui::DestroyContext();
             activeGraphics = nullptr;
+        } else {
+            std::cerr << "[Native Login Error] DirectComposition initialization failed: " << std::hex << result << std::dec << '\n';
         }
     }
     if (IsWindow(window)) DestroyWindow(window);
