@@ -93,7 +93,10 @@ void submit(const std::shared_ptr<SharedView>& shared, LoginOperations operation
         if (!error.empty()) view.error = std::move(error);
         else {
             view.operationSucceeded = true;
-            if (request.mode == 0) { view.expiry = std::move(expiry); view.showLoginSuccess = true; }
+            if (request.mode == 0) {
+                view.expiry = std::move(expiry);
+                view.showLoginSuccess = true;
+            }
             else view.closeRequested = true;
         }
         view.busy = false;
@@ -151,7 +154,12 @@ bool runLoginWindow(LoginOperations operations, const std::optional<SavedCredent
                 copy(shared->view.username, saved->username);
                 copy(shared->view.password, saved->password);
                 shared->view.rememberPassword = saved->rememberPassword;
-                shared->view.automaticLogin = saved->automaticLogin;
+                shared->view.automaticLogin = saved->rememberPassword && saved->automaticLogin;
+                if (shared->view.automaticLogin && shared->view.username[0] && shared->view.password[0]) {
+                    shared->view.busy = true;
+                    submit(shared, operations, LoginSubmission{0, shared->view.username.data(),
+                        shared->view.password.data(), {}, true, true});
+                }
             }
             bool quit = false;
             while (!quit) {

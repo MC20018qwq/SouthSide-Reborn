@@ -114,9 +114,11 @@ std::optional<LoginSubmission> drawLoginView(LoginViewState& state) {
         }
         if (mode == 0) {
             ImGui::Spacing();
-            ImGui::Checkbox("记住密码", &state.rememberPassword);
+            if (ImGui::Checkbox("记住密码", &state.rememberPassword) && !state.rememberPassword)
+                state.automaticLogin = false;
             ImGui::SameLine(150.0f, -1.0f);            // 0x76CB0..0x76CB7
-            ImGui::Checkbox("自动登录", &state.automaticLogin);
+            if (ImGui::Checkbox("自动登录", &state.automaticLogin) && state.automaticLogin)
+                state.rememberPassword = true;
         }
         if (!state.error.empty()) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.2f, 0.2f, 1.0f));
