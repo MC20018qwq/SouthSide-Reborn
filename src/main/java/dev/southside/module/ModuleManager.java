@@ -53,7 +53,6 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.movement.FastWeb;
 import dev.southside.module.impl.movement.Flight;
 import dev.southside.module.impl.movement.GrimFly;
-import dev.southside.module.impl.movement.GrimSpeed;
 import dev.southside.module.impl.movement.InventoryMove;
 import dev.southside.module.impl.movement.KeepSprint;
 import dev.southside.module.impl.movement.LongJump;
@@ -205,7 +204,6 @@ public class ModuleManager {
       this.registerModule(new NoPush());
       this.registerModule(new Sprint());
       this.registerModule(new Speed());
-      this.registerModule(new GrimSpeed());
       this.registerModule(new Timer());
       this.registerModule(new TP2Bed());
       this.registerModule(new GrimFly());
