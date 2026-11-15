@@ -121,7 +121,8 @@ public class TargetHUD extends Module {
    }
 
    private enum Style {
-      VANILLA(197.5F, 52.5F, 57.5F, 50.0F),
+      VANILLA(VanillaTargetRenderer.WIDTH, VanillaTargetRenderer.HEIGHT,
+         VanillaTargetRenderer.HEIGHT + 5.0F, VanillaTargetRenderer.HEIGHT),
       RETRO(197.5F, 62.5F, 67.5F, 50.0F),
       MODERN_VANILLA(160.0F, 40.0F, 50.0F, 50.0F),
       OLD(200.0F, 40.0F, 50.0F, 50.0F),
