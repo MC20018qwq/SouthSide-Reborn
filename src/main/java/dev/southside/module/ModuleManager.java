@@ -114,6 +114,7 @@ import dev.southside.module.impl.render.NameProtect;
 import dev.southside.module.impl.render.NameTags;
 import dev.southside.module.impl.render.NoRender;
 import dev.southside.module.impl.render.OldHitting;
+import dev.southside.module.impl.render.PaperDoll;
 import dev.southside.module.impl.render.PlayerAppearance;
 import dev.southside.module.impl.render.PotionEffects;
 import dev.southside.module.impl.render.RainLove;
@@ -246,6 +247,7 @@ public class ModuleManager {
       this.registerModule(new CriticalParticle());
       this.registerModule(new WorldManager());
       this.registerModule(new TargetHUD());
+      this.registerModule(new PaperDoll());
       this.registerModule(new Chatting());
       this.registerModule(new ChestESP());
       this.registerModule(new IronESP());
