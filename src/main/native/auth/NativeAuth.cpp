@@ -19,7 +19,7 @@ constexpr auto incomingKey = "L+akszqYQPkvoQg/JGdk0uEU/HT158mJa+t/iyOmvFg=";
 constexpr auto outgoingKey = "hwoa1+KlkH0kkkQYH7u1jbInVdZbDBbg/I9Z72iZIJk=";
 constexpr auto signingKey = "YUCcKp93q0whbW7ce07VbfM0NOsAZCLHnlA9KwaPAvU=";
 // Fixed public authentication and IRC endpoint.
-constexpr auto endpoint = "wss://125.106.145.234:8923/ws/secure";
+constexpr auto endpoint = "wss://39.173.89.147:8923/ws/secure";
 std::int64_t milliseconds() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
@@ -118,7 +118,7 @@ std::string NativeAuth::login(const std::string& username, const std::string& pa
         char text[64]{};
         if (localtime_s(&local, &seconds) == 0) std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &local);
         expiry = text;
-    } else expiry = "永久有效 / 无限制";
+    } else expiry = "我也不知道什么时候到期>_<";
     return {};
 }
 std::string NativeAuth::registerUser(const std::string& username, const std::string& password, const std::string& card) {
