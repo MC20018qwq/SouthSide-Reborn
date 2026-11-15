@@ -52,10 +52,6 @@ public class UserUUIDList implements MinecraftInstance {
       pendingChatMessages.offer(TextComponent.literal(message).color(Formatting.RED));
    }
 
-   public static void enqueueNotice(String message) {
-      pendingChatMessages.offer(TextComponent.literal(message));
-   }
-
    public static void clear() {
       onlineUsers = Set.of();
       pendingChatMessages.clear();

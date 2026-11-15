@@ -23,11 +23,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 import net.minecraft.client.MinecraftClient;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /** JDK transport and JNI boundary. Widgets, credentials and authentication live in the DLL. */
 public final class NativeWebsocketClient extends WebsocketClient {
     static { loadNativeLibrary(); }
-    private static final System.Logger LOG = System.getLogger(NativeWebsocketClient.class.getName());
+    private static final Logger LOG = LogManager.getLogger(NativeWebsocketClient.class);
     private static final int PING_SECONDS = 3;
     private static final int HEALTH_CHECK_SECONDS = 5;
     private static final int MAX_RETRY_SECONDS = 30;
@@ -180,14 +182,13 @@ public final class NativeWebsocketClient extends WebsocketClient {
         if (reconnecting && System.nanoTime() - retryAt < 0) return;
         if (!reconnecting) {
             reconnecting = true;
-            LOG.log(System.Logger.Level.INFO, "IRC disconnected; reconnecting.");
-            UserUUIDList.enqueueServerError("IRC 连接已断开，正在重连…");
+            LOG.info("IRC disconnected; reconnecting.");
         }
         boolean connected = false;
         try {
             connected = reconnect0(handle);
         } catch (RuntimeException failure) {
-            LOG.log(System.Logger.Level.WARNING, "IRC reconnect failed: {0}", failure.getMessage());
+            LOG.warn("IRC reconnect failed: {}", failure.getMessage());
         }
         synchronized (receiveLock) {
             if (nativeHandle != handle) return;
@@ -195,8 +196,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             if (connected && value != null && !value.isInputClosed() && !value.isOutputClosed()) {
                 reconnecting = false;
                 retrySeconds = PING_SECONDS;
-                LOG.log(System.Logger.Level.INFO, "IRC reconnected and authenticated.");
-                UserUUIDList.enqueueNotice("IRC 已重新连接。");
+                LOG.info("IRC reconnected and authenticated.");
                 MinecraftClient client = MinecraftClient.getInstance();
                 if (client != null) client.execute(UserUUIDList::syncLocalPresence);
                 return;
