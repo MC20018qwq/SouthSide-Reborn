@@ -38,6 +38,7 @@ import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
 import cc.polyfrost.oneconfig.gui.elements.BasicElement;
 import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import cc.polyfrost.oneconfig.gui.elements.IFocusable;
+import cc.polyfrost.oneconfig.gui.elements.config.ConfigKeyBind;
 import cc.polyfrost.oneconfig.gui.elements.text.TextInputField;
 import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import cc.polyfrost.oneconfig.gui.pages.ModsPage;
@@ -80,7 +81,9 @@ public class OneConfigGui extends OneUIScreen {
     private final BasicElement backArrow = new BasicElement(40, 40, ColorPalette.TERTIARY, true);
     private final BasicElement forwardArrow = new BasicElement(40, 40, ColorPalette.TERTIARY, true);
     public ColorSelector currentColorSelector;
-    public boolean allowClose = true;
+    private ConfigKeyBind recordingKeyBind;
+    private Scissor keyBindInputBlock;
+    private boolean consumeEscapeUntilRelease;
     protected Page currentPage;
     protected Page prevPage;
     private Animation pageAnimation;
@@ -196,8 +199,8 @@ public class OneConfigGui extends OneUIScreen {
             drawContents(vg, inputHandler);
         } catch (RuntimeException exception) {
             // A failed page must not leave modal input blocks or a closing animation active.
+            cancelKeyBindRecording();
             if (inputHandler != null) inputHandler.stopBlockingInput();
-            allowClose = true;
             prevPage = null;
             pageAnimation = null;
             shouldDisplayHud = false;
@@ -350,12 +353,29 @@ public class OneConfigGui extends OneUIScreen {
         GuiNotifications.INSTANCE.draw(vg, x + 224 + 528, y + 720 + 72, inputHandler);
     }
 
+    public boolean startKeyBindRecording(ConfigKeyBind keyBind) {
+        if (!screenOpen || recordingKeyBind != null) return false;
+        keyBindInputBlock = getInputHandler().blockAllInput();
+        recordingKeyBind = keyBind;
+        return true;
+    }
+
+    public void finishKeyBindRecording(ConfigKeyBind keyBind) {
+        if (recordingKeyBind != keyBind) return;
+        getInputHandler().stopBlock(keyBindInputBlock);
+        keyBindInputBlock = null;
+        recordingKeyBind = null;
+    }
+
+    private void cancelKeyBindRecording() {
+        if (recordingKeyBind != null) recordingKeyBind.finishUpAndClose();
+    }
+
     @Override
     public void onCharTyped(int codePoint, int modifiers) {
+        if (recordingKeyBind != null) return;
         try {
-            if (this.allowClose) {
-                super.onCharTyped(codePoint, modifiers);
-            }
+            super.onCharTyped(codePoint, modifiers);
 
             this.textInputField.charTyped(codePoint);
             if (this.currentColorSelector != null) {
@@ -371,14 +391,18 @@ public class OneConfigGui extends OneUIScreen {
     @Override
     public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
         try {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE && (textInputField.onEscape()
-                    || currentPage != null && currentPage.onEscape())) {
+            boolean escape = keyCode == GLFW.GLFW_KEY_ESCAPE;
+            if (escape && consumeEscapeUntilRelease) return;
+            if (recordingKeyBind != null) {
+                consumeEscapeUntilRelease = escape;
+                recordingKeyBind.onKeyPressed(keyCode);
                 return;
             }
-            if (this.allowClose) {
-                super.onKeyPressed(keyCode, scanCode, modifiers);
-                if (keyCode == GLFW.GLFW_KEY_ESCAPE) return;
+            if (escape && (textInputField.onEscape() || currentPage != null && currentPage.onEscape())) {
+                return;
             }
+            super.onKeyPressed(keyCode, scanCode, modifiers);
+            if (escape) return;
 
             this.textInputField.keyPressed(keyCode);
             if (this.currentColorSelector != null) {
@@ -409,6 +433,11 @@ public class OneConfigGui extends OneUIScreen {
         } catch (Exception exception) {
             exception.printStackTrace();
         }
+    }
+
+    @Override
+    public void onKeyReleased(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) consumeEscapeUntilRelease = false;
     }
 
     @Override
@@ -483,6 +512,7 @@ public class OneConfigGui extends OneUIScreen {
         }
 
         if (page == currentPage) return;
+        cancelKeyBindRecording();
         currentPage.finishUpAndClose();
         TextInputManager.INSTANCE.stopTextInput();
         textInputField.setInput("");
@@ -567,6 +597,7 @@ public class OneConfigGui extends OneUIScreen {
         screenOpen = false;
         boolean finished = false;
         try {
+            cancelKeyBindRecording();
             if (currentPage != null) currentPage.finishUpAndClose();
             TextInputManager.INSTANCE.stopTextInput();
             finished = true;
@@ -574,7 +605,7 @@ public class OneConfigGui extends OneUIScreen {
             openingPagePending = true;
             lastClosedTime = System.currentTimeMillis();
             isClosed = true;
-            allowClose = true;
+            consumeEscapeUntilRelease = false;
             shouldDisplayHud = finished && Preferences.INSTANCE.guiOpenAnimation.getValue()
                     && Preferences.INSTANCE.guiClosingAnimation.getValue();
             if (!shouldDisplayHud) animationScaleFactor = transparencyFactor = 0;

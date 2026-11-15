@@ -63,6 +63,10 @@ public abstract class OneUIScreen extends UScreen implements GuiPause, BlurScree
 
    public abstract void draw(long vg, InputHandler inputHandler);
 
+   protected final InputHandler getInputHandler() {
+      return inputHandler;
+   }
+
    @Override
    public void onMouseScrolled(double amount) {
       inputHandler.addScroll(amount * 40.0);

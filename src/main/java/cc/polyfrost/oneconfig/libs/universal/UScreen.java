@@ -120,11 +120,11 @@ public abstract class UScreen extends Screen {
 
    @Override
    public final boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-      onKeyReleased();
+      onKeyReleased(keyCode, scanCode, modifiers);
       return true;
    }
 
-   public void onKeyReleased() {
+   public void onKeyReleased(int keyCode, int scanCode, int modifiers) {
    }
 
    @Override
