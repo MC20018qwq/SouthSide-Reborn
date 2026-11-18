@@ -13,7 +13,7 @@ import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
-import dev.southside.module.impl.movement.NoSlowTest;
+import dev.southside.module.impl.movement.NoSlow;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.EnchantmentUtil;
@@ -211,7 +211,7 @@ public class InvManager extends Module {
          return;
       }
       boolean bucketBusy = Southside.INSTANCE.getModuleManager().getModuleByClass(AutoBucket.class).updatePendingAction();
-      if (NoSlowTest.holding || inventoryStacks().anyMatch(ItemUtil::isGuiButtonItem) || bucketBusy) {
+      if (NoSlow.holding || inventoryStacks().anyMatch(ItemUtil::isGuiButtonItem) || bucketBusy) {
          return;
       }
 

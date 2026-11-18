@@ -58,7 +58,7 @@ import wtf.southside.WebsocketClient;
 
 public class Southside implements ClientModInitializer, MinecraftInstance {
    public static String NAME = "Southside";
-   public static String VERSION = "2.3.3";
+   public static String VERSION = "3.0.0";
    public static Logger LOGGER = LogManager.getLogger("Southside");
    public static File DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen-reborn");
    public static Southside INSTANCE;
@@ -172,7 +172,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       GL.createCapabilities();
       FontHelper.INSTANCE.initialize(NanoVgCleanup.nvgContextHandle);
 
-      FontManager.defaultFont = new NanoVgFontRenderer("harmony", "harmony");
+      FontManager.defaultFont = new NanoVgFontRenderer("harmony", "wqy_microhei");
       FontManager.fonts.add(FontManager.defaultFont);
       log("Initializing GUI vertex buffer");
       RenderBuffers.guiQuadBuffer = new ImmediateVertexBuffer(16384);

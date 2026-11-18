@@ -11,7 +11,7 @@ import dev.southside.event.events.TickEvent;
 import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.impl.movement.NoSlowTest;
+import dev.southside.module.impl.movement.NoSlow;
 import dev.southside.utils.InventoryUtil;
 import dev.southside.utils.misc.Pair;
 import dev.southside.utils.combat.TargetFilter;
@@ -104,11 +104,12 @@ public class BowSpammer extends Module {
          || MinecraftClient.getInstance().world == null) {
          return;
       }
-      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(NoSlowTest.class).isEnabled()) {
+      NoSlow noSlow = Southside.INSTANCE.getModuleManager().getModuleByClass(NoSlow.class);
+      if (!noSlow.isEnabled() || noSlow.old.getValue()) {
          if (this.state != BowSpamState.IDLE) {
             this.resetState();
          }
-         this.setSuffix("NoSlow OFF");
+         this.setSuffix(noSlow.isEnabled() ? "NoSlow Old" : "NoSlow OFF");
          return;
       }
       if (!this.hasArrows()) {

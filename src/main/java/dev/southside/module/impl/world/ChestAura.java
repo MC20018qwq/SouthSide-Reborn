@@ -13,7 +13,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.combat.KillAura;
-import dev.southside.module.impl.movement.NoSlowTest;
+import dev.southside.module.impl.movement.NoSlow;
 import dev.southside.module.impl.player.Blink;
 import dev.southside.module.impl.player.Stealer;
 import dev.southside.utils.InventoryUtil;
@@ -95,7 +95,7 @@ public class ChestAura extends Module {
       if (KillAura.target != null && modules.getModuleByClass(KillAura.class).isEnabled()
          || minecraftClient.player.isUsingItem() || modules.getModuleByClass(Scaffold.class).isEnabled()
          || modules.getModuleByClass(Blink.class).isEnabled() || minecraftClient.player.hurtTime != 0
-         || minecraftClient.player.fallDistance > 3.0F || NoSlowTest.holding || minecraftClient.currentScreen != null
+         || minecraftClient.player.fallDistance > 3.0F || NoSlow.holding || minecraftClient.currentScreen != null
          || InventoryUtil.isInventoryFull(minecraftClient.player.getInventory()) || this.noMove.getValue() && this.playerMoving) {
          return;
       }

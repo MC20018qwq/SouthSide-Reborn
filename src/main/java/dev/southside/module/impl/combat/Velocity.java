@@ -17,7 +17,7 @@ import dev.southside.manager.ServerPacketManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.misc.AutoGApple;
-import dev.southside.module.impl.movement.NoSlowTest;
+import dev.southside.module.impl.movement.NoSlow;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.AttackCounter;
 import dev.southside.utils.combat.TargetFilter;
@@ -87,7 +87,7 @@ public class Velocity extends Module {
          return;
       }
       this.reductionTarget = null;
-      if (!NoSlowTest.holding) {
+      if (!NoSlow.holding) {
          ServerPacketManager.reset(false);
       }
       velocityHeld = false;
@@ -378,7 +378,7 @@ public class Velocity extends Module {
       if (packet instanceof EntityVelocityUpdateS2CPacket velocity && velocity.getEntityId() == minecraftClient.player.getId() && this.fireballCooldownTicks <= 0) {
          boolean shouldHold = Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class).isEnabled() && !AutoGApple.appleUsed
             && new Vec3d(velocity.getVelocityX(), 0.0, velocity.getVelocityZ()).length() >= this.targetHorizontalSpeed.asDouble();
-         if (shouldHold && !NoSlowTest.holding) {
+         if (shouldHold && !NoSlow.holding) {
             velocityHeld = true;
             this.heldVelocityPacket = velocity;
             if (!ServerPacketManager.deSyncing) {

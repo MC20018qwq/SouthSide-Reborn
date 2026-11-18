@@ -13,7 +13,7 @@ import dev.southside.event.events.TickEvent;
 import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import dev.southside.module.impl.movement.NoSlowTest;
+import dev.southside.module.impl.movement.NoSlow;
 import dev.southside.module.impl.player.AutoTool;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.module.impl.world.Scaffold;
@@ -289,7 +289,7 @@ public class KillAura extends Module {
    private void findTargets() {
       targetList.clear();
       targetRotations.clear();
-      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !NoSlowTest.holding) {
+      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !NoSlow.holding) {
          for (Entity candidate : minecraftClient.world.getEntities()) {
             if (TargetFilter.isValidTarget(candidate)
                && this.distanceToTargetBox(candidate) <= this.range.getValue().doubleValue() + this.searchRangeOffset.getValue().doubleValue()) {
