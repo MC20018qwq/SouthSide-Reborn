@@ -1,0 +1,6 @@
+这个
+dev.undefinedteam.obfuscator.annotations.cloud.CloudConstantPool
+dev.undefinedteam.obfuscator.annotations.natives.hotspot.*
+dev.undefinedteam.obfuscator.annotations.ConstantPool
+dev.undefinedteam.obfuscator.annotations.FlowFlat
+不能用

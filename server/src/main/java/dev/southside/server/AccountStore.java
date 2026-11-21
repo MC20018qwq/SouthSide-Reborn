@@ -19,7 +19,7 @@ import org.flywaydb.core.Flyway;
 
 final class AccountStore implements AutoCloseable {
     // Set false to accept any registration card and grant permanent access.
-    private static final boolean VALIDATE_REGISTRATION_CARD = false;
+    private static final boolean VALIDATE_REGISTRATION_CARD = true;
     private static final int ITERATIONS = 210000;
     private static final long DAY = 86400000L;
     private final HikariDataSource pool;

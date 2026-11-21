@@ -58,3 +58,7 @@ docker compose exec -T auth /opt/southside/bin/southside-auth-server list-users
 启用 WSS 时必须同时设置这两个 TLS 路径。直接发布 WSS 时，密钥库和密码文件应只允许 root 和 Southside 服务账号读取。PostgreSQL 仍只供本机访问。服务端证书必须带有客户端所用的 IP 或域名。
 
 用 `bin\southside-auth-server.bat serve`（Windows）或 `bin/southside-auth-server serve` 启动。将 `serve` 换成 `--help` 可看迁移、发卡、账号启停和解绑设备命令。
+
+## 当前 systemd 部署的远程发卡
+
+使用 `python server/tools/remote_cards.py issue --count 100 --days forever`，从仓库根目录运行并按提示输入 SSH 密码。脚本通过 SSH 调用当前部署的原生发卡命令，保存 TXT，并核验数据库中的期限和兑换状态。支持断线后的 `recover` 下载。完整用法见 [SSH 发卡说明](../docs/card-issuance.md)。

@@ -86,6 +86,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
          Southside.LOGGER.error("Unexpected error in Southside", exception);
       }
 
+      dev.southside.netease.NelService.getInstance().shutdown();
       WebsocketClient.getInstance().disconnect();
       this.scheduler.shutdownNow();
       NanoVgCleanup.shutdown();
@@ -103,10 +104,10 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    @Override
    public void onInitializeClient() {
       log("Loading Southside");
-      if (!wtf.southside.NativeWebsocketClient.initializeLogin()) {
-         WebsocketClient.getInstance().disconnect();
-         throw new IllegalStateException("Native login closed without authentication");
-      }
+//      if (!wtf.southside.NativeWebsocketClient.initializeLogin()) {
+//         WebsocketClient.getInstance().disconnect();
+//         throw new IllegalStateException("Native login closed without authentication");
+//      }
       AntiNick.registerPayloadType();
       SpecialCreativeItems.register();
    }
