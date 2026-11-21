@@ -118,7 +118,7 @@ std::string NativeAuth::login(const std::string& username, const std::string& pa
         char text[64]{};
         if (localtime_s(&local, &seconds) == 0) std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &local);
         expiry = text;
-    } else expiry = "我也不知道什么时候到期>_<";
+    } else expiry = "我也不知道什么时候到期~\n也许不会到期呢 >_<";
     return {};
 }
 std::string NativeAuth::registerUser(const std::string& username, const std::string& password, const std::string& card) {

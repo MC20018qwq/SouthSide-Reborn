@@ -18,6 +18,8 @@ import javax.crypto.spec.PBEKeySpec;
 import org.flywaydb.core.Flyway;
 
 final class AccountStore implements AutoCloseable {
+    // Set false to accept any registration card and grant permanent access.
+    private static final boolean VALIDATE_REGISTRATION_CARD = false;
     private static final int ITERATIONS = 210000;
     private static final long DAY = 86400000L;
     private final HikariDataSource pool;
@@ -97,7 +99,7 @@ final class AccountStore implements AutoCloseable {
             try {
                 long now = System.currentTimeMillis();
                 long id = insert(db, credentials.username(), salt, hash, credentials.hardware(), now, null);
-                Integer days = consumeCard(db, credentials.card(), id, now);
+                Integer days = VALIDATE_REGISTRATION_CARD ? consumeCard(db, credentials.card(), id, now) : null;
                 Long expiry = days == null ? null : Math.addExact(now, Math.multiplyExact(days.longValue(), DAY));
                 try (PreparedStatement update = db.prepareStatement("UPDATE accounts SET expires_at=? WHERE id=?")) {
                     update.setObject(1, expiry, Types.BIGINT); update.setLong(2, id); update.executeUpdate();

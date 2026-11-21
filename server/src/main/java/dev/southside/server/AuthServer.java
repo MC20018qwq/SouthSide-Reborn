@@ -2,7 +2,9 @@ package dev.southside.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.UnknownHostException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -59,9 +61,22 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     @Override public void onOpen(WebSocket socket, ClientHandshake request) {
         if (!"/ws/secure".equals(request.getResourceDescriptor())) { socket.close(1008, "Unknown WebSocket path"); return; }
         if (getConnections().size() > config.maxConnections()) { socket.close(1013, "Server is busy"); return; }
-        String address = socket.getRemoteSocketAddress().getAddress().getHostAddress();
+        InetAddress peer = socket.getRemoteSocketAddress().getAddress();
+        String address = peer.getHostAddress();
+        if (config.cloudflareTunnel() && peer.isLoopbackAddress()) {
+            address = cloudflareAddress(request.getFieldValue("CF-Connecting-IP"));
+            if (address == null) { socket.close(1008, "Invalid Cloudflare client address"); return; }
+        }
         if (attempts.size() >= 10000 && !attempts.containsKey(address)) { socket.close(1013, "Server is busy"); return; }
         sessions.put(socket, new Session(socket, address));
+    }
+
+    private static String cloudflareAddress(String value) {
+        // Accept one numeric address, never a hostname, scoped IPv6 address or forwarded list.
+        if (value.length() > 45 || !(value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")
+                || value.indexOf(':') >= 0 && value.matches("[0-9A-Fa-f:.]+"))) return null;
+        try { return InetAddress.getByName(value).getHostAddress(); }
+        catch (UnknownHostException invalid) { return null; }
     }
     @Override public void onClose(WebSocket socket, int code, String reason, boolean remote) {
         Session session = sessions.remove(socket);

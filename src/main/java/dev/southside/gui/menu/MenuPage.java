@@ -23,6 +23,10 @@ import net.minecraft.util.Util;
 
 /** Southside layouts and input; vanilla screen instances supply actions and setting values only. */
 public final class MenuPage {
+    private static final int HOME_BUTTON_WIDTH = 252;
+    private static final int HOME_BUTTON_HEIGHT = 36;
+    private static final int HOME_ROW_HEIGHT = HOME_BUTTON_HEIGHT + 6;
+
     private final Screen screen;
     private final Map<ClickableWidget, Position> originalPositions = new IdentityHashMap<>();
     private final Map<TextFieldWidget, MenuTextField> fields = new IdentityHashMap<>();
@@ -69,9 +73,11 @@ public final class MenuPage {
             if (!message.isBlank()) body.add(0, Item.label(message));
         }
 
+        int contentHeight = 0;
+        for (Item item : body) contentHeight += height(item, home);
         if (home) {
-            bodyTop = Math.max(90, (screen.height - body.size() * 48) / 2 + 24);
-            MenuTheme.title(context, 28, bodyTop - 42);
+            bodyTop = Math.max(56, (screen.height - contentHeight + 28) / 2);
+            MenuTheme.title(context, 40, bodyTop - 24);
         } else {
             MenuTheme.text(context, screen.getTitle().getString(), 28, 31, 24, Colors.WHITE);
             bodyTop = 66;
@@ -79,21 +85,21 @@ public final class MenuPage {
         int columns = footer.size() > 4 ? 3 : Math.max(1, Math.min(2, footer.size()));
         int footerRows = (footer.size() + columns - 1) / columns;
         bodyBottom = screen.height - 18 - footerRows * 36;
-        int contentHeight = 0;
-        for (Item item : body) contentHeight += height(item, home);
         maxScroll = Math.max(0, contentHeight - (bodyBottom - bodyTop));
         scroll = Math.max(0, Math.min(scroll, maxScroll));
         context.enableScissor(24, bodyTop - 2, screen.width - 24, bodyBottom);
         int y = bodyTop - Math.round(scroll);
         int entranceIndex = 0;
+        int controlWidth = home ? Math.min(HOME_BUTTON_WIDTH, screen.width - 56) : screen.width - 56;
         for (Item item : body) {
             int height = height(item, home);
             boolean onScreen = y + height >= bodyTop && y < bodyBottom;
-            int rowX = 28 + entranceOffset(onScreen ? entranceIndex++ : 0);
+            int rowX = home ? 28 : 28 + entranceOffset(onScreen ? entranceIndex++ : 0);
             if (item.control != null) {
                 var control = item.control;
                 boolean field = control.widget instanceof TextFieldWidget;
-                control.widget.setDimensionsAndPosition(screen.width - 56, field ? 34 : home ? 40 : 30, rowX, y + (field ? 18 : 0));
+                int controlHeight = field ? 34 : home ? HOME_BUTTON_HEIGHT : 30;
+                control.widget.setDimensionsAndPosition(controlWidth, controlHeight, rowX, y + (field ? 18 : 0));
                 if (y + height >= bodyTop && y < bodyBottom) {
                     if (field) MenuTheme.text(context, control.widget.getMessage().getString(), rowX + 2, y + 8, 10, Colors.WHITE_60);
                     drawControl(context, control, mouseX, mouseY);
@@ -286,7 +292,7 @@ public final class MenuPage {
             return Math.max(30, lines * 18 + 8);
         }
         if (item.control.widget instanceof TextFieldWidget) return 60;
-        return home ? 48 : 38;
+        return home ? HOME_ROW_HEIGHT : 38;
     }
 
     private int entranceOffset(int index) {

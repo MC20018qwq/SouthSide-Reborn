@@ -18,8 +18,8 @@ public final class MenuScene {
     public static final MenuScene INSTANCE = new MenuScene();
     private static final Vector3f SUN_LIGHT = new Vector3f(0.55F, -0.85F, 0.8F).normalize();
     private static final Vector3f SKY_LIGHT = new Vector3f(-0.7F, 0.15F, -0.8F).normalize();
-    private static final float MAX_UNIT_HEIGHT = 0.083F;
-    private static final float MAX_UNIT_WIDTH = 0.056F;
+    private static final float MAX_UNIT_HEIGHT = 0.074F;
+    private static final float MAX_UNIT_WIDTH = 0.050F;
     private static final Quaternionf SCENE_ROTATION = RotationAxis.POSITIVE_X.rotationDegrees(12)
             .mul(RotationAxis.POSITIVE_Y.rotationDegrees(-25));
 

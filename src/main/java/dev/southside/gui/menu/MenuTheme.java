@@ -20,6 +20,10 @@ import org.lwjgl.nanovg.NanoVG;
 
 /** Uses OneConfig's renderer, typefaces and palette. Paints retain their original transform and clip. */
 public final class MenuTheme {
+    private static final int HOME_LABEL = 0xFF263A4B;
+    private static final int HOME_MUTED = 0xFF43596B;
+    private static final int HOME_FILL = 0x36F6FAFF;
+    private static final int HOME_HIGHLIGHT = 0x8AF6FAFF;
     private static final List<Paint> PAINTS = new ArrayList<>();
     private static ScreenRect clip;
 
@@ -63,7 +67,7 @@ public final class MenuTheme {
     }
 
     public static void title(DrawContext context, float x, float y) {
-        queue(context, vg -> NanoVGHelper.INSTANCE.drawText(vg, "SOUTHSIDE", x, y, Colors.WHITE, 30, Fonts.SEMIBOLD));
+        queue(context, vg -> NanoVGHelper.INSTANCE.drawText(vg, "Southside", x, y, HOME_MUTED, 19, Fonts.SEMIBOLD));
     }
 
     public static void button(DrawContext context, PressableWidget button) {
@@ -71,7 +75,10 @@ public final class MenuTheme {
     }
 
     public static void button(DrawContext context, PressableWidget button, boolean hovered) {
-        boolean home = MinecraftClient.getInstance().currentScreen instanceof SouthsideMenuScreen;
+        if (MinecraftClient.getInstance().currentScreen instanceof SouthsideMenuScreen) {
+            homeButton(context, button, hovered);
+            return;
+        }
         boolean highlighted = button.active && (hovered || button.isFocused());
         int x = button.getX(), y = button.getY(), width = button.getWidth(), height = button.getHeight();
         String label = button.getMessage().getString();
@@ -79,14 +86,14 @@ public final class MenuTheme {
         int text = button.active ? Colors.WHITE_90 : Colors.WHITE_50;
         queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;
-            renderer.drawRoundedRect(vg, x, y, width, height, fill, home ? 7 : 4);
+            renderer.drawRoundedRect(vg, x, y, width, height, fill, 4);
             if (button.isFocused() && button.active) {
-                renderer.drawHollowRoundRect(vg, x, y, width, height, Colors.PRIMARY_500, home ? 7 : 4, 1);
+                renderer.drawHollowRoundRect(vg, x, y, width, height, Colors.PRIMARY_500, 4, 1);
             }
-            float size = home ? 15 : 12;
+            float size = 12;
             Font font = font(label);
             NanoVG.nvgIntersectScissor(vg, x + 6, y, width - 12, height);
-            String fitted = fit(vg, label, width - (home ? 48 : 12), size, font);
+            String fitted = fit(vg, label, width - 12, size, font);
             if (button instanceof CheckboxWidget checkbox) {
                 renderer.drawRoundedRect(vg, x + 10, y + height / 2F - 6, 12, 12,
                         checkbox.isChecked() ? Colors.PRIMARY_500 : Colors.GRAY_800, 3);
@@ -95,30 +102,37 @@ public final class MenuTheme {
                     renderer.drawLine(vg, x + 16, y + height / 2F + 3, x + 20, y + height / 2F - 3, 1.5F, Colors.WHITE);
                 }
                 renderer.drawText(vg, fit(vg, label, width - 42, size, font), x + 32, y + height / 2F, text, size, font);
-            } else if (home) {
-                renderer.drawText(vg, fitted, x + 16, y + height / 2F, text, size, font);
-                renderer.drawLine(vg, x + width - 20, y + height / 2F - 3, x + width - 17, y + height / 2F, 1, text);
-                renderer.drawLine(vg, x + width - 17, y + height / 2F, x + width - 20, y + height / 2F + 3, 1, text);
             } else {
                 renderer.drawCenteredText(vg, fitted, x + width / 2F, y + height / 2F, text, size, font);
             }
         });
     }
 
-    /** Themed call-to-action painted at raw screen coordinates, outside the page transform. */
-    public static void primaryButton(DrawContext context, float x, float y, float width, float height,
-                                     String label, boolean hovered, boolean enabled, float fontSize) {
-        int fill = !enabled ? Colors.GRAY_800
-                : hovered ? ColorPalette.SECONDARY.getHoveredColor() : ColorPalette.SECONDARY.getNormalColor();
-        int text = enabled ? Colors.WHITE_90 : Colors.WHITE_50;
-        float radius = Math.max(3.0F, height * 0.2F);
+    private static void homeButton(DrawContext context, PressableWidget button, boolean hovered) {
+        int x = button.getX(), y = button.getY(), width = button.getWidth(), height = button.getHeight();
+        boolean focused = button.active && button.isFocused();
+        boolean highlighted = button.active && (hovered || focused);
+        int fill = highlighted ? HOME_HIGHLIGHT : HOME_FILL;
+        int text = button.active ? HOME_LABEL : HOME_MUTED;
+        String label = button.getMessage().getString();
         queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;
-            renderer.drawRoundedRect(vg, x, y, width, height, fill, radius);
-            if (enabled && hovered) {
-                renderer.drawHollowRoundRect(vg, x, y, width, height, Colors.PRIMARY_500, radius, 1);
+            renderer.fillRoundedRect(vg, x, y, width, height, fill, 5);
+            if (focused) {
+                renderer.fillRoundedRect(vg, x + 5, y + height / 2F - 6, 2, 12, HOME_MUTED, 1);
             }
-            renderer.drawCenteredText(vg, label, x + width / 2F, y + height / 2F, text, fontSize, font(label));
+            Font font = font(label);
+            renderer.drawText(vg, fit(vg, label, width - 24, 15, font), x + 12, y + height / 2F, text, 15, font);
+        });
+    }
+
+    static void secondaryButton(DrawContext context, float x, float y, float width, float height,
+                                String label, boolean hovered, float fontSize) {
+        queue(context, vg -> {
+            var renderer = NanoVGHelper.INSTANCE;
+            if (hovered) renderer.fillRoundedRect(vg, x, y, width, height, HOME_HIGHLIGHT, height * 0.14F);
+            renderer.drawCenteredText(vg, label, x + width / 2F, y + height / 2F,
+                    hovered ? HOME_LABEL : HOME_MUTED, fontSize, font(label));
         });
     }
 

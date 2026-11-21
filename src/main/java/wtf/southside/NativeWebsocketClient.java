@@ -10,6 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -17,6 +20,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
 import net.minecraft.client.MinecraftClient;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,7 +34,8 @@ public final class NativeWebsocketClient extends WebsocketClient {
     private static final int HEALTH_CHECK_SECONDS = 5;
     private static final int MAX_RETRY_SECONDS = 30;
     private final AtomicBoolean windowOpen = new AtomicBoolean();
-    private final HttpClient http = HttpClient.newHttpClient();
+    private final HttpClient publicHttp = HttpClient.newHttpClient();
+    private HttpClient privateHttp;
     private final ScheduledExecutorService maintenance = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "Southside IRC connection");
         thread.setDaemon(true);
@@ -89,7 +95,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
     /** Original i(): create a JDK client and wait for buildAsync().join(). */
     private void connectTransport(String endpoint) {
         URI uri = URI.create(endpoint);
-        if (!"wss".equals(uri.getScheme())) throw new IllegalArgumentException("Southside requires a WSS endpoint");
+        if (!"wss".equals(uri.getScheme()) || uri.getHost() == null) throw new IllegalArgumentException("Southside requires a WSS endpoint");
         WebSocket previous;
         Listener listener;
         synchronized (receiveLock) {
@@ -104,7 +110,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
         }
         if (previous != null) previous.abort();
         try {
-            http.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10))
+            httpClientFor(uri).newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10))
                 .buildAsync(uri, listener).join();
         } catch (RuntimeException failure) {
             synchronized (transportLock) {
@@ -148,7 +154,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             }
             maintenance.shutdownNow();
             if (value != null) value.abort();
-            http.shutdownNow();
+            shutdownHttpClients();
             if (handle != 0) release0(handle);
             UserUUIDList.clear();
         }
@@ -295,6 +301,35 @@ public final class NativeWebsocketClient extends WebsocketClient {
         @Override public CompletionStage<?> onClose(WebSocket value, int code, String reason) {
             clearSocket(value);
             return null;
+        }
+    }
+
+    private synchronized HttpClient httpClientFor(URI endpoint) {
+        String host = endpoint.getHost();
+        if (host.indexOf(':') < 0 && !host.matches("[0-9.]+")) return publicHttp;
+        if (privateHttp == null) privateHttp = createPrivateHttpClient();
+        return privateHttp;
+    }
+
+    private synchronized void shutdownHttpClients() {
+        publicHttp.shutdownNow();
+        if (privateHttp != null) privateHttp.shutdownNow();
+    }
+
+    private static HttpClient createPrivateHttpClient() {
+        // Keep private CA trust scoped to IP-based deployments. HTTPS identity checks still apply.
+        try (InputStream input = NativeWebsocketClient.class.getResourceAsStream("auth-ca.pem")) {
+            if (input == null) throw new IOException("Missing Southside authentication CA");
+            KeyStore trust = KeyStore.getInstance("PKCS12");
+            trust.load(null, null);
+            trust.setCertificateEntry("southside-auth", CertificateFactory.getInstance("X.509").generateCertificate(input));
+            TrustManagerFactory trustManagers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            trustManagers.init(trust);
+            SSLContext tls = SSLContext.getInstance("TLS");
+            tls.init(null, trustManagers.getTrustManagers(), null);
+            return HttpClient.newBuilder().sslContext(tls).build();
+        } catch (IOException | GeneralSecurityException failure) {
+            throw new IllegalStateException("Could not load the Southside authentication CA", failure);
         }
     }
 

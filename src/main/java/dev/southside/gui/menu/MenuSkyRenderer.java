@@ -10,9 +10,9 @@ import org.lwjgl.opengl.GL14;
 
 /** Fixed daytime backdrop for the menu diorama; independent of worlds and camera input. */
 public final class MenuSkyRenderer {
-    private static final int SKY_TOP = 0xFF70ADEB;
-    private static final int SKY_HORIZON = 0xFFC4E2F6;
-    private static final int SKY_BOTTOM = 0xFFE3F1FA;
+    private static final int SKY_TOP = 0xFF94B0C6;
+    private static final int SKY_HORIZON = 0xFFC6D8E3;
+    private static final int SKY_BOTTOM = 0xFFE1EBF0;
     private static final Identifier SUN = Identifier.ofVanilla("textures/environment/sun.png");
     private static final Function<Identifier, RenderLayer> SUN_LAYER = RenderLayer::getCelestial;
 
@@ -83,7 +83,7 @@ public final class MenuSkyRenderer {
     }
 
     private static void drawSun(DrawContext context, int width, int height) {
-        int size = Math.max(24, Math.round(Math.min(width * 0.18F, height * 0.30F)));
+        int size = Math.max(18, Math.round(Math.min(width * 0.12F, height * 0.21F)));
         int x = Math.round(width * 0.80F - size / 2F);
         int y = Math.round(height * 0.17F - size / 2F);
         // Vanilla sun.png has a black background: its celestial layer adds light without a black square.
@@ -97,13 +97,13 @@ public final class MenuSkyRenderer {
         float span = cell * 14;
         float margin = cell * 2;
         float cycle = width + span + margin * 2;
-        float drift = time * cloud.speed() * unit * 0.12F;
+        float drift = time * cloud.speed() * unit * 0.08F;
         float x = (cloud.position() * cycle + drift) % cycle - span - margin;
         float y = height * cloud.height();
         int thickness = Math.max(1, Math.round(cell * 0.45F));
         boolean distant = cloud.scale() < 0.75F;
-        int shade = distant ? 0xFFDCEAF3 : 0xFFD2E0E9;
-        int face = distant ? 0xFFF0F7FC : 0xFFF9FCFF;
+        int shade = distant ? 0xFFD0DEE7 : 0xFFCBD9E3;
+        int face = distant ? 0xFFE0EAF0 : 0xFFEEF4F8;
         int[][] shape = CLOUD_SHAPES[cloud.shape()];
 
         // Draw all undersides first so adjacent slabs form one cloud, without internal seams.
