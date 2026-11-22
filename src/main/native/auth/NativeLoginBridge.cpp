@@ -237,3 +237,15 @@ Java_wtf_southside_NativeWebsocketClient_skin0(JNIEnv* env, jobject, jlong handl
     } catch (const std::exception& failure) { throwJava(env, failure.what()); }
     return JNI_FALSE;
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_wtf_southside_NativeWebsocketClient_access0(JNIEnv*, jobject, jlong handle, jint capability) {
+    if (auto self = southside::auth::session(handle)) return self->auth->access(capability) ? JNI_TRUE : JNI_FALSE;
+    return JNI_FALSE;
+}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_wtf_southside_NativeWebsocketClient_renewAccess0(JNIEnv* env, jobject, jlong handle) {
+    try { if (auto self = southside::auth::session(handle)) return self->auth->renewAccess() ? JNI_TRUE : JNI_FALSE; }
+    catch (const std::exception& failure) { southside::auth::throwJava(env, failure.what()); }
+    return JNI_FALSE;
+}

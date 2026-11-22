@@ -63,6 +63,8 @@ public final class NativeWebsocketClient extends WebsocketClient {
     private native void receive0(long handle, String packet);
     private native void disconnected0(long handle);
     private native boolean authenticated0(long handle);
+    private native boolean access0(long handle, int capability);
+    private native boolean renewAccess0(long handle);
     private native void release0(long handle);
     private native boolean chat0(long handle, byte[] message);
     private native boolean skin0(long handle, byte[] request);
@@ -125,6 +127,11 @@ public final class NativeWebsocketClient extends WebsocketClient {
         }
     }
 
+    @Override public boolean hasAccess(int capability) {
+        long handle = nativeHandle;
+        return handle != 0 && access0(handle, capability);
+    }
+
     @Override public WebsocketState getState() {
         long handle = nativeHandle;
         if (handle != 0 && transportState == WebsocketState.CONNECTED && authenticated0(handle))
@@ -179,7 +186,10 @@ public final class NativeWebsocketClient extends WebsocketClient {
             value = socket;
             if (value != null) {
                 boolean stale = System.nanoTime() - lastReceived > TimeUnit.SECONDS.toNanos(HEALTH_CHECK_SECONDS);
-                if (!value.isInputClosed() && !value.isOutputClosed() && !stale) return;
+                if (!value.isInputClosed() && !value.isOutputClosed() && !stale) {
+                    try { if (renewAccess0(handle) && authenticated0(handle)) return; }
+                    catch (RuntimeException failure) { LOG.warn("Access renewal failed; reconnecting ({})", failure.getClass().getSimpleName()); }
+                }
                 clearSocket(value);
             }
         }

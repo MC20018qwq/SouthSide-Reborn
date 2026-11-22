@@ -20,6 +20,7 @@ std::string filteredHmacSha256(std::string_view key, std::string_view value);
 Bytes aes256Ecb(std::span<const std::uint8_t> input, std::span<const std::uint8_t> key, bool encrypt);
 struct GcmCiphertext { Bytes ciphertext, tag; };
 Bytes randomBytes(std::size_t count);
+bool verifyP256(std::span<const std::uint8_t> publicXY, std::span<const std::uint8_t> value, std::span<const std::uint8_t> signature);
 GcmCiphertext aes256GcmEncrypt(std::span<const std::uint8_t> input,
     std::span<const std::uint8_t> key, std::span<const std::uint8_t> nonce);
 Bytes aes256GcmDecrypt(std::span<const std::uint8_t> input,

@@ -16,6 +16,7 @@ public class LambdaListener implements IListener {
    public final boolean isStatic;
    public final int priority;
    public Consumer<Object> consumer;
+   private final boolean moduleListener;
 
    @Override
    public Class<?> getTarget() {
@@ -23,6 +24,7 @@ public class LambdaListener implements IListener {
    }
 
    public LambdaListener(LambdaListener.LambdaLookupProvider lookupProvider, Class<?> listenerClass, Object receiver, Method listenerMethod) {
+      this.moduleListener = dev.southside.module.Module.class.isAssignableFrom(listenerClass);
       this.eventClass = listenerMethod.getParameterTypes()[0];
       this.isStatic = Modifier.isStatic(listenerMethod.getModifiers());
       this.priority = listenerMethod.getAnnotation(EventHandler.class).priority();
@@ -45,6 +47,7 @@ public class LambdaListener implements IListener {
 
    @Override
    public void call(Object event) {
+      if (moduleListener && !dev.southside.auth.ClientAccess.permits(dev.southside.auth.ClientAccess.MODULES)) return;
       try {
          this.consumer.accept(event);
       } catch (Throwable throwable) {

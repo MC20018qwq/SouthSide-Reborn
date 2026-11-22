@@ -46,7 +46,7 @@ python tool/obfuscate-southside.py --candidate-only
 
 引用解析器的类加载修正以 ZKM 映射中的 Manufactured 标记为准，兼容最大档新增的密钥参数，使用调用方的类加载器并禁止解析时初始化目标类；不会按签名猜测并改写业务代码中的 Class.forName。
 
-本脚本处理输入 JAR 中已有的 native DLL，并同步重绑十个 JNI 导出；不会自动调用 VMProtect，也不会自动把 tool/southside_auth.vmp.dll 替换进 JAR。
+本脚本处理输入 JAR 中已有的 native DLL，并同步重绑 DLL 中的全部 JNI 导出（包含皮肤与授权续期接口）；不会自动调用 VMProtect，也不会自动把 tool/southside_auth.vmp.dll 替换进 JAR。
 
 ## ZKM 选项依据
 

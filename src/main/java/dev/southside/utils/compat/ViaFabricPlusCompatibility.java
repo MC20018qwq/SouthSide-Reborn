@@ -7,6 +7,30 @@ import net.minecraft.client.network.ServerInfo;
 public final class ViaFabricPlusCompatibility {
     private ViaFabricPlusCompatibility() {}
 
+    /** Match the reported truncated entity metadata frame, not arbitrary protocol errors. */
+    public static boolean isTruncatedEntityData(Throwable error) {
+        if (!(error instanceof io.netty.handler.codec.DecoderException)) return false;
+        boolean entityPacket = false, truncatedList = false;
+        Throwable cause = error;
+        for (int depth = 0; cause != null && depth < 16; depth++, cause = cause.getCause()) {
+            if (cause.getClass().getName().equals("com.viaversion.viaversion.exception.InformativeException")) {
+                String message = cause.getMessage();
+                entityPacket |= message != null && message.contains("Packet Type: SET_ENTITY_DATA,")
+                        && message.contains("Client Protocol: 1.21.4,")
+                        && message.contains("Server Protocol: 1.20.5-1.20.6,")
+                        && message.contains("Type: Entity data list,");
+            }
+            if (cause instanceof IndexOutOfBoundsException && cause.getMessage() != null
+                    && cause.getMessage().contains("exceeds writerIndex")) {
+                for (StackTraceElement frame : cause.getStackTrace()) {
+                    if (frame.getClassName().equals("com.viaversion.viaversion.api.type.types.entitydata.EntityDataListType")
+                            && frame.getMethodName().equals("read")) truncatedList = true;
+                }
+            }
+        }
+        return entityPacket && truncatedList;
+    }
+
     public static void configureNelConnection(ServerInfo server) {
         if (!FabricLoader.getInstance().isModLoaded("viafabricplus")) return;
         try {

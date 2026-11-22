@@ -153,6 +153,7 @@ public final class NelRuntime implements AutoCloseable {
     }
 
     public ServerEndpoint joinGame(String serverId, ServerRole role) throws Exception {
+        dev.southside.auth.ClientAccess.require(dev.southside.auth.ClientAccess.NEL);
         var user = selectedUser();
         for (Game game : games.values()) {
             if (game.accountId().equals(user.UserId) && game.serverId().equals(serverId) && game.role().equals(role.name())) {
@@ -176,6 +177,7 @@ public final class NelRuntime implements AutoCloseable {
         // The SDK dereferences Socks5 when opening the upstream channel, so it must not be null.
         Interceptor interceptor = Interceptor.createInterceptor(false, new EntitySocks5(), mods, serverId, details.Name, versionName,
                 address.Ip, address.Port, role.name(), user.UserId, user.AccessToken, (config, certificate) -> {
+                    dev.southside.auth.ClientAccess.require(dev.southside.auth.ClientAccess.NEL);
                     var current = accounts.getAvailableUser(config.UserId);
                     if (current == null) throw new IllegalStateException("网易登录已过期，请重新选择账号");
                     NetEaseConnection.createAuthenticatorAsync(certificate, config.GameId, config.ServerVersion, config.ModInfo,

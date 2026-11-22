@@ -49,6 +49,8 @@ public final class NelSkinServer {
     }
 
     private static CompletableFuture<JsonObject> query(String id, int mode, URI source) {
+        if (!wtf.southside.WebsocketClient.getInstance().hasAccess(dev.southside.auth.ClientAccess.SKINS))
+            return CompletableFuture.failedFuture(new IOException("Southside signed access is unavailable; sign in or wait for reconnection"));
         if (PENDING.size() >= 256) return CompletableFuture.failedFuture(new IOException("Too many pending skin requests"));
         String request = UUID.randomUUID().toString();
         JsonObject packet = new JsonObject();

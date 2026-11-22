@@ -363,11 +363,13 @@ def patch_jni_exports(data, new_internal):
     def jni_mangle(name):
         return ''.join('_' if c == '/' else '_1' if c == '_' else c for c in name)
     replacement = ('Java_' + jni_mangle(new_internal) + '_').encode('ascii')
-    changes, sorted_names = [], []
+    changes, sorted_names, original_exports = [], [], []
     for index in range(count):
         pos = offset(struct.unpack_from('<I', result, names + index * 4)[0])
         end = result.index(0, pos)
         old = bytes(result[pos:end])
+        if old.startswith(prefix):
+            original_exports.append(old[len(prefix):].decode("ascii"))
         new = replacement + old[len(prefix):] if old.startswith(prefix) else old
         if len(new) > len(old):
             raise ValueError('New JNI export exceeds its allocated PE string slot')
@@ -375,8 +377,11 @@ def patch_jni_exports(data, new_internal):
             result[pos:end+1] = new + b'\0' * (len(old) + 1 - len(new))
             changes.append((old.decode(), new.decode()))
         sorted_names.append(new)
-    if len(changes) != 10 or sorted_names != sorted(sorted_names):
-        raise ValueError('The expected ten JNI exports or their sorted order were not preserved')
+    required_exports = {'create0', 'showLogin0', 'reconnect0', 'onOpen0', 'receive0', 'disconnected0',
+                        'authenticated0', 'release0', 'chat0', 'presence0'}
+    if (not required_exports.issubset(original_exports) or len(changes) != len(original_exports)
+            or sorted_names != sorted(sorted_names)):
+        raise ValueError('The native JNI exports or their sorted order were not preserved')
     struct.pack_into('<I', result, optional + 64, 0)
     return bytes(result), changes
 

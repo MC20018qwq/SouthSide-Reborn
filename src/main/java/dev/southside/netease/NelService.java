@@ -40,6 +40,7 @@ public final class NelService {
                 progress = updates;
                 try {
                     if (stopped) throw new IOException("NEL 已关闭");
+                    dev.southside.auth.ClientAccess.require(dev.southside.auth.ClientAccess.NEL);
                     if (runtime == null) runtime = new NelRuntime(Southside.DIRECTORY.toPath().resolve("nel"), message -> progress.accept(message));
                     result.complete(operation.run(runtime));
                 } catch (Exception | LinkageError error) { result.completeExceptionally(error); }

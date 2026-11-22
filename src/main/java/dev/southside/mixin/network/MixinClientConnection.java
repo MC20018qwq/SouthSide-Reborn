@@ -48,6 +48,8 @@ public class MixinClientConnection {
    @Shadow @Final private static Logger LOGGER;
    @Shadow private Channel channel;
    @Shadow private int packetsReceivedCounter;
+   @Unique private long southside$metadataWarningAt;
+   @Unique private int southside$droppedMetadata;
 
    @Shadow
    public void send(Packet<?> packet, @Nullable PacketCallbacks callbacks) {
@@ -79,6 +81,22 @@ public class MixinClientConnection {
       if (this.shouldCancelConnectionPacket(packet, PacketDirection.SEND)) {
          callback.cancel();
       }
+   }
+
+   @Inject(method = "exceptionCaught", at = @At("HEAD"), cancellable = true)
+   private void ignoreTruncatedNelEntityData(ChannelHandlerContext context, Throwable error, CallbackInfo callback) {
+      if (!(this.packetListener instanceof net.minecraft.client.network.ClientPlayNetworkHandler)
+            || !dev.southside.netease.skin.NelSkins.ownsConnection(context.channel().remoteAddress())
+            || !dev.southside.utils.compat.ViaFabricPlusCompatibility.isTruncatedEntityData(error)) return;
+      // ViaDecoder already releases the failed frame before forwarding its exception.
+      // Cancelling here keeps the next complete frame and the connection intact.
+      this.southside$droppedMetadata++;
+      long now = System.nanoTime();
+      if (this.southside$metadataWarningAt == 0 || now - this.southside$metadataWarningAt >= 0) {
+         LOGGER.warn("NEL ignored truncated Via entity metadata; connection retained ({} packets)", this.southside$droppedMetadata);
+         this.southside$metadataWarningAt = now + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+      }
+      callback.cancel();
    }
 
    @Unique

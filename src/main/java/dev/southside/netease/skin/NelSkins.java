@@ -37,6 +37,11 @@ public final class NelSkins {
 
     public static void unregister(int port) { SESSIONS.remove(port); }
 
+    public static boolean ownsConnection(java.net.SocketAddress address) {
+        return address instanceof java.net.InetSocketAddress socket && socket.getAddress() != null
+                && socket.getAddress().isLoopbackAddress() && SESSIONS.containsKey(socket.getPort());
+    }
+
     public static void refresh(int port, String userId, String token) {
         Session session = SESSIONS.get(port);
         if (session != null) session.credentials = token == null ? null : new NeteaseSkinLookup.Credentials(userId, token);
@@ -144,7 +149,10 @@ public final class NelSkins {
                             if (!active()) throw new CancellationException();
                             NeteaseSkinLookup.Skin skin = NeteaseSkinLookup.find(credentials, gameId, ownName, name);
                             if (skin == null) { finish(result, null, null, name); return; }
-                            generate(skin).whenComplete((generated, error) -> finish(result, generated, error, name));
+                            generate(skin).whenComplete((generated, error) -> {
+                                if (error == null) Southside.LOGGER.debug("NEL skin resolved for {} (skin {}, model {})", name, skin.id(), skin.mode());
+                                finish(result, generated, error, name);
+                            });
                         } catch (Exception error) {
                             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
                             finish(result, null, error, name);
@@ -177,6 +185,8 @@ public final class NelSkins {
         }
 
         private void finish(Lookup result, SignedSkin skin, Throwable failure, String name) {
+            while ((failure instanceof CompletionException || failure instanceof ExecutionException) && failure.getCause() != null)
+                failure = failure.getCause();
             result.expiresAt = System.currentTimeMillis() + (failure == null ? SUCCESS_TTL : RETRY_TTL);
             if (failure != null && active() && !(failure instanceof CancellationException) && !(failure instanceof RejectedExecutionException)) {
                 // Never print session tokens, response bodies, or signed properties.

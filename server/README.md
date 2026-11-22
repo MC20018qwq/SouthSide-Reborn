@@ -70,3 +70,7 @@ docker compose exec -T auth /opt/southside/bin/southside-auth-server list-users
 首次启动自动执行 V2 迁移并导入服务端自带的 16,410 条签名缓存。也可先运行 `bin/southside-auth-server import-skins` 完成迁移和导入，再重启在线服务。重复导入不会覆盖已收集的新皮肤。已报告但未完成的任务在服务重启后继续处理；失败退避，认证/IRC 工作线程不等待皮肤生成。
 
 客户端不保存签名数据库，只保留会话内存缓存；部署时需要更新配套客户端 JAR，其中包含支持皮肤消息的新原生 DLL。导入工具、数据流和管理查询见 [网易皮肤说明](../docs/nel-skins.md)。
+
+## 原生签名授权（待上线）
+
+候选版本支持原生短期签名授权与续期，同时保留旧客户端的登录协议。本次不部署到线上。私钥路径由服务端 `SOUTHSIDE_ACCESS_KEY_FILE` 指定，默认 `/etc/southside/access-lease.pk8`；私钥不进入客户端或仓库。新客户端需要先部署支持签名的服务端，再更新客户端，不能直接用于当前旧服务端。详见 [授权与上线说明](../docs/access-leases.md)。

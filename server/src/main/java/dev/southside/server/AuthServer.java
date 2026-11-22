@@ -32,6 +32,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     private final ServerConfig config;
     private final IrcChannel irc = new IrcChannel();
     private final SkinService skins;
+    private final AccessLeases accessLeases;
     private final ConcurrentHashMap<WebSocket, Session> sessions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Rate> attempts = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor workers;
@@ -44,6 +45,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         super(new InetSocketAddress(config.host(), config.port()), Math.min(4, config.workers()),
             List.of(new Draft_6455(List.of(new DefaultExtension()), 65536)));
         this.store = store; this.config = config;
+        accessLeases = new AccessLeases(config.accessKeyFile());
         skins = new SkinService(store);
         workers = new ThreadPoolExecutor(config.workers(), config.workers(), 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(config.maxConnections()), Thread.ofPlatform().name("auth-worker-", 0).factory());
@@ -133,6 +135,8 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         String hardware, token;
         long tokenExpiry;
         boolean versionAccepted;
+        long lastLeaseIssued;
+        boolean signedAccess;
         Session(WebSocket socket, String address) { this.socket = socket; this.address = address; }
         void schedule() {
             if (!draining.compareAndSet(false, true)) return;
@@ -170,6 +174,8 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         void handleApplication(String message) throws SQLException {
             if (System.currentTimeMillis() >= deadline) throw new ProtocolException("Session expired; reconnect.");
             JsonObject packet = NativeProtocol.decode(message);
+            if (signedAccess && NativeProtocol.integer(packet, "t") != 25 && System.currentTimeMillis() - lastLeaseIssued >= 90000)
+                throw new ProtocolException("Access lease expired; reconnect.");
             if (NativeProtocol.integer(packet, "t") == 23) {
                 if (!skinMessages.accept(1200, 60000)) {
                     JsonObject error = new JsonObject();
@@ -186,7 +192,13 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
                 send(Map.of("t", 20, "m", "Too many requests."));
                 return;
             }
-            store.current(account.id(), hardware);
+            account = store.current(account.id(), hardware);
+            if (NativeProtocol.integer(packet, "t") == 25) {
+                if (!signedAccess) throw new ProtocolException("Signed access was not negotiated.");
+                if (System.currentTimeMillis() - lastLeaseIssued < 5000) throw new ProtocolException("Access renewal is too frequent.");
+                sendAccessLease(packet, 26);
+                return;
+            }
             try { irc.handle(socket, packet); }
             catch (ProtocolException invalid) { send(Map.of("t", 20, "m", invalid.getMessage())); }
             catch (JsonParseException invalid) { send(Map.of("t", 20, "m", "Malformed application request.")); }
@@ -224,12 +236,22 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
                 account = store.current(account.id(), hardware);
                 if (System.currentTimeMillis() >= tokenExpiry) throw new ProtocolException("Session expired.");
                 phase = Phase.AUTHENTICATED; deadline = tokenExpiry;
-                send(Map.of("t", 19, "tk", NativeProtocol.token(hardware, account.username(), token)));
+                signedAccess = packet.has("cn");
+                if (signedAccess) sendAccessLease(packet, 19);
+                else send(Map.of("t", 19, "tk", NativeProtocol.token(hardware, account.username(), token)));
                 irc.join(socket, account.username(), deadline);
                 LOG.log(System.Logger.Level.INFO, "Native authentication completed; account id {0}", account.id());
             } else {
                 throw new ProtocolException("Authentication is required.");
             }
+        }
+        void sendAccessLease(JsonObject packet, int type) {
+            String nonce = NativeProtocol.text(packet, "cn", 64);
+            Map<String, Object> response = new java.util.LinkedHashMap<>(accessLeases.issue(account, hardware, token, tokenExpiry, nonce));
+            response.put("t", type);
+            if (type == 19) response.put("tk", NativeProtocol.token(hardware, account.username(), token));
+            lastLeaseIssued = System.currentTimeMillis();
+            send(response);
         }
         void reject(String message) {
             boolean authenticated = phase == Phase.AUTHENTICATED;

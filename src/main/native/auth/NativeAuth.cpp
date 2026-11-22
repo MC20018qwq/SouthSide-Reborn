@@ -20,6 +20,8 @@ constexpr auto outgoingKey = "hwoa1+KlkH0kkkQYH7u1jbInVdZbDBbg/I9Z72iZIJk=";
 constexpr auto signingKey = "YUCcKp93q0whbW7ce07VbfM0NOsAZCLHnlA9KwaPAvU=";
 // Fixed public authentication and IRC endpoint.
 constexpr auto endpoint = "wss://wss.eastsidenel.online/ws/secure";
+// Public verification key only. The private key never leaves the service host.
+constexpr auto accessPublicXY = "PAsz0XncOOX0h8vXrU6kHk1VqvU0X1jmERA3rgAkaqyLoV2+UUiI/O2xXEdz9Bu9k1y9I48WEy6E6+10L84GhA==";
 std::int64_t milliseconds() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
@@ -81,6 +83,7 @@ bool NativeAuth::request(int type, const std::string& username, const std::strin
         currentToken_.clear();
         encodedToken_.clear();
         authenticated_ = false;
+        revokeLease();
         result_ = std::promise<bool>();
         future = result_.get_future();
         pending_ = true;
@@ -136,19 +139,60 @@ bool NativeAuth::reconnect() {
     }
     return !username.empty() && !passwordHash.empty() && request(1, username, passwordHash, {}, std::chrono::seconds(10));
 }
-bool NativeAuth::authenticated() { std::lock_guard lock(mutex_); return authenticated_; }
+bool NativeAuth::hasLease(int capability) const {
+    return capability > 0 && (capability & ~7) == 0 && (leaseCapabilities_ & capability) == capability
+        && std::chrono::steady_clock::now() < leaseExpiry_;
+}
+void NativeAuth::revokeLease() { leaseCapabilities_ = 0; leaseExpiry_ = {}; leaseChallenge_.clear(); }
+bool NativeAuth::access(int capability) { std::lock_guard lock(mutex_); return authenticated_ && hasLease(capability); }
+bool NativeAuth::authenticated() { std::lock_guard lock(mutex_); return authenticated_ && hasLease(7); }
+bool NativeAuth::acceptLease(const Json& packet) {
+    try {
+        const auto payload = packet.at("lp").get<std::string>();
+        const auto signature = packet.at("ls").get<std::string>();
+        if (leaseChallenge_.empty() || payload.size() > 8192 || signature.size() > 128) return false;
+        const auto raw = crypto::base64Decode(payload);
+        if (!crypto::verifyP256(crypto::base64Decode(accessPublicXY), raw, crypto::base64Decode(signature))) return false;
+        const auto lease = Json::parse(raw.begin(), raw.end());
+        if (!lease.at("issued").is_number_integer() || !lease.at("expires").is_number_integer()) return false;
+        const auto issued = lease.at("issued").get<std::int64_t>();
+        const auto expires = lease.at("expires").get<std::int64_t>();
+        const auto now = milliseconds();
+        if (lease.at("v") != 1 || lease.at("aud") != "southside-client" || lease.at("id") != profile_.id
+                || lease.at("user") != profile_.username || lease.at("hardware") != currentHardwareId()
+                || lease.at("session") != currentToken_ || lease.at("nonce") != leaseChallenge_
+                || lease.at("capabilities") != 7 || !profile_.enabled
+                || issued < now - 30000 || issued > now + 30000 || expires <= now
+                || expires <= issued || expires - issued > 90000 || expires > profile_.tokenExpiry) return false;
+        leaseCapabilities_ = 7;
+        leaseExpiry_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::min<std::int64_t>(90000, expires - now));
+        leaseChallenge_.clear();
+        return true;
+    } catch (const std::exception&) { return false; }
+}
+bool NativeAuth::renewAccess() {
+    std::lock_guard lock(mutex_);
+    if (!authenticated_) return false;
+    const auto now = std::chrono::steady_clock::now();
+    if (leaseExpiry_ - now > std::chrono::seconds(60)) return true;
+    if (!leaseChallenge_.empty() && now - leaseRequestAt_ < std::chrono::seconds(15)) return hasLease(7);
+    leaseChallenge_ = crypto::lowercaseHex(crypto::randomBytes(32));
+    leaseRequestAt_ = now;
+    return send({{"t", 25}, {"cn", leaseChallenge_}});
+}
 void NativeAuth::disconnected() {
     std::lock_guard lock(mutex_);
     authenticated_ = false;
+    revokeLease();
     if (pending_) reject("与登录服务器的连接已断开，请重试。");
 }
 bool NativeAuth::chat(const std::string& message) {
     std::lock_guard lock(mutex_);
-    return authenticated_ && send({{"t", 7}, {"m", message}});
+    return authenticated_ && hasLease(1) && send({{"t", 7}, {"m", message}});
 }
 bool NativeAuth::skin(const std::string& request) {
     std::lock_guard lock(mutex_);
-    if (!authenticated_ || request.size() > 8192) return false;
+    if (!authenticated_ || !hasLease(4) || request.size() > 8192) return false;
     auto packet = Json::parse(request);
     if (!packet.is_object()) return false;
     packet["t"] = 23;
@@ -156,7 +200,7 @@ bool NativeAuth::skin(const std::string& request) {
 }
 bool NativeAuth::presence(const std::string& uuid, bool enabled) {
     std::lock_guard lock(mutex_);
-    return authenticated_ && send({{"t", 6}, {"ui", uuid}, {"a", enabled}});
+    return authenticated_ && hasLease(1) && send({{"t", 6}, {"ui", uuid}, {"a", enabled}});
 }
 
 // The caller holds mutex_. A reply, disconnect, or timeout can complete a request once.
@@ -167,6 +211,8 @@ void NativeAuth::finish(bool success) {
     result_.set_value(success);
 }
 void NativeAuth::reject(std::string error) {
+    revokeLease();
+    authenticated_ = false;
     error_ = std::move(error);
     std::cerr << error_ << '\n';
     finish(false);
@@ -202,10 +248,12 @@ void NativeAuth::profileResponse(int type, const Json& packet) {
         profile_.token = currentToken_;
         profile_.tokenExpiry = tokenExpiry;
         profileComplete_ = true;
-        send({{"t", 12}, {"ct", "crc_salt"}});
+        leaseChallenge_ = crypto::lowercaseHex(crypto::randomBytes(32));
+        leaseRequestAt_ = std::chrono::steady_clock::now();
+        send({{"t", 12}, {"ct", "crc_salt"}, {"cn", leaseChallenge_}});
     }
 }
-void NativeAuth::dispatch(const Json& packet) {
+std::optional<std::pair<int, std::string>> NativeAuth::dispatch(const Json& packet) {
     const auto type = number(packet.at("t"));
     switch (type) {
     case 16: case 17:
@@ -215,28 +263,33 @@ void NativeAuth::dispatch(const Json& packet) {
         if (!pending_ || !profileComplete_) break;
         if (packet.contains("tk")) encodedToken_ = packet.at("tk").get<std::string>();
         if (matchesLoginToken(decodeLoginToken(encodedToken_), currentHardwareId(), profile_.username,
-                profile_.token, milliseconds())) finish(true);
+                profile_.token, milliseconds()) && acceptLease(packet)) finish(true);
+        else reject("服务器授权校验失败，请更新客户端后重试。");
+        break;
+    case 26:
+        if (authenticated_ && !acceptLease(packet)) reject("服务器授权续期校验失败，请重新登录。");
         break;
     case 20: {
         auto message = packet.value("m", std::string("Unknown Error"));
-        if (authenticated_) deliver_(20, message);
+        if (authenticated_) return std::pair{20, std::move(message)};
         else reject(std::move(message));
         break;
     }
     case 21:
-        if (authenticated_) deliver_(21, packet.at("ul").get_ref<const std::string&>());
+        if (authenticated_) return std::pair{21, packet.at("ul").get<std::string>()};
         break;
     case 24:
-        if (authenticated_) deliver_(24, packet.at("m").get_ref<const std::string&>());
+        if (authenticated_ && hasLease(4)) return std::pair{24, packet.at("m").get<std::string>()};
         break;
     case 22:
-        if (authenticated_) deliver_(22, packet.at("m").get_ref<const std::string&>());
+        if (authenticated_) return std::pair{22, packet.at("m").get<std::string>()};
         break;
     default: break;
     }
+    return std::nullopt;
 }
 void NativeAuth::receive(const std::string& ciphertext) {
-    std::lock_guard lock(mutex_);
+    std::unique_lock lock(mutex_);
     pendingCiphertext_ += ciphertext;
     try {
         const auto encrypted = crypto::base64Decode(pendingCiphertext_);
@@ -248,7 +301,11 @@ void NativeAuth::receive(const std::string& ciphertext) {
         plaintext.resize(plaintext.size() - padding);
         const auto packet = Json::parse(plaintext.begin(), plaintext.end());
         pendingCiphertext_.clear();
-        dispatch(packet);
+        const auto delivery = dispatch(packet);
+        // A Java skin reply may synchronously queue the next request. Never invoke
+        // application callbacks while holding the mutex they need to send it.
+        lock.unlock();
+        if (delivery) deliver_(delivery->first, delivery->second);
     } catch (const std::exception& error) {
         // Decode/parse failures retain the native ciphertext buffer. Successful
         // parse clears it before dispatch, so field failures do not retain it.

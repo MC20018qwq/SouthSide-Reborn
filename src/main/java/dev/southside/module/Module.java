@@ -105,7 +105,16 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
       this.setEnabled(!this.enabled.getValue());
    }
 
+   @Override
+   public boolean isEnabled() {
+      return super.isEnabled() && dev.southside.auth.ClientAccess.permits(dev.southside.auth.ClientAccess.MODULES);
+   }
+
    public void setEnabled(boolean enabled) {
+      if (enabled && !dev.southside.auth.ClientAccess.permits(dev.southside.auth.ClientAccess.MODULES)) {
+         Notification.show("Authorization", "Please sign in or wait for reconnection.", Notification.NotificationType.WARN);
+         return;
+      }
       if (enabled == this.enabled.getValue()) {
          return;
       }

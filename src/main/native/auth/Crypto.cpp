@@ -142,6 +142,22 @@ Bytes aes256Ecb(std::span<const std::uint8_t> value, std::span<const std::uint8_
     if (value.size() % 16) throw std::invalid_argument("ECB input is not block aligned");
     return cipher(BCRYPT_CHAIN_MODE_ECB, value, key, encrypt);
 }
+bool verifyP256(std::span<const std::uint8_t> publicXY, std::span<const std::uint8_t> value,
+                std::span<const std::uint8_t> signature) {
+    if (publicXY.size() != 64 || signature.size() != 64) return false;
+    Algorithm provider;
+    check(BCryptOpenAlgorithmProvider(&provider.handle, BCRYPT_ECDSA_P256_ALGORITHM, nullptr, 0), "ECDSA provider unavailable");
+    BCRYPT_ECCKEY_BLOB header{BCRYPT_ECDSA_PUBLIC_P256_MAGIC, 32};
+    Bytes blob(sizeof(header) + publicXY.size());
+    std::copy_n(reinterpret_cast<const std::uint8_t*>(&header), sizeof(header), blob.begin());
+    std::copy(publicXY.begin(), publicXY.end(), blob.begin() + sizeof(header));
+    SymmetricKey key;
+    check(BCryptImportKeyPair(provider.handle, nullptr, BCRYPT_ECCPUBLIC_BLOB, &key.handle,
+        blob.data(), sizeOf(blob.size()), 0), "Access public key import failed");
+    const auto digest = sha256(value);
+    return BCryptVerifySignature(key.handle, nullptr, input(digest), sizeOf(digest.size()),
+        input(signature), sizeOf(signature.size()), 0) >= 0;
+}
 Bytes randomBytes(std::size_t count) {
     Bytes result(count);
     if (count) check(BCryptGenRandom(nullptr, result.data(), sizeOf(count), BCRYPT_USE_SYSTEM_PREFERRED_RNG),

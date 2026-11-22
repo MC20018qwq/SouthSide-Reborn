@@ -22,6 +22,8 @@ public:
     void receive(const std::string& ciphertext);
     bool reconnect();
     bool authenticated();
+    bool access(int capability);
+    bool renewAccess();
     void disconnected();
     bool chat(const std::string& message);
     bool skin(const std::string& request);
@@ -37,9 +39,12 @@ private:
         std::chrono::seconds timeout = std::chrono::seconds(60));
     std::string encode(const nlohmann::json& packet) const;
     bool send(const nlohmann::json& packet);
-    void dispatch(const nlohmann::json& packet);
+    std::optional<std::pair<int, std::string>> dispatch(const nlohmann::json& packet);
     void profileResponse(int type, const nlohmann::json& packet);
     void finish(bool success);
+    bool acceptLease(const nlohmann::json& packet);
+    bool hasLease(int capability) const;
+    void revokeLease();
     void reject(std::string error);
     std::string failure(const char* fallback);
     std::mutex mutex_;
@@ -50,6 +55,9 @@ private:
     bool pending_ = false, profileComplete_ = false;
     bool authenticated_ = false;
     Profile profile_;
+    int leaseCapabilities_ = 0;
+    std::chrono::steady_clock::time_point leaseExpiry_{}, leaseRequestAt_{};
+    std::string leaseChallenge_;
     std::string currentToken_, encodedToken_, error_, pendingCiphertext_;
     std::string authenticatedUsername_, authenticatedPasswordHash_;
 };
