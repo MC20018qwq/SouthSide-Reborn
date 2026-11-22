@@ -24,6 +24,7 @@ public:
     bool authenticated();
     void disconnected();
     bool chat(const std::string& message);
+    bool skin(const std::string& request);
     bool presence(const std::string& uuid, bool enabled);
 private:
     struct Profile {

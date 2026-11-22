@@ -1,5 +1,6 @@
 package wtf.southside;
 
+import dev.southside.netease.skin.NelSkinServer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -64,6 +65,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
     private native boolean authenticated0(long handle);
     private native void release0(long handle);
     private native boolean chat0(long handle, byte[] message);
+    private native boolean skin0(long handle, byte[] request);
     private native boolean presence0(long handle, String uuid, boolean enabled);
 
     public static boolean initializeLogin() {
@@ -157,6 +159,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             shutdownHttpClients();
             if (handle != 0) release0(handle);
             UserUUIDList.clear();
+            NelSkinServer.disconnected();
         }
     }
 
@@ -223,6 +226,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             value.abort();
             disconnected0(handle);
             UserUUIDList.clear();
+            NelSkinServer.disconnected();
             return true;
         }
     }
@@ -240,6 +244,10 @@ public final class NativeWebsocketClient extends WebsocketClient {
     @Override public boolean sendChatMessage(String message) {
         return isConnected() && message != null && chat0(nativeHandle, message.getBytes(StandardCharsets.UTF_8));
     }
+    @Override public boolean sendSkinRequest(String request) {
+        return isConnected() && request != null && request.length() <= 8192
+                && skin0(nativeHandle, request.getBytes(StandardCharsets.UTF_8));
+    }
     @Override public boolean updateLocalPresence(String uuid, boolean enabled) {
         return isConnected() && uuid != null && presence0(nativeHandle, uuid, enabled);
     }
@@ -254,6 +262,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             case 20 -> UserUUIDList.enqueueServerError(text);
             case 21 -> UserUUIDList.parseOnlineUserList(text);
             case 22 -> UserUUIDList.enqueueChatMessage(text);
+            case 24 -> NelSkinServer.receive(text);
         }
     }
 

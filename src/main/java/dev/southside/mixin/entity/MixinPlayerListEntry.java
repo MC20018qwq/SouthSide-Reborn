@@ -2,6 +2,7 @@ package dev.southside.mixin.entity;
 
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
+import dev.southside.netease.skin.NelSkins;
 import dev.southside.module.impl.render.PlayerAppearance;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -71,6 +72,11 @@ public abstract class MixinPlayerListEntry {
       cancellable = true
    )
    private static void onTexturesSupplierHead(GameProfile profile, CallbackInfoReturnable<Supplier<SkinTextures>> callbackInfoReturnable) {
+      Supplier<SkinTextures> nelSkins = NelSkins.texturesSupplier(profile);
+      if (nelSkins != null) {
+         callbackInfoReturnable.setReturnValue(nelSkins);
+         return;
+      }
       if (shouldUseDefaultSkins()) {
          SkinTextures defaultSkin = DefaultSkinHelper.getSkinTextures(profile);
          callbackInfoReturnable.setReturnValue(() -> defaultSkin);

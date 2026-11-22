@@ -37,6 +37,8 @@ final class AccountStore implements AutoCloseable {
         try { Flyway.configure().dataSource(pool).locations("classpath:db/migration").load().migrate(); }
         catch (RuntimeException failure) { pool.close(); throw failure; }
     }
+    Connection connection() throws SQLException { return pool.getConnection(); }
+
     static void validateUsername(String username) {
         if (username.isEmpty() || username.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isISOControl(c))
                 || username.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 255)

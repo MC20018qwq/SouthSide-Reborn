@@ -18,6 +18,7 @@ import codexus.game.launcher.utils.GameVersionUtil;
 import codexus.heypixel.plugin.HeypixelProtocolPlugin;
 import codexus.interceptors.Interceptor;
 import dev.southside.data.*;
+import dev.southside.netease.skin.NelSkins;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
@@ -154,7 +155,10 @@ public final class NelRuntime implements AutoCloseable {
     public ServerEndpoint joinGame(String serverId, ServerRole role) throws Exception {
         var user = selectedUser();
         for (Game game : games.values()) {
-            if (game.accountId().equals(user.UserId) && game.serverId().equals(serverId) && game.role().equals(role.name())) return endpoint(game.interceptor());
+            if (game.accountId().equals(user.UserId) && game.serverId().equals(serverId) && game.role().equals(role.name())) {
+                NelSkins.register(game.interceptor().getLocalPort(), serverId, role.name(), user.UserId, user.AccessToken);
+                return endpoint(game.interceptor());
+            }
         }
         progress.accept("正在获取服务器地址和版本…");
         var details = requireData(launcher().queryNetGameDetailById(user.UserId, user.AccessToken, serverId));
@@ -180,6 +184,7 @@ public final class NelRuntime implements AutoCloseable {
         try {
             ServerEndpoint endpoint = endpoint(interceptor);
             InterConn.gameStart(user.UserId, user.AccessToken, serverId).join();
+            NelSkins.register(interceptor.getLocalPort(), serverId, role.name(), user.UserId, user.AccessToken);
             games.put(interceptor.Identifier.toString(), new Game(user.UserId, serverId, role.name(), interceptor));
             return endpoint;
         } catch (RuntimeException error) { interceptor.close(); throw error; }
@@ -218,7 +223,10 @@ public final class NelRuntime implements AutoCloseable {
 
     public List<InterceptedGame> shutdownGame(String guid) {
         Game game = games.remove(guid);
-        if (game != null) game.interceptor().close();
+        if (game != null) {
+            NelSkins.unregister(game.interceptor().getLocalPort());
+            game.interceptor().close();
+        }
         return games();
     }
 
@@ -227,7 +235,13 @@ public final class NelRuntime implements AutoCloseable {
         return accounts.select(selectedAccount, account -> authenticateSavedAccount(account, null, null));
     }
 
-    void maintain() { if (launcher != null) accounts.maintain(launcher); }
+    void maintain() {
+        if (launcher != null) accounts.maintain(launcher);
+        for (Game game : games.values()) {
+            var user = accounts.getAvailableUser(game.accountId());
+            NelSkins.refresh(game.interceptor().getLocalPort(), game.accountId(), user == null ? null : user.AccessToken);
+        }
+    }
 
     private static ServerEndpoint endpoint(Interceptor interceptor) {
         String address = interceptor.getLocalAddress();
@@ -250,7 +264,10 @@ public final class NelRuntime implements AutoCloseable {
     }
 
     @Override public void close() {
-        for (Game game : games.values()) game.interceptor().close();
+        for (Game game : games.values()) {
+            NelSkins.unregister(game.interceptor().getLocalPort());
+            game.interceptor().close();
+        }
         games.clear();
         if (heypixel != null) { heypixel.close(); heypixel = null; }
         accounts.close();

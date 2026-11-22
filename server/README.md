@@ -62,3 +62,11 @@ docker compose exec -T auth /opt/southside/bin/southside-auth-server list-users
 ## 当前 systemd 部署的远程发卡
 
 使用 `python server/tools/remote_cards.py issue --count 100 --days forever`，从仓库根目录运行并按提示输入 SSH 密码。脚本通过 SSH 调用当前部署的原生发卡命令，保存 TXT，并核验数据库中的期限和兑换状态。支持断线后的 `recover` 下载。完整用法见 [SSH 发卡说明](../docs/card-issuance.md)。
+
+## 共享网易皮肤
+
+内置 NEL 客户端通过现有认证 WSS 连接查询和上报皮肤来源。服务端使用 PostgreSQL 保存 `skin_cache`（签名）、`skin_sources`（CDN 来源及持久化生成队列）、`skin_imports`（缓存导入记录），统一调用 MineSkin 免费接口生成缺失签名。无需新增公网端口。
+
+首次启动自动执行 V2 迁移并导入服务端自带的 16,410 条签名缓存。也可先运行 `bin/southside-auth-server import-skins` 完成迁移和导入，再重启在线服务。重复导入不会覆盖已收集的新皮肤。已报告但未完成的任务在服务重启后继续处理；失败退避，认证/IRC 工作线程不等待皮肤生成。
+
+客户端不保存签名数据库，只保留会话内存缓存；部署时需要更新配套客户端 JAR，其中包含支持皮肤消息的新原生 DLL。导入工具、数据流和管理查询见 [网易皮肤说明](../docs/nel-skins.md)。

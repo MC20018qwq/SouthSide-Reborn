@@ -31,6 +31,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     private final AccountStore store;
     private final ServerConfig config;
     private final IrcChannel irc = new IrcChannel();
+    private final SkinService skins;
     private final ConcurrentHashMap<WebSocket, Session> sessions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Rate> attempts = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor workers;
@@ -39,12 +40,14 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     private volatile Exception startupError;
     private final AtomicBoolean stopped = new AtomicBoolean();
 
-    AuthServer(AccountStore store, ServerConfig config) {
+    AuthServer(AccountStore store, ServerConfig config) throws Exception {
         super(new InetSocketAddress(config.host(), config.port()), Math.min(4, config.workers()),
             List.of(new Draft_6455(List.of(new DefaultExtension()), 65536)));
         this.store = store; this.config = config;
+        skins = new SkinService(store);
         workers = new ThreadPoolExecutor(config.workers(), config.workers(), 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(config.maxConnections()), Thread.ofPlatform().name("auth-worker-", 0).factory());
+        setReuseAddr(true);
         setConnectionLostTimeout(30);
         setMaxPendingConnections(128);
     }
@@ -123,6 +126,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         final AtomicInteger queued = new AtomicInteger();
         final AtomicBoolean draining = new AtomicBoolean();
         final Rate messages = new Rate();
+        final Rate skinMessages = new Rate();
         volatile long deadline = System.currentTimeMillis() + 65000;
         Phase phase = Phase.NEW;
         AccountStore.Account account;
@@ -165,12 +169,25 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         }
         void handleApplication(String message) throws SQLException {
             if (System.currentTimeMillis() >= deadline) throw new ProtocolException("Session expired; reconnect.");
+            JsonObject packet = NativeProtocol.decode(message);
+            if (NativeProtocol.integer(packet, "t") == 23) {
+                if (!skinMessages.accept(1200, 60000)) {
+                    JsonObject error = new JsonObject();
+                    error.addProperty("rid", NativeProtocol.text(packet, "rid", 36));
+                    error.addProperty("status", "error"); error.addProperty("message", "Skin query rate exceeded");
+                    send(Map.of("t", 24, "m", error.toString()));
+                    return;
+                }
+                store.current(account.id(), hardware);
+                skins.handle(socket, account.id(), packet);
+                return;
+            }
             if (!messages.accept(120, 60000)) {
                 send(Map.of("t", 20, "m", "Too many requests."));
                 return;
             }
             store.current(account.id(), hardware);
-            try { irc.handle(socket, NativeProtocol.decode(message)); }
+            try { irc.handle(socket, packet); }
             catch (ProtocolException invalid) { send(Map.of("t", 20, "m", invalid.getMessage())); }
             catch (JsonParseException invalid) { send(Map.of("t", 20, "m", "Malformed application request.")); }
         }
@@ -232,6 +249,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     @Override public void close() {
         if (!stopped.compareAndSet(false, true)) return;
         maintenance.shutdownNow();
+        skins.close();
         try { stop(5000); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
         workers.shutdown();
         try { if (!workers.awaitTermination(10, TimeUnit.SECONDS)) workers.shutdownNow(); }

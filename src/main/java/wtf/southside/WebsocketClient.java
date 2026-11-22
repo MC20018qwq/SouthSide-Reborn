@@ -37,6 +37,8 @@ public abstract class WebsocketClient {
 
    public abstract boolean sendChatMessage(String message);
 
+   public boolean sendSkinRequest(String request) { return false; }
+
    public abstract boolean updateLocalPresence(String uuid, boolean pvpEnabled);
 
    public abstract boolean clearLocalPresence();

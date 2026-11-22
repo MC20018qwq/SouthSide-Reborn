@@ -221,3 +221,19 @@ Java_wtf_southside_NativeWebsocketClient_presence0(JNIEnv* env, jobject, jlong h
     } catch (const std::exception& failure) { throwJava(env, failure.what()); }
     return JNI_FALSE;
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_wtf_southside_NativeWebsocketClient_skin0(JNIEnv* env, jobject, jlong handle, jbyteArray text) {
+    using namespace southside::auth;
+    try {
+        if (auto self = session(handle)) {
+            if (text == nullptr) return JNI_FALSE;
+            const auto size = env->GetArrayLength(text);
+            if (size < 1 || size > 8192) return JNI_FALSE;
+            std::string request(size, '\0');
+            env->GetByteArrayRegion(text, 0, size, reinterpret_cast<jbyte*>(request.data()));
+            if (!env->ExceptionCheck() && self->auth->skin(request)) return JNI_TRUE;
+        }
+    } catch (const std::exception& failure) { throwJava(env, failure.what()); }
+    return JNI_FALSE;
+}

@@ -146,6 +146,14 @@ bool NativeAuth::chat(const std::string& message) {
     std::lock_guard lock(mutex_);
     return authenticated_ && send({{"t", 7}, {"m", message}});
 }
+bool NativeAuth::skin(const std::string& request) {
+    std::lock_guard lock(mutex_);
+    if (!authenticated_ || request.size() > 8192) return false;
+    auto packet = Json::parse(request);
+    if (!packet.is_object()) return false;
+    packet["t"] = 23;
+    return send(packet);
+}
 bool NativeAuth::presence(const std::string& uuid, bool enabled) {
     std::lock_guard lock(mutex_);
     return authenticated_ && send({{"t", 6}, {"ui", uuid}, {"a", enabled}});
@@ -217,6 +225,9 @@ void NativeAuth::dispatch(const Json& packet) {
     }
     case 21:
         if (authenticated_) deliver_(21, packet.at("ul").get_ref<const std::string&>());
+        break;
+    case 24:
+        if (authenticated_) deliver_(24, packet.at("m").get_ref<const std::string&>());
         break;
     case 22:
         if (authenticated_) deliver_(22, packet.at("m").get_ref<const std::string&>());

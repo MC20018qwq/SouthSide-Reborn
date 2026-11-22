@@ -24,6 +24,10 @@ public final class ServerMain {
                         }
                     }
                     case "migrate" -> { exact(args, 1); System.out.println("PostgreSQL schema is current."); }
+                    case "import-skins" -> {
+                        exact(args, 1); new SkinStore(store).importBundled();
+                        System.out.println("Shared skin seed is current.");
+                    }
                     case "create-user" -> {
                         if (args.length < 2 || args.length > 3) throw new IllegalArgumentException("create-user USER [DAYS|forever]");
                         Integer days = args.length == 3 ? days(args[2]) : null;
@@ -72,6 +76,7 @@ public final class ServerMain {
             Commands:
               serve
               migrate
+              import-skins
               create-user USER [DAYS|forever]
               issue-card DAYS|forever [COUNT]
               list-users
