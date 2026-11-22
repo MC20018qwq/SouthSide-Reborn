@@ -3,6 +3,9 @@ plugins {
     id 'fabric-loom' version "${loom_version}"
 }
 
+// Use the slim Win64 runtime for development and Fabric nested dependencies.
+apply from: 'gradle/onnxruntime-windows.gradle'
+
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }

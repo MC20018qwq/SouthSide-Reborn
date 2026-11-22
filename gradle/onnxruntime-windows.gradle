@@ -1,0 +1,94 @@
+import org.gradle.api.artifacts.transform.CacheableTransform
+import org.gradle.api.artifacts.transform.InputArtifact
+import org.gradle.api.artifacts.transform.TransformAction
+import org.gradle.api.artifacts.transform.TransformOutputs
+import org.gradle.api.artifacts.transform.TransformParameters
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.file.FileSystemLocation
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+/** Keeps the original Java API and Win64 DLL bytes; drops other platforms and debug symbols. */
+@CacheableTransform
+abstract class WindowsOnnxRuntime implements TransformAction<TransformParameters.None> {
+    @InputArtifact
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract Provider<FileSystemLocation> getInputArtifact()
+
+    @Override
+    void transform(TransformOutputs outputs) {
+        File input = inputArtifact.get().asFile
+        if (!input.name.startsWith('onnxruntime-') || input.name.endsWith('-sources.jar') || input.name.endsWith('-javadoc.jar')) {
+            outputs.file(input)
+            return
+        }
+        String nativePrefix = 'ai/onnxruntime/native/'
+        Set<String> requiredNatives = [
+            nativePrefix + 'win-x64/onnxruntime.dll',
+            nativePrefix + 'win-x64/onnxruntime4j_jni.dll'
+        ] as Set
+        Set<String> requiredEntries = requiredNatives + [
+            'ai/onnxruntime/OrtEnvironment.class',
+            'ai/onnxruntime/OrtSession.class',
+            'META-INF/MANIFEST.MF',
+            'ThirdPartyNotices.txt'
+        ]
+        new ZipFile(input).withCloseable { source ->
+            requiredEntries.each { name ->
+                ZipEntry entry = source.getEntry(name)
+                if (entry == null || entry.directory || entry.size <= 0) {
+                    throw new GradleException("ONNX Runtime is missing required entry ${name} in ${input.name}; review the Win64 packaging rule")
+                }
+            }
+            List<? extends ZipEntry> entries = Collections.list(source.entries())
+            Set<String> windowsDlls = entries.findAll {
+                !it.directory && it.name.startsWith(nativePrefix + 'win-x64/') && it.name.toLowerCase(Locale.ROOT).endsWith('.dll')
+            }.collect { it.name } as Set
+            if (windowsDlls != requiredNatives) {
+                throw new GradleException('ONNX Runtime changed its Win64 native dependencies; review the packaging rule before upgrading')
+            }
+            // Preserve the filename so Loom keeps the original Fabric dependency ID (no synthetic classifier).
+            File output = outputs.file(input.name)
+            new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(output))).withCloseable { target ->
+                entries.findAll { entry ->
+                    String name = entry.name
+                    !entry.directory && !name.toLowerCase(Locale.ROOT).endsWith('.pdb') && !name.toLowerCase(Locale.ROOT).contains('.dsym/') &&
+                        (!name.startsWith(nativePrefix) || requiredNatives.contains(name))
+                }.sort { left, right ->
+                    int manifestOrder = (left.name == 'META-INF/MANIFEST.MF' ? 0 : 1) <=> (right.name == 'META-INF/MANIFEST.MF' ? 0 : 1)
+                    manifestOrder != 0 ? manifestOrder : left.name <=> right.name
+                }.each { entry ->
+                    // Preserve entry bytes, with deterministic ordering and timestamps.
+                    ZipEntry packed = new ZipEntry(entry.name)
+                    packed.time = 0L
+                    target.putNextEntry(packed)
+                    source.getInputStream(entry).withCloseable { it.transferTo(target) }
+                    target.closeEntry()
+                }
+            }
+        }
+    }
+}
+
+def onnxPlatform = Attribute.of('southside.onnxruntime.platform', String)
+
+dependencies {
+    // Tag artifacts rather than component variants so normal variant selection still works.
+    artifactTypes.maybeCreate(ArtifactTypeDefinition.JAR_TYPE).attributes.attribute(onnxPlatform, 'universal')
+    registerTransform(WindowsOnnxRuntime) {
+        from.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
+            .attribute(onnxPlatform, 'universal')
+        to.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
+            .attribute(onnxPlatform, 'windows-x64')
+    }
+}
+
+// Includes Loom's includeInternal configuration as well as development runtime/compile classpaths.
+configurations.configureEach {
+    if (canBeResolved) attributes.attribute(onnxPlatform, 'windows-x64')
+}
