@@ -162,8 +162,8 @@ public final class NelRuntime implements AutoCloseable {
         if (address.Ip == null || address.Ip.isBlank() || address.Port <= 0) throw new IOException("服务器未返回可用地址");
         EnumGameVersion version = selectVersion(details.McVersionList);
         String versionName = GameVersionUtil.getGameVersionFromEnum(version);
-        progress.accept("正在准备网易 " + versionName + " 认证文件…");
-        InstallerService.prepareAuthenticationFiles(user.UserId, user.AccessToken, launcher(), version).join();
+        progress.accept("正在准备网易 " + versionName + " 认证数据…");
+        InstallerService.prepareAuthentication(user.UserId, user.AccessToken, launcher(), version).join();
         progress.accept("正在准备服务器组件…");
         String mods = DotNetJson.serialize(InstallerService.installGameMods(user.UserId, user.AccessToken, version, launcher(), serverId, false).join());
         initializePlugins();
