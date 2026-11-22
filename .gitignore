@@ -18,3 +18,5 @@ auth.dat
 auth.dat.tmp
 !server/.dockerignore
 SouthCredentials.dat
+__pycache__/
+*.py[cod]

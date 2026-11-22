@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Document Version="2">
+    <Protection InputFileName="southside_auth.dll" Options="335616" VMCodeSectionName=".???" VMComplexity="20">
+        <Procedures>
+            <Procedure MapAddress="southside::auth::NativeAuth::encode(nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long long, unsigned long long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; const&amp;) const" Options="0" CompilationType="2" />
+            <Procedure MapAddress="southside::auth::NativeAuth::send(nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long long, unsigned long long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; const&amp;)" Options="0" CompilationType="2" />
+            <Procedure MapAddress="southside::auth::NativeAuth::profileResponse(int, nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long long, unsigned long long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; const&amp;)" Options="0" CompilationType="2" />
+            <Procedure MapAddress="southside::auth::NativeAuth::dispatch(nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long long, unsigned long long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; const&amp;)" Options="0" CompilationType="2" />
+            <Procedure MapAddress="southside::auth::NativeAuth::receive(std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const&amp;)" Options="0" CompilationType="1" />
+            <Procedure MapAddress="southside::auth::matchesLoginToken(std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, long long)" Options="0" CompilationType="2" />
+            <Procedure MapAddress="southside::auth::decodeLoginToken[abi:cxx11](std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;)" Options="0" />
+            <Procedure MapAddress="southside::auth::readSavedCredentials()" Options="0" CompilationType="1" />
+        </Procedures>
+    </Protection>
+</Document>
