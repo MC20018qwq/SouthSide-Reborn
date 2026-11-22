@@ -201,13 +201,11 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
 
    @ModifyVariable(
       method = {"Lnet/minecraft/client/MinecraftClient;setScreen(Lnet/minecraft/client/gui/screen/Screen;)V"},
-      at = @At(
-         value = "FIELD",
-         target = "Lnet/minecraft/client/MinecraftClient;currentScreen:Lnet/minecraft/client/gui/screen/Screen;",
-         shift = Shift.AFTER
-      ),
+      at = @At("HEAD"),
       ordinal = 0,
-      argsOnly = true
+      argsOnly = true,
+      require = 1,
+      allow = 1
    )
    private Screen modifySetScreen(Screen screen) {
       return MenuScreens.route(this.currentScreen, screen);

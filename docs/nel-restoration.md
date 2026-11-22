@@ -1,6 +1,8 @@
 # NEL 内置进服
 
-入口位于 Southside 主菜单“NEL 内置进服”，以及多人游戏页左上角，避免与 ViaFabricPlus 的右上角入口重叠。
+入口位于 Southside 主菜单“NEL 内置进服”、原版主菜单原 Realms 按钮位置，以及多人游戏页左上角，避免与 ViaFabricPlus 的右上角入口重叠。
+
+关闭 ClientSettings 的 Custom Main Menu 后，从多人游戏、设置或 NEL 页面返回时会重新检查当前开关，使用原版主菜单。主菜单路由在 setScreen 开始时只执行一次，不再挂到 currentScreen 的多处读写上。
 
 ## 公共组件
 

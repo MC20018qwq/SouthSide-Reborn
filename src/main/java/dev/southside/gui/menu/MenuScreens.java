@@ -33,8 +33,10 @@ public final class MenuScreens {
 
     public static Screen route(Screen previous, Screen next) {
         if (MinecraftClient.getInstance().world != null) return next;
-        if ((next == null || next instanceof TitleScreen) && enabled()) next = new SouthsideMenuScreen();
-        else if (next instanceof SouthsideMenuScreen && !enabled()) next = new TitleScreen();
+        boolean customMainMenu = enabled();
+        // Child screens can retain a Southside menu as their parent after the option is disabled.
+        if (next instanceof SouthsideMenuScreen && !customMainMenu) next = new TitleScreen();
+        else if ((next == null || next instanceof TitleScreen) && customMainMenu) next = new SouthsideMenuScreen();
         if (previous instanceof SouthsideMenuScreen || next instanceof SouthsideMenuScreen) {
             MenuScene.INSTANCE.releasePointer();
         }

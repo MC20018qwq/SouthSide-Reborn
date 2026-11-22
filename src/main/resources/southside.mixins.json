@@ -55,6 +55,7 @@
     "gui.MixinReconfiguringScreen",
     "gui.MixinScreen",
     "gui.MixinMenuScreen",
+    "gui.MixinTitleScreen",
     "input.MixinMenuMouse",
     "gui.MixinMenuDrawContext",
     "gui.MixinMenuSlider",
