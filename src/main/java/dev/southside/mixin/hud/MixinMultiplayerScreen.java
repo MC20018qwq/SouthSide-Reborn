@@ -18,6 +18,6 @@ public abstract class MixinMultiplayerScreen extends Screen {
     private void addNelEntry(CallbackInfo callback) {
         addDrawableChild(ButtonWidget.builder(Text.literal("NEL 内置进服"),
                 button -> client.setScreen(new NelScreen(this)))
-                .dimensions(width - 114, 5, 106, 20).build());
+                .dimensions(8, 5, 106, 20).build());
     }
 }

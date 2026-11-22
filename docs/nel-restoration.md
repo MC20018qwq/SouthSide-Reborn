@@ -1,6 +1,6 @@
 # NEL 内置进服
 
-入口位于 Southside 主菜单“NEL 内置进服”，以及多人游戏页右上角。
+入口位于 Southside 主菜单“NEL 内置进服”，以及多人游戏页左上角，避免与 ViaFabricPlus 的右上角入口重叠。
 
 ## 公共组件
 
@@ -68,3 +68,9 @@ NelRuntime 现传入 new EntitySocks5()，与 Gateway 默认行为一致：对�
 使用项目实际 SDK JAR 在 JShell 手动建立本地上游套接字，经 Interceptor 接入后，上游 accept 成功，GameConnection.ServerChannel 为 active，管线包含 splitter / handler / pre-encoder / encoder，Socks5.Enabled=false，未出现该空指针。检查结束已关闭全部临时套接字、拦截器与 JShell。本项覆盖 SDK 上游通道初始化和本地 TCP 转发连接，不代表真实网易鉴权或完整进服通过。
 
 凭证记录使用项目 Gson 与已编译的 SavedAccount 实际序列化检查：旧记录解析为 COOKIE；密码记录输出字段为 id/channel/loginType/account/password；Cookie 记录输出字段为 id/channel/loginType/cookie。仅使用临时示例数据，未读取或改写用户账号文件。
+
+## ViaFabricPlus 版本选择
+
+安装 ViaFabricPlus 时，NEL 角色页和 Interceptors 页的 Join 都会给本次 ServerInfo 指定 1.20.6，然后交由 ViaFabricPlus 在连接时应用并在断开后恢复原先版本。没有安装时按原连接流程继续，不额外捆绑 ViaFabricPlus。适配加载失败会显示错误并取消本次连接。
+
+接口依据本地 ViaFabricPlus-4.0.5-BACKPORT.jar 核对：IServerInfo.viaFabricPlus$forceVersion 接收 ProtocolVersion；其中 v1_20_5 代表 1.20.5/1.20.6 共用协议。未修改普通多人服务器连接入口或全局默认版本。

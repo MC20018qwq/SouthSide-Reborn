@@ -14,6 +14,7 @@ import cc.polyfrost.oneconfig.utils.gui.BlurScreen;
 import dev.southside.Southside;
 import dev.southside.data.ServerEndpoint;
 import dev.southside.input.TextInputManager;
+import dev.southside.utils.compat.ViaFabricPlusCompatibility;
 import dev.southside.netease.ui.AccountListPage;
 import dev.southside.netease.ui.AddAccountPage;
 import dev.southside.netease.ui.InterceptorsPage;
@@ -235,8 +236,15 @@ public final class NelScreen extends Screen implements BlurScreen {
             showError("内置连接地址无效，请关闭该拦截器后重新进服");
             return;
         }
-        ConnectScreen.connect(this, client, address,
-                new ServerInfo("NEL", endpoint.address(), ServerInfo.ServerType.OTHER), false, null);
+        ServerInfo server = new ServerInfo("NEL", endpoint.address(), ServerInfo.ServerType.OTHER);
+        try {
+            ViaFabricPlusCompatibility.configureNelConnection(server);
+        } catch (IllegalStateException error) {
+            Southside.LOGGER.warn("NEL protocol selection failed", error);
+            showError(error.getMessage());
+            return;
+        }
+        ConnectScreen.connect(this, client, address, server, false, null);
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
