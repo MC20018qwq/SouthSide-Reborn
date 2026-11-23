@@ -7,3 +7,14 @@ pluginManagement {
 }
 rootProject.name = 'southside'
 include 'server'
+
+// Editable Codexus sources; Gateway remains a standalone application.
+include 'codexus'
+include 'codexus:csharpsup'
+include 'codexus:development-sdk'
+include 'codexus:cipher'
+include 'codexus:interceptors'
+include 'codexus:game-launcher'
+include 'codexus:gateway'
+include 'codexus:plugin-base1206'
+include 'codexus:plugin-heypixel'

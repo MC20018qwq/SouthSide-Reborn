@@ -207,11 +207,8 @@ public final class NelRuntime implements AutoCloseable {
         if (heypixel != null) return;
         progress.accept("正在初始化内置协议插件…");
         Interceptor.ensureLoaded();
-        // Fabric's nested JARs are outside java.class.path: register each actual module explicitly.
-        for (Class<?> module : List.of(Interceptor.class, Base1206.class, HeypixelProtocolPlugin.class)) {
-            Path source = Path.of(module.getProtectionDomain().getCodeSource().getLocation().toURI());
-            PacketManager.Instance.registerPacketClasses(ClassCatalog.classes(source, module.getClassLoader()));
-        }
+        // The generated index works with source modules and renamed cloud class directories.
+        PacketManager.Instance.registerPacketClasses(ClassCatalog.classPathClasses());
         new Base1206().onInitialize();
         var plugin = new HeypixelProtocolPlugin();
         try { plugin.initializeEmbedded(); heypixel = plugin; }

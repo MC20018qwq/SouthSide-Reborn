@@ -12,16 +12,18 @@ base { archivesName = project.archives_base_name }
 
 repositories {
     mavenCentral()
-    exclusiveContent {
-        forRepository { flatDir { name = 'embeddedCodexus'; dirs 'lib' } }
-        filter { includeGroup 'dev.codexus.embedded' }
-    }
 }
 
 loom {
     accessWidenerPath = file("src/main/resources/southside.accesswidener")
     mixin { defaultRefmapName = "southside-refmap.json" }
 }
+
+def codexusClientModules = [
+    ':codexus:csharpsup', ':codexus:development-sdk', ':codexus:cipher',
+    ':codexus:interceptors', ':codexus:game-launcher',
+    ':codexus:plugin-base1206', ':codexus:plugin-heypixel'
+]
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -36,20 +38,8 @@ dependencies {
     include "org.lwjgl:lwjgl-nanovg:3.3.3:natives-windows"
 
 
-    // Embedded Codexus Java SDK; Gateway is not a dependency.
-    def codexusModules = [
-        'codexus-csharpsup:0.1.0-port',
-        'codexus-development-sdk:0.1.0-port',
-        'codexus-cipher:0.1.0-port',
-        'codexus-interceptors:0.1.0-port',
-        'codexus-game-launcher:0.1.0-port',
-        'codexus-Codexus.Base1206.Plugin:1.0.0',
-        'codexus-Codexus.Heypixel.Plugin:2.3.3'
-    ]
-    codexusModules.each { module ->
-        implementation "dev.codexus.embedded:${module}"
-        include "dev.codexus.embedded:${module}"
-    }
+    // Source modules are compiled together and obfuscated with the client.
+    codexusClientModules.each { module -> implementation project(module) }
     [
         'com.fasterxml.jackson.core:jackson-annotations:2.18.3',
         'com.fasterxml.jackson.core:jackson-core:2.18.3',
@@ -113,4 +103,31 @@ tasks.register('buildNativeLogin', Exec) {
 tasks.named('processResources') {
     dependsOn 'buildNativeLogin'
     from(nativeDll) { into 'native/windows-x86_64' }
+}
+
+// Put Codexus bytecode in the main input to ZKM, not untransformed nested JARs.
+def codexusIndexDirectory = layout.buildDirectory.dir('generated/codexus-index')
+def mergeCodexusClassIndex = tasks.register('mergeCodexusClassIndex') {
+    codexusClientModules.each { path -> dependsOn "${path}:generateClassIndex" }
+    def indexes = codexusClientModules.collect { path -> project(path).layout.buildDirectory.file('generated/class-index/META-INF/codexus/classes') }
+    inputs.files(indexes)
+    outputs.dir(codexusIndexDirectory)
+    doLast {
+        def names = new TreeSet<String>()
+        indexes.each { index -> names.addAll(index.get().asFile.readLines('UTF-8').findAll { !it.isBlank() }) }
+        def destination = codexusIndexDirectory.get().file('META-INF/codexus/classes').asFile
+        destination.parentFile.mkdirs()
+        destination.setText(names.join('\n') + '\n', 'UTF-8')
+    }
+}
+tasks.named('jar') {
+    dependsOn mergeCodexusClassIndex
+    codexusClientModules.each { path ->
+        dependsOn "${path}:classes"
+        from(project(path).provider { project(path).sourceSets.main.output }) {
+            exclude 'META-INF/codexus/classes'
+        }
+    }
+    from(codexusIndexDirectory)
+    from('codexus/LICENSE') { into 'META-INF'; rename { 'LICENSE-Codexus.txt' } }
 }

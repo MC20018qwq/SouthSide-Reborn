@@ -68,3 +68,10 @@ python tool/obfuscate-southside.py --candidate-only
 - https://www.zelix.com/klassmaster/docs/tutorials/methodParameterChangesTutorial.html
 - https://www.zelix.com/klassmaster/docs/methodParameterChangesExcludeStatement.html
 - https://www.zelix.com/klassmaster/docs/methodParameterObfuscationExcludeStatement.html
+
+
+## Codexus source modules
+
+Codexus now lives in `codexus/` as eight editable Gradle modules. The seven client modules are flattened into the release JAR before ZKM, so their classes participate in every existing obfuscation profile instead of being preserved as nested dependencies. The standalone Gateway is imported but excluded from the client.
+
+The build generates a complete Codexus discovery index. Obfuscation rewrites this index and ServiceLoader descriptors, retains JSON/protocol field names and reflective/JNA method boundaries, and verifies public field order used by RPC decoding. Third-party dependency JARs remain unchanged. See `codexus/README.md` for module responsibilities and build commands.

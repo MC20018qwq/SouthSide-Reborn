@@ -386,6 +386,71 @@ def patch_jni_exports(data, new_internal):
     return bytes(result), changes
 
 
+def codexus_reflective_method(owner, name):
+    return owner.startswith('codexus/') and (
+        name in {'value', 'fromValue'} or name.startswith(('get', 'set', 'is'))
+        or owner.startswith('codexus/game/launcher/utils/MemoryOptimizer$'))
+
+
+def codexus_member_contracts(classes):
+    """Keep wire fields, Jackson hooks and JNA calls while renaming their classes."""
+    fields, methods = {}, {}
+    for owner, parsed in classes.items():
+        if not owner.startswith('codexus/'):
+            continue
+        pos = parsed.cp_end + 6
+        count = struct.unpack_from('>H', parsed.data, pos)[0]
+        raw_fields, pos = parsed.members(pos + 2 + count * 2)
+        raw_methods, pos = parsed.members(pos)
+        jackson = {index for index, text in parsed.utf.items()
+                   if text.startswith('Lcom/fasterxml/jackson/annotation/')}
+        def annotated(attributes):
+            return any(parsed.utf[index] in {'RuntimeVisibleAnnotations', 'RuntimeInvisibleAnnotations'}
+                       and any(U2(marker) in body for marker in jackson) for index, body in attributes)
+        fields[owner] = [(parsed.utf[name], parsed.utf[desc]) for flags, name, desc, attrs in raw_fields
+                         if flags & 0x0001 or annotated(attrs)]
+        methods[owner] = [(parsed.utf[name], parsed.utf[desc]) for flags, name, desc, attrs in raw_methods
+                          if codexus_reflective_method(owner, parsed.utf[name]) or annotated(attrs)]
+    return fields, methods
+
+
+def verify_codexus_contracts(archive, classes, mapping, fields, methods, index_names, service_entries):
+    checked_fields = checked_methods = 0
+    descriptor = lambda text: re.sub(r'L([^;]+);', lambda m: 'L' + mapping.get(m[1], m[1]) + ';', text)
+    for owner in fields:
+        actual = ClassFile(archive.read(mapping[owner] + '.class'))
+        actual_fields, actual_methods = actual.member_signatures()
+        field_set = {(name, desc) for _, name, desc in actual_fields}
+        method_set = {(name, desc) for _, name, desc in actual_methods}
+        for name, desc in fields[owner]:
+            if (name, descriptor(desc)) not in field_set:
+                raise RuntimeError('Codexus wire/JNA field changed: ' + owner + '.' + name)
+            checked_fields += 1
+        for name, desc in methods[owner]:
+            if (name, descriptor(desc)) not in method_set:
+                raise RuntimeError('Codexus reflective method changed: ' + owner + '.' + name)
+            checked_methods += 1
+        # RPC decoding enumerates public fields in declaration order.
+        original_order = [name for flags, name, _ in classes[owner].member_signatures()[0] if flags & 0x0001]
+        actual_order = [name for flags, name, _ in actual_fields if flags & 0x0001 and name in original_order]
+        if original_order != actual_order:
+            raise RuntimeError('Codexus public field order changed: ' + owner)
+    if index_names:
+        actual_index = archive.read('META-INF/codexus/classes').decode('utf-8').splitlines()
+        if actual_index != sorted(mapping[name].replace('/', '.') for name in index_names):
+            raise RuntimeError('Codexus discovery index is incomplete or stale')
+    for resource, implementations in service_entries.items():
+        if archive.read(resource).decode('utf-8').splitlines() != implementations:
+            raise RuntimeError('Codexus service provider descriptor mismatch: ' + resource)
+        for implementation in implementations:
+            parsed = ClassFile(archive.read(implementation.replace('.', '/') + '.class'))
+            if not any(flags & 0x0001 and name == '<init>' and desc == '()V'
+                       for flags, name, desc in parsed.member_signatures()[1]):
+                raise RuntimeError('Service provider lost its public no-argument constructor: ' + implementation)
+    return {'classes': len(fields), 'fields': checked_fields, 'methods': checked_methods,
+            'indexedClasses': len(index_names), 'serviceDescriptors': len(service_entries), 'publicFieldOrder': 'passed'}
+
+
 def virtual_method_contracts(classes, dependencies, java_home, rename_internal=False):
     """Resolve virtual method families and interface callbacks that must share method names."""
     with contextlib.ExitStack() as stack:
@@ -472,6 +537,7 @@ def virtual_method_contracts(classes, dependencies, java_home, rename_internal=F
                         if (key in external or node.startswith('dev/southside/mixin/')
                                 or node.startswith('dev/southside/input/WindowsTextInput$')
                                 or parsed.access & 0x2000 or parsed.super_name == 'java/lang/Record' or flags & 0x0100
+                                or codexus_reflective_method(node, name)
                                 or name in {'readObject', 'writeObject', 'readResolve', 'writeReplace'}
                                 or node == 'wtf/southside/NativeWebsocketClient' and name in
                                    {'connectTransport', 'sendServerMessage', 'receiveApplicationPacket'}):
@@ -659,6 +725,7 @@ def main():
             dst.writestr(entry, data)
     if not any('minecraft-merged-intermediary' in str(p) for p in dependencies):
         raise RuntimeError('The intermediary Minecraft dependency was not found.')
+    codexus_fields, codexus_methods = codexus_member_contracts(classes)
     method_contracts, method_renames, family_stats = virtual_method_contracts(classes, dependencies, args.java_home, strong)
     records = {name: parsed for name, parsed in classes.items() if parsed.super_name == 'java/lang/Record'}
     for name, parsed in records.items():
@@ -718,6 +785,10 @@ def main():
         'dev.southside.Southside onInitializeClient()',
         'dev.southside.cloud.CloudBootstrap onPreLaunch()',
     ]
+    for owner, fields in codexus_fields.items():
+        excludes.extend(owner.replace('/', '.') + ' ' + name for name, _ in fields)
+    for owner, methods in codexus_methods.items():
+        excludes.extend(owner.replace('/', '.') + ' ' + name + '(*)' for name, _ in methods)
     for owner, signatures in method_contracts.items():
         excludes.extend(pre_mapping.get(owner, owner).replace('/', '.') + ' ' + name + '(*)'
                         for name in sorted({method_renames.get((owner, name, desc), name) for name, desc in signatures}))
@@ -742,6 +813,8 @@ def main():
         'wtf.southside.NativeWebsocketClient sendServerMessage(java.lang.String)',
         'wtf.southside.NativeWebsocketClient receiveApplicationPacket(int, byte[])',
     ]
+    for owner, methods in codexus_methods.items():
+        signature_excludes.extend(owner.replace('/', '.') + ' ' + name + '(*)' for name, _ in methods)
     # Polymorphic families retain descriptors, including external SDK callbacks and record accessors.
     for owner, signatures in method_contracts.items():
         signature_excludes.extend(pre_mapping.get(owner, owner).replace('/', '.') + ' '
@@ -843,7 +916,23 @@ def main():
     binary_updates = {}
     moved_resources = {}
     jni_changes = []
+    codexus_index, codexus_services = [], {}
     with zipfile.ZipFile(source) as src:
+        if codexus_fields:
+            codexus_index = [name.replace('.', '/') for name in src.read('META-INF/codexus/classes').decode('utf-8').splitlines() if name]
+            if set(codexus_index) != set(codexus_fields) or len(codexus_index) != len(codexus_fields):
+                raise RuntimeError('Codexus source index does not match packaged source classes')
+            binary_updates['META-INF/codexus/classes'] = ('\n'.join(sorted(mapping[name].replace('/', '.') for name in codexus_index)) + '\n').encode('utf-8')
+            for entry in src.infolist():
+                if not entry.filename.startswith('META-INF/services/codexus.'):
+                    continue
+                service = entry.filename.removeprefix('META-INF/services/').replace('.', '/')
+                renamed_resource = 'META-INF/services/' + mapping[service].replace('/', '.')
+                providers = [line.split('#', 1)[0].strip() for line in src.read(entry).decode('utf-8').splitlines()]
+                providers = [mapping[name.replace('.', '/')].replace('/', '.') for name in providers if name]
+                moved_resources[entry.filename] = renamed_resource
+                binary_updates[entry.filename] = ('\n'.join(providers) + '\n').encode('utf-8')
+                codexus_services[renamed_resource] = providers
         mod = json.loads(src.read('fabric.mod.json'))
         native_name = mapping['wtf/southside/NativeWebsocketClient']
         new_package = native_name.rpartition('/')[0]
@@ -937,6 +1026,7 @@ def main():
             if (name, params) not in final_signatures[owner]:
                 raise RuntimeError('Changed parameter signature missing from output: ' + owner + '.' + name + params)
         framework_checks = verify_framework_contracts(src, dst, classes, mapping, mod, method_contracts, method_renames)
+        codexus_checks = verify_codexus_contracts(dst, classes, mapping, codexus_fields, codexus_methods, codexus_index, codexus_services)
     if hashlib.sha256(source.read_bytes()).hexdigest() != original_hash:
         raise RuntimeError('The source JAR changed during the build.')
     candidate = work / artifact_name
@@ -960,6 +1050,7 @@ def main():
         group = ('OneConfig' if old.startswith('cc/polyfrost/oneconfig/') else
                  'Meteor discordipc' if old.startswith('meteordevelopment/') else
                  'Orbit' if old.startswith('dev/southside/orbit/') else
+                 'Codexus source modules' if old.startswith('codexus/') else
                  'Mixin' if old.startswith('dev/southside/mixin/') else
                  'Southside/native bridge' if old.startswith('wtf/southside/') else 'Southside')
         groups[group][0] += 1
@@ -990,6 +1081,7 @@ def main():
         'rewrittenResources': list(resource_updates),
         'archiveAndResourceValidation': 'passed',
         'frameworkContracts': framework_checks,
+        'codexusContracts': codexus_checks,
         'referenceClassLoading': {'mode': 'resolve without class initialization using the referencing class loader',
                                   'classesRepaired': len(reference_repairs), 'resolverCallsRepaired': sum(reference_repairs.values())},
         'mixinMemberNames': 'All Mixin members explicitly excluded from renaming and shape-changing transformations.',
