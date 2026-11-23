@@ -603,11 +603,16 @@ def main():
     parser.add_argument('--zkm', type=Path, default=Path(r'C:\Users\winme\Desktop\git\zkm26crk\ZKM26.jar'))
     parser.add_argument('--java-home', type=Path, default=Path(r'C:\Program Files\Zulu\zulu-25'))
     parser.add_argument('--work-dir', type=Path, help='Defaults to PROJECT/build/obfuscation.')
-    parser.add_argument('--profile', choices=['stable', 'strong', 'max'], default='max')
+    parser.add_argument('--profile', choices=['stable', 'strong', 'max', 'cloud'], default='max')
     parser.add_argument('--candidate-only', action='store_true', help='Keep the checked candidate in the work directory without replacing the release JAR.')
     args = parser.parse_args()
+    if args.profile == 'cloud':
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        except ImportError:
+            parser.error('The cloud build requires the Python cryptography package for AES-256-GCM packaging.')
     strong = args.profile != 'stable'
-    maximum = args.profile == 'max'
+    maximum = args.profile in ('max', 'cloud')
     prefix = 'southside-zkm' + ('-' + args.profile if strong else '')
     project = args.project.resolve()
     source = (args.input or project / 'build/libs/southside-3.0.0.jar').resolve()
@@ -711,6 +716,7 @@ def main():
         'dev.southside.input.WindowsTextInput$* *',
         'cc.polyfrost.oneconfig.config.options.Option value',
         'dev.southside.Southside onInitializeClient()',
+        'dev.southside.cloud.CloudBootstrap onPreLaunch()',
     ]
     for owner, signatures in method_contracts.items():
         excludes.extend(pre_mapping.get(owner, owner).replace('/', '.') + ' ' + name + '(*)'
@@ -747,6 +753,13 @@ def main():
                                   + method_renames.get((owner, name, desc), name) + '(*)')
     signature_excludes = sorted(set(signature_excludes))
     print(f'Protected {len(parameter_boundaries)} direct Mixin method targets from parameter changes.', flush=True)
+    cloud_bootstrap = []
+    if args.profile == 'cloud':
+        cloud_bootstrap = [name.replace('/', '.') for name in classes
+                           if name.startswith(('dev/southside/cloud/', 'wtf/southside/NativeWebsocketClient',
+                                               'wtf/southside/WebsocketClient', 'wtf/southside/ApplicationPackets'))
+                           or name == 'wtf/southside/WebsocketState']
+        signature_excludes += [name + ' *(*)' for name in cloud_bootstrap]
     # Reference obfuscation is limited to internal static methods and never runs
     # inside Mixin classes or on transplanted Mixin members.
     reference_targets = [name.replace('/', '.') + ' static *(*)' for name in classes
@@ -765,6 +778,9 @@ def main():
                 continue
             owner = name.replace('/', '.')
             reference_targets.extend([owner + ' !native *(*)', owner + ' !final *'])
+    startup_body_exclusions = mixin_spec + ((' and\n    ' + ' and\n    '.join(cloud_bootstrap)) if cloud_bootstrap else '')
+    reference_exclusions = ['containedIn{' + name + ' *(*)} *.* *(*)' for name in [mixin_package + '.*'] + cloud_bootstrap]
+    reference_exclusions += ['containedIn{' + name + ' *(*)} *.* *' for name in [mixin_package + '.*'] + cloud_bootstrap]
     extra_name_options = ('          newMethodNameFile="' + zpath(member_names) + '"\n'
                           '          newFieldNameFile="' + zpath(member_names) + '"\n'
                           '          aggressiveMethodRenaming=true\n') if strong else ''
@@ -774,15 +790,14 @@ def main():
               'classpath ' + cp + ';\n\nopen "' + zpath(prepared) + '";\n\n'
               'exclude ' + '\n    and '.join(excludes) + ';\n\n'
               '// Mixin members must retain their names and bytecode shape.\n'
-              'obfuscateFlowExclude ' + mixin_spec + ';\n'
-              'stringEncryptionExclude ' + mixin_spec + ';\n'
-              'integerEncryptionExclude ' + mixin_spec + ';\n'
-              'longEncryptionExclude ' + mixin_spec + ';\n'
+              'obfuscateFlowExclude ' + startup_body_exclusions + ';\n'
+              'stringEncryptionExclude ' + startup_body_exclusions + ';\n'
+              'integerEncryptionExclude ' + startup_body_exclusions + ';\n'
+              'longEncryptionExclude ' + startup_body_exclusions + ';\n'
               'methodParameterChangesExclude ' + ' and\n    '.join(signature_excludes) + ';\n'
               'methodParameterObfuscationExclude ' + ' and\n    '.join(signature_excludes) + ';\n'
               'obfuscateReferencesInclude ' + ' and\n    '.join(reference_targets) + ';\n'
-              'obfuscateReferencesExclude containedIn{' + mixin_package + '.* *(*)} *.* *(*) and '
-              'containedIn{' + mixin_package + '.* *(*)} *.* *;\n\n'
+              'obfuscateReferencesExclude ' + ' and\n    '.join(reference_exclusions) + ';\n\n'
               'obfuscate changeLogFileOut="' + zpath(mapping_path) + '"\n'
               '          collapsePackagesWithDefault=""\n'
               '          newClassNameFile="' + zpath(names_file) + '"\n'
@@ -926,6 +941,14 @@ def main():
         raise RuntimeError('The source JAR changed during the build.')
     candidate = work / artifact_name
     candidate.write_bytes(temp_output.read_bytes())
+    cloud_report = None
+    if args.profile == 'cloud':
+        import importlib.util
+        cloud_spec = importlib.util.spec_from_file_location('southside_cloud_release', Path(__file__).with_name('cloud-release.py'))
+        cloud_module = importlib.util.module_from_spec(cloud_spec)
+        cloud_spec.loader.exec_module(cloud_module)
+        candidate, cloud_report = cloud_module.split_release(temp_output, classes, mapping, reference_repairs,
+                                                            ClassFile, output_dir, work, artifact_name)
     published = not args.candidate_only
     if published:
         pending = output_dir / (final.name + '.pending')
@@ -943,6 +966,7 @@ def main():
         groups[group][1] += old != mapping[old]
     report = {
         'profile': args.profile,
+        'cloudRelease': cloud_report,
         'strength': {'internalMethodFamilies': family_stats, 'exceptionObfuscation': 'heavy' if strong else 'none',
                      'referenceTargets': 'internal methods and non-final fields' if strong else 'internal static methods',
                      'methodParameterChanges': 'flowObfuscate' if maximum else 'none',

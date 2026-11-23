@@ -1,6 +1,5 @@
 package wtf.southside;
 
-import dev.southside.netease.skin.NelSkinServer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -23,7 +22,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
-import net.minecraft.client.MinecraftClient;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -32,7 +30,8 @@ public final class NativeWebsocketClient extends WebsocketClient {
     static { loadNativeLibrary(); }
     private static final Logger LOG = LogManager.getLogger(NativeWebsocketClient.class);
     private static final int PING_SECONDS = 3;
-    private static final int HEALTH_CHECK_SECONDS = 5;
+    // Allow several missed heartbeats before treating a quiet transport as lost.
+    private static final int HEALTH_CHECK_SECONDS = 30;
     private static final int MAX_RETRY_SECONDS = 30;
     private final AtomicBoolean windowOpen = new AtomicBoolean();
     private final HttpClient publicHttp = HttpClient.newHttpClient();
@@ -61,16 +60,21 @@ public final class NativeWebsocketClient extends WebsocketClient {
     private native boolean reconnect0(long handle);
     private native void onOpen0(long handle);
     private native void receive0(long handle, String packet);
-    private native void disconnected0(long handle);
+    private native void disconnected0(long handle, boolean revokeAccess);
     private native boolean authenticated0(long handle);
     private native boolean access0(long handle, int capability);
     private native boolean renewAccess0(long handle);
     private native void release0(long handle);
     private native boolean chat0(long handle, byte[] message);
-    private native boolean skin0(long handle, byte[] request);
     private native boolean presence0(long handle, String uuid, boolean enabled);
+    private native boolean cloud0(long handle, String request);
+
+    public boolean requestCloud(String request) {
+        return request != null && request.length() <= 2048 && isConnected() && cloud0(nativeHandle, request);
+    }
 
     public static boolean initializeLogin() {
+        if (dev.southside.cloud.CloudBootstrap.isLoaded()) return WebsocketClient.getInstance().hasAccess(7);
         NativeWebsocketClient connection = new NativeWebsocketClient();
         WebsocketClient.install(connection);
         return connection.showLogin();
@@ -165,8 +169,8 @@ public final class NativeWebsocketClient extends WebsocketClient {
             if (value != null) value.abort();
             shutdownHttpClients();
             if (handle != 0) release0(handle);
-            UserUUIDList.clear();
-            NelSkinServer.disconnected();
+            ApplicationPackets.clear();
+            dev.southside.cloud.CloudChannel.disconnected();
         }
     }
 
@@ -185,12 +189,23 @@ public final class NativeWebsocketClient extends WebsocketClient {
             if (handle == 0) return;
             value = socket;
             if (value != null) {
-                boolean stale = System.nanoTime() - lastReceived > TimeUnit.SECONDS.toNanos(HEALTH_CHECK_SECONDS);
-                if (!value.isInputClosed() && !value.isOutputClosed() && !stale) {
-                    try { if (renewAccess0(handle) && authenticated0(handle)) return; }
-                    catch (RuntimeException failure) { LOG.warn("Access renewal failed; reconnecting ({})", failure.getClass().getSimpleName()); }
+                long idleNanos = System.nanoTime() - lastReceived;
+                String reason;
+                if (value.isInputClosed() || value.isOutputClosed()) {
+                    reason = "transport closed";
+                } else if (idleNanos > TimeUnit.SECONDS.toNanos(HEALTH_CHECK_SECONDS)) {
+                    reason = "no inbound traffic for " + TimeUnit.NANOSECONDS.toSeconds(idleNanos) + " seconds";
+                } else {
+                    try {
+                        boolean renewed = renewAccess0(handle);
+                        boolean authorized = authenticated0(handle);
+                        if (renewed && authorized) return;
+                        reason = authorized ? "access renewal could not be sent" : "signed access expired or revoked";
+                    } catch (RuntimeException failure) {
+                        reason = "access renewal failed (" + failure.getClass().getSimpleName() + ")";
+                    }
                 }
-                clearSocket(value);
+                if (clearSocket(value)) LOG.warn("IRC connection reset: {}.", reason);
             }
         }
         if (reconnecting && System.nanoTime() - retryAt < 0) return;
@@ -211,8 +226,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
                 reconnecting = false;
                 retrySeconds = PING_SECONDS;
                 LOG.info("IRC reconnected and authenticated.");
-                MinecraftClient client = MinecraftClient.getInstance();
-                if (client != null) client.execute(UserUUIDList::syncLocalPresence);
+                ApplicationPackets.syncPresence();
                 return;
             }
             if (value != null) clearSocket(value);
@@ -223,6 +237,10 @@ public final class NativeWebsocketClient extends WebsocketClient {
 
     /** Serializes inbound callbacks with clearing their socket and resetting the native handshake. */
     private boolean clearSocket(WebSocket value) {
+        return clearSocket(value, false);
+    }
+
+    private boolean clearSocket(WebSocket value, boolean revokeAccess) {
         synchronized (receiveLock) {
             long handle;
             synchronized (transportLock) {
@@ -234,9 +252,9 @@ public final class NativeWebsocketClient extends WebsocketClient {
                 pendingSend = CompletableFuture.completedFuture(null);
             }
             value.abort();
-            disconnected0(handle);
-            UserUUIDList.clear();
-            NelSkinServer.disconnected();
+            disconnected0(handle, revokeAccess);
+            ApplicationPackets.clear();
+            dev.southside.cloud.CloudChannel.disconnected();
             return true;
         }
     }
@@ -254,10 +272,6 @@ public final class NativeWebsocketClient extends WebsocketClient {
     @Override public boolean sendChatMessage(String message) {
         return isConnected() && message != null && chat0(nativeHandle, message.getBytes(StandardCharsets.UTF_8));
     }
-    @Override public boolean sendSkinRequest(String request) {
-        return isConnected() && request != null && request.length() <= 8192
-                && skin0(nativeHandle, request.getBytes(StandardCharsets.UTF_8));
-    }
     @Override public boolean updateLocalPresence(String uuid, boolean enabled) {
         return isConnected() && uuid != null && presence0(nativeHandle, uuid, enabled);
     }
@@ -268,12 +282,8 @@ public final class NativeWebsocketClient extends WebsocketClient {
     /** Called by the native dispatcher with a UTF-8 payload from the authenticated session. */
     private void receiveApplicationPacket(int type, byte[] payload) {
         String text = new String(payload, StandardCharsets.UTF_8);
-        switch (type) {
-            case 20 -> UserUUIDList.enqueueServerError(text);
-            case 21 -> UserUUIDList.parseOnlineUserList(text);
-            case 22 -> UserUUIDList.enqueueChatMessage(text);
-            case 24 -> NelSkinServer.receive(text);
-        }
+        if (type == 31) dev.southside.cloud.CloudChannel.receive(text);
+        else if (type == 20 || type == 21 || type == 22) ApplicationPackets.receive(type, text);
     }
 
     private final class Listener implements WebSocket.Listener {
@@ -306,6 +316,15 @@ public final class NativeWebsocketClient extends WebsocketClient {
             }
             return null;
         }
+        @Override public CompletionStage<?> onPing(WebSocket value, ByteBuffer message) {
+            synchronized (receiveLock) {
+                if (socket != value) return null;
+                lastReceived = System.nanoTime();
+                // JDK WebSocket sends the Pong automatically; keep receiving callbacks.
+                value.request(1);
+            }
+            return null;
+        }
         @Override public CompletionStage<?> onPong(WebSocket value, ByteBuffer message) {
             synchronized (receiveLock) {
                 if (socket != value) return null;
@@ -315,10 +334,11 @@ public final class NativeWebsocketClient extends WebsocketClient {
             return null;
         }
         @Override public void onError(WebSocket value, Throwable error) {
-            if (clearSocket(value)) System.err.println("连接错误：" + error.getMessage());
+            if (clearSocket(value)) LOG.warn("IRC transport error ({}); reconnecting.", error.getClass().getSimpleName());
         }
         @Override public CompletionStage<?> onClose(WebSocket value, int code, String reason) {
-            clearSocket(value);
+            // The auth server uses 1008 when it rejects or expires a session.
+            if (clearSocket(value, code == 1008)) LOG.info("IRC connection closed by peer (code {}).", code);
             return null;
         }
     }

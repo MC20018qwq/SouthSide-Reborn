@@ -321,6 +321,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
       at = {@At("HEAD")}
    )
    private void onDisconnectHead(Screen disconnectionScreen, boolean transferring, CallbackInfo callbackInfo) {
+      dev.southside.netease.skin.NelSkins.disconnected();
       Southside.INSTANCE.getEventBus().post(new DisconnectEvent());
    }
 

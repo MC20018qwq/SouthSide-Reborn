@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Issue/recover Southside card batches over SSH; Python 3.10+ and Paramiko locally."""
 import argparse
+import base64
 import getpass
 import hashlib
 import json
@@ -14,12 +15,13 @@ import stat
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from urllib.parse import unquote, urlsplit
 
 CARD = re.compile(r"SS-[0-9A-F]{32}")
 BATCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
 REMOTE_ROOT = "/root/.southside-card-batches"
+WINDOWS_ROOT = "C:/Southside"
 
 
 def save_json(path, data):
@@ -130,20 +132,21 @@ def positive_count(value):
 
 
 def duration_value(value):
+    value = value.strip().lower()
     if value == "forever":
         return value
     try:
-        number = int(value)
+        number = int(value.removesuffix("d"))
         if 1 <= number <= 36500:
             return str(number)
     except ValueError:
         pass
-    raise argparse.ArgumentTypeError("days must be forever or 1..36500")
+    raise argparse.ArgumentTypeError("days must be forever or 1..36500 (30d and 1d are accepted)")
 
 
 def read_remote_json(sftp, path):
     with sftp.open(path, "rb") as stream:
-        return json.loads(stream.read().decode("utf-8"))
+        return json.loads(stream.read().decode("utf-8-sig"))
 
 
 def download_cards(sftp, remote, output):
@@ -164,33 +167,101 @@ def download_cards(sftp, remote, output):
     return len(cards)
 
 
+def powershell_literal(value):
+    if any(char in value for char in ('\0', '\r', '\n')):
+        raise ValueError("Invalid Windows path or argument")
+    return "'" + value.replace("'", "''") + "'"
+
+
+def run_powershell(client, script):
+    script = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; " + script
+    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    _, stdout, stderr = client.exec_command(
+        "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + encoded,
+        timeout=30,
+    )
+    output = stdout.read().decode("utf-8-sig", errors="replace")
+    errors = stderr.read().decode("utf-8-sig", errors="replace")
+    if stdout.channel.recv_exit_status() != 0:
+        raise RuntimeError("Remote Windows operation failed: " + (errors or output)[-2500:])
+    return output
+
+
+def start_windows_batch(client, sftp, remote, batch_id, request):
+    parent = remote.rsplit("/", 1)[0]
+    # Administrator and SYSTEM only, before any request or card file is written.
+    run_powershell(client, "$directory=" + powershell_literal(parent) + r"; New-Item -ItemType Directory -Path $directory -Force | Out-Null; & icacls $directory /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'Batch directory permissions failed' }")
+    sftp.mkdir(remote)
+    sftp.put(str(Path(__file__).with_name("remote_cards_worker.ps1")), remote + "/worker.ps1")
+    with sftp.open(remote + "/request.json", "w") as stream:
+        stream.write(json.dumps(request))
+    # Task Scheduler survives SSH termination; no password is stored in the task.
+    arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File " + '"' + remote + '/worker.ps1" -Directory "' + remote + '"'
+    script = (
+        "$name=" + powershell_literal("SouthsideCards-" + batch_id) + "; "
+        "$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument " + powershell_literal(arguments) + "; "
+        "$principal=New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; "
+        "$settings=New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew; "
+        "Register-ScheduledTask -TaskName $name -Action $action -Principal $principal -Settings $settings | Out-Null; "
+        "Start-ScheduledTask -TaskName $name"
+    )
+    run_powershell(client, script)
+
+
+def start_linux_batch(client, sftp, remote, request):
+    try:
+        sftp.mkdir(REMOTE_ROOT, mode=0o700)
+    except OSError:
+        if not stat.S_ISDIR(sftp.stat(REMOTE_ROOT).st_mode):
+            raise
+    sftp.chmod(REMOTE_ROOT, 0o700)
+    sftp.mkdir(remote, mode=0o700)
+    sftp.put(str(Path(__file__).resolve()), remote + "/worker.py")
+    sftp.chmod(remote + "/worker.py", 0o600)
+    with sftp.open(remote + "/request.json", "w") as stream:
+        stream.write(json.dumps(request))
+    sftp.chmod(remote + "/request.json", 0o600)
+    shell = ("umask 077; nohup python3 " + shlex.quote(remote + "/worker.py") +
+             " _run-batch " + shlex.quote(remote) + " </dev/null >" +
+             shlex.quote(remote + "/worker.log") + " 2>&1 &")
+    _, stdout, _ = client.exec_command(shell, timeout=15)
+    if stdout.channel.recv_exit_status() != 0:
+        raise RuntimeError("Remote worker could not be started; recover/check this batch before issuing another.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("issue", "recover"):
         command = commands.add_parser(name)
-        command.add_argument("--host", default="10.0.0.147")
+        command.add_argument("--host", default="10.10.10.5")
         command.add_argument("--port", type=int, default=22)
-        command.add_argument("--user", default="root")
+        command.add_argument("--user", default="Administrator")
+        command.add_argument("--platform", choices=("windows", "linux"), default="windows")
+        command.add_argument("--root", default=WINDOWS_ROOT, help="Windows server installation directory")
         command.add_argument("--key", type=Path, help="Optional SSH private key; otherwise prompt for password")
         command.add_argument("--output", type=Path, help="TXT destination; default is the repository's ignored .local-auth/cards directory")
         command.add_argument("--wait", type=int, default=180, help="Seconds to wait for the remote batch")
         if name == "issue":
             command.add_argument("--count", type=positive_count, default=100)
             command.add_argument("--days", type=duration_value, default="forever")
-            command.add_argument("--service", default="southside-auth.service")
+            command.add_argument("--service", help="Defaults to SouthsideAuth on Windows, southside-auth.service on Linux")
             command.add_argument("--launcher", default="/opt/southside/bin/southside-auth-server")
         else:
             command.add_argument("batch_id")
     args = parser.parse_args()
     if args.wait < 1:
         parser.error("--wait must be positive")
-    if args.user != "root":
+    if args.platform == "linux" and args.user != "root":
         parser.error("This deployment helper requires root to read the running service configuration.")
-    batch_id = (datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(4)) if args.command == "issue" else args.batch_id
+    batch_id = (datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(4)) if args.command == "issue" else args.batch_id
     if not BATCH.fullmatch(batch_id):
         parser.error("Invalid batch ID")
-    remote = REMOTE_ROOT + "/" + batch_id
+    args.root = args.root.replace("\\", "/").rstrip("/")
+    if args.platform == "windows" and (not re.match(r"^[A-Za-z]:/", args.root) or any(c in args.root for c in '"\r\n\0')):
+        parser.error("--root must be an absolute Windows path without quotes or control characters")
+    remote_root = args.root + "/card-batches" if args.platform == "windows" else REMOTE_ROOT
+    remote = remote_root + "/" + batch_id
     default_output = Path(__file__).resolve().parents[2] / ".local-auth" / "cards" / (batch_id + ".txt")
     output = (args.output or default_output).resolve()
     receipt = output.with_suffix(output.suffix + ".batch.json")
@@ -220,28 +291,16 @@ def main():
             if args.command == "issue":
                 output.parent.mkdir(parents=True, exist_ok=True)
                 save_json(receipt, {"batch_id": batch_id, "host": args.host, "port": args.port,
-                                   "user": args.user, "remote_directory": remote, "output": str(output),
+                                   "user": args.user, "platform": args.platform, "root": args.root,
+                                   "remote_directory": remote, "output": str(output),
                                    "count": args.count, "duration": args.days})
-                try:
-                    sftp.mkdir(REMOTE_ROOT, mode=0o700)
-                except OSError:
-                    if not stat.S_ISDIR(sftp.stat(REMOTE_ROOT).st_mode):
-                        raise
-                sftp.chmod(REMOTE_ROOT, 0o700)
-                sftp.mkdir(remote, mode=0o700)
-                sftp.put(str(Path(__file__).resolve()), remote + "/worker.py")
-                sftp.chmod(remote + "/worker.py", 0o600)
-                request = {"count": args.count, "duration": args.days,
-                           "service": args.service, "launcher": args.launcher}
-                with sftp.open(remote + "/request.json", "w") as stream:
-                    stream.write(json.dumps(request))
-                sftp.chmod(remote + "/request.json", 0o600)
-                shell = ("umask 077; nohup python3 " + shlex.quote(remote + "/worker.py") +
-                         " _run-batch " + shlex.quote(remote) + " </dev/null >" +
-                         shlex.quote(remote + "/worker.log") + " 2>&1 &")
-                _, stdout, _ = client.exec_command(shell, timeout=15)
-                if stdout.channel.recv_exit_status() != 0:
-                    raise RuntimeError("Remote worker could not be started; recover/check this batch before issuing another.")
+                request = {"count": args.count, "duration": args.days, "platform": args.platform,
+                           "service": args.service or ("SouthsideAuth" if args.platform == "windows" else "southside-auth.service"),
+                           "root": args.root, "launcher": args.launcher}
+                if args.platform == "windows":
+                    start_windows_batch(client, sftp, remote, batch_id, request)
+                else:
+                    start_linux_batch(client, sftp, remote, request)
             request = read_remote_json(sftp, remote + "/request.json")
             deadline = time.monotonic() + args.wait
             saved = False
@@ -272,7 +331,8 @@ def main():
         print("ERROR:", str(error) or "Interrupted", file=sys.stderr)
         print("Batch retained at:", remote, file=sys.stderr)
         print("Recovery command:", shlex.join(["python", str(Path(__file__).resolve()), "recover", batch_id,
-              "--host", args.host, "--port", str(args.port), "--output", str(output)]), file=sys.stderr)
+              "--host", args.host, "--port", str(args.port), "--user", args.user,
+              "--platform", args.platform, "--root", args.root, "--output", str(output)]), file=sys.stderr)
         return 1
     finally:
         client.close()

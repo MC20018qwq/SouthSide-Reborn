@@ -44,12 +44,17 @@ final class AccessLeases {
         payload.addProperty("nonce", nonce); payload.addProperty("issued", now); payload.addProperty("expires", expiry);
         payload.addProperty("capabilities", 7);
         byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+        return Map.of("lp", Base64.getEncoder().encodeToString(bytes), "ls", signPayload(bytes));
+    }
+
+    String signPayload(byte[] bytes) {
+        if (key == null) throw new ProtocolException("Server signing is not configured");
         try {
             Signature signer = Signature.getInstance("SHA256withECDSAinP1363Format");
             signer.initSign(key); signer.update(bytes);
-            return Map.of("lp", Base64.getEncoder().encodeToString(bytes), "ls", Base64.getEncoder().encodeToString(signer.sign()));
+            return Base64.getEncoder().encodeToString(signer.sign());
         } catch (java.security.GeneralSecurityException failure) {
-            throw new IllegalStateException("Could not sign access lease", failure);
+            throw new IllegalStateException("Could not sign server payload", failure);
         }
     }
 }

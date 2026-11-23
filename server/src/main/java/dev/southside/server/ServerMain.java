@@ -83,7 +83,7 @@ public final class ServerMain {
               enable USER | disable USER | reset-hwid USER
             Required environment: SOUTHSIDE_DB_URL, SOUTHSIDE_DB_USER, SOUTHSIDE_DB_PASSWORD
             Optional: SOUTHSIDE_BIND, SOUTHSIDE_PORT, SOUTHSIDE_DB_POOL, SOUTHSIDE_WORKERS,
-                      SOUTHSIDE_CLOUDFLARE_TUNNEL
+                      SOUTHSIDE_CLOUDFLARE_TUNNEL, SOUTHSIDE_REVERSE_PROXY, SOUTHSIDE_ALLOW_LEGACY_LOGIN, SOUTHSIDE_ACCESS_KEY_FILE, SOUTHSIDE_CLOUD_DIRECTORY
             """);
     }
 }

@@ -3,7 +3,7 @@ package dev.southside.server;
 import java.util.Map;
 
 record ServerConfig(String databaseUrl, String databaseUser, String databasePassword, String host,
-                    int port, int poolSize, int workers, int maxConnections, int sessionMinutes, boolean cloudflareTunnel, String accessKeyFile) {
+                    int port, int poolSize, int workers, int maxConnections, int sessionMinutes, boolean cloudflareTunnel, boolean reverseProxy, boolean allowLegacyLogin, String accessKeyFile) {
     static ServerConfig environment() {
         Map<String, String> env = System.getenv();
         String url = required(env, "SOUTHSIDE_DB_URL");
@@ -12,10 +12,12 @@ record ServerConfig(String databaseUrl, String databaseUser, String databasePass
             env.getOrDefault("SOUTHSIDE_BIND", "127.0.0.1"), integer(env, "SOUTHSIDE_PORT", 13789, 1, 65535),
             integer(env, "SOUTHSIDE_DB_POOL", 8, 1, 64), integer(env, "SOUTHSIDE_WORKERS", Math.min(8, Math.max(2, Runtime.getRuntime().availableProcessors())), 1, 64),
             integer(env, "SOUTHSIDE_MAX_CONNECTIONS", 512, 1, 10000), integer(env, "SOUTHSIDE_SESSION_MINUTES", 60, 1, 1440),
-            flag(env, "SOUTHSIDE_CLOUDFLARE_TUNNEL"), env.getOrDefault("SOUTHSIDE_ACCESS_KEY_FILE", "/etc/southside/access-lease.pk8"));
+            flag(env, "SOUTHSIDE_CLOUDFLARE_TUNNEL", false), flag(env, "SOUTHSIDE_REVERSE_PROXY", false),
+            flag(env, "SOUTHSIDE_ALLOW_LEGACY_LOGIN", true),
+            env.getOrDefault("SOUTHSIDE_ACCESS_KEY_FILE", "/etc/southside/access-lease.pk8"));
     }
-    private static boolean flag(Map<String, String> env, String name) {
-        String value = env.getOrDefault(name, "false");
+    private static boolean flag(Map<String, String> env, String name, boolean fallback) {
+        String value = env.getOrDefault(name, Boolean.toString(fallback));
         if (value.equalsIgnoreCase("true")) return true;
         if (value.equalsIgnoreCase("false")) return false;
         throw new IllegalArgumentException(name + " must be true or false");

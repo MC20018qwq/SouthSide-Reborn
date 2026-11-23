@@ -104,6 +104,16 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
    @Override
    public void onInitializeClient() {
       log("Loading Southside");
+      wtf.southside.ApplicationPackets.attach((type, text) -> {
+         switch (type) {
+            case 20 -> wtf.southside.UserUUIDList.enqueueServerError(text);
+            case 21 -> wtf.southside.UserUUIDList.parseOnlineUserList(text);
+            case 22 -> wtf.southside.UserUUIDList.enqueueChatMessage(text);
+         }
+      }, wtf.southside.UserUUIDList::clear, () -> {
+         MinecraftClient client = MinecraftClient.getInstance();
+         if (client != null) client.execute(wtf.southside.UserUUIDList::syncLocalPresence);
+      });
       if (!wtf.southside.NativeWebsocketClient.initializeLogin()) {
          WebsocketClient.getInstance().disconnect();
          throw new IllegalStateException("Native login closed without authentication");

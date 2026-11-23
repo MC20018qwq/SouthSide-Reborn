@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
+import dev.southside.netease.skin.NelSkins;
 import dev.southside.event.events.ServerSessionResetEvent;
 import dev.southside.event.events.GameJoinPostEvent;
 import dev.southside.event.events.GameJoinPreEvent;
@@ -32,6 +33,7 @@ import net.minecraft.network.packet.s2c.play.EnterReconfigurationS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameJoinS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import net.minecraft.network.packet.s2c.play.PositionFlag;
@@ -61,6 +63,11 @@ public class MixinClientPlayNetworkHandler {
    private ClientWorld world;
    @Unique
    private boolean worldAlreadyLoaded;
+
+   @Inject(method = "onPlayerList", at = @At("TAIL"))
+   private void onNelPlayerList(PlayerListS2CPacket packet, CallbackInfo callbackInfo) {
+      NelSkins.onPlayerList((ClientPlayNetworkHandler)(Object)this, packet);
+   }
 
    @Inject(method = "onPlayerAbilities", at = @At(value = "INVOKE",
       target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",

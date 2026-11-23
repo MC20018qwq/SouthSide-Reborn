@@ -3,6 +3,7 @@ package dev.southside.mixin.entity;
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
 import dev.southside.netease.skin.NelSkins;
+import dev.southside.mixininterfaces.PlayerSkinAccess;
 import dev.southside.module.impl.render.PlayerAppearance;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -15,13 +16,24 @@ import net.minecraft.client.util.SkinTextures.Model;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin({PlayerListEntry.class})
-public abstract class MixinPlayerListEntry {
+public abstract class MixinPlayerListEntry implements PlayerSkinAccess {
+   @Shadow @Final @Mutable
+   private Supplier<SkinTextures> texturesSupplier;
+
+   @Override
+   public void southside$setSkinTextures(Supplier<SkinTextures> textures) {
+      this.texturesSupplier = textures;
+   }
+
    @Unique
    private static boolean shouldUseDefaultSkins() {
       if (MinecraftClient.getInstance().isInSingleplayer() || MinecraftClient.getInstance().world == null) {

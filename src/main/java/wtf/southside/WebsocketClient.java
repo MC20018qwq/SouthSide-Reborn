@@ -17,7 +17,7 @@ public abstract class WebsocketClient {
       Objects.requireNonNull(replacement, "replacement");
       if (instance != replacement) {
          instance.disconnect();
-         UserUUIDList.clear();
+         ApplicationPackets.clear();
          instance = replacement;
       }
    }
@@ -36,8 +36,6 @@ public abstract class WebsocketClient {
    public abstract boolean sendServerMessage(String message);
 
    public abstract boolean sendChatMessage(String message);
-
-   public boolean sendSkinRequest(String request) { return false; }
 
    public boolean hasAccess(int capability) { return false; }
 

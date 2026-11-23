@@ -24,9 +24,9 @@ public:
     bool authenticated();
     bool access(int capability);
     bool renewAccess();
-    void disconnected();
+    void disconnected(bool revokeAccess = false);
     bool chat(const std::string& message);
-    bool skin(const std::string& request);
+    bool cloud(const std::string& request);
     bool presence(const std::string& uuid, bool enabled);
 private:
     struct Profile {
@@ -36,7 +36,7 @@ private:
         bool idPresent = false, enabled = false;
     };
     bool request(int type, const std::string& username, const std::string& passwordHash, const std::string& card,
-        std::chrono::seconds timeout = std::chrono::seconds(60));
+        std::chrono::seconds timeout = std::chrono::seconds(60), bool preserveLease = false);
     std::string encode(const nlohmann::json& packet) const;
     bool send(const nlohmann::json& packet);
     std::optional<std::pair<int, std::string>> dispatch(const nlohmann::json& packet);
@@ -45,7 +45,7 @@ private:
     bool acceptLease(const nlohmann::json& packet);
     bool hasLease(int capability) const;
     void revokeLease();
-    void reject(std::string error);
+    void reject(std::string error, bool revokeAccess = true);
     std::string failure(const char* fallback);
     std::mutex mutex_;
     Connect connect_;

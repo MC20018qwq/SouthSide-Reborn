@@ -33,6 +33,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
     private final IrcChannel irc = new IrcChannel();
     private final SkinService skins;
     private final AccessLeases accessLeases;
+    private final CloudBundles cloudBundles;
     private final ConcurrentHashMap<WebSocket, Session> sessions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Rate> attempts = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor workers;
@@ -47,6 +48,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         this.store = store; this.config = config;
         accessLeases = new AccessLeases(config.accessKeyFile());
         skins = new SkinService(store);
+        cloudBundles = new CloudBundles();
         workers = new ThreadPoolExecutor(config.workers(), config.workers(), 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(config.maxConnections()), Thread.ofPlatform().name("auth-worker-", 0).factory());
         setReuseAddr(true);
@@ -62,21 +64,24 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         startup.countDown();
         maintenance.scheduleAtFixedRate(this::maintain, 30, 30, TimeUnit.SECONDS);
         LOG.log(System.Logger.Level.INFO, "Native auth listening on {0}:{1}/ws/secure", config.host(), config.port());
+        LOG.log(System.Logger.Level.INFO, "Legacy client login allowed: {0}", config.allowLegacyLogin());
     }
     @Override public void onOpen(WebSocket socket, ClientHandshake request) {
         if (!"/ws/secure".equals(request.getResourceDescriptor())) { socket.close(1008, "Unknown WebSocket path"); return; }
         if (getConnections().size() > config.maxConnections()) { socket.close(1013, "Server is busy"); return; }
         InetAddress peer = socket.getRemoteSocketAddress().getAddress();
         String address = peer.getHostAddress();
-        if (config.cloudflareTunnel() && peer.isLoopbackAddress()) {
-            address = cloudflareAddress(request.getFieldValue("CF-Connecting-IP"));
-            if (address == null) { socket.close(1008, "Invalid Cloudflare client address"); return; }
+        if (peer.isLoopbackAddress() && (config.reverseProxy() || config.cloudflareTunnel())) {
+            // The local proxy must overwrite this header with its TCP peer address.
+            String header = config.reverseProxy() ? "X-Forwarded-For" : "CF-Connecting-IP";
+            address = numericAddress(request.getFieldValue(header));
+            if (address == null) { socket.close(1008, "Invalid proxy client address"); return; }
         }
         if (attempts.size() >= 10000 && !attempts.containsKey(address)) { socket.close(1013, "Server is busy"); return; }
         sessions.put(socket, new Session(socket, address));
     }
 
-    private static String cloudflareAddress(String value) {
+    private static String numericAddress(String value) {
         // Accept one numeric address, never a hostname, scoped IPv6 address or forwarded list.
         if (value.length() > 45 || !(value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")
                 || value.indexOf(':') >= 0 && value.matches("[0-9A-Fa-f:.]+"))) return null;
@@ -137,6 +142,7 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
         boolean versionAccepted;
         long lastLeaseIssued;
         boolean signedAccess;
+        final Rate cloudRequests = new Rate();
         Session(WebSocket socket, String address) { this.socket = socket; this.address = address; }
         void schedule() {
             if (!draining.compareAndSet(false, true)) return;
@@ -176,6 +182,15 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
             JsonObject packet = NativeProtocol.decode(message);
             if (signedAccess && NativeProtocol.integer(packet, "t") != 25 && System.currentTimeMillis() - lastLeaseIssued >= 90000)
                 throw new ProtocolException("Access lease expired; reconnect.");
+            if (NativeProtocol.integer(packet, "t") == 30) {
+                if (!signedAccess) throw new ProtocolException("Cloud loading requires signed login");
+                if (!cloudRequests.accept(1200, 60000)) throw new ProtocolException("Cloud download rate exceeded");
+                account = store.current(account.id(), hardware);
+                try { send(Map.of("t", 31, "m", cloudBundles.handle(packet, accessLeases).toString())); }
+                catch (ProtocolException invalid) { throw invalid; }
+                catch (Exception failure) { throw new ProtocolException("Cloud release temporarily unavailable"); }
+                return;
+            }
             if (NativeProtocol.integer(packet, "t") == 23) {
                 if (!skinMessages.accept(1200, 60000)) {
                     JsonObject error = new JsonObject();
@@ -233,10 +248,12 @@ final class AuthServer extends WebSocketServer implements AutoCloseable {
             } else if (kind == 12) {
                 require(Phase.PROFILE);
                 if (!"crc_salt".equals(NativeProtocol.text(packet, "ct", 32))) throw new ProtocolException("Invalid completion request.");
+                signedAccess = packet.has("cn");
+                if (!signedAccess && !config.allowLegacyLogin())
+                    throw new ProtocolException("This client version is no longer supported. Please update Southside.");
                 account = store.current(account.id(), hardware);
                 if (System.currentTimeMillis() >= tokenExpiry) throw new ProtocolException("Session expired.");
                 phase = Phase.AUTHENTICATED; deadline = tokenExpiry;
-                signedAccess = packet.has("cn");
                 if (signedAccess) sendAccessLease(packet, 19);
                 else send(Map.of("t", 19, "tk", NativeProtocol.token(hardware, account.username(), token)));
                 irc.join(socket, account.username(), deadline);

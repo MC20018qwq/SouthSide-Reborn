@@ -1,80 +1,60 @@
 # 通过 SSH 发放卡密
 
-入口脚本：server/tools/remote_cards.py。
+入口脚本：server/tools/remote_cards.py。Windows工作进程为同目录的 remote_cards_worker.ps1，两个文件需要一起保留。
 
-当前默认连接 root@10.0.0.147:22，使用 southside-auth.service 正在运行的数据库配置，调用 /opt/southside/bin/southside-auth-server issue-card。发卡不会重启服务，也不会修改注册卡密校验开关。
+默认连接 Administrator@10.10.10.5:22（EasyTier内网），使用 C:/Southside 的现有Java和PostgreSQL。发卡调用服务端原有 issue-card 命令，不需要重启认证服务，也不修改注册卡密校验开关。旧Linux服务器已停用，不再是默认目标。
 
-## 首次准备
+## 本机准备
 
-本机需要 Python 3.10 或以上与 Paramiko。当前机器已经安装。
+需要Python3.10+和Paramiko。本机已安装；服务器不需要安装Python。脚本校验 ~/.ssh/known_hosts 中的主机密钥，当前Windows服务器已记录。更换服务器时先用OpenSSH连接并确认主机身份，不要清空已有known_hosts。
 
 ~~~powershell
 python -m pip install paramiko
-~~~
-
-脚本校验 ~/.ssh/known_hosts 中的 SSH 主机密钥。当前服务器已经记录。更换服务器时先用 ssh root@服务器地址 连接，核对并接受主机密钥，再执行脚本。主机密钥不匹配时应确认服务器身份，不要直接清空 known_hosts。
-
-## 发放永久卡
-
-在 Windows PowerShell 执行：
-
-~~~powershell
 cd 'C:\Users\winme\Desktop\git\Southside-Reborn'
+~~~
+
+运行时输入SSH密码，输入不回显；脚本、批次记录和卡密文件不保存SSH密码。也支持 --key 指定无需口令解锁的SSH私钥。
+
+## 发卡
+
+~~~powershell
+python server/tools/remote_cards.py issue --count 10 --days 30d
+python server/tools/remote_cards.py issue --count 10 --days 1d
 python server/tools/remote_cards.py issue --count 100 --days forever
+python server/tools/remote_cards.py issue --count 10 --days 30 --output '.local-auth/cards/next-30d.txt'
 ~~~
 
-按提示输入 SSH 密码；输入时不会回显。密码不写入脚本、卡密文件或批次记录。
+--days 支持1–36500、30d/1d这样的天数写法或forever。未指定参数时保留原有默认行为：100张永久卡。批次编号使用北京时间。
 
-默认参数就是 100 张永久卡，因此也可直接运行：
+默认输出为仓库 .local-auth/cards/批次编号.txt，一行一张；相邻 .txt.batch.json 保存请求、服务器路径和数据库核验结果，不含SSH密码或卡密明文。这些文件位于Git忽略目录，不会随提交上传。已有输出文件不会被覆盖。
+
+## 断线恢复
+
+Windows远端批次保存于 C:/Southside/card-batches/批次编号。目录只允许Administrators和SYSTEM访问。工作进程通过一次性Windows任务运行，完成后注销任务；SSH断线不重复发卡。每个批次还有独占启动标记，恢复命令只下载已产生的结果。
+
+如果SSH中断或等待超时，使用已打印的批次编号恢复，不要重新执行issue：
 
 ~~~powershell
-python server/tools/remote_cards.py issue
+python server/tools/remote_cards.py recover 实际批次编号
+python server/tools/remote_cards.py recover 实际批次编号 --output '.local-auth/cards/next-30d.txt'
 ~~~
 
-每次 issue 都会生成一个新批次。成功时输出本地 TXT 路径、批次编号、数据库核验数量和服务器备份位置，不会在终端打印卡密明文。
+已有本地TXT内容一致时直接保留，不一致则拒绝覆盖。远端保留 cards.txt、issuance.stdout/stderr、verification.stdout/stderr、status.json，便于追溯。任务会在5分钟内停止；异常中断后保留批次并核对实际结果。
 
-输出默认保存到仓库的 .local-auth/cards/批次编号.txt，一行一张卡密。该目录已被 Git 忽略。相邻的 .txt.batch.json 保存批次定位信息，不包含密码或卡密。
-
-指定数量、天数或输出位置：
-
-~~~powershell
-python server/tools/remote_cards.py issue --count 20 --days forever
-python server/tools/remote_cards.py issue --count 50 --days 30
-python server/tools/remote_cards.py issue --count 100 --days forever --output '.local-auth/cards/permanent-next-batch.txt'
-~~~
-
-数量允许 1–10000；天数允许 1–36500，forever 表示永久。已存在的输出文件不会被覆盖。自定义输出位置时，将文件保存在不进入版本库的位置。
-
-## 断线后恢复下载
-
-服务器在独立后台进程里执行发卡，并将本批明文保存到 /root/.southside-card-batches/批次编号/cards.txt。批次目录权限为 700，文件为 600。原始命令输出和状态也保留在该目录，供故障时核对。
-
-如果 SSH 中断、本机退出或等待超时，不要直接再执行 issue。用终端或 .txt.batch.json 中记录的批次编号重新下载：
-
-~~~powershell
-python server/tools/remote_cards.py recover 替换为实际批次编号
-~~~
-
-recover 只等待已有批次并下载文件，不会新增卡密。原来用了自定义输出路径时，再传相同的 --output。已有文件内容相同则保留，内容不同则拒绝覆盖。
-
-脚本调用服务端原有发卡命令；该命令先提交数据库，再输出卡密。因此若服务器或 Java 进程恰好在提交后、明文输出前崩溃，该批明文仍可能无法恢复。脚本不会自动重试发卡；保留批次目录检查实际结果，避免误发新的一批。
+服务端原有发卡命令先提交数据库，再输出明文。服务器或Java若在两者之间崩溃，明文可能无法恢复；脚本不会自动重新发放。即使后续核验失败，已输出的卡密也尽量保留在远端和本地。
 
 ## 数据库核验
 
-成功后脚本在同一数据库逐张匹配 SHA-256 摘要，并确认：
+脚本确认运行中的SouthsideAuth服务存在，校对服务XML与auth.json的数据库配置一致，再使用同一Java运行时发卡。数据库密码只在远端工作进程环境里使用，不传回本机。成功前逐张核对SHA-256摘要，并确认：
 
-- 匹配行数等于请求数量，明文没有重复。
-- 永久卡的 duration_days 为 NULL；限时卡天数与请求一致。
-- 所有卡的 used_by、redeemed_at 都为 NULL，即核验时尚未兑换。
+- 数量与请求一致，明文无重复。
+- duration_days与请求一致；永久卡为NULL。
+- used_by和redeemed_at均为NULL，即核验时全部未兑换。
 
-只有上述全部符合才打印 SUCCESS。发卡明文会先落盘，即使后续核验失败也保留已生成的卡密。
+全部符合才输出SUCCESS；终端不打印卡密明文。
 
-服务端需要运行中的 systemd 服务、Python 3、Java 与 psql；本次部署已具备。脚本通过 root 读取运行中服务的数据库配置，不把数据库密码传回本机。目前支持单主机且无查询参数的 PostgreSQL JDBC URL，与本机部署相符。服务停止时不能发卡。
+## 自定义服务器与旧批次
 
-如需更换 SSH 地址或使用私钥，可添加 --host、--port、--key，例如：
+可用 --host、--port、--user、--root 修改Windows目标。默认身份需要有读配置、创建任务和设置批次目录权限的管理员权限。
 
-~~~powershell
-python server/tools/remote_cards.py issue --count 10 --host 10.0.0.147 --key "$HOME/.ssh/id_ed25519"
-~~~
-
-当前 --key 方式适用于无需解锁口令的私钥；默认方式为交互输入 SSH 密码。
+原Linux工作进程仍保留，只在明确指定 --platform linux --host 地址 --user root 时使用；Linux批次目录仍为 /root/.southside-card-batches。旧服务器当前已停服，脚本不会自动启服。Linux发卡要求运行中的systemd认证服务、Python3及psql。

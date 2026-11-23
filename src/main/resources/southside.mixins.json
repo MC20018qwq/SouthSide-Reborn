@@ -16,6 +16,7 @@
     "accessors.ChunkAccessor",
     "accessors.IHorseScreenHandler",
     "accessors.INativeImage",
+    "accessors.PlayerSkinTextureDownloaderAccessor",
     "accessors.ProjectileInGroundAccessor",
     "block.MixinCobwebBlock",
     "entity.MixinClientPlayerEntity",

@@ -1,0 +1,55 @@
+{
+	admin 127.0.0.1:2019
+	storage file_system {
+		root C:/Southside/caddy-data
+	}
+	servers {
+		protocols h1 h2
+	}
+}
+
+wss.fandmc.cn {
+	@auth path /ws/secure
+	handle @auth {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up X-Forwarded-For {http.request.remote.host}
+			header_up -CF-Connecting-IP
+		}
+	}
+	handle {
+		respond "Not Found" 404
+	}
+	log {
+		output file C:/Southside/logs/caddy-access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
+}
+
+# Only cloudflared on this host can reach this origin.
+http://:8080 {
+	bind 127.0.0.1
+	@legacy {
+		host wss.eastsidenel.online
+		path /ws/secure
+		header CF-Connecting-IP *
+	}
+	handle @legacy {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+			header_up -CF-Connecting-IP
+		}
+	}
+	handle {
+		respond "Not Found" 404
+	}
+	log {
+		output file C:/Southside/logs/caddy-legacy-access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
+}

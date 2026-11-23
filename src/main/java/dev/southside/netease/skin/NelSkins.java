@@ -2,18 +2,20 @@ package dev.southside.netease.skin;
 
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
+import dev.southside.mixininterfaces.PlayerSkinAccess;
 import java.io.IOException;
 import java.util.Locale;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ServerAddress;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
 import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.client.util.SkinTextures;
 
-/** Signed NetEase skins for embedded NEL connections, independent of the upstream protocol version. */
+/** Direct local NetEase skins for embedded NEL connections, independent of the auth/IRC transport. */
 public final class NelSkins {
     private static final Map<Integer, Session> SESSIONS = new ConcurrentHashMap<>();
     private static final long SUCCESS_TTL = TimeUnit.MINUTES.toMillis(10);
@@ -23,7 +25,6 @@ public final class NelSkins {
 
     private static final class Workers {
         static final ThreadPoolExecutor LOOKUPS = executor(4, 256, "NEL-skin-lookup-");
-        static final Map<String, CompletableFuture<SignedSkin>> GENERATIONS = new ConcurrentHashMap<>();
     }
 
     public static void register(int port, String gameId, String ownName, String userId, String token) {
@@ -32,10 +33,18 @@ public final class NelSkins {
             current.credentials = new NeteaseSkinLookup.Credentials(userId, token);
             return;
         }
-        SESSIONS.put(port, new Session(port, gameId, ownName, userId, token));
+        Session previous = SESSIONS.put(port, new Session(port, gameId, ownName, userId, token));
+        if (previous != null) previous.clearTextures();
+        Southside.LOGGER.info("NEL skin session registered on local port {} (direct CDN textures)", port);
     }
 
-    public static void unregister(int port) { SESSIONS.remove(port); }
+    public static void unregister(int port) {
+        Session session = SESSIONS.remove(port);
+        if (session != null) session.clearTextures();
+    }
+
+    /** Release GPU textures on leaving a world; keep relay registration for reconnecting. */
+    public static void disconnected() { SESSIONS.values().forEach(Session::clearTextures); }
 
     public static boolean ownsConnection(java.net.SocketAddress address) {
         return address instanceof java.net.InetSocketAddress socket && socket.getAddress() != null
@@ -47,52 +56,54 @@ public final class NelSkins {
         if (session != null) session.credentials = token == null ? null : new NeteaseSkinLookup.Credentials(userId, token);
     }
 
+    /** Start at ADD_PLAYER, as the original packet path did, even before the player is rendered. */
+    public static void onPlayerList(ClientPlayNetworkHandler handler, PlayerListS2CPacket packet) {
+        if (activeSession() == null || MinecraftClient.getInstance().getNetworkHandler() != handler) return;
+        for (var addition : packet.getPlayerAdditionEntries()) {
+            var entry = handler.getPlayerListEntry(addition.profileId());
+            if (entry == null) continue;
+            Supplier<SkinTextures> supplier = texturesSupplier(entry.getProfile());
+            // Vanilla uses putIfAbsent for ADD_PLAYER. Update the live entry, including
+            // one already carrying a memoized default/old supplier, without Remove+Add.
+            if (supplier != null) ((PlayerSkinAccess) entry).southside$setSkinTextures(supplier);
+        }
+    }
+
     /** Null means this is not an embedded NEL connection; leave vanilla and other mods untouched. */
     public static Supplier<SkinTextures> texturesSupplier(GameProfile profile) {
         Session session = activeSession();
         if (session == null || profile.getName() == null || !profile.getName().matches("[A-Za-z0-9_]{1,16}")) return null;
         MinecraftClient client = MinecraftClient.getInstance();
-        Supplier<SkinTextures> fallback = profile.getProperties().containsKey("textures")
-                ? verifiedSupplier(profile, !client.uuidEquals(profile.getId()))
-                : () -> DefaultSkinHelper.getSkinTextures(profile);
-        var originalTextures = List.copyOf(profile.getProperties().get("textures"));
+        SkinTextures defaultSkin = DefaultSkinHelper.getSkinTextures(profile);
+        Supplier<SkinTextures> fallback = () -> defaultSkin;
+        session.lookup(profile.getName());
         return new Supplier<>() {
             private Supplier<SkinTextures> textures = fallback;
-            private CompletableFuture<SignedSkin> observed;
+            private CompletableFuture<NelSkinTextures.Texture> observed;
 
             @Override public SkinTextures get() {
                 if (activeSession() != session) return fallback.get();
-                CompletableFuture<SignedSkin> future = session.lookup(profile.getName()).future;
+                CompletableFuture<NelSkinTextures.Texture> future = session.lookup(profile.getName()).future;
                 if (future != observed) {
                     observed = future;
                     future.whenComplete((skin, failure) -> {
                         if (failure != null) return;
                         client.execute(() -> {
-                            if (observed != future || activeSession() != session) return;
-                            // Update the existing profile, replacing any previous textures property once.
-                            // A new supplier avoids PlayerListEntry's memoized old/default texture.
-                            profile.getProperties().removeAll("textures");
+                            if (observed != future || activeSession() != session || !session.current(profile.getName(), future)) return;
                             if (skin == null) {
-                                profile.getProperties().putAll("textures", originalTextures);
                                 textures = fallback;
-                            } else {
-                                profile.getProperties().put("textures", skin.property());
-                                textures = verifiedSupplier(profile, true);
+                                return;
                             }
+                            // A local render override: do not alter signed profile properties
+                            // or claim that a directly downloaded PNG has a Mojang signature.
+                            SkinTextures ready = new SkinTextures(skin.id(), null, null, null, skin.model(), false);
+                            textures = () -> ready;
+                            Southside.LOGGER.info("NEL direct skin applied for {} (model {})", profile.getName(), skin.model());
                         });
                     });
                 }
                 return textures.get();
             }
-        };
-    }
-
-    private static Supplier<SkinTextures> verifiedSupplier(GameProfile profile, boolean requireSigned) {
-        var supplier = MinecraftClient.getInstance().getSkinProvider().getSkinTexturesSupplier(profile);
-        SkinTextures fallback = DefaultSkinHelper.getSkinTextures(profile);
-        return () -> {
-            SkinTextures textures = supplier.get();
-            return requireSigned && !textures.secure() ? fallback : textures;
         };
     }
 
@@ -113,7 +124,7 @@ public final class NelSkins {
     }
 
     private static final class Lookup {
-        final CompletableFuture<SignedSkin> future = new CompletableFuture<>();
+        final CompletableFuture<NelSkinTextures.Texture> future = new CompletableFuture<>();
         volatile long expiresAt = Long.MAX_VALUE;
     }
 
@@ -125,6 +136,7 @@ public final class NelSkins {
         final String gameId, ownName, userId;
         final ConcurrentHashMap<String, Lookup> players = new ConcurrentHashMap<>();
         volatile NeteaseSkinLookup.Credentials credentials;
+        private volatile NelSkinTextures textures = new NelSkinTextures();
 
         Session(int port, String gameId, String ownName, String userId, String token) {
             this.port = port; this.gameId = gameId; this.ownName = ownName; this.userId = userId;
@@ -143,15 +155,20 @@ public final class NelSkins {
             return players.compute(key, (ignored, existing) -> {
                 if (existing != null && existing.expiresAt > now) return existing;
                 Lookup result = new Lookup();
+                NelSkinTextures cache = textures;
+                NeteaseSkinLookup.Credentials login = credentials;
                 try {
                     Workers.LOOKUPS.execute(() -> {
                         try {
                             if (!active()) throw new CancellationException();
-                            NeteaseSkinLookup.Skin skin = NeteaseSkinLookup.find(credentials, gameId, ownName, name);
-                            if (skin == null) { finish(result, null, null, name); return; }
-                            generate(skin).whenComplete((generated, error) -> {
-                                if (error == null) Southside.LOGGER.debug("NEL skin resolved for {} (skin {}, model {})", name, skin.id(), skin.mode());
-                                finish(result, generated, error, name);
+                            NeteaseSkinLookup.Skin skin = NeteaseSkinLookup.find(login, gameId, ownName, name);
+                            if (skin == null) {
+                                Southside.LOGGER.info("NEL skin lookup found no matching Java skin for {}", name);
+                                finish(result, null, null, name); return;
+                            }
+                            cache.load(skin, login, () -> active() && textures == cache).whenComplete((loaded, error) -> {
+                                if (error == null) Southside.LOGGER.info("NEL direct skin loaded for {} (skin {}, model {})", name, skin.id(), skin.mode());
+                                finish(result, loaded, error, name);
                             });
                         } catch (Exception error) {
                             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -163,33 +180,24 @@ public final class NelSkins {
             });
         }
 
-        private CompletableFuture<SignedSkin> generate(NeteaseSkinLookup.Skin skin) {
-            String key = skin.id() + "-" + skin.mode();
-            CompletableFuture<SignedSkin> future = new CompletableFuture<>();
-            CompletableFuture<SignedSkin> existing = Workers.GENERATIONS.putIfAbsent(key, future);
-            if (existing != null) return existing;
-            future.whenComplete((value, failure) -> {
-                if (failure == null) Workers.GENERATIONS.remove(key, future);
-                else CompletableFuture.delayedExecutor(1, TimeUnit.MINUTES).execute(() -> Workers.GENERATIONS.remove(key, future));
-            });
-            NelSkinServer.resolve(skin.id(), skin.mode(), () -> CompletableFuture.supplyAsync(() -> {
-                try {
-                    if (!active()) throw new CancellationException();
-                    return NeteaseSkinLookup.downloadUrl(credentials, skin.id());
-                } catch (Exception error) { throw new CompletionException(error); }
-            }, Workers.LOOKUPS), this::active).whenComplete((value, error) -> {
-                if (error == null) future.complete(value);
-                else future.completeExceptionally(error);
-            });
-            return future;
+        private synchronized void clearTextures() {
+            NelSkinTextures previous = textures;
+            textures = new NelSkinTextures();
+            players.clear();
+            previous.close();
         }
 
-        private void finish(Lookup result, SignedSkin skin, Throwable failure, String name) {
+        private boolean current(String name, CompletableFuture<NelSkinTextures.Texture> expected) {
+            Lookup lookup = players.get(name.toLowerCase(Locale.ROOT));
+            return lookup != null && lookup.future == expected;
+        }
+
+        private void finish(Lookup result, NelSkinTextures.Texture skin, Throwable failure, String name) {
             while ((failure instanceof CompletionException || failure instanceof ExecutionException) && failure.getCause() != null)
                 failure = failure.getCause();
             result.expiresAt = System.currentTimeMillis() + (failure == null ? SUCCESS_TTL : RETRY_TTL);
             if (failure != null && active() && !(failure instanceof CancellationException) && !(failure instanceof RejectedExecutionException)) {
-                // Never print session tokens, response bodies, or signed properties.
+                // Never print session tokens, response bodies, or download URLs.
                 Southside.LOGGER.warn("NEL skin for {} is unavailable ({}); retrying later", name,
                         failure instanceof IOException ? failure.getMessage() : failure.getClass().getSimpleName());
             }

@@ -19,7 +19,7 @@ constexpr auto incomingKey = "L+akszqYQPkvoQg/JGdk0uEU/HT158mJa+t/iyOmvFg=";
 constexpr auto outgoingKey = "hwoa1+KlkH0kkkQYH7u1jbInVdZbDBbg/I9Z72iZIJk=";
 constexpr auto signingKey = "YUCcKp93q0whbW7ce07VbfM0NOsAZCLHnlA9KwaPAvU=";
 // Fixed public authentication and IRC endpoint.
-constexpr auto endpoint = "wss://wss.eastsidenel.online/ws/secure";
+constexpr auto endpoint = "wss://wss.fandmc.cn/ws/secure";
 // Public verification key only. The private key never leaves the service host.
 constexpr auto accessPublicXY = "PAsz0XncOOX0h8vXrU6kHk1VqvU0X1jmERA3rgAkaqyLoV2+UUiI/O2xXEdz9Bu9k1y9I48WEy6E6+10L84GhA==";
 std::int64_t milliseconds() {
@@ -70,7 +70,7 @@ std::string NativeAuth::encode(const Json& packet) const {
 bool NativeAuth::send(const Json& packet) { return send_(encode(packet)); }
 
 bool NativeAuth::request(int type, const std::string& username, const std::string& passwordHash, const std::string& card,
-    std::chrono::seconds timeout) {
+    std::chrono::seconds timeout, bool preserveLease) {
     std::future<bool> future;
     std::string firstPacket;
     {
@@ -83,7 +83,10 @@ bool NativeAuth::request(int type, const std::string& username, const std::strin
         currentToken_.clear();
         encodedToken_.clear();
         authenticated_ = false;
-        revokeLease();
+        // Reconnecting the same account does not invalidate its already verified
+        // lease. Keep its original monotonic expiry; never extend it locally.
+        if (!preserveLease) revokeLease();
+        else leaseChallenge_.clear();
         result_ = std::promise<bool>();
         future = result_.get_future();
         pending_ = true;
@@ -93,11 +96,11 @@ bool NativeAuth::request(int type, const std::string& username, const std::strin
     } catch (const std::exception& failure) {
         std::cerr << "[Native Connect Error] " << failure.what() << '\n';
         std::lock_guard lock(mutex_);
-        if (pending_) reject("无法连接登录服务器，请稍后重试。");
+        if (pending_) reject("无法连接登录服务器，请稍后重试。", false);
     }
     if (future.wait_for(timeout) != std::future_status::ready) {
         std::lock_guard lock(mutex_);
-        if (pending_) reject("登录服务器响应超时，请重试。");
+        if (pending_) reject("登录服务器响应超时，请重试。", false);
     }
     if (!future.get()) return false;
     std::lock_guard lock(mutex_);
@@ -137,14 +140,16 @@ bool NativeAuth::reconnect() {
         username = authenticatedUsername_;
         passwordHash = authenticatedPasswordHash_;
     }
-    return !username.empty() && !passwordHash.empty() && request(1, username, passwordHash, {}, std::chrono::seconds(10));
+    return !username.empty() && !passwordHash.empty() && request(1, username, passwordHash, {}, std::chrono::seconds(10), true);
 }
 bool NativeAuth::hasLease(int capability) const {
     return capability > 0 && (capability & ~7) == 0 && (leaseCapabilities_ & capability) == capability
         && std::chrono::steady_clock::now() < leaseExpiry_;
 }
 void NativeAuth::revokeLease() { leaseCapabilities_ = 0; leaseExpiry_ = {}; leaseChallenge_.clear(); }
-bool NativeAuth::access(int capability) { std::lock_guard lock(mutex_); return authenticated_ && hasLease(capability); }
+// Local capabilities follow the verified lease; live IRC still requires an
+// authenticated transport in authenticated(), chat() and presence().
+bool NativeAuth::access(int capability) { std::lock_guard lock(mutex_); return hasLease(capability); }
 bool NativeAuth::authenticated() { std::lock_guard lock(mutex_); return authenticated_ && hasLease(7); }
 bool NativeAuth::acceptLease(const Json& packet) {
     try {
@@ -180,22 +185,23 @@ bool NativeAuth::renewAccess() {
     leaseRequestAt_ = now;
     return send({{"t", 25}, {"cn", leaseChallenge_}});
 }
-void NativeAuth::disconnected() {
+void NativeAuth::disconnected(bool revokeAccess) {
     std::lock_guard lock(mutex_);
     authenticated_ = false;
-    revokeLease();
-    if (pending_) reject("与登录服务器的连接已断开，请重试。");
+    if (revokeAccess) revokeLease();
+    else leaseChallenge_.clear();
+    if (pending_) reject("与登录服务器的连接已断开，请重试。", revokeAccess);
 }
 bool NativeAuth::chat(const std::string& message) {
     std::lock_guard lock(mutex_);
     return authenticated_ && hasLease(1) && send({{"t", 7}, {"m", message}});
 }
-bool NativeAuth::skin(const std::string& request) {
+bool NativeAuth::cloud(const std::string& request) {
     std::lock_guard lock(mutex_);
-    if (!authenticated_ || !hasLease(4) || request.size() > 8192) return false;
+    if (!authenticated_ || !hasLease(7) || request.size() > 2048) return false;
     auto packet = Json::parse(request);
     if (!packet.is_object()) return false;
-    packet["t"] = 23;
+    packet["t"] = 30;
     return send(packet);
 }
 bool NativeAuth::presence(const std::string& uuid, bool enabled) {
@@ -210,8 +216,9 @@ void NativeAuth::finish(bool success) {
     authenticated_ = success;
     result_.set_value(success);
 }
-void NativeAuth::reject(std::string error) {
-    revokeLease();
+void NativeAuth::reject(std::string error, bool revokeAccess) {
+    if (revokeAccess) revokeLease();
+    else leaseChallenge_.clear();
     authenticated_ = false;
     error_ = std::move(error);
     std::cerr << error_ << '\n';
@@ -278,8 +285,8 @@ std::optional<std::pair<int, std::string>> NativeAuth::dispatch(const Json& pack
     case 21:
         if (authenticated_) return std::pair{21, packet.at("ul").get<std::string>()};
         break;
-    case 24:
-        if (authenticated_ && hasLease(4)) return std::pair{24, packet.at("m").get<std::string>()};
+    case 31:
+        if (authenticated_ && hasLease(7)) return std::pair{31, packet.at("m").get<std::string>()};
         break;
     case 22:
         if (authenticated_) return std::pair{22, packet.at("m").get<std::string>()};
@@ -302,8 +309,8 @@ void NativeAuth::receive(const std::string& ciphertext) {
         const auto packet = Json::parse(plaintext.begin(), plaintext.end());
         pendingCiphertext_.clear();
         const auto delivery = dispatch(packet);
-        // A Java skin reply may synchronously queue the next request. Never invoke
-        // application callbacks while holding the mutex they need to send it.
+        // Application callbacks may synchronously send another request. Never invoke
+        // them while holding the mutex needed by send operations.
         lock.unlock();
         if (delivery) deliver_(delivery->first, delivery->second);
     } catch (const std::exception& error) {

@@ -12,6 +12,9 @@
   "entrypoints": {
     "client": [
       "dev.southside.Southside"
+    ],
+    "preLaunch": [
+      "dev.southside.cloud.CloudBootstrap"
     ]
   },
   "mixins": [
