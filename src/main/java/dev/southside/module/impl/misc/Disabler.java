@@ -11,6 +11,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.movement.GrimFly;
+import dev.southside.module.impl.player.InvManager;
 import dev.southside.module.impl.player.NoFall;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.ChatUtils;
@@ -233,10 +234,10 @@ public class Disabler extends Module {
                 && (badPacketsA.getValue() || fastSwitch.getValue())) {
             lastSelectedSlot = slot.slot();
         }
-        if (inventory.getValue() && isPlayerInventoryPacket(packet)) {
+        if (inventory.getValue() && !InvManager.isSilentClickInProgress() && isPlayerInventoryPacket(packet)) {
             resendInventoryPacket(packet, event);
         }
-        if (packet instanceof ClientCommandC2SPacket command) {
+        if (packet instanceof ClientCommandC2SPacket command && !InvManager.isSilentClickInProgress()) {
             filterSprintCommand(command.getMode(), event);
         }
     }

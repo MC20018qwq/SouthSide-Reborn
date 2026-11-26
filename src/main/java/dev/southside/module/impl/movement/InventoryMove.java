@@ -9,6 +9,7 @@ import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
+import dev.southside.module.impl.player.InvManager;
 import dev.southside.orbit.EventHandler;
 import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
 import dev.southside.utils.misc.TimerUtil;
@@ -111,7 +112,7 @@ public class InventoryMove extends Module {
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (event.getDirection() != PacketDirection.SEND) {
+      if (event.getDirection() != PacketDirection.SEND || InvManager.isSilentClickInProgress()) {
          return;
       }
       Packet<?> packet = event.getPacket();

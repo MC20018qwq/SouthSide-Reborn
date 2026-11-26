@@ -4,10 +4,13 @@ import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
+import dev.southside.event.PacketDirection;
 import dev.southside.event.Stage;
 import dev.southside.event.events.MotionEvent;
 import dev.southside.event.events.MovementInputEvent;
+import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.RotationEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
 import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import dev.southside.module.Category;
@@ -38,6 +41,7 @@ import net.minecraft.block.SlabBlock;
 import net.minecraft.block.StairsBlock;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.enchantment.Enchantments;
@@ -61,7 +65,10 @@ import net.minecraft.item.ShovelItem;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.WritableBookItem;
 import net.minecraft.item.WrittenBookItem;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EmptyBlockView;
@@ -110,9 +117,38 @@ public class InvManager extends Module {
    private boolean usedItemRecently;
    private int ticksSinceItemUse;
    private boolean blockSprintWhileManaging;
+   private MotionEvent silentPreMotion;
+   private ClientPlayerEntity lastSilentClickPlayer;
+   private int lastSilentClickAge = -1;
+   private static boolean silentClickInProgress;
 
    public InvManager() {
       super(Category.Player, "InvManager", "欣欣哥！");
+   }
+
+   @Override
+   public void onEnable() {
+      resetState();
+   }
+
+   @Override
+   public void onDisable() {
+      resetState();
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      resetState();
+   }
+
+   private void resetState() {
+      goldenAppleMergePending = false;
+      usedItemRecently = false;
+      ticksSinceItemUse = 0;
+      blockSprintWhileManaging = false;
+      silentPreMotion = null;
+      lastSilentClickPlayer = null;
+      lastSilentClickAge = -1;
    }
 
    public Set<Integer> getManagedHotbarSlots() {
@@ -184,25 +220,78 @@ public class InvManager extends Module {
    public void onTick(TickEvent event) {
       if (event.getState() == Stage.POST) {
          blockSprintWhileManaging = false;
+         silentPreMotion = null;
       }
    }
 
    @EventHandler(priority = 1)
    public void onMotion(MotionEvent event) {
-      if (event.getPhase() == Stage.PRE && autoDisable.getValue() && mc.world != null && mc.player != null) {
+      silentPreMotion = null;
+      if (event.getPhase() != Stage.PRE) {
+         return;
+      }
+      if (autoDisable.getValue() && mc.world != null && mc.player != null) {
          if (!mc.player.isAlive()) {
             setEnabled(false);
             return;
          }
          if (mc.player.age <= 1) {
             setEnabled(false);
+            return;
          }
+      }
+      if (isSilentMode()) {
+         silentPreMotion = event;
+      }
+   }
+
+   @EventHandler(priority = Integer.MIN_VALUE)
+   public void onPacket(PacketEvent event) {
+      if (event.getDirection() != PacketDirection.SEND || !(event.getPacket() instanceof PlayerMoveC2SPacket)
+         || event.isCancelled() || !mc.isOnThread()) {
+         return;
+      }
+      MotionEvent before = silentPreMotion;
+      silentPreMotion = null;
+      // Sprint/sneak synchronization has finished, and this movement packet has passed the other packet filters.
+      if (before != null && !before.isCancelled() && isSilentMode()) {
+         manageInventory();
       }
    }
 
    @EventHandler
    public void onRotation(RotationEvent event) {
       if (mc.player == null || mc.world == null) {
+         return;
+      }
+      if (mc.player.isUsingItem()) {
+         ticksSinceItemUse = 0;
+         usedItemRecently = true;
+      } else if (usedItemRecently && ++ticksSinceItemUse >= 5) {
+         ticksSinceItemUse = 0;
+         usedItemRecently = false;
+      }
+      if (!isSilentMode()) {
+         manageInventory();
+      }
+   }
+
+   private boolean isSilentMode() {
+      return !inventoryOnly.getValue() && mc.currentScreen == null;
+   }
+
+   private void manageInventory() {
+      if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+         return;
+      }
+      if (isSilentMode()) {
+         goldenAppleMergePending = false;
+         if (!mc.player.isAlive() || mc.player.isSpectator() || mc.player.isUsingItem()
+            || !mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+            return;
+         }
+      }
+      if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
          return;
       }
       if (!(mc.currentScreen instanceof OneConfigGui) && !areHotbarSlotsUnique()) {
@@ -215,13 +304,6 @@ public class InvManager extends Module {
          return;
       }
 
-      if (mc.player.isUsingItem()) {
-         ticksSinceItemUse = 0;
-         usedItemRecently = true;
-      } else if (usedItemRecently && ++ticksSinceItemUse >= 5) {
-         ticksSinceItemUse = 0;
-         usedItemRecently = false;
-      }
       boolean busy = mc.player.isUsingItem() || usedItemRecently
          || KillAura.target != null && delay.getDouble() != 0.0 && mc.currentScreen == null;
       boolean canManage = !Stealer.hasClickedRecently()
@@ -267,21 +349,74 @@ public class InvManager extends Module {
       return !enabled || usedSlots.add(hotbarSlot(setting));
    }
 
-   private void clickSlot(int slot, int button, SlotActionType action) {
-      if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !noMove.getValue()) {
+   private boolean clickSlot(int slot, int button, SlotActionType action) {
+      boolean silent = isSilentMode();
+      if (!silent && !Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !noMove.getValue()) {
          blockSprintWhileManaging = true;
       }
       if (!clickDelay.hasElapsed(delay.getValue().longValue()) && delay.getDouble() != 0.0) {
-         return;
+         return false;
+      }
+      if (silent) {
+         if (lastSilentClickPlayer == mc.player && lastSilentClickAge == mc.player.age) {
+            return false;
+         }
+         clickDelay.reset();
+         clickSilentSlot(slot, button, action);
+         return true;
       }
       if (!inventoryOnly.getValue() && mc.player.lastSprinting) {
-         return;
+         return false;
       }
       mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, button, action, mc.player);
       clickDelay.reset();
       if (!inventoryOnly.getValue()) {
          mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(mc.player.playerScreenHandler.syncId));
       }
+      return true;
+   }
+
+   private void clickSilentSlot(int slot, int button, SlotActionType action) {
+      var player = mc.player;
+      var network = player.networkHandler;
+      int syncId = player.playerScreenHandler.syncId;
+      boolean sprinting = player.isSprinting();
+      boolean sneaking = player.isSneaking();
+      // Reserve the tick before sending so a partial failure cannot trigger a second action in this tick.
+      lastSilentClickPlayer = player;
+      lastSilentClickAge = player.age;
+      silentClickInProgress = true;
+      try {
+         if (sprinting) {
+            network.sendPacket(new ClientCommandC2SPacket(player, Mode.STOP_SPRINTING));
+         }
+         if (sneaking) {
+            network.sendPacket(new ClientCommandC2SPacket(player, Mode.RELEASE_SHIFT_KEY));
+         }
+         try {
+            mc.interactionManager.clickSlot(syncId, slot, button, action, player);
+         } finally {
+            network.sendPacket(new CloseHandledScreenC2SPacket(syncId));
+         }
+      } finally {
+         try {
+            if (sneaking) {
+               network.sendPacket(new ClientCommandC2SPacket(player, Mode.PRESS_SHIFT_KEY));
+            }
+         } finally {
+            try {
+               if (sprinting) {
+                  network.sendPacket(new ClientCommandC2SPacket(player, Mode.START_SPRINTING));
+               }
+            } finally {
+               silentClickInProgress = false;
+            }
+         }
+      }
+   }
+
+   public static boolean isSilentClickInProgress() {
+      return silentClickInProgress && mc.isOnThread();
    }
 
    private void equipArmor() {
@@ -308,16 +443,18 @@ public class InvManager extends Module {
 
    private void manageOffhand() {
       if (goldenAppleMergePending) {
-         clickSlot(45, 0, SlotActionType.PICKUP);
-         goldenAppleMergePending = false;
+         if (clickSlot(45, 0, SlotActionType.PICKUP)) {
+            goldenAppleMergePending = false;
+         }
+         return;
       }
       ItemStack offhand = mc.player.getOffHandStack();
       if (offhandItems.isMode("Golden Apple")) {
          int slot = findItem(Items.GOLDEN_APPLE);
          if (slot != -1) {
             if (offhand.isOf(Items.GOLDEN_APPLE)) {
-               if (offhand.getCount() + mc.player.getInventory().main.get(slot).getCount() <= 64) {
-                  clickSlot(toScreenSlot(slot), 0, SlotActionType.PICKUP);
+               if (!isSilentMode() && offhand.getCount() + mc.player.getInventory().main.get(slot).getCount() <= 64
+                  && clickSlot(toScreenSlot(slot), 0, SlotActionType.PICKUP)) {
                   goldenAppleMergePending = true;
                }
             } else {
