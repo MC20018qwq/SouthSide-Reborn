@@ -5,7 +5,7 @@ import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
-import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
@@ -54,7 +54,7 @@ public class ESP2D extends Module {
    }
 
    @EventHandler
-   public void onRender(Render2DEvent event) {
+   public void onRender(RenderWorldOverlayEvent event) {
       if (mc.player == null || mc.level == null) {
          return;
       }

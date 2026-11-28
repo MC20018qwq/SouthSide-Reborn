@@ -11,6 +11,7 @@ import dev.southside.Southside;
 import dev.southside.event.Stage;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.Render3DEvent;
+import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.module.impl.render.MotionBlur;
 import dev.southside.module.impl.render.NoRender;
 import dev.southside.module.impl.render.RainLove;
@@ -180,12 +181,14 @@ public abstract class MixinGameRenderer {
    @Inject(method = "close", at = @At("HEAD"))
    private void southside$closeGuiLayers(CallbackInfo ci) { dev.southside.utils.render.NanoVgGuiLayers.close(); }
 
-   // The original second RenderSystem.clear was inside the world-HUD branch,
-   // after vanilla HUD and before screens. Keep that branch and ordering here.
+   // Keep the original world-only Render2DEvent after vanilla HUD and before screens.
+   // Projected world markers use an earlier pass so HUD content always stays above them.
    @WrapOperation(method = "render", at = @At(value = "INVOKE",
       target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"),
       require = 1, allow = 1)
    private void renderScreenOverlays(Gui hud, GuiGraphics graphics, DeltaTracker tickCounter, Operation<Void> original) {
+      Southside.INSTANCE.getEventBus().post(new RenderWorldOverlayEvent(graphics, tickCounter.getGameTimeDeltaPartialTick(false)));
+      graphics.nextStratum();
       original.call(hud, graphics, tickCounter);
       graphics.nextStratum();
       Southside.INSTANCE.getEventBus().post(new Render2DEvent(graphics, tickCounter.getGameTimeDeltaPartialTick(false)));

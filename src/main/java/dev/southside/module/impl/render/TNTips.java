@@ -4,7 +4,7 @@ import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.Stage;
-import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
@@ -82,7 +82,7 @@ public class TNTips extends Module {
    }
 
    @EventHandler
-   public void onRender(Render2DEvent event) {
+   public void onRender(RenderWorldOverlayEvent event) {
       if (mc.level == null || mc.player == null) {
          return;
       }

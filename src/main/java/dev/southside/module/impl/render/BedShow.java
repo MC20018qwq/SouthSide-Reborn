@@ -2,7 +2,7 @@ package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
@@ -42,7 +42,7 @@ public class BedShow extends Module {
    }
 
    @EventHandler
-   public void onRender(Render2DEvent event) {
+   public void onRender(RenderWorldOverlayEvent event) {
       if (mc.level == null || mc.player == null) {
          return;
       }

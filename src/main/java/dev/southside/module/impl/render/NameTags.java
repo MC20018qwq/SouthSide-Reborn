@@ -8,7 +8,7 @@ import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import dev.southside.Southside;
-import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.misc.AntiBot;
@@ -63,7 +63,7 @@ public class NameTags extends Module {
    }
 
    @EventHandler
-   public void onRender(Render2DEvent event) {
+   public void onRender(RenderWorldOverlayEvent event) {
       if (mc.level == null) {
          return;
       }

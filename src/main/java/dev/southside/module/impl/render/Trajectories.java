@@ -4,7 +4,7 @@ import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.southside.event.events.Render2DEvent;
+import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.event.events.Render3DEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.module.Category;
@@ -211,7 +211,7 @@ public class Trajectories extends Module {
    }
 
    @EventHandler
-   public void onRender2D(Render2DEvent event) {
+   public void onRender2D(RenderWorldOverlayEvent event) {
       if (!pearlLandingTag.getValue() || mc.level == null || mc.player == null) {
          return;
       }
