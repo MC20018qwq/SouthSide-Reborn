@@ -1,5 +1,6 @@
 package dev.southside.netease.skin;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.southside.mixin.accessors.PlayerSkinTextureDownloaderAccessor;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -16,15 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.util.SkinTextures;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 /** Session-owned local textures, downloaded directly from the NetEase CDN. */
 final class NelSkinTextures implements AutoCloseable {
-    record Texture(Identifier id, SkinTextures.Model model) { }
+    record Texture(Identifier id, net.minecraft.world.entity.player.PlayerModelType model) { }
 
     private final ConcurrentHashMap<NeteaseSkinLookup.Skin, CompletableFuture<Texture>> downloads = new ConcurrentHashMap<>();
     private final AtomicBoolean closed = new AtomicBoolean();
@@ -51,7 +51,7 @@ final class NelSkinTextures implements AutoCloseable {
             checkActive(active);
             image = decode(png, skin.id());
             NativeImage ready = image;
-            MinecraftClient.getInstance().execute(() -> upload(skin, ready, active, result));
+            Minecraft.getInstance().execute(() -> upload(skin, ready, active, result));
             image = null; // The render task now owns the image.
         } catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -104,7 +104,7 @@ final class NelSkinTextures implements AutoCloseable {
                     int scale = width / 64;
                     for (int y = 0; y < image.getHeight(); y++)
                         for (int x = 0; x < 64; x++)
-                            image.setColorArgb(x, y, source.getRGB(x * scale, y * scale));
+                            image.setPixel(x, y, source.getRGB(x * scale, y * scale));
                     // This also converts 64x32 skins and enforces vanilla's base-layer opacity.
                     return PlayerSkinTextureDownloaderAccessor.southside$remapTexture(image, "NEL skin " + skinId);
                 } catch (RuntimeException | Error failure) {
@@ -116,20 +116,20 @@ final class NelSkinTextures implements AutoCloseable {
     }
 
     private void upload(NeteaseSkinLookup.Skin skin, NativeImage image, BooleanSupplier active, CompletableFuture<Texture> result) {
-        NativeImageBackedTexture texture = null;
-        Identifier id = Identifier.of("southside", "nel/skin/" + UUID.randomUUID());
+        DynamicTexture texture = null;
+        Identifier id = Identifier.fromNamespaceAndPath("southside", "nel/skin/" + UUID.randomUUID());
         boolean installed = false;
         try {
             checkActive(active);
-            texture = new NativeImageBackedTexture(image);
-            MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
+            texture = new DynamicTexture(() -> "NEL skin", image);
+            Minecraft.getInstance().getTextureManager().register(id, texture);
             installed = true;
             registered.add(id);
-            result.complete(new Texture(id, skin.mode() == 1 ? SkinTextures.Model.SLIM : SkinTextures.Model.WIDE));
+            result.complete(new Texture(id, skin.mode() == 1 ? net.minecraft.world.entity.player.PlayerModelType.SLIM : net.minecraft.world.entity.player.PlayerModelType.WIDE));
         } catch (RuntimeException failure) {
             if (installed) {
                 registered.remove(id);
-                MinecraftClient.getInstance().getTextureManager().destroyTexture(id);
+                Minecraft.getInstance().getTextureManager().release(id);
             } else if (texture != null) texture.close();
             else image.close();
             result.completeExceptionally(failure);
@@ -140,9 +140,9 @@ final class NelSkinTextures implements AutoCloseable {
         if (!closed.compareAndSet(false, true)) return;
         downloads.values().forEach(future -> future.completeExceptionally(new CancellationException("NEL skin session closed")));
         downloads.clear();
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         client.execute(() -> {
-            registered.forEach(client.getTextureManager()::destroyTexture);
+            registered.forEach(client.getTextureManager()::release);
             registered.clear();
         });
     }

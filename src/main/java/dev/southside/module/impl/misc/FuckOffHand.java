@@ -7,16 +7,16 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.network.PacketUtils;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.HitResult;
 
 public class FuckOffHand extends Module {
     private boolean pendingSwapBack;
@@ -26,25 +26,25 @@ public class FuckOffHand extends Module {
     }
 
     private static boolean isThrowableProjectile(ItemStack stack) {
-        return stack != null && (stack.isOf(Items.SNOWBALL) || stack.isOf(Items.EGG));
+        return stack != null && (stack.is(Items.SNOWBALL) || stack.is(Items.EGG));
     }
 
     @EventHandler
     public void onInteractItem(InteractItemEvent event) {
-        if (mc.player == null || mc.interactionManager == null || mc.crosshairTarget == null
-                || mc.crosshairTarget.getType() != HitResult.Type.MISS
-                || !isThrowableProjectile(mc.player.getOffHandStack())
-                || event.getItemStack().isOf(Items.FIRE_CHARGE)) {
+        if (mc.player == null || mc.gameMode == null || mc.hitResult == null
+                || mc.hitResult.getType() != HitResult.Type.MISS
+                || !isThrowableProjectile(mc.player.getOffhandItem())
+                || event.getItemStack().is(Items.FIRE_CHARGE)) {
             return;
         }
 
-        if (event.getHand() == Hand.MAIN_HAND && !isThrowableProjectile(event.getItemStack())) {
-            if (!(event.getItemStack().copy().getItem().use(mc.world, mc.player, Hand.MAIN_HAND) instanceof Success)) {
+        if (event.getHand() == InteractionHand.MAIN_HAND && !isThrowableProjectile(event.getItemStack())) {
+            if (!(event.getItemStack().copy().getItem().use(mc.level, mc.player, InteractionHand.MAIN_HAND) instanceof Success)) {
                 event.cancel();
             }
             return;
         }
-        if (event.getHand() == Hand.OFF_HAND && isThrowableProjectile(event.getItemStack())) {
+        if (event.getHand() == InteractionHand.OFF_HAND && isThrowableProjectile(event.getItemStack())) {
             event.cancel();
             useOffhandProjectile();
         }
@@ -53,19 +53,19 @@ public class FuckOffHand extends Module {
 
     private void useOffhandProjectile() {
         sendSwapHands();
-        ItemStack mainHand = mc.player.getMainHandStack().copy();
-        mc.player.setStackInHand(Hand.MAIN_HAND, mc.player.getOffHandStack());
-        mc.player.setStackInHand(Hand.OFF_HAND, mainHand);
-        if (mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND) instanceof Success success) {
+        ItemStack mainHand = mc.player.getMainHandItem().copy();
+        mc.player.setItemInHand(InteractionHand.MAIN_HAND, mc.player.getOffhandItem());
+        mc.player.setItemInHand(InteractionHand.OFF_HAND, mainHand);
+        if (mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND) instanceof Success success) {
             if (success.swingSource() == SwingSource.CLIENT) {
-                mc.player.swingHand(Hand.MAIN_HAND);
+                mc.player.swing(InteractionHand.MAIN_HAND);
             }
-            mc.gameRenderer.firstPersonRenderer.resetEquipProgress(Hand.MAIN_HAND);
+            mc.gameRenderer.itemInHandRenderer.itemUsed(InteractionHand.MAIN_HAND);
         }
     }
 
     private static void sendSwapHands() {
-        PacketUtils.sendPacket(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+        PacketUtils.sendPacket(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
     }
 
     @EventHandler
@@ -74,7 +74,7 @@ public class FuckOffHand extends Module {
             return;
         }
         pendingSwapBack = false;
-        if (mc.player != null && !isThrowableProjectile(mc.player.getOffHandStack())) {
+        if (mc.player != null && !isThrowableProjectile(mc.player.getOffhandItem())) {
             sendSwapHands();
         }
     }

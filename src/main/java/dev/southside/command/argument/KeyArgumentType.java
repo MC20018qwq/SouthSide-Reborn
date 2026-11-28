@@ -1,5 +1,6 @@
 package dev.southside.command.argument;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -14,9 +15,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
@@ -55,7 +55,7 @@ public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
          try {
             MethodHandle keyGetter = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + input.toUpperCase(Locale.ENGLISH), int.class);
             int keyCode = (int)keyGetter.invoke();
-            return new KeyArgumentType.KeyInput(keyCode, InputUtil.fromKeyCode(keyCode, 0).getLocalizedText().getString());
+            return new KeyArgumentType.KeyInput(keyCode, InputConstants.getKey(new net.minecraft.client.input.KeyEvent(keyCode, 0, 0)).getDisplayName().getString());
          } catch (Throwable throwable) {
             throw INVALID_KEY.createWithContext(reader, input);
          }
@@ -67,7 +67,7 @@ public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
    }
 
    public static Message createInvalidKeyMessage(Object input) {
-      return Text.literal("Invalid key: " + input);
+      return Component.literal("Invalid key: " + input);
    }
 
    public static KeyArgumentType create() {
@@ -76,7 +76,7 @@ public class KeyArgumentType implements ArgumentType<KeyArgumentType.KeyInput> {
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-      return CommandSource.suggestMatching(KEY_SUGGESTIONS, suggestionsBuilder);
+      return SharedSuggestionProvider.suggest(KEY_SUGGESTIONS, suggestionsBuilder);
    }
 
    public record KeyInput(int keyCode, String keyName) {

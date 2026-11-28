@@ -9,7 +9,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.orbit.EventHandler;
-import net.minecraft.block.AirBlock;
+import net.minecraft.world.level.block.AirBlock;
 
 public class Eagle extends Module {
    public final Dropdown sneakMode = new Dropdown("Sneak Mode", "Always", "Always", "Hold");
@@ -22,12 +22,12 @@ public class Eagle extends Module {
 
    @EventHandler
    public void onMotion(MotionEvent event) {
-      if (event.getPhase() != Stage.PRE || mc.world == null || mc.player == null) {
+      if (event.getPhase() != Stage.PRE || mc.level == null || mc.player == null) {
          return;
       }
-      shouldSneak = mc.player.isOnGround() && mc.player.getPitch() > 70.0F
-         && mc.world.getBlockState(mc.player.getBlockPos().down()).getBlock() instanceof AirBlock;
-      if ("Hold".equals(sneakMode.getMode()) && mc.options.sneakKey.isPressed()) {
+      shouldSneak = mc.player.onGround() && mc.player.getXRot() > 70.0F
+         && mc.level.getBlockState(mc.player.blockPosition().below()).getBlock() instanceof AirBlock;
+      if ("Hold".equals(sneakMode.getMode()) && mc.options.keyShift.isDown()) {
          shouldSneak = false;
       }
    }

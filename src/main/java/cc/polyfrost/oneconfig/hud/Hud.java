@@ -35,7 +35,7 @@ import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.platform.Platform;
 import dev.southside.utils.MinecraftInstance;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class Hud implements MinecraftInstance {
    public Button resetPosition = new Button("Reset Position", "Reset", "Reset HUD to default position", 1, this::resetPosition);
@@ -73,7 +73,7 @@ public abstract class Hud implements MinecraftInstance {
       this(0.0F, 0.0F, 1.0F);
    }
 
-   public abstract void draw(DrawContext context, UMatrixStack matrices, float x, float y, float scale, boolean example);
+   public abstract void draw(GuiGraphics context, UMatrixStack matrices, float x, float y, float scale, boolean example);
 
    public abstract float getWidth(float scale, boolean example);
 
@@ -107,7 +107,7 @@ public abstract class Hud implements MinecraftInstance {
       }
    }
 
-   public void drawAll(DrawContext context, UMatrixStack matrices, boolean example) {
+   public void drawAll(GuiGraphics context, UMatrixStack matrices, boolean example) {
       if (example || shouldShow()) {
          preRender(example);
          position.getValue().setSize(getWidth(scale.getValue().floatValue(), example), getHeight(scale.getValue().floatValue(), example));

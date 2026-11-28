@@ -2,15 +2,15 @@ package dev.southside.event.events;
 
 import dev.southside.event.Event;
 import dev.southside.event.PacketDirection;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
 
 public class PacketEvent extends Event {
    public PacketDirection direction;
    public Packet packet;
-   public ClientConnection clientConnection;
+   public Connection clientConnection;
 
-   public PacketEvent(PacketDirection direction, Packet<?> packet, ClientConnection clientConnection) {
+   public PacketEvent(PacketDirection direction, Packet<?> packet, Connection clientConnection) {
       this.direction = direction;
       this.packet = packet;
       this.clientConnection = clientConnection;
@@ -32,7 +32,7 @@ public class PacketEvent extends Event {
       return this.packet;
    }
 
-   public ClientConnection getConnection() {
+   public Connection getConnection() {
       return this.clientConnection;
    }
 }

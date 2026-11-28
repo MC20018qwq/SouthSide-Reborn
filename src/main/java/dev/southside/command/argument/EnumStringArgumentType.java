@@ -9,12 +9,12 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 public class EnumStringArgumentType implements ArgumentType<String> {
    private static final DynamicCommandExceptionType INVALID_OPTION =
-      new DynamicCommandExceptionType(value -> Text.literal(value + " is not a valid option."));
+      new DynamicCommandExceptionType(value -> Component.literal(value + " is not a valid option."));
    private final Collection<String> allowedValues;
 
    public EnumStringArgumentType(Collection<String> allowedValues) {
@@ -41,7 +41,7 @@ public class EnumStringArgumentType implements ArgumentType<String> {
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(allowedValues, builder);
+      return SharedSuggestionProvider.suggest(allowedValues, builder);
    }
 
    @Override

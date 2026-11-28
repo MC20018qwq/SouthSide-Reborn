@@ -2,11 +2,11 @@ package dev.southside.utils.world;
 
 import dev.southside.mixin.accessors.ChunkAccessor;
 import java.util.Iterator;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 public class BlockEntityIterator implements Iterator<BlockEntity> {
-   public final Iterator<Chunk> chunkIterator = new ChunkIterator(false);
+   public final Iterator<ChunkAccess> chunkIterator = new ChunkIterator(false);
    public Iterator<BlockEntity> blockEntityIterator;
 
    public BlockEntityIterator() {

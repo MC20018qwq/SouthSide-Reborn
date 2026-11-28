@@ -3,30 +3,33 @@ package dev.southside.player;
 import com.mojang.authlib.GameProfile;
 import dev.southside.utils.MinecraftInstance;
 import java.util.UUID;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.player.Player;
 
-public class FakePlayerEntity extends OtherClientPlayerEntity {
+public class FakePlayerEntity extends RemotePlayer {
    public boolean spawned;
    public boolean targeted;
 
-   public FakePlayerEntity(PlayerEntity sourcePlayer, String name, float health, boolean copyInventory) {
-      super(MinecraftInstance.client.world, new GameProfile(UUID.randomUUID(), name));
-      this.copyPositionAndRotation(sourcePlayer);
-      this.prevYaw = this.getYaw();
-      this.prevPitch = this.getPitch();
-      this.headYaw = sourcePlayer.headYaw;
-      this.prevHeadYaw = this.headYaw;
-      this.bodyYaw = sourcePlayer.bodyYaw;
-      this.prevBodyYaw = this.bodyYaw;
-      Byte modelParts = sourcePlayer.getDataTracker().get(PlayerEntity.PLAYER_MODEL_PARTS);
-      this.dataTracker.set(PlayerEntity.PLAYER_MODEL_PARTS, modelParts);
-      this.getAttributes().setFrom(sourcePlayer.getAttributes());
+   public FakePlayerEntity(Player sourcePlayer, String name, float health, boolean copyInventory) {
+      super(MinecraftInstance.client.level, new GameProfile(UUID.randomUUID(), name));
+      this.copyPosition(sourcePlayer);
+      this.yRotO = this.getYRot();
+      this.xRotO = this.getXRot();
+      this.yHeadRot = sourcePlayer.yHeadRot;
+      this.yHeadRotO = this.yHeadRot;
+      this.yBodyRot = sourcePlayer.yBodyRot;
+      this.yBodyRotO = this.yBodyRot;
+      Byte modelParts = sourcePlayer.getEntityData().get(Player.DATA_PLAYER_MODE_CUSTOMISATION);
+      this.entityData.set(Player.DATA_PLAYER_MODE_CUSTOMISATION, modelParts);
+      this.getAttributes().assignAllValues(sourcePlayer.getAttributes());
       this.setPose(sourcePlayer.getPose());
-      this.capeX = this.getX();
-      this.capeY = this.getY();
-      this.capeZ = this.getZ();
+      var cloak = (dev.southside.mixin.accessors.ClientAvatarStateAccessor) this.avatarState();
+      cloak.southside$setXCloak(this.getX());
+      cloak.southside$setYCloak(this.getY());
+      cloak.southside$setZCloak(this.getZ());
+      cloak.southside$setXCloakO(this.getX());
+      cloak.southside$setYCloakO(this.getY());
+      cloak.southside$setZCloakO(this.getZ());
       if (health <= 20.0F) {
          this.setHealth(health);
       } else {
@@ -35,20 +38,20 @@ public class FakePlayerEntity extends OtherClientPlayerEntity {
       }
 
       if (copyInventory) {
-         this.getInventory().clone(sourcePlayer.getInventory());
+         this.getInventory().replaceWith(sourcePlayer.getInventory());
       }
    }
 
    public void spawn() {
-      if (MinecraftInstance.client.world != null) {
+      if (MinecraftInstance.client.level != null) {
          this.unsetRemoved();
-         MinecraftInstance.client.world.addEntity(this);
+         MinecraftInstance.client.level.addEntity(this);
       }
    }
 
    public void despawn() {
-      if (MinecraftInstance.client.world != null) {
-         MinecraftInstance.client.world.removeEntity(this.getId(), RemovalReason.DISCARDED);
+      if (MinecraftInstance.client.level != null) {
+         MinecraftInstance.client.level.removeEntity(this.getId(), RemovalReason.DISCARDED);
          this.setRemoved(RemovalReason.DISCARDED);
       }
    }

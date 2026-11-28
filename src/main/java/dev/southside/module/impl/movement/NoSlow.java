@@ -21,19 +21,19 @@ import dev.southside.utils.ItemUseUtil;
 import dev.southside.utils.misc.BlinkUtils;
 import dev.southside.utils.network.PacketUtils;
 import dev.southside.utils.player.PlayerUtils;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.HitResult.Type;
 
 public class NoSlow extends Module {
    public static boolean holding;
@@ -64,27 +64,27 @@ public class NoSlow extends Module {
       if (old.getValue() || mc.player == null || skipNext || event.getDirection() != PacketDirection.SEND) {
          return;
       }
-      if (event.getPacket() instanceof PlayerActionC2SPacket action
+      if (event.getPacket() instanceof ServerboundPlayerActionPacket action
          && action.getAction() == Action.RELEASE_USE_ITEM && holding) {
          flushPending = true;
-      } else if (event.getPacket() instanceof PlayerInteractItemC2SPacket interact) {
-         ItemStack stack = mc.player.getStackInHand(interact.getHand());
+      } else if (event.getPacket() instanceof ServerboundUseItemPacket interact) {
+         ItemStack stack = mc.player.getItemInHand(interact.getHand());
          if (ItemUseUtil.isChargedCrossbow(stack) || isStewFood(stack)) {
             return;
          }
-         UseAction useAction = stack.getUseAction();
+         ItemUseAnimation useAction = stack.getUseAnimation();
          if (!shouldApplyNoSlow(useAction)) {
             return;
          }
          holding = true;
-         if (!ItemUseUtil.hasUsableBothHands() && (useAction == UseAction.EAT || useAction == UseAction.DRINK)) {
+         if (!ItemUseUtil.hasUsableBothHands() && (useAction == ItemUseAnimation.EAT || useAction == ItemUseAnimation.DRINK)) {
             event.setCancelled(true);
             swapHands();
             swapPending = true;
-            Hand useHand = interact.getHand() == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
+            InteractionHand useHand = interact.getHand() == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
             // This replaces the cancelled interaction, so retain its allocated sequence and rotation.
-            PacketUtils.sendPacketNoEvent(new PlayerInteractItemC2SPacket(
-               useHand, interact.getSequence(), interact.getYaw(), interact.getPitch()
+            PacketUtils.sendPacketNoEvent(new ServerboundUseItemPacket(
+               useHand, interact.getSequence(), interact.getYRot(), interact.getXRot()
             ));
          }
          ServerPacketManager.setup();
@@ -93,7 +93,7 @@ public class NoSlow extends Module {
 
    @EventHandler
    public void onItemUse(ItemUseEvent event) {
-      if (!old.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.getType() != Type.MISS) {
+      if (!old.getValue() && mc.hitResult != null && mc.hitResult.getType() != Type.MISS) {
          skipNext = true;
       }
    }
@@ -104,14 +104,14 @@ public class NoSlow extends Module {
          return;
       }
       if (!old.getValue()) {
-         if (holding && !skipNext && !isStewFood(mc.player.getActiveItem())
-            && shouldApplyNoSlow(mc.player.getActiveItem().getUseAction())) {
+         if (holding && !skipNext && !isStewFood(mc.player.getUseItem())
+            && shouldApplyNoSlow(mc.player.getUseItem().getUseAnimation())) {
             event.setCancelled(true);
             mc.player.setSprinting(true);
          }
          return;
       }
-      if (mc.player.getItemUseTime() % 3 == 0 || isUsingBow()) {
+      if (mc.player.getTicksUsingItem() % 3 == 0 || isUsingBow()) {
          bypassPrimed = false;
       } else if (!bypassPrimed) {
          bypassPrimed = true;
@@ -131,10 +131,10 @@ public class NoSlow extends Module {
          flushQueuedPackets();
          flushPending = false;
       }
-      int holdLimit = ItemUseUtil.isRangedUseAction(mc.player.getActiveItem().getUseAction()) ? 35 : 32;
+      int holdLimit = ItemUseUtil.isRangedUseAction(mc.player.getUseItem().getUseAnimation()) ? 35 : 32;
       if (holding && ServerPacketManager.deSyncing && ServerPacketManager.deSyncTick >= holdLimit) {
          flushPending = true;
-         mc.options.useKey.setPressed(false);
+         mc.options.keyUse.setDown(false);
       }
       if (swapPending && !holding && !mc.player.isUsingItem() && !ServerPacketManager.deSyncing) {
          restoreHands();
@@ -143,16 +143,16 @@ public class NoSlow extends Module {
 
    @EventHandler
    public void onInteractItem(InteractItemEvent event) {
-      if (old.getValue() || mc.player == null || mc.world == null || event.getHand() != Hand.MAIN_HAND
-         || isConsumableStack(event.getItemStack()) || !isConsumableStack(mc.player.getOffHandStack())) {
+      if (old.getValue() || mc.player == null || mc.level == null || event.getHand() != InteractionHand.MAIN_HAND
+         || isConsumableStack(event.getItemStack()) || !isConsumableStack(mc.player.getOffhandItem())) {
          return;
       }
-      if (event.getItemStack().isOf(Items.FIRE_CHARGE)) {
+      if (event.getItemStack().is(Items.FIRE_CHARGE)) {
          skipNext = true;
          return;
       }
-      ActionResult result = event.getItemStack().copy().getItem().use(mc.world, mc.player, Hand.MAIN_HAND);
-      if (result instanceof ActionResult.Success) {
+      InteractionResult result = event.getItemStack().copy().getItem().use(mc.level, mc.player, InteractionHand.MAIN_HAND);
+      if (result instanceof InteractionResult.Success) {
          skipNext = true;
       } else {
          event.setCancelled(true);
@@ -168,7 +168,7 @@ public class NoSlow extends Module {
          }
          return;
       }
-      if (mc.player == null || mc.world == null || !useBlink.getValue()) {
+      if (mc.player == null || mc.level == null || !useBlink.getValue()) {
          releasePackets();
          return;
       }
@@ -179,10 +179,10 @@ public class NoSlow extends Module {
       if (holdingPackets) {
          lagTicks++;
       }
-      if (mc.player.getItemUseTime() > 16 && !isUsingBow() && BlinkUtils.startLag()) {
+      if (mc.player.getTicksUsingItem() > 16 && !isUsingBow() && BlinkUtils.startLag()) {
          holdingPackets = true;
-         lagTicks = mc.player.getItemUseTime();
-         mc.options.useKey.setPressed(false);
+         lagTicks = mc.player.getTicksUsingItem();
+         mc.options.keyUse.setDown(false);
       }
       if (holdingPackets && lagTicks >= 32) {
          releasePackets();
@@ -225,11 +225,11 @@ public class NoSlow extends Module {
    }
 
    private void swapHands() {
-      PacketUtils.sendPacketNoEvent(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+      PacketUtils.sendPacketNoEvent(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
       PacketOrderManager.swap = true;
    }
 
-   private boolean shouldApplyNoSlow(UseAction action) {
+   private boolean shouldApplyNoSlow(ItemUseAnimation action) {
       return switch (action) {
          case EAT, DRINK, SPEAR -> true;
          case BOW, CROSSBOW -> bowNoSlow.getValue();
@@ -238,20 +238,20 @@ public class NoSlow extends Module {
    }
 
    private static boolean isConsumableStack(ItemStack stack) {
-      return switch (stack.getUseAction()) {
+      return switch (stack.getUseAnimation()) {
          case EAT, DRINK, SPEAR, BOW, CROSSBOW -> true;
          default -> false;
       };
    }
 
    private static boolean isStewFood(ItemStack stack) {
-      return stack.isOf(Items.MUSHROOM_STEW) || stack.isOf(Items.RABBIT_STEW)
-         || stack.isOf(Items.BEETROOT_SOUP) || stack.isOf(Items.SUSPICIOUS_STEW);
+      return stack.is(Items.MUSHROOM_STEW) || stack.is(Items.RABBIT_STEW)
+         || stack.is(Items.BEETROOT_SOUP) || stack.is(Items.SUSPICIOUS_STEW);
    }
 
    private boolean isUsingBow() {
-      return mc.player.getActiveItem().getItem() instanceof BowItem
-         || mc.player.getActiveItem().getItem() instanceof CrossbowItem;
+      return mc.player.getUseItem().getItem() instanceof BowItem
+         || mc.player.getUseItem().getItem() instanceof CrossbowItem;
    }
 
    private void releasePackets() {

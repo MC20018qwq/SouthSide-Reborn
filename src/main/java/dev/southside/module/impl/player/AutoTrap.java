@@ -17,17 +17,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CobwebBlock;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WebBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoTrap extends Module {
    private static final List<Item> TRAP_ITEMS = List.of(Items.COBWEB, Items.LAVA_BUCKET);
@@ -48,7 +48,7 @@ public class AutoTrap extends Module {
 
    @EventHandler
    public void onRotation(RotationEvent event) {
-      if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+      if (mc.player == null || mc.level == null || mc.gameMode == null) {
          return;
       }
       ModuleManager modules = Southside.INSTANCE.getModuleManager();
@@ -68,12 +68,12 @@ public class AutoTrap extends Module {
 
    private Entity findTarget() {
       List<Entity> candidates = new ArrayList<>();
-      Vec3d eyePosition = mc.player.getEyePos();
-      for (Entity entity : mc.world.getEntities()) {
+      Vec3 eyePosition = mc.player.getEyePosition();
+      for (Entity entity : mc.level.entitiesForRendering()) {
          if (TargetFilter.isValidTarget(entity)
             && RayBoxIntersection.clampToBox(eyePosition, entity.getBoundingBox()).distanceTo(eyePosition) <= range.getValue().doubleValue()
-            && !entity.isInLava() && !(mc.world.getBlockState(entity.getBlockPos()).getBlock() instanceof CobwebBlock)
-            && mc.world.getBlockState(entity.getBlockPos().down()).isSolid()) {
+            && !entity.isInLava() && !(mc.level.getBlockState(entity.blockPosition()).getBlock() instanceof WebBlock)
+            && mc.level.getBlockState(entity.blockPosition().below()).isSolid()) {
             candidates.add(entity);
          }
       }
@@ -83,7 +83,7 @@ public class AutoTrap extends Module {
 
    private int findTrapSlot() {
       for (int slot = 0; slot < 9; slot++) {
-         if (TRAP_ITEMS.contains(mc.player.getInventory().getStack(slot).getItem())) {
+         if (TRAP_ITEMS.contains(mc.player.getInventory().getItem(slot).getItem())) {
             return slot;
          }
       }
@@ -91,22 +91,22 @@ public class AutoTrap extends Module {
    }
 
    private void placeTrap(Entity target, int slot) {
-      int previousSlot = mc.player.getInventory().selectedSlot;
-      mc.player.getInventory().selectedSlot = slot;
+      int previousSlot = mc.player.getInventory().getSelectedSlot();
+      mc.player.getInventory().setSelectedSlot(slot);
       try {
-         BlockPos support = target.getBlockPos().down();
+         BlockPos support = target.blockPosition().below();
          RotationUtils.setRotation(SmoothRotationUtil.rotationToFaceCenter(support, Direction.UP), rotationPriority());
-         if (mc.player.getInventory().getStack(slot).getItem() == Items.COBWEB) {
-            Vec3d hitPosition = new Vec3d(support.getX() + 0.5, support.getY() + 1, support.getZ() + 0.5);
+         if (mc.player.getInventory().getItem(slot).getItem() == Items.COBWEB) {
+            Vec3 hitPosition = new Vec3(support.getX() + 0.5, support.getY() + 1, support.getZ() + 0.5);
             BlockHitResult hit = new BlockHitResult(hitPosition, Direction.UP, support, false);
-            mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
-            mc.player.swingHand(Hand.MAIN_HAND);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            mc.player.swing(InteractionHand.MAIN_HAND);
          } else {
-            mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
-            placedLavaTicks.put(support.up(), 0);
+            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            placedLavaTicks.put(support.above(), 0);
          }
       } finally {
-         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.player.getInventory().setSelectedSlot(previousSlot);
       }
    }
 
@@ -117,7 +117,7 @@ public class AutoTrap extends Module {
       List<BlockPos> ready = new ArrayList<>();
       placedLavaTicks.entrySet().removeIf(entry -> {
          BlockPos position = entry.getKey();
-         if (!mc.world.getBlockState(position).isOf(Blocks.LAVA) || !mc.world.getFluidState(position).isStill()) {
+         if (!mc.level.getBlockState(position).is(Blocks.LAVA) || !mc.level.getFluidState(position).isSource()) {
             return true;
          }
          if (entry.getValue() >= lavaRetrieve.getValue().intValue()) {
@@ -134,22 +134,22 @@ public class AutoTrap extends Module {
       if (bucketSlot == -1) {
          return;
       }
-      int previousSlot = mc.player.getInventory().selectedSlot;
-      mc.player.getInventory().selectedSlot = bucketSlot;
+      int previousSlot = mc.player.getInventory().getSelectedSlot();
+      mc.player.getInventory().setSelectedSlot(bucketSlot);
       try {
          RotationUtils.setRotation(SmoothRotationUtil.rotationToFaceCenter(ready.getFirst(), Direction.UP), 0);
-         ActionResult result = mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
-         if (result.isAccepted()) {
-            mc.player.swingHand(Hand.MAIN_HAND);
+         InteractionResult result = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+         if (result.consumesAction()) {
+            mc.player.swing(InteractionHand.MAIN_HAND);
          }
       } finally {
-         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.player.getInventory().setSelectedSlot(previousSlot);
       }
    }
 
    private int findEmptyBucketSlot() {
       for (int slot = 0; slot < 9; slot++) {
-         if (mc.player.getInventory().getStack(slot).getItem() == Items.BUCKET) {
+         if (mc.player.getInventory().getItem(slot).getItem() == Items.BUCKET) {
             return slot;
          }
       }

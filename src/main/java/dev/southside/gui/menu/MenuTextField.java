@@ -6,9 +6,9 @@ import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.input.TextInputManager;
 import dev.southside.input.TextInputTarget;
 import dev.southside.mixin.accessors.TextFieldWidgetAccessor;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Util;
 import org.lwjgl.nanovg.NanoVG;
 
@@ -18,10 +18,10 @@ final class MenuTextField {
     private String measuredText;
     private float offset;
 
-    void draw(DrawContext context, TextFieldWidget field) {
+    void draw(GuiGraphics context, EditBox field) {
         MenuTheme.queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;
-            String text = field.getText();
+            String text = field.getValue();
             if (!text.equals(measuredText)) {
                 measuredText = text;
                 advances = new float[text.length() + 1];
@@ -32,7 +32,7 @@ final class MenuTextField {
                     end = next;
                 }
             }
-            int cursor = Math.min(field.getCursor(), text.length());
+            int cursor = Math.min(field.getCursorPosition(), text.length());
             int selected = Math.min(((TextFieldWidgetAccessor) field).selectionEnd(), text.length());
             float innerWidth = field.getWidth() - 20;
             if (advances[cursor] - offset > innerWidth) offset = advances[cursor] - innerWidth;
@@ -50,21 +50,21 @@ final class MenuTextField {
             renderer.drawText(vg, text, start, y + height / 2, Colors.WHITE_90, 13, Fonts.WQY);
             if (field.isFocused() && ((TextFieldWidgetAccessor) field).editable()) {
                 float caret = start + advances[cursor];
-                if (Util.getMeasuringTimeMs() / 500 % 2 == 0) renderer.drawRect(vg, caret, y + 8, 1, height - 16, Colors.WHITE);
+                if (Util.getMillis() / 500 % 2 == 0) renderer.drawRect(vg, caret, y + 8, 1, height - 16, Colors.WHITE);
                 TextInputManager.INSTANCE.setGuiArea((TextInputTarget) field, context, caret, y + 6, caret + 1, y + height - 6);
             }
         });
     }
 
-    void click(TextFieldWidget field, double mouseX, boolean selecting) {
+    void click(EditBox field, double mouseX, boolean selecting) {
         double x = mouseX - field.getX() - 10 + offset;
         int cursor = 0;
-        String text = field.getText();
+        String text = field.getValue();
         while (cursor < text.length()) {
             int next = text.offsetByCodePoints(cursor, 1);
             if (next >= advances.length || x < (advances[cursor] + advances[next]) * 0.5) break;
             cursor = next;
         }
-        field.setCursor(cursor, selecting || Screen.hasShiftDown());
+        field.moveCursorTo(cursor, selecting || cc.polyfrost.oneconfig.libs.universal.UKeyboard.isShiftKeyDown());
     }
 }

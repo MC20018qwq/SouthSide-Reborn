@@ -1,15 +1,15 @@
 package dev.southside.event.events;
 
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 public class SetWorldEvent {
-   public ClientWorld clientWorld;
+   public ClientLevel clientWorld;
 
-   public ClientWorld getWorld() {
+   public ClientLevel getWorld() {
       return this.clientWorld;
    }
 
-   public SetWorldEvent(ClientWorld clientWorld) {
+   public SetWorldEvent(ClientLevel clientWorld) {
       this.clientWorld = clientWorld;
    }
 }

@@ -6,18 +6,18 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.southside.command.Command;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.utils.ChatUtils;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.HoverEvent.Action;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import dev.southside.manager.IrcManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.text.HoverEvent.Action;
-import net.minecraft.util.Formatting;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
-import wtf.southside.WebsocketClient;
+import dev.southside.bootstrap.WebsocketClient;
 
 public class IrcCommand extends Command {
 
@@ -25,7 +25,7 @@ public class IrcCommand extends Command {
       super("irc", "Southside irc (TM)");
    }
 
-   private int sendIrcMessage(CommandContext<CommandSource> context) {
+   private int sendIrcMessage(CommandContext<SharedSuggestionProvider> context) {
       String message = StringArgumentType.getString(context, "message");
       if (ClientSettings.ircEnabled.getValue()) {
          return IrcManager.INSTANCE.sendIrcMessage(message) ? SINGLE_SUCCESS : 0;
@@ -37,51 +37,49 @@ public class IrcCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
       builder.then(literal("users").executes(IrcCommand::listOnlineUsers));
       builder.then(literal("chat").then(argument("message", StringArgumentType.greedyString()).executes(this::sendIrcMessage)));
    }
 
-   private static int listOnlineUsers(CommandContext<CommandSource> context) {
+   private static int listOnlineUsers(CommandContext<SharedSuggestionProvider> context) {
       if (!WebsocketClient.getInstance().isConnected()) {
-         ChatUtils.sendError(Text.literal("IRC 尚未连接，无法获取在线用户。"));
+         ChatUtils.sendError(Component.literal("IRC 尚未连接，无法获取在线用户。"));
          return 0;
       }
-      MutableText message = Text.literal(" ").formatted(Formatting.GRAY).append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ");
-      message.append(Text.literal("online(" + UserUUIDList.onlineUsers.size() + "): ").formatted(Formatting.GRAY));
+      MutableComponent message = Component.literal(" ").withStyle(ChatFormatting.GRAY).append("[").append(Component.literal("IRC").withStyle(ChatFormatting.GOLD)).append("] ");
+      message.append(Component.literal("online(" + UserUUIDList.onlineUsers.size() + "): ").withStyle(ChatFormatting.GRAY));
       UserUUIDList.onlineUsers.forEach(user -> appendOnlineUser(message, user));
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix).append(message));
+      if (Minecraft.getInstance().gui != null) {
+         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(ChatUtils.chatPrefix).append(message));
       }
 
       return SINGLE_SUCCESS;
    }
 
-   private static void appendOnlineUser(MutableText message, OnlineUser onlineUser) {
-      Style uuidStyle = Style.EMPTY.withColor(onlineUser.getUuids().isEmpty() ? Formatting.RED : Formatting.LIGHT_PURPLE);
+   private static void appendOnlineUser(MutableComponent message, OnlineUser onlineUser) {
+      Style uuidStyle = Style.EMPTY.withColor(onlineUser.getUuids().isEmpty() ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE);
       String uuidText = onlineUser.getUuids().isEmpty() ? "Not in game" : "Hidden";
-      if (onlineUser.getUuids().contains(client.player.getUuid().toString())) {
+      if (onlineUser.getUuids().contains(client.player.getUUID().toString())) {
          uuidText = onlineUser.getUuids().toString();
       }
 
       message.append(
-            Text.literal(onlineUser.getUsername())
+            Component.literal(onlineUser.getUsername())
                .setStyle(
                   Style.EMPTY
-                     .withColor(Formatting.GREEN)
+                     .withColor(ChatFormatting.GREEN)
                      .withHoverEvent(
-                        new HoverEvent(
-                           Action.SHOW_TEXT,
-                           Text.literal("")
-                              .formatted(Formatting.GRAY)
+                        new HoverEvent.ShowText(Component.literal("")
+                              .withStyle(ChatFormatting.GRAY)
                               .append("name: ")
-                              .append(Text.literal(onlineUser.getUsername()).formatted(Formatting.AQUA))
+                              .append(Component.literal(onlineUser.getUsername()).withStyle(ChatFormatting.AQUA))
                               .append("\n")
                               .append("pvp: ")
-                              .append(Text.literal(String.valueOf(onlineUser.isPvpEnabled())).formatted(Formatting.DARK_PURPLE))
+                              .append(Component.literal(String.valueOf(onlineUser.isPvpEnabled())).withStyle(ChatFormatting.DARK_PURPLE))
                               .append("\n")
                               .append("uuid: ")
-                              .append(Text.literal(uuidText).setStyle(uuidStyle))
+                              .append(Component.literal(uuidText).setStyle(uuidStyle))
                         )
                      )
                )

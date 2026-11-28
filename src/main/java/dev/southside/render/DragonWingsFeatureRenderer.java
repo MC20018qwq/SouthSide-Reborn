@@ -1,67 +1,75 @@
 package dev.southside.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import dev.southside.Southside;
 import dev.southside.module.impl.render.PlayerAppearance;
 import java.awt.Color;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.feature.FeatureRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRendererContext;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 
-public class DragonWingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
+public class DragonWingsFeatureRenderer extends RenderLayer<AvatarRenderState, PlayerModel> {
    public final WingModel wingsModel = new WingModel();
-   public static final Identifier WINGS_TEXTURE = Identifier.of(Southside.NAME.toLowerCase(), "textures/wings/wings.png");
+   public static final Identifier WINGS_TEXTURE = Identifier.fromNamespaceAndPath(Southside.NAME.toLowerCase(), "textures/wings/wings.png");
 
-   public void renderWingsModel(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+   public void renderWingsModel(PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
       Color wingColor = Color.getHSBColor((float)(System.currentTimeMillis() % 1000L) / 1000.0F, 0.8F, 1.0F);
-      VertexConsumer vertices = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WINGS_TEXTURE));
+      VertexConsumer vertices = vertexConsumers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(WINGS_TEXTURE));
       float animationPhase = (float)(System.currentTimeMillis() % 1000L) / 1000.0F * (float) Math.PI * 2.0F;
       this.wingsModel.applyWingAnimation(animationPhase);
-      matrices.push();
-      this.wingsModel.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV, wingColor.getRGB());
-      matrices.pop();
-      matrices.push();
+      matrices.pushPose();
+      this.wingsModel.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY, wingColor.getRGB());
+      matrices.popPose();
+      matrices.pushPose();
       matrices.scale(-1.0F, 1.0F, 1.0F);
-      this.wingsModel.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV, wingColor.getRGB());
-      matrices.pop();
+      this.wingsModel.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY, wingColor.getRGB());
+      matrices.popPose();
    }
 
-   public DragonWingsFeatureRenderer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
+   public DragonWingsFeatureRenderer(RenderLayerParent<AvatarRenderState, PlayerModel> context) {
       super(context);
    }
 
    @Override
-   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float yawDegrees, float pitch) {
+   public void submit(PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, int light, AvatarRenderState state, float yawDegrees, float pitch) {
       PlayerAppearance appearance = Southside.INSTANCE.getModuleManager().getModuleByClass(PlayerAppearance.class);
-      if (appearance.dragonWings.getValue() && appearance.isEnabled() && !state.invisible && state.id == MinecraftClient.getInstance().player.getId()) {
-         matrices.push();
-         this.getContextModel().body.rotate(matrices);
+      if (appearance.dragonWings.getValue() && appearance.isEnabled() && !state.isInvisible && state.id == Minecraft.getInstance().player.getId()) {
+         matrices.pushPose();
+         this.getParentModel().body.translateAndRotate(matrices);
          matrices.translate(0.0, 0.1F, 0.125);
          float modelScale = 1.2F;
          matrices.scale(modelScale, modelScale, modelScale);
-         this.renderWingsModel(matrices, vertexConsumers, light);
-         matrices.pop();
+         float phase = (float)(System.currentTimeMillis() % 1000L) / 1000.0F;
+         int color = Color.getHSBColor(phase, 0.8F, 1.0F).getRGB();
+         // Each submission owns its animated model; later entities cannot overwrite it.
+         WingModel snapshot = new WingModel();
+         snapshot.applyWingAnimation(phase * (float)Math.PI * 2.0F);
+         var type = net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(WINGS_TEXTURE);
+         collector.submitModelPart(snapshot.root(), matrices, type, light, OverlayTexture.NO_OVERLAY, null, color, null);
+         matrices.scale(-1.0F, 1.0F, 1.0F);
+         collector.submitModelPart(snapshot.root(), matrices, type, light, OverlayTexture.NO_OVERLAY, null, color, null);
+         matrices.popPose();
       }
    }
 
-   public void applyWingTransform(MatrixStack matrices, PlayerEntity player, float tickDelta) {
+   public void applyWingTransform(PoseStack matrices, Player player, float tickDelta) {
       double modelScale = 1.4;
-      float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, player.prevBodyYaw, player.bodyYaw);
+      float bodyYaw = Mth.rotLerp(tickDelta, player.yBodyRotO, player.yBodyRot);
       matrices.scale((float)(-modelScale), (float)(-modelScale), (float)modelScale);
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F + bodyYaw));
+      matrices.mulPose(Axis.YP.rotationDegrees(180.0F + bodyYaw));
       matrices.translate(0.0, -1.25 / modelScale, 0.0);
       matrices.translate(0.0, 0.0, 0.2 / modelScale);
-      if (player.isInSneakingPose()) {
+      if (player.isCrouching()) {
          matrices.translate(0.0, 0.125 / modelScale, 0.0);
       }
    }

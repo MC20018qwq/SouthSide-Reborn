@@ -8,13 +8,13 @@ import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.QueuedPacketEvent;
 import dev.southside.utils.player.MovementUtils;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 
 public final class ServerPacketManager {
-   public static MinecraftClient client = MinecraftClient.getInstance();
+   public static Minecraft client = Minecraft.getInstance();
    public static boolean deSyncing = false;
    public static LinkedBlockingQueue<Object> packetQueue = new LinkedBlockingQueue<>();
    public static int deSyncTick;
@@ -27,7 +27,7 @@ public final class ServerPacketManager {
    }
 
    public static boolean queuePacket(Packet<?> packet) {
-      if (client.currentScreen instanceof ConnectScreen) {
+      if (client.screen instanceof ConnectScreen) {
          releaseAll();
          return false;
       } else {
@@ -48,7 +48,7 @@ public final class ServerPacketManager {
 
    public static void flushAndHold() {
       if (deSyncing) {
-         packetQueue.add(new KeepAliveC2SPacket(-1337L));
+         packetQueue.add(new ServerboundKeepAlivePacket(-1337L));
       }
    }
 
@@ -74,7 +74,7 @@ public final class ServerPacketManager {
 
    public static void reset(boolean dispatchEvents) {
       try {
-         if (client.getNetworkHandler() == null) {
+         if (client.getConnection() == null) {
             releaseAll();
             return;
          }
@@ -94,7 +94,7 @@ public final class ServerPacketManager {
                   break;
                }
             }
-            if (packet instanceof KeepAliveC2SPacket) {
+            if (packet instanceof ServerboundKeepAlivePacket) {
                continue;
             }
             replayPacket(packet, dispatchEvents);
@@ -105,11 +105,11 @@ public final class ServerPacketManager {
 
    @SuppressWarnings({"rawtypes", "unchecked"})
    public static void applyQueuedPacket(Packet<?> packet) {
-      ((Packet)packet).apply(client.getNetworkHandler());
+      ((Packet)packet).handle(client.getConnection());
    }
 
    public static void releaseTick(boolean dispatchEvents) {
-      if (client.getNetworkHandler() == null) {
+      if (client.getConnection() == null) {
          releaseAll();
          return;
       }
@@ -127,7 +127,7 @@ public final class ServerPacketManager {
             }
             packet = queuedPacket;
          }
-         if (packet instanceof KeepAliveC2SPacket) {
+         if (packet instanceof ServerboundKeepAlivePacket) {
             deSyncTick = Math.max(0, deSyncTick - 1);
             return;
          }
@@ -137,7 +137,7 @@ public final class ServerPacketManager {
 
    private static void replayPacket(Packet<?> packet, boolean dispatchEvents) {
       if (dispatchEvents) {
-         PacketEvent event = new PacketEvent(PacketDirection.RECEIVE, packet, client.getNetworkHandler().getConnection());
+         PacketEvent event = new PacketEvent(PacketDirection.RECEIVE, packet, client.getConnection().getConnection());
          Southside.INSTANCE.getEventBus().postCancellable(event);
          if (event.isCancelled()) {
             return;

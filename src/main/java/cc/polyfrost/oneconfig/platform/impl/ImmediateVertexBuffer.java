@@ -1,21 +1,21 @@
 package cc.polyfrost.oneconfig.platform.impl;
 
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexConsumerProvider.Immediate;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import org.joml.Matrix4f;
 
 public class ImmediateVertexBuffer {
-   public final Immediate vertexConsumers;
+   public final BufferSource vertexConsumers;
    public Matrix4f matrix = new Matrix4f().identity();
 
    public Matrix4f getMatrix() {
       return this.matrix;
    }
 
-   public ImmediateVertexBuffer withMatrix(MatrixStack matrices) {
-      return this.withMatrix(matrices.peek().getPositionMatrix());
+   public ImmediateVertexBuffer withMatrix(PoseStack matrices) {
+      return this.withMatrix(matrices.last().pose());
    }
 
    public ImmediateVertexBuffer withMatrix(Matrix4f matrix) {
@@ -24,11 +24,11 @@ public class ImmediateVertexBuffer {
    }
 
    public ImmediateVertexBuffer(int capacity) {
-      BufferAllocator allocator = new BufferAllocator(capacity);
-      this.vertexConsumers = VertexConsumerProvider.immediate(allocator);
+      ByteBufferBuilder allocator = new ByteBufferBuilder(capacity);
+      this.vertexConsumers = MultiBufferSource.immediate(allocator);
    }
 
-   public Immediate getVertexConsumers() {
+   public BufferSource getVertexConsumers() {
       return this.vertexConsumers;
    }
 }

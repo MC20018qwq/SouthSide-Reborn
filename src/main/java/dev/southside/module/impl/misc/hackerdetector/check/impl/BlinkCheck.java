@@ -2,9 +2,8 @@ package dev.southside.module.impl.misc.hackerdetector.check.impl;
 
 import dev.southside.module.impl.misc.hackerdetector.check.NormalCheck;
 import dev.southside.module.impl.misc.hackerdetector.player.PlayerData;
-
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class BlinkCheck implements NormalCheck {
    private static final double STILL_DISTANCE = 0.01;
@@ -14,10 +13,10 @@ public class BlinkCheck implements NormalCheck {
 
    @Override
    public void onUpdate(PlayerData profile) {
-      PlayerEntity player = profile.getPlayer();
-      int age = player.age;
-      Vec3d position = player.getPos();
-      Vec3d previous = profile.getLastPosition();
+      Player player = profile.getPlayer();
+      int age = player.tickCount;
+      Vec3 position = player.position();
+      Vec3 previous = profile.getLastPosition();
       if (previous == null) {
          profile.setLastPosition(position);
          return;
@@ -25,7 +24,7 @@ public class BlinkCheck implements NormalCheck {
       double deltaX = position.x - previous.x;
       double deltaZ = position.z - previous.z;
       double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
-      if (distance < STILL_DISTANCE && player.isAlive() && !player.hasVehicle()) {
+      if (distance < STILL_DISTANCE && player.isAlive() && !player.isPassenger()) {
          profile.setBlinkCounter(profile.getBlinkCounter() + 1);
       } else if (profile.getBlinkCounter() >= BLINK_THRESHOLD) {
          if (distance > TELEPORT_DISTANCE && age - profile.getLastBlinkTick() > FLAG_COOLDOWN_TICKS) {

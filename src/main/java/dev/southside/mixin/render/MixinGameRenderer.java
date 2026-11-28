@@ -1,36 +1,41 @@
 package dev.southside.mixin.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.Southside;
+import dev.southside.event.Stage;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.impl.render.MotionBlur;
 import dev.southside.module.impl.render.NoRender;
 import dev.southside.module.impl.render.RainLove;
 import dev.southside.utils.types.Rotation;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.raytrace.RayCastUtils;
 import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.render.GlStateManagerUtil;
 import dev.southside.utils.render.MultisampleFramebuffer;
 import dev.southside.utils.render.WorldRenderBatch;
 import dev.southside.utils.render.WorldToScreen;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.BufferBuilderStorage;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.ObjectAllocator;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
 import org.spongepowered.asm.mixin.Final;
@@ -50,31 +55,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinGameRenderer {
    @Shadow
    @Final
-   MinecraftClient client;
+   Minecraft minecraft;
    @Shadow
-   private long lastWindowFocusedTime;
+   private long lastActiveTime;
    @Shadow
-   private boolean postProcessorEnabled;
-   @Shadow
-   @Final
-   private BufferBuilderStorage buffers;
+   private boolean effectActive;
    @Shadow
    @Final
-   private Camera camera;
+   private RenderBuffers renderBuffers;
+   @Shadow
+   @Final
+   private Camera mainCamera;
    @Unique
    private Matrix4f worldRenderMatrix;
 
    @Inject(method = "render", at = @At(value = "INVOKE",
-      target = "Lnet/minecraft/client/gl/Framebuffer;beginWrite(Z)V",
+      target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
       shift = Shift.AFTER))
-   private void blurWorld(RenderTickCounter tickCounter, boolean renderWorld, CallbackInfo ci) {
+   private void blurWorld(DeltaTracker tickCounter, boolean renderWorld, CallbackInfo ci) {
       Southside southside = Southside.INSTANCE;
       if (southside != null && southside.getModuleManager() != null) {
          southside.getModuleManager().getModuleByClass(MotionBlur.class).render();
       }
    }
 
-   @Inject(method = {"reset", "close"}, at = @At("HEAD"))
+   @Inject(method = {"resetData", "close"}, at = @At("HEAD"))
    private void releaseMotionBlur(CallbackInfo ci) {
       Southside southside = Southside.INSTANCE;
       if (southside != null && southside.getModuleManager() != null) {
@@ -83,95 +88,65 @@ public abstract class MixinGameRenderer {
    }
 
    @Shadow
-   protected abstract void tiltViewWhenHurt(MatrixStack matrices, float tickDelta);
+   protected abstract void bobHurt(PoseStack matrices, float tickDelta);
 
    @Redirect(
-      method = {"Lnet/minecraft/client/render/GameRenderer;findCrosshairTarget(Lnet/minecraft/entity/Entity;DDF)Lnet/minecraft/util/hit/HitResult;"},
+      method = {"Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;raycast(DFZ)Lnet/minecraft/util/hit/HitResult;"
-      )
-   )
-   private HitResult redirectFindCrosshairTarget(Entity entity, double range, float tickDelta, boolean includeFluids) {
-      if (entity != this.client.player) {
-         return entity.raycast(range, tickDelta, includeFluids);
-      }
-      Rotation rotation = RotationUtils.getRotation();
-      if (rotation == null) {
-         rotation = new Rotation(entity.getYaw(tickDelta), entity.getPitch(tickDelta));
-      }
-      Entity cameraEntity = RayCastUtils.client.cameraEntity;
-      if (cameraEntity == null) {
-         return null;
-      }
-      Vec3d cameraPosition = RayCastUtils.client.player.getCameraPosVec(tickDelta);
-      float cosYaw = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
-      float sinYaw = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-      float cosPitch = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
-      float sinPitch = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
-      Vec3d direction = new Vec3d(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
-      Vec3d end = cameraPosition.add(direction.x * range, direction.y * range, direction.z * range);
-      FluidHandling fluidHandling = includeFluids ? FluidHandling.ANY : FluidHandling.NONE;
-      return RayCastUtils.client.world.raycast(
-         new RaycastContext(cameraPosition, end, ShapeType.OUTLINE, fluidHandling, cameraEntity)
-      );
-   }
-
-   @Redirect(
-      method = {"Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V"},
-      at = @At(
-         value = "INVOKE",
-         target = "Lnet/minecraft/util/math/MathHelper;lerp(FFF)F"
+         target = "Lnet/minecraft/util/Mth;lerp(FFF)F"
       )
    )
    private float suppressNauseaInterpolation(float delta, float start, float end) {
       NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
-      return noRender.isEnabled() && noRender.nausea.getValue() ? 0.0F : MathHelper.lerp(delta, start, end);
+      return noRender.isEnabled() && noRender.nausea.getValue() ? 0.0F : Mth.lerp(delta, start, end);
    }
 
    @Redirect(
-      method = {"Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V"},
+      method = {"Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"
+         target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"
       )
    )
    private void captureWorldRenderMatrix(
-      WorldRenderer worldRenderer, ObjectAllocator allocator, RenderTickCounter tickCounter,
-      boolean renderFlag, Camera camera, GameRenderer gameRenderer, Matrix4f worldMatrix, Matrix4f projectionMatrix
+      LevelRenderer worldRenderer, GraphicsResourceAllocator allocator, DeltaTracker tickCounter,
+      boolean renderFlag, Camera mainCamera, Matrix4f worldMatrix, Matrix4f projectionMatrix,
+      Matrix4f cullingProjection, com.mojang.blaze3d.buffers.GpuBufferSlice fog, org.joml.Vector4f fogColor, boolean renderSky
    ) {
-      this.worldRenderMatrix = worldMatrix;
+      this.worldRenderMatrix = new Matrix4f(worldMatrix);
+      WorldToScreen.updateMatrices(worldMatrix, RenderSystem.getModelViewMatrix(), projectionMatrix);
       RainLove rainLove = Southside.INSTANCE.getModuleManager().getModuleByClass(RainLove.class);
       rainLove.setRenderingWorld(true);
       try {
-         worldRenderer.render(allocator, tickCounter, renderFlag, camera, gameRenderer, worldMatrix, projectionMatrix);
+         worldRenderer.renderLevel(allocator, tickCounter, renderFlag, mainCamera, worldMatrix, projectionMatrix, cullingProjection, fog, fogColor, renderSky);
       } finally {
          rainLove.setRenderingWorld(false);
       }
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V"},
+      method = {"Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"},
       at = {@At(
          value = "INVOKE_STRING",
-         target = "Lnet/minecraft/util/profiler/Profiler;swap(Ljava/lang/String;)V",
+         target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
          args = {"ldc=hand"}
       )}
    )
-   private void renderWorldOverlays(RenderTickCounter tickCounter, CallbackInfo callbackInfo) {
+   private void renderWorldOverlays(DeltaTracker tickCounter, CallbackInfo callbackInfo) {
       GlStateManagerUtil.currentSnapshot = null;
       GlStateManagerUtil.rootSnapshot.depthTestEnabled = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
       GlStateManagerUtil.rootSnapshot.blendEnabled = GL11C.glIsEnabled(GL11C.GL_BLEND);
       GlStateManagerUtil.rootSnapshot.cullEnabled = GL11C.glIsEnabled(GL11C.GL_CULL_FACE);
       GlStateManagerUtil.rootSnapshot.scissorEnabled = GL11C.glIsEnabled(GL11C.GL_SCISSOR_TEST);
-      MatrixStack matrices = new MatrixStack();
+      PoseStack matrices = new PoseStack();
       MultisampleFramebuffer.runWithMsaa(() -> {
-         matrices.push();
+         matrices.pushPose();
          WorldRenderBatch.begin(matrices);
-         Render3DEvent event = new Render3DEvent(this.camera, matrices, tickCounter.getTickDelta(false));
+         Render3DEvent event = new Render3DEvent(this.mainCamera, matrices, tickCounter.getGameTimeDeltaPartialTick(false));
          Southside.INSTANCE.getEventBus().post(event);
          WorldRenderBatch.end();
-         matrices.pop();
+         matrices.popPose();
       });
       GlStateManagerUtil.currentSnapshot = null;
       if (GlStateManagerUtil.rootSnapshot.depthTestEnabled) {
@@ -196,41 +171,45 @@ public abstract class MixinGameRenderer {
       }
    }
 
-   @Inject(
-      method = {"Lnet/minecraft/client/render/GameRenderer;render(Lnet/minecraft/client/render/RenderTickCounter;Z)V"},
-      at = {@At(
-         value = "INVOKE",
-         target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(I)V",
-         shift = Shift.BEFORE,
-         ordinal = 1
-      )}
-   )
-   public void renderScreenOverlays(RenderTickCounter tickCounter, boolean renderFlag, CallbackInfo callbackInfo) {
-      DrawContext drawContext = new DrawContext(this.client, this.buffers.getEntityVertexConsumers());
-      Render2DEvent event = new Render2DEvent(drawContext, tickCounter.getTickDelta(false));
-      Southside.INSTANCE.getEventBus().post(event);
-      drawContext.draw();
+   @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "render",
+      at = @At(value = "NEW", target = "net/minecraft/client/gui/GuiGraphics"))
+   private GuiGraphics southside$beginGuiExtraction(GuiGraphics graphics) {
+      return dev.southside.utils.render.NanoVgGuiLayers.begin(graphics);
+   }
+
+   @Inject(method = "close", at = @At("HEAD"))
+   private void southside$closeGuiLayers(CallbackInfo ci) { dev.southside.utils.render.NanoVgGuiLayers.close(); }
+
+   // The original second RenderSystem.clear was inside the world-HUD branch,
+   // after vanilla HUD and before screens. Keep that branch and ordering here.
+   @WrapOperation(method = "render", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"),
+      require = 1, allow = 1)
+   private void renderScreenOverlays(Gui hud, GuiGraphics graphics, DeltaTracker tickCounter, Operation<Void> original) {
+      original.call(hud, graphics, tickCounter);
+      graphics.nextStratum();
+      Southside.INSTANCE.getEventBus().post(new Render2DEvent(graphics, tickCounter.getGameTimeDeltaPartialTick(false)));
+      graphics.nextStratum();
+   }
+
+   @Inject(method = "render", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
+   private void southside$finishGuiExtraction(DeltaTracker tickCounter, boolean renderFlag, CallbackInfo ci) {
+      try {
+         // Global overlays (notifications and ClickGUI fade-out) belong above screens,
+         // but must be captured before GuiRenderer submits and resets this frame's GUI.
+         Southside.INSTANCE.getEventBus().post(new RenderEvent(Stage.POST, tickCounter.getGameTimeDeltaPartialTick(false)));
+      } finally {
+         dev.southside.utils.render.NanoVgGuiLayers.end();
+      }
    }
 
    @Inject(
-      at = {@At(
-         value = "FIELD",
-         target = "Lnet/minecraft/client/render/GameRenderer;renderHand:Z",
-         opcode = 180,
-         ordinal = 0
-      )},
-      method = {"Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V"}
-   )
-   void onRenderWorldField(RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
-      WorldToScreen.updateMatrices(this.worldRenderMatrix, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix());
-   }
-
-   @Inject(
-      method = {"Lnet/minecraft/client/render/GameRenderer;tiltViewWhenHurt(Lnet/minecraft/client/util/math/MatrixStack;F)V"},
+      method = {"Lnet/minecraft/client/renderer/GameRenderer;bobHurt(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onTiltViewWhenHurtHead(MatrixStack matrices, float tickDelta, CallbackInfo callbackInfo) {
+   private void onTiltViewWhenHurtHead(PoseStack matrices, float tickDelta, CallbackInfo callbackInfo) {
       NoRender noRender = Southside.INSTANCE.getModuleManager().getModuleByClass(NoRender.class);
       if (noRender.isEnabled() && noRender.hurtCam.getValue()) {
          callbackInfo.cancel();
@@ -238,7 +217,7 @@ public abstract class MixinGameRenderer {
    }
 
    @Shadow
-   protected abstract void bobView(MatrixStack matrices, float tickDelta);
+   protected abstract void bobView(PoseStack matrices, float tickDelta);
 
    @Shadow
    public abstract void tick();

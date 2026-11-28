@@ -16,23 +16,23 @@ import dev.southside.utils.types.Rotation;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoRod extends Module {
    private static final double ROD_SPEED = 1.5;
@@ -50,8 +50,8 @@ public class AutoRod extends Module {
    public boolean rodThrown;
    private long retractAt;
    private int previousSlot = -1;
-   private Hand rodHand;
-   private PlayerEntity target;
+   private InteractionHand rodHand;
+   private Player target;
    private boolean castPending;
 
    public AutoRod() {
@@ -75,15 +75,15 @@ public class AutoRod extends Module {
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (event.getPacket() instanceof PlayerInteractEntityC2SPacket) {
+      if (event.getPacket() instanceof ServerboundInteractPacket) {
          this.cancelPendingCast();
-      } else if (event.getPacket() instanceof PlayerInteractItemC2SPacket packet) {
-         ItemStack stack = packet.getHand() == Hand.MAIN_HAND
-            ? minecraftClient.player.getMainHandStack() : minecraftClient.player.getOffHandStack();
+      } else if (event.getPacket() instanceof ServerboundUseItemPacket packet) {
+         ItemStack stack = packet.getHand() == InteractionHand.MAIN_HAND
+            ? minecraftClient.player.getMainHandItem() : minecraftClient.player.getOffhandItem();
          if (!(stack.getItem() instanceof FishingRodItem)) {
             this.cancelPendingCast();
          }
-      } else if (event.getPacket() instanceof PlayerActionC2SPacket packet && packet.getAction() == Action.START_DESTROY_BLOCK) {
+      } else if (event.getPacket() instanceof ServerboundPlayerActionPacket packet && packet.getAction() == Action.START_DESTROY_BLOCK) {
          this.cancelPendingCast();
       }
    }
@@ -95,14 +95,14 @@ public class AutoRod extends Module {
 
    @EventHandler
    public void onUpdate(RotationEvent event) {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null
-         || minecraftClient.currentScreen != null || minecraftClient.player.isUsingItem()
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null
+         || minecraftClient.screen != null || minecraftClient.player.isUsingItem()
          || Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()) {
          return;
       }
       long now = System.currentTimeMillis();
       if (this.rodThrown) {
-         if (this.target != null && minecraftClient.player.getPos().distanceTo(this.target.getPos()) < this.minRange.getValue().floatValue()
+         if (this.target != null && minecraftClient.player.position().distanceTo(this.target.position()) < this.minRange.getValue().floatValue()
             || now >= this.retractAt) {
             this.retractRod();
          }
@@ -114,9 +114,9 @@ public class AutoRod extends Module {
    }
 
    private void retractRod() {
-      minecraftClient.interactionManager.interactItem(minecraftClient.player, this.rodHand);
+      minecraftClient.gameMode.useItem(minecraftClient.player, this.rodHand);
       if (this.previousSlot != -1) {
-         minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+         minecraftClient.player.getInventory().setSelectedSlot(this.previousSlot);
          this.previousSlot = -1;
       }
       this.rodThrown = false;
@@ -131,13 +131,13 @@ public class AutoRod extends Module {
          this.castPending = false;
          return;
       }
-      Hand hand = rodSlot == OFFHAND_SLOT ? Hand.OFF_HAND : Hand.MAIN_HAND;
+      InteractionHand hand = rodSlot == OFFHAND_SLOT ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
       this.rodHand = hand;
       if (rodSlot != OFFHAND_SLOT) {
-         this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
-         minecraftClient.player.getInventory().selectedSlot = rodSlot;
+         this.previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
+         minecraftClient.player.getInventory().setSelectedSlot(rodSlot);
       }
-      minecraftClient.interactionManager.interactItem(minecraftClient.player, hand);
+      minecraftClient.gameMode.useItem(minecraftClient.player, hand);
       this.rodThrown = true;
       this.cancelPendingCast();
    }
@@ -146,12 +146,12 @@ public class AutoRod extends Module {
       if (minecraftClient.player == null) {
          return NO_ROD_SLOT;
       }
-      ItemStack offhand = minecraftClient.player.getOffHandStack();
+      ItemStack offhand = minecraftClient.player.getOffhandItem();
       if (!offhand.isEmpty() && offhand.getItem() instanceof FishingRodItem) {
          return OFFHAND_SLOT;
       }
       for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         ItemStack stack = minecraftClient.player.getInventory().getItem(slot);
          if (!stack.isEmpty() && stack.getItem() instanceof FishingRodItem) {
             return slot;
          }
@@ -170,14 +170,14 @@ public class AutoRod extends Module {
       if (visibleTargets.isEmpty() || this.findRodSlot() == NO_ROD_SLOT) {
          return;
       }
-      if (!(visibleTargets.get(0) instanceof PlayerEntity player)) {
+      if (!(visibleTargets.get(0) instanceof Player player)) {
          return;
       }
       this.rodTimer.reset();
       double predictionDuration = this.keepTime.getValue().doubleValue() / 50.0;
       this.retractAt = now + this.keepTime.getValue().intValue();
       this.target = player;
-      Vec3d predictedPosition = this.predictTargetPosition(player, predictionDuration);
+      Vec3 predictedPosition = this.predictTargetPosition(player, predictionDuration);
       if (predictedPosition == null || this.isThrowPathBlocked(predictedPosition, predictionDuration)) {
          return;
       }
@@ -187,30 +187,30 @@ public class AutoRod extends Module {
       this.castPending = true;
    }
 
-   private Vec3d predictTargetPosition(Entity entity, double ticks) {
-      if (minecraftClient.world == null) {
+   private Vec3 predictTargetPosition(Entity entity, double ticks) {
+      if (minecraftClient.level == null) {
          return null;
       }
-      Vec3d velocity = entity.getPos().subtract(entity.prevX, entity.prevY, entity.prevZ);
+      Vec3 velocity = entity.position().subtract(entity.xo, entity.yo, entity.zo);
       double x = entity.getX() + velocity.x * ticks;
       double y = entity.getY() + velocity.y * ticks;
       double z = entity.getZ() + velocity.z * ticks;
-      return new Vec3d(x, y + (double)entity.getStandingEyeHeight(), z);
+      return new Vec3(x, y + (double)entity.getEyeHeight(), z);
    }
 
-   private boolean isThrowPathBlocked(Vec3d targetPosition, double ticks) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+   private boolean isThrowPathBlocked(Vec3 targetPosition, double ticks) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return true;
       }
-      List<Vec3d> path = this.traceThrowPath(targetPosition, ticks);
+      List<Vec3> path = this.traceThrowPath(targetPosition, ticks);
       for (int index = 0; index < path.size() - 1; index++) {
-         BlockHitResult hit = minecraftClient.world.raycast(
-            new RaycastContext(path.get(index), path.get(index + 1), ShapeType.COLLIDER, FluidHandling.NONE, minecraftClient.player)
+         BlockHitResult hit = minecraftClient.level.clip(
+            new ClipContext(path.get(index), path.get(index + 1), Block.COLLIDER, Fluid.NONE, minecraftClient.player)
          );
          if (hit.getType() == Type.BLOCK) {
             BlockPos pos = hit.getBlockPos();
-            if (!minecraftClient.world.getBlockState(pos).isAir()
-               && !minecraftClient.world.getBlockState(pos).getCollisionShape(minecraftClient.world, pos).isEmpty()) {
+            if (!minecraftClient.level.getBlockState(pos).isAir()
+               && !minecraftClient.level.getBlockState(pos).getCollisionShape(minecraftClient.level, pos).isEmpty()) {
                return true;
             }
          }
@@ -224,19 +224,19 @@ public class AutoRod extends Module {
    }
 
    public double getPredictScale(Entity entity) {
-      double distance = entity.getPos().distanceTo(minecraftClient.player.getPos());
+      double distance = entity.position().distanceTo(minecraftClient.player.position());
       return Math.max(distance / 8.0, 1.0);
    }
 
-   public List<Vec3d> traceThrowPath(Vec3d targetPosition, double ticks) {
+   public List<Vec3> traceThrowPath(Vec3 targetPosition, double ticks) {
       if (minecraftClient.player == null) {
          return List.of();
       }
-      List<Vec3d> path = new ArrayList<>();
-      Vec3d origin = new Vec3d(minecraftClient.player.getX(), minecraftClient.player.getEyeY(), minecraftClient.player.getZ());
-      Vec3d direction = targetPosition.subtract(origin).normalize();
-      Vec3d velocity = direction.multiply(ROD_SPEED);
-      Vec3d position = origin;
+      List<Vec3> path = new ArrayList<>();
+      Vec3 origin = new Vec3(minecraftClient.player.getX(), minecraftClient.player.getEyeY(), minecraftClient.player.getZ());
+      Vec3 direction = targetPosition.subtract(origin).normalize();
+      Vec3 velocity = direction.scale(ROD_SPEED);
+      Vec3 position = origin;
       path.add(origin);
       int steps = (int)Math.ceil(ticks);
       for (int tick = 0; tick < steps; tick++) {

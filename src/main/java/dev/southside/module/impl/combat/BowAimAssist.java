@@ -24,14 +24,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class BowAimAssist extends Module {
    private static final int SHOT_ALIGNMENT_TICKS = 3;
@@ -43,7 +43,7 @@ public class BowAimAssist extends Module {
    public final Switch rotationShot = new Switch("RotationShot", true);
    public final Switch prediction = new Switch("Prediction", true);
    private LivingEntity target;
-   private Vec3d predictedPosition;
+   private Vec3 predictedPosition;
    private int shotAlignmentTicks;
    private boolean shotInProgress;
 
@@ -61,10 +61,10 @@ public class BowAimAssist extends Module {
 
    @EventHandler
    public void onUpdate(RotationEvent event) {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
          return;
       }
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
       boolean drawingBow = mainHand != null && mainHand.getItem() == Items.BOW && minecraftClient.player.isUsingItem();
       boolean chargedCrossbow = mainHand != null && mainHand.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHand);
       if (!drawingBow && !chargedCrossbow) {
@@ -81,8 +81,8 @@ public class BowAimAssist extends Module {
          Rotation rotation = this.calculateArrowRotation(this.target);
          this.predictedPosition = null;
          this.requestRotation(rotation);
-         if (this.autoRelease.getValue() && minecraftClient.player.getItemUseTime() >= 20) {
-            minecraftClient.interactionManager.stopUsingItem(minecraftClient.player);
+         if (this.autoRelease.getValue() && minecraftClient.player.getTicksUsingItem() >= 20) {
+            minecraftClient.gameMode.releaseUsingItem(minecraftClient.player);
          }
          return;
       }
@@ -90,7 +90,7 @@ public class BowAimAssist extends Module {
       Rotation rotation;
       if (this.prediction.getValue()) {
          this.predictedPosition = this.predictTargetPosition(this.target);
-         Vec3d eyePos = minecraftClient.player.getEyePos();
+         Vec3 eyePos = minecraftClient.player.getEyePosition();
          double deltaX = this.predictedPosition.x - eyePos.x;
          double deltaY = this.predictedPosition.y - eyePos.y;
          double deltaZ = this.predictedPosition.z - eyePos.z;
@@ -106,7 +106,7 @@ public class BowAimAssist extends Module {
          if (this.shotInProgress) {
             this.shotAlignmentTicks++;
             this.requestRotation(rotation);
-            minecraftClient.options.useKey.setPressed(false);
+            minecraftClient.options.keyUse.setDown(false);
          }
       } else {
          this.requestRotation(rotation);
@@ -129,12 +129,12 @@ public class BowAimAssist extends Module {
       if (event.getState() != Stage.PRE || minecraftClient.player == null) {
          return;
       }
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
       boolean chargedCrossbow = mainHand != null && mainHand.getItem() == Items.CROSSBOW && CrossbowItem.isCharged(mainHand);
-      if (this.rotationShot.getValue() && chargedCrossbow && minecraftClient.options.useKey.isPressed() && this.target != null && !this.shotInProgress) {
+      if (this.rotationShot.getValue() && chargedCrossbow && minecraftClient.options.keyUse.isDown() && this.target != null && !this.shotInProgress) {
          this.shotInProgress = true;
          this.shotAlignmentTicks = 0;
-         minecraftClient.options.useKey.setPressed(false);
+         minecraftClient.options.keyUse.setDown(false);
       }
    }
 
@@ -143,22 +143,22 @@ public class BowAimAssist extends Module {
       if (minecraftClient.player == null) {
          return;
       }
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
       if (mainHand != null && this.shotInProgress && mainHand.getItem() == Items.CROSSBOW
          && CrossbowItem.isCharged(mainHand) && this.shotAlignmentTicks >= SHOT_ALIGNMENT_TICKS) {
          this.shotInProgress = false;
          this.shotAlignmentTicks = 0;
-         minecraftClient.interactionManager.interactItem(minecraftClient.player, Hand.MAIN_HAND);
+         minecraftClient.gameMode.useItem(minecraftClient.player, InteractionHand.MAIN_HAND);
       }
    }
 
    public LivingEntity findTarget() {
-      Stream<LivingEntity> candidates = StreamSupport.stream(minecraftClient.world.getEntities().spliterator(), false)
+      Stream<LivingEntity> candidates = StreamSupport.stream(minecraftClient.level.entitiesForRendering().spliterator(), false)
          .filter(LivingEntity.class::isInstance)
          .map(LivingEntity.class::cast)
          .filter(TargetFilter::isValidTarget)
          .filter(this::isInRange)
-         .filter(minecraftClient.player::canSee)
+         .filter(minecraftClient.player::hasLineOfSight)
          .filter(this::isInFov);
       if (this.priority.options[this.priority.getValue()].equalsIgnoreCase("Range")) {
          candidates = candidates.sorted(Comparator.comparingDouble(entity -> entity.distanceTo(minecraftClient.player)));
@@ -178,20 +178,20 @@ public class BowAimAssist extends Module {
       return RotationUtils.getAngleDifferenceToEntity(entity) <= maxAngle;
    }
 
-   private Vec3d getLerpTargetPosition(LivingEntity entity) {
-      return new Vec3d(entity.getLerpTargetX(), entity.getLerpTargetY(), entity.getLerpTargetZ());
+   private Vec3 getLerpTargetPosition(LivingEntity entity) {
+      return (entity.getInterpolation() == null ? entity.position() : entity.getInterpolation().position());
    }
 
-   public Vec3d predictTargetPosition(LivingEntity entity) {
-      Vec3d lerpPosition = this.getLerpTargetPosition(entity);
-      Vec3d center = lerpPosition.add(0.0, (double)entity.getHeight() / 2.0, 0.0);
-      double distance = minecraftClient.player.getEyePos().distanceTo(center);
+   public Vec3 predictTargetPosition(LivingEntity entity) {
+      Vec3 lerpPosition = this.getLerpTargetPosition(entity);
+      Vec3 center = lerpPosition.add(0.0, (double)entity.getBbHeight() / 2.0, 0.0);
+      double distance = minecraftClient.player.getEyePosition().distanceTo(center);
       int travelTicks = this.predictTravelTicks(distance, 3.15);
-      Vec3d velocity = new Vec3d(entity.getX() - entity.prevX, entity.getY() - entity.prevY, entity.getZ() - entity.prevZ);
+      Vec3 velocity = new Vec3(entity.getX() - entity.xo, entity.getY() - entity.yo, entity.getZ() - entity.zo);
       double x = lerpPosition.x + velocity.x * (double)travelTicks;
       double y = lerpPosition.y + velocity.y * (double)travelTicks;
       double z = lerpPosition.z + velocity.z * (double)travelTicks;
-      return new Vec3d(x, y + (double)entity.getHeight() / 2.0, z);
+      return new Vec3(x, y + (double)entity.getBbHeight() / 2.0, z);
    }
 
    public int predictTravelTicks(double distance, double initialSpeed) {
@@ -207,9 +207,9 @@ public class BowAimAssist extends Module {
    }
 
    public Rotation calculateArrowRotation(LivingEntity entity) {
-      Vec3d lerpPosition = this.getLerpTargetPosition(entity);
+      Vec3 lerpPosition = this.getLerpTargetPosition(entity);
       double distance = minecraftClient.player.distanceTo(entity);
-      Vec3d velocity = new Vec3d(entity.getX() - entity.lastRenderX, entity.getY() - entity.lastRenderY, entity.getZ() - entity.lastRenderZ);
+      Vec3 velocity = new Vec3(entity.getX() - entity.xOld, entity.getY() - entity.yOld, entity.getZ() - entity.zOld);
       double predictedX = lerpPosition.x + velocity.x * distance * 0.8;
       double predictedZ = lerpPosition.z + velocity.z * distance * 0.8;
       double deltaX = predictedX - minecraftClient.player.getX();
@@ -236,19 +236,19 @@ public class BowAimAssist extends Module {
       Color healthColor = ColorUtil.getHealthColor(this.target.getHealth(), 20.0F);
       float tickDelta = event.tickDelta;
       if (this.prediction.getValue() && this.predictedPosition != null) {
-         double halfWidth = (double)this.target.getWidth() / 2.0;
-         double height = this.target.getHeight();
-         Box predictedBox = new Box(
+         double halfWidth = (double)this.target.getBbWidth() / 2.0;
+         double height = this.target.getBbHeight();
+         AABB predictedBox = new AABB(
             this.predictedPosition.x - halfWidth, this.predictedPosition.y, this.predictedPosition.z - halfWidth,
             this.predictedPosition.x + halfWidth, this.predictedPosition.y + height, this.predictedPosition.z + halfWidth
          );
          Render3D.quadBatch.addBoxFaces(predictedBox, new Color(100, 200, 255, 70));
          Render3D.lineBatch.addBoxEdges(predictedBox, new Color(100, 200, 255, 150));
       }
-      double deltaX = this.target.getX() - this.target.prevX;
-      double deltaY = this.target.getY() - this.target.prevY;
-      double deltaZ = this.target.getZ() - this.target.prevZ;
-      Box targetBox = this.target.getBoundingBox().expand(0.2).offset(
+      double deltaX = this.target.getX() - this.target.xo;
+      double deltaY = this.target.getY() - this.target.yo;
+      double deltaZ = this.target.getZ() - this.target.zo;
+      AABB targetBox = this.target.getBoundingBox().inflate(0.2).move(
          -deltaX + deltaX * (double)tickDelta, -deltaY + deltaY * (double)tickDelta, -deltaZ + deltaZ * (double)tickDelta
       );
       Render3D.quadBatch.addBoxFaces(targetBox, new Color(healthColor.getRed(), healthColor.getGreen(), healthColor.getBlue(), 100));

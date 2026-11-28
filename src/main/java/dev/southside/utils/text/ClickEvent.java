@@ -1,7 +1,7 @@
 package dev.southside.utils.text;
 
 import com.google.gson.JsonObject;
-import net.minecraft.text.ClickEvent.Action;
+import net.minecraft.network.chat.ClickEvent.Action;
 
 public class ClickEvent {
    public final ClickEvent.ClickAction clickAction;
@@ -43,8 +43,15 @@ public class ClickEvent {
       return this.value;
    }
 
-   public net.minecraft.text.ClickEvent toMinecraftClickEvent() {
-      return new net.minecraft.text.ClickEvent(this.clickAction.clickEventAction, this.value);
+   public net.minecraft.network.chat.ClickEvent toMinecraftClickEvent() {
+      return switch (this.clickAction) {
+         case OPEN_URL -> new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(this.value));
+         case OPEN_FILE -> new net.minecraft.network.chat.ClickEvent.OpenFile(this.value);
+         case RUN_COMMAND -> new net.minecraft.network.chat.ClickEvent.RunCommand(this.value);
+         case SUGGEST_COMMAND -> new net.minecraft.network.chat.ClickEvent.SuggestCommand(this.value);
+         case CHANGE_PAGE -> new net.minecraft.network.chat.ClickEvent.ChangePage(Integer.parseInt(this.value));
+         case COPY_TO_CLIPBOARD -> new net.minecraft.network.chat.ClickEvent.CopyToClipboard(this.value);
+      };
    }
 
    @Override

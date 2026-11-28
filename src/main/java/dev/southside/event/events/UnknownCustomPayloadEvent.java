@@ -1,15 +1,15 @@
 package dev.southside.event.events;
 
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 public class UnknownCustomPayloadEvent {
-   public CustomPayload customPayload;
+   public CustomPacketPayload customPayload;
 
-   public UnknownCustomPayloadEvent(CustomPayload customPayload) {
+   public UnknownCustomPayloadEvent(CustomPacketPayload customPayload) {
       this.customPayload = customPayload;
    }
 
-   public CustomPayload getPayload() {
+   public CustomPacketPayload getPayload() {
       return this.customPayload;
    }
 }

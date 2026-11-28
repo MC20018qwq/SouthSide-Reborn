@@ -10,28 +10,27 @@ import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.SprintPacketEvent;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.types.Rotation;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.LadderBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class PlayerUtils implements MinecraftInstance {
    public static int jumpCooldownTicks = 0;
@@ -43,28 +42,28 @@ public class PlayerUtils implements MinecraftInstance {
    public static double lastPitchDiff = Double.MIN_VALUE;
    public static double lastPlacePitchDiff = Double.MIN_VALUE;
    public static boolean sprinting = false;
-   public static Vec3d lastPlayerVelocity = new Vec3d(0.0, 0.0, 0.0);
+   public static Vec3 lastPlayerVelocity = new Vec3(0.0, 0.0, 0.0);
    public static boolean autoJumpEnabled = false;
 
    public static boolean isMoving() {
-      return client.player != null && (client.player.sidewaysSpeed != 0.0F || client.player.forwardSpeed != 0.0F);
+      return client.player != null && (client.player.xxa != 0.0F || client.player.zza != 0.0F);
    }
 
    public static int getMoveSpeedEffectAmplifier() {
-      return client.player != null && client.player.hasStatusEffect(StatusEffects.SPEED)
-         ? client.player.getStatusEffect(StatusEffects.SPEED).getAmplifier() + 1 : 0;
+      return client.player != null && client.player.hasEffect(MobEffects.SPEED)
+         ? client.player.getEffect(MobEffects.SPEED).getAmplifier() + 1 : 0;
    }
 
    public static Block blockRelativeToPlayer(double offsetX, double offsetY, double offsetZ) {
-      return client.world.getBlockState(client.player.getBlockPos().add((int)offsetX, (int)offsetY, (int)offsetZ)).getBlock();
+      return client.level.getBlockState(client.player.blockPosition().offset((int)offsetX, (int)offsetY, (int)offsetZ)).getBlock();
    }
 
    public static boolean isForwardPressed() {
-      return client.options.forwardKey.isPressed() && !client.options.backKey.isPressed();
+      return client.options.keyUp.isDown() && !client.options.keyDown.isDown();
    }
 
    public static float getMovementYawFromInput(float forwardInput, float sidewaysInput) {
-      float yaw = MinecraftClient.getInstance().player.getYaw();
+      float yaw = Minecraft.getInstance().player.getYRot();
       boolean forward = forwardInput > 0.0F;
 
       boolean backward = forwardInput < 0.0F;
@@ -130,11 +129,11 @@ public class PlayerUtils implements MinecraftInstance {
          prediction.calculate(1);
 
          BlockPos below = new BlockPos((int)prediction.getX(), (int)(client.player.getY() - 0.1), (int)prediction.getZ());
-         return client.world.getBlockState(below).getBlock() instanceof AirBlock && prediction.getMotion().y < 0.0;
+         return client.level.getBlockState(below).getBlock() instanceof AirBlock && prediction.getMotion().y < 0.0;
       }
    }
 
-   public static Vec3d getLastVelocity() {
+   public static Vec3 getLastVelocity() {
       return lastPlayerVelocity;
    }
 
@@ -152,9 +151,9 @@ public class PlayerUtils implements MinecraftInstance {
    }
 
    public static double[] getMovementVector(double speed) {
-      float forward = client.player.input.movementForward;
-      float sideways = client.player.input.movementSideways;
-      float yaw = client.player.getYaw();
+      float forward = client.player.input.getMoveVector().y;
+      float sideways = client.player.input.getMoveVector().x;
+      float yaw = client.player.getYRot();
       if (forward != 0.0F) {
          if (sideways > 0.0F) {
             yaw += forward > 0.0F ? -45.0F : 45.0F;
@@ -181,15 +180,15 @@ public class PlayerUtils implements MinecraftInstance {
       if (fieldOfView >= 360.0) {
          return true;
       } else {
-         Vec3d cameraPosition = client.player.getCameraPosVec(1.0F);
-         Vec3d center = entity.getBoundingBox().getCenter();
-         Vec3d delta = center.subtract(cameraPosition);
-         double horizontalDistance = MathHelper.hypot(delta.x, delta.z);
-         float targetYaw = (float)(MathHelper.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
-         float targetPitch = (float)(-(MathHelper.atan2(delta.y, horizontalDistance) * (180.0 / Math.PI)));
+         Vec3 cameraPosition = client.player.getEyePosition(1.0F);
+         Vec3 center = entity.getBoundingBox().getCenter();
+         Vec3 delta = center.subtract(cameraPosition);
+         double horizontalDistance = Mth.length(delta.x, delta.z);
+         float targetYaw = (float)(Mth.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
+         float targetPitch = (float)(-(Mth.atan2(delta.y, horizontalDistance) * (180.0 / Math.PI)));
          Rotation rotation = new Rotation(targetYaw, targetPitch);
-         double yawDifference = (double)MathHelper.angleBetween(rotation.yaw, client.player.getYaw());
-         double pitchDifference = (double)MathHelper.angleBetween(rotation.pitch, client.player.getPitch());
+         double yawDifference = (double)Mth.degreesDifferenceAbs(rotation.yaw, client.player.getYRot());
+         double pitchDifference = (double)Mth.degreesDifferenceAbs(rotation.pitch, client.player.getXRot());
          double angularDistance = Math.hypot(yawDifference, pitchDifference);
          return angularDistance <= fieldOfView;
       }
@@ -197,8 +196,8 @@ public class PlayerUtils implements MinecraftInstance {
 
    public static boolean hasVerticalSpaceBelow(double distance) {
       for (int offset = 0; (double)offset < distance; offset += 2) {
-         Box box = client.player.getBoundingBox().offset(0.0, (double)(-offset), 0.0);
-         if (!client.world.canCollide(client.player, box)) {
+         AABB box = client.player.getBoundingBox().move(0.0, (double)(-offset), 0.0);
+         if (!client.level.collidesWithSuffocatingBlock(client.player, box)) {
             return true;
          }
       }
@@ -207,21 +206,21 @@ public class PlayerUtils implements MinecraftInstance {
    }
 
    public static void addVelocityInMovementDirection(double speed) {
-      ClientPlayerEntity player = client.player;
+      LocalPlayer player = client.player;
       if (player == null || !isMoving()) {
          return;
       }
-      float sideways = client.player.input.movementSideways;
-      float forward = client.player.input.movementForward;
+      float sideways = client.player.input.getMoveVector().x;
+      float forward = client.player.input.getMoveVector().y;
       double yawRadians = Math.toRadians(getMovementYawFromInput(forward, sideways));
-      double x = (double)(-MathHelper.sin((float)yawRadians)) * speed;
-      double z = (double)MathHelper.cos((float)yawRadians) * speed;
-      player.addVelocity(x, 0.0, z);
+      double x = (double)(-Mth.sin((float)yawRadians)) * speed;
+      double z = (double)Mth.cos((float)yawRadians) * speed;
+      player.push(x, 0.0, z);
    }
 
-   public static float getHorizontalSpeed(PlayerEntity player) {
-      return player != null && client.world != null
-         ? (float)Math.sqrt(player.getVelocity().x * player.getVelocity().x + player.getVelocity().z * player.getVelocity().z)
+   public static float getHorizontalSpeed(Player player) {
+      return player != null && client.level != null
+         ? (float)Math.sqrt(player.getDeltaMovement().x * player.getDeltaMovement().x + player.getDeltaMovement().z * player.getDeltaMovement().z)
          : 0.0F;
    }
 
@@ -232,12 +231,12 @@ public class PlayerUtils implements MinecraftInstance {
          return true;
       } else {
          for (int y = (int)(client.player.getY() - 1.0); y >= 1; y--) {
-            if (!client.world.getBlockState(BlockPos.ofFloored(client.player.getX(), (double)y, client.player.getZ())).isAir()) {
+            if (!client.level.getBlockState(BlockPos.containing(client.player.getX(), (double)y, client.player.getZ())).isAir()) {
                return false;
             }
          }
 
-         return !client.player.isOnGround();
+         return !client.player.onGround();
       }
    }
 
@@ -249,22 +248,22 @@ public class PlayerUtils implements MinecraftInstance {
       if (client.player == null) {
          return 0.0F;
       } else {
-         float yaw = client.player.getYaw();
+         float yaw = client.player.getYRot();
          float diagonalOffset = 45.0F;
-         Input input = client.player.input;
-         if (input.movementForward < 0.0F) {
+         ClientInput input = client.player.input;
+         if (input.getMoveVector().y < 0.0F) {
             diagonalOffset = -45.0F;
             yaw += 180.0F;
          }
 
-         if (input.playerInput.left()) {
+         if (input.keyPresses.left()) {
             yaw -= diagonalOffset;
-            if (input.movementForward == 0.0F) {
+            if (input.getMoveVector().y == 0.0F) {
                yaw -= 45.0F;
             }
-         } else if (input.playerInput.right()) {
+         } else if (input.keyPresses.right()) {
             yaw += diagonalOffset;
-            if (input.movementForward == 0.0F) {
+            if (input.getMoveVector().y == 0.0F) {
                yaw += 45.0F;
             }
          }
@@ -275,9 +274,8 @@ public class PlayerUtils implements MinecraftInstance {
 
    public static void resetMotion() {
       if (client.player != null) {
-         client.player.setVelocity(0.0, client.player.getVelocity().y, 0.0);
-         client.player.input.movementForward = 0.0F;
-         client.player.input.movementSideways = 0.0F;
+         client.player.setDeltaMovement(0.0, client.player.getDeltaMovement().y, 0.0);
+         ((dev.southside.mixin.accessors.ClientInputAccessor)client.player.input).southside$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
       }
    }
 
@@ -286,9 +284,9 @@ public class PlayerUtils implements MinecraftInstance {
    }
 
    public static void republishEntityPositions() {
-      if (client.world != null) {
-         for (Entity entity : client.world.getEntities()) {
-            entity.setPosition(entity.getPos());
+      if (client.level != null) {
+         for (Entity entity : client.level.entitiesForRendering()) {
+            entity.setPos(entity.position());
          }
       }
    }
@@ -298,14 +296,14 @@ public class PlayerUtils implements MinecraftInstance {
    }
 
    public static boolean isOnClimbable() {
-      BlockState state = client.world.getBlockState(client.player.getBlockPos());
-      return (state.isIn(BlockTags.CLIMBABLE)
-         || !client.player.isOnGround() && client.player.getVelocity().y < 0.0 && state.getBlock() instanceof LadderBlock);
+      BlockState state = client.level.getBlockState(client.player.blockPosition());
+      return (state.is(BlockTags.CLIMBABLE)
+         || !client.player.onGround() && client.player.getDeltaMovement().y < 0.0 && state.getBlock() instanceof LadderBlock);
    }
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (event.getDirection().equals(PacketDirection.RECEIVE) && event.getPacket() instanceof PlayerPositionLookS2CPacket) {
+      if (event.getDirection().equals(PacketDirection.RECEIVE) && event.getPacket() instanceof ClientboundPlayerPositionPacket) {
          setbackTickCounter = 0;
       }
    }
@@ -313,37 +311,37 @@ public class PlayerUtils implements MinecraftInstance {
    @EventHandler
    public void onClientTickPost(TickEvent event) {
       if (event.getState().equals(Stage.POST) && client.player != null) {
-         lastPlayerVelocity = client.player.getVelocity();
+         lastPlayerVelocity = client.player.getDeltaMovement();
       }
    }
 
    public static boolean canSeeEntity(Entity entity) {
-      Vec3d eyes = new Vec3d(0.0, 0.0, 0.0);
-      Vec3d target = new Vec3d(0.0, 0.0, 0.0);
-      ((MutableVec3d)eyes).set(client.player.getX(), client.player.getY() + (double)client.player.getStandingEyeHeight(), client.player.getZ());
+      Vec3 eyes = new Vec3(0.0, 0.0, 0.0);
+      Vec3 target = new Vec3(0.0, 0.0, 0.0);
+      ((MutableVec3d)eyes).set(client.player.getX(), client.player.getY() + (double)client.player.getEyeHeight(), client.player.getZ());
       ((MutableVec3d)target).set(entity.getX(), entity.getY(), entity.getZ());
-      boolean feetVisible = client.world.raycast(new RaycastContext(eyes, target, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
+      boolean feetVisible = client.level.clip(new ClipContext(eyes, target, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, client.player)).getType() == Type.MISS;
 
-      ((MutableVec3d)target).set(entity.getX(), entity.getY() + (double)entity.getStandingEyeHeight(), entity.getZ());
-      boolean headVisible = client.world.raycast(new RaycastContext(eyes, target, ShapeType.COLLIDER, FluidHandling.NONE, client.player)).getType() == Type.MISS;
+      ((MutableVec3d)target).set(entity.getX(), entity.getY() + (double)entity.getEyeHeight(), entity.getZ());
+      boolean headVisible = client.level.clip(new ClipContext(eyes, target, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, client.player)).getType() == Type.MISS;
 
       return (feetVisible || headVisible);
    }
 
    public static boolean isInLiquid() {
-      if (client.player.isSubmergedInWater()) {
+      if (client.player.isUnderWater()) {
          return true;
       } else {
          boolean foundFluid = false;
          int y = (int)client.player.getBoundingBox().minY;
 
-         for (int x = MathHelper.floor(client.player.getBoundingBox().minX); x < MathHelper.floor(client.player.getBoundingBox().maxX) + 1; x++) {
-            for (int z = MathHelper.floor(client.player.getBoundingBox().minZ); z < MathHelper.floor(client.player.getBoundingBox().maxZ) + 1; z++) {
+         for (int x = Mth.floor(client.player.getBoundingBox().minX); x < Mth.floor(client.player.getBoundingBox().maxX) + 1; x++) {
+            for (int z = Mth.floor(client.player.getBoundingBox().minZ); z < Mth.floor(client.player.getBoundingBox().maxZ) + 1; z++) {
                BlockPos position = new BlockPos(x, y, z);
-               BlockState state = client.world.getBlockState(position);
+               BlockState state = client.level.getBlockState(position);
                Block block = state.getBlock();
                if (block != Blocks.AIR) {
-                  if (!(block instanceof FluidBlock)) {
+                  if (!(block instanceof LiquidBlock)) {
                      return false;
                   }
 

@@ -13,7 +13,7 @@ public class FastWeb extends Module {
 
    @EventHandler
    public void onEntityCollision(EntityCollisionEvent event) {
-      if (mc.player == null || mc.world == null || event.getEntity().getId() != mc.player.getId()) {
+      if (mc.player == null || mc.level == null || event.getEntity().getId() != mc.player.getId()) {
          return;
       }
       if (PlayerUtils.isMoving()) {
@@ -26,11 +26,11 @@ public class FastWeb extends Module {
             x /= length;
             z /= length;
          }
-         mc.player.setVelocity(x * speed, mc.player.getVelocity().y, z * speed);
+         mc.player.setDeltaMovement(x * speed, mc.player.getDeltaMovement().y, z * speed);
       } else {
          PlayerUtils.resetMotion();
       }
-      mc.player.setVelocity(mc.player.getVelocity().x, mc.options.jumpKey.isPressed() ? 1.4 : -3.6,
-         mc.player.getVelocity().z);
+      mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, mc.options.keyJump.isDown() ? 1.4 : -3.6,
+         mc.player.getDeltaMovement().z);
    }
 }

@@ -195,7 +195,7 @@ public final class NelRuntime implements AutoCloseable {
     private static EnumGameVersion selectVersion(EntityMcVersion[] versions) throws IOException {
         if (versions == null || versions.length == 0) throw new IOException("服务器未返回支持的游戏版本");
         // Prefer the current client's version; otherwise use the server's first advertised Java version.
-        for (EntityMcVersion version : versions) if ("1.21.4".equals(version.Name)) return GameVersionConverter.convert(version.McVersionId);
+        for (EntityMcVersion version : versions) if (net.minecraft.SharedConstants.getCurrentVersion().name().equals(version.Name)) return GameVersionConverter.convert(version.McVersionId);
         for (EntityMcVersion version : versions) {
             EnumGameVersion value = GameVersionConverter.convert(version.McVersionId);
             if (GameVersionUtil.getGameVersionFromEnum(value).startsWith("1.")) return value;

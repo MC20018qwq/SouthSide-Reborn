@@ -1,16 +1,16 @@
 package dev.southside.event.events;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.Event;
-import net.minecraft.client.render.model.json.Transformation;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.block.model.ItemTransform;
 
 public class ItemTransformEvent extends Event {
    public static ItemTransformEvent itemTransformEvent = new ItemTransformEvent();
-   public Transformation transformation;
+   public ItemTransform transformation;
    public boolean leftHanded;
-   public MatrixStack matrixStack;
+   public PoseStack.Pose matrixStack;
 
-   public static ItemTransformEvent getInstance(Transformation transformation, boolean leftHanded, MatrixStack matrixStack) {
+   public static ItemTransformEvent getInstance(ItemTransform transformation, boolean leftHanded, PoseStack.Pose matrixStack) {
       itemTransformEvent.setCancelled(false);
       itemTransformEvent.transformation = transformation;
       itemTransformEvent.leftHanded = leftHanded;

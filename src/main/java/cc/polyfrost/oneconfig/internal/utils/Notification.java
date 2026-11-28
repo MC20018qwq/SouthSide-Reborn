@@ -86,7 +86,7 @@ public final class Notification {
          float progress = MathUtils.clamp(this.progressBar.call());
          Scissor trackClip = scissors.scissor(nvgContext, x + WIDTH * progress,
             y + height - PROGRESS_HEIGHT, WIDTH * (1.0F - progress), PROGRESS_HEIGHT);
-         int trackColor = MinecraftInstance.client.world != null ? Colors.GRAY_400 : Colors.PRIMARY_800;
+         int trackColor = MinecraftInstance.client.level != null ? Colors.GRAY_400 : Colors.PRIMARY_800;
          renderer.drawRoundedRect(nvgContext, x, y, WIDTH, height, trackColor, 8.0F);
          scissors.resetScissor(nvgContext, trackClip);
 
@@ -94,7 +94,7 @@ public final class Notification {
          float edgeInset = fillWidth < 2.5F || 311.5F * progress > 2.5F ? 0.0F : 2.5F;
          Scissor fillClip = scissors.scissor(nvgContext, x, y + height - PROGRESS_HEIGHT,
             fillWidth - edgeInset, PROGRESS_HEIGHT);
-         int fillColor = MinecraftInstance.client.world != null ? Colors.WHITE : Colors.PRIMARY_500;
+         int fillColor = MinecraftInstance.client.level != null ? Colors.WHITE : Colors.PRIMARY_500;
          renderer.drawRoundedRect(nvgContext, x, y, WIDTH, height, fillColor, 8.0F);
          scissors.resetScissor(nvgContext, fillClip);
          if (fillWidth >= 2.5F && 311.5F * progress - 2.5F <= 0.0F) {

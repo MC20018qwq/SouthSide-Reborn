@@ -3,35 +3,35 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Direction.Axis;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class Line {
-   public final Vec3d origin;
-   public final Vec3d direction;
+   public final Vec3 origin;
+   public final Vec3 direction;
 
-   public Vec3d intersectBox(Box box, Direction face) {
+   public Vec3 intersectBox(AABB box, Direction face) {
       double originComponent = getAxisComponent(this.origin, face.getAxis());
       double directionComponent = getAxisComponent(this.direction, face.getAxis());
       Double parameter = this.solveParameter(getBoxFaceValue(box, face), originComponent, directionComponent);
       if (parameter == null) {
          return null;
       } else {
-         Vec3d faceVector = Vec3d.of(face.getVector()).multiply(parameter);
-         Vec3d pointOnNormalizedDirection = this.origin.add(this.direction.normalize().multiply(parameter));
+         Vec3 faceVector = Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(parameter);
+         Vec3 pointOnNormalizedDirection = this.origin.add(this.direction.normalize().scale(parameter));
          return combineNonZero(faceVector, pointOnNormalizedDirection);
       }
    }
 
-   public static boolean isNotNull(Vec3d point) {
+   public static boolean isNotNull(Vec3 point) {
       return point != null;
    }
 
-   public Vec3d getPointAt(double parameter) {
-      return this.origin.add(this.direction.multiply(parameter));
+   public Vec3 getPointAt(double parameter) {
+      return this.origin.add(this.direction.scale(parameter));
    }
 
    public Line.LineIntersection intersect(Line other) {
@@ -43,11 +43,11 @@ public class Line {
       return Math.abs(axisPair[1] - averageDirectionComponent);
    }
 
-   public Vec3d getPointAlong(double parameter) {
+   public Vec3 getPointAlong(double parameter) {
       return this.getPointAt(parameter);
    }
 
-   public static double getBoxFaceValue(Box box, Direction face) {
+   public static double getBoxFaceValue(AABB box, Direction face) {
       return switch (face) {
          case DOWN -> box.minY;
          case UP -> box.maxY;
@@ -67,17 +67,17 @@ public class Line {
       return axisPair[1];
    }
 
-   public Line(Vec3d origin, Vec3d direction) {
+   public Line(Vec3 origin, Vec3 direction) {
       this.origin = origin;
       this.direction = direction;
    }
 
    public static boolean hasNonZeroDirection(double[] axisPair) {
-      return !MathHelper.approximatelyEquals(axisPair[1], 0.0);
+      return !Mth.equal(axisPair[1], 0.0);
    }
 
-   public double projectParameter(Vec3d point) {
-      Vec3d offset = point.subtract(this.origin);
+   public double projectParameter(Vec3 point) {
+      Vec3 offset = point.subtract(this.origin);
       double[][] axisPairs = new double[][]{{offset.x, this.direction.x}, {offset.y, this.direction.y}, {offset.z, this.direction.z}};
       List<double[]> usableAxisPairs = Arrays.stream(axisPairs).filter(Line::hasNonZeroDirection).collect(Collectors.toList());
       double averageDirectionComponent = usableAxisPairs.stream().mapToDouble(Line::getDirectionComponent).average().orElse(0.0);
@@ -85,7 +85,7 @@ public class Line {
       return selectedAxisPair[0] / selectedAxisPair[1];
    }
 
-   public Vec3d intersectBoxNearest(Box box) {
+   public Vec3 intersectBoxNearest(AABB box) {
       return Arrays.stream(Direction.values())
          .map(face -> this.intersectBox(box, face))
          .filter(Line::isNotNull)
@@ -93,9 +93,9 @@ public class Line {
          .orElse(null);
    }
 
-   public static Line fromPoints(Vec3d start, Vec3d end, boolean normalizeDirection) {
-      Vec3d delta = end.subtract(start);
-      Vec3d direction = normalizeDirection ? delta.normalize() : delta;
+   public static Line fromPoints(Vec3 start, Vec3 end, boolean normalizeDirection) {
+      Vec3 delta = end.subtract(start);
+      Vec3 direction = normalizeDirection ? delta.normalize() : delta;
 
       return new Line(start, direction);
    }
@@ -106,18 +106,18 @@ public class Line {
       return thisParameter != null && otherParameter != null ? new double[]{thisParameter, otherParameter} : null;
    }
 
-   public static double getAxisComponent(Vec3d vector, Axis axis) {
+   public static double getAxisComponent(Vec3 vector, Axis axis) {
       return axis.choose(vector.x, vector.y, vector.z);
    }
 
-   public static Vec3d combineNonZero(Vec3d primary, Vec3d fallback) {
+   public static Vec3 combineNonZero(Vec3 primary, Vec3 fallback) {
       double x = primary.x == 0.0 ? fallback.x : primary.x;
 
       double y = primary.y == 0.0 ? fallback.y : primary.y;
 
       double z = primary.z == 0.0 ? fallback.z : primary.z;
 
-      return new Vec3d(x, y, z);
+      return new Vec3(x, y, z);
    }
 
    public Double getLineParameter(Line other) {
@@ -138,7 +138,7 @@ public class Line {
          + (otherDirectionZ * otherDirectionZ + otherDirectionX * otherDirectionX) * directionY * directionY
          - 2.0 * otherDirectionX * otherDirectionY * directionX * directionY
          + (otherDirectionZ * otherDirectionZ + otherDirectionY * otherDirectionY) * directionX * directionX;
-      if (MathHelper.approximatelyEquals(denominator, 0.0)) {
+      if (Mth.equal(denominator, 0.0)) {
          return null;
       } else {
          double parameter = -(
@@ -154,14 +154,14 @@ public class Line {
       }
    }
 
-   public Vec3d projectPoint(Vec3d point) {
+   public Vec3 projectPoint(Vec3 point) {
       Plane perpendicularPlane = new Plane(point, this.direction);
-      Vec3d projection = perpendicularPlane.intersectWithLine(this);
+      Vec3 projection = perpendicularPlane.intersectWithLine(this);
       return projection != null ? projection : point;
    }
 
    public Double solveParameter(double planeCoordinate, double originComponent, double directionComponent) {
-      if (MathHelper.approximatelyEquals(directionComponent, 0.0)) {
+      if (Mth.equal(directionComponent, 0.0)) {
          return null;
       } else {
          double parameter = (planeCoordinate - originComponent) / directionComponent;
@@ -169,19 +169,19 @@ public class Line {
       }
    }
 
-   public double squaredDistanceToOrigin(Vec3d point) {
-      return this.origin.squaredDistanceTo(point);
+   public double squaredDistanceToOrigin(Vec3 point) {
+      return this.origin.distanceToSqr(point);
    }
 
-   public double squaredDistanceToLine(Vec3d point) {
-      return this.projectPoint(point).squaredDistanceTo(point);
+   public double squaredDistanceToLine(Vec3 point) {
+      return this.projectPoint(point).distanceToSqr(point);
    }
 
    public static class LineIntersection {
-      public final Vec3d firstPoint;
-      public final Vec3d secondPoint;
+      public final Vec3 firstPoint;
+      public final Vec3 secondPoint;
 
-      public LineIntersection(Vec3d firstPoint, Vec3d secondPoint) {
+      public LineIntersection(Vec3 firstPoint, Vec3 secondPoint) {
          this.firstPoint = firstPoint;
          this.secondPoint = secondPoint;
       }

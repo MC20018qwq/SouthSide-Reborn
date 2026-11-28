@@ -18,17 +18,17 @@ public class CriticalParticle extends Module {
 
    @EventHandler
    public void onAttackEntity(AttackEntityEvent event) {
-      if (event.phase != Stage.POST || event.entity == null || mc.player == null || mc.world == null) {
+      if (event.phase != Stage.POST || event.entity == null || mc.player == null || mc.level == null) {
          return;
       }
       boolean critical = mode.isMode("Crit") || mode.isMode("Both");
       boolean enchanted = mode.isMode("Enchant") || mode.isMode("Both");
       for (int particle = 0; particle < multiplier.getValue().intValue(); particle++) {
          if (critical) {
-            mc.player.addCritParticles(event.entity);
+            mc.player.crit(event.entity);
          }
          if (enchanted) {
-            mc.player.addEnchantedHitParticles(event.entity);
+            mc.player.magicCrit(event.entity);
          }
       }
    }

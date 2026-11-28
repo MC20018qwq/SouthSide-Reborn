@@ -26,13 +26,13 @@ import dev.southside.utils.types.Rotation;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.item.EnderPearlItem;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.EnderpearlItem;
 
 public class AntiVoid extends Module {
    public final Slider fallDistance = new Slider("Fall Distance", 3, 1, 10, 1);
@@ -63,10 +63,10 @@ public class AntiVoid extends Module {
 
    @EventHandler
    public void onMotion(MotionEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
-      if (mc.player.isOnGround()) {
+      if (mc.player.onGround()) {
          attemptCount = 0;
          throwAttempted = false;
          awaitingTeleport = false;
@@ -77,23 +77,23 @@ public class AntiVoid extends Module {
       if (event.getPhase() == Stage.POST) {
          consumeSearchResult();
       } else if (currentSearch == null && !awaitingTeleport && !throwAttempted && isFallingIntoVoid()
-         && mc.player.getVelocity().y < -1.0 && !mc.player.isOnGround()
+         && mc.player.getDeltaMovement().y < -1.0 && !mc.player.onGround()
          && attemptCount < maxAttemptTimes.getValue().intValue()) {
          int pearlSlot = findEnderPearlSlot();
          if (pearlSlot == -1) {
             if (debug.getValue()) {
-               ChatUtils.sendError(Text.literal("AntiVoid: 热键栏中没有珍珠"));
+               ChatUtils.sendError(Component.literal("AntiVoid: 热键栏中没有珍珠"));
             }
             return;
          }
          attemptCount++;
-         mc.player.getInventory().selectedSlot = pearlSlot;
+         mc.player.getInventory().setSelectedSlot(pearlSlot);
          startPearlSearch();
       }
    }
 
    private boolean isFallingIntoVoid() {
-      return mc.player.getVelocity().y < 0.1
+      return mc.player.getDeltaMovement().y < 0.1
          && new FallingPlayer(mc.player).findCollision(60) == null
          && !VoidUtil.hasNonCollidingBlockBelow(mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()))
          && mc.player.fallDistance > fallDistance.getValue().floatValue();
@@ -110,7 +110,7 @@ public class AntiVoid extends Module {
       Rotation rotation = result.rotation;
       boolean usable = rotation != null && result.score >= 0.15;
       if (debug.getValue() && rotation != null && result.score < 0.15) {
-         ChatUtils.sendError(Text.literal(String.format(
+         ChatUtils.sendError(Component.literal(String.format(
             "§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", result.score)));
       }
       if (usable && !throwAttempted) {
@@ -122,25 +122,25 @@ public class AntiVoid extends Module {
          throwPearl(rotation);
          throwAttempted = true;
       } else if (debug.getValue() && rotation == null) {
-         ChatUtils.sendError(Text.literal("AntiVoid: 未能找到可用的珍珠角度"));
+         ChatUtils.sendError(Component.literal("AntiVoid: 未能找到可用的珍珠角度"));
       }
    }
 
    private void throwPearl(Rotation rotation) {
-      if (mc.player == null || mc.interactionManager == null) {
+      if (mc.player == null || mc.gameMode == null) {
          return;
       }
-      mc.player.setYaw(rotation.yaw);
-      mc.player.setPitch(rotation.pitch);
-      float sensitivity = mc.options.getMouseSensitivity().getValue().floatValue();
+      mc.player.setYRot(rotation.yaw);
+      mc.player.setXRot(rotation.pitch);
+      float sensitivity = mc.options.sensitivity().get().floatValue();
       float scaledSensitivity = sensitivity * 0.6F + 0.2F;
       float angleStep = scaledSensitivity * scaledSensitivity * scaledSensitivity * 1.2F;
       rotation.yaw -= rotation.yaw % angleStep;
       rotation.pitch -= rotation.pitch % angleStep;
-      mc.player.networkHandler.sendPacket(new LookAndOnGround(
-         rotation.yaw, rotation.pitch, mc.player.isOnGround(), mc.player.horizontalCollision));
-      mc.player.swingHand(Hand.MAIN_HAND);
-      mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+      mc.player.connection.send(new Rot(
+         rotation.yaw, rotation.pitch, mc.player.onGround(), mc.player.horizontalCollision));
+      mc.player.swing(InteractionHand.MAIN_HAND);
+      mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
       if (debug.getValue()) {
          ChatUtils.info(String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation.yaw, rotation.pitch));
       }
@@ -148,7 +148,7 @@ public class AntiVoid extends Module {
 
    private int findEnderPearlSlot() {
       for (int slot = 0; slot < 9; slot++) {
-         if (mc.player.getInventory().getStack(slot).getItem() instanceof EnderPearlItem) {
+         if (mc.player.getInventory().getItem(slot).getItem() instanceof EnderpearlItem) {
             return slot;
          }
       }
@@ -158,13 +158,13 @@ public class AntiVoid extends Module {
    @EventHandler
    public void onPacket(PacketEvent event) {
       if (event.getDirection() != PacketDirection.RECEIVE
-         || !(event.getPacket() instanceof PlayerPositionLookS2CPacket)) {
+         || !(event.getPacket() instanceof ClientboundPlayerPositionPacket)) {
          return;
       }
       awaitingTeleport = false;
-      if (scaffoldAllowed && mc.player != null && !mc.player.isOnGround()) {
+      if (scaffoldAllowed && mc.player != null && !mc.player.onGround()) {
          Scaffold scaffold = Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class);
-         if (mc.world != null && scaffold.getBlockCountInventory() > 0) {
+         if (mc.level != null && scaffold.getBlockCountInventory() > 0) {
             activatedScaffold = !scaffold.isEnabled();
             if (activatedScaffold) {
                scaffold.setEnabled(true);
@@ -207,10 +207,10 @@ public class AntiVoid extends Module {
    }
 
    private void startPearlSearch() {
-      double velocityY = mc.player.getVelocity().y;
+      double velocityY = mc.player.getDeltaMovement().y;
       LandingAssessor assessor = new LandingAssessor(
          mc.player.getX(), mc.player.getY(), mc.player.getZ(), velocityY - 0.05, velocityY + 0.05);
-      currentSearch = new PearlSearch(assessor, mc.player.getYaw(), debug.getValue());
+      currentSearch = new PearlSearch(assessor, mc.player.getYRot(), debug.getValue());
       currentSearch.start();
       Stuck stuck = Southside.INSTANCE.getModuleManager().getModuleByClass(Stuck.class);
       activatedStuck = !stuck.isEnabled();
@@ -220,23 +220,23 @@ public class AntiVoid extends Module {
    }
 
    private static boolean needsScaffold(BlockPos landingBlock) {
-      if (landingBlock == null || mc.world == null) {
+      if (landingBlock == null || mc.level == null) {
          return false;
       }
-      BlockPos below = landingBlock.down();
-      return !mc.world.getBlockState(below).isSolidBlock(mc.world, below);
+      BlockPos below = landingBlock.below();
+      return !mc.level.getBlockState(below).isRedstoneConductor(mc.level, below);
    }
 
    @EventHandler
    public void onRender2D(Render2DEvent event) {
-      if (!debug.getValue() || mc.player == null || mc.world == null) {
+      if (!debug.getValue() || mc.player == null || mc.level == null) {
          return;
       }
-      double velocityY = mc.player.getVelocity().y;
+      double velocityY = mc.player.getDeltaMovement().y;
       LandingAssessor assessor = new LandingAssessor(
          mc.player.getX(), mc.player.getY(), mc.player.getZ(), velocityY - 0.01, velocityY + 0.02);
       String assessment = "assessment: " + assessor.evaluateRotationGrid(RotationUtils.getRotationSafely());
-      String angles = "(" + mc.player.getYaw() + ", " + mc.player.getPitch() + ")";
+      String angles = "(" + mc.player.getYRot() + ", " + mc.player.getXRot() + ")";
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       renderer.setupAndDraw(true, context -> {
          renderer.drawText(context, assessment, 20.0F, 20.0F, Color.WHITE.getRGB(), 12.0F, Fonts.REGULAR);
@@ -266,7 +266,7 @@ public class AntiVoid extends Module {
       private PearlSearch(LandingAssessor assessor, float initialYaw, boolean debug) {
          super("AntiVoid-Calculator");
          this.assessor = assessor;
-         this.initialYaw = MathHelper.wrapDegrees(initialYaw);
+         this.initialYaw = Mth.wrapDegrees(initialYaw);
          this.debug = debug;
       }
 
@@ -309,7 +309,7 @@ public class AntiVoid extends Module {
          List<Candidate> candidates = new ArrayList<>(3);
          double velocityY = (assessor.minVelocityY + assessor.maxVelocityY) * 0.5;
          for (int yawIndex = 0; yawIndex <= 8; yawIndex++) {
-            float yaw = yawIndex == 8 ? initialYaw : MathHelper.wrapDegrees(yawIndex * 45.0F);
+            float yaw = yawIndex == 8 ? initialYaw : Mth.wrapDegrees(yawIndex * 45.0F);
             for (float pitch : COARSE_PITCHES) {
                if (hasExpired(timer)) {
                   return candidates;
@@ -342,7 +342,7 @@ public class AntiVoid extends Module {
                if (hasExpired(timer)) {
                   return refinedCount;
                }
-               Rotation rotation = new Rotation(MathHelper.wrapDegrees(yaw), clampPitch(pitch));
+               Rotation rotation = new Rotation(Mth.wrapDegrees(yaw), clampPitch(pitch));
                double score;
                try {
                   score = assessor.evaluateRotationGrid(rotation);
@@ -364,11 +364,11 @@ public class AntiVoid extends Module {
       }
 
       private static float clampPitch(float pitch) {
-         return MathHelper.clamp(pitch, -89.9F, 89.9F);
+         return Mth.clamp(pitch, -89.9F, 89.9F);
       }
 
       private BlockPos findLandingBlock() {
-         if (bestRotation == null || mc.player == null || mc.world == null) {
+         if (bestRotation == null || mc.player == null || mc.level == null) {
             return null;
          }
          Rotation rotation = new Rotation(bestRotation.yaw, bestRotation.pitch);
@@ -436,7 +436,7 @@ public class AntiVoid extends Module {
       private static void log(String message, boolean error) {
          mc.execute(() -> {
             if (error) {
-               ChatUtils.sendError(Text.literal(message));
+               ChatUtils.sendError(Component.literal(message));
             } else {
                ChatUtils.info(message);
             }

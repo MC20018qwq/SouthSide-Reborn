@@ -9,52 +9,52 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
-import net.minecraft.command.argument.CoordinateArgument;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.WorldCoordinate;
+import net.minecraft.world.phys.Vec3;
 
-public class Vec3ArgumentType implements ArgumentType<Vec3d> {
+public class Vec3ArgumentType implements ArgumentType<Vec3> {
    public static final Collection<String> examples = Arrays.asList("0 0 0", "~ ~ ~", "~0.5 ~1 ~-5");
-   public static final MinecraftClient CLIENT = MinecraftClient.getInstance();
+   public static final Minecraft CLIENT = Minecraft.getInstance();
 
    public static Vec3ArgumentType getVec3Argument() {
       return new Vec3ArgumentType();
    }
 
-   public static Vec3d getVec3FromContext(CommandContext<?> context, String argumentName) {
-      return context.getArgument(argumentName, Vec3d.class);
+   public static Vec3 getVec3FromContext(CommandContext<?> context, String argumentName) {
+      return context.getArgument(argumentName, Vec3.class);
    }
 
    @Override
-   public Vec3d parse(StringReader reader) throws CommandSyntaxException {
+   public Vec3 parse(StringReader reader) throws CommandSyntaxException {
       int start = reader.getCursor();
-      CoordinateArgument x = CoordinateArgument.parse(reader);
+      WorldCoordinate x = WorldCoordinate.parseInt(reader);
       readSeparator(reader, start);
-      CoordinateArgument y = CoordinateArgument.parse(reader);
+      WorldCoordinate y = WorldCoordinate.parseInt(reader);
       readSeparator(reader, start);
-      CoordinateArgument z = CoordinateArgument.parse(reader);
-      return new Vec3d(
-         x.toAbsoluteCoordinate(CLIENT.player.getX()),
-         y.toAbsoluteCoordinate(CLIENT.player.getY()),
-         z.toAbsoluteCoordinate(CLIENT.player.getZ())
+      WorldCoordinate z = WorldCoordinate.parseInt(reader);
+      return new Vec3(
+         x.get(CLIENT.player.getX()),
+         y.get(CLIENT.player.getY()),
+         z.get(CLIENT.player.getZ())
       );
    }
 
    private static void readSeparator(StringReader reader, int start) throws CommandSyntaxException {
       if (!reader.canRead() || reader.peek() != ' ') {
          reader.setCursor(start);
-         throw net.minecraft.command.argument.Vec3ArgumentType.INCOMPLETE_EXCEPTION.createWithContext(reader);
+         throw net.minecraft.commands.arguments.coordinates.Vec3Argument.ERROR_NOT_COMPLETE.createWithContext(reader);
       }
       reader.skip();
    }
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-      if (context.getSource() instanceof CommandSource source) {
-         var positions = source.getBlockPositionSuggestions();
-         return CommandSource.suggestPositions(builder.getRemaining(), positions, builder, CommandManager.getCommandValidator(this::parse));
+      if (context.getSource() instanceof SharedSuggestionProvider source) {
+         var positions = source.getRelevantCoordinates();
+         return SharedSuggestionProvider.suggestCoordinates(builder.getRemaining(), positions, builder, Commands.createValidator(this::parse));
       }
       return Suggestions.empty();
    }

@@ -6,11 +6,11 @@ import dev.southside.event.events.TickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 public class AntiWeb extends Module {
    public final Slider recycleTick = new Slider("Recycle Tick", 10, 5, 20, 1);
@@ -31,15 +31,15 @@ public class AntiWeb extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (event.getState() != Stage.PRE || mc.player == null || mc.world == null) {
+      if (event.getState() != Stage.PRE || mc.player == null || mc.level == null) {
          return;
       }
-      BlockPos playerPosition = mc.player.getBlockPos();
-      if (waterPlacement == null && mc.world.getBlockState(playerPosition).isOf(Blocks.COBWEB)) {
+      BlockPos playerPosition = mc.player.blockPosition();
+      if (waterPlacement == null && mc.level.getBlockState(playerPosition).is(Blocks.COBWEB)) {
          placeWater(playerPosition);
       } else if (waterPlacement != null) {
          recycleTicks++;
-         if (recycleTicks >= recycleTick.getValue().intValue() || !hasNearbyCobweb(mc.world, waterPlacement)) {
+         if (recycleTicks >= recycleTick.getValue().intValue() || !hasNearbyCobweb(mc.level, waterPlacement)) {
             collectWater();
          }
       }
@@ -50,7 +50,7 @@ public class AntiWeb extends Module {
       if (bucketSlot == -1) {
          return;
       }
-      BlockPos placement = findPlacement(mc.world, cobwebPosition);
+      BlockPos placement = findPlacement(mc.level, cobwebPosition);
       if (placement != null && useBucketLookingDown(bucketSlot)) {
          waterPlacement = placement;
          recycleTicks = 0;
@@ -66,51 +66,51 @@ public class AntiWeb extends Module {
    }
 
    private boolean useBucketLookingDown(int slot) {
-      if (mc.player == null || mc.interactionManager == null) {
+      if (mc.player == null || mc.gameMode == null) {
          return false;
       }
-      int previousSlot = mc.player.getInventory().selectedSlot;
-      float previousPitch = mc.player.getPitch();
+      int previousSlot = mc.player.getInventory().getSelectedSlot();
+      float previousPitch = mc.player.getXRot();
       try {
-         mc.player.getInventory().selectedSlot = slot;
-         mc.player.setPitch(90.0F);
-         mc.doItemUse();
+         mc.player.getInventory().setSelectedSlot(slot);
+         mc.player.setXRot(90.0F);
+         mc.startUseItem();
          return true;
       } finally {
-         mc.player.setPitch(previousPitch);
-         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.player.setXRot(previousPitch);
+         mc.player.getInventory().setSelectedSlot(previousSlot);
       }
    }
 
    private int findHotbarSlot(Item item) {
       for (int slot = 0; slot < 9; slot++) {
-         if (mc.player.getInventory().getStack(slot).getItem() == item) {
+         if (mc.player.getInventory().getItem(slot).getItem() == item) {
             return slot;
          }
       }
       return -1;
    }
 
-   private static BlockPos findPlacement(World world, BlockPos cobwebPosition) {
+   private static BlockPos findPlacement(Level world, BlockPos cobwebPosition) {
       BlockPos[] candidates = {
-         cobwebPosition.up(), cobwebPosition.north(), cobwebPosition.south(), cobwebPosition.east(), cobwebPosition.west(),
-         cobwebPosition.up().north(), cobwebPosition.up().south(), cobwebPosition.up().east(), cobwebPosition.up().west()
+         cobwebPosition.above(), cobwebPosition.north(), cobwebPosition.south(), cobwebPosition.east(), cobwebPosition.west(),
+         cobwebPosition.above().north(), cobwebPosition.above().south(), cobwebPosition.above().east(), cobwebPosition.above().west()
       };
       for (BlockPos candidate : candidates) {
-         if (world.getBlockState(candidate).isAir() && !world.getBlockState(candidate.down()).isAir()) {
+         if (world.getBlockState(candidate).isAir() && !world.getBlockState(candidate.below()).isAir()) {
             return candidate;
          }
       }
       return null;
    }
 
-   private static boolean hasNearbyCobweb(World world, BlockPos center) {
-      BlockPos.Mutable position = new BlockPos.Mutable();
+   private static boolean hasNearbyCobweb(Level world, BlockPos center) {
+      BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
       for (int x = -1; x <= 1; x++) {
          for (int y = -1; y <= 1; y++) {
             for (int z = -1; z <= 1; z++) {
                position.set(center.getX() + x, center.getY() + y, center.getZ() + z);
-               if (world.getBlockState(position).isOf(Blocks.COBWEB)) {
+               if (world.getBlockState(position).is(Blocks.COBWEB)) {
                   return true;
                }
             }

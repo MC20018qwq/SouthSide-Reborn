@@ -17,8 +17,8 @@ import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 
 public class BlinkUtils {
    public static final BlinkUtils instance = new BlinkUtils();
@@ -95,13 +95,13 @@ public class BlinkUtils {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (MinecraftInstance.client.getNetworkHandler() == null) {
+      if (MinecraftInstance.client.getConnection() == null) {
          reset();
       }
 
       if (blinking) {
          // These packets separate buffered ticks and are consumed during replay.
-         queuedPackets.add(new KeepAliveC2SPacket(MathUtils.secureRandom.nextLong()));
+         queuedPackets.add(new ServerboundKeepAlivePacket(MathUtils.secureRandom.nextLong()));
       }
    }
 
@@ -166,7 +166,7 @@ public class BlinkUtils {
       try {
          while (!queuedPackets.isEmpty()) {
             Packet<?> packet = queuedPackets.take();
-            if (packet instanceof KeepAliveC2SPacket) {
+            if (packet instanceof ServerboundKeepAlivePacket) {
                if (stopAtTickMarker) {
                   break;
                }
@@ -199,7 +199,7 @@ public class BlinkUtils {
 
    public static void sendPacketNow(Packet<?> packet, boolean postPreSendEvent) {
       if (postPreSendEvent) {
-         PacketEvent packetEvent = new PacketEvent(PacketDirection.SEND, packet, MinecraftInstance.client.getNetworkHandler().getConnection());
+         PacketEvent packetEvent = new PacketEvent(PacketDirection.SEND, packet, MinecraftInstance.client.getConnection().getConnection());
          Southside.INSTANCE.getEventBus().postCancellable(packetEvent);
          if (packetEvent.isCancelled()) {
             return;
@@ -212,12 +212,12 @@ public class BlinkUtils {
    private static void replayPacket(Packet<?> packet, boolean sendThroughConnection) {
       replaying = true;
       if (sendThroughConnection) {
-         if (PacketUtils.client.getNetworkHandler() != null) {
-            PacketUtils.client.getNetworkHandler().getConnection().send(packet, null);
+         if (PacketUtils.client.getConnection() != null) {
+            PacketUtils.client.getConnection().getConnection().send(packet, null);
             Southside.INSTANCE.getEventBus().post(new PacketSendPostEvent(packet));
          }
       } else {
-         MinecraftInstance.client.getNetworkHandler().sendPacket(packet);
+         MinecraftInstance.client.getConnection().send(packet);
       }
 
       replaying = false;

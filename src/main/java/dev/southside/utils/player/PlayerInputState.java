@@ -1,7 +1,7 @@
 package dev.southside.utils.player;
 
 import dev.southside.event.events.MovementInputEvent;
-import net.minecraft.client.input.Input;
+import net.minecraft.client.player.ClientInput;
 
 public class PlayerInputState {
    public boolean forward;
@@ -55,14 +55,14 @@ public class PlayerInputState {
       return this.right;
    }
 
-   public static PlayerInputState fromInput(Input input) {
+   public static PlayerInputState fromInput(ClientInput input) {
       return new PlayerInputState(
-         input.playerInput.forward(),
-         input.playerInput.backward(),
-         input.playerInput.left(),
-         input.playerInput.right(),
-         input.playerInput.sneak(),
-         input.playerInput.jump()
+         input.keyPresses.forward(),
+         input.keyPresses.backward(),
+         input.keyPresses.left(),
+         input.keyPresses.right(),
+         input.keyPresses.shift(),
+         input.keyPresses.jump()
       );
    }
 

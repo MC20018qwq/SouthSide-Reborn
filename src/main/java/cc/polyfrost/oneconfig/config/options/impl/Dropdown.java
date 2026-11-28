@@ -4,7 +4,7 @@ import cc.polyfrost.oneconfig.config.options.Option;
 import cc.polyfrost.oneconfig.config.data.OptionType;
 
 import java.util.Arrays;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 public class Dropdown extends Option<Integer> {
@@ -63,7 +63,7 @@ public class Dropdown extends Option<Integer> {
       if (options == null || options.length == 0) {
          throw new IllegalArgumentException("A mode setting must have at least one option");
       }
-      return MathHelper.clamp(index == null ? 0 : index, 0, options.length - 1);
+      return Mth.clamp(index == null ? 0 : index, 0, options.length - 1);
    }
 
    @Override

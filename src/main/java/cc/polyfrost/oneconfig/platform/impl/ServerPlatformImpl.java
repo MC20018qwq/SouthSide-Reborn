@@ -28,12 +28,12 @@ package cc.polyfrost.oneconfig.platform.impl;
 
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.platform.ServerPlatform;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.player.LocalPlayer;
 
 public class ServerPlatformImpl implements ServerPlatform {
    @Override
    public boolean inMultiplayer() {
-      return UMinecraft.getWorld() != null && !UMinecraft.getMinecraft().isInSingleplayer();
+      return UMinecraft.getWorld() != null && !UMinecraft.getMinecraft().isLocalServer();
    }
 
    @Override
@@ -43,7 +43,7 @@ public class ServerPlatformImpl implements ServerPlatform {
 
    @Override
    public String getServerBrand() {
-      ClientPlayerEntity player = UMinecraft.getMinecraft().player;
-      return player == null ? null : player.networkHandler.getBrand();
+      LocalPlayer player = UMinecraft.getMinecraft().player;
+      return player == null ? null : player.connection.serverBrand();
    }
 }

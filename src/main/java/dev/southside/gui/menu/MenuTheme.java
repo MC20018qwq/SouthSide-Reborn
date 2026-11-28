@@ -9,13 +9,13 @@ import dev.southside.gui.SouthsideMenuScreen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongConsumer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.client.gui.widget.CheckboxWidget;
-import org.joml.Matrix4f;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import org.joml.Matrix3x2f;
 import org.lwjgl.nanovg.NanoVG;
 
 /** Uses OneConfig's renderer, typefaces and palette. Paints retain their original transform and clip. */
@@ -25,7 +25,7 @@ public final class MenuTheme {
     private static final int HOME_FILL = 0x36F6FAFF;
     private static final int HOME_HIGHLIGHT = 0x8AF6FAFF;
     private static final List<Paint> PAINTS = new ArrayList<>();
-    private static ScreenRect clip;
+    private static ScreenRectangle clip;
 
     private MenuTheme() {}
 
@@ -34,48 +34,45 @@ public final class MenuTheme {
         clip = null;
     }
 
-    public static void setClip(ScreenRect rectangle) { clip = rectangle; }
+    public static void setClip(ScreenRectangle rectangle) { clip = rectangle; }
 
-    public static void queue(DrawContext context, LongConsumer painter) {
-        PAINTS.add(new Paint(new Matrix4f(context.getMatrices().peek().getPositionMatrix()), clip, painter));
+    public static void queue(GuiGraphics context, LongConsumer painter) {
+        PAINTS.add(new Paint(new Matrix3x2f(context.pose()), clip, painter));
     }
 
-    public static void flush(DrawContext context) {
+    public static void flush(GuiGraphics context) {
         if (PAINTS.isEmpty()) return;
-        context.draw();
-        try {
-            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-                for (Paint paint : PAINTS) {
-                    NanoVG.nvgSave(vg);
-                    try {
-                        NanoVG.nvgResetTransform(vg);
-                        if (paint.clip != null) {
-                            NanoVG.nvgScissor(vg, paint.clip.getLeft(), paint.clip.getTop(),
-                                    paint.clip.width(), paint.clip.height());
-                        }
-                        Matrix4f m = paint.matrix;
-                        NanoVG.nvgTransform(vg, m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31());
-                        paint.painter.accept(vg);
-                    } finally {
-                        NanoVG.nvgRestore(vg);
+        List<Paint> paints = List.copyOf(PAINTS);
+        PAINTS.clear();
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            for (Paint paint : paints) {
+                NanoVG.nvgSave(vg);
+                try {
+                    NanoVG.nvgResetTransform(vg);
+                    if (paint.clip != null) {
+                        NanoVG.nvgScissor(vg, paint.clip.left(), paint.clip.top(),
+                                paint.clip.width(), paint.clip.height());
                     }
+                    Matrix3x2f m = paint.matrix;
+                    NanoVG.nvgTransform(vg, m.m00(), m.m01(), m.m10(), m.m11(), m.m20(), m.m21());
+                    paint.painter.accept(vg);
+                } finally {
+                    NanoVG.nvgRestore(vg);
                 }
-            });
-        } finally {
-            PAINTS.clear();
-        }
+            }
+        });
     }
 
-    public static void title(DrawContext context, float x, float y) {
+    public static void title(GuiGraphics context, float x, float y) {
         queue(context, vg -> NanoVGHelper.INSTANCE.drawText(vg, "Southside", x, y, HOME_MUTED, 19, Fonts.SEMIBOLD));
     }
 
-    public static void button(DrawContext context, PressableWidget button) {
+    public static void button(GuiGraphics context, AbstractButton button) {
         button(context, button, button.isHovered());
     }
 
-    public static void button(DrawContext context, PressableWidget button, boolean hovered) {
-        if (MinecraftClient.getInstance().currentScreen instanceof SouthsideMenuScreen) {
+    public static void button(GuiGraphics context, AbstractButton button, boolean hovered) {
+        if (Minecraft.getInstance().screen instanceof SouthsideMenuScreen) {
             homeButton(context, button, hovered);
             return;
         }
@@ -94,10 +91,10 @@ public final class MenuTheme {
             Font font = font(label);
             NanoVG.nvgIntersectScissor(vg, x + 6, y, width - 12, height);
             String fitted = fit(vg, label, width - 12, size, font);
-            if (button instanceof CheckboxWidget checkbox) {
+            if (button instanceof Checkbox checkbox) {
                 renderer.drawRoundedRect(vg, x + 10, y + height / 2F - 6, 12, 12,
-                        checkbox.isChecked() ? Colors.PRIMARY_500 : Colors.GRAY_800, 3);
-                if (checkbox.isChecked()) {
+                        checkbox.selected() ? Colors.PRIMARY_500 : Colors.GRAY_800, 3);
+                if (checkbox.selected()) {
                     renderer.drawLine(vg, x + 13, y + height / 2F, x + 16, y + height / 2F + 3, 1.5F, Colors.WHITE);
                     renderer.drawLine(vg, x + 16, y + height / 2F + 3, x + 20, y + height / 2F - 3, 1.5F, Colors.WHITE);
                 }
@@ -108,7 +105,7 @@ public final class MenuTheme {
         });
     }
 
-    private static void homeButton(DrawContext context, PressableWidget button, boolean hovered) {
+    private static void homeButton(GuiGraphics context, AbstractButton button, boolean hovered) {
         int x = button.getX(), y = button.getY(), width = button.getWidth(), height = button.getHeight();
         boolean focused = button.active && button.isFocused();
         boolean highlighted = button.active && (hovered || focused);
@@ -126,7 +123,7 @@ public final class MenuTheme {
         });
     }
 
-    static void secondaryButton(DrawContext context, float x, float y, float width, float height,
+    static void secondaryButton(GuiGraphics context, float x, float y, float width, float height,
                                 String label, boolean hovered, float fontSize) {
         queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;
@@ -136,7 +133,7 @@ public final class MenuTheme {
         });
     }
 
-    public static void slider(DrawContext context, SliderWidget slider, double value) {        int x = slider.getX(), y = slider.getY(), width = slider.getWidth(), height = slider.getHeight();
+    public static void slider(GuiGraphics context, AbstractSliderButton slider, double value) {        int x = slider.getX(), y = slider.getY(), width = slider.getWidth(), height = slider.getHeight();
         String label = slider.getMessage().getString();
         queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;
@@ -156,15 +153,15 @@ public final class MenuTheme {
         return text.codePoints().anyMatch(c -> c > 255) ? Fonts.WQY : Fonts.REGULAR;
     }
 
-    public static void text(DrawContext context, String text, float x, float y, float size, int color) {
+    public static void text(GuiGraphics context, String text, float x, float y, float size, int color) {
         queue(context, vg -> NanoVGHelper.INSTANCE.drawText(vg, text, x, y, color, size, font(text)));
     }
 
-    public static void paragraph(DrawContext context, String text, float x, float y, float width) {
+    public static void paragraph(GuiGraphics context, String text, float x, float y, float width) {
         queue(context, vg -> NanoVGHelper.INSTANCE.drawWrappedString(vg, text, x, y, width, Colors.WHITE_80, 13, 1.3F, font(text)));
     }
 
-    public static void arrow(DrawContext context, float x, float y, boolean up) {
+    public static void arrow(GuiGraphics context, float x, float y, boolean up) {
         queue(context, vg -> {
             float sign = up ? 1 : -1;
             var renderer = NanoVGHelper.INSTANCE;
@@ -174,7 +171,7 @@ public final class MenuTheme {
         });
     }
 
-    public static void row(DrawContext context, String title, String detail, int x, int y, int width, int height,
+    public static void row(GuiGraphics context, String title, String detail, int x, int y, int width, int height,
                            boolean selected, boolean hovered) {
         queue(context, vg -> {
             var renderer = NanoVGHelper.INSTANCE;
@@ -188,7 +185,7 @@ public final class MenuTheme {
         });
     }
 
-    public static void scrollbar(DrawContext context, float x, float y, float height, float contentHeight, float offset) {
+    public static void scrollbar(GuiGraphics context, float x, float y, float height, float contentHeight, float offset) {
         queue(context, vg -> {
             float thumb = Math.max(22, height * height / contentHeight);
             float position = (height - thumb) * offset / Math.max(1, contentHeight - height);
@@ -208,5 +205,5 @@ public final class MenuTheme {
         return "";
     }
 
-    private record Paint(Matrix4f matrix, ScreenRect clip, LongConsumer painter) {}
+    private record Paint(Matrix3x2f matrix, ScreenRectangle clip, LongConsumer painter) {}
 }

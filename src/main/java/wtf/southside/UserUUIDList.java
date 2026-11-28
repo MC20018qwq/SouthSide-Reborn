@@ -1,5 +1,7 @@
 package wtf.southside;
 
+import dev.southside.bootstrap.WebsocketClient;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -12,7 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 public class UserUUIDList implements MinecraftInstance {
    public static volatile Set<OnlineUser> onlineUsers = Set.of();
@@ -49,7 +51,7 @@ public class UserUUIDList implements MinecraftInstance {
    }
 
    public static void enqueueServerError(String message) {
-      pendingChatMessages.offer(TextComponent.literal(message).color(Formatting.RED));
+      pendingChatMessages.offer(TextComponent.literal(message).color(ChatFormatting.RED));
    }
 
    public static void clear() {
@@ -59,10 +61,10 @@ public class UserUUIDList implements MinecraftInstance {
 
    public static void syncLocalPresence() {
       WebsocketClient connection = WebsocketClient.getInstance();
-      if (!connection.isConnected() || client.player == null || client.world == null) {
+      if (!connection.isConnected() || client.player == null || client.level == null) {
          return;
       }
 
-      connection.updateLocalPresence(client.player.getUuid().toString(), ClientSettings.ircAllowPvp.getValue());
+      connection.updateLocalPresence(client.player.getUUID().toString(), ClientSettings.ircAllowPvp.getValue());
    }
 }

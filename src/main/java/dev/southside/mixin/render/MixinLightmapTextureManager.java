@@ -2,19 +2,19 @@ package dev.southside.mixin.render;
 
 import dev.southside.Southside;
 import dev.southside.module.impl.render.FullBright;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.LightTexture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-@Mixin({LightmapTextureManager.class})
+@Mixin({LightTexture.class})
 public abstract class MixinLightmapTextureManager {
    @ModifyArgs(
-      method = {"Lnet/minecraft/client/render/LightmapTextureManager;update(F)V"},
+      method = {"Lnet/minecraft/client/renderer/LightTexture;updateLightTexture(F)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/gl/Uniform;set(F)V",
+         target = "Lcom/mojang/blaze3d/buffers/Std140Builder;putFloat(F)Lcom/mojang/blaze3d/buffers/Std140Builder;",
          ordinal = 6
       )
    )

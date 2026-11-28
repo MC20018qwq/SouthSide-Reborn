@@ -5,11 +5,11 @@ import dev.southside.module.impl.misc.hackerdetector.player.PlayerData;
 
 import dev.southside.utils.MinecraftInstance;
 import java.util.List;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class ScaffoldPlacementCheck implements NormalCheck {
    private static final int SAMPLE_COUNT = 6;
@@ -24,8 +24,8 @@ public class ScaffoldPlacementCheck implements NormalCheck {
       return 238.0;
    }
 
-   public boolean isWithinReach(PlayerEntity player, BlockPos block) {
-      Vec3d position = player.getPos();
+   public boolean isWithinReach(Player player, BlockPos block) {
+      Vec3 position = player.position();
       double deltaX = position.x - ((double) block.getX() + 0.5);
       double deltaY = position.y - ((double) block.getY() + 0.5);
       double deltaZ = position.z - ((double) block.getZ() + 0.5);
@@ -35,8 +35,8 @@ public class ScaffoldPlacementCheck implements NormalCheck {
    public int countSolidNeighbors(BlockPos position) {
       int count = 0;
       for (Direction direction : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-         BlockPos neighbor = position.offset(direction);
-         if (MinecraftInstance.client.world.getBlockState(neighbor).isSolidBlock(MinecraftInstance.client.world, neighbor)) {
+         BlockPos neighbor = position.relative(direction);
+         if (MinecraftInstance.client.level.getBlockState(neighbor).isRedstoneConductor(MinecraftInstance.client.level, neighbor)) {
             count++;
          }
       }
@@ -61,7 +61,7 @@ public class ScaffoldPlacementCheck implements NormalCheck {
          long interval = timestamps.get(index) - timestamps.get(index - 1);
          boolean sneaking = sneakingSamples.get(index);
          boolean previouslySneaking = sneakingSamples.get(index - 1);
-         double expected = expectedPlacementIntervalMillis(useStandingThreshold, sneaking, previouslySneaking, profile.getPlayer().getYaw());
+         double expected = expectedPlacementIntervalMillis(useStandingThreshold, sneaking, previouslySneaking, profile.getPlayer().getYRot());
          totalInterval += (double) interval;
          totalExpectedInterval += expected;
          intervals++;
@@ -82,17 +82,17 @@ public class ScaffoldPlacementCheck implements NormalCheck {
 
    @Override
    public void onUpdate(PlayerData profile) {
-      PlayerEntity player = profile.getPlayer();
-      int age = player.age;
-      if (MinecraftInstance.client.world == null || !player.isAlive()) {
+      Player player = profile.getPlayer();
+      int age = player.tickCount;
+      if (MinecraftInstance.client.level == null || !player.isAlive()) {
          return;
       }
-      BlockPos belowPlayer = player.getBlockPos().down();
+      BlockPos belowPlayer = player.blockPosition().below();
       BlockPos newTarget = null;
       for (Direction direction : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-         BlockPos candidate = direction == Direction.DOWN ? belowPlayer : belowPlayer.offset(direction);
-         BlockState state = MinecraftInstance.client.world.getBlockState(candidate);
-         if (state.isSolidBlock(MinecraftInstance.client.world, candidate) && player.getY() > (double) candidate.getY() && isWithinReach(player, candidate)) {
+         BlockPos candidate = direction == Direction.DOWN ? belowPlayer : belowPlayer.relative(direction);
+         BlockState state = MinecraftInstance.client.level.getBlockState(candidate);
+         if (state.isRedstoneConductor(MinecraftInstance.client.level, candidate) && player.getY() > (double) candidate.getY() && isWithinReach(player, candidate)) {
             int neighbors = countSolidNeighbors(candidate);
             if (neighbors == 1 && (profile.getTargetBlockPos() == null || !profile.getTargetBlockPos().equals(candidate))) {
                newTarget = candidate;
@@ -109,7 +109,7 @@ public class ScaffoldPlacementCheck implements NormalCheck {
             profile.setLastTargetBlockY(profile.getTargetBlockPos().getY());
          }
          timestamps.add(now);
-         sneakingSamples.add(player.isSneaking());
+         sneakingSamples.add(player.isShiftKeyDown());
          profile.setTargetBlockPos(newTarget);
          if (timestamps.size() >= SAMPLE_COUNT) {
             analyzeTiming(profile, age);

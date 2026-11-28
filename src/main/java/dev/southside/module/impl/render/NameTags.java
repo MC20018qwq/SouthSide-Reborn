@@ -23,13 +23,13 @@ import dev.southside.render.nanovg.NanoVgPainter;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.render.WorldToScreen;
 import java.awt.Color;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.ChatFormatting;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
@@ -64,10 +64,10 @@ public class NameTags extends Module {
 
    @EventHandler
    public void onRender(Render2DEvent event) {
-      if (mc.world == null) {
+      if (mc.level == null) {
          return;
       }
-      for (Entity entity : mc.world.getEntities()) {
+      for (Entity entity : mc.level.entitiesForRendering()) {
          if (entity instanceof LivingEntity living && isDisplayedType(entity)) {
             renderEntity(living, event.getTickDelta());
          }
@@ -79,7 +79,7 @@ public class NameTags extends Module {
    }
 
    private void renderEntity(LivingEntity entity, float tickDelta) {
-      if (entity == mc.player && (hideMe.getValue() || mc.options.getPerspective().isFirstPerson())) {
+      if (entity == mc.player && (hideMe.getValue() || mc.options.getCameraType().isFirstPerson())) {
          return;
       }
 
@@ -87,9 +87,9 @@ public class NameTags extends Module {
       OnlineUser ircUser = null;
       boolean friend = false;
       boolean teammate = false;
-      if (entity instanceof PlayerEntity player) {
+      if (entity instanceof Player player) {
          if (displayIRC.getValue()) {
-            String uuid = player.getUuid().toString();
+            String uuid = player.getUUID().toString();
             for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
                if (onlineUser.getUuids().contains(uuid)) {
                   ircUser = onlineUser;
@@ -97,7 +97,7 @@ public class NameTags extends Module {
             }
          }
          if (player.getGameProfile() != null) {
-            name = player.getGameProfile().getName();
+            name = player.getGameProfile().name();
             FriendManager friends = Southside.INSTANCE.getFriendManager();
             friend = friends != null && friends.friends.contains(name);
          }
@@ -106,33 +106,33 @@ public class NameTags extends Module {
       boolean bot = AntiBot.isBot(entity);
       boolean hacker = Southside.INSTANCE.getModuleManager().getModuleByClass(HackerDetector.class).isFlaggedHacker(entity);
 
-      Vec3d position = entity.getLerpedPos(tickDelta);
-      double halfWidth = (entity.getWidth() + 0.2) / 2.0;
-      double height = entity.getHeight() + (entity.isSneaking() ? -0.3 : 0.2) + 0.05;
-      Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, halfWidth, height);
+      Vec3 position = entity.getPosition(tickDelta);
+      double halfWidth = (entity.getBbWidth() + 0.2) / 2.0;
+      double height = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
+      Vec2 screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, halfWidth, height);
       if (screenPosition == null) {
          return;
       }
 
       name = addGodItemTags(entity, name);
       if (showMurder.getValue() && MurderFinder.isMurderer(entity)) {
-         name = prependTag(name, "Murder", Formatting.DARK_RED);
+         name = prependTag(name, "Murder", ChatFormatting.DARK_RED);
       }
       if (teammate) {
-         name = prependTag(name, "Team", Formatting.GREEN);
+         name = prependTag(name, "Team", ChatFormatting.GREEN);
       }
       if (friend) {
-         name = prependTag(name, "Friend", Formatting.GREEN);
+         name = prependTag(name, "Friend", ChatFormatting.GREEN);
       }
       if (bot) {
-         name = prependTag(name, "Bot", Formatting.RED);
+         name = prependTag(name, "Bot", ChatFormatting.RED);
       }
       if (hacker) {
-         name = prependTag(name, "Hacker", Formatting.DARK_RED);
+         name = prependTag(name, "Hacker", ChatFormatting.DARK_RED);
       }
       if (ircUser != null) {
-         String ircName = Formatting.AQUA + "(" + ircUser.getUsername() + ")";
-         name = NameProtect.isIrcProtectionActive() ? ircName : ircName + Formatting.RESET + name;
+         String ircName = ChatFormatting.AQUA + "(" + ircUser.getUsername() + ")";
+         name = NameProtect.isIrcProtectionActive() ? ircName : ircName + ChatFormatting.RESET + name;
       }
 
       String displayName = name;
@@ -150,28 +150,28 @@ public class NameTags extends Module {
          return name;
       }
       if (GodItemDetector.godAxeEntities.contains(entity)) {
-         name = prependTag(name, "GodAxe", Formatting.GOLD);
+         name = prependTag(name, "GodAxe", ChatFormatting.GOLD);
       }
       if (GodItemDetector.endCrystalEntities.contains(entity)) {
-         name = prependTag(name, "Crystal", Formatting.DARK_PURPLE);
+         name = prependTag(name, "Crystal", ChatFormatting.DARK_PURPLE);
       }
       if (GodItemDetector.godAppleEntities.contains(entity)) {
-         name = prependTag(name, "GApple", Formatting.LIGHT_PURPLE);
+         name = prependTag(name, "GApple", ChatFormatting.LIGHT_PURPLE);
       }
       if (GodItemDetector.maceEntities.contains(entity)) {
-         name = prependTag(name, "Mace", Formatting.YELLOW);
+         name = prependTag(name, "Mace", ChatFormatting.YELLOW);
       }
       return name;
    }
 
-   private static String prependTag(String name, String tag, Formatting color) {
-      return color + "[" + tag + "] " + Formatting.RESET + name;
+   private static String prependTag(String name, String tag, ChatFormatting color) {
+      return color + "[" + tag + "] " + ChatFormatting.RESET + name;
    }
 
-   private void drawNameTag(long context, LivingEntity entity, float tickDelta, Vec2f position, String name) {
-      double distance = mc.gameRenderer.getCamera().getPos().distanceTo(entity.getLerpedPos(tickDelta));
+   private void drawNameTag(long context, LivingEntity entity, float tickDelta, Vec2 position, String name) {
+      double distance = mc.gameRenderer.getMainCamera().position().distanceTo(entity.getPosition(tickDelta));
       double renderScale = customScale.getValue() ? scale.getDouble()
-         : distanceScale.getValue() ? MathHelper.clamp(1.0 - distance * 0.01, 0.5, 2.147483647E9) : 1.0;
+         : distanceScale.getValue() ? Mth.clamp(1.0 - distance * 0.01, 0.5, 2.147483647E9) : 1.0;
       NanoVgPainter.scale(position.x, position.y, (float)renderScale);
       try {
          NanoVGHelper.INSTANCE.translate(context, position.x, position.y);
@@ -270,6 +270,6 @@ public class NameTags extends Module {
    }
 
    private static float healthRatio(LivingEntity entity) {
-      return MathHelper.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F);
+      return Mth.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F);
    }
 }

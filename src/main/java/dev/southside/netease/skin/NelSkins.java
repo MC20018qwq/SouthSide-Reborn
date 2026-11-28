@@ -8,12 +8,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
-import net.minecraft.client.util.DefaultSkinHelper;
-import net.minecraft.client.util.SkinTextures;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 /** Direct local NetEase skins for embedded NEL connections, independent of the auth/IRC transport. */
 public final class NelSkins {
@@ -57,12 +57,12 @@ public final class NelSkins {
     }
 
     /** Start at ADD_PLAYER, as the original packet path did, even before the player is rendered. */
-    public static void onPlayerList(ClientPlayNetworkHandler handler, PlayerListS2CPacket packet) {
-        if (activeSession() == null || MinecraftClient.getInstance().getNetworkHandler() != handler) return;
-        for (var addition : packet.getPlayerAdditionEntries()) {
-            var entry = handler.getPlayerListEntry(addition.profileId());
+    public static void onPlayerList(ClientPacketListener handler, ClientboundPlayerInfoUpdatePacket packet) {
+        if (activeSession() == null || Minecraft.getInstance().getConnection() != handler) return;
+        for (var addition : packet.newEntries()) {
+            var entry = handler.getPlayerInfo(addition.profileId());
             if (entry == null) continue;
-            Supplier<SkinTextures> supplier = texturesSupplier(entry.getProfile());
+            Supplier<PlayerSkin> supplier = texturesSupplier(entry.getProfile());
             // Vanilla uses putIfAbsent for ADD_PLAYER. Update the live entry, including
             // one already carrying a memoized default/old supplier, without Remove+Add.
             if (supplier != null) ((PlayerSkinAccess) entry).southside$setSkinTextures(supplier);
@@ -70,35 +70,35 @@ public final class NelSkins {
     }
 
     /** Null means this is not an embedded NEL connection; leave vanilla and other mods untouched. */
-    public static Supplier<SkinTextures> texturesSupplier(GameProfile profile) {
+    public static Supplier<PlayerSkin> texturesSupplier(GameProfile profile) {
         Session session = activeSession();
-        if (session == null || profile.getName() == null || !profile.getName().matches("[A-Za-z0-9_]{1,16}")) return null;
-        MinecraftClient client = MinecraftClient.getInstance();
-        SkinTextures defaultSkin = DefaultSkinHelper.getSkinTextures(profile);
-        Supplier<SkinTextures> fallback = () -> defaultSkin;
-        session.lookup(profile.getName());
+        if (session == null || profile.name() == null || !profile.name().matches("[A-Za-z0-9_]{1,16}")) return null;
+        Minecraft client = Minecraft.getInstance();
+        PlayerSkin defaultSkin = DefaultPlayerSkin.get(profile);
+        Supplier<PlayerSkin> fallback = () -> defaultSkin;
+        session.lookup(profile.name());
         return new Supplier<>() {
-            private Supplier<SkinTextures> textures = fallback;
+            private Supplier<PlayerSkin> textures = fallback;
             private CompletableFuture<NelSkinTextures.Texture> observed;
 
-            @Override public SkinTextures get() {
+            @Override public PlayerSkin get() {
                 if (activeSession() != session) return fallback.get();
-                CompletableFuture<NelSkinTextures.Texture> future = session.lookup(profile.getName()).future;
+                CompletableFuture<NelSkinTextures.Texture> future = session.lookup(profile.name()).future;
                 if (future != observed) {
                     observed = future;
                     future.whenComplete((skin, failure) -> {
                         if (failure != null) return;
                         client.execute(() -> {
-                            if (observed != future || activeSession() != session || !session.current(profile.getName(), future)) return;
+                            if (observed != future || activeSession() != session || !session.current(profile.name(), future)) return;
                             if (skin == null) {
                                 textures = fallback;
                                 return;
                             }
                             // A local render override: do not alter signed profile properties
                             // or claim that a directly downloaded PNG has a Mojang signature.
-                            SkinTextures ready = new SkinTextures(skin.id(), null, null, null, skin.model(), false);
+                            PlayerSkin ready = new PlayerSkin(new net.minecraft.core.ClientAsset.ResourceTexture(skin.id(), skin.id()), null, null, skin.model(), false);
                             textures = () -> ready;
-                            Southside.LOGGER.info("NEL direct skin applied for {} (model {})", profile.getName(), skin.model());
+                            Southside.LOGGER.info("NEL direct skin applied for {} (model {})", profile.name(), skin.model());
                         });
                     });
                 }
@@ -109,11 +109,11 @@ public final class NelSkins {
 
     private static Session activeSession() {
         if (SESSIONS.isEmpty()) return null;
-        var client = MinecraftClient.getInstance();
-        var server = client.getCurrentServerEntry();
-        if (server == null || client.isInSingleplayer()) return null;
-        ServerAddress address = ServerAddress.parse(server.address);
-        String host = address.getAddress();
+        var client = Minecraft.getInstance();
+        var server = client.getCurrentServer();
+        if (server == null || client.isLocalServer()) return null;
+        ServerAddress address = ServerAddress.parseString(server.ip);
+        String host = address.getHost();
         if (!host.equals("127.0.0.1") && !host.equalsIgnoreCase("localhost") && !host.equals("::1") && !host.equals("[::1]")) return null;
         return SESSIONS.get(address.getPort());
     }

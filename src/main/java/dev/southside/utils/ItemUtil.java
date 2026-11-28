@@ -2,44 +2,41 @@ package dev.southside.utils;
 
 import dev.southside.module.impl.world.Scaffold;
 import java.util.Objects;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.SkullBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArrowItem;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.PlayerHeadItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.equipment.EquipmentAssetKeys;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PlayerHeadItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ItemUtil {
-   public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
+   public static final Minecraft minecraftClient = Minecraft.getInstance();
 
    public static boolean isUsableItem(ItemStack stack) {
       if (stack.isEmpty() || stack.getItem() instanceof PlayerHeadItem) {
          return false;
       }
-      String name = stack.getName().getString();
+      String name = stack.getHoverName().getString();
       return !name.contains("Click") && !name.contains("Right") && !name.contains("点击")
          && !name.contains("Teleport") && !name.contains("使用") && !name.contains("传送") && !name.contains("再来");
    }
@@ -48,7 +45,7 @@ public class ItemUtil {
       if (stack.isEmpty()) {
          return false;
       }
-      String name = stack.getName().getString();
+      String name = stack.getHoverName().getString();
       return name.contains("长按点击") || name.contains("点击使用") || name.contains("离开游戏")
          || name.contains("选择一个队伍") || name.contains("再来一局");
    }
@@ -58,7 +55,7 @@ public class ItemUtil {
    }
 
    public static boolean isSword(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof SwordItem;
+      return !stack.isEmpty() && dev.southside.utils.ItemKinds.isSword(stack.getItem());
    }
 
    public static boolean isUsableBow(ItemStack stack) {
@@ -70,7 +67,7 @@ public class ItemUtil {
    }
 
    public static boolean isUsablePickaxe(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof PickaxeItem && isUsableItem(stack);
+      return !stack.isEmpty() && dev.southside.utils.ItemKinds.isPickaxe(stack.getItem()) && isUsableItem(stack);
    }
 
    public static boolean isUsableShovel(ItemStack stack) {
@@ -109,8 +106,8 @@ public class ItemUtil {
    }
 
    public static boolean isArmorForSlot(EquipmentSlot slot, ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof ArmorItem
-         && Objects.requireNonNull(stack.get(DataComponentTypes.EQUIPPABLE)).slot() == slot;
+      return !stack.isEmpty() && dev.southside.utils.ItemKinds.isArmor(stack.getItem())
+         && Objects.requireNonNull(stack.get(DataComponents.EQUIPPABLE)).slot() == slot;
    }
 
    public static boolean isSkullBlockItem(ItemStack stack) {
@@ -121,12 +118,12 @@ public class ItemUtil {
       if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem block)) {
          return false;
       }
-      BlockState state = block.getBlock().getDefaultState();
-      BlockView view = minecraftClient.world;
+      BlockState state = block.getBlock().defaultBlockState();
+      BlockGetter view = minecraftClient.level;
       if (view == null) {
-         view = EmptyBlockView.INSTANCE;
+         view = EmptyBlockGetter.INSTANCE;
       }
-      return state.isFullCube(view, BlockPos.ORIGIN)
+      return state.isCollisionShapeFullBlock(view, BlockPos.ZERO)
          && !Scaffold.invalidBlocks.contains(block.getBlock()) && isUsableItem(stack);
    }
 
@@ -144,7 +141,7 @@ public class ItemUtil {
    }
 
    public static boolean hasOneShotMarker(ItemStack stack) {
-      return stack.getName().getString().contains("一刀")
+      return stack.getHoverName().getString().contains("一刀")
          || stack.getComponents() != null && stack.getComponents().toString().contains("一刀")
          || stack.getItem() == Items.GOLDEN_AXE && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) > 100;
    }
@@ -164,7 +161,7 @@ public class ItemUtil {
          return -1;
       }
       for (int slot = startInclusive; slot < endExclusive; slot++) {
-         if (isItemStackOf(item, minecraftClient.player.getInventory().getStack(slot))) {
+         if (isItemStackOf(item, minecraftClient.player.getInventory().getItem(slot))) {
             return slot;
          }
       }
@@ -176,20 +173,20 @@ public class ItemUtil {
          return 0.0F;
       }
       int score = 0;
-      if (stack.getItem() instanceof ArmorItem) {
-         EquippableComponent equippable = stack.get(DataComponentTypes.EQUIPPABLE);
-         RegistryKey<?> asset = equippable == null ? null : equippable.assetId().orElse(null);
-         if (EquipmentAssetKeys.LEATHER.equals(asset)) {
+      if (dev.southside.utils.ItemKinds.isArmor(stack.getItem())) {
+         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+         ResourceKey<?> asset = equippable == null ? null : equippable.assetId().orElse(null);
+         if (EquipmentAssets.LEATHER.equals(asset)) {
             score += 100;
-         } else if (EquipmentAssetKeys.CHAINMAIL.equals(asset)) {
+         } else if (EquipmentAssets.CHAINMAIL.equals(asset)) {
             score += 200;
-         } else if (EquipmentAssetKeys.IRON.equals(asset)) {
+         } else if (EquipmentAssets.IRON.equals(asset)) {
             score += 400;
-         } else if (EquipmentAssetKeys.GOLD.equals(asset)) {
+         } else if (EquipmentAssets.GOLD.equals(asset)) {
             score += 300;
-         } else if (EquipmentAssetKeys.DIAMOND.equals(asset)) {
+         } else if (EquipmentAssets.DIAMOND.equals(asset)) {
             score += 500;
-         } else if (EquipmentAssetKeys.NETHERITE.equals(asset)) {
+         } else if (EquipmentAssets.NETHERITE.equals(asset)) {
             score += 600;
          }
       }
@@ -202,12 +199,12 @@ public class ItemUtil {
          return 0.0F;
       }
       float score = 0.0F;
-      if (stack.getItem() instanceof PickaxeItem) {
-         score += stack.getMiningSpeedMultiplier(Blocks.STONE.getDefaultState());
+      if (dev.southside.utils.ItemKinds.isPickaxe(stack.getItem())) {
+         score += stack.getDestroySpeed(Blocks.STONE.defaultBlockState());
       } else if (stack.getItem() instanceof AxeItem) {
-         score += stack.getMiningSpeedMultiplier(Blocks.OAK_LOG.getDefaultState());
+         score += stack.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
       } else if (stack.getItem() instanceof ShovelItem) {
-         score += stack.getMiningSpeedMultiplier(Blocks.DIRT.getDefaultState());
+         score += stack.getDestroySpeed(Blocks.DIRT.defaultBlockState());
       } else {
          return 0.0F;
       }
@@ -223,11 +220,11 @@ public class ItemUtil {
    }
 
    private static float getMainHandAttackDamage(ItemStack stack) {
-      var attackDamage = EntityAttributes.ATTACK_DAMAGE;
+      var attackDamage = Attributes.ATTACK_DAMAGE;
       double base = MinecraftInstance.client.player.getAttributes().hasAttribute(attackDamage)
          ? MinecraftInstance.client.player.getAttributeBaseValue(attackDamage) : 0.0;
-      AttributeModifiersComponent modifiers = stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-      return (float) modifiers.applyOperations(base, EquipmentSlot.MAINHAND);
+      ItemAttributeModifiers modifiers = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+      return (float) modifiers.compute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, base, EquipmentSlot.MAINHAND);
    }
 
    public static float getSwordAttackDamage(ItemStack stack) {
@@ -235,7 +232,7 @@ public class ItemUtil {
          return 0.0F;
       }
       float score = 0.0F;
-      if (stack.getItem() instanceof SwordItem) {
+      if (dev.southside.utils.ItemKinds.isSword(stack.getItem())) {
          score += getMainHandAttackDamage(stack);
       }
       int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
@@ -287,7 +284,7 @@ public class ItemUtil {
       score += EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
       score += EnchantmentUtil.getLevel(Enchantments.FLAME, stack);
       score += EnchantmentUtil.getLevel(Enchantments.POWER, stack);
-      return score + (float) stack.getDamage() / stack.getMaxDamage();
+      return score + (float) stack.getDamageValue() / stack.getMaxDamage();
    }
 
    public static int getBowPowerScoreInt(ItemStack stack) {
@@ -303,7 +300,7 @@ public class ItemUtil {
       score += EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
       score += EnchantmentUtil.getLevel(Enchantments.FLAME, stack);
       score += EnchantmentUtil.getLevel(Enchantments.POWER, stack) / 10.0F;
-      return score + (float) stack.getDamage() / stack.getMaxDamage();
+      return score + (float) stack.getDamageValue() / stack.getMaxDamage();
    }
 
    public static int getBowPunchScoreInt(ItemStack stack) {
@@ -319,7 +316,7 @@ public class ItemUtil {
       score += EnchantmentUtil.getLevel(Enchantments.INFINITY, stack);
       score += EnchantmentUtil.getLevel(Enchantments.POWER, stack) / 10.0F;
       score += EnchantmentUtil.getLevel(Enchantments.PUNCH, stack) / 10.0F;
-      return score + (float) stack.getDamage() / stack.getMaxDamage();
+      return score + (float) stack.getDamageValue() / stack.getMaxDamage();
    }
 
    public static int getBowFlameScoreInt(ItemStack stack) {

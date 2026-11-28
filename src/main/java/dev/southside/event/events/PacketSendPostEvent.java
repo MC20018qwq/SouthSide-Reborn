@@ -1,6 +1,6 @@
 package dev.southside.event.events;
 
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.protocol.Packet;
 
 public class PacketSendPostEvent {
    public Packet<?> packet;

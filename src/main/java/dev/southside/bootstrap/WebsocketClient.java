@@ -1,4 +1,4 @@
-package wtf.southside;
+package dev.southside.bootstrap;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;

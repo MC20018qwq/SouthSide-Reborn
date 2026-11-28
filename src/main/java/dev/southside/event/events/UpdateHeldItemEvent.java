@@ -1,14 +1,14 @@
 package dev.southside.event.events;
 
 import dev.southside.event.Event;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 
 public class UpdateHeldItemEvent extends Event {
-   public Hand hand;
+   public InteractionHand hand;
    public ItemStack itemStack;
 
-   public UpdateHeldItemEvent(Hand hand, ItemStack itemStack) {
+   public UpdateHeldItemEvent(InteractionHand hand, ItemStack itemStack) {
       this.hand = hand;
       this.itemStack = itemStack;
    }
@@ -21,7 +21,7 @@ public class UpdateHeldItemEvent extends Event {
       this.itemStack = item;
    }
 
-   public Hand getHand() {
+   public InteractionHand getHand() {
       return this.hand;
    }
 

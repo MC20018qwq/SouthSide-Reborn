@@ -3,17 +3,17 @@ package dev.southside.utils.world;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -31,14 +31,14 @@ import org.jetbrains.annotations.Nullable;
  * 「灰」被最近的「粉」抢走。</p>
  */
 public enum BedTeamColor {
-   RED(Formatting.RED, Blocks.RED_BED, "红", 0x993333, 0xFF5555),
-   BLUE(Formatting.BLUE, Blocks.BLUE_BED, "蓝", 0x334CB2, 0x5555FF),
-   GREEN(Formatting.GREEN, Blocks.LIME_BED, "绿", 0x667F33, 0x55FF55),
-   YELLOW(Formatting.YELLOW, Blocks.YELLOW_BED, "黄", 0xE5E533, 0xFFFF55),
-   AQUA(Formatting.AQUA, Blocks.CYAN_BED, "青", 0x4C7F99, 0x55FFFF),
-   WHITE(Formatting.WHITE, Blocks.WHITE_BED, "白", 0xFFFFFF),
-   PINK(Formatting.LIGHT_PURPLE, Blocks.PINK_BED, "粉", 0xF27FA5, 0xFF55FF),
-   GRAY(Formatting.DARK_GRAY, Blocks.GRAY_BED, "灰", 0x4C4C4C, 0xAAAAAA);
+   RED(ChatFormatting.RED, Blocks.RED_BED, "红", 0x993333, 0xFF5555),
+   BLUE(ChatFormatting.BLUE, Blocks.BLUE_BED, "蓝", 0x334CB2, 0x5555FF),
+   GREEN(ChatFormatting.GREEN, Blocks.LIME_BED, "绿", 0x667F33, 0x55FF55),
+   YELLOW(ChatFormatting.YELLOW, Blocks.YELLOW_BED, "黄", 0xE5E533, 0xFFFF55),
+   AQUA(ChatFormatting.AQUA, Blocks.CYAN_BED, "青", 0x4C7F99, 0x55FFFF),
+   WHITE(ChatFormatting.WHITE, Blocks.WHITE_BED, "白", 0xFFFFFF),
+   PINK(ChatFormatting.LIGHT_PURPLE, Blocks.PINK_BED, "粉", 0xF27FA5, 0xFF55FF),
+   GRAY(ChatFormatting.DARK_GRAY, Blocks.GRAY_BED, "灰", 0x4C4C4C, 0xAAAAAA);
 
    private static final Map<Block, BedTeamColor> BY_BLOCK = new HashMap<>();
    private static final EquipmentSlot[] ARMOR_SLOTS = {
@@ -58,19 +58,19 @@ public enum BedTeamColor {
       BY_BLOCK.put(Blocks.BLACK_BED, GRAY);
    }
 
-   private final Formatting formatting;
+   private final ChatFormatting formatting;
    private final Block bedBlock;
    private final String chineseName;
    private final int[] candidateRgb;
 
-   BedTeamColor(Formatting formatting, Block bedBlock, String chineseName, int... candidateRgb) {
+   BedTeamColor(ChatFormatting formatting, Block bedBlock, String chineseName, int... candidateRgb) {
       this.formatting = formatting;
       this.bedBlock = bedBlock;
       this.chineseName = chineseName;
       this.candidateRgb = candidateRgb;
    }
 
-   public Formatting getFormatting() {
+   public ChatFormatting getFormatting() {
       return this.formatting;
    }
 
@@ -102,13 +102,13 @@ public enum BedTeamColor {
 
    /** 身上皮革套的染色值；没有染色皮革时返回 {@code -1}。 */
    public static int armorRgb() {
-      MinecraftClient client = MinecraftClient.getInstance();
+      Minecraft client = Minecraft.getInstance();
       if (client == null || client.player == null) {
          return -1;
       }
 
       for (EquipmentSlot slot : ARMOR_SLOTS) {
-         DyedColorComponent dyed = client.player.getEquippedStack(slot).get(DataComponentTypes.DYED_COLOR);
+         DyedItemColor dyed = client.player.getItemBySlot(slot).get(DataComponents.DYED_COLOR);
          if (dyed != null) {
             return dyed.rgb();
          }
@@ -142,7 +142,7 @@ public enum BedTeamColor {
    /** 判断本方队伍颜色。取不到时返回 {@code null}。 */
    @Nullable
    public static BedTeamColor ownTeam() {
-      MinecraftClient client = MinecraftClient.getInstance();
+      Minecraft client = Minecraft.getInstance();
       if (client == null || client.player == null) {
          return null;
       }
@@ -152,7 +152,7 @@ public enum BedTeamColor {
          return byArmor;
       }
 
-      Team team = scoreboardTeam(client);
+      PlayerTeam team = scoreboardTeam(client);
       if (team == null) {
          return null;
       }
@@ -162,7 +162,7 @@ public enum BedTeamColor {
          return byName;
       }
 
-      int colorValue = client.player.getTeamColorValue();
+      int colorValue = client.player.getTeamColor();
       BedTeamColor byColor = fromColorValue(colorValue);
       return byColor != null ? byColor : fromRgb(colorValue);
    }
@@ -177,7 +177,7 @@ public enum BedTeamColor {
    @Nullable
    private static BedTeamColor fromColorValue(int rgb) {
       for (BedTeamColor color : values()) {
-         if (color.formatting.getColorValue() == rgb) {
+         if (color.formatting.getColor() == rgb) {
             return color;
          }
       }
@@ -185,13 +185,13 @@ public enum BedTeamColor {
    }
 
    @Nullable
-   private static Team scoreboardTeam(MinecraftClient client) {
-      ClientPlayNetworkHandler handler = client.getNetworkHandler();
+   private static PlayerTeam scoreboardTeam(Minecraft client) {
+      ClientPacketListener handler = client.getConnection();
       if (handler == null) {
          return null;
       }
 
-      PlayerListEntry entry = handler.getPlayerListEntry(client.player.getUuid());
-      return entry == null ? null : entry.getScoreboardTeam();
+      PlayerInfo entry = handler.getPlayerInfo(client.player.getUUID());
+      return entry == null ? null : entry.getTeam();
    }
 }

@@ -1,42 +1,42 @@
 package dev.southside.utils.notebot;
 
 import dev.southside.utils.types.Rotation;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 // 墙检独立于转头：开启时射线检查整个世界，关闭时只检查目标方块。
 public final class NoteBlockRaycast {
     private NoteBlockRaycast() { }
 
-    public static BlockHitResult hit(ClientPlayerEntity player, ClientWorld level, BlockPos pos, Rotation rotation, boolean wallCheck) {
+    public static BlockHitResult hit(LocalPlayer player, ClientLevel level, BlockPos pos, Rotation rotation, boolean wallCheck) {
         if (rotation == null) return null;
-        Vec3d eyes = player.getEyePos();
-        Vec3d end = eyes.add(Vec3d.fromPolar(rotation.pitch, rotation.yaw).multiply(player.getBlockInteractionRange()));
+        Vec3 eyes = player.getEyePosition();
+        Vec3 end = eyes.add(Vec3.directionFromRotation(rotation.pitch, rotation.yaw).scale(player.blockInteractionRange()));
         return trace(player, level, pos, eyes, end, wallCheck);
     }
 
     /** 获取目标的实际命中点和面，不要求玩家摄像机朝向目标。 */
-    public static BlockHitResult target(ClientPlayerEntity player, ClientWorld level, BlockPos pos, boolean wallCheck) {
-        Vec3d eyes = player.getEyePos();
-        Vec3d end = eyes.add(Vec3d.ofCenter(pos).subtract(eyes).normalize().multiply(player.getBlockInteractionRange()));
+    public static BlockHitResult target(LocalPlayer player, ClientLevel level, BlockPos pos, boolean wallCheck) {
+        Vec3 eyes = player.getEyePosition();
+        Vec3 end = eyes.add(Vec3.atCenterOf(pos).subtract(eyes).normalize().scale(player.blockInteractionRange()));
         return trace(player, level, pos, eyes, end, wallCheck);
     }
 
-    private static BlockHitResult trace(ClientPlayerEntity player, ClientWorld level, BlockPos pos,
-                                        Vec3d eyes, Vec3d end, boolean wallCheck) {
-        if (!level.getWorldBorder().contains(pos) || !player.canInteractWithBlockAt(pos, 0.0)) return null;
+    private static BlockHitResult trace(LocalPlayer player, ClientLevel level, BlockPos pos,
+                                        Vec3 eyes, Vec3 end, boolean wallCheck) {
+        if (!level.getWorldBorder().isWithinBounds(pos) || !player.isWithinBlockInteractionRange(pos, 0.0)) return null;
         BlockHitResult hit;
         if (wallCheck) {
-            hit = level.raycast(new RaycastContext(
-                    eyes, end, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, player));
+            hit = level.clip(new ClipContext(
+                    eyes, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         } else {
             var state = level.getBlockState(pos);
-            hit = level.raycastBlock(eyes, end, pos, state.getOutlineShape(level, pos), state);
+            hit = level.clipWithInteractionOverride(eyes, end, pos, state.getShape(level, pos), state);
         }
         return hit != null && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
     }

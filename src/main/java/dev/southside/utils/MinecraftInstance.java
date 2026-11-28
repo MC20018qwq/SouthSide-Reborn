@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 public interface MinecraftInstance {
-   MinecraftClient client = MinecraftClient.getInstance();
+   Minecraft client = Minecraft.getInstance();
 }

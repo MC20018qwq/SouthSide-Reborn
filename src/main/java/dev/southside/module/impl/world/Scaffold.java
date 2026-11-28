@@ -1,5 +1,17 @@
 package dev.southside.module.impl.world;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
@@ -29,19 +41,16 @@ import dev.southside.utils.rotation.MoveFixMode;
 import dev.southside.utils.rotation.Priority;
 import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.types.Rotation;
-import net.minecraft.block.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.*;
-
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
@@ -128,9 +137,9 @@ public class Scaffold extends Module {
         if (blockFly.getValue()) ServerPacketManager.reset(true);
         this.boxExpand = RandomUtils.nextDouble(0.1, 0.2);
 
-        lastRotation = new Rotation(mc.player.getYaw(), mc.player.getPitch());
-        this.slot = new SlotData(mc.player.getInventory().selectedSlot, Hand.MAIN_HAND);
-        this.oldSlot = mc.player.getInventory().selectedSlot;
+        lastRotation = new Rotation(mc.player.getYRot(), mc.player.getXRot());
+        this.slot = new SlotData(mc.player.getInventory().getSelectedSlot(), InteractionHand.MAIN_HAND);
+        this.oldSlot = mc.player.getInventory().getSelectedSlot();
         this.blockSlot = null;
         startHotbarCount = Math.max(1, getBlockCountHotbar());
         blockData = null;
@@ -164,9 +173,9 @@ public class Scaffold extends Module {
     @Override
     public void onDisable() {
         if (mc.player == null) return;
-        mc.player.getInventory().selectedSlot = slot.slot();
-        mc.player.getInventory().selectedSlot = oldSlot;
-        mc.options.sneakKey.setPressed(false);
+        mc.player.getInventory().setSelectedSlot(slot.slot());
+        mc.player.getInventory().setSelectedSlot(oldSlot);
+        mc.options.keyShift.setDown(false);
         MovementUtils.resetMove();
 //        if (blockFly.getValue()) ServerPacketManager.reset();
         super.onDisable();
@@ -182,7 +191,7 @@ public class Scaffold extends Module {
     @EventHandler
     public void onRender3D(Render3DEvent event) {
         if (lastPlacePosition != null && mark.getValue()) {
-            var box = new Box(lastPlacePosition);
+            var box = new AABB(lastPlacePosition);
 
             Render3D.boxLines(box, markLineColor.getValue().toJavaColor());
             Render3D.boxSides(box, markSideColor.getValue().toJavaColor());
@@ -196,15 +205,15 @@ public class Scaffold extends Module {
         if (newCount > startHotbarCount) {
             startHotbarCount = newCount;
         }
-        float rate = MathHelper.clamp((float) newCount / startHotbarCount, 0f, 1f);
-        float centerX = mc.getWindow().getScaledWidth() / 2f;
-        float centerY = mc.getWindow().getScaledHeight() / 2f;
+        float rate = Mth.clamp((float) newCount / startHotbarCount, 0f, 1f);
+        float centerX = mc.getWindow().getGuiScaledWidth() / 2f;
+        float centerY = mc.getWindow().getGuiScaledHeight() / 2f;
         float y = centerY + 15f + blockCountOffset.getValue().floatValue();
 
         if (blockCountStyle.isMode("Old")) {
             String text = newCount + " Blocks";
-            int x = Math.round(centerX - (mc.textRenderer.getWidth(text) / 2f));
-            event.getDrawContext().drawText(mc.textRenderer, text, x, Math.round(y), getBlockCountColor(newCount), true);
+            int x = Math.round(centerX - (mc.font.width(text) / 2f));
+            event.getDrawContext().drawString(mc.font, text, x, Math.round(y), getBlockCountColor(newCount), true);
             lastCount = newCount;
             count = newCount;
             return;
@@ -272,12 +281,12 @@ public class Scaffold extends Module {
                 float itemY = y + ((height - itemSize) / 2f);
                 float itemScale = (itemSize / 16f);
 
-                var matrices = event.getDrawContext().getMatrices();
-                matrices.push();
-                matrices.translate(itemX, itemY, 0);
-                matrices.scale(itemScale, itemScale, 1f);
-                event.getDrawContext().drawItem(displayStack, 0, 0);
-                matrices.pop();
+                var matrices = event.getDrawContext().pose();
+                matrices.pushMatrix();
+                matrices.translate(itemX, itemY);
+                matrices.scale(itemScale, itemScale);
+                event.getDrawContext().renderItem(displayStack, 0, 0);
+                matrices.popMatrix();
             }
         }
 
@@ -287,15 +296,15 @@ public class Scaffold extends Module {
 
     @EventHandler
     public void onHeldItem(UpdateHeldItemEvent event) {
-        if (spoofItem.getValue() && event.getHand() == Hand.MAIN_HAND) {
-            event.setItem(mc.player.getInventory().getStack(this.oldSlot));
+        if (spoofItem.getValue() && event.getHand() == InteractionHand.MAIN_HAND) {
+            event.setItem(mc.player.getInventory().getItem(this.oldSlot));
         }
     }
 
     private void updateJumpInput(MovementInputEvent event) {
-        if (mc.player == null || mc.world == null || blockSlot == null || blockSlot.check()
-                || !mc.player.isOnGround() || mc.player.hasVehicle() || mc.player.getAbilities().flying
-                || mc.player.isTouchingWater() || mc.player.isInLava() || event.isJump()) {
+        if (mc.player == null || mc.level == null || blockSlot == null || blockSlot.check()
+                || !mc.player.onGround() || mc.player.isPassenger() || mc.player.getAbilities().flying
+                || mc.player.isInWater() || mc.player.isInLava() || event.isJump()) {
             return;
         }
 
@@ -311,14 +320,14 @@ public class Scaffold extends Module {
             }
             case "Normal" -> event.setJump(true);
             case "Parkour" -> {
-                double yaw = toRadians(mc.player.getYaw());
+                double yaw = toRadians(mc.player.getYRot());
                 double forwardX = -sin(yaw);
                 double forwardZ = cos(yaw);
-                BlockPos frontPos1 = BlockPos.ofFloored(
+                BlockPos frontPos1 = BlockPos.containing(
                         mc.player.getX() + forwardX, mc.player.getY() - 0.1, mc.player.getZ() + forwardZ);
-                BlockPos frontPos2 = BlockPos.ofFloored(
+                BlockPos frontPos2 = BlockPos.containing(
                         mc.player.getX() + forwardX * 2, mc.player.getY() - 0.1, mc.player.getZ() + forwardZ * 2);
-                if (mc.world.getBlockState(frontPos1).isAir() || mc.world.getBlockState(frontPos2).isAir()) {
+                if (mc.level.getBlockState(frontPos1).isAir() || mc.level.getBlockState(frontPos2).isAir()) {
                     event.setJump(true);
                 }
             }
@@ -333,10 +342,10 @@ public class Scaffold extends Module {
     private Rotation getBRot(boolean forceRotation) {
         Rotation rotation = blockData != null ? RotationUtils.getClosestToBlockFace(blockData.pos(), blockData.facing(), RotationUtils.getServerRotation().yaw, RotationUtils.getServerRotation().pitch) : null;
         if (rotation == null) {
-            if (RotationUtils.normalizeYawDiff(mc.player.getYaw() + 100f, RotationUtils.getServerRotation().yaw) < RotationUtils.normalizeYawDiff(mc.player.getYaw() - 100f, RotationUtils.getServerRotation().yaw)) {
-                rotation = new Rotation(mc.player.getYaw() + 100f, RotationUtils.getServerRotation().pitch);
+            if (RotationUtils.normalizeYawDiff(mc.player.getYRot() + 100f, RotationUtils.getServerRotation().yaw) < RotationUtils.normalizeYawDiff(mc.player.getYRot() - 100f, RotationUtils.getServerRotation().yaw)) {
+                rotation = new Rotation(mc.player.getYRot() + 100f, RotationUtils.getServerRotation().pitch);
             } else {
-                rotation = new Rotation(mc.player.getYaw() - 100f, RotationUtils.getServerRotation().pitch);
+                rotation = new Rotation(mc.player.getYRot() - 100f, RotationUtils.getServerRotation().pitch);
             }
         }
         if (MovementUtils.cancelMove) {
@@ -344,10 +353,10 @@ public class Scaffold extends Module {
         }
         double diff = RotationUtils.yawDiffDirectly(rotation.yaw, RotationUtils.getServerRotation().yaw);
         if (mode.isMode("Telly")) {
-            if (mc.options.jumpKey.isPressed() && noUptelly.getValue()) {
+            if (mc.options.keyJump.isDown() && noUptelly.getValue()) {
                 return rotation;
             }
-            if (mc.options.jumpKey.isPressed() && randomSlow.getValue()) {
+            if (mc.options.keyJump.isDown() && randomSlow.getValue()) {
                 ups++;
                 if (ups %2 == 0) {
                     return rotation;
@@ -355,25 +364,25 @@ public class Scaffold extends Module {
             }
             if (smoothed.getValue() && (PlayerUtils.offGroundTicks < rotTick.getValue().intValue() || safeMode.getValue())) {
                 if (PlayerUtils.onGroundTicks > 0) {
-                    if (safeMode.getValue() && (!testOnGround.getValue() || mc.options.jumpKey.isPressed())) {
+                    if (safeMode.getValue() && (!testOnGround.getValue() || mc.options.keyJump.isDown())) {
                         switch (PlayerUtils.onGroundTicks) {
                             case 1 : {
                                 if (!forceRotation) {
                                     rotation.yaw = RotationUtils.getServerRotation().getYaw() + RotationUtils.smooth((float) diff, (float) (diff / 2f));
                                     rotation.pitch = 75.5f;
                                 } else {
-                                    rotation = RotationUtils.getClosestToBlockFace(blockData.pos(), blockData.facing(), mc.player.getYaw(), RotationUtils.getServerRotation().pitch);
+                                    rotation = RotationUtils.getClosestToBlockFace(blockData.pos(), blockData.facing(), mc.player.getYRot(), RotationUtils.getServerRotation().pitch);
                                 }
-                                mc.player.jumpingCooldown = 2;
+                                mc.player.noJumpDelay = 2;
 //                                MovementUtils.cancelMove();
                                 break;
                             }
                             case 2 : {
-                                return new Rotation(mc.player.getYaw(), 75.5f);
+                                return new Rotation(mc.player.getYRot(), 75.5f);
                             }
                         }
                     } else {
-                        return new Rotation(mc.player.getYaw(), 75.5f);
+                        return new Rotation(mc.player.getYRot(), 75.5f);
                     }
                 } else {
                     float smooth = switch (PlayerUtils.offGroundTicks) {
@@ -384,13 +393,13 @@ public class Scaffold extends Module {
                     rotation.yaw = RotationUtils.getServerRotation().getYaw() + RotationUtils.smooth((float) diff, smooth);
                 }
             } else {
-                if (snap.getValue() && mc.options.jumpKey.isPressed()) {
+                if (snap.getValue() && mc.options.keyJump.isDown()) {
                     if (lastBlockData == null || PlayerUtils.offGroundTicks < rotTick.getValue().intValue()) {
-                        return new Rotation(mc.player.getYaw(), 85.0F + (float) Math.random());
+                        return new Rotation(mc.player.getYRot(), 85.0F + (float) Math.random());
                     }
                 } else {
                     if (PlayerUtils.offGroundTicks < rotTick.getValue().intValue()) {
-                        return new Rotation(mc.player.getYaw(), 85.0F + (float) Math.random());
+                        return new Rotation(mc.player.getYRot(), 85.0F + (float) Math.random());
                     }
                 }
             }
@@ -414,7 +423,7 @@ public class Scaffold extends Module {
                 return;
             }
 
-            if (mc.interactionManager == null)
+            if (mc.gameMode == null)
             {
                 return;
             }
@@ -426,8 +435,8 @@ public class Scaffold extends Module {
             if (!ClientRayTraceUtil.didHitBlockFace(mc.player, RotationUtils.getRotation().yaw, RotationUtils.getRotation().pitch, blockData.pos(), blockData.facing(), true)) {
                 return;
             }
-            if (this.blockSlot.hand().equals(Hand.MAIN_HAND)) {
-                mc.player.getInventory().selectedSlot = this.blockSlot.slot();
+            if (this.blockSlot.hand().equals(InteractionHand.MAIN_HAND)) {
+                mc.player.getInventory().setSelectedSlot(this.blockSlot.slot());
             }
             if (duplicateRotPlace.getValue() && PlayerUtils.lastPitchDiff > 2.0d) {
                 double xDiff = Math.abs(PlayerUtils.lastPitchDiff - PlayerUtils.lastPlacePitchDiff);
@@ -440,8 +449,8 @@ public class Scaffold extends Module {
                     ServerPacketManager.setup();
                 }
                 if (placeCount == 0) {
-                    PacketUtils.sendPacketNoEvent(new PlayerActionC2SPacket(
-                            PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
+                    PacketUtils.sendPacketNoEvent(new ServerboundPlayerActionPacket(
+                            ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
                             new BlockPos(0, 0, 0),
                             Direction.DOWN
                     ));
@@ -449,21 +458,21 @@ public class Scaffold extends Module {
                 }
             }
             if (interactItem.getValue()) {
-                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
 //                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
             }
-            ActionResult result = mc.interactionManager.interactBlock(mc.player, this.blockSlot.hand(), block);
+            InteractionResult result = mc.gameMode.useItemOn(mc.player, this.blockSlot.hand(), block);
             PacketOrderManager.rightClicking = true;
-            if (result == ActionResult.SUCCESS) {
+            if (result == InteractionResult.SUCCESS) {
                 placeCount++;
-                lastPlacePosition = blockData.pos().offset(blockData.facing());
+                lastPlacePosition = blockData.pos().relative(blockData.facing());
                 if (PlayerUtils.lastPitchDiff > 0.0d) {
                     PlayerUtils.lastPlacePitchDiff = PlayerUtils.lastPitchDiff;
                 }
                 if (noSwing.getValue()) {
-                    PacketUtils.sendPacket(new HandSwingC2SPacket(this.blockSlot.hand()));
+                    PacketUtils.sendPacket(new ServerboundSwingPacket(this.blockSlot.hand()));
                 } else {
-                    mc.player.swingHand(this.blockSlot.hand());
+                    mc.player.swing(this.blockSlot.hand());
                 }
             }
         }
@@ -499,20 +508,20 @@ public class Scaffold extends Module {
     public void onRotation(RotationEvent event) {
         this.blockSlot = null;
 
-        if (InventoryUtil.isFullBlock(mc.player.getOffHandStack()) && isValid(mc.player.getOffHandStack().getItem())) {
-            this.blockSlot = new SlotData(SlotUtils.OFFHAND, Hand.OFF_HAND);
+        if (InventoryUtil.isFullBlock(mc.player.getOffhandItem()) && isValid(mc.player.getOffhandItem().getItem())) {
+            this.blockSlot = new SlotData(SlotUtils.OFFHAND, InteractionHand.OFF_HAND);
         }
 
         if (blockSlot == null && !blockSlotMode.isMode("Most Blocks")) {
-            if (InventoryUtil.isFullBlock(mc.player.getMainHandStack()) && isValid(mc.player.getMainHandStack().getItem())) {
-                this.blockSlot = new SlotData(mc.player.getInventory().selectedSlot, Hand.MAIN_HAND);
+            if (InventoryUtil.isFullBlock(mc.player.getMainHandItem()) && isValid(mc.player.getMainHandItem().getItem())) {
+                this.blockSlot = new SlotData(mc.player.getInventory().getSelectedSlot(), InteractionHand.MAIN_HAND);
             }
         }
 
         if (blockSlot == null) {
             int hotbarSlot = getHotbarBlockSlot();
             if (hotbarSlot != -1) {
-                this.blockSlot = new SlotData(hotbarSlot, Hand.MAIN_HAND);
+                this.blockSlot = new SlotData(hotbarSlot, InteractionHand.MAIN_HAND);
             }
         }
 
@@ -520,14 +529,14 @@ public class Scaffold extends Module {
             return;
         }
         if (!RotationUtils.accepted(this.rotationPriority())) return;
-        if (mc.player.isOnGround()) {
+        if (mc.player.onGround()) {
             posY = floor(mc.player.getY() - 1);
         }
 
-        if (mc.options.jumpKey.isPressed()) {
+        if (mc.options.keyJump.isDown()) {
             posY = mc.player.getBlockY() - 1;
         }
-        BlockData possible = ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(
+        BlockData possible = ClientRayTraceUtil.isIgnoredBlock(mc.level.getBlockState(
                 new BlockPos(
                         (int) floor(mc.player.getX()),
                         (int) floor(mc.player.getY()),
@@ -551,27 +560,27 @@ public class Scaffold extends Module {
             canPlace = doesNotContainBlock(1);
         } else {
             canPlace = PlayerUtils.offGroundTicks >= placeTick.getValue().intValue();
-            if (safeMode.getValue() && testOnGround.getValue() && !canPlace && mc.options.jumpKey.isPressed()) {
+            if (safeMode.getValue() && testOnGround.getValue() && !canPlace && mc.options.keyJump.isDown()) {
                 canPlace = PlayerUtils.onGroundTicks == 1;
             }
         }
 
-        if (this.blockSlot.hand().equals(Hand.MAIN_HAND)) {
-            mc.player.getInventory().selectedSlot = this.blockSlot.slot;
+        if (this.blockSlot.hand().equals(InteractionHand.MAIN_HAND)) {
+            mc.player.getInventory().setSelectedSlot(this.blockSlot.slot);
         }
         FallingPlayer fallingPlayer = new FallingPlayer(mc.player); //玩家预测
         boolean reachable = true;
 //                if (mc.player.getVelocity().getY() < -0.1) {
         fallingPlayer.calculate(1);
-        Vec3d nextEyePos = fallingPlayer.getEyePos();//1tick后的eyepos
+        Vec3 nextEyePos = fallingPlayer.getEyePos();//1tick后的eyepos
         fallingPlayer.calculate(1); //再预测1tick
         BlockData placement = getBlockData(new BlockPos((int) floor(mc.player.getX()), (mc.player.getBlockY() - 1), (int) floor(mc.player.getZ()))); //无samey搜寻方块
         boolean forceRotation = false;
         if (placement != null) {
-            if (safeMode.getValue() && testOnGround.getValue() && PlayerUtils.onGroundTicks == 1 && mc.options.jumpKey.isPressed()) {
+            if (safeMode.getValue() && testOnGround.getValue() && PlayerUtils.onGroundTicks == 1 && mc.options.keyJump.isDown()) {
                 forceRotation = true;
             }
-            double distance = nextEyePos.distanceTo(placement.pos().toCenterPos());
+            double distance = nextEyePos.distanceTo(placement.pos().getCenter());
             if (distance >= safeDistance.getDouble() || placement.pos().getY() > fallingPlayer.getY()) { // 这是大kb自救逻辑
                 canPlace = true;
                 reachable = false;
@@ -580,10 +589,10 @@ public class Scaffold extends Module {
             }
         }
         if (blockData != null) {
-            var box = new Box(this.blockData.pos())
-                    .withMinY(this.blockData.pos().getY() - 1)
-                    .withMaxY(this.blockData.pos().getY() + 1);
-            if (blockData.pos().getY() > fallingPlayer.getY() && !box.contains(mc.player.getPos())) { //!box.contains(mc.player.getPos())这是防止碰撞箱冲突
+            var box = new AABB(this.blockData.pos())
+                    .setMinY(this.blockData.pos().getY() - 1)
+                    .setMaxY(this.blockData.pos().getY() + 1);
+            if (blockData.pos().getY() > fallingPlayer.getY() && !box.contains(mc.player.position())) { //!box.contains(mc.player.getPos())这是防止碰撞箱冲突
                 canPlace = true;
                 reachable = false;
                 posY = mc.player.getBlockY() - 1;// 普通下落自救
@@ -617,7 +626,7 @@ public class Scaffold extends Module {
         }
         if (fixRotation.getValue()) {
             if (rot != null) {
-                rot.fixedSensitivity(mc.options.getMouseSensitivity().getValue().floatValue());
+                rot.fixedSensitivity(mc.options.sensitivity().get().floatValue());
             }
         }
         RotationUtils.setRotation(rot, rotationPriority(), MoveFixMode.Silent);
@@ -630,11 +639,11 @@ public class Scaffold extends Module {
         }
         if (waitingForEagleSneak) {
             tellyJumpTicks++;
-            if (tellyJumpTicks == tellyEagleTick.getValue().intValue() && !mc.options.sneakKey.isPressed()) {
-                mc.options.sneakKey.setPressed(true);
+            if (tellyJumpTicks == tellyEagleTick.getValue().intValue() && !mc.options.keyShift.isDown()) {
+                mc.options.keyShift.setDown(true);
             }
             if (tellyJumpTicks == tellyEagleTick.getValue().intValue() + keepEagleSneakTick.getValue().intValue()) {
-                mc.options.sneakKey.setPressed(false);
+                mc.options.keyShift.setDown(false);
                 waitingForEagleSneak = false;
                 tellyJumpTicks = 0;
             }
@@ -655,16 +664,15 @@ public class Scaffold extends Module {
     }
     @EventHandler
     public void onSlow(PlayerSlowdownEvent event) {
-        if (PlayerUtils.onGroundTicks == 1 && testOnGround.getValue() && smoothed.getValue() && !noUptelly.getValue() && safeMode.getValue() && mc.options.jumpKey.isPressed()) {
-            mc.player.input.movementForward *=0.2f;
-            mc.player.input.movementSideways *=0.2f;
+        if (PlayerUtils.onGroundTicks == 1 && testOnGround.getValue() && smoothed.getValue() && !noUptelly.getValue() && safeMode.getValue() && mc.options.keyJump.isDown()) {
+            ((dev.southside.mixin.accessors.ClientInputAccessor)mc.player.input).southside$setMoveVector(mc.player.input.getMoveVector().scale(0.2f));
         }
     }
     public boolean doesNotContainBlock(int down) {
-        return PlayerUtils.blockRelativeToPlayer(0, -down, 0).getDefaultState().isTransparent();
+        return PlayerUtils.blockRelativeToPlayer(0, -down, 0).defaultBlockState().propagatesSkylightDown();
     }
 
-    public static Vec3d getVec3(BlockPos pos, Direction face) {
+    public static Vec3 getVec3(BlockPos pos, Direction face) {
         double x = (double) pos.getX() + 0.5;
         double y = (double) pos.getY() + 0.5;
         double z = (double) pos.getZ() + 0.5;
@@ -680,14 +688,14 @@ public class Scaffold extends Module {
         if (face == Direction.SOUTH || face == Direction.NORTH) {
             x += MathUtils.getRandomInRange(0.3, -0.3);
         }
-        return new Vec3d(x, y, z);
+        return new Vec3(x, y, z);
     }
 
     public void getBlock(int switchSlot) {
         for (int i = 9; i < 45; ++i) {
-            if (mc.player.getInventory().getStack(i).isStackable()
-                    && (mc.currentScreen == null)) {
-                ItemStack is = mc.player.getInventory().getStack(i);
+            if (mc.player.getInventory().getItem(i).isStackable()
+                    && (mc.screen == null)) {
+                ItemStack is = mc.player.getInventory().getItem(i);
                 if (is.getItem() instanceof BlockItem block) {
                     if (isValid(block)) {
                         if (36 + switchSlot != i) {
@@ -699,14 +707,14 @@ public class Scaffold extends Module {
             }
         }
     }
-    public Rotation getRotation(Vec3d vec, Vec3d eyes) {
+    public Rotation getRotation(Vec3 vec, Vec3 eyes) {
         var diffX = vec.x - eyes.x;
         var diffY = vec.y - eyes.y;
         var diffZ = vec.z - eyes.z;
 
         return new Rotation(
-                MathHelper.wrapDegrees((float) toDegrees(atan2(diffZ, diffX)) - 90.0f),
-                MathHelper.wrapDegrees(((float) -toDegrees(atan2(diffY, sqrt(diffX * diffX + diffZ * diffZ)))))
+                Mth.wrapDegrees((float) toDegrees(atan2(diffZ, diffX)) - 90.0f),
+                Mth.wrapDegrees(((float) -toDegrees(atan2(diffY, sqrt(diffX * diffX + diffZ * diffZ)))))
         );
     }
 
@@ -721,7 +729,7 @@ public class Scaffold extends Module {
 
         int slot = -1;
         for (int i = 0; i <= 8; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
+            ItemStack stack = mc.player.getInventory().getItem(i);
             if (InventoryUtil.isFullBlock(stack) && isValid(stack.getItem())) {
                 slot = i;
             }
@@ -730,18 +738,18 @@ public class Scaffold extends Module {
     }
 
     private int getMostBlocksHotbarSlot() {
-        int selectedSlot = mc.player.getInventory().selectedSlot;
+        int selectedSlot = mc.player.getInventory().getSelectedSlot();
         int bestSlot = -1;
         int bestCount = -1;
 
-        ItemStack selectedStack = mc.player.getInventory().getStack(selectedSlot);
+        ItemStack selectedStack = mc.player.getInventory().getItem(selectedSlot);
         if (InventoryUtil.isFullBlock(selectedStack) && isValid(selectedStack.getItem())) {
             bestSlot = selectedSlot;
             bestCount = selectedStack.getCount();
         }
 
         for (int i = 0; i <= 8; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
+            ItemStack stack = mc.player.getInventory().getItem(i);
             if (InventoryUtil.isFullBlock(stack) && isValid(stack.getItem()) && stack.getCount() > bestCount) {
                 bestSlot = i;
                 bestCount = stack.getCount();
@@ -754,11 +762,11 @@ public class Scaffold extends Module {
         if (mc.player == null) {
             return ItemStack.EMPTY;
         }
-        ItemStack main = mc.player.getMainHandStack();
+        ItemStack main = mc.player.getMainHandItem();
         if (isDisplayBlock(main)) {
             return main;
         }
-        ItemStack offhand = mc.player.getOffHandStack();
+        ItemStack offhand = mc.player.getOffhandItem();
         if (isDisplayBlock(offhand)) {
             return offhand;
         }
@@ -795,8 +803,8 @@ public class Scaffold extends Module {
         int blockCount = 0;
         for (int i = 9; i < 45; ++i) {
             if (mc.player == null) return -1;
-            if (mc.player.getInventory().getStack(i).isStackable()) {
-                ItemStack is = mc.player.getInventory().getStack(i);
+            if (mc.player.getInventory().getItem(i).isStackable()) {
+                ItemStack is = mc.player.getInventory().getItem(i);
                 if (is.getItem() instanceof BlockItem block) {
                     if (isValid(block)) {
                         blockCount += is.getCount();
@@ -811,7 +819,7 @@ public class Scaffold extends Module {
         if (mc.player == null) return 0;
         int blockCount = 0;
         for (int i = 0; i <= 8; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
+            ItemStack stack = mc.player.getInventory().getItem(i);
             if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
                 if (isValid(blockItem)) {
                     blockCount += stack.getCount();
@@ -819,7 +827,7 @@ public class Scaffold extends Module {
             }
         }
 
-        ItemStack offhandStack = mc.player.getOffHandStack();
+        ItemStack offhandStack = mc.player.getOffhandItem();
         if (!offhandStack.isEmpty() && offhandStack.getItem() instanceof BlockItem offhandBlock) {
             if (isValid(offhandBlock)) {
                 blockCount += offhandStack.getCount();
@@ -844,7 +852,7 @@ public class Scaffold extends Module {
             data = getPos(pos);
         }
 
-        if (ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(data.pos().offset(data.facing())))) {
+        if (ClientRayTraceUtil.isIgnoredBlock(mc.level.getBlockState(data.pos().relative(data.facing())))) {
             return data;
         }
 
@@ -874,9 +882,9 @@ public class Scaffold extends Module {
 
         if (blockData.isEmpty()) return null;
 
-        blockData.sort(Comparator.comparingDouble(vec3 -> vec3.pos().getSquaredDistance(pos)));
+        blockData.sort(Comparator.comparingDouble(vec3 -> vec3.pos().distSqr(pos)));
 
-        blockData.removeIf(blockData1 -> !ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(blockData1.pos().offset(blockData1.facing()))));
+        blockData.removeIf(blockData1 -> !ClientRayTraceUtil.isIgnoredBlock(mc.level.getBlockState(blockData1.pos().relative(blockData1.facing()))));
 
         return blockData.getFirst().facing();
     }
@@ -898,29 +906,29 @@ public class Scaffold extends Module {
 
         if (positions.isEmpty()) return null;
 
-        positions.sort(Comparator.comparingDouble(vec3 -> vec3.getSquaredDistance(playerPos)));
+        positions.sort(Comparator.comparingDouble(vec3 -> vec3.distSqr(playerPos)));
 
         return positions.getFirst();
     }
 
     public boolean isAirBlock(BlockPos blockPos) {
-        return ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(blockPos));
+        return ClientRayTraceUtil.isIgnoredBlock(mc.level.getBlockState(blockPos));
     }
 
     public float distanceTo(Entity entity, BlockPos pos) {
         float f = (float) (entity.getX() - pos.getX());
         float g = (float) (entity.getY() - pos.getY());
         float h = (float) (entity.getZ() - pos.getZ());
-        return MathHelper.sqrt(f * f + g * g + h * h);
+        return Mth.sqrt(f * f + g * g + h * h);
     }
 
     public Block getBlock(BlockPos pos) {
-        return mc.world.getBlockState(pos).getBlock();
+        return mc.level.getBlockState(pos).getBlock();
     }
 
     public Map<BlockPos, Block> searchBlocks(int radius) {
         Map<BlockPos, Block> blocks = new HashMap<>();
-        PlayerEntity player = mc.player;
+        Player player = mc.player;
         if (player == null) {
             return blocks;
         }
@@ -940,24 +948,24 @@ public class Scaffold extends Module {
     }
 
     public BlockData getPos(BlockPos pos) {
-        if (isPosSolid(pos.add(-1, 0, 0))) {
-            return new BlockData(pos.add(-1, 0, 0), Direction.EAST);
-        } else if (isPosSolid(pos.add(1, 0, 0))) {
-            return new BlockData(pos.add(1, 0, 0), Direction.WEST);
-        } else if (isPosSolid(pos.add(0, 0, 1))) {
-            return new BlockData(pos.add(0, 0, 1), Direction.NORTH);
-        } else if (isPosSolid(pos.add(0, 0, -1))) {
-            return new BlockData(pos.add(0, 0, -1), Direction.SOUTH);
-        } else if (isPosSolid(pos.add(0, -1, 0))) {
-            return new BlockData(pos.add(0, -1, 0), Direction.UP);
+        if (isPosSolid(pos.offset(-1, 0, 0))) {
+            return new BlockData(pos.offset(-1, 0, 0), Direction.EAST);
+        } else if (isPosSolid(pos.offset(1, 0, 0))) {
+            return new BlockData(pos.offset(1, 0, 0), Direction.WEST);
+        } else if (isPosSolid(pos.offset(0, 0, 1))) {
+            return new BlockData(pos.offset(0, 0, 1), Direction.NORTH);
+        } else if (isPosSolid(pos.offset(0, 0, -1))) {
+            return new BlockData(pos.offset(0, 0, -1), Direction.SOUTH);
+        } else if (isPosSolid(pos.offset(0, -1, 0))) {
+            return new BlockData(pos.offset(0, -1, 0), Direction.UP);
         }
         return null;
     }
 
     public boolean isPosSolid(BlockPos pos) {
-        final Block block = mc.world.getBlockState(pos).getBlock();
+        final Block block = mc.level.getBlockState(pos).getBlock();
         // Exclude interactable blocks — right-clicking them opens/closes instead of placing
-        if (block instanceof TrapdoorBlock || block instanceof DoorBlock || block instanceof FenceGateBlock) {
+        if (block instanceof TrapDoorBlock || block instanceof DoorBlock || block instanceof FenceGateBlock) {
             return false;
         }
         return !Arrays.asList(
@@ -993,7 +1001,7 @@ public class Scaffold extends Module {
                 Blocks.SPRUCE_BUTTON,
                 Blocks.NOTE_BLOCK,
                 Blocks.PLAYER_HEAD
-        ).contains(block) && !ClientRayTraceUtil.isIgnoredBlock(mc.world.getBlockState(pos));
+        ).contains(block) && !ClientRayTraceUtil.isIgnoredBlock(mc.level.getBlockState(pos));
     }
 
     public void rotationAbuse(float step, float targetYaw) {
@@ -1004,24 +1012,24 @@ public class Scaffold extends Module {
             float smooth = RotationUtils.smooth((float) change, step);
             currentYaw += smooth;
             RotationUtils.rotation.yaw = currentYaw;
-            mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             PacketOrderManager.rightClicking = true;
         }
         RotationUtils.rotation.yaw = targetYaw;
     }
 
-    record SlotData(int slot, Hand hand) {
+    record SlotData(int slot, InteractionHand hand) {
         public boolean check() {
             if (mc.player == null) {
                 return false;
             }
 
-            if (hand.equals(Hand.OFF_HAND)) {
-                var stack = mc.player.getOffHandStack();
+            if (hand.equals(InteractionHand.OFF_HAND)) {
+                var stack = mc.player.getOffhandItem();
                 return stack.isEmpty() || !(stack.getItem() instanceof BlockItem);
             }
 
-            return mc.player.getInventory().getStack(slot).isEmpty() || !(mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem);
+            return mc.player.getInventory().getItem(slot).isEmpty() || !(mc.player.getInventory().getItem(slot).getItem() instanceof BlockItem);
         }
     }
 

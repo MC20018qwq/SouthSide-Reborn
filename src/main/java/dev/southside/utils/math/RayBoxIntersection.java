@@ -1,19 +1,19 @@
 package dev.southside.utils.math;
 
 import dev.southside.utils.types.Rotation;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class RayBoxIntersection {
    public static double clampMax(double value, double minimum, double maximum) {
       return value <= minimum ? minimum : Math.min(value, maximum);
    }
 
-   public static Vec3d intersectPlaneZ(Vec3d segmentStart, Vec3d segmentEnd, double planeZ) {
+   public static Vec3 intersectPlaneZ(Vec3 segmentStart, Vec3 segmentEnd, double planeZ) {
       double deltaX = segmentEnd.x - segmentStart.x;
       double deltaY = segmentEnd.y - segmentStart.y;
       double deltaZ = segmentEnd.z - segmentStart.z;
@@ -21,11 +21,11 @@ public class RayBoxIntersection {
          return null;
       } else {
          double segmentFraction = (planeZ - segmentStart.z) / deltaZ;
-         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new Vec3d(segmentStart.x + deltaX * segmentFraction, segmentStart.y + deltaY * segmentFraction, segmentStart.z + deltaZ * segmentFraction) : null;
+         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new Vec3(segmentStart.x + deltaX * segmentFraction, segmentStart.y + deltaY * segmentFraction, segmentStart.z + deltaZ * segmentFraction) : null;
       }
    }
 
-   public static Vec3d intersectPlaneY(Vec3d segmentStart, Vec3d segmentEnd, double planeY) {
+   public static Vec3 intersectPlaneY(Vec3 segmentStart, Vec3 segmentEnd, double planeY) {
       double deltaX = segmentEnd.x - segmentStart.x;
       double deltaY = segmentEnd.y - segmentStart.y;
       double deltaZ = segmentEnd.z - segmentStart.z;
@@ -33,23 +33,23 @@ public class RayBoxIntersection {
          return null;
       } else {
          double segmentFraction = (planeY - segmentStart.y) / deltaY;
-         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new Vec3d(segmentStart.x + deltaX * segmentFraction, segmentStart.y + deltaY * segmentFraction, segmentStart.z + deltaZ * segmentFraction) : null;
+         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new Vec3(segmentStart.x + deltaX * segmentFraction, segmentStart.y + deltaY * segmentFraction, segmentStart.z + deltaZ * segmentFraction) : null;
       }
    }
 
-   public static BlockHitResult raycastBox(Box box, Vec3d rayStart, Rotation rotation, double maxDistance) {
-      float negativeYawCos = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
-      float negativeYawSin = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-      float pitchCos = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
-      float pitchSin = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
-      Vec3d rayDirection = new Vec3d((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));
-      Vec3d rayEnd = rayStart.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
-      Vec3d westHit = intersectPlaneX(rayStart, rayEnd, box.minX);
-      Vec3d eastHit = intersectPlaneX(rayStart, rayEnd, box.maxX);
-      Vec3d downHit = intersectPlaneY(rayStart, rayEnd, box.minY);
-      Vec3d upHit = intersectPlaneY(rayStart, rayEnd, box.maxY);
-      Vec3d northHit = intersectPlaneZ(rayStart, rayEnd, box.minZ);
-      Vec3d southHit = intersectPlaneZ(rayStart, rayEnd, box.maxZ);
+   public static BlockHitResult raycastBox(AABB box, Vec3 rayStart, Rotation rotation, double maxDistance) {
+      float negativeYawCos = Mth.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+      float negativeYawSin = Mth.sin(-rotation.yaw * (float) (Math.PI / 180.0));
+      float pitchCos = Mth.cos(rotation.pitch * (float) (Math.PI / 180.0));
+      float pitchSin = Mth.sin(rotation.pitch * (float) (Math.PI / 180.0));
+      Vec3 rayDirection = new Vec3((double)(negativeYawSin * pitchCos), (double)(-pitchSin), (double)(negativeYawCos * pitchCos));
+      Vec3 rayEnd = rayStart.add(rayDirection.x * maxDistance, rayDirection.y * maxDistance, rayDirection.z * maxDistance);
+      Vec3 westHit = intersectPlaneX(rayStart, rayEnd, box.minX);
+      Vec3 eastHit = intersectPlaneX(rayStart, rayEnd, box.maxX);
+      Vec3 downHit = intersectPlaneY(rayStart, rayEnd, box.minY);
+      Vec3 upHit = intersectPlaneY(rayStart, rayEnd, box.maxY);
+      Vec3 northHit = intersectPlaneZ(rayStart, rayEnd, box.minZ);
+      Vec3 southHit = intersectPlaneZ(rayStart, rayEnd, box.maxZ);
       if (!isWithinYzBounds(box, westHit)) {
          westHit = null;
       }
@@ -74,25 +74,25 @@ public class RayBoxIntersection {
          southHit = null;
       }
 
-      Vec3d closestHit = westHit;
+      Vec3 closestHit = westHit;
 
-      if (eastHit != null && (closestHit == null || rayStart.squaredDistanceTo(eastHit) < rayStart.squaredDistanceTo(closestHit))) {
+      if (eastHit != null && (closestHit == null || rayStart.distanceToSqr(eastHit) < rayStart.distanceToSqr(closestHit))) {
          closestHit = eastHit;
       }
 
-      if (downHit != null && (closestHit == null || rayStart.squaredDistanceTo(downHit) < rayStart.squaredDistanceTo(closestHit))) {
+      if (downHit != null && (closestHit == null || rayStart.distanceToSqr(downHit) < rayStart.distanceToSqr(closestHit))) {
          closestHit = downHit;
       }
 
-      if (upHit != null && (closestHit == null || rayStart.squaredDistanceTo(upHit) < rayStart.squaredDistanceTo(closestHit))) {
+      if (upHit != null && (closestHit == null || rayStart.distanceToSqr(upHit) < rayStart.distanceToSqr(closestHit))) {
          closestHit = upHit;
       }
 
-      if (northHit != null && (closestHit == null || rayStart.squaredDistanceTo(northHit) < rayStart.squaredDistanceTo(closestHit))) {
+      if (northHit != null && (closestHit == null || rayStart.distanceToSqr(northHit) < rayStart.distanceToSqr(closestHit))) {
          closestHit = northHit;
       }
 
-      if (southHit != null && (closestHit == null || rayStart.squaredDistanceTo(southHit) < rayStart.squaredDistanceTo(closestHit))) {
+      if (southHit != null && (closestHit == null || rayStart.distanceToSqr(southHit) < rayStart.distanceToSqr(closestHit))) {
          closestHit = southHit;
       }
 
@@ -114,30 +114,30 @@ public class RayBoxIntersection {
             hitFace = Direction.SOUTH;
          }
 
-         return new BlockHitResult(closestHit, hitFace, BlockPos.ORIGIN, false);
+         return new BlockHitResult(closestHit, hitFace, BlockPos.ZERO, false);
       }
    }
 
-   public static boolean isWithinXyBounds(Box box, Vec3d point) {
+   public static boolean isWithinXyBounds(AABB box, Vec3 point) {
       return point != null && (point.x >= box.minX && point.x <= box.maxX && point.y >= box.minY && point.y <= box.maxY);
    }
 
-   public static boolean isWithinXzBounds(Box box, Vec3d point) {
+   public static boolean isWithinXzBounds(AABB box, Vec3 point) {
       return point != null && (point.x >= box.minX && point.x <= box.maxX && point.z >= box.minZ && point.z <= box.maxZ);
    }
 
-   public static Vec3d clampToBox(Vec3d point, Box box) {
-      double clampedX = MathHelper.clamp(point.x, box.minX, box.maxX);
-      double clampedY = MathHelper.clamp(point.y, box.minY, box.maxY);
-      double clampedZ = MathHelper.clamp(point.z, box.minZ, box.maxZ);
-      return new Vec3d(clampedX, clampedY, clampedZ);
+   public static Vec3 clampToBox(Vec3 point, AABB box) {
+      double clampedX = Mth.clamp(point.x, box.minX, box.maxX);
+      double clampedY = Mth.clamp(point.y, box.minY, box.maxY);
+      double clampedZ = Mth.clamp(point.z, box.minZ, box.maxZ);
+      return new Vec3(clampedX, clampedY, clampedZ);
    }
 
-   public static boolean isWithinYzBounds(Box box, Vec3d point) {
+   public static boolean isWithinYzBounds(AABB box, Vec3 point) {
       return point != null && (point.y >= box.minY && point.y <= box.maxY && point.z >= box.minZ && point.z <= box.maxZ);
    }
 
-   public static Vec3d intersectPlaneX(Vec3d segmentStart, Vec3d segmentEnd, double planeX) {
+   public static Vec3 intersectPlaneX(Vec3 segmentStart, Vec3 segmentEnd, double planeX) {
       double deltaX = segmentEnd.x - segmentStart.x;
       double deltaY = segmentEnd.y - segmentStart.y;
       double deltaZ = segmentEnd.z - segmentStart.z;
@@ -145,7 +145,7 @@ public class RayBoxIntersection {
          return null;
       } else {
          double segmentFraction = (planeX - segmentStart.x) / deltaX;
-         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new Vec3d(segmentStart.x + deltaX * segmentFraction, segmentStart.y + deltaY * segmentFraction, segmentStart.z + deltaZ * segmentFraction) : null;
+         return segmentFraction >= 0.0 && segmentFraction <= 1.0 ? new Vec3(segmentStart.x + deltaX * segmentFraction, segmentStart.y + deltaY * segmentFraction, segmentStart.z + deltaZ * segmentFraction) : null;
       }
    }
 }

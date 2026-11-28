@@ -7,9 +7,9 @@ import dev.southside.event.events.RotationEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
-import net.minecraft.item.Items;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 public class KeyPearl extends Module {
@@ -28,7 +28,7 @@ public class KeyPearl extends Module {
 
    @EventHandler
    public void onMouseButton(MouseButtonEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
       boundMouseButton = switch (keyModes.getMode()) {
@@ -59,7 +59,7 @@ public class KeyPearl extends Module {
          event.setDisableRotation(true);
          selectPending = false;
       }
-      if (mc.player.getMainHandStack().isOf(Items.ENDER_PEARL)) {
+      if (mc.player.getMainHandItem().is(Items.ENDER_PEARL)) {
          event.setDisableRotation(true);
       }
       if (releasePending) {
@@ -70,10 +70,10 @@ public class KeyPearl extends Module {
    }
 
    private void selectPearl() {
-      previousSlot = mc.player.getInventory().selectedSlot;
+      previousSlot = mc.player.getInventory().getSelectedSlot();
       for (int slot = 0; slot < 9; slot++) {
-         if (mc.player.getInventory().getStack(slot).getItem() == Items.ENDER_PEARL) {
-            mc.player.getInventory().selectedSlot = slot;
+         if (mc.player.getInventory().getItem(slot).getItem() == Items.ENDER_PEARL) {
+            mc.player.getInventory().setSelectedSlot(slot);
             pearlSelected = true;
             return;
          }
@@ -85,13 +85,13 @@ public class KeyPearl extends Module {
          return;
       }
       try {
-         ActionResult result = mc.interactionManager == null ? ActionResult.FAIL
-            : mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
-         if (result.isAccepted()) {
-            mc.player.swingHand(Hand.MAIN_HAND);
+         InteractionResult result = mc.gameMode == null ? InteractionResult.FAIL
+            : mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+         if (result.consumesAction()) {
+            mc.player.swing(InteractionHand.MAIN_HAND);
          }
       } finally {
-         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.player.getInventory().setSelectedSlot(previousSlot);
          pearlSelected = false;
          previousSlot = -1;
       }

@@ -16,12 +16,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.CharacterVisitor;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.FormattedCharSink;
 import wtf.southside.OnlineUser;
 
 public final class NameProtectManager implements MinecraftInstance {
@@ -31,7 +31,7 @@ public final class NameProtectManager implements MinecraftInstance {
    ));
    private static final List<TextReplacement> replacements = new CopyOnWriteArrayList<>();
    private static final Map<String, String> replacementCache = new ConcurrentHashMap<>();
-   private static final int GRAY_COLOR = Formatting.GRAY.getColorValue();
+   private static final int GRAY_COLOR = ChatFormatting.GRAY.getColor();
    private static int lastHash = 0;
    private static NameProtectManager instance;
 
@@ -52,7 +52,7 @@ public final class NameProtectManager implements MinecraftInstance {
       String replacementName = nameProtect.replacementName.getValue();
       int replacementColor = nameProtect.replacementColor.getValue().getRGB();
       int rankHash = SERVER_RANK_REPLACEMENTS.hashCode();
-      String playerName = client.player != null ? client.player.getGameProfile().getName() : "";
+      String playerName = client.player != null ? client.player.getGameProfile().name() : "";
       int currentHash = Objects.hash(serverReplacement, enabled, replacementName, replacementColor, rankHash, playerName, IrcManager.nameOverrides);
 
       if (currentHash != lastHash || replacements.isEmpty()) {
@@ -87,7 +87,7 @@ public final class NameProtectManager implements MinecraftInstance {
    private static void addServerNameReplacement(String source, String replacement) {
       replacements.add(new TextReplacement(source, replacement, List.of(
          new ColorRange(0, 0, GRAY_COLOR),
-         new ColorRange(1, replacement.length() - 2, Formatting.GREEN.getColorValue()),
+         new ColorRange(1, replacement.length() - 2, ChatFormatting.GREEN.getColor()),
          new ColorRange(replacement.length() - 1, replacement.length() - 1, GRAY_COLOR)
       )));
    }
@@ -161,7 +161,7 @@ public final class NameProtectManager implements MinecraftInstance {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
          return;
       }
       if (event.getState() == Stage.PRE) {
@@ -178,10 +178,10 @@ public final class NameProtectManager implements MinecraftInstance {
    private record StyledGlyph(Style style, int codePoint) {
    }
 
-   public static final class TextReplacer implements OrderedText {
+   public static final class TextReplacer implements FormattedCharSequence {
       private final List<StyledGlyph> glyphs = new ArrayList<>();
 
-      public TextReplacer(OrderedText text) {
+      public TextReplacer(FormattedCharSequence text) {
          List<StyledGlyph> sourceGlyphs = new ArrayList<>();
          text.accept((index, style, codePoint) -> {
             sourceGlyphs.add(new StyledGlyph(style, codePoint));
@@ -242,7 +242,7 @@ public final class NameProtectManager implements MinecraftInstance {
       }
 
       @Override
-      public boolean accept(CharacterVisitor visitor) {
+      public boolean accept(FormattedCharSink visitor) {
          int index = 0;
          for (StyledGlyph glyph : this.glyphs) {
             if (!visitor.accept(index, glyph.style(), glyph.codePoint())) {

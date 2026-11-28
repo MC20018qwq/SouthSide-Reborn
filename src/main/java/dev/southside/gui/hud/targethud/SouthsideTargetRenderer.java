@@ -3,34 +3,33 @@ package dev.southside.gui.hud.targethud;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Font;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.gui.animation.AnimatedFloat;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SwordItem;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class SouthsideTargetRenderer {
    private static final int HISTORY_SAMPLES = 20;
    private static final long HISTORY_MASK = (1L << HISTORY_SAMPLES) - 1L;
    public final AnimatedFloat offsetAnimation = new AnimatedFloat(3.0F, 0.0F);
    public final AnimatedFloat healthAnimation = new AnimatedFloat(3.0F, 1.0F);
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
    private long blockHistory;
 
-   public SouthsideTargetRenderer(AbstractClientPlayerEntity player) {
+   public SouthsideTargetRenderer(AbstractClientPlayer player) {
       this.player = player;
    }
 
    private boolean isBlockingItem(ItemStack stack) {
       return stack != null && !stack.isEmpty()
-         && (stack.getItem() instanceof SwordItem || stack.isOf(Items.SHIELD));
+         && (dev.southside.utils.ItemKinds.isSword(stack.getItem()) || stack.is(Items.SHIELD));
    }
 
    private void updateBlockHistory() {
-      boolean blocking = player.isUsingItem() && isBlockingItem(player.getActiveItem());
+      boolean blocking = player.isUsingItem() && isBlockingItem(player.getUseItem());
       blockHistory = (blockHistory << 1 | (blocking ? 1L : 0L)) & HISTORY_MASK;
    }
 
@@ -38,18 +37,18 @@ public class SouthsideTargetRenderer {
       return Math.min(100, Math.round((float) Long.bitCount(blockHistory) / HISTORY_SAMPLES * 100.0F));
    }
 
-   public void drawHead(DrawContext context, float scale, float x, float y) {
+   public void drawHead(GuiGraphics context, float scale, float x, float y) {
       float offset = offsetAnimation.getValue();
       if (offset < -(50.0F * scale)) {
          return;
       }
       float renderY = y + offset;
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
-      matrices.translate(x + 5.0F * scale, renderY + 2.0F * scale, 0.0F);
+      var matrices = context.pose();
+      matrices.pushMatrix();
+      matrices.translate(x + 5.0F * scale, renderY + 2.0F * scale);
       int headSize = Math.max(1, Math.round(24.0F * scale));
-      PlayerSkinDrawer.draw(context, player.getSkinTextures(), 0, 0, headSize);
-      matrices.pop();
+      PlayerFaceRenderer.draw(context, player.getSkin(), 0, 0, headSize);
+      matrices.popMatrix();
    }
 
    public void render(long vg, float scale, float x, float y) {

@@ -1,14 +1,14 @@
 package dev.southside.mixin.accessors;
 
-import net.minecraft.client.input.Scroller;
+import net.minecraft.client.ScrollWheelHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin({Scroller.class})
+@Mixin({ScrollWheelHandler.class})
 public interface IScroller {
-   @Accessor("cumulVertical")
+   @Accessor("accumulatedScrollY")
    double getCumulVertical();
 
-   @Accessor("cumulHorizontal")
+   @Accessor("accumulatedScrollX")
    double getCumulHorizontal();
 }

@@ -7,13 +7,13 @@ import dev.southside.module.impl.client.Theme;
 import java.awt.Color;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class OldTargetRenderer {
    public final AnimatedFloat offsetAnimation = new AnimatedFloat(3.0F, 0.0F);
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
 
-   public OldTargetRenderer(AbstractClientPlayerEntity player) {
+   public OldTargetRenderer(AbstractClientPlayer player) {
       this.player = player;
    }
 

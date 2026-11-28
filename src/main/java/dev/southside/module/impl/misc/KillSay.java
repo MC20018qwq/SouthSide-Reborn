@@ -22,9 +22,9 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 public class KillSay extends Module {
     private static final Path CONFIG_FILE = Southside.DIRECTORY.toPath().resolve("killsay.txt");
@@ -112,7 +112,7 @@ public class KillSay extends Module {
 
     @EventHandler
     public void onAttackEntity(AttackEntityEvent event) {
-        if (event.phase == Stage.POST && event.entity instanceof PlayerEntity
+        if (event.phase == Stage.POST && event.entity instanceof Player
                 && event.entity != mc.player && !AntiBot.isBot(event.entity)) {
             lastAttackTimes.put(event.entity.getId(), System.currentTimeMillis());
         }
@@ -120,9 +120,9 @@ public class KillSay extends Module {
 
     @EventHandler
     public void onPacket(PacketEvent event) {
-        if (mc.world != null && mc.player != null
-                && event.getPacket() instanceof EntityStatusS2CPacket status && status.getStatus() == 3) {
-            sendKillMessage(status.getEntity(mc.world));
+        if (mc.level != null && mc.player != null
+                && event.getPacket() instanceof ClientboundEntityEventPacket status && status.getEventId() == 3) {
+            sendKillMessage(status.getEntity(mc.level));
         }
     }
 
@@ -132,19 +132,19 @@ public class KillSay extends Module {
     }
 
     private void sendKillMessage(Entity entity) {
-        if (!(entity instanceof PlayerEntity player) || mc.world == null || mc.player == null
+        if (!(entity instanceof Player player) || mc.level == null || mc.player == null
                 || player == mc.player || AntiBot.isBot(player)
                 || lastAttackTimes.remove(player.getId()) == null) {
             return;
         }
         List<String> messages = killMessages;
-        if (mc.getNetworkHandler() == null || messages.isEmpty()) {
+        if (mc.getConnection() == null || messages.isEmpty()) {
             return;
         }
         String name = player.getGameProfile() != null
-                ? player.getGameProfile().getName() : player.getName().getString();
+                ? player.getGameProfile().name() : player.getName().getString();
         String template = messages.get(random.nextInt(messages.size())).replace("{name}", name);
-        mc.getNetworkHandler().sendChatMessage(replaceRandomPlaceholders(template));
+        mc.getConnection().sendChat(replaceRandomPlaceholders(template));
     }
 
     @EventHandler

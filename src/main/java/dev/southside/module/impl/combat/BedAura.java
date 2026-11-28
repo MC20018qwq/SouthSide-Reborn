@@ -29,18 +29,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class BedAura extends Module {
    private static final long TARGET_CHANGE_DELAY_MILLIS = 250L;
@@ -117,7 +117,7 @@ public class BedAura extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (event.getState() == Stage.POST || minecraftClient.player == null || minecraftClient.world == null || minecraftClient.interactionManager == null) {
+      if (event.getState() == Stage.POST || minecraftClient.player == null || minecraftClient.level == null || minecraftClient.gameMode == null) {
          return;
       }
       this.updateProgressBar();
@@ -141,7 +141,7 @@ public class BedAura extends Module {
             this.dismissProgressBar();
             return;
          }
-      } else if (!(minecraftClient.world.getBlockState(this.targetBed.foot()).getBlock() instanceof BedBlock)) {
+      } else if (!(minecraftClient.level.getBlockState(this.targetBed.foot()).getBlock() instanceof BedBlock)) {
          this.resetBreaking();
          this.targetBed = null;
          return;
@@ -163,23 +163,23 @@ public class BedAura extends Module {
    }
 
    private BedTarget findNearbyBed() {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return null;
       }
-      BlockPos origin = minecraftClient.player.getBlockPos();
+      BlockPos origin = minecraftClient.player.blockPosition();
       int radius = (int)Math.ceil(this.range.getValue().doubleValue());
       BlockPos ownBed = this.ignoreSelf.getValue() ? OwnBedTracker.INSTANCE.getBedPos() : null;
       List<BlockPos> candidates = new ArrayList<>();
       for (int y = radius; y >= -radius; y--) {
          for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
-               BlockPos candidate = origin.add(x, y, z);
+               BlockPos candidate = origin.offset(x, y, z);
                if (this.isInRange(candidate)) {
-                  BlockState state = minecraftClient.world.getBlockState(candidate);
-                  if (state.getBlock() instanceof BedBlock && state.get(BedBlock.PART) == BedPart.FOOT
+                  BlockState state = minecraftClient.level.getBlockState(candidate);
+                  if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.FOOT
                      && (ownBed == null || !this.isSameBed(candidate, ownBed, state))
                      && (!(this.fov.getValue().doubleValue() < 360.0) || this.isWithinFov(candidate))) {
-                     candidates.add(candidate.toImmutable());
+                     candidates.add(candidate.immutable());
                   }
                }
             }
@@ -190,7 +190,7 @@ public class BedAura extends Module {
          return null;
       }
       BlockPos foot = candidates.getFirst();
-      BlockPos head = this.getBedHeadPos(foot, minecraftClient.world.getBlockState(foot));
+      BlockPos head = this.getBedHeadPos(foot, minecraftClient.level.getBlockState(foot));
       return head == null ? null : new BedTarget(foot, head);
    }
 
@@ -198,26 +198,26 @@ public class BedAura extends Module {
       if (!(state.getBlock() instanceof BedBlock)) {
          return null;
       }
-      Direction facing = state.get(BedBlock.FACING);
-      return state.get(BedBlock.PART) == BedPart.HEAD ? pos.toImmutable() : pos.offset(facing).toImmutable();
+      Direction facing = state.getValue(BedBlock.FACING);
+      return state.getValue(BedBlock.PART) == BedPart.HEAD ? pos.immutable() : pos.relative(facing).immutable();
    }
 
    private boolean isSameBed(BlockPos candidate, BlockPos ownBed, BlockState state) {
       if (candidate.equals(ownBed)) {
          return true;
       }
-      BlockPos ownHead = this.getBedHeadPos(ownBed, minecraftClient.world.getBlockState(ownBed));
+      BlockPos ownHead = this.getBedHeadPos(ownBed, minecraftClient.level.getBlockState(ownBed));
       BlockPos candidateHead = this.getBedHeadPos(candidate, state);
       return ownHead != null && candidateHead != null
          && (candidate.equals(ownHead) || candidateHead.equals(ownBed) || candidateHead.equals(ownHead));
    }
 
    private boolean hasNoAirNeighbors(BlockPos pos) {
-      if (minecraftClient.world == null) {
+      if (minecraftClient.level == null) {
          return false;
       }
       for (Direction direction : Direction.values()) {
-         if (minecraftClient.world.getBlockState(pos.offset(direction)).isAir()) {
+         if (minecraftClient.level.getBlockState(pos.relative(direction)).isAir()) {
             return false;
          }
       }
@@ -225,7 +225,7 @@ public class BedAura extends Module {
    }
 
    private BlockPos getBestNeighborBlock() {
-      if (this.targetBed == null || minecraftClient.world == null || minecraftClient.player == null) {
+      if (this.targetBed == null || minecraftClient.level == null || minecraftClient.player == null) {
          return null;
       }
       if (!this.hasNoAirNeighbors(this.targetBed.foot()) || !this.hasNoAirNeighbors(this.targetBed.head())) {
@@ -238,16 +238,16 @@ public class BedAura extends Module {
             if (direction == Direction.DOWN) {
                continue;
             }
-            BlockPos neighbor = bedPart.offset(direction);
+            BlockPos neighbor = bedPart.relative(direction);
             if (!neighbor.equals(this.targetBed.foot()) && !neighbor.equals(this.targetBed.head()) && this.isInRange(neighbor)
-               && !minecraftClient.world.getBlockState(neighbor).isAir()) {
-               double score = minecraftClient.player.getEyePos().distanceTo(Vec3d.ofCenter(neighbor));
+               && !minecraftClient.level.getBlockState(neighbor).isAir()) {
+               double score = minecraftClient.player.getEyePosition().distanceTo(Vec3.atCenterOf(neighbor));
                if (neighbor.equals(this.lastMinedPos)) {
                   score--;
                }
                if (score < bestScore) {
                   bestScore = score;
-                  nearest = neighbor.toImmutable();
+                  nearest = neighbor.immutable();
                }
             }
          }
@@ -256,7 +256,7 @@ public class BedAura extends Module {
    }
 
    private BlockPos getNextPathTarget() {
-      if (this.targetBed == null || minecraftClient.world == null || minecraftClient.player == null) {
+      if (this.targetBed == null || minecraftClient.level == null || minecraftClient.player == null) {
          return null;
       }
       if (this.canSeeBlock(this.targetBed.foot())) {
@@ -266,14 +266,14 @@ public class BedAura extends Module {
       if (this.breakPath.isEmpty()) {
          this.breakPath.addAll(this.findPathToTarget(this.targetBed.foot()));
       }
-      while (!this.breakPath.isEmpty() && minecraftClient.world.getBlockState(this.breakPath.getFirst()).isAir()) {
+      while (!this.breakPath.isEmpty() && minecraftClient.level.getBlockState(this.breakPath.getFirst()).isAir()) {
          this.breakPath.removeFirst();
       }
       return this.breakPath.isEmpty() ? this.getBestNeighborBlock() : this.breakPath.getFirst();
    }
 
    private List<BlockPos> findPathToTarget(BlockPos target) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return List.of();
       }
       BlockHitResult hit = this.raycastToBlock(target);
@@ -292,7 +292,7 @@ public class BedAura extends Module {
          if (this.isAdjacent(current, target)) {
             ArrayDeque<BlockPos> path = new ArrayDeque<>();
             for (BlockPos pos = current; pos != null; pos = previous.get(pos)) {
-               path.push(pos.toImmutable());
+               path.push(pos.immutable());
             }
             return new ArrayList<>(path);
          }
@@ -300,9 +300,9 @@ public class BedAura extends Module {
             if (direction == Direction.DOWN) {
                continue;
             }
-            BlockPos neighbor = current.offset(direction);
+            BlockPos neighbor = current.relative(direction);
             if (visited.add(neighbor) && this.isInRange(neighbor)) {
-               BlockState state = minecraftClient.world.getBlockState(neighbor);
+               BlockState state = minecraftClient.level.getBlockState(neighbor);
                if (!state.isAir() && !(state.getBlock() instanceof BedBlock)) {
                   previous.put(neighbor, current);
                   frontier.add(neighbor);
@@ -310,12 +310,12 @@ public class BedAura extends Module {
             }
          }
       }
-      return List.of(start.toImmutable());
+      return List.of(start.immutable());
    }
 
    private boolean isAdjacent(BlockPos first, BlockPos second) {
       for (Direction direction : Direction.values()) {
-         if (first.offset(direction).equals(second)) {
+         if (first.relative(direction).equals(second)) {
             return true;
          }
       }
@@ -323,14 +323,14 @@ public class BedAura extends Module {
    }
 
    private void mineBlock(BlockPos pos) {
-      if (pos == null || minecraftClient.player == null || minecraftClient.world == null || !this.isInRange(pos)) {
+      if (pos == null || minecraftClient.player == null || minecraftClient.level == null || !this.isInRange(pos)) {
          this.resetBreaking();
          return;
       }
       if (this.fov.getValue().doubleValue() < 360.0 && !this.isWithinFov(pos)) {
          return;
       }
-      BlockState state = minecraftClient.world.getBlockState(pos);
+      BlockState state = minecraftClient.level.getBlockState(pos);
       if (state.isAir()) {
          this.resetBreaking();
          return;
@@ -356,9 +356,9 @@ public class BedAura extends Module {
       this.breakProgress += this.getBreakProgressPerTick(state);
       this.breakProgress = Math.min(1.0F, this.breakProgress);
       int stage = Math.min(9, Math.max(0, (int)(this.breakProgress * 10.0F) - 1));
-      minecraftClient.world.setBlockBreakingInfo(minecraftClient.player.getId(), pos, stage);
+      minecraftClient.level.destroyBlockProgress(minecraftClient.player.getId(), pos, stage);
       this.updateProgressBar();
-      if ((!(this.breakProgress < 1.0F) || minecraftClient.world.getBlockState(pos).isAir()) && now >= this.nextMineTime) {
+      if ((!(this.breakProgress < 1.0F) || minecraftClient.level.getBlockState(pos).isAir()) && now >= this.nextMineTime) {
          BlockHitResult hit = this.raycastOrFaceHit(pos);
          if (hit != null) {
             this.requestRotation(pos);
@@ -374,13 +374,13 @@ public class BedAura extends Module {
    }
 
    private Rotation rotationToBlock(BlockPos pos) {
-      return RotationUtils.getRotationByVector(RotationUtils.client.player.getEyePos(), Vec3d.ofCenter(pos), false);
+      return RotationUtils.getRotationByVector(RotationUtils.client.player.getEyePosition(), Vec3.atCenterOf(pos), false);
    }
 
    private BlockHitResult raycastToBlock(BlockPos pos) {
       Rotation rotation = this.rotationToBlock(pos);
-      if (net.minecraft.client.MinecraftClient.getInstance().player != null) {
-         ClientRayTraceUtil.eyePos = net.minecraft.client.MinecraftClient.getInstance().player.getEyePos();
+      if (net.minecraft.client.Minecraft.getInstance().player != null) {
+         ClientRayTraceUtil.eyePos = net.minecraft.client.Minecraft.getInstance().player.getEyePosition();
       }
       return ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, ClientRayTraceUtil::isIgnoredBlock);
    }
@@ -394,15 +394,15 @@ public class BedAura extends Module {
       if (minecraftClient.player == null) {
          return null;
       }
-      Vec3d eyePosition = minecraftClient.player.getEyePos();
-      Vec3d center = Vec3d.ofCenter(pos);
-      Vec3d offset = center.subtract(eyePosition);
-      Direction face = Direction.getFacing(offset.x, offset.y, offset.z).getOpposite();
+      Vec3 eyePosition = minecraftClient.player.getEyePosition();
+      Vec3 center = Vec3.atCenterOf(pos);
+      Vec3 offset = center.subtract(eyePosition);
+      Direction face = Direction.getApproximateNearest(offset.x, offset.y, offset.z).getOpposite();
       return new BlockHitResult(center, face, pos, false);
    }
 
    private boolean canSeeBlock(BlockPos pos) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return false;
       }
       BlockHitResult hit = this.raycastToBlock(pos);
@@ -411,17 +411,17 @@ public class BedAura extends Module {
 
    private void selectBestTool(BlockState state) {
       if (!this.autoTool.getValue() || minecraftClient.player == null) {
-         this.bestToolSlot = minecraftClient.player == null ? 0 : minecraftClient.player.getInventory().selectedSlot;
+         this.bestToolSlot = minecraftClient.player == null ? 0 : minecraftClient.player.getInventory().getSelectedSlot();
          this.toolSwitched = false;
          return;
       }
       int selected = -1;
       float bestScore = 1.0F;
       for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         ItemStack stack = minecraftClient.player.getInventory().getItem(slot);
          if (!stack.isEmpty()) {
-            float score = stack.getMiningSpeedMultiplier(state);
-            if (stack.isSuitableFor(state)) {
+            float score = stack.getDestroySpeed(state);
+            if (stack.isCorrectToolForDrops(state)) {
                score += 5.0F;
             }
             if (score > bestScore) {
@@ -431,28 +431,28 @@ public class BedAura extends Module {
          }
       }
       if (this.previousToolSlot == -1) {
-         this.previousToolSlot = minecraftClient.player.getInventory().selectedSlot;
+         this.previousToolSlot = minecraftClient.player.getInventory().getSelectedSlot();
       }
       if (selected != -1) {
          this.bestToolSlot = selected;
          this.toolSwitched = selected != this.previousToolSlot;
       } else {
-         this.bestToolSlot = minecraftClient.player.getInventory().selectedSlot;
+         this.bestToolSlot = minecraftClient.player.getInventory().getSelectedSlot();
          this.toolSwitched = false;
       }
    }
 
    private void runWithBestTool(Runnable action) {
-      if (minecraftClient.player != null && minecraftClient.interactionManager != null && this.autoTool.getValue()
-         && this.bestToolSlot != minecraftClient.player.getInventory().selectedSlot) {
-         int previousSlot = minecraftClient.player.getInventory().selectedSlot;
-         minecraftClient.player.getInventory().selectedSlot = this.bestToolSlot;
-         minecraftClient.interactionManager.syncSelectedSlot();
+      if (minecraftClient.player != null && minecraftClient.gameMode != null && this.autoTool.getValue()
+         && this.bestToolSlot != minecraftClient.player.getInventory().getSelectedSlot()) {
+         int previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
+         minecraftClient.player.getInventory().setSelectedSlot(this.bestToolSlot);
+         minecraftClient.gameMode.ensureHasSentCarriedItem();
          try {
             action.run();
          } finally {
-            minecraftClient.player.getInventory().selectedSlot = previousSlot;
-            minecraftClient.interactionManager.syncSelectedSlot();
+            minecraftClient.player.getInventory().setSelectedSlot(previousSlot);
+            minecraftClient.gameMode.ensureHasSentCarriedItem();
          }
       } else {
          action.run();
@@ -460,30 +460,30 @@ public class BedAura extends Module {
    }
 
    private float getBreakProgressPerTick(BlockState state) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return 0.0F;
       }
-      BlockPos pos = this.currentBreakPos != null ? this.currentBreakPos : BlockPos.ORIGIN;
+      BlockPos pos = this.currentBreakPos != null ? this.currentBreakPos : BlockPos.ZERO;
       if (this.bestToolSlot >= 0 && this.bestToolSlot < 9) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(this.bestToolSlot);
+         ItemStack stack = minecraftClient.player.getInventory().getItem(this.bestToolSlot);
          if (!stack.isEmpty()) {
-            float speed = stack.getMiningSpeedMultiplier(state);
-            if (speed > 1.0F && stack.isSuitableFor(state)) {
-               float hardness = state.getHardness(minecraftClient.world, pos);
+            float speed = stack.getDestroySpeed(state);
+            if (speed > 1.0F && stack.isCorrectToolForDrops(state)) {
+               float hardness = state.getDestroySpeed(minecraftClient.level, pos);
                if (hardness > 0.0F) {
                   return speed / hardness / 30.0F;
                }
             }
          }
       }
-      return state.calcBlockBreakingDelta(minecraftClient.player, minecraftClient.world, pos);
+      return state.getDestroyProgress(minecraftClient.player, minecraftClient.level, pos);
    }
 
    @EventHandler
    public void onUpdateHeldItems(UpdateHeldItemEvent event) {
       if (this.autoTool.getValue() && this.toolSwitched && minecraftClient.player != null
-         && event.getHand() == Hand.MAIN_HAND && this.previousToolSlot != -1) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(this.previousToolSlot);
+         && event.getHand() == InteractionHand.MAIN_HAND && this.previousToolSlot != -1) {
+         ItemStack stack = minecraftClient.player.getInventory().getItem(this.previousToolSlot);
          if (!stack.isEmpty()) {
             event.setItemStack(stack);
          }
@@ -491,9 +491,9 @@ public class BedAura extends Module {
    }
 
    private void finishCurrentBlock(BlockPos pos) {
-      this.lastMinedPos = pos != null ? pos.toImmutable() : null;
-      if (minecraftClient.player != null && minecraftClient.world != null && pos != null) {
-         minecraftClient.world.setBlockBreakingInfo(minecraftClient.player.getId(), pos, -1);
+      this.lastMinedPos = pos != null ? pos.immutable() : null;
+      if (minecraftClient.player != null && minecraftClient.level != null && pos != null) {
+         minecraftClient.level.destroyBlockProgress(minecraftClient.player.getId(), pos, -1);
       }
       if (this.breakMode.getCurrentValue().equalsIgnoreCase("Full") && !this.breakPath.isEmpty() && this.breakPath.getFirst().equals(pos)) {
          this.breakPath.removeFirst();
@@ -510,13 +510,13 @@ public class BedAura extends Module {
       this.breakProgress = 0.0F;
       this.currentBreakPos = null;
       this.breaking = false;
-      this.bestToolSlot = minecraftClient.player == null ? 0 : minecraftClient.player.getInventory().selectedSlot;
+      this.bestToolSlot = minecraftClient.player == null ? 0 : minecraftClient.player.getInventory().getSelectedSlot();
       this.toolSwitched = false;
    }
 
    private void resetBreaking() {
-      if (this.currentBreakPos != null && minecraftClient.world != null && minecraftClient.player != null) {
-         minecraftClient.world.setBlockBreakingInfo(minecraftClient.player.getId(), this.currentBreakPos, -1);
+      if (this.currentBreakPos != null && minecraftClient.level != null && minecraftClient.player != null) {
+         minecraftClient.level.destroyBlockProgress(minecraftClient.player.getId(), this.currentBreakPos, -1);
       }
       BlockBreakingUtil.abortBreak();
       this.dismissProgressBar();
@@ -550,22 +550,22 @@ public class BedAura extends Module {
    }
 
    private static double getDistanceToBlockCenter(BlockPos pos) {
-      return minecraftClient.player.getEyePos().distanceTo(Vec3d.ofCenter(pos));
+      return minecraftClient.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos));
    }
 
    private boolean isWithinFov(BlockPos pos) {
       if (minecraftClient.player == null) {
          return false;
       }
-      Vec3d offset = Vec3d.ofCenter(pos).subtract(minecraftClient.player.getEyePos());
+      Vec3 offset = Vec3.atCenterOf(pos).subtract(minecraftClient.player.getEyePosition());
       double yaw = Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90.0;
-      double difference = Math.abs(MathHelper.wrapDegrees(yaw - (double)minecraftClient.player.getYaw()));
+      double difference = Math.abs(Mth.wrapDegrees(yaw - (double)minecraftClient.player.getYRot()));
       return difference <= this.fov.getValue().doubleValue() / 2.0;
    }
 
    @EventHandler
    public void onRender3D(Render3DEvent event) {
-      if (!this.renderBox.getValue() || minecraftClient.world == null) {
+      if (!this.renderBox.getValue() || minecraftClient.level == null) {
          return;
       }
       if (this.targetBed != null) {
@@ -574,14 +574,14 @@ public class BedAura extends Module {
       }
       for (BlockPos pos : this.breakPath) {
          if (this.currentBreakPos == null || !this.currentBreakPos.equals(pos)) {
-            BlockState state = minecraftClient.world.getBlockState(pos);
+            BlockState state = minecraftClient.level.getBlockState(pos);
             if (!state.isAir()) {
                this.drawBlockBox(pos, state, this.pathSideColor.getValue().toJavaColor(), this.pathLineColor.getValue().toJavaColor());
             }
          }
       }
       if (this.currentBreakPos != null) {
-         BlockState state = minecraftClient.world.getBlockState(this.currentBreakPos);
+         BlockState state = minecraftClient.level.getBlockState(this.currentBreakPos);
          if (!state.isAir()) {
             this.drawBlockBox(this.currentBreakPos, state, this.currentBreakSideColor.getValue().toJavaColor(), this.currentBreakLineColor.getValue().toJavaColor());
          }
@@ -589,15 +589,15 @@ public class BedAura extends Module {
    }
 
    private void drawBedPart(BlockPos pos) {
-      BlockState state = minecraftClient.world.getBlockState(pos);
+      BlockState state = minecraftClient.level.getBlockState(pos);
       if (state.getBlock() instanceof BedBlock) {
          this.drawBlockBox(pos, state, this.bedSideColor.getValue().toJavaColor(), this.bedLineColor.getValue().toJavaColor());
       }
    }
 
    private void drawBlockBox(BlockPos pos, BlockState state, Color fill, Color outline) {
-      VoxelShape shape = state.getOutlineShape(minecraftClient.world, pos);
-      Box bounds = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos);
+      VoxelShape shape = state.getShape(minecraftClient.level, pos);
+      AABB bounds = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
       Render3D.quadBatch.addBoxFaces(bounds, fill);
       Render3D.lineBatch.addBoxEdges(bounds, outline);
    }

@@ -1,14 +1,20 @@
-#version 150
+#version 330
 
 uniform sampler2D InSampler;
 
 in vec2 texCoord;
-in vec2 sampleStep;
 
-uniform vec2 InSize;
-uniform float Radius;
-uniform float RadiusMultiplier;
-uniform float SampleRate;
+
+layout(std140) uniform SamplerInfo {
+    vec2 OutSize;
+    vec2 InSize;
+};
+layout(std140) uniform BlurConfig {
+    vec2 BlurDir;
+    float Radius;
+    float RadiusMultiplier;
+    float SampleRate;
+};
 
 out vec4 fragColor;
 
@@ -17,7 +23,7 @@ float gaussianWeight(float distance, float invTwoSigmaSq) {
 }
 
 vec4 sampleLinear(float offset, vec2 uvMin, vec2 uvMax) {
-    vec2 uv = clamp(texCoord + sampleStep * offset, uvMin, uvMax);
+    vec2 uv = clamp(texCoord + (BlurDir / InSize) * offset, uvMin, uvMax);
     return texture(InSampler, uv);
 }
 

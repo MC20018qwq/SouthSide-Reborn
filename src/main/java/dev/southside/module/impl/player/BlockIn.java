@@ -18,16 +18,16 @@ import dev.southside.utils.types.Rotation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockIn extends Module {
    private static final double CENTER_TOLERANCE = 0.15;
@@ -62,15 +62,15 @@ public class BlockIn extends Module {
       if (mc.player == null) {
          return;
       }
-      origin = mc.player.getBlockPos();
-      roofPosition = origin.up(2);
+      origin = mc.player.blockPosition();
+      roofPosition = origin.above(2);
       buildWallPositions();
       roofSupportDirection = null;
       placement = null;
       placementAttempts = 0;
       jumpStarted = false;
       placeTimer.reset();
-      roofAlreadyPresent = mc.world != null && !isReplaceable(roofPosition);
+      roofAlreadyPresent = mc.level != null && !isReplaceable(roofPosition);
       state = autoCenter.getValue() ? State.CENTER : State.BUILD_WALLS;
    }
 
@@ -92,12 +92,12 @@ public class BlockIn extends Module {
 
    @EventHandler
    public void onRotation(RotationEvent event) {
-      if (mc.player == null || mc.world == null || mc.currentScreen != null || state == State.DONE) {
+      if (mc.player == null || mc.level == null || mc.screen != null || state == State.DONE) {
          return;
       }
       if (origin == null) {
-         origin = mc.player.getBlockPos();
-         roofPosition = origin.up(2);
+         origin = mc.player.blockPosition();
+         roofPosition = origin.above(2);
       }
       switch (state) {
          case CENTER -> moveToCenter();
@@ -111,12 +111,12 @@ public class BlockIn extends Module {
 
    private void buildWallPositions() {
       wallPositions.clear();
-      Direction facing = mc.player.getHorizontalFacing();
+      Direction facing = mc.player.getDirection();
       for (int height = 0; height < 2; height++) {
-         wallPositions.add(origin.offset(facing).up(height));
+         wallPositions.add(origin.relative(facing).above(height));
          for (Direction direction : HORIZONTAL_DIRECTIONS) {
             if (direction != facing) {
-               wallPositions.add(origin.offset(direction).up(height));
+               wallPositions.add(origin.relative(direction).above(height));
             }
          }
       }
@@ -133,7 +133,7 @@ public class BlockIn extends Module {
          changeState(State.BUILD_WALLS);
          return;
       }
-      Vec3d eyePosition = mc.player.getEyePos();
+      Vec3 eyePosition = mc.player.getEyePosition();
       double offsetX = origin.getX() + 0.5 - eyePosition.x;
       double offsetZ = origin.getZ() + 0.5 - eyePosition.z;
       float yaw = (float)(Math.atan2(offsetZ, offsetX) * 180.0 / Math.PI) - 90.0F;
@@ -174,24 +174,24 @@ public class BlockIn extends Module {
    }
 
    private void startJump() {
-      if (!jumpStarted && mc.player.isOnGround()) {
-         mc.options.jumpKey.setPressed(true);
+      if (!jumpStarted && mc.player.onGround()) {
+         mc.options.keyJump.setDown(true);
          jumpStarted = true;
          jumpKeyHeld = true;
          placeTimer.reset();
          return;
       }
-      if (jumpKeyHeld && (!mc.player.isOnGround() || placeTimer.hasPassed(150L))) {
+      if (jumpKeyHeld && (!mc.player.onGround() || placeTimer.hasPassed(150L))) {
          releaseJumpKey();
       }
-      if (jumpStarted && !mc.player.isOnGround()) {
+      if (jumpStarted && !mc.player.onGround()) {
          changeState(State.RAISE_SUPPORT);
       }
    }
 
    private void releaseJumpKey() {
       if (jumpKeyHeld) {
-         mc.options.jumpKey.setPressed(false);
+         mc.options.keyJump.setDown(false);
          jumpKeyHeld = false;
       }
    }
@@ -200,12 +200,12 @@ public class BlockIn extends Module {
       if (!canPreparePlacement() || !selectRoofSupportDirection()) {
          return;
       }
-      BlockPos target = origin.offset(roofSupportDirection).up(2);
+      BlockPos target = origin.relative(roofSupportDirection).above(2);
       if (!isReplaceable(target)) {
          changeState(State.PLACE_ROOF);
          return;
       }
-      Placement nextPlacement = findPlacement(target, origin.offset(roofSupportDirection).up(), Direction.UP);
+      Placement nextPlacement = findPlacement(target, origin.relative(roofSupportDirection).above(), Direction.UP);
       if (nextPlacement == null) {
          changeState(State.PLACE_ROOF);
       } else {
@@ -215,17 +215,17 @@ public class BlockIn extends Module {
 
    private void placeRoof() {
       if (roofPosition == null) {
-         roofPosition = origin.up(2);
+         roofPosition = origin.above(2);
       }
       if (!isReplaceable(roofPosition)) {
          finish();
          return;
       }
-      if (!mc.player.isOnGround() || !jumpStarted || !canPreparePlacement() || !selectRoofSupportDirection()) {
+      if (!mc.player.onGround() || !jumpStarted || !canPreparePlacement() || !selectRoofSupportDirection()) {
          return;
       }
       Placement nextPlacement = findPlacement(
-         roofPosition, origin.offset(roofSupportDirection).up(2), roofSupportDirection.getOpposite());
+         roofPosition, origin.relative(roofSupportDirection).above(2), roofSupportDirection.getOpposite());
       if (nextPlacement == null) {
          finish();
       } else {
@@ -257,7 +257,7 @@ public class BlockIn extends Module {
    }
 
    private Direction findBestWallDirection() {
-      Direction facing = mc.player.getHorizontalFacing();
+      Direction facing = mc.player.getDirection();
       for (int wallHeight = 2; wallHeight >= 1; wallHeight--) {
          if (hasWall(facing, wallHeight)) {
             return facing;
@@ -272,9 +272,9 @@ public class BlockIn extends Module {
    }
 
    private boolean hasWall(Direction direction, int height) {
-      BlockPos position = origin.offset(direction);
-      return !mc.world.getBlockState(position).isAir()
-         && (height == 1 || !mc.world.getBlockState(position.up()).isAir());
+      BlockPos position = origin.relative(direction);
+      return !mc.level.getBlockState(position).isAir()
+         && (height == 1 || !mc.level.getBlockState(position.above()).isAir());
    }
 
    private Placement findPlacement(BlockPos target, BlockPos preferredSupport, Direction preferredFace) {
@@ -285,7 +285,7 @@ public class BlockIn extends Module {
          return new Placement(target, preferredSupport, preferredFace, RotationUtils.getRotationToFace(preferredSupport, preferredFace));
       }
       for (Direction face : SUPPORT_FACES) {
-         BlockPos support = target.offset(face.getOpposite());
+         BlockPos support = target.relative(face.getOpposite());
          if (isSolidSupport(support)) {
             return new Placement(target, support, face, RotationUtils.getRotationToFace(support, face));
          }
@@ -306,7 +306,7 @@ public class BlockIn extends Module {
 
    @EventHandler
    public void onRotationApplied(RotationAppliedEvent event) {
-      if (placement == null || mc.player == null || mc.world == null || mc.interactionManager == null) {
+      if (placement == null || mc.player == null || mc.level == null || mc.gameMode == null) {
          return;
       }
       int blockSlot = findBlockSlot();
@@ -318,23 +318,23 @@ public class BlockIn extends Module {
       if (rotation == null) {
          return;
       }
-      ClientRayTraceUtil.eyePos = mc.player.getEyePos();
+      ClientRayTraceUtil.eyePos = mc.player.getEyePosition();
       BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, ClientRayTraceUtil::isIgnoredBlock);
-      if (hit == null || !placement.support.equals(hit.getBlockPos()) || placement.face != hit.getSide()) {
+      if (hit == null || !placement.support.equals(hit.getBlockPos()) || placement.face != hit.getDirection()) {
          retryPlacement();
          return;
       }
-      int previousSlot = mc.player.getInventory().selectedSlot;
+      int previousSlot = mc.player.getInventory().getSelectedSlot();
       BlockPos target = placement.target;
       boolean accepted;
-      mc.player.getInventory().selectedSlot = blockSlot;
+      mc.player.getInventory().setSelectedSlot(blockSlot);
       try {
-         accepted = mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit).isAccepted();
+         accepted = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit).consumesAction();
          if (accepted) {
-            mc.player.swingHand(Hand.MAIN_HAND);
+            mc.player.swing(InteractionHand.MAIN_HAND);
          }
       } finally {
-         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.player.getInventory().setSelectedSlot(previousSlot);
       }
       if (accepted) {
          finishPlacementAttempt(target);
@@ -383,7 +383,7 @@ public class BlockIn extends Module {
 
    private int findBlockSlot() {
       for (int slot = 0; slot < 9; slot++) {
-         if (isBuildingMaterial(mc.player.getInventory().getStack(slot))) {
+         if (isBuildingMaterial(mc.player.getInventory().getItem(slot))) {
             return slot;
          }
       }
@@ -401,13 +401,13 @@ public class BlockIn extends Module {
    }
 
    private boolean isReplaceable(BlockPos position) {
-      BlockState block = mc.world.getBlockState(position);
-      return block.isAir() || block.isOf(Blocks.WATER) || block.isOf(Blocks.LAVA);
+      BlockState block = mc.level.getBlockState(position);
+      return block.isAir() || block.is(Blocks.WATER) || block.is(Blocks.LAVA);
    }
 
    private boolean isSolidSupport(BlockPos position) {
-      BlockState block = mc.world.getBlockState(position);
-      return !block.isAir() && !block.isOf(Blocks.WATER) && !block.isOf(Blocks.LAVA);
+      BlockState block = mc.level.getBlockState(position);
+      return !block.isAir() && !block.is(Blocks.WATER) && !block.is(Blocks.LAVA);
    }
 
    private record Placement(BlockPos target, BlockPos support, Direction face, Rotation rotation) {

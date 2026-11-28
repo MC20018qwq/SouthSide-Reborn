@@ -39,12 +39,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 
 public class KillAura extends Module {
    private static final int MAX_ATTACK_COUNT = 20;
@@ -117,7 +117,7 @@ public class KillAura extends Module {
 
    private boolean isHoldingCrystal() {
       return minecraftClient.player != null
-         && (minecraftClient.player.getMainHandStack().isOf(Items.END_CRYSTAL) || minecraftClient.player.getOffHandStack().isOf(Items.END_CRYSTAL));
+         && (minecraftClient.player.getMainHandItem().is(Items.END_CRYSTAL) || minecraftClient.player.getOffhandItem().is(Items.END_CRYSTAL));
    }
 
    @Override
@@ -146,8 +146,8 @@ public class KillAura extends Module {
 
    @EventHandler(priority = -200)
    public void onPreInputTick(RotationAppliedEvent event) {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null
-         || this.isHoldingCrystal() || target == null || !target.isAlive() || !minecraftClient.player.canSee(target)) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null
+         || this.isHoldingCrystal() || target == null || !target.isAlive() || !minecraftClient.player.hasLineOfSight(target)) {
          return;
       }
       if (this.raycast.getValue() && !this.canAttackThroughRaycast(target) && !this.isMultiTarget()) {
@@ -164,13 +164,13 @@ public class KillAura extends Module {
 
    private void performScheduledAttack() {
       if (minecraftClient.player == null || minecraftClient.player.isUsingItem() || this.isHoldingCrystal()
-         || minecraftClient.player.getMainHandStack().getItem() == Items.ENDER_PEARL) {
+         || minecraftClient.player.getMainHandItem().getItem() == Items.ENDER_PEARL) {
          return;
       }
       if (this.waitForRod.getValue() && Southside.INSTANCE.getModuleManager().getModuleByClass(AutoRod.class).rodThrown) {
          return;
       }
-      if (this.useAttackCooldown.getValue() && minecraftClient.player.getAttackCooldownProgress(0.0F) < 1.0F
+      if (this.useAttackCooldown.getValue() && minecraftClient.player.getAttackStrengthScale(0.0F) < 1.0F
          || target == null || !target.isAlive()) {
          return;
       }
@@ -187,17 +187,17 @@ public class KillAura extends Module {
          }
          if (keepSprint.getValue() && !this.canKeepSprinting && minecraftClient.player.isSprinting()
             && Velocity.pendingAttacks <= 0 && !Velocity.velocityHeld
-            && (!minecraftClient.player.isOnGround() || !minecraftClient.options.jumpKey.isPressed())) {
+            && (!minecraftClient.player.onGround() || !minecraftClient.options.keyJump.isDown())) {
             this.stopSprinting();
             return;
          }
          this.attackEntity(target);
          attackTimer.reset();
-         wasSprinting = minecraftClient.player.lastSprinting;
+         wasSprinting = minecraftClient.player.wasSprinting;
       }
       if (Criticals.mode.getCurrentValue().equalsIgnoreCase("Packet") && Velocity.pendingAttacks <= 0
-         && minecraftClient.player.getVelocity().y < 0.0
-         && Southside.INSTANCE.getModuleManager().getModuleByClass(Criticals.class).isEnabled() && !minecraftClient.player.isOnGround()) {
+         && minecraftClient.player.getDeltaMovement().y < 0.0
+         && Southside.INSTANCE.getModuleManager().getModuleByClass(Criticals.class).isEnabled() && !minecraftClient.player.onGround()) {
          this.stopSprinting();
       }
    }
@@ -210,13 +210,13 @@ public class KillAura extends Module {
 
    private void stopSprinting() {
       PlayerUtils.client.player.setSprinting(false);
-      PlayerUtils.client.options.sprintKey.setPressed(false);
+      PlayerUtils.client.options.keySprint.setDown(false);
    }
 
    private void attackEntity(Entity candidate) {
       if (AttackCounter.instance.getAttackCount() < MAX_ATTACK_COUNT) {
-         minecraftClient.interactionManager.attackEntity(minecraftClient.player, candidate);
-         minecraftClient.player.swingHand(Hand.MAIN_HAND);
+         minecraftClient.gameMode.attack(minecraftClient.player, candidate);
+         minecraftClient.player.swing(InteractionHand.MAIN_HAND);
          AttackCounter.instance.recordAttack();
       }
       this.canKeepSprinting = false;
@@ -231,7 +231,7 @@ public class KillAura extends Module {
    public void onUpdate(RotationEvent event) {
       EntityEffectRenderer.updateAnimation();
       this.hasTarget = target != null;
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
          return;
       }
       if (this.isHoldingCrystal()) {
@@ -243,7 +243,7 @@ public class KillAura extends Module {
          return;
       }
       this.updateCurrentTarget();
-      if (target != null && target.isAlive() && minecraftClient.player.canSee(target)) {
+      if (target != null && target.isAlive() && minecraftClient.player.hasLineOfSight(target)) {
          this.updateTargetRotation();
          this.attackReady = true;
       }
@@ -260,16 +260,16 @@ public class KillAura extends Module {
          return;
       }
       Rotation rotation = switch (this.rotationMode.getCurrentValue()) {
-         case "Normal" -> RotationUtils.getRotationByVector(minecraftClient.player.getEyePos(),
-            RayBoxIntersection.clampToBox(minecraftClient.player.getEyePos(), target.getBoundingBox()), this.rotationNoise.getValue());
+         case "Normal" -> RotationUtils.getRotationByVector(minecraftClient.player.getEyePosition(),
+            RayBoxIntersection.clampToBox(minecraftClient.player.getEyePosition(), target.getBoundingBox()), this.rotationNoise.getValue());
          case "Legit" -> RotationUtils.getRotationToEntityInRange(target, this.range.getValue().doubleValue(), 0.0, 1.0F);
          case "Better" -> RotationUtils.findVisibleRotationToEntity(RotationUtils.client.player, target, this.range.getValue().doubleValue());
          case "Smart" -> AimRotationUtil.toRotation(AimRotationUtil.findBestRotation(
-            minecraftClient.player, target, minecraftClient.getRenderTickCounter().getTickDelta(false)));
+            minecraftClient.player, target, minecraftClient.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
          default -> null;
       };
       if (this.quantizeRotation.getValue() && rotation != null) {
-         float sensitivity = minecraftClient.options.getMouseSensitivity().getValue().floatValue();
+         float sensitivity = minecraftClient.options.sensitivity().get().floatValue();
          float factor = sensitivity * 0.6F + 0.2F;
          float step = factor * factor * factor * 1.2F;
          rotation.yaw -= rotation.yaw % step;
@@ -290,13 +290,13 @@ public class KillAura extends Module {
       targetList.clear();
       targetRotations.clear();
       if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !NoSlow.holding) {
-         for (Entity candidate : minecraftClient.world.getEntities()) {
+         for (Entity candidate : minecraftClient.level.entitiesForRendering()) {
             if (TargetFilter.isValidTarget(candidate)
                && this.distanceToTargetBox(candidate) <= this.range.getValue().doubleValue() + this.searchRangeOffset.getValue().doubleValue()) {
                targetList.add(candidate);
                if (this.isMultiTarget()) {
                   Rotation rotation = AimRotationUtil.toRotation(AimRotationUtil.findBestRotation(
-                     minecraftClient.player, candidate, minecraftClient.getRenderTickCounter().getTickDelta(false)));
+                     minecraftClient.player, candidate, minecraftClient.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
                   if (ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, this.range.getValue().doubleValue(), candidate.getBoundingBox())) {
                      targetRotations.put(candidate, rotation);
                   }
@@ -314,7 +314,7 @@ public class KillAura extends Module {
    }
 
    private double distanceToTargetBox(Entity candidate) {
-      return RayBoxIntersection.clampToBox(minecraftClient.player.getEyePos(), candidate.getBoundingBox()).distanceTo(minecraftClient.player.getEyePos());
+      return RayBoxIntersection.clampToBox(minecraftClient.player.getEyePosition(), candidate.getBoundingBox()).distanceTo(minecraftClient.player.getEyePosition());
    }
 
    private double getSortValue(Entity candidate) {
@@ -323,7 +323,7 @@ public class KillAura extends Module {
       }
       return switch (this.targetPriority.getCurrentValue()) {
          case "Lowest Health" -> (double)living.getHealth();
-         case "Lowest Armor" -> (double)living.getArmor();
+         case "Lowest Armor" -> (double)living.getArmorValue();
          default -> (double)minecraftClient.player.distanceTo(candidate);
       };
    }
@@ -352,7 +352,7 @@ public class KillAura extends Module {
          return false;
       }
       Rotation rotation = RotationUtils.getRotationSafely();
-      return ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, this.range.asDouble(), candidate.getBoundingBox()) && minecraftClient.currentScreen == null;
+      return ClientRayTraceUtil.overBox(rotation.yaw, rotation.pitch, this.range.asDouble(), candidate.getBoundingBox()) && minecraftClient.screen == null;
    }
 
    @EventHandler
@@ -362,18 +362,18 @@ public class KillAura extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return;
       }
       if (this.isHoldingCrystal()) {
          this.clearTargetForCrystal();
       }
-      if (this.autoDisable.getValue() && minecraftClient.world != null) {
+      if (this.autoDisable.getValue() && minecraftClient.level != null) {
          if (!minecraftClient.player.isAlive()) {
             this.setEnabled(false);
             return;
          }
-         if (minecraftClient.player.age <= 1) {
+         if (minecraftClient.player.tickCount <= 1) {
             this.setEnabled(false);
          }
       }
@@ -397,9 +397,9 @@ public class KillAura extends Module {
          return;
       }
       Color targetHealthColor = ColorUtil.getHealthColor(living.getHealth(), 20.0F);
-      double motionX = renderedTarget.getX() - renderedTarget.prevX;
-      double motionY = renderedTarget.getY() - renderedTarget.prevY;
-      double motionZ = renderedTarget.getZ() - renderedTarget.prevZ;
+      double motionX = renderedTarget.getX() - renderedTarget.xo;
+      double motionY = renderedTarget.getY() - renderedTarget.yo;
+      double motionZ = renderedTarget.getZ() - renderedTarget.zo;
       float tickDelta = event.tickDelta;
       switch (this.targetMarker.getCurrentValue()) {
          case "NurikZapen" -> {
@@ -413,8 +413,8 @@ public class KillAura extends Module {
             WorldRenderBatch.begin(event.getMatrixStack());
          }
          case "Box" -> {
-            Box bounds = renderedTarget.getBoundingBox().expand(0.1, 0.2, 0.1)
-               .offset(-motionX + motionX * (double)tickDelta, -motionY + motionY * (double)tickDelta, -motionZ + motionZ * (double)tickDelta);
+            AABB bounds = renderedTarget.getBoundingBox().inflate(0.1, 0.2, 0.1)
+               .move(-motionX + motionX * (double)tickDelta, -motionY + motionY * (double)tickDelta, -motionZ + motionZ * (double)tickDelta);
             Color fill = this.healthColor.getValue()
                ? new Color(targetHealthColor.getRed(), targetHealthColor.getGreen(), targetHealthColor.getBlue(), 50) : this.sideColor.getValue().toJavaColor();
             Color outline = this.healthColor.getValue()

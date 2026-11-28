@@ -27,13 +27,13 @@
 package cc.polyfrost.oneconfig.platform.impl;
 
 import cc.polyfrost.oneconfig.platform.I18nPlatform;
+import net.minecraft.client.resources.language.I18n;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
-import net.minecraft.client.resource.language.I18n;
 
 public class I18nPlatformImpl implements I18nPlatform {
    @Override
    public String format(String key, Object... args) {
-      return I18n.translate(key, args);
+      return I18n.get(key, args);
    }
 
    @Override

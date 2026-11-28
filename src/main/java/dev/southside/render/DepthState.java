@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import org.lwjgl.opengl.GL11C;
 
 public class DepthState {
@@ -11,7 +11,7 @@ public class DepthState {
 
    public static void beginDepthPrepass() {
       GlStateManager._depthMask(true);
-      GlStateManager._clearDepth(1.0);
+      org.lwjgl.opengl.GL11C.glClearDepth(1.0);
       GL11C.glClear(GL11C.GL_DEPTH_BUFFER_BIT);
       GlStateManager._enableDepthTest();
       GlStateManager._depthFunc(GL11C.GL_ALWAYS);
@@ -19,7 +19,7 @@ public class DepthState {
    }
 
    public static void resetDepthState() {
-      GlStateManager._clearDepth(1.0);
+      org.lwjgl.opengl.GL11C.glClearDepth(1.0);
       GL11C.glClear(GL11C.GL_DEPTH_BUFFER_BIT);
       GlStateManager._depthFunc(GL11C.GL_LEQUAL);
       GlStateManager._depthMask(false);

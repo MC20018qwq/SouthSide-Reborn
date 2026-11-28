@@ -10,11 +10,11 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.EnchantmentUtil;
 import dev.southside.utils.player.MovementUtils;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.screen.PlayerScreenHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class Criticals extends Module {
    public static final Dropdown mode = new Dropdown("Mode", "Switch", "Switch", "Stuck", "Packet");
@@ -45,14 +45,14 @@ public class Criticals extends Module {
 
    private void switchToSharpnessItem() {
       this.previousSlot = -1;
-      PlayerScreenHandler screenHandler = minecraftClient.player.playerScreenHandler;
+      InventoryMenu screenHandler = minecraftClient.player.inventoryMenu;
       double bestScore = 0.0;
       int bestSlot = -1;
       for (int screenSlot = 36; screenSlot < 45; screenSlot++) {
-         ItemStack stack = screenHandler.getSlot(screenSlot).getStack();
-         if (!stack.isEmpty() && minecraftClient.player.getInventory().selectedSlot != screenSlot - 36) {
+         ItemStack stack = screenHandler.getSlot(screenSlot).getItem();
+         if (!stack.isEmpty() && minecraftClient.player.getInventory().getSelectedSlot() != screenSlot - 36) {
             double score = 0.0;
-            if (stack.hasEnchantments()) {
+            if (stack.isEnchanted()) {
                score += (double)EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) * 0.5;
             }
             if (score > bestScore) {
@@ -61,19 +61,19 @@ public class Criticals extends Module {
             }
          }
       }
-      if (bestSlot != -1 && minecraftClient.player.getInventory().selectedSlot != bestSlot) {
-         this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
-         minecraftClient.player.getInventory().selectedSlot = bestSlot;
+      if (bestSlot != -1 && minecraftClient.player.getInventory().getSelectedSlot() != bestSlot) {
+         this.previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
+         minecraftClient.player.getInventory().setSelectedSlot(bestSlot);
       }
    }
 
    private void restoreSelectedSlot() {
-      minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
-      int selectedSlot = minecraftClient.player.getInventory().selectedSlot;
-      if (selectedSlot != minecraftClient.interactionManager.lastSelectedSlot) {
-         minecraftClient.interactionManager.lastSelectedSlot = selectedSlot;
-         minecraftClient.interactionManager.networkHandler.sendPacket(
-            new UpdateSelectedSlotC2SPacket(minecraftClient.interactionManager.lastSelectedSlot)
+      minecraftClient.player.getInventory().setSelectedSlot(this.previousSlot);
+      int selectedSlot = minecraftClient.player.getInventory().getSelectedSlot();
+      if (selectedSlot != minecraftClient.gameMode.carriedIndex) {
+         minecraftClient.gameMode.carriedIndex = selectedSlot;
+         minecraftClient.gameMode.connection.send(
+            new ServerboundSetCarriedItemPacket(minecraftClient.gameMode.carriedIndex)
          );
       }
    }
@@ -84,7 +84,7 @@ public class Criticals extends Module {
          return;
       }
       if (KillAura.target != null && Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class).canAttackThroughRaycast(KillAura.target)) {
-         if (minecraftClient.player.fallDistance > 0.0F && !this.fakeCritReady && minecraftClient.player.getVelocity().y < 0.05) {
+         if (minecraftClient.player.fallDistance > 0.0F && !this.fakeCritReady && minecraftClient.player.getDeltaMovement().y < 0.05) {
             this.holdFallingVelocity();
          } else if (this.fakeCritReady) {
             this.fakeCritReady = false;
@@ -95,15 +95,15 @@ public class Criticals extends Module {
    }
 
    private void holdFallingVelocity() {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
          return;
       }
-      if (MovementUtils.mc.player.getVelocity() != null
+      if (MovementUtils.mc.player.getDeltaMovement() != null
          && !MovementUtils.externalOverride
          && MovementUtils.mc.player != null
          && !MovementUtils.cancelMove) {
          MovementUtils.cancelMove = true;
-         MovementUtils.savedVelocity = MovementUtils.mc.player.getVelocity();
+         MovementUtils.savedVelocity = MovementUtils.mc.player.getDeltaMovement();
          MovementUtils.savedFallDistance = MovementUtils.mc.player.fallDistance;
       }
    }

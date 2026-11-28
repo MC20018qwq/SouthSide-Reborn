@@ -8,8 +8,8 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.world.WorldTimeOverride;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public class TimerChange extends Module {
    public final Dropdown mode = new Dropdown("Mode", "Pinned", "Pinned", "Fast");
@@ -35,21 +35,21 @@ public class TimerChange extends Module {
 
    @Override
    public void onEnable() {
-      timeOverride.capture(mc.world);
+      timeOverride.capture(mc.level);
    }
 
    @Override
    public void onDisable() {
-      timeOverride.restore(mc.world);
+      timeOverride.restore(mc.level);
    }
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (!event.isSend() && event.getPacket() instanceof WorldTimeUpdateS2CPacket time) {
-         ClientWorld world = mc.world;
+      if (!event.isSend() && event.getPacket() instanceof ClientboundSetTimePacket time) {
+         ClientLevel world = mc.level;
          event.setCancelled(true);
          mc.execute(() -> {
-            if (mc.world == world) {
+            if (mc.level == world) {
                timeOverride.acceptServerTime(world, time);
                if (!isEnabled()) {
                   timeOverride.restore(world);
@@ -62,9 +62,9 @@ public class TimerChange extends Module {
    @EventHandler
    public void onTick(TickEvent event) {
       if (mode.isMode("Pinned")) {
-         timeOverride.applyPinned(mc.world, timer.getValue().longValue() * 1000L);
+         timeOverride.applyPinned(mc.level, timer.getValue().longValue() * 1000L);
       } else {
-         timeOverride.applyFast(mc.world, speed.getValue().doubleValue());
+         timeOverride.applyFast(mc.level, speed.getValue().doubleValue());
       }
    }
 }

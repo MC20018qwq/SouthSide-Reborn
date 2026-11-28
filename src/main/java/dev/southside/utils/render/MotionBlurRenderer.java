@@ -1,19 +1,15 @@
 package dev.southside.utils.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.nio.FloatBuffer;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.VertexFormat.DrawMode;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 import org.lwjgl.opengl.EXTBlendColor;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL14C;
@@ -22,15 +18,15 @@ import org.lwjgl.opengl.GL30C;
 import org.lwjgl.system.MemoryStack;
 
 public final class MotionBlurRenderer {
-   private Framebuffer history;
-   private ClientWorld world;
+   private RenderTarget history;
+   private ClientLevel world;
    private Entity camera;
-   private Perspective perspective;
+   private CameraType perspective;
    private long lastFrame;
 
-   public void render(Framebuffer target, ClientWorld world, Entity camera, Perspective perspective, double halfLife) {
-      int width = target.textureWidth;
-      int height = target.textureHeight;
+   public void render(RenderTarget target, ClientLevel world, Entity camera, CameraType perspective, double halfLife) {
+      int width = target.width;
+      int height = target.height;
       if (width <= 0 || height <= 0) {
          invalidate();
          return;
@@ -38,29 +34,29 @@ public final class MotionBlurRenderer {
 
       long now = System.nanoTime();
       long elapsed = now - lastFrame;
-      boolean sameSize = history != null && history.textureWidth == width && history.textureHeight == height;
+      boolean sameSize = history != null && history.width == width && history.height == height;
       boolean continuous = sameSize && lastFrame != 0 && elapsed > 0 && elapsed <= 250_000_000L
          && this.world == world && this.camera == camera && this.perspective == perspective;
 
       GlStateManagerUtil.pushState();
       try (MemoryStack stack = MemoryStack.stackPush()) {
          try {
-            RenderSystem.disableScissor();
+            GlStateManager._disableScissorTest();
             if (!sameSize) {
                if (history == null) {
-                  history = new SimpleFramebuffer(width, height, false);
+                  history = new TextureTarget("Southside motion history", width, height, false);
                } else {
                   history.resize(width, height);
                }
             }
             if (continuous) {
-               target.beginWrite(true);
-               drawHistory((float)Math.exp(-Math.log(2.0) * elapsed / (halfLife * 1_000_000.0)), stack);
+               dev.southside.utils.render.OpenGlTargets.bind(target, true);
+               drawHistory(target, (float)Math.exp(-Math.log(2.0) * elapsed / (halfLife * 1_000_000.0)), stack);
             }
 
             // Accumulate the composited result. The sampled image is never attached to the draw target.
-            GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, target.fbo);
-            GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, history.fbo);
+            GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, dev.southside.utils.render.OpenGlTargets.framebuffer(target));
+            GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, dev.southside.utils.render.OpenGlTargets.framebuffer(history));
             GlStateManager._glBlitFrameBuffer(0, 0, width, height, 0, 0, width, height,
                GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
             this.world = world;
@@ -68,49 +64,47 @@ public final class MotionBlurRenderer {
             this.perspective = perspective;
             lastFrame = now;
          } finally {
-            target.beginWrite(true);
+            dev.southside.utils.render.OpenGlTargets.bind(target, true);
          }
       } finally {
          GlStateManagerUtil.popState();
       }
    }
 
-   private void drawHistory(float weight, MemoryStack stack) {
-      ShaderProgram previousShader = RenderSystem.getShader();
-      ShaderProgram shader = RenderSystem.setShader(ShaderProgramKeys.BLIT_SCREEN);
-      if (shader == null) {
-         RenderSystem.setShader(previousShader);
-         return;
-      }
+   private static final com.mojang.blaze3d.pipeline.RenderPipeline HISTORY_PIPELINE =
+      com.mojang.blaze3d.pipeline.RenderPipeline.builder()
+         .withLocation(net.minecraft.resources.Identifier.fromNamespaceAndPath("southside", "pipeline/motion_history"))
+         .withVertexShader("core/screenquad").withFragmentShader("core/blit_screen")
+         .withSampler("InSampler")
+         .withBlend(new com.mojang.blaze3d.pipeline.BlendFunction(
+            com.mojang.blaze3d.platform.SourceFactor.CONSTANT_ALPHA,
+            com.mojang.blaze3d.platform.DestFactor.ONE_MINUS_CONSTANT_ALPHA,
+            com.mojang.blaze3d.platform.SourceFactor.ZERO,
+            com.mojang.blaze3d.platform.DestFactor.ONE))
+         .withDepthWrite(false).withCull(false)
+         .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
+         .withVertexFormat(DefaultVertexFormat.EMPTY, Mode.TRIANGLES).build();
 
+   private void drawHistory(RenderTarget target, float weight, MemoryStack stack) {
       FloatBuffer blendColor = stack.mallocFloat(4);
       GL11C.glGetFloatv(EXTBlendColor.GL_BLEND_COLOR_EXT, blendColor);
-      int sourceRgb = GL11C.glGetInteger(GL14C.GL_BLEND_SRC_RGB);
-      int destinationRgb = GL11C.glGetInteger(GL14C.GL_BLEND_DST_RGB);
-      int sourceAlpha = GL11C.glGetInteger(GL14C.GL_BLEND_SRC_ALPHA);
-      int destinationAlpha = GL11C.glGetInteger(GL14C.GL_BLEND_DST_ALPHA);
       int blendEquation = GL11C.glGetInteger(GL20C.GL_BLEND_EQUATION_RGB);
       int alphaEquation = GL11C.glGetInteger(GL20C.GL_BLEND_EQUATION_ALPHA);
       try {
-         RenderSystem.disableDepthTest();
-         RenderSystem.disableCull();
-         RenderSystem.enableBlend();
          GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
          GL14C.glBlendColor(0, 0, 0, weight);
-         RenderSystem.blendFuncSeparate(GL14C.GL_CONSTANT_ALPHA, GL14C.GL_ONE_MINUS_CONSTANT_ALPHA, GL11C.GL_ZERO, GL11C.GL_ONE);
-         shader.addSamplerTexture("InSampler", history.getColorAttachment());
-
-         BufferBuilder quad = RenderSystem.renderThreadTesselator().begin(DrawMode.QUADS, VertexFormats.BLIT_SCREEN);
-         quad.vertex(0, 0, 0);
-         quad.vertex(1, 0, 0);
-         quad.vertex(1, 1, 0);
-         quad.vertex(0, 1, 0);
-         BufferRenderer.drawWithGlobalProgram(quad.end());
+         var output = RenderSystem.outputColorTextureOverride != null
+            ? RenderSystem.outputColorTextureOverride : target.getColorTextureView();
+         try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+               () -> "Southside motion history", output, java.util.OptionalInt.empty())) {
+            pass.setPipeline(HISTORY_PIPELINE);
+            pass.bindTexture("InSampler", history.getColorTextureView(),
+               RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.NEAREST));
+            pass.draw(0, 3);
+         }
       } finally {
-         RenderSystem.blendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha);
          GL20C.glBlendEquationSeparate(blendEquation, alphaEquation);
          GL14C.glBlendColor(blendColor.get(0), blendColor.get(1), blendColor.get(2), blendColor.get(3));
-         RenderSystem.setShader(previousShader);
       }
    }
 
@@ -125,7 +119,7 @@ public final class MotionBlurRenderer {
       if (history == null) {
          return false;
       }
-      history.delete();
+      history.destroyBuffers();
       history = null;
       return true;
    }

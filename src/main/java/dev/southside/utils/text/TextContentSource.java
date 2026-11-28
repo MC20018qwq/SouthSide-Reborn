@@ -1,8 +1,8 @@
 package dev.southside.utils.text;
 
 import com.google.gson.JsonObject;
-import net.minecraft.text.TextContent;
-import net.minecraft.text.PlainTextContent.Literal;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.contents.PlainTextContents.LiteralContents;
 
 public interface TextContentSource {
    TextContentSource EMPTY = new TextContentSource.EmptyTextNode();
@@ -13,8 +13,8 @@ public interface TextContentSource {
       return text.isEmpty() ? EMPTY : new TextContentSource.LiteralTextNode(text);
    }
 
-   default TextContent toTextContent() {
-      return new Literal(this.getText());
+   default ComponentContents toTextContent() {
+      return new LiteralContents(this.getText());
    }
 
    static TextContentSource fromJson(JsonObject jsonObject) {

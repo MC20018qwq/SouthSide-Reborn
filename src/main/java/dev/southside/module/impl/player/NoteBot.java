@@ -1,5 +1,14 @@
 package dev.southside.module.impl.player;
 
+import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+
 import cc.polyfrost.oneconfig.config.options.impl.Button;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
@@ -19,19 +28,17 @@ import dev.southside.utils.misc.BlinkUtils;
 import dev.southside.utils.notebot.*;
 import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.types.Rotation;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.NoteBlock;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.*;
-import net.minecraft.network.packet.s2c.play.*;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -74,8 +81,8 @@ public final class NoteBot extends Module {
     private String observedSongName = "";
     private long songNameChangedAt;
     private boolean selectionPending;
-    private ClientWorld sessionWorld;
-    private ClientPlayerEntity sessionPlayer;
+    private ClientLevel sessionWorld;
+    private LocalPlayer sessionPlayer;
     private NoteBlockMapping mapping;
     private NoteBlockMapping.Layout layout;
     private int tuneIndex;
@@ -177,7 +184,7 @@ public final class NoteBot extends Module {
             if (!error.toString().equals(playlistError)) sendChatError("NoteBot playlist: " + error.getMessage());
             playlistError = error.toString();
         }
-        if (!autoRefresh.getValue() || !(mc.currentScreen instanceof cc.polyfrost.oneconfig.gui.OneConfigGui)) return;
+        if (!autoRefresh.getValue() || !(mc.screen instanceof cc.polyfrost.oneconfig.gui.OneConfigGui)) return;
         if (System.nanoTime() >= nextPlaylistRefresh) {
             refreshSongs();
             nextPlaylistRefresh = System.nanoTime() + 1_000_000_000L;
@@ -189,7 +196,7 @@ public final class NoteBot extends Module {
         observedWallCheck = wallCheck.getValue();
         observedSongName = NbsSongLoader.normalizeName(selectedSong());
         selectionPending = false;
-        sessionWorld = mc.world;
+        sessionWorld = mc.level;
         sessionPlayer = mc.player;
         requestLoad(false);
     }
@@ -203,8 +210,8 @@ public final class NoteBot extends Module {
 
     @EventHandler public void onTick(TickEvent event) {
         if (event.getState() != Stage.PRE) return;
-        if (sessionWorld != mc.world || sessionPlayer != mc.player) {
-            sessionWorld = mc.world;
+        if (sessionWorld != mc.level || sessionPlayer != mc.player) {
+            sessionWorld = mc.level;
             sessionPlayer = mc.player;
             NoteBotTransport.invalidate();
             resetWorld();
@@ -258,19 +265,19 @@ public final class NoteBot extends Module {
     @EventHandler(priority = -1000000)
     public void onRotation(RotationEvent event) {
         synchronizePose = false;
-        if (current == null || phase == Phase.ERROR || mc.player == null || mc.world == null
-                || mc.interactionManager == null || mc.getNetworkHandler() == null) return;
+        if (current == null || phase == Phase.ERROR || mc.player == null || mc.level == null
+                || mc.gameMode == null || mc.getConnection() == null) return;
         var player = mc.player;
-        if (player.getAbilities().creativeMode || player.isSpectator()) {
+        if (player.getAbilities().instabuild || player.isSpectator()) {
             fail("NoteBot requires survival or an adventure map that permits these interactions");
             return;
         }
-        if (mc.currentScreen != null || player.currentScreenHandler != player.playerScreenHandler
-                || mc.interactionManager.isBreakingBlock() || player.isUsingItem() || player.hasVehicle()
-                || player.isDead() || mc.options.attackKey.isPressed() || mc.options.useKey.isPressed()
+        if (mc.screen != null || player.containerMenu != player.inventoryMenu
+                || mc.gameMode.isDestroying() || player.isUsingItem() || player.isPassenger()
+                || player.isDeadOrDying() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()
                 || PacketOrderManager.rightClicking || PacketOrderManager.swap || BlinkUtils.blinking
                 || lookAt.getValue() && (event.isDisableRotation() || !RotationUtils.accepted(ROTATION_PRIORITY))) return;
-        if (!player.getMainHandStack().isEmpty()) { fail("NoteBot requires an empty main hand"); return; }
+        if (!player.getMainHandItem().isEmpty()) { fail("NoteBot requires an empty main hand"); return; }
         if (!lookAt.getValue()) requestedRotation = null;
         updatePlayback(player);
         if (lookAt.getValue() && requestedRotation != null) {
@@ -278,7 +285,7 @@ public final class NoteBot extends Module {
         }
     }
 
-    private void updatePlayback(ClientPlayerEntity player) {
+    private void updatePlayback(LocalPlayer player) {
         // Waiting for a write or tuning response must keep the last requested rotation.
         if (!pendingWrites.isEmpty()) return;
         if (lookAt.getValue()) {
@@ -287,10 +294,10 @@ public final class NoteBot extends Module {
                 return;
             }
             // The previous written pose must still describe this eye position.
-            if (NoteBotTransport.position().squaredDistanceTo(player.getPos()) > 1.0E-6) return;
+            if (NoteBotTransport.position().distanceToSqr(player.position()) > 1.0E-6) return;
         }
         if (phase == Phase.IDLE) {
-            mapping = new NoteBlockMapping(player.getBlockPos(), radius.getValue().intValue(),
+            mapping = new NoteBlockMapping(player.blockPosition(), radius.getValue().intValue(),
                     current.neededKeys(), autoTune.getValue(), wallCheck.getValue());
             phase = Phase.PREPARING;
         }
@@ -311,8 +318,8 @@ public final class NoteBot extends Module {
         nextPrime = System.nanoTime() + 1_000_000_000L;
     }
 
-    private void prepareLayout(ClientPlayerEntity player) {
-        var prepared = mapping.step(player, mc.world);
+    private void prepareLayout(LocalPlayer player) {
+        var prepared = mapping.step(player, mc.level);
         if (prepared == null) return;
         mapping = null;
         if (prepared.blocks().isEmpty()) { fail("no reachable note blocks match this song"); return; }
@@ -322,11 +329,11 @@ public final class NoteBot extends Module {
         else { tuneIndex = 0; phase = Phase.TUNING; }
     }
 
-    private void tune(ClientPlayerEntity player) {
+    private void tune(LocalPlayer player) {
         if (tuningPos != null) {
             if (!tuningStateReceived || !tuningAcknowledged) return;
-            if (!mc.world.getBlockState(tuningPos).isOf(Blocks.NOTE_BLOCK)
-                    || mc.world.getBlockState(tuningPos).get(NoteBlock.NOTE) != tuningPitch) {
+            if (!mc.level.getBlockState(tuningPos).is(Blocks.NOTE_BLOCK)
+                    || mc.level.getBlockState(tuningPos).getValue(NoteBlock.NOTE) != tuningPitch) {
                 fail("server note pitch differs from the requested pitch; rescan"); return;
             }
             tuningPos = null;
@@ -336,7 +343,7 @@ public final class NoteBot extends Module {
         if (!validBlock(task.pos()) || !matchesInstrument(task.pos())) {
             fail("note block layout changed during tuning; rescan"); return;
         }
-        int pitch = mc.world.getBlockState(task.pos()).get(NoteBlock.NOTE);
+        int pitch = mc.level.getBlockState(task.pos()).getValue(NoteBlock.NOTE);
         if (pitch == task.targetPitch()) {
             if (++tuneIndex == layout.tuning().size()) startPlayback(player);
             return;
@@ -348,15 +355,15 @@ public final class NoteBot extends Module {
             }
             return;
         }
-        mc.interactionManager.syncSelectedSlot();
+        mc.gameMode.ensureHasSentCarriedItem();
         tuningPos = task.pos();
         tuningPitch = (pitch + 1) % 25;
         tuningStateReceived = false;
         tuningAcknowledged = false;
         writeDeadline = System.nanoTime() + RESPONSE_TIMEOUT;
-        mc.interactionManager.sendSequencedPacket(mc.world, sequence -> {
+        mc.gameMode.startPrediction(mc.level, sequence -> {
             tuningSequence = sequence;
-            var packet = new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hit, sequence);
+            var packet = new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, sequence);
             pendingWrites.add(packet);
             return packet;
         });
@@ -368,25 +375,25 @@ public final class NoteBot extends Module {
     }
 
     @EventHandler public void onApplied(NoteBotTransport.Applied event) {
-        if (event.packet() instanceof PlayerPositionLookS2CPacket) {
+        if (event.packet() instanceof ClientboundPlayerPositionPacket) {
             resetWorld();
             if (phase != Phase.LOADING && phase != Phase.ERROR) phase = Phase.IDLE;
             return;
         }
         if (tuningPos == null) return;
-        if (event.packet() instanceof BlockUpdateS2CPacket update) observeTuningState(update.getPos(), update.getState());
-        if (event.packet() instanceof ChunkDeltaUpdateS2CPacket updates) updates.visitUpdates(this::observeTuningState);
-        if (event.packet() instanceof PlayerActionResponseS2CPacket response && tuningSequence >= 0
+        if (event.packet() instanceof ClientboundBlockUpdatePacket update) observeTuningState(update.getPos(), update.getBlockState());
+        if (event.packet() instanceof ClientboundSectionBlocksUpdatePacket updates) updates.runUpdates(this::observeTuningState);
+        if (event.packet() instanceof ClientboundBlockChangedAckPacket response && tuningSequence >= 0
                 && response.sequence() >= tuningSequence) tuningAcknowledged = true;
     }
 
     private void observeTuningState(BlockPos pos, BlockState state) {
-        if (pos.equals(tuningPos)) tuningStateReceived = state.isOf(Blocks.NOTE_BLOCK) && state.get(NoteBlock.NOTE) == tuningPitch;
+        if (pos.equals(tuningPos)) tuningStateReceived = state.is(Blocks.NOTE_BLOCK) && state.getValue(NoteBlock.NOTE) == tuningPitch;
     }
 
     private Rotation sentRotation() { return NoteBotTransport.rotation(); }
 
-    private void play(ClientPlayerEntity player) {
+    private void play(LocalPlayer player) {
         NbsSong song = current.song();
         boolean keepTime = lookAt.getValue() && keepTempo.getValue();
         // 保节拍只处理本次跨过的时间段，启用时也直接丢弃之前积压的音符。
@@ -418,7 +425,7 @@ public final class NoteBot extends Module {
                 if (hit == null) {
                     // 朝向还没同步时按原节拍策略等待或跳过；实际不可用的盒子留到循环结束再重扫。
                     if (lookAt.getValue() && !keepTime && aimAt(player, pos)) return;
-                    if (!keepTime || NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue()) == null) {
+                    if (!keepTime || NoteBlockRaycast.target(player, mc.level, pos, wallCheck.getValue()) == null) {
                         unavailableKeys.add(note.key());
                     }
                 } else {
@@ -447,10 +454,10 @@ public final class NoteBot extends Module {
         }
     }
 
-    private boolean shouldRescanLayout(ClientPlayerEntity player) {
+    private boolean shouldRescanLayout(LocalPlayer player) {
         for (int key : unavailableKeys) {
             BlockPos pos = layout.blocks().get(key);
-            if (!matchesKey(pos, key) || NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue()) == null) {
+            if (!matchesKey(pos, key) || NoteBlockRaycast.target(player, mc.level, pos, wallCheck.getValue()) == null) {
                 return true;
             }
         }
@@ -470,15 +477,15 @@ public final class NoteBot extends Module {
     }
 
     // 仅转头模式要求已写入通道的朝向命中；两种模式都使用独立的墙检设置。
-    private BlockHitResult prepareHit(ClientPlayerEntity player, BlockPos pos) {
-        if (!lookAt.getValue()) return NoteBlockRaycast.target(player, mc.world, pos, wallCheck.getValue());
+    private BlockHitResult prepareHit(LocalPlayer player, BlockPos pos) {
+        if (!lookAt.getValue()) return NoteBlockRaycast.target(player, mc.level, pos, wallCheck.getValue());
         Rotation sent = sentRotation();
-        BlockHitResult hit = NoteBlockRaycast.hit(player, mc.world, pos, sent, wallCheck.getValue());
+        BlockHitResult hit = NoteBlockRaycast.hit(player, mc.level, pos, sent, wallCheck.getValue());
         if (hit != null) requestedRotation = sent;
         return hit;
     }
 
-    private void aimAtNextNote(ClientPlayerEntity player) {
+    private void aimAtNextNote(LocalPlayer player) {
         if (!lookAt.getValue()) return;
         var notes = current.song().notes();
         int end = Math.min(notes.size(), noteCursor + MAX_LOOKAHEAD_NOTES);
@@ -489,69 +496,69 @@ public final class NoteBot extends Module {
         }
     }
 
-    private boolean aimAt(ClientPlayerEntity player, BlockPos pos) {
+    private boolean aimAt(LocalPlayer player, BlockPos pos) {
         // 无法预瞄时保留当前旋转，由调用方决定跳过或报错。
-        if (!mc.world.getBlockState(pos).isOf(Blocks.NOTE_BLOCK)
-                || !player.canInteractWithBlockAt(pos, 0.0)) return false;
-        Rotation target = RotationUtils.getRotationBetweenPoints(player.getEyePos(), Vec3d.ofCenter(pos));
-        if (NoteBlockRaycast.hit(player, mc.world, pos, target, wallCheck.getValue()) == null) return false;
+        if (!mc.level.getBlockState(pos).is(Blocks.NOTE_BLOCK)
+                || !player.isWithinBlockInteractionRange(pos, 0.0)) return false;
+        Rotation target = RotationUtils.getRotationBetweenPoints(player.getEyePosition(), Vec3.atCenterOf(pos));
+        if (NoteBlockRaycast.hit(player, mc.level, pos, target, wallCheck.getValue()) == null) return false;
         Rotation sent = sentRotation();
-        if (sent == null) sent = new Rotation(player.getYaw(), player.getPitch());
-        float yaw = MathHelper.wrapDegrees(target.yaw - sent.yaw);
+        if (sent == null) sent = new Rotation(player.getYRot(), player.getXRot());
+        float yaw = Mth.wrapDegrees(target.yaw - sent.yaw);
         float pitch = target.pitch - sent.pitch;
         float step = rotationSpeed.getValue().floatValue();
-        requestedRotation = new Rotation(sent.yaw + MathHelper.clamp(yaw, -step, step),
-                sent.pitch + MathHelper.clamp(pitch, -step, step));
+        requestedRotation = new Rotation(sent.yaw + Mth.clamp(yaw, -step, step),
+                sent.pitch + Mth.clamp(pitch, -step, step));
         return true;
     }
 
     private boolean attackNoteBlock(BlockHitResult hit) {
         BlockPos pos = hit.getBlockPos();
-        if (!validBlock(pos) || mc.player.getAbilities().creativeMode
-                || !mc.player.getMainHandStack().isEmpty()
-                || mc.player.isBlockBreakingRestricted(mc.world, pos, mc.interactionManager.getCurrentGameMode())
-                || mc.world.getBlockState(pos).calcBlockBreakingDelta(mc.player, mc.world, pos) >= 1.0F) return false;
-        mc.interactionManager.syncSelectedSlot();
+        if (!validBlock(pos) || mc.player.getAbilities().instabuild
+                || !mc.player.getMainHandItem().isEmpty()
+                || mc.player.blockActionRestricted(mc.level, pos, mc.gameMode.getPlayerMode())
+                || mc.level.getBlockState(pos).getDestroyProgress(mc.player, mc.level, pos) >= 1.0F) return false;
+        mc.gameMode.ensureHasSentCarriedItem();
         writeDeadline = System.nanoTime() + RESPONSE_TIMEOUT;
-        mc.interactionManager.sendSequencedPacket(mc.world, sequence -> {
-            var packet = new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.START_DESTROY_BLOCK, pos, hit.getSide(), sequence);
+        mc.gameMode.startPrediction(mc.level, sequence -> {
+            var packet = new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, pos, hit.getDirection(), sequence);
             pendingWrites.add(packet);
             return packet;
         });
         swingHand();
-        sendTracked(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos, hit.getSide()));
+        sendTracked(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, pos, hit.getDirection()));
         return true;
     }
 
     private void swingHand() {
         // 1.21.4 has HandSwing, not 26.3's ServerboundPunch. Always preserve the protocol action.
-        if (swing.getValue()) mc.player.swingHand(Hand.MAIN_HAND);
-        else sendTracked(new HandSwingC2SPacket(Hand.MAIN_HAND));
+        if (swing.getValue()) mc.player.swing(InteractionHand.MAIN_HAND);
+        else sendTracked(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
     }
 
     private void sendTracked(Packet<?> packet) {
         pendingWrites.add(packet);
-        mc.getNetworkHandler().sendPacket(packet);
+        mc.getConnection().send(packet);
     }
 
     private boolean validBlock(BlockPos pos) {
-        return mc.world.getBlockState(pos).isOf(Blocks.NOTE_BLOCK) && mc.world.getBlockState(pos.up()).isAir()
-                && mc.world.getWorldBorder().contains(pos) && mc.player.canInteractWithBlockAt(pos, 0.0);
+        return mc.level.getBlockState(pos).is(Blocks.NOTE_BLOCK) && mc.level.getBlockState(pos.above()).isAir()
+                && mc.level.getWorldBorder().isWithinBounds(pos) && mc.player.isWithinBlockInteractionRange(pos, 0.0);
     }
 
     private boolean matchesInstrument(BlockPos pos) {
         for (var entry : layout.blocks().entrySet()) {
-            if (entry.getValue().equals(pos)) return NoteBlockMapping.instrument(entry.getKey()) == mc.world.getBlockState(pos).get(NoteBlock.INSTRUMENT);
+            if (entry.getValue().equals(pos)) return NoteBlockMapping.instrument(entry.getKey()) == mc.level.getBlockState(pos).getValue(NoteBlock.INSTRUMENT);
         }
         return false;
     }
 
     private boolean matchesKey(BlockPos pos, int key) {
-        return validBlock(pos) && NoteBlockMapping.instrument(key) == mc.world.getBlockState(pos).get(NoteBlock.INSTRUMENT)
-                && mc.world.getBlockState(pos).get(NoteBlock.NOTE) == (key & 255);
+        return validBlock(pos) && NoteBlockMapping.instrument(key) == mc.level.getBlockState(pos).getValue(NoteBlock.INSTRUMENT)
+                && mc.level.getBlockState(pos).getValue(NoteBlock.NOTE) == (key & 255);
     }
 
-    private void startPlayback(ClientPlayerEntity player) {
+    private void startPlayback(LocalPlayer player) {
         unavailableKeys.clear();
         noteCursor = 0;
         songPosition = -1.0;

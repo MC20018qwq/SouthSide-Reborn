@@ -10,9 +10,9 @@ import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.world.WorldTimeOverride;
 import java.util.StringJoiner;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public class WorldManager extends Module {
    public final Switch time = new Switch("Time", false);
@@ -25,7 +25,7 @@ public class WorldManager extends Module {
    public static boolean forceRain;
 
    private final WorldTimeOverride timeOverride = new WorldTimeOverride();
-   private ClientWorld weatherWorld;
+   private ClientLevel weatherWorld;
    private float serverRainGradient;
    private float serverThunderGradient;
    private boolean serverRaining;
@@ -58,13 +58,13 @@ public class WorldManager extends Module {
 
    @Override
    public void onEnable() {
-      timeOverride.capture(mc.world);
-      captureWeather(mc.world);
+      timeOverride.capture(mc.level);
+      captureWeather(mc.level);
    }
 
    @Override
    public void onDisable() {
-      timeOverride.restore(mc.world);
+      timeOverride.restore(mc.level);
       restoreWeather();
       weatherWorld = null;
    }
@@ -74,33 +74,33 @@ public class WorldManager extends Module {
       if (event.isSend()) {
          return;
       }
-      ClientWorld world = mc.world;
-      if (time.getValue() && event.getPacket() instanceof WorldTimeUpdateS2CPacket packet) {
+      ClientLevel world = mc.level;
+      if (time.getValue() && event.getPacket() instanceof ClientboundSetTimePacket packet) {
          event.setCancelled(true);
          mc.execute(() -> {
-            if (mc.world == world) {
+            if (mc.level == world) {
                timeOverride.acceptServerTime(world, packet);
                if (!isEnabled() || !time.getValue()) {
                   timeOverride.restore(world);
                }
             }
          });
-      } else if (weather.getValue() && event.getPacket() instanceof GameStateChangeS2CPacket packet
+      } else if (weather.getValue() && event.getPacket() instanceof ClientboundGameEventPacket packet
          && isWeatherUpdate(packet)) {
          event.setCancelled(true);
          mc.execute(() -> {
-            if (world != null && mc.world == world) {
+            if (world != null && mc.level == world) {
                if (weatherWorld != world) {
                   captureWeather(world);
                }
-               if (packet.getReason() == GameStateChangeS2CPacket.RAIN_STARTED) {
+               if (packet.getEvent() == ClientboundGameEventPacket.START_RAINING) {
                   serverRaining = true;
-               } else if (packet.getReason() == GameStateChangeS2CPacket.RAIN_STOPPED) {
+               } else if (packet.getEvent() == ClientboundGameEventPacket.STOP_RAINING) {
                   serverRaining = false;
-               } else if (packet.getReason() == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED) {
-                  serverRainGradient = packet.getValue();
-               } else if (packet.getReason() == GameStateChangeS2CPacket.THUNDER_GRADIENT_CHANGED) {
-                  serverThunderGradient = packet.getValue();
+               } else if (packet.getEvent() == ClientboundGameEventPacket.RAIN_LEVEL_CHANGE) {
+                  serverRainGradient = packet.getParam();
+               } else if (packet.getEvent() == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE) {
+                  serverThunderGradient = packet.getParam();
                }
                if (!weatherOverridden || !isEnabled() || !weather.getValue()) {
                   applyServerWeather(world);
@@ -113,16 +113,16 @@ public class WorldManager extends Module {
       }
    }
 
-   private boolean isWeatherUpdate(GameStateChangeS2CPacket packet) {
-      return packet.getReason() == GameStateChangeS2CPacket.RAIN_STARTED
-         || packet.getReason() == GameStateChangeS2CPacket.RAIN_STOPPED
-         || packet.getReason() == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED
-         || packet.getReason() == GameStateChangeS2CPacket.THUNDER_GRADIENT_CHANGED;
+   private boolean isWeatherUpdate(ClientboundGameEventPacket packet) {
+      return packet.getEvent() == ClientboundGameEventPacket.START_RAINING
+         || packet.getEvent() == ClientboundGameEventPacket.STOP_RAINING
+         || packet.getEvent() == ClientboundGameEventPacket.RAIN_LEVEL_CHANGE
+         || packet.getEvent() == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE;
    }
 
    @EventHandler
    public void onTick(TickEvent event) {
-      ClientWorld world = mc.world;
+      ClientLevel world = mc.level;
       if (weatherWorld != world) {
          captureWeather(world);
       }
@@ -144,7 +144,7 @@ public class WorldManager extends Module {
       }
    }
 
-   private void applyWeather(ClientWorld world) {
+   private void applyWeather(ClientLevel world) {
       if (!weatherOverridden) {
          captureWeather(world);
       }
@@ -152,35 +152,35 @@ public class WorldManager extends Module {
       forceSnow = weatherMode.isMode("Snow");
       forceRain = weatherMode.isMode("Rain") || weatherMode.isMode("Thunder");
       boolean raining = !weatherMode.isMode("Clear");
-      world.getLevelProperties().setRaining(raining);
-      world.setRainGradient(raining ? 1.0F : 0.0F);
-      world.setThunderGradient(weatherMode.isMode("Thunder") ? 1.0F : 0.0F);
+      world.getLevelData().setRaining(raining);
+      world.setRainLevel(raining ? 1.0F : 0.0F);
+      world.setThunderLevel(weatherMode.isMode("Thunder") ? 1.0F : 0.0F);
    }
 
-   private void captureWeather(ClientWorld world) {
+   private void captureWeather(ClientLevel world) {
       weatherWorld = world;
       weatherOverridden = false;
       forceSnow = false;
       forceRain = false;
       if (world != null) {
-         serverRainGradient = world.getRainGradient(1.0F);
-         serverThunderGradient = world.getThunderGradient(1.0F);
-         serverRaining = world.getLevelProperties().isRaining();
+         serverRainGradient = world.getRainLevel(1.0F);
+         serverThunderGradient = world.getThunderLevel(1.0F);
+         serverRaining = world.getLevelData().isRaining();
       }
    }
 
    private void restoreWeather() {
       forceSnow = false;
       forceRain = false;
-      if (weatherOverridden && weatherWorld != null && weatherWorld == mc.world) {
+      if (weatherOverridden && weatherWorld != null && weatherWorld == mc.level) {
          applyServerWeather(weatherWorld);
       }
       weatherOverridden = false;
    }
 
-   private void applyServerWeather(ClientWorld world) {
-      world.getLevelProperties().setRaining(serverRaining);
-      world.setRainGradient(serverRainGradient);
-      world.setThunderGradient(serverThunderGradient);
+   private void applyServerWeather(ClientLevel world) {
+      world.getLevelData().setRaining(serverRaining);
+      world.setRainLevel(serverRainGradient);
+      world.setThunderLevel(serverThunderGradient);
    }
 }

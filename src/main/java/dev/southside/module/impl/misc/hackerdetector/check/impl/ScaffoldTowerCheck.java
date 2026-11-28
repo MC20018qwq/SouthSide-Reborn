@@ -2,9 +2,8 @@ package dev.southside.module.impl.misc.hackerdetector.check.impl;
 
 import dev.southside.module.impl.misc.hackerdetector.check.NormalCheck;
 import dev.southside.module.impl.misc.hackerdetector.player.PlayerData;
-
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class ScaffoldTowerCheck implements NormalCheck {
    private static final int TOWER_COOLDOWN_TICKS = 50;
@@ -15,18 +14,18 @@ public class ScaffoldTowerCheck implements NormalCheck {
 
    @Override
    public void onUpdate(PlayerData profile) {
-      PlayerEntity player = profile.getPlayer();
-      int age = player.age;
+      Player player = profile.getPlayer();
+      int age = player.tickCount;
       if (profile.getTargetBlockPos() == null || profile.getPlacementTimestamps().isEmpty()) {
          return;
       }
       if (profile.getLastTargetBlockY() != -1 && profile.getTargetBlockPos().getY() > profile.getLastTargetBlockY()) {
          profile.setLastTowerRiseTick(age);
       }
-      Vec3d velocity = player.getVelocity();
+      Vec3 velocity = player.getDeltaMovement();
       double speed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
       boolean moving = speed > MOVE_SPEED_THRESHOLD;
-      boolean jumping = !player.isOnGround() && velocity.y > JUMP_VELOCITY_THRESHOLD;
+      boolean jumping = !player.onGround() && velocity.y > JUMP_VELOCITY_THRESHOLD;
       boolean towerCooldownExpired = age - profile.getLastTowerRiseTick() > TOWER_COOLDOWN_TICKS;
       if (moving && jumping && towerCooldownExpired) {
          int jumps = profile.getTowerJumpCount() + 1;

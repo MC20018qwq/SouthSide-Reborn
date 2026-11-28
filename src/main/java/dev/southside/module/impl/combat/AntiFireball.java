@@ -10,9 +10,9 @@ import dev.southside.module.Module;
 import dev.southside.module.impl.movement.LongJump;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.FireballEntity;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 
 public class AntiFireball extends Module {
    public final Switch antiVelocity = new Switch("Anti Velocity", false);
@@ -24,22 +24,22 @@ public class AntiFireball extends Module {
    }
 
    private boolean isNearbyThreatFireball(Entity entity) {
-      return entity instanceof FireballEntity fireball
+      return entity instanceof LargeFireball fireball
          && minecraftClient.player.distanceTo(entity) < 6.0F
          && (!this.ignoreSelf.getValue() || fireball.getOwner() != minecraftClient.player);
    }
 
    @EventHandler
    public void onMotion(MotionEvent event) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return;
       }
       if (Southside.INSTANCE.getModuleManager().getModuleByClass(LongJump.class).isEnabled() || event.getPhase() != Stage.PRE) {
          return;
       }
-      Optional<FireballEntity> threat = StreamSupport.stream(minecraftClient.world.getEntities().spliterator(), true)
+      Optional<LargeFireball> threat = StreamSupport.stream(minecraftClient.level.entitiesForRendering().spliterator(), true)
          .filter(this::isNearbyThreatFireball)
-         .map(FireballEntity.class::cast)
+         .map(LargeFireball.class::cast)
          .findFirst();
       Velocity velocity = Southside.INSTANCE.getModuleManager().getModuleByClass(Velocity.class);
       boolean velocityEnabled = velocity.isEnabled();
@@ -56,10 +56,10 @@ public class AntiFireball extends Module {
             this.velocityEnabledByModule = true;
          }
       } else {
-         FireballEntity fireball = threat.get();
-         if (minecraftClient.interactionManager != null) {
-            minecraftClient.interactionManager.attackEntity(minecraftClient.player, fireball);
-            minecraftClient.player.swingHand(Hand.MAIN_HAND);
+         LargeFireball fireball = threat.get();
+         if (minecraftClient.gameMode != null) {
+            minecraftClient.gameMode.attack(minecraftClient.player, fireball);
+            minecraftClient.player.swing(InteractionHand.MAIN_HAND);
          }
       }
    }

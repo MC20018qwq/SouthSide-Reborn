@@ -37,7 +37,7 @@ import dev.southside.orbit.EventHandler;
 import java.util.Deque;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedDeque;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Util;
 
 public final class GuiUtils {
@@ -88,9 +88,9 @@ public final class GuiUtils {
    private void onRenderEvent(RenderEvent event) {
       if (event.phase == Stage.PRE) {
          if (time == -1L) {
-            time = Util.getMeasuringTimeMs();
+            time = Util.getMillis();
          } else {
-            long currentTime = Util.getMeasuringTimeMs();
+            long currentTime = Util.getMillis();
             deltaTime = currentTime - time;
             time = currentTime;
          }

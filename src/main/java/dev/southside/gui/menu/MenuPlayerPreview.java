@@ -1,28 +1,28 @@
 package dev.southside.gui.menu;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.SkinTextures;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Fixed-size player preview, including its animation and pointer interactions. */
 public final class MenuPlayerPreview {
-    private static final int LIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+    private static final int LIGHT = LightTexture.FULL_BRIGHT;
     private static final float SEATED_LEAN = -0.16F;
     private static final float LEAN_SIN = (float) Math.sin(SEATED_LEAN);
     private static final float LEAN_COS = (float) Math.cos(SEATED_LEAN);
@@ -34,8 +34,8 @@ public final class MenuPlayerPreview {
     private final Matrix4f headPose = new Matrix4f();
     private final Vector3f point = new Vector3f();
     private final List<HitPart> hitParts = new ArrayList<>();
-    private LoadedEntityModels loadedModels;
-    private PlayerEntityModel slimModel;
+    private EntityModelSet loadedModels;
+    private PlayerModel slimModel;
     private float unit = 1;
     private float pointerX, pointerY, follow;
     private float visibility = 1;
@@ -53,60 +53,59 @@ public final class MenuPlayerPreview {
         this.showPlayer = showPlayer;
         pointerX = mouseX;
         pointerY = mouseY;
-        float frameTime = Float.isFinite(dt) ? MathHelper.clamp(dt, 0, 0.05F) : 0;
+        float frameTime = Float.isFinite(dt) ? Mth.clamp(dt, 0, 0.05F) : 0;
         follow = 1 - (float) Math.exp(-frameTime * 9);
         visibility += ((showPlayer ? 1 : 0) - visibility) * follow;
-        hitBoxValid = false;
         if (!showPlayer) releasePointer();
     }
 
-    public void render(MatrixStack matrices, VertexConsumerProvider consumers, float time, long now, float unit) {
+    public void render(PoseStack matrices, MultiBufferSource consumers, float time, long now, float unit) {
         this.unit = Math.max(1, unit);
         hitBoxValid = false;
         hitParts.clear();
         if (visibility <= 0.005F) return;
 
-        LoadedEntityModels models = MinecraftClient.getInstance().getLoadedEntityModels();
+        EntityModelSet models = Minecraft.getInstance().getEntityModels();
         if (models != loadedModels) {
             loadedModels = models;
-            slimModel = new PlayerEntityModel(models.getModelPart(EntityModelLayers.PLAYER_SLIM), true);
+            slimModel = new PlayerModel(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
         }
-        SkinTextures textures = skin.get();
-        PlayerEntityModel model = slimModel;
-        model.resetTransforms();
-        model.setVisible(true);
+        PlayerSkin textures = skin.get();
+        PlayerModel model = slimModel;
+        model.resetPose();
+        model.setAllVisible(true);
         applySeatedPose(model);
         // Let the legs hang diagonally over the edge, with only a small idle movement.
-        model.leftLeg.pitch = SEATED_LEG_PITCH + (float) Math.sin(time * 1.6F) * 0.035F;
-        model.rightLeg.pitch = SEATED_LEG_PITCH + (float) Math.sin(time * 1.6F + Math.PI) * 0.035F;
-        model.leftLeg.yaw = -0.31415927F;
-        model.rightLeg.yaw = 0.31415927F;
-        model.leftLeg.roll = -0.07853982F;
-        model.rightLeg.roll = 0.07853982F;
+        model.leftLeg.xRot = SEATED_LEG_PITCH + (float) Math.sin(time * 1.6F) * 0.035F;
+        model.rightLeg.xRot = SEATED_LEG_PITCH + (float) Math.sin(time * 1.6F + Math.PI) * 0.035F;
+        model.leftLeg.yRot = -0.31415927F;
+        model.rightLeg.yRot = 0.31415927F;
+        model.leftLeg.zRot = -0.07853982F;
+        model.rightLeg.zRot = 0.07853982F;
         applyWave(model.rightArm, now - waveStarted);
 
-        matrices.push();
+        matrices.pushPose();
         try {
             matrices.translate(0.55F, 0.82F - (1 - visibility) * 0.35F, 1.10F);
             matrices.scale(visibility, -visibility, -visibility);
-            headPose.set(matrices.peek().getPositionMatrix()).translate(
-                    model.head.pivotX / 16F, model.head.pivotY / 16F, model.head.pivotZ / 16F);
+            headPose.set(matrices.last().pose()).translate(
+                    model.head.x / 16F, model.head.y / 16F, model.head.z / 16F);
             look.update(headPose, pointerX, pointerY, this.unit, follow);
-            model.head.yaw = look.yaw();
-            model.head.pitch = look.pitch();
-            updateGroinHitBox(matrices.peek().getPositionMatrix());
+            model.head.yRot = look.yaw();
+            model.head.xRot = look.pitch();
+            updateGroinHitBox(matrices.last().pose());
             updateHeadHitBox(matrices, model.head);
             updatePartHitBoxes(matrices, model);
-            int overlay = now - hurtAt < 450 ? OverlayTexture.getUv(0, true) : OverlayTexture.DEFAULT_UV;
-            model.render(matrices, consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(textures.texture())),
+            int overlay = now - hurtAt < 450 ? OverlayTexture.pack(0, true) : OverlayTexture.NO_OVERLAY;
+            model.renderToBuffer(matrices, consumers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(textures.body().texturePath())),
                     LIGHT, overlay, 0xFFFFFFFF);
             hitBoxValid = true;
         } finally {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
-    public void renderEffects(DrawContext context, long now) {
+    public void renderEffects(GuiGraphics context, long now) {
         if (showPlayer && hitBoxValid) {
             hearts.render(context, now, (headLeft + headRight) * 0.5F, headTop, unit);
         }
@@ -118,34 +117,34 @@ public final class MenuPlayerPreview {
         float settle = 1 - smoothStep((elapsed - 1350) / 450F);
         float weight = lift * settle;
         // Raise one hand, wave three times, then return to the supported resting pose.
-        float phase = MathHelper.clamp((elapsed - 300) / 1050F, 0, 1);
-        arm.pitch = MathHelper.lerp(weight, RESTING_ARM_PITCH, -2.40F);
-        arm.roll += weight * (0.28F + (float) Math.sin(phase * Math.PI * 6) * 0.24F);
+        float phase = Mth.clamp((elapsed - 300) / 1050F, 0, 1);
+        arm.xRot = Mth.lerp(weight, RESTING_ARM_PITCH, -2.40F);
+        arm.zRot += weight * (0.28F + (float) Math.sin(phase * Math.PI * 6) * 0.24F);
     }
 
     private static float smoothStep(float value) {
-        float t = MathHelper.clamp(value, 0, 1);
+        float t = Mth.clamp(value, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    private static void applySeatedPose(PlayerEntityModel model) {
+    private static void applySeatedPose(PlayerModel model) {
         // Lean around the hips, keeping the seat and legs anchored to the island edge.
         leanUpperPart(model.body);
         leanUpperPart(model.head);
         leanUpperPart(model.leftArm);
         leanUpperPart(model.rightArm);
-        model.body.pitch = SEATED_LEAN;
-        model.leftArm.roll = -0.08F;
-        model.rightArm.roll = 0.08F;
-        model.leftArm.pitch = RESTING_ARM_PITCH;
-        model.rightArm.pitch = RESTING_ARM_PITCH;
+        model.body.xRot = SEATED_LEAN;
+        model.leftArm.zRot = -0.08F;
+        model.rightArm.zRot = 0.08F;
+        model.leftArm.xRot = RESTING_ARM_PITCH;
+        model.rightArm.xRot = RESTING_ARM_PITCH;
     }
 
     private static void leanUpperPart(ModelPart part) {
-        float relativeY = part.pivotY - 12;
-        float z = part.pivotZ;
-        part.pivotY = 12 + relativeY * LEAN_COS - z * LEAN_SIN;
-        part.pivotZ = relativeY * LEAN_SIN + z * LEAN_COS;
+        float relativeY = part.y - 12;
+        float z = part.z;
+        part.y = 12 + relativeY * LEAN_COS - z * LEAN_SIN;
+        part.z = relativeY * LEAN_SIN + z * LEAN_COS;
     }
 
     public float visibility() {
@@ -168,14 +167,14 @@ public final class MenuPlayerPreview {
         }
     }
 
-    private void updateHeadHitBox(MatrixStack matrices, ModelPart head) {
+    private void updateHeadHitBox(PoseStack matrices, ModelPart head) {
         headLeft = headTop = Float.POSITIVE_INFINITY;
         headRight = headBottom = Float.NEGATIVE_INFINITY;
-        matrices.push();
+        matrices.pushPose();
         try {
             // Use the rendered head transform, including pointer tracking and the hat layer.
-            head.rotate(matrices);
-            Matrix4f pose = matrices.peek().getPositionMatrix();
+            head.translateAndRotate(matrices);
+            Matrix4f pose = matrices.last().pose();
             for (int x = -1; x <= 1; x += 2) {
                 for (int y = -1; y <= 1; y += 2) {
                     for (int z = -1; z <= 1; z += 2) {
@@ -189,18 +188,18 @@ public final class MenuPlayerPreview {
                 }
             }
         } finally {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
-    private void updatePartHitBoxes(MatrixStack matrices, PlayerEntityModel model) {
-        model.getRootPart().forEachCuboid(matrices, (entry, path, index, cuboid) -> {
+    private void updatePartHitBoxes(PoseStack matrices, PlayerModel model) {
+        model.root().visit(matrices, (entry, path, index, cuboid) -> {
             float minX = Float.POSITIVE_INFINITY, minY = minX, minZ = minX;
             float maxX = Float.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
             // Actual vertices include the skin's jacket, sleeves and hat dilation.
-            for (var side : cuboid.sides) {
+            for (var side : cuboid.polygons) {
                 for (var vertex : side.vertices()) {
-                    Vector3f position = vertex.pos();
+                    Vector3f position = new Vector3f(vertex.x(), vertex.y(), vertex.z());
                     minX = Math.min(minX, position.x);
                     minY = Math.min(minY, position.y);
                     minZ = Math.min(minZ, position.z);
@@ -210,10 +209,10 @@ public final class MenuPlayerPreview {
                 }
             }
             if (!Float.isFinite(minX)) return;
-            Matrix4f inverse = new Matrix4f(entry.getPositionMatrix()).invert();
+            Matrix4f inverse = new Matrix4f(entry.pose()).invert();
             if (!inverse.isFinite()) return;
             hitParts.add(new HitPart(inverse,
-                    new Box(minX / 16F, minY / 16F, minZ / 16F, maxX / 16F, maxY / 16F, maxZ / 16F),
+                    new AABB(minX / 16F, minY / 16F, minZ / 16F, maxX / 16F, maxY / 16F, maxZ / 16F),
                     path.equals("/head") || path.startsWith("/head/")));
         });
     }
@@ -229,7 +228,7 @@ public final class MenuPlayerPreview {
         for (HitPart part : hitParts) {
             MenuPointerRay ray = MenuPointerRay.fromScreen(part.inverse, x, y);
             if (ray == null) continue;
-            var intersection = part.bounds.raycast(ray.start(), ray.end());
+            var intersection = part.bounds.clip(ray.start(), ray.end());
             if (intersection.isEmpty()) continue;
             double fraction = ray.fraction(intersection.get());
             if (closest != null && fraction >= closest.fraction) continue;
@@ -265,7 +264,7 @@ public final class MenuPlayerPreview {
         pointerCaptured = false;
         if (!canInteract()) return true;
         if (pointerTravel < 4) {
-            long now = Util.getMeasuringTimeMs();
+            long now = Util.getMillis();
             switch (pressedTarget) {
                 case HEAD -> hearts.emit(now);
                 case GROIN -> {
@@ -293,6 +292,6 @@ public final class MenuPlayerPreview {
 
     private enum ClickTarget { HEAD, BODY, GROIN }
 
-    private record HitPart(Matrix4f inverse, Box bounds, boolean head) {}
+    private record HitPart(Matrix4f inverse, AABB bounds, boolean head) {}
     private record PlayerHit(double fraction, ClickTarget target) {}
 }

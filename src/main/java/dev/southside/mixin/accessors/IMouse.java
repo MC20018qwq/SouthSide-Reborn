@@ -1,18 +1,18 @@
 package dev.southside.mixin.accessors;
 
-import net.minecraft.client.Mouse;
-import net.minecraft.client.input.Scroller;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.ScrollWheelHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin({Mouse.class})
+@Mixin({MouseHandler.class})
 public interface IMouse {
-   @Accessor("cursorDeltaY")
+   @Accessor("accumulatedDY")
    double getCursorDeltaY();
 
-   @Accessor("cursorDeltaX")
+   @Accessor("accumulatedDX")
    double getCursorDeltaX();
 
-   @Accessor("scroller")
-   Scroller getScroller();
+   @Accessor("scrollWheelHandler")
+   ScrollWheelHandler getScroller();
 }

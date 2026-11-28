@@ -24,18 +24,18 @@ public class Speed extends Module {
 
    @EventHandler
    public void onStrafe(StrafeEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
-      if (mc.player.isOnGround()) {
-         mc.player.jump();
+      if (mc.player.onGround()) {
+         mc.player.jumpFromGround();
       }
-      mc.options.sneakKey.setPressed(PlayerUtils.offGroundTicks >= 2
-         && PlayerUtils.offGroundTicks % 2 == 0 && !mc.player.isOnGround());
+      mc.options.keyShift.setDown(PlayerUtils.offGroundTicks >= 2
+         && PlayerUtils.offGroundTicks % 2 == 0 && !mc.player.onGround());
    }
 
    @Override
    public void onDisable() {
-      mc.options.sneakKey.setPressed(KeyBindHandler.isPhysicallyPressed(mc.options.sneakKey));
+      mc.options.keyShift.setDown(KeyBindHandler.isPhysicallyPressed(mc.options.keyShift));
    }
 }

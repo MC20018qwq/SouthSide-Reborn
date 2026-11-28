@@ -27,27 +27,28 @@
 package cc.polyfrost.oneconfig.platform.impl;
 
 import cc.polyfrost.oneconfig.platform.Platform;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLLoader;
+import net.minecraft.client.Minecraft;
 
 public class PlatformImpl implements Platform {
    @Override
    public Loader getLoader() {
-      return Loader.FABRIC;
+      return Loader.FORGE;
    }
 
    @Override
    public boolean isCallingFromMinecraftThread() {
-      return MinecraftClient.getInstance().isOnThread();
+      return Minecraft.getInstance().isSameThread();
    }
 
    @Override
    public int getMinecraftVersion() {
-      return 12040;
+      return 12111;
    }
 
    @Override
    public boolean isDevelopmentEnvironment() {
-      return FabricLoader.getInstance().isDevelopmentEnvironment();
+      return !FMLLoader.getCurrent().isProduction();
    }
 }

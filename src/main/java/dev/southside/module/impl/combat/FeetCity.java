@@ -12,20 +12,20 @@ import dev.southside.utils.BlockBreaker;
 import dev.southside.utils.misc.Pair;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.types.Rotation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.rotation.RotationUtils;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
 
 public class FeetCity extends Module {
    public final Slider range = new Slider("Range", 4.0, 2.5, 6.0, 0.1);
@@ -49,9 +49,9 @@ public class FeetCity extends Module {
    @EventHandler
    public void onTick(TickEvent event) {
       if (event.getState() == Stage.POST
-         || MinecraftClient.getInstance() == null
-         || MinecraftClient.getInstance().player == null
-         || MinecraftClient.getInstance().world == null) {
+         || Minecraft.getInstance() == null
+         || Minecraft.getInstance().player == null
+         || Minecraft.getInstance().level == null) {
          return;
       }
       this.blockBreaker.tickBreaking();
@@ -72,13 +72,13 @@ public class FeetCity extends Module {
    }
 
    public FeetTarget findTarget() {
-      if (minecraftClient.world == null || minecraftClient.player == null) {
+      if (minecraftClient.level == null || minecraftClient.player == null) {
          return null;
       }
-      PlayerEntity closestPlayer = null;
+      Player closestPlayer = null;
       BlockPos closestBlock = null;
       double closestDistanceSquared = Double.MAX_VALUE;
-      for (PlayerEntity candidate : minecraftClient.world.getPlayers()) {
+      for (Player candidate : minecraftClient.level.players()) {
          if (candidate == minecraftClient.player || candidate == null || !candidate.isAlive() || candidate.isSpectator()
             || !TargetFilter.isValidTarget(candidate)) {
             continue;
@@ -87,7 +87,7 @@ public class FeetCity extends Module {
          if (feetBlock == null) {
             continue;
          }
-         double distanceSquared = minecraftClient.player.getPos().squaredDistanceTo(Vec3d.ofCenter(feetBlock));
+         double distanceSquared = minecraftClient.player.position().distanceToSqr(Vec3.atCenterOf(feetBlock));
          double maxRange = this.range.getValue().doubleValue();
          if (!(distanceSquared > maxRange * maxRange) && (closestPlayer == null || distanceSquared < closestDistanceSquared)) {
             closestPlayer = candidate;
@@ -98,42 +98,42 @@ public class FeetCity extends Module {
       return closestPlayer != null && closestBlock != null ? new FeetTarget(closestPlayer, closestBlock) : null;
    }
 
-   public BlockPos getFeetBlock(PlayerEntity player) {
-      if (minecraftClient.world == null) {
+   public BlockPos getFeetBlock(Player player) {
+      if (minecraftClient.level == null) {
          return null;
       }
-      BlockPos feetBlock = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
+      BlockPos feetBlock = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());
       if (this.isBreakableBlock(feetBlock)) {
          return feetBlock;
       }
-      BlockPos blockBelow = feetBlock.down();
+      BlockPos blockBelow = feetBlock.below();
       return this.isBreakableBlock(blockBelow) ? blockBelow : null;
    }
 
    public boolean isBreakableBlock(BlockPos pos) {
-      if (minecraftClient.world == null) {
+      if (minecraftClient.level == null) {
          return false;
       }
-      BlockState state = minecraftClient.world.getBlockState(pos);
-      return !state.isAir() && state.getHardness(minecraftClient.world, pos) >= 0.0F;
+      BlockState state = minecraftClient.level.getBlockState(pos);
+      return !state.isAir() && state.getDestroySpeed(minecraftClient.level, pos) >= 0.0F;
    }
 
    public boolean isWithinRange(BlockPos pos) {
       if (minecraftClient.player == null) {
          return false;
       }
-      double distanceSquared = minecraftClient.player.getPos().squaredDistanceTo(Vec3d.ofCenter(pos));
+      double distanceSquared = minecraftClient.player.position().distanceToSqr(Vec3.atCenterOf(pos));
       double maxRange = this.range.getValue().doubleValue();
       return distanceSquared <= maxRange * maxRange;
    }
 
    public boolean canSeeBlock(BlockPos pos) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return false;
       }
-      Vec3d eyePos = minecraftClient.player.getEyePos();
-      BlockHitResult hit = minecraftClient.world.raycast(
-         new RaycastContext(eyePos, Vec3d.ofCenter(pos), ShapeType.COLLIDER, FluidHandling.NONE, minecraftClient.player)
+      Vec3 eyePos = minecraftClient.player.getEyePosition();
+      BlockHitResult hit = minecraftClient.level.clip(
+         new ClipContext(eyePos, Vec3.atCenterOf(pos), Block.COLLIDER, Fluid.NONE, minecraftClient.player)
       );
       return hit.getType() == Type.MISS || hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos);
    }
@@ -142,21 +142,21 @@ public class FeetCity extends Module {
       if (minecraftClient.player == null) {
          return null;
       }
-      if (minecraftClient.player.raycast(5.0, minecraftClient.getRenderTickCounter().getTickDelta(false), false) instanceof BlockHitResult hit
+      if (minecraftClient.player.pick(5.0, minecraftClient.getDeltaTracker().getGameTimeDeltaPartialTick(false), false) instanceof BlockHitResult hit
          && hit.getBlockPos().equals(pos)) {
-         return hit.getSide();
+         return hit.getDirection();
       }
-      Vec3d eyePos = minecraftClient.player.getEyePos();
-      Vec3d delta = Vec3d.ofCenter(pos).subtract(eyePos);
-      return Direction.getFacing(delta.x, delta.y, delta.z).getOpposite();
+      Vec3 eyePos = minecraftClient.player.getEyePosition();
+      Vec3 delta = Vec3.atCenterOf(pos).subtract(eyePos);
+      return Direction.getApproximateNearest(delta.x, delta.y, delta.z).getOpposite();
    }
 
    public void breakTargetBlock(BlockPos pos) {
-      if (minecraftClient.world == null || minecraftClient.interactionManager == null || minecraftClient.player == null) {
+      if (minecraftClient.level == null || minecraftClient.gameMode == null || minecraftClient.player == null) {
          return;
       }
-      BlockState state = minecraftClient.world.getBlockState(pos);
-      if (state.isAir() || state.getHardness(minecraftClient.world, pos) < 0.0F) {
+      BlockState state = minecraftClient.level.getBlockState(pos);
+      if (state.isAir() || state.getDestroySpeed(minecraftClient.level, pos) < 0.0F) {
          this.stopBreaking();
          return;
       }
@@ -167,7 +167,7 @@ public class FeetCity extends Module {
          return;
       }
       Rotation rotation = RotationUtils.getRotationByVector(
-         RotationUtils.client.player.getEyePos(), Vec3d.ofCenter(pos).add(Vec3d.of(side.getVector()).multiply(0.5)), false
+         RotationUtils.client.player.getEyePosition(), Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.5)), false
       );
       if (rotation != null) {
          RotationUtils.rotationList.add(new Pair<>(rotation, 1));
@@ -175,8 +175,8 @@ public class FeetCity extends Module {
       if (!this.blockBreaker.isBreakingAt(pos)) {
          this.blockBreaker.startBreaking(pos, side, this.extraDelayMs.getValue().longValue(), this::onBreakFinished);
       }
-      if (this.swing.getValue() && minecraftClient.player.handSwingProgress <= 0.0F) {
-         minecraftClient.player.swingHand(Hand.MAIN_HAND);
+      if (this.swing.getValue() && minecraftClient.player.attackAnim <= 0.0F) {
+         minecraftClient.player.swing(InteractionHand.MAIN_HAND);
       }
    }
 
@@ -187,20 +187,20 @@ public class FeetCity extends Module {
       int bestSlot = -1;
       float bestSpeed = 1.0F;
       for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         ItemStack stack = minecraftClient.player.getInventory().getItem(slot);
          if (!stack.isEmpty()) {
-            float speed = stack.getMiningSpeedMultiplier(state);
+            float speed = stack.getDestroySpeed(state);
             if (speed > bestSpeed) {
                bestSpeed = speed;
                bestSlot = slot;
             }
          }
       }
-      if (bestSlot != -1 && minecraftClient.player.getInventory().selectedSlot != bestSlot) {
+      if (bestSlot != -1 && minecraftClient.player.getInventory().getSelectedSlot() != bestSlot) {
          if (this.previousSlot == -1) {
-            this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
+            this.previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
          }
-         minecraftClient.player.getInventory().selectedSlot = bestSlot;
+         minecraftClient.player.getInventory().setSelectedSlot(bestSlot);
       }
    }
 
@@ -215,11 +215,11 @@ public class FeetCity extends Module {
 
    public void restoreSlot() {
       if (minecraftClient.player != null && this.previousSlot != -1) {
-         minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+         minecraftClient.player.getInventory().setSelectedSlot(this.previousSlot);
          this.previousSlot = -1;
       }
    }
 
-   public record FeetTarget(PlayerEntity player, BlockPos blockPos) {
+   public record FeetTarget(Player player, BlockPos blockPos) {
    }
 }

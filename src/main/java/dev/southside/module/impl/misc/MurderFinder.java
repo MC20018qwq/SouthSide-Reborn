@@ -16,11 +16,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.SwordItem;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public class MurderFinder extends Module {
     private static final Set<Entity> murdererEntities = new HashSet<>();
@@ -38,17 +37,17 @@ public class MurderFinder extends Module {
 
     @EventHandler
     public void onTick(TickEvent event) {
-        if (mc.world == null || mc.player == null) {
+        if (mc.level == null || mc.player == null) {
             return;
         }
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living) || living == mc.player
                     || entity instanceof FakePlayerEntity || !TargetFilter.isTargetTypeEnabled(entity)) {
                 continue;
             }
-            UUID uuid = living.getUuid();
-            ItemStack mainHand = living.getMainHandStack();
-            ItemStack offHand = living.getOffHandStack();
+            UUID uuid = living.getUUID();
+            ItemStack mainHand = living.getMainHandItem();
+            ItemStack offHand = living.getOffhandItem();
             String heldItems = itemSignature(mainHand) + "|" + itemSignature(offHand);
             if (!heldItems.equals(lastHeldItems.get(uuid))) {
                 detectedUuids.remove(uuid);
@@ -64,13 +63,13 @@ public class MurderFinder extends Module {
     }
 
     private void checkMurderItem(LivingEntity entity, ItemStack stack) {
-        if (stack.isEmpty() || detectedUuids.contains(entity.getUuid()) || !(stack.getItem() instanceof SwordItem)) {
+        if (stack.isEmpty() || detectedUuids.contains(entity.getUUID()) || !(dev.southside.utils.ItemKinds.isSword(stack.getItem()))) {
             return;
         }
         murdererEntities.add(entity);
-        detectedUuids.add(entity.getUuid());
-        String name = entity instanceof PlayerEntity player && player.getGameProfile() != null
-                ? player.getGameProfile().getName() : entity.getDisplayName().getString();
+        detectedUuids.add(entity.getUUID());
+        String name = entity instanceof Player player && player.getGameProfile() != null
+                ? player.getGameProfile().name() : entity.getDisplayName().getString();
         EaseInOutQuad animation = new EaseInOutQuad(4000, 0.0F, 1.0F, false);
         Notifications.INSTANCE.send("Murder Finder!", name + " is Murder", Notification.iconWarn,
                 4000.0F, () -> Notification.getAnimationProgress(animation));

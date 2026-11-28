@@ -66,7 +66,7 @@ def split_release(full_jar, source_classes, mapping, reference_repairs, parser, 
     # The early login closure must be complete even after encrypted reflective
     # calls remove their target from the transformed class's constant pool.
     early = {name for name in source_classes if name.startswith('dev/southside/cloud/')}
-    early.add('wtf/southside/NativeWebsocketClient')
+    early.add('dev/southside/bootstrap/NativeWebsocketClient')
     pending = list(early)
     while pending:
         parsed = source_classes[pending.pop()]

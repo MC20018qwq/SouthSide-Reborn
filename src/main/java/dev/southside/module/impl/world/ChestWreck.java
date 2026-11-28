@@ -23,29 +23,28 @@ import dev.southside.world.ChestTracker;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.EmptyBlockView;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class ChestWreck extends Module {
    private static final List<Block> BLACKLISTED_BLOCKS = Arrays.asList(
@@ -82,12 +81,12 @@ public class ChestWreck extends Module {
 
    @EventHandler
    public void onUpdate(RotationEvent event) {
-      if (minecraftClient.currentScreen != null) {
+      if (minecraftClient.screen != null) {
          this.delayTimer.reset();
          return;
       }
       if (!this.delayTimer.hasPassed(this.nextDelay) || minecraftClient.player == null
-         || minecraftClient.world == null || minecraftClient.interactionManager == null) {
+         || minecraftClient.level == null || minecraftClient.gameMode == null) {
          return;
       }
       ModuleManager modules = Southside.INSTANCE.getModuleManager();
@@ -97,7 +96,7 @@ public class ChestWreck extends Module {
          this.delayTimer.reset();
          return;
       }
-      if (this.placingPending && minecraftClient.player.lastSneaking) {
+      if (this.placingPending && minecraftClient.player.input.keyPresses.shift()) {
          this.placeAboveChest();
          return;
       }
@@ -112,23 +111,23 @@ public class ChestWreck extends Module {
    private void placeAboveChest() {
       if (!((double)(this.pendingChest.getY() + 1) > minecraftClient.player.getY() + (double)minecraftClient.player.getEyeHeight(minecraftClient.player.getPose()))) {
          BlockHitResult hit = new BlockHitResult(Scaffold.getVec3(this.pendingChest, Direction.UP), Direction.UP, this.pendingChest, false);
-         ActionResult result = minecraftClient.interactionManager.interactBlock(minecraftClient.player, this.placementSlot.hand(), hit);
-         if (result == ActionResult.SUCCESS) {
-            minecraftClient.player.swingHand(this.placementSlot.hand());
+         InteractionResult result = minecraftClient.gameMode.useItemOn(minecraftClient.player, this.placementSlot.hand(), hit);
+         if (result == InteractionResult.SUCCESS) {
+            minecraftClient.player.swing(this.placementSlot.hand());
          }
-         if (this.placementSlot.hand() != Hand.OFF_HAND) {
-            minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+         if (this.placementSlot.hand() != InteractionHand.OFF_HAND) {
+            minecraftClient.player.getInventory().setSelectedSlot(this.previousSlot);
          }
       }
       this.delayTimer.reset();
       this.updateDelay();
-      minecraftClient.options.sneakKey.setPressed(this.previousSneakState);
-      minecraftClient.player.setSneaking(this.previousSneakState);
+      minecraftClient.options.keyShift.setDown(this.previousSneakState);
+      minecraftClient.player.setShiftKeyDown(this.previousSneakState);
       this.placingPending = false;
    }
 
    private void preparePlacement(BlockPos chest) {
-      this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
+      this.previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
       this.placementSlot = null;
       this.placementSlot = this.findPlacementSlot();
       if (this.placementSlot == null || !this.placementSlot.hasBlockItem()) {
@@ -137,7 +136,7 @@ public class ChestWreck extends Module {
       if (!((double)(chest.getY() + 1) < minecraftClient.player.getY() + (double)minecraftClient.player.getEyeHeight(minecraftClient.player.getPose()))) {
          return;
       }
-      Vec3d aimPoint = this.findAimPoint(chest);
+      Vec3 aimPoint = this.findAimPoint(chest);
       if (aimPoint == null) {
          return;
       }
@@ -148,42 +147,42 @@ public class ChestWreck extends Module {
       }
       RotationUtils.rotationList.add(new Pair<>(rotation, 0));
       RotationUtils.strafeFixMode = Southside.INSTANCE.getModuleManager().getModuleByClass(StrafeFix.class).resolveMoveFixMode();
-      if (this.placementSlot.hand() != Hand.OFF_HAND) {
-         minecraftClient.player.getInventory().selectedSlot = this.placementSlot.inventorySlot();
+      if (this.placementSlot.hand() != InteractionHand.OFF_HAND) {
+         minecraftClient.player.getInventory().setSelectedSlot(this.placementSlot.inventorySlot());
       }
       this.pendingChest = chest;
       this.placingPending = true;
-      this.previousSneakState = minecraftClient.options.sneakKey.isPressed();
-      minecraftClient.options.sneakKey.setPressed(true);
-      minecraftClient.player.setSneaking(true);
+      this.previousSneakState = minecraftClient.options.keyShift.isDown();
+      minecraftClient.options.keyShift.setDown(true);
+      minecraftClient.player.setShiftKeyDown(true);
    }
 
    private BlockPlacementSlot findPlacementSlot() {
-      ItemStack offhand = minecraftClient.player.getOffHandStack();
-      if (offhand.getItem() instanceof BlockItem && isPlaceableBlockItem(minecraftClient.player.getOffHandStack().getItem())) {
-         return new BlockPlacementSlot(45, Hand.OFF_HAND);
+      ItemStack offhand = minecraftClient.player.getOffhandItem();
+      if (offhand.getItem() instanceof BlockItem && isPlaceableBlockItem(minecraftClient.player.getOffhandItem().getItem())) {
+         return new BlockPlacementSlot(45, InteractionHand.OFF_HAND);
       }
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
-      if (mainHand.getItem() instanceof BlockItem && isPlaceableBlockItem(minecraftClient.player.getMainHandStack().getItem())) {
-         return new BlockPlacementSlot(minecraftClient.player.getInventory().selectedSlot, Hand.MAIN_HAND);
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
+      if (mainHand.getItem() instanceof BlockItem && isPlaceableBlockItem(minecraftClient.player.getMainHandItem().getItem())) {
+         return new BlockPlacementSlot(minecraftClient.player.getInventory().getSelectedSlot(), InteractionHand.MAIN_HAND);
       }
       BlockPlacementSlot selected = null;
       for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         ItemStack stack = minecraftClient.player.getInventory().getItem(slot);
          if (stack.getItem() instanceof BlockItem && isPlaceableBlockItem(stack.getItem())) {
-            selected = new BlockPlacementSlot(slot, Hand.MAIN_HAND);
+            selected = new BlockPlacementSlot(slot, InteractionHand.MAIN_HAND);
          }
       }
       return selected;
    }
 
-   private Vec3d findAimPoint(BlockPos chest) {
-      Vec3d nearestPoint = null;
+   private Vec3 findAimPoint(BlockPos chest) {
+      Vec3 nearestPoint = null;
       double nearestDistance = Double.MAX_VALUE;
       for (double x = 0.1; x <= 0.9; x += 0.1) {
          for (double z = 0.1; z <= 0.9; z += 0.1) {
-            Vec3d point = new Vec3d((double)chest.getX() + x, (double)(chest.getY() + 1), (double)chest.getZ() + z);
-            double distance = minecraftClient.player.getCameraPosVec(1.0F).squaredDistanceTo(point);
+            Vec3 point = new Vec3((double)chest.getX() + x, (double)(chest.getY() + 1), (double)chest.getZ() + z);
+            double distance = minecraftClient.player.getEyePosition(1.0F).distanceToSqr(point);
             if (distance < nearestDistance) {
                nearestPoint = point;
                nearestDistance = distance;
@@ -194,22 +193,22 @@ public class ChestWreck extends Module {
    }
 
    private BlockHitResult raycastChest(Rotation rotation) {
-      Entity camera = RayCastUtils.client.cameraEntity;
+      Entity camera = RayCastUtils.client.getCameraEntity();
       if (camera == null) {
          return null;
       }
-      Vec3d origin = RayCastUtils.client.player.getCameraPosVec(1.0F);
-      Vec3d direction = RayCastUtils.getRotationVector(rotation.pitch, rotation.yaw);
-      Vec3d end = origin.add(direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
-      return RayCastUtils.client.world.raycast(new RaycastContext(origin, end, ShapeType.OUTLINE, FluidHandling.NONE, camera));
+      Vec3 origin = RayCastUtils.client.player.getEyePosition(1.0F);
+      Vec3 direction = RayCastUtils.getRotationVector(rotation.pitch, rotation.yaw);
+      Vec3 end = origin.add(direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
+      return RayCastUtils.client.level.clip(new ClipContext(origin, end, net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, camera));
    }
 
    private BlockPos findTargetChest() {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return null;
       }
-      BlockPos origin = minecraftClient.player.getBlockPos();
-      Vec3d playerPosition = minecraftClient.player.getPos();
+      BlockPos origin = minecraftClient.player.blockPosition();
+      Vec3 playerPosition = minecraftClient.player.position();
       int radius = (int)Math.ceil(this.range.getValue().floatValue());
       BlockPos nearest = null;
       double nearestDistance = Double.MAX_VALUE;
@@ -217,8 +216,8 @@ public class ChestWreck extends Module {
       for (int x = -radius; x <= radius; x++) {
          for (int y = -radius; y <= radius; y++) {
             for (int z = -radius; z <= radius; z++) {
-               BlockPos candidate = origin.add(x, y, z);
-               double distance = playerPosition.distanceTo(Vec3d.ofCenter(candidate));
+               BlockPos candidate = origin.offset(x, y, z);
+               double distance = playerPosition.distanceTo(Vec3.atCenterOf(candidate));
                if (distance > this.range.getValue().floatValue()) {
                   continue;
                }
@@ -226,7 +225,7 @@ public class ChestWreck extends Module {
                   continue;
                }
                if (this.observedOpenedChests.contains(candidate) && this.isContainerBlock(candidate)
-                  && !hasSolidBlockAbove(candidate) && this.isSpaceEmptyAt(candidate.up()) && distance < nearestDistance) {
+                  && !hasSolidBlockAbove(candidate) && this.isSpaceEmptyAt(candidate.above()) && distance < nearestDistance) {
                   nearest = candidate;
                   nearestDistance = distance;
                }
@@ -237,28 +236,28 @@ public class ChestWreck extends Module {
    }
 
    private boolean isSpaceEmptyAt(BlockPos pos) {
-      return minecraftClient.world != null && minecraftClient.world.isSpaceEmpty(minecraftClient.player, new Box(pos));
+      return minecraftClient.level != null && minecraftClient.level.noCollision(minecraftClient.player, new AABB(pos));
    }
 
    public static boolean hasSolidBlockAbove(BlockPos pos) {
-      return minecraftClient.world != null && isPlaceableFullCube(minecraftClient.world.getBlockState(pos.up()).getBlock());
+      return minecraftClient.level != null && isPlaceableFullCube(minecraftClient.level.getBlockState(pos.above()).getBlock());
    }
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (minecraftClient.world != null && event.getPacket() instanceof BlockEventS2CPacket packet) {
-         BlockState state = minecraftClient.world.getBlockState(packet.getPos());
-         if (state.getBlock() instanceof ChestBlock && packet.getType() == 1 && packet.getData() == 1) {
+      if (minecraftClient.level != null && event.getPacket() instanceof ClientboundBlockEventPacket packet) {
+         BlockState state = minecraftClient.level.getBlockState(packet.getPos());
+         if (state.getBlock() instanceof ChestBlock && packet.getB0() == 1 && packet.getB1() == 1) {
             this.observedOpenedChests.add(packet.getPos());
          }
       }
    }
 
    private boolean isContainerBlock(BlockPos pos) {
-      if (minecraftClient.world == null) {
+      if (minecraftClient.level == null) {
          return false;
       }
-      BlockState state = minecraftClient.world.getBlockState(pos);
+      BlockState state = minecraftClient.level.getBlockState(pos);
       return state.getBlock() instanceof ChestBlock || state.getBlock() instanceof EnderChestBlock || state.getBlock() instanceof ShulkerBoxBlock;
    }
 
@@ -282,22 +281,22 @@ public class ChestWreck extends Module {
       }
    }
 
-   private record BlockPlacementSlot(int inventorySlot, Hand hand) {
+   private record BlockPlacementSlot(int inventorySlot, InteractionHand hand) {
       private static boolean isSolidBottomFace(Block block) {
-         BlockState state = block.getDefaultState();
-         VoxelShape shape = state.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-         return Block.isFaceFullSquare(shape, Direction.DOWN);
+         BlockState state = block.defaultBlockState();
+         VoxelShape shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+         return Block.isFaceFull(shape, Direction.DOWN);
       }
 
       private boolean hasBlockItem() {
-         if (this.hand == Hand.OFF_HAND) {
-            ItemStack offhand = minecraftClient.player.getOffHandStack();
+         if (this.hand == InteractionHand.OFF_HAND) {
+            ItemStack offhand = minecraftClient.player.getOffhandItem();
             if (!offhand.isEmpty() && offhand.getItem() instanceof BlockItem) {
-               return isSolidBottomFace(Block.getBlockFromItem(offhand.getItem()));
+               return isSolidBottomFace(Block.byItem(offhand.getItem()));
             }
          }
-         ItemStack stack = minecraftClient.player.getInventory().getStack(this.inventorySlot);
-         return !stack.isEmpty() && stack.getItem() instanceof BlockItem && isSolidBottomFace(Block.getBlockFromItem(stack.getItem()));
+         ItemStack stack = minecraftClient.player.getInventory().getItem(this.inventorySlot);
+         return !stack.isEmpty() && stack.getItem() instanceof BlockItem && isSolidBottomFace(Block.byItem(stack.getItem()));
       }
    }
 }

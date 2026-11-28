@@ -1,56 +1,56 @@
 package dev.southside.utils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 
 public interface ChatUtils {
-   Text chatPrefix = Text.empty()
-      .append(Text.literal("[").setStyle(Style.EMPTY.withColor(Formatting.GRAY)))
-      .append(Text.literal("S").setStyle(Style.EMPTY.withColor(Formatting.DARK_AQUA)))
-      .append(Text.literal("] ").setStyle(Style.EMPTY.withColor(Formatting.GRAY)));
+   Component chatPrefix = Component.empty()
+      .append(Component.literal("[").setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)))
+      .append(Component.literal("S").setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)))
+      .append(Component.literal("] ").setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)));
 
-   static void sendInfo(Text text) {
-      sendStyledMessage(text, Formatting.GRAY);
+   static void sendInfo(Component text) {
+      sendStyledMessage(text, ChatFormatting.GRAY);
    }
 
    static void info(String message, Object... arguments) {
-      if (message == null || MinecraftClient.getInstance().inGameHud == null) {
+      if (message == null || Minecraft.getInstance().gui == null) {
          return;
       }
       for (Object argument : arguments) {
          message = message.replaceFirst("\\{}", argument != null ? argument.toString() : "null");
       }
-      MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(chatPrefix).append(Text.literal(message)));
+      Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(chatPrefix).append(Component.literal(message)));
    }
 
-   static void sendError(Text text) {
-      sendStyledMessage(text, Formatting.RED);
+   static void sendError(Component text) {
+      sendStyledMessage(text, ChatFormatting.RED);
    }
 
-   private static void sendStyledMessage(Text text, Formatting color) {
-      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(
-            Text.empty().append(chatPrefix).append(text).setStyle(Style.EMPTY.withColor(color)));
+   private static void sendStyledMessage(Component text, ChatFormatting color) {
+      if (text != null && Minecraft.getInstance().gui != null) {
+         Minecraft.getInstance().gui.getChat().addMessage(
+            Component.empty().append(chatPrefix).append(text).setStyle(Style.EMPTY.withColor(color)));
       }
    }
 
    static void sendIrcMessage(String sender, String message, String sourceTag, String role) {
-      Formatting roleColor = switch (role) {
-         case "Admin" -> Formatting.RED;
-         case "Reseller" -> Formatting.DARK_BLUE;
-         default -> Formatting.WHITE;
+      ChatFormatting roleColor = switch (role) {
+         case "Admin" -> ChatFormatting.RED;
+         case "Reseller" -> ChatFormatting.DARK_BLUE;
+         default -> ChatFormatting.WHITE;
       };
-      String formattedMessage = Formatting.AQUA + "[IRC] " + Formatting.RESET
-         + Formatting.GREEN + "(" + sourceTag + ") "
-         + Formatting.RESET + Formatting.BOLD + Formatting.GOLD + sender + " "
-         + Formatting.RESET + roleColor + Formatting.RESET + "[" + role + Formatting.RESET + "] "
-         + Formatting.RESET + ": " + message;
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(
-            Text.empty().append(chatPrefix).append(
-               Text.literal(String.format(formattedMessage, Formatting.WHITE)).setStyle(Style.EMPTY.withColor(Formatting.RED))));
+      String formattedMessage = ChatFormatting.AQUA + "[IRC] " + ChatFormatting.RESET
+         + ChatFormatting.GREEN + "(" + sourceTag + ") "
+         + ChatFormatting.RESET + ChatFormatting.BOLD + ChatFormatting.GOLD + sender + " "
+         + ChatFormatting.RESET + roleColor + ChatFormatting.RESET + "[" + role + ChatFormatting.RESET + "] "
+         + ChatFormatting.RESET + ": " + message;
+      if (Minecraft.getInstance().gui != null) {
+         Minecraft.getInstance().gui.getChat().addMessage(
+            Component.empty().append(chatPrefix).append(
+               Component.literal(String.format(formattedMessage, ChatFormatting.WHITE)).setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
       }
    }
 

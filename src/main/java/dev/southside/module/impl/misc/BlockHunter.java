@@ -13,11 +13,11 @@ import dev.southside.utils.ChatUtils;
 import java.awt.Color;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ChunkDeltaUpdateS2CPacket;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 public class BlockHunter extends Module {
     public final cc.polyfrost.oneconfig.config.options.impl.Color sideColor =
@@ -32,13 +32,13 @@ public class BlockHunter extends Module {
     }
 
     private void onBlockUpdate(BlockPos position, BlockState state) {
-        if (position == null || state == null || mc.world == null) {
+        if (position == null || state == null || mc.level == null) {
             return;
         }
         if (state.isAir()) {
             hiddenBlocks.remove(position);
-        } else if (mc.world.getBlockState(position).isAir()) {
-            BlockPos block = position.toImmutable();
+        } else if (mc.level.getBlockState(position).isAir()) {
+            BlockPos block = position.immutable();
             if (hiddenBlocks.add(block)) {
                 mc.execute(() -> ChatUtils.info(
                         "Detected a hider! (" + block.getX() + ", " + block.getY() + ", " + block.getZ() + ")"));
@@ -48,25 +48,25 @@ public class BlockHunter extends Module {
 
     @EventHandler
     public void onPacket(PacketEvent event) {
-        if (event.getDirection() != PacketDirection.RECEIVE || mc.world == null) {
+        if (event.getDirection() != PacketDirection.RECEIVE || mc.level == null) {
             return;
         }
-        if (event.getPacket() instanceof BlockUpdateS2CPacket update) {
-            onBlockUpdate(update.getPos(), update.getState());
-        } else if (event.getPacket() instanceof ChunkDeltaUpdateS2CPacket updates) {
-            updates.visitUpdates(this::onBlockUpdate);
+        if (event.getPacket() instanceof ClientboundBlockUpdatePacket update) {
+            onBlockUpdate(update.getPos(), update.getBlockState());
+        } else if (event.getPacket() instanceof ClientboundSectionBlocksUpdatePacket updates) {
+            updates.runUpdates(this::onBlockUpdate);
         }
     }
 
     @EventHandler
     public void onRender3D(Render3DEvent event) {
-        if (mc.world == null || hiddenBlocks.isEmpty()) {
+        if (mc.level == null || hiddenBlocks.isEmpty()) {
             return;
         }
         Color sides = sideColor.getValue().toJavaColor();
         Color lines = lineColor.getValue().toJavaColor();
         for (BlockPos position : hiddenBlocks) {
-            Box box = new Box(position);
+            AABB box = new AABB(position);
             Render3D.boxSides(box, sides);
             Render3D.boxLines(box, lines);
         }

@@ -47,20 +47,20 @@ public class Timer extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          this.balance = 0.0F;
          MinecraftTickTimerUtils.setMultiplier(1.0F);
          return;
       }
 
       if (event.getState() == Stage.PRE) {
-         boolean isMoving = Module.minecraftClient.options.forwardKey.isPressed()
-            || Module.minecraftClient.options.backKey.isPressed()
-            || Module.minecraftClient.options.leftKey.isPressed()
-            || Module.minecraftClient.options.rightKey.isPressed();
-         boolean onGround = Module.minecraftClient.player.isOnGround();
+         boolean isMoving = Module.minecraftClient.options.keyUp.isDown()
+            || Module.minecraftClient.options.keyDown.isDown()
+            || Module.minecraftClient.options.keyLeft.isDown()
+            || Module.minecraftClient.options.keyRight.isDown();
+         boolean onGround = Module.minecraftClient.player.onGround();
 
-         if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_4) == GLFW.GLFW_PRESS
+         if (GLFW.glfwGetMouseButton(Module.minecraftClient.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_4) == GLFW.GLFW_PRESS
             && this.balance > 0.1F) {
             float timer = this.timerSpeed.getValue().floatValue();
             if (this.balance >= timer - 1.0F) {

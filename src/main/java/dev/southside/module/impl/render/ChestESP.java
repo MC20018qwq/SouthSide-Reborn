@@ -12,10 +12,10 @@ import dev.southside.orbit.EventHandler;
 import dev.southside.render.Render3D;
 import dev.southside.utils.world.LoadedBlockEntities;
 import dev.southside.world.ChestTracker;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
 
 public class ChestESP extends Module {
    public final Dropdown mode = new Dropdown("Mode", "Both", "Sides", "Lines", "Both");
@@ -40,7 +40,7 @@ public class ChestESP extends Module {
 
    @EventHandler
    public void onRender3D(Render3DEvent event) {
-      if (mc.world == null || mc.player == null) {
+      if (mc.level == null || mc.player == null) {
          return;
       }
       double renderRange = range.getValue().doubleValue();
@@ -52,8 +52,8 @@ public class ChestESP extends Module {
          if (!(blockEntity instanceof ChestBlockEntity)) {
             continue;
          }
-         BlockPos position = blockEntity.getPos();
-         if (mc.player.getPos().squaredDistanceTo(position.toCenterPos()) > squaredRange) {
+         BlockPos position = blockEntity.getBlockPos();
+         if (mc.player.position().distanceToSqr(position.getCenter()) > squaredRange) {
             continue;
          }
          Color lines;
@@ -68,7 +68,7 @@ public class ChestESP extends Module {
             lines = openedColorLine;
             sides = openedColorSides;
          }
-         Box bounds = new Box(position);
+         AABB bounds = new AABB(position);
          if (drawLines) {
             Render3D.boxLines(bounds, lines.getValue().toJavaColor());
          }

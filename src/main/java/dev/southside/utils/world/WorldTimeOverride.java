@@ -1,10 +1,10 @@
 package dev.southside.utils.world;
 
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public final class WorldTimeOverride {
-   private ClientWorld world;
+   private ClientLevel world;
    private long serverTimeOfDay;
    private boolean serverTicksTimeOfDay;
    private long fastTime;
@@ -12,25 +12,25 @@ public final class WorldTimeOverride {
    private boolean fastMode;
    private boolean active;
 
-   public void capture(ClientWorld world) {
+   public void capture(ClientLevel world) {
       this.world = world;
       active = false;
       fastMode = false;
       lastFastTickMillis = System.currentTimeMillis();
       if (world != null) {
-         serverTimeOfDay = world.getTimeOfDay();
-         serverTicksTimeOfDay = world.shouldTickTimeOfDay;
+         serverTimeOfDay = world.getDayTime();
+         serverTicksTimeOfDay = world.tickDayTime;
          fastTime = serverTimeOfDay;
       }
    }
 
-   private void bind(ClientWorld world) {
+   private void bind(ClientLevel world) {
       if (this.world != world) {
          capture(world);
       }
    }
 
-   public void applyPinned(ClientWorld world, long timeOfDay) {
+   public void applyPinned(ClientLevel world, long timeOfDay) {
       bind(world);
       if (world == null) {
          return;
@@ -40,10 +40,10 @@ public final class WorldTimeOverride {
       }
       active = true;
       fastMode = false;
-      world.setTime(world.getTime(), timeOfDay, false);
+      world.setTimeFromServer(world.getGameTime(), timeOfDay, false);
    }
 
-   public void applyFast(ClientWorld world, double speed) {
+   public void applyFast(ClientLevel world, double speed) {
       bind(world);
       if (world == null) {
          return;
@@ -53,7 +53,7 @@ public final class WorldTimeOverride {
       }
       long now = System.currentTimeMillis();
       if (!fastMode) {
-         fastTime = world.getTimeOfDay();
+         fastTime = world.getDayTime();
          lastFastTickMillis = now;
          fastMode = true;
       }
@@ -61,23 +61,23 @@ public final class WorldTimeOverride {
       lastFastTickMillis = now;
       fastTime += (long)(elapsed / 50.0 * speed * 20.0);
       active = true;
-      world.setTime(world.getTime(), fastTime, false);
+      world.setTimeFromServer(world.getGameTime(), fastTime, false);
    }
 
-   public void acceptServerTime(ClientWorld world, WorldTimeUpdateS2CPacket packet) {
+   public void acceptServerTime(ClientLevel world, ClientboundSetTimePacket packet) {
       bind(world);
       if (world == null) {
          return;
       }
-      serverTimeOfDay = packet.timeOfDay();
+      serverTimeOfDay = packet.dayTime();
       serverTicksTimeOfDay = packet.tickDayTime();
-      world.setTime(packet.time(), active ? world.getTimeOfDay() : serverTimeOfDay,
+      world.setTimeFromServer(packet.gameTime(), active ? world.getDayTime() : serverTimeOfDay,
          !active && serverTicksTimeOfDay);
    }
 
-   public void restore(ClientWorld currentWorld) {
+   public void restore(ClientLevel currentWorld) {
       if (active && world != null && world == currentWorld) {
-         world.setTime(world.getTime(), serverTimeOfDay, serverTicksTimeOfDay);
+         world.setTimeFromServer(world.getGameTime(), serverTimeOfDay, serverTicksTimeOfDay);
       }
       active = false;
       fastMode = false;

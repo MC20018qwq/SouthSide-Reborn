@@ -50,7 +50,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 
@@ -71,7 +71,7 @@ public class HudGui extends UScreen implements GuiPause {
    }
 
    @Override
-   public void onDrawScreen(@NotNull UMatrixStack matrices, DrawContext context, int mouseX, int mouseY, float partialTicks) {
+   public void onDrawScreen(@NotNull UMatrixStack matrices, GuiGraphics context, int mouseX, int mouseY, float partialTicks) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       int lineWidth = Math.max(1, Math.round(Math.min(UResolution.getWindowWidth() / 1920.0F, UResolution.getWindowHeight() / 1080.0F)));
       if (isDragging) {
@@ -244,7 +244,7 @@ public class HudGui extends UScreen implements GuiPause {
    }
 
    @Override
-   public boolean shouldPause() {
+   public boolean isPauseScreen() {
       return false;
    }
 
@@ -425,7 +425,7 @@ public class HudGui extends UScreen implements GuiPause {
       }
 
       @Override
-      public void draw(DrawContext context, UMatrixStack matrices, float x, float y, float scale, boolean example) {
+      public void draw(GuiGraphics context, UMatrixStack matrices, float x, float y, float scale, boolean example) {
          NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> NanoVGHelper.INSTANCE.drawImage(vg, url, x, y, width * scale, height * scale));
       }
 

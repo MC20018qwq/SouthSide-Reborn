@@ -1,10 +1,10 @@
 package dev.southside.mixin.accessors;
 
-import net.minecraft.client.gui.EditBox;
+import net.minecraft.client.gui.components.MultilineTextField;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(EditBox.Substring.class)
+@Mixin(MultilineTextField.StringView.class)
 public interface EditBoxLineAccessor {
     @Accessor("beginIndex") int getBeginIndex();
 }

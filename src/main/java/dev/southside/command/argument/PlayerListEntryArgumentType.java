@@ -11,13 +11,13 @@ import dev.southside.utils.MinecraftInstance;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
-public class PlayerListEntryArgumentType implements ArgumentType<PlayerListEntry> {
+public class PlayerListEntryArgumentType implements ArgumentType<PlayerInfo> {
    private static final DynamicCommandExceptionType PLAYER_NOT_FOUND = new DynamicCommandExceptionType(
-      name -> Text.literal("Player list entry with name " + name + " doesn't exist.")
+      name -> Component.literal("Player list entry with name " + name + " doesn't exist.")
    );
    private static final Collection<String> EXAMPLES = List.of("cao_jia_hao");
 
@@ -25,15 +25,15 @@ public class PlayerListEntryArgumentType implements ArgumentType<PlayerListEntry
       return new PlayerListEntryArgumentType();
    }
 
-   public static PlayerListEntry getPlayerEntry(CommandContext<?> context) {
-      return context.getArgument("player", PlayerListEntry.class);
+   public static PlayerInfo getPlayerEntry(CommandContext<?> context) {
+      return context.getArgument("player", PlayerInfo.class);
    }
 
    @Override
-   public PlayerListEntry parse(StringReader reader) throws CommandSyntaxException {
+   public PlayerInfo parse(StringReader reader) throws CommandSyntaxException {
       String name = reader.readString();
-      for (PlayerListEntry entry : MinecraftInstance.client.getNetworkHandler().getPlayerList()) {
-         if (entry.getProfile().getName().equalsIgnoreCase(name)) {
+      for (PlayerInfo entry : MinecraftInstance.client.getConnection().getOnlinePlayers()) {
+         if (entry.getProfile().name().equalsIgnoreCase(name)) {
             return entry;
          }
       }
@@ -42,8 +42,8 @@ public class PlayerListEntryArgumentType implements ArgumentType<PlayerListEntry
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(
-         MinecraftInstance.client.getNetworkHandler().getPlayerList().stream().map(entry -> entry.getProfile().getName()), builder
+      return SharedSuggestionProvider.suggest(
+         MinecraftInstance.client.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), builder
       );
    }
 

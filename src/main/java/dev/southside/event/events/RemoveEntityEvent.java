@@ -1,15 +1,15 @@
 package dev.southside.event.events;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.level.Level;
 
 public class RemoveEntityEvent {
    public Entity entity;
    public RemovalReason removalReason;
-   public World world;
+   public Level world;
 
-   public RemoveEntityEvent(Entity entity, RemovalReason removalReason, World world) {
+   public RemoveEntityEvent(Entity entity, RemovalReason removalReason, Level world) {
       this.entity = entity;
       this.removalReason = removalReason;
       this.world = world;

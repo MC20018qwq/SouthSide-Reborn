@@ -1,6 +1,6 @@
 package dev.southside.auth;
 
-import wtf.southside.WebsocketClient;
+import dev.southside.bootstrap.WebsocketClient;
 
 /** Capability decisions are made against the native verified, expiring server lease. */
 public final class ClientAccess {

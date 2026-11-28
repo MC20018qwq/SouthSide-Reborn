@@ -2,6 +2,7 @@ package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.options.impl.Button;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -12,17 +13,16 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class PlayerAppearance extends Module {
    private static final String TEXTURE_NAMESPACE = Southside.NAME.toLowerCase(Locale.ROOT);
-   private static final Identifier DEFAULT_CAPE = Identifier.of(TEXTURE_NAMESPACE, "textures/cape/peiban.png");
-   private static final Identifier DEFAULT_SKIN = Identifier.of(TEXTURE_NAMESPACE, "textures/skin/skin.png");
+   private static final Identifier DEFAULT_CAPE = Identifier.fromNamespaceAndPath(TEXTURE_NAMESPACE, "textures/cape/peiban.png");
+   private static final Identifier DEFAULT_SKIN = Identifier.fromNamespaceAndPath(TEXTURE_NAMESPACE, "textures/skin/skin.png");
    private static final Identifier CUSTOM_CAPE = customTextureId("cape");
    private static final Identifier CUSTOM_SKIN = customTextureId("skin");
 
@@ -92,16 +92,16 @@ public class PlayerAppearance extends Module {
    }
 
    private static Identifier customTextureId(String category) {
-      return Identifier.of(TEXTURE_NAMESPACE, "textures/" + category + "/custom_" + category);
+      return Identifier.fromNamespaceAndPath(TEXTURE_NAMESPACE, "textures/" + category + "/custom_" + category);
    }
 
    private static Identifier registerTexture(String category, NativeImage image) {
-      NativeImageBackedTexture texture = null;
+      DynamicTexture texture = null;
       boolean registered = false;
       try {
-         texture = new NativeImageBackedTexture(image);
+         texture = new DynamicTexture(() -> "Southside appearance", image);
          Identifier id = customTextureId(category);
-         mc.getTextureManager().registerTexture(id, texture);
+         mc.getTextureManager().register(id, texture);
          registered = true;
          return id;
       } finally {
@@ -155,10 +155,10 @@ public class PlayerAppearance extends Module {
 
    private void releaseTextures() {
       if (CUSTOM_CAPE.equals(capeTexture)) {
-         mc.getTextureManager().destroyTexture(CUSTOM_CAPE);
+         mc.getTextureManager().release(CUSTOM_CAPE);
       }
       if (CUSTOM_SKIN.equals(skinTexture)) {
-         mc.getTextureManager().destroyTexture(CUSTOM_SKIN);
+         mc.getTextureManager().release(CUSTOM_SKIN);
       }
       capeTexture = null;
       skinTexture = null;

@@ -3,25 +3,24 @@ package dev.southside.gui.hud;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
 public final class PaperDollHudElement extends Hud {
    private static final float WIDTH = 64.0F;
    private static final float HEIGHT = 60.0F;
    private static final Quaternionf GUI_ROTATION = new Quaternionf()
-      .rotationZ(MathHelper.PI).rotateX(-10.0F * MathHelper.RADIANS_PER_DEGREE);
+      .rotationZ(Mth.PI).rotateX(-10.0F * Mth.DEG_TO_RAD);
 
    public final Switch alwaysShow = new Switch("Always Show", true);
 
-   private final PlayerEntityRenderState renderState = new PlayerEntityRenderState();
 
    public PaperDollHudElement() {
       super(8.0F, 28.0F);
@@ -29,54 +28,52 @@ public final class PaperDollHudElement extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrices, float x, float y, float scale, boolean preview) {
-      ClientPlayerEntity player = client.player;
-      if (client.world == null || player == null || player.isSpectator() || !player.isAlive() || player.isSleeping()) {
+   public void draw(GuiGraphics context, UMatrixStack matrices, float x, float y, float scale, boolean preview) {
+      LocalPlayer player = client.player;
+      if (client.level == null || player == null || player.isSpectator() || !player.isAlive() || player.isSleeping()) {
          return;
       }
-      if (!preview && (client.options.hudHidden || !alwaysShow.getValue() && !isActive(player))) {
+      if (!preview && (client.options.hideGui || !alwaysShow.getValue() && !isActive(player))) {
          return;
       }
-      if (!(client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerEntityRenderer renderer)) {
+      if (!(client.getEntityRenderDispatcher().getRenderer(player) instanceof AvatarRenderer renderer)) {
          return;
       }
 
-      float tickDelta = client.getRenderTickCounter().getTickDelta(false);
-      renderer.updateRenderState(player, renderState, tickDelta);
-      float lean = renderState.isGliding ? renderState.getGlidingProgress() : renderState.leaningPitch;
-      float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, player.prevBodyYaw, player.bodyYaw);
+      float tickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+      AvatarRenderState renderState = new AvatarRenderState();
+      renderer.extractRenderState(player, renderState, tickDelta);
+      float lean = renderState.isFallFlying ? renderState.fallFlyingScale() : renderState.swimAmount;
+      float bodyYaw = Mth.rotLerp(tickDelta, player.yBodyRotO, player.yBodyRot);
       // Adjust only the preview state so the doll faces a fixed camera while its head and limbs move.
-      renderState.bodyYaw = 205.0F + 40.0F * lean;
-      renderState.yawDegrees = MathHelper.clamp(MathHelper.wrapDegrees(player.getYaw(tickDelta) - bodyYaw), -60.0F, 60.0F);
-      renderState.pitch = MathHelper.clamp(player.getPitch(tickDelta), -65.0F, 65.0F) * (1.0F - lean);
-      renderState.applyFlyingRotation = false;
-      renderState.displayName = null;
-      renderState.playerName = null;
-      renderState.invisible = false;
-      renderState.invisibleToPlayer = false;
-      renderState.hasOutline = false;
+      renderState.bodyRot = 205.0F + 40.0F * lean;
+      renderState.yRot = Mth.clamp(Mth.wrapDegrees(player.getViewYRot(tickDelta) - bodyYaw), -60.0F, 60.0F);
+      renderState.xRot = Mth.clamp(player.getViewXRot(tickDelta), -65.0F, 65.0F) * (1.0F - lean);
+      renderState.shouldApplyFlyingYRot = false;
+      renderState.nameTag = null;
+      renderState.scoreText = null;
+      renderState.isInvisible = false;
+      renderState.isInvisibleToPlayer = false;
+      renderState.outlineColor = 0;
+      renderState.lightCoords = LightTexture.FULL_BRIGHT;
 
-      float modelScale = 24.0F * scale / renderState.baseScale;
-      float centerX = x + (WIDTH / 2.0F + (renderState.isSwimming ? 0.0F : 18.0F * lean)) * scale;
+      float modelScale = 24.0F * scale / renderState.scale;
+      float centerX = x + (WIDTH / 2.0F + (renderState.isVisuallySwimming ? 0.0F : 18.0F * lean)) * scale;
       float feetY = y + (HEIGHT - 5.0F - 22.0F * lean) * scale;
-      context.draw();
-      MatrixStack pose = context.getMatrices();
-      pose.push();
-      try {
-         pose.translate(centerX, feetY, 50.0F);
-         pose.scale(modelScale, modelScale, -modelScale);
-         pose.multiply(GUI_ROTATION);
-         DiffuseLighting.method_34742();
-         context.draw(consumers -> renderer.render(renderState, pose, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE));
-      } finally {
-         pose.pop();
-         DiffuseLighting.enableGuiDepthLighting();
-      }
+      int x0 = (int)Math.floor(x);
+      int y0 = (int)Math.floor(y);
+      int x1 = (int)Math.ceil(x + WIDTH * scale);
+      int y1 = (int)Math.ceil(y + HEIGHT * scale);
+      org.joml.Vector3f translation = new org.joml.Vector3f(
+         (centerX - (x0 + x1) * 0.5F) / modelScale,
+         (feetY - (y0 + y1) * 0.5F) / modelScale, 0);
+      context.submitEntityRenderState(renderState, modelScale, translation,
+         new Quaternionf(GUI_ROTATION), null, x0, y0, x1, y1);
    }
 
-   private static boolean isActive(ClientPlayerEntity player) {
-      return player.limbAnimator.isLimbMoving() || player.isSprinting() || player.isInSneakingPose()
-         || player.isSwimming() || player.isGliding() || !player.isOnGround() || player.isUsingItem() || player.handSwinging;
+   private static boolean isActive(LocalPlayer player) {
+      return player.walkAnimation.isMoving() || player.isSprinting() || player.isCrouching()
+         || player.isSwimming() || player.isFallFlying() || !player.onGround() || player.isUsingItem() || player.swinging;
    }
 
    @Override

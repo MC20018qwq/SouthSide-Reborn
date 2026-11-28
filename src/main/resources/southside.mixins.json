@@ -1,12 +1,11 @@
 {
   "package": "dev.southside.mixin",
-  "refmap": "southside-refmap.json",
   "mixinPriority": 3,
   "minVersion": "0.8",
   "injectors": {
     "defaultRequire": 1
   },
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_25",
   "priority": 3,
   "required": true,
   "mixins": [
@@ -29,6 +28,10 @@
     "hud.MixinInGameHud",
     "input.MixinKeyboard",
     "input.MixinKeyboardInput",
+    "accessors.ClientInputAccessor",
+    "accessors.GuiGraphicsAccessor",
+    "accessors.ItemStackRenderStateAccessor",
+    "accessors.ItemLayerRenderStateAccessor",
     "misc.MixinChestBlockEntity",
     "misc.MixinItem",
     "misc.MixinRegistries",
@@ -45,6 +48,7 @@
     "network.MixinYggdrasilServicesKeyInfo",
     "render.MixinBiome",
     "render.MixinGameRenderer",
+    "render.MixinGlCommandEncoder",
     "render.MixinLightmapTextureManager",
     "MixinClientWorld",
     "accessors.ClientChunkManagerAccessor",
@@ -110,6 +114,13 @@
     "render.MixinPlayerEntityModel",
     "render.MixinTransformation",
     "render.MixinTranslationStorage",
-    "render.MixinWorldRenderer"
+    "render.MixinWorldRenderer",
+    "accessors.ClientAvatarStateAccessor",
+    "accessors.PostChainAccessor",
+    "accessors.PostPassAccessor",
+    "entity.MixinInterpolationHandler",
+    "entity.MixinPlayerRaycast",
+    "render.MixinClientLevelParticles",
+    "hud.MixinExperienceBar"
   ]
 }

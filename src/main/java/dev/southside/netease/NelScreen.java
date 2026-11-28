@@ -14,7 +14,6 @@ import cc.polyfrost.oneconfig.utils.gui.BlurScreen;
 import dev.southside.Southside;
 import dev.southside.data.ServerEndpoint;
 import dev.southside.input.TextInputManager;
-import dev.southside.utils.compat.ViaFabricPlusCompatibility;
 import dev.southside.netease.ui.AccountListPage;
 import dev.southside.netease.ui.AddAccountPage;
 import dev.southside.netease.ui.InterceptorsPage;
@@ -30,12 +29,12 @@ import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.nanovg.NanoVG;
 
@@ -58,7 +57,7 @@ public final class NelScreen extends Screen implements BlurScreen {
     private long openedAt, operationGeneration;
 
     public NelScreen(Screen parent) {
-        super(Text.literal("Open Codexus"));
+        super(Component.literal("Open Codexus"));
         this.parent = parent;
         accountsTab.setClickAction(() -> defer(() -> { showPage(accounts); accounts.refreshAccounts(); }));
         interceptorsTab.setClickAction(() -> defer(() -> { showPage(interceptors); interceptors.refreshInterceptors(); }));
@@ -94,9 +93,9 @@ public final class NelScreen extends Screen implements BlurScreen {
     }
 
     private void transform() {
-        var window = client.getWindow();
+        var window = minecraft.getWindow();
         var preferences = Preferences.INSTANCE;
-        float width = window.getFramebufferWidth(), height = window.getFramebufferHeight();
+        float width = window.getWidth(), height = window.getHeight();
         float guiScale = preferences.enableCustomScale.getValue() ? preferences.customScale.getValue().floatValue() : Math.min(width / 1920, height / 1080);
         if (guiScale < 1 && !preferences.enableCustomScale.getValue()) guiScale = Math.min(1, Math.min(width / 1280, height / 800));
         guiScale = Math.max(0.05F, (float) Math.floor(guiScale / 0.05F) * 0.05F);
@@ -109,9 +108,8 @@ public final class NelScreen extends Screen implements BlurScreen {
         originY = (height - 800 * scale) / 2;
     }
 
-    @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-        context.draw();
+    @Override public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+        // Screen.renderWithTooltipAndSubtitles already drew the background for this frame.
         transform();
         input.pointer(mouseX, mouseY);
         input.suppressed = busy;
@@ -145,7 +143,7 @@ public final class NelScreen extends Screen implements BlurScreen {
         input.released = false;
         while (!actions.isEmpty()) {
             Runnable action = actions.removeFirst();
-            if (client.currentScreen == this && !busy) action.run();
+            if (minecraft.screen == this && !busy) action.run();
         }
     }
 
@@ -189,8 +187,8 @@ public final class NelScreen extends Screen implements BlurScreen {
 
     public <T> void run(String message, NelService.Operation<T> operation, Consumer<T> success) {
         long generation = ++operationGeneration;
-        await(generation, message, service.submit(operation, update -> client.execute(() -> {
-            if (generation == operationGeneration && attached && client.currentScreen == this && busy) progress = update;
+        await(generation, message, service.submit(operation, update -> minecraft.execute(() -> {
+            if (generation == operationGeneration && attached && minecraft.screen == this && busy) progress = update;
         })), success, () -> run(message, operation, success));
     }
 
@@ -198,10 +196,10 @@ public final class NelScreen extends Screen implements BlurScreen {
         busy = true;
         progress = message;
         currentPage.finishUpAndClose();
-        future.whenComplete((value, failure) -> client.execute(() -> {
+        future.whenComplete((value, failure) -> minecraft.execute(() -> {
             if (generation != operationGeneration) return;
             busy = false;
-            if (!attached || client.currentScreen != this) { stale = true; return; }
+            if (!attached || minecraft.screen != this) { stale = true; return; }
             if (failure != null) {
                 Throwable cause = failure;
                 while ((cause instanceof java.util.concurrent.CompletionException || cause instanceof java.util.concurrent.ExecutionException) && cause.getCause() != null) cause = cause.getCause();
@@ -231,28 +229,27 @@ public final class NelScreen extends Screen implements BlurScreen {
     }
 
     public void connect(ServerEndpoint endpoint) {
-        ServerAddress address = ServerAddress.parse(endpoint.address());
-        if (!ServerAddress.isValid(endpoint.address()) || address.getPort() < 1 || address.getPort() > 65535) {
+        ServerAddress address = ServerAddress.parseString(endpoint.address());
+        if (!ServerAddress.isValidAddress(endpoint.address()) || address.getPort() < 1 || address.getPort() > 65535) {
             showError("内置连接地址无效，请关闭该拦截器后重新进服");
             return;
         }
-        ServerInfo server = new ServerInfo("NEL", endpoint.address(), ServerInfo.ServerType.OTHER);
-        try {
-            ViaFabricPlusCompatibility.configureNelConnection(server);
-        } catch (IllegalStateException error) {
-            Southside.LOGGER.warn("NEL protocol selection failed", error);
-            showError(error.getMessage());
-            return;
-        }
-        ConnectScreen.connect(this, client, address, server, false, null);
+        ServerData server = new ServerData("NEL", endpoint.address(), ServerData.Type.OTHER);
+        ConnectScreen.startConnecting(this, minecraft, address, server, false, null);
     }
 
-    @Override public boolean mouseClicked(double x, double y, int button) {
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { return mouseClicked(event.x(), event.y(), event.button()); }
+
+    public boolean mouseClicked(double x, double y, int button) {
         input.pointer(x, y);
         if (!busy && pageAnimation == null) currentPage.onMouseClicked(x, y, button);
         return true;
     }
-    @Override public boolean mouseReleased(double x, double y, int button) {
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { return mouseReleased(event.x(), event.y(), event.button()); }
+
+    public boolean mouseReleased(double x, double y, int button) {
         input.pointer(x, y);
         if (button == 0) input.released = true;
         if (!busy && pageAnimation == null) currentPage.onMouseReleased(x, y, button);
@@ -263,16 +260,22 @@ public final class NelScreen extends Screen implements BlurScreen {
         if (!busy && pageAnimation == null && input.mouseX() >= 224) input.addScroll(vertical * 40);
         return true;
     }
-    @Override public boolean keyPressed(int key, int scan, int modifiers) {
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { return keyPressed(event.key(), event.scancode(), event.modifiers()); }
+
+    public boolean keyPressed(int key, int scan, int modifiers) {
         if (key == GLFW.GLFW_KEY_ESCAPE) {
-            if (!currentPage.onEscape()) close();
+            if (!currentPage.onEscape()) onClose();
             return true;
         }
         if (!busy) currentPage.onKeyPressed(key);
         return true;
     }
-    @Override public boolean charTyped(char c, int modifiers) { if (!busy) currentPage.onCharTyped(c); return true; }
-    @Override public boolean shouldPause() { return false; }
+    @Override
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) { return charTyped((char) event.codepoint(), event.modifiers()); }
+
+    public boolean charTyped(char c, int modifiers) { if (!busy) currentPage.onCharTyped(c); return true; }
+    @Override public boolean isPauseScreen() { return false; }
     @Override public boolean hasBackgroundBlur() { return Preferences.INSTANCE.enableBlur.getValue(); }
     @Override public void removed() {
         attached = false;
@@ -284,13 +287,13 @@ public final class NelScreen extends Screen implements BlurScreen {
         previousPage = null;
         TextInputManager.INSTANCE.stopTextInput();
     }
-    @Override public void close() { client.setScreen(parent); }
+    @Override public void onClose() { minecraft.setScreen(parent); }
 
     private final class ScreenInput extends InputHandler {
         private float x, y;
         private boolean released, suppressed, pageClip;
         void pointer(double guiX, double guiY) {
-            double guiScale = client.getWindow().getScaleFactor();
+            double guiScale = minecraft.getWindow().getGuiScale();
             x = (float) ((guiX * guiScale - originX) / scale);
             y = (float) ((guiY * guiScale - originY) / scale);
         }

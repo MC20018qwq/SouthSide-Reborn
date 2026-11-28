@@ -1,4 +1,4 @@
-package wtf.southside;
+package dev.southside.bootstrap;
 
 public enum WebsocketState {
    UNAVAILABLE,

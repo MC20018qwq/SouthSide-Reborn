@@ -10,7 +10,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.MinecraftTickTimerUtils;
 import dev.southside.utils.combat.TargetFilter;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class TimerRange extends Module {
    public final Slider range = new Slider("Range", 3.0, 3.0, 6.0, 0.02);
@@ -20,22 +20,22 @@ public class TimerRange extends Module {
    public final Switch notOnEat = new Switch("NotOnEat", true);
    public final Switch onlyKillAura = new Switch("OnlyKillaura", true);
    private Phase phase = Phase.OUTSIDE_RANGE;
-   private PlayerEntity target;
+   private Player target;
 
    public TimerRange() {
       super(Category.Combat, "TimerRange", "Boost timer when enemies enter range");
    }
 
-   public PlayerEntity findTarget() {
+   public Player findTarget() {
       if (KillAura.target != null
          && Module.minecraftClient.player.distanceTo(KillAura.target) < this.range.getValue().floatValue()
-         && KillAura.target instanceof PlayerEntity) {
-         return (PlayerEntity)KillAura.target;
+         && KillAura.target instanceof Player) {
+         return (Player)KillAura.target;
       }
 
       double nearestDistance = Double.MAX_VALUE;
-      PlayerEntity nearestPlayer = null;
-      for (PlayerEntity player : Module.minecraftClient.world.getPlayers()) {
+      Player nearestPlayer = null;
+      for (Player player : Module.minecraftClient.level.players()) {
          if (player != Module.minecraftClient.player && TargetFilter.isValidTarget(player)) {
             double distance = Module.minecraftClient.player.distanceTo(player);
             if (distance <= this.range.getValue().floatValue() && distance < nearestDistance) {
@@ -56,10 +56,10 @@ public class TimerRange extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (event.getState() == Stage.POST || Module.minecraftClient.world == null || Module.minecraftClient.player == null) {
+      if (event.getState() == Stage.POST || Module.minecraftClient.level == null || Module.minecraftClient.player == null) {
          return;
       }
-      if (this.onlyGround.getValue() && !Module.minecraftClient.player.isOnGround()) {
+      if (this.onlyGround.getValue() && !Module.minecraftClient.player.onGround()) {
          MinecraftTickTimerUtils.setMultiplier(1.0F);
          return;
       }

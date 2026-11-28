@@ -1,4 +1,4 @@
-package dev.southside.cloud;
+package dev.southside.bootstrap;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -7,8 +7,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import wtf.southside.NativeWebsocketClient;
-import wtf.southside.WebsocketClient;
+import dev.southside.bootstrap.NativeWebsocketClient;
+import dev.southside.bootstrap.WebsocketClient;
 
 /** Correlates bounded requests on the existing native-authenticated WSS session. */
 public final class CloudChannel {

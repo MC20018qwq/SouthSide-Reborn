@@ -647,7 +647,7 @@ public class OneConfigGui extends OneUIScreen {
     }
 
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 

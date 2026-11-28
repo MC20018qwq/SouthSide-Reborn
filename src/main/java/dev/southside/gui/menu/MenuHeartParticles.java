@@ -1,15 +1,15 @@
 package dev.southside.gui.menu;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Arrays;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
 /** Short-lived affection particles, anchored above the preview's projected head. */
 final class MenuHeartParticles {
-    private static final Identifier HEART_TEXTURE = Identifier.ofVanilla("textures/particle/heart.png");
+    private static final Identifier HEART_TEXTURE = Identifier.withDefaultNamespace("textures/particle/heart.png");
     private static final int HEARTS_PER_CLICK = 5;
     private final Heart[] particles = new Heart[24];
     private int next;
@@ -24,7 +24,7 @@ final class MenuHeartParticles {
         }
     }
 
-    void render(DrawContext context, long now, float anchorX, float anchorY, float unit) {
+    void render(GuiGraphics context, long now, float anchorX, float anchorY, float unit) {
         boolean visible = false;
         for (int i = 0; i < particles.length; i++) {
             Heart heart = particles[i];
@@ -35,25 +35,23 @@ final class MenuHeartParticles {
         }
         if (!visible) return;
 
-        context.draw();
         for (Heart heart : particles) {
             if (heart == null) continue;
             long age = now - heart.started;
             if (age < 0) continue;
             float progress = age / (float) heart.lifetime;
-            float appear = MathHelper.clamp(age / 120F, 0, 1);
-            float fade = 1 - MathHelper.clamp((progress - 0.55F) / 0.45F, 0, 1);
+            float appear = Mth.clamp(age / 120F, 0, 1);
+            float fade = 1 - Mth.clamp((progress - 0.55F) / 0.45F, 0, 1);
             int alpha = Math.round(255 * appear * fade);
             if (alpha == 0) continue;
             float x = anchorX + unit * (heart.spread * (0.5F + progress)
                     + (float) Math.sin(progress * 5 + heart.phase) * 0.055F);
             float y = anchorY - unit * (0.12F + progress * heart.rise);
-            float size = MathHelper.clamp(unit * 0.13F, 3, 10) * heart.size
+            float size = Mth.clamp(unit * 0.13F, 3, 10) * heart.size
                     * (0.6F + appear * 0.4F);
             drawHeart(context, x, y, size, (alpha << 24) | 0xFFFFFF);
         }
         // Finish in scene coordinates before the menu page applies its own viewport and scissor.
-        context.draw();
     }
 
     void clear() {
@@ -61,17 +59,17 @@ final class MenuHeartParticles {
         next = 0;
     }
 
-    private static void drawHeart(DrawContext context, float x, float y, float size, int argb) {
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
+    private static void drawHeart(GuiGraphics context, float x, float y, float size, int argb) {
+        var matrices = context.pose();
+        matrices.pushMatrix();
         try {
-            matrices.translate(x - size, y - size, 0);
-            matrices.scale(size / 4F, size / 4F, 1);
+            matrices.translate(x - size, y - size);
+            matrices.scale(size / 4F, size / 4F);
             // Use the complete vanilla particle texture with its original colors and alpha.
-            context.drawTexture(RenderLayer::getGuiTextured, HEART_TEXTURE,
+            context.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, HEART_TEXTURE,
                     0, 0, 0, 0, 8, 8, 8, 8, argb);
         } finally {
-            matrices.pop();
+            matrices.popMatrix();
         }
     }
 

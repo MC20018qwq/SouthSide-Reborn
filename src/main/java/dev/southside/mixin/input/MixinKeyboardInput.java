@@ -4,13 +4,13 @@ import dev.southside.Southside;
 import dev.southside.event.events.KeyboardInputPostEvent;
 import dev.southside.event.events.MovementInputEvent;
 import dev.southside.utils.types.Rotation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.world.entity.player.Input;
 import dev.southside.utils.player.PlayerUtils;
 import dev.southside.utils.rotation.RotationUtils;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.util.PlayerInput;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,35 +20,35 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({KeyboardInput.class})
-public abstract class MixinKeyboardInput extends Input {
+public abstract class MixinKeyboardInput extends ClientInput {
    @Shadow
    @Final
-   private GameOptions settings;
+   private Options options;
 
    @Inject(
-      method = {"Lnet/minecraft/client/input/KeyboardInput;tick()V"},
+      method = {"Lnet/minecraft/client/player/KeyboardInput;tick()V"},
       at = {@At("TAIL")},
       allow = 1
    )
    private void onTickTail(CallbackInfo callbackInfo) {
-      this.playerInput = new PlayerInput(
-         this.settings.forwardKey.isPressed(),
-         this.settings.backKey.isPressed(),
-         this.settings.leftKey.isPressed(),
-         this.settings.rightKey.isPressed(),
-         this.settings.jumpKey.isPressed(),
-         this.settings.sneakKey.isPressed(),
-         this.settings.sprintKey.isPressed()
+      this.keyPresses = new Input(
+         this.options.keyUp.isDown(),
+         this.options.keyDown.isDown(),
+         this.options.keyLeft.isDown(),
+         this.options.keyRight.isDown(),
+         this.options.keyJump.isDown(),
+         this.options.keyShift.isDown(),
+         this.options.keySprint.isDown()
       );
       updateMovementFromInput();
       MovementInputEvent event = (MovementInputEvent) Southside.INSTANCE.getEventBus().postCancellableEvent(
          new MovementInputEvent(
-            this.playerInput.forward(), this.playerInput.backward(),
-            this.playerInput.left(), this.playerInput.right(),
-            this.playerInput.sneak(), this.playerInput.jump(), this.playerInput.sprint(), false
+            this.keyPresses.forward(), this.keyPresses.backward(),
+            this.keyPresses.left(), this.keyPresses.right(),
+            this.keyPresses.shift(), this.keyPresses.jump(), this.keyPresses.sprint(), false
          )
       );
-      this.playerInput = new PlayerInput(
+      this.keyPresses = new Input(
          event.isForward(), event.isBackward(), event.isLeft(), event.isRight(),
          event.isJump(), event.isSneak(), event.isSprint()
       );
@@ -59,22 +59,25 @@ public abstract class MixinKeyboardInput extends Input {
    }
 
    @Shadow
-   private static float getMovementMultiplier(boolean positive, boolean negative) {
+   private static float calculateImpulse(boolean positive, boolean negative) {
       return 0.0F;
    }
 
    @Unique
    private void applyMoveFix(MovementInputEvent event) {
-      if (event.isModified() || MinecraftClient.getInstance().player == null
+      if (event.isModified() || Minecraft.getInstance().player == null
          || RotationUtils.isStrictMoveFixActive() || !RotationUtils.isSilentMoveFixActive()
          || RotationUtils.getRotation() == null) {
          return;
       }
 
       Rotation rotation = RotationUtils.getRotationSafely();
-      float inputStrength = Math.max(Math.abs(this.movementForward), Math.abs(this.movementSideways));
+      float forwardInput = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
+      float sidewaysInput = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+      if (forwardInput == 0.0F && sidewaysInput == 0.0F) return;
+      float inputStrength = Math.max(Math.abs(forwardInput), Math.abs(sidewaysInput));
       double yawDifference = PlayerUtils.wrapDegrees(
-         PlayerUtils.getMovementYawFromInput(this.movementForward, this.movementSideways) - rotation.yaw
+         PlayerUtils.getMovementYawFromInput(forwardInput, sidewaysInput) - rotation.yaw
       );
       double absoluteYawDifference = Math.abs(yawDifference);
       float forward = 0.0F;
@@ -91,7 +94,7 @@ public abstract class MixinKeyboardInput extends Input {
       }
       forward *= inputStrength;
       sideways *= inputStrength;
-      this.playerInput = new PlayerInput(
+      this.keyPresses = new Input(
          forward == 1.0F, forward != 1.0F && forward != 0.0F,
          sideways == 1.0F, sideways != 1.0F && sideways != 0.0F,
          event.isJump(), event.isSneak(), event.isSprint()
@@ -100,7 +103,8 @@ public abstract class MixinKeyboardInput extends Input {
 
    @Unique
    private void updateMovementFromInput() {
-      this.movementForward = getMovementMultiplier(this.playerInput.forward(), this.playerInput.backward());
-      this.movementSideways = getMovementMultiplier(this.playerInput.left(), this.playerInput.right());
+      float forward = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
+      float sideways = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+      this.moveVector = new net.minecraft.world.phys.Vec2(sideways, forward).normalized();
    }
 }

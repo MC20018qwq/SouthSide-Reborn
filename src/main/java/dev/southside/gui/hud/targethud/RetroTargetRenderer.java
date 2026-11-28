@@ -9,16 +9,16 @@ import dev.southside.gui.animation.AnimatedFloat;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.utils.color.ColorUtil;
 import java.awt.Color;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class RetroTargetRenderer {
    public final AnimatedFloat offsetAnimation = new AnimatedFloat(3.0F, 0.0F);
    public final AnimatedFloat healthAnimation = new AnimatedFloat(3.0F, 1.0F);
    public final AnimatedFloat highlightAnimation = new AnimatedFloat(10.0F, 0.0F);
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
    private final TargetSkinRenderer skinRenderer = new TargetSkinRenderer();
 
-   public RetroTargetRenderer(AbstractClientPlayerEntity player) {
+   public RetroTargetRenderer(AbstractClientPlayer player) {
       this.player = player;
    }
 

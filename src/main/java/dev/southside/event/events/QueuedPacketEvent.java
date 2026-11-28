@@ -1,7 +1,7 @@
 package dev.southside.event.events;
 
 import dev.southside.event.Event;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.protocol.Packet;
 
 public class QueuedPacketEvent extends Event {
    public Packet packet;

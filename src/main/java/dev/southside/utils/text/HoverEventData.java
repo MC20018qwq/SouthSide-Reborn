@@ -1,9 +1,9 @@
 package dev.southside.utils.text;
 
 import com.google.gson.JsonObject;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.HoverEvent.Action;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.HoverEvent.Action;
 
 public class HoverEventData {
    public HoverEventData.HoverEventAction action;
@@ -15,7 +15,7 @@ public class HoverEventData {
    }
 
    public HoverEvent toHoverEvent() {
-      return new HoverEvent(this.action.getHoverAction(), this.content.toText());
+      return new HoverEvent.ShowText(this.content.toText());
    }
 
    public static HoverEventData fromJson(JsonObject jsonObject) {
@@ -30,7 +30,7 @@ public class HoverEventData {
       public final String name;
       public final int id;
       public final boolean enabled;
-      public final Action<Text> hoverEventAction;
+      public final Action hoverEventAction;
 
       public static HoverEventData.HoverEventAction fromId(int id) {
          for (HoverEventData.HoverEventAction hoverEventAction : values()) {
@@ -54,14 +54,14 @@ public class HoverEventData {
          return this.enabled;
       }
 
-      private HoverEventAction(boolean enabled, Action<Text> action) {
+      private HoverEventAction(boolean enabled, Action action) {
          this.name = "SHOW_TEXT";
          this.id = 0;
          this.enabled = enabled;
          this.hoverEventAction = action;
       }
 
-      public Action<Text> getHoverAction() {
+      public Action getHoverAction() {
          return this.hoverEventAction;
       }
 

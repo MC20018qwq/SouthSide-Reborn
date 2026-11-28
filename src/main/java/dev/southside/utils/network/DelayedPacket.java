@@ -1,6 +1,6 @@
 package dev.southside.utils.network;
 
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.protocol.Packet;
 
 public class DelayedPacket {
    public final Packet packet;

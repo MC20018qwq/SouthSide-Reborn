@@ -26,8 +26,9 @@ public class GlProgram {
 
    public void bind() {
       currentProgramId = GL45C.glGetInteger(GL45C.GL_CURRENT_PROGRAM);
-      this.previousProgramId = currentProgramId;
       if (currentProgramId != this.programId) {
+         // Uniform uploads bind the same program repeatedly; retain the outer caller's program.
+         this.previousProgramId = currentProgramId;
          GL45C.glUseProgram(this.programId);
          currentProgramId = this.programId;
       }

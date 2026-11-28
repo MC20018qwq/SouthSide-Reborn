@@ -9,8 +9,8 @@ import dev.southside.module.impl.world.Scaffold;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.network.PacketUtils;
 import dev.southside.utils.player.MovementUtils;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
 
 public class Stuck extends Module {
    public final Switch disableScaffold = new Switch("Disable Scaffold", false);
@@ -33,15 +33,15 @@ public class Stuck extends Module {
 
    @EventHandler
    public void onPlayerTick(PlayerTickEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
       int movementPackets = PacketUtils.movementPacketsSincePositionUpdate;
       if (infinite.getValue() && movementPackets % 60 == 0) {
-         mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc.player, Mode.START_FALL_FLYING));
+         mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
       }
       if ((infinite.getValue() || movementPackets < 19)
-         && !MovementUtils.externalOverride && mc.player.getVelocity() != null) {
+         && !MovementUtils.externalOverride && mc.player.getDeltaMovement() != null) {
          MovementUtils.cancelMove();
       }
    }

@@ -4,20 +4,20 @@ import dev.southside.utils.ChatUtils;
 import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.types.Rotation;
 import java.util.Optional;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class LandingAssessor {
       public double startX;
@@ -28,13 +28,13 @@ public class LandingAssessor {
 
       public double getBounceFactor(BlockPos basePos) {
          for (int verticalOffset = 0; verticalOffset >= -5; verticalOffset--) {
-            BlockPos sampledPos = basePos.add(0, verticalOffset, 0);
-            BlockState sampledState = MinecraftInstance.client.world.getBlockState(sampledPos);
-            if (sampledState.isSolidBlock(MinecraftInstance.client.world, sampledPos)) {
+            BlockPos sampledPos = basePos.offset(0, verticalOffset, 0);
+            BlockState sampledState = MinecraftInstance.client.level.getBlockState(sampledPos);
+            if (sampledState.isRedstoneConductor(MinecraftInstance.client.level, sampledPos)) {
                return verticalOffset == 0 ? 0.4 : 1.0;
             }
 
-            if (sampledState.isOpaque()) {
+            if (sampledState.canOcclude()) {
                return 0.99;
             }
          }
@@ -51,13 +51,13 @@ public class LandingAssessor {
             rotation.pitch = -90.0F;
          }
 
-         double launchX = this.startX - (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
+         double launchX = this.startX - (double)(Mth.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
          double launchY = this.startY + (double)MinecraftInstance.client.player.getEyeHeight(MinecraftInstance.client.player.getPose()) - 0.1F;
-         double launchZ = this.startZ - (double)(MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
-         double initialVelocityX = (double)(-MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
-         double initialVelocityY = (double)(-MathHelper.sin(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
-         double initialVelocityZ = (double)(MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
-         float directionLength = MathHelper.sqrt((float)(initialVelocityX * initialVelocityX + initialVelocityY * initialVelocityY + initialVelocityZ * initialVelocityZ));
+         double launchZ = this.startZ - (double)(Mth.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F);
+         double initialVelocityX = (double)(-Mth.sin(rotation.yaw / 180.0F * (float) Math.PI) * Mth.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
+         double initialVelocityY = (double)(-Mth.sin(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
+         double initialVelocityZ = (double)(Mth.cos(rotation.yaw / 180.0F * (float) Math.PI) * Mth.cos(rotation.pitch / 180.0F * (float) Math.PI)) * 0.4;
+         float directionLength = Mth.sqrt((float)(initialVelocityX * initialVelocityX + initialVelocityY * initialVelocityY + initialVelocityZ * initialVelocityZ));
          initialVelocityX /= (double)directionLength;
          initialVelocityY /= (double)directionLength;
          initialVelocityZ /= (double)directionLength;
@@ -84,27 +84,27 @@ public class LandingAssessor {
 
          while (!collisionDetected && simulatedY > -60.0) {
             ticks++;
-            Vec3d segmentStart = new Vec3d(simulatedX, simulatedY, simulatedZ);
-            Vec3d segmentEnd = new Vec3d(simulatedX + simulatedVelocityX, simulatedY + simulatedVelocityY, simulatedZ + simulatedVelocityZ);
+            Vec3 segmentStart = new Vec3(simulatedX, simulatedY, simulatedZ);
+            Vec3 segmentEnd = new Vec3(simulatedX + simulatedVelocityX, simulatedY + simulatedVelocityY, simulatedZ + simulatedVelocityZ);
             BlockHitResult blockTrace = MinecraftInstance.client
-               .world
-               .raycast(new RaycastContext(segmentStart, segmentEnd, ShapeType.COLLIDER, FluidHandling.ANY, MinecraftInstance.client.player));
+               .level
+               .clip(new ClipContext(segmentStart, segmentEnd, Block.COLLIDER, Fluid.ANY, MinecraftInstance.client.player));
             if (blockTrace != null && blockTrace.getType() == Type.BLOCK) {
                collisionDetected = true;
                collisionResult = blockTrace;
-               segmentEnd = blockTrace.getPos();
+               segmentEnd = blockTrace.getLocation();
             }
 
-            Box projectileBounds = new Box(simulatedX - simulatedRadius, simulatedY - simulatedRadius, simulatedZ - simulatedRadius, simulatedX + simulatedRadius, simulatedY + simulatedRadius, simulatedZ + simulatedRadius);
+            AABB projectileBounds = new AABB(simulatedX - simulatedRadius, simulatedY - simulatedRadius, simulatedZ - simulatedRadius, simulatedX + simulatedRadius, simulatedY + simulatedRadius, simulatedZ + simulatedRadius);
 
-            for (Entity entity : MinecraftInstance.client.world.getOtherEntities(null, projectileBounds.expand(simulatedVelocityX, simulatedVelocityY, simulatedVelocityZ).expand(1.0, 1.0, 1.0))) {
-               if (entity.canHit() && entity != MinecraftInstance.client.player) {
-                  Box expandedEntityBounds = entity.getBoundingBox().expand(simulatedRadius, simulatedRadius, simulatedRadius);
-                  Optional<Vec3d> entityIntersection = expandedEntityBounds.raycast(segmentStart, segmentEnd);
+            for (Entity entity : MinecraftInstance.client.level.getEntities(null, projectileBounds.inflate(simulatedVelocityX, simulatedVelocityY, simulatedVelocityZ).inflate(1.0, 1.0, 1.0))) {
+               if (entity.isPickable() && entity != MinecraftInstance.client.player) {
+                  AABB expandedEntityBounds = entity.getBoundingBox().inflate(simulatedRadius, simulatedRadius, simulatedRadius);
+                  Optional<Vec3> entityIntersection = expandedEntityBounds.clip(segmentStart, segmentEnd);
                   if (entityIntersection.isPresent()) {
                      hitEntity = true;
                      collisionDetected = true;
-                     collisionResult = new BlockHitResult(entityIntersection.get(), null, BlockPos.ORIGIN, false);
+                     collisionResult = new BlockHitResult(entityIntersection.get(), null, BlockPos.ZERO, false);
                   }
                }
             }
@@ -113,8 +113,8 @@ public class LandingAssessor {
             simulatedY += simulatedVelocityY;
             simulatedZ += simulatedVelocityZ;
             BlockPos tickBlockPos = new BlockPos((int)Math.floor(simulatedX), (int)Math.floor(simulatedY), (int)Math.floor(simulatedZ));
-            BlockState tickBlockState = MinecraftInstance.client.world.getBlockState(tickBlockPos);
-            if (tickBlockState.isOf(Blocks.WATER)) {
+            BlockState tickBlockState = MinecraftInstance.client.level.getBlockState(tickBlockPos);
+            if (tickBlockState.is(Blocks.WATER)) {
                simulatedVelocityX *= 0.6;
                simulatedVelocityY *= 0.6;
                simulatedVelocityZ *= 0.6;
@@ -152,8 +152,8 @@ public class LandingAssessor {
             BlockHitResult hitResult = simulationResult.blockHitResult();
             if (hitResult != null && !simulationResult.hitEntity()) {
                BlockPos collidedBlockPos = hitResult.getBlockPos();
-               BlockPos adjacentBlockPos = collidedBlockPos.offset(hitResult.getSide());
-               Direction side = hitResult.getSide();
+               BlockPos adjacentBlockPos = collidedBlockPos.relative(hitResult.getDirection());
+               Direction side = hitResult.getDirection();
                double landingScore;
                if (side == Direction.UP) {
                   landingScore = this.getBounceFactor(adjacentBlockPos) * this.getTimeFactor((double)simulationResult.steps);
@@ -203,13 +203,13 @@ public class LandingAssessor {
       }
 
       public double getSurfaceFactor(BlockPos hitBlockPos, BlockPos adjacentBlockPos) {
-         if (MinecraftInstance.client.world.getBlockState(hitBlockPos).isSolidBlock(MinecraftInstance.client.world, hitBlockPos)
-            && MinecraftInstance.client.world.getBlockState(hitBlockPos.up()).isAir()) {
+         if (MinecraftInstance.client.level.getBlockState(hitBlockPos).isRedstoneConductor(MinecraftInstance.client.level, hitBlockPos)
+            && MinecraftInstance.client.level.getBlockState(hitBlockPos.above()).isAir()) {
             return 0.85;
-         } else if (MinecraftInstance.client.world.getBlockState(hitBlockPos).isSolidBlock(MinecraftInstance.client.world, hitBlockPos)) {
+         } else if (MinecraftInstance.client.level.getBlockState(hitBlockPos).isRedstoneConductor(MinecraftInstance.client.level, hitBlockPos)) {
             for (int aboveOffset = 1; aboveOffset <= 5; aboveOffset++) {
-               BlockPos abovePos = hitBlockPos.up(aboveOffset);
-               if (MinecraftInstance.client.world.getBlockState(abovePos).isAir()) {
+               BlockPos abovePos = hitBlockPos.above(aboveOffset);
+               if (MinecraftInstance.client.level.getBlockState(abovePos).isAir()) {
                   return 0.75;
                }
             }
@@ -217,8 +217,8 @@ public class LandingAssessor {
             return 0.6;
          } else {
             for (int belowOffset = 0; belowOffset >= -5; belowOffset--) {
-               BlockPos belowPos = adjacentBlockPos.add(0, belowOffset, 0);
-               if (MinecraftInstance.client.world.getBlockState(belowPos).isSolidBlock(MinecraftInstance.client.world, belowPos)) {
+               BlockPos belowPos = adjacentBlockPos.offset(0, belowOffset, 0);
+               if (MinecraftInstance.client.level.getBlockState(belowPos).isRedstoneConductor(MinecraftInstance.client.level, belowPos)) {
                   return belowOffset == 0 ? 0.3 : 0.7;
                }
             }
@@ -227,8 +227,8 @@ public class LandingAssessor {
                for (int offsetZ = -1; offsetZ <= 1; offsetZ++) {
                   if (offsetX != 0 || offsetZ != 0) {
                      for (int offsetY = -1; offsetY <= 2; offsetY++) {
-                        BlockPos neighborPos = adjacentBlockPos.add(offsetX, offsetY, offsetZ);
-                        if (MinecraftInstance.client.world.getBlockState(neighborPos).isSolidBlock(MinecraftInstance.client.world, neighborPos)) {
+                        BlockPos neighborPos = adjacentBlockPos.offset(offsetX, offsetY, offsetZ);
+                        if (MinecraftInstance.client.level.getBlockState(neighborPos).isRedstoneConductor(MinecraftInstance.client.level, neighborPos)) {
                            return 0.55;
                         }
                      }
@@ -266,7 +266,7 @@ public class LandingAssessor {
       }
 
    private static void sendDebugMessage(String message) {
-      MinecraftClient.getInstance().execute(() -> ChatUtils.info(message));
+      Minecraft.getInstance().execute(() -> ChatUtils.info(message));
    }
 
    public record ProjectileSimulationResult(

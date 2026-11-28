@@ -139,7 +139,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 public class ModuleManager {
    public static File MODULES_FILE = Southside.DIRECTORY.toPath().resolve("module.json").toFile();
@@ -328,7 +328,7 @@ public class ModuleManager {
 
    public String getArrayListLabelGradient(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         return module.getInfoText().isEmpty() ? module.getName() : String.format("%s %s%s", module.getName(), Formatting.GRAY, module.getInfoText());
+         return module.getInfoText().isEmpty() ? module.getName() : String.format("%s %s%s", module.getName(), ChatFormatting.GRAY, module.getInfoText());
       } else {
          return module.getName();
       }

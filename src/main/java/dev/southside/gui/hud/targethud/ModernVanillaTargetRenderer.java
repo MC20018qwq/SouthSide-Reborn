@@ -2,21 +2,21 @@ package dev.southside.gui.hud.targethud;
 
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.gui.animation.AnimatedFloat;
 import java.awt.Color;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class ModernVanillaTargetRenderer {
    private static final float WIDTH = 160.0F;
    private static final float HEIGHT = 40.0F;
    public final AnimatedFloat offsetAnimation = new AnimatedFloat(3.0F, 0.0F);
    public final AnimatedFloat healthAnimation = new AnimatedFloat(3.0F, 1.0F);
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
 
-   public ModernVanillaTargetRenderer(AbstractClientPlayerEntity player) {
+   public ModernVanillaTargetRenderer(AbstractClientPlayer player) {
       this.player = player;
    }
 
@@ -49,14 +49,14 @@ public class ModernVanillaTargetRenderer {
       renderer.drawRoundedRect(vg, barX, barY, fillWidth, barHeight, healthColor, 3.0F * scale);
    }
 
-   public void drawHead(DrawContext context, float scale, float x, float y) {
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
-      matrices.translate(x, y + offsetAnimation.getValue(), 0.0F);
+   public void drawHead(GuiGraphics context, float scale, float x, float y) {
+      var matrices = context.pose();
+      matrices.pushMatrix();
+      matrices.translate(x, y + offsetAnimation.getValue());
       float headSize = 28.0F * scale;
       float headX = 8.0F * scale;
       float headY = (HEIGHT * scale - headSize) / 2.0F;
-      PlayerSkinDrawer.draw(context, player.getSkinTextures(), (int) headX, (int) headY, (int) headSize);
-      matrices.pop();
+      PlayerFaceRenderer.draw(context, player.getSkin(), (int) headX, (int) headY, (int) headSize);
+      matrices.popMatrix();
    }
 }

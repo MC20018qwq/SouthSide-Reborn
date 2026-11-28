@@ -1,6 +1,6 @@
 package dev.southside.utils.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import org.lwjgl.opengl.GL11C;
 
 public class GlStateManagerUtil {
@@ -9,7 +9,7 @@ public class GlStateManagerUtil {
 
    public static void enableBlend() {
       GlStateManager._enableBlend();
-      GlStateManager._blendFunc(770, 771);
+      GlStateManager._blendFuncSeparate(770, 771, 770, 771);
    }
 
    public static void disableCull() {

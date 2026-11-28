@@ -16,20 +16,20 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.Potions;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.Hand;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 
 public class AutoPot extends Module {
    public final Slider health = new Slider("Health", 15, 0, 20, 1);
@@ -63,7 +63,7 @@ public class AutoPot extends Module {
 
    @EventHandler
    public void onRotation(RotationEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
       if (postThrowTicks >= 0) {
@@ -73,11 +73,11 @@ public class AutoPot extends Module {
          postThrowTicks--;
          return;
       }
-      if (mc.player.age <= 10 || onlyGround.getValue() && !mc.player.isOnGround()
+      if (mc.player.tickCount <= 10 || onlyGround.getValue() && !mc.player.onGround()
          || !throwTimer.hasElapsed(delay.getValue().longValue())) {
          return;
       }
-      if (autoRefill.getValue() && !mc.player.lastSprinting && refillTimer.hasElapsed(50L)) {
+      if (autoRefill.getValue() && !mc.player.wasSprinting && refillTimer.hasElapsed(50L)) {
          refillHotbar();
          refillTimer.reset();
       }
@@ -90,21 +90,21 @@ public class AutoPot extends Module {
 
    @EventHandler
    public void onRotationApplied(RotationAppliedEvent event) {
-      if (!throwPending || potionSlot == -1 || mc.player == null || mc.interactionManager == null) {
+      if (!throwPending || potionSlot == -1 || mc.player == null || mc.gameMode == null) {
          throwPending = false;
          return;
       }
       throwPending = false;
-      int previousSlot = mc.player.getInventory().selectedSlot;
-      mc.player.getInventory().selectedSlot = potionSlot;
+      int previousSlot = mc.player.getInventory().getSelectedSlot();
+      mc.player.getInventory().setSelectedSlot(potionSlot);
       try {
-         if (mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND) instanceof Success success
+         if (mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND) instanceof Success success
             && success.swingSource() == SwingSource.CLIENT) {
-            PacketUtils.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+            PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
          }
       } finally {
-         mc.player.getInventory().selectedSlot = previousSlot;
-         mc.interactionManager.syncSelectedSlot();
+         mc.player.getInventory().setSelectedSlot(previousSlot);
+         mc.gameMode.ensureHasSentCarriedItem();
       }
       potionSlot = -1;
       postThrowTicks = 1;
@@ -112,7 +112,7 @@ public class AutoPot extends Module {
    }
 
    private void lookDown(float pitch) {
-      RotationUtils.setRotation(new Rotation(mc.player.getYaw(), pitch), rotationPriority());
+      RotationUtils.setRotation(new Rotation(mc.player.getYRot(), pitch), rotationPriority());
    }
 
    private int findNeededPotionSlot() {
@@ -122,7 +122,7 @@ public class AutoPot extends Module {
          }
          boolean needed = kind == PotionKind.HEALING
             ? mc.player.getHealth() < health.getValue().floatValue()
-            : !mc.player.hasStatusEffect(kind.effect);
+            : !mc.player.hasEffect(kind.effect);
          if (needed) {
             int slot = findPotionSlot(kind, 0, 9);
             if (slot != -1) {
@@ -144,7 +144,7 @@ public class AutoPot extends Module {
 
    private int findPotionSlot(PotionKind kind, int from, int to) {
       for (int slot = from; slot < to; slot++) {
-         if (kind.matches(mc.player.getInventory().getStack(slot))) {
+         if (kind.matches(mc.player.getInventory().getItem(slot))) {
             return slot;
          }
       }
@@ -152,7 +152,7 @@ public class AutoPot extends Module {
    }
 
    private void refillHotbar() {
-      if (mc.interactionManager == null) {
+      if (mc.gameMode == null) {
          return;
       }
       Set<Integer> reserved = Southside.INSTANCE.getModuleManager().getModuleByClass(InvManager.class).getManagedHotbarSlots();
@@ -160,7 +160,7 @@ public class AutoPot extends Module {
       reserved.addAll(refillSlots.values());
       for (PotionKind kind : PotionKind.values()) {
          Integer slot = refillSlots.get(kind);
-         if (slot != null && !kind.matches(mc.player.getInventory().getStack(slot))) {
+         if (slot != null && !kind.matches(mc.player.getInventory().getItem(slot))) {
             refillSlots.remove(kind);
          }
       }
@@ -174,7 +174,7 @@ public class AutoPot extends Module {
          }
          int targetSlot = findFreeHotbarSlot(reserved);
          if (targetSlot != -1) {
-            mc.interactionManager.clickSlot(0, sourceSlot, targetSlot, SlotActionType.SWAP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(0, sourceSlot, targetSlot, ClickType.SWAP, mc.player);
             refillSlots.put(kind, targetSlot);
             return;
          }
@@ -183,7 +183,7 @@ public class AutoPot extends Module {
 
    private int findFreeHotbarSlot(Set<Integer> reserved) {
       for (int slot = 0; slot < 9; slot++) {
-         if (!reserved.contains(slot) && mc.player.getInventory().getStack(slot).isEmpty()) {
+         if (!reserved.contains(slot) && mc.player.getInventory().getItem(slot).isEmpty()) {
             return slot;
          }
       }
@@ -197,14 +197,14 @@ public class AutoPot extends Module {
 
    private enum PotionKind {
       HEALING(null, List.of(Potions.HEALING, Potions.STRONG_HEALING)),
-      SPEED(StatusEffects.SPEED, List.of(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS)),
-      JUMP_BOOST(StatusEffects.JUMP_BOOST, List.of(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING)),
-      FIRE_RESISTANCE(StatusEffects.FIRE_RESISTANCE, List.of(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE));
+      SPEED(MobEffects.SPEED, List.of(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS)),
+      JUMP_BOOST(MobEffects.JUMP_BOOST, List.of(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING)),
+      FIRE_RESISTANCE(MobEffects.FIRE_RESISTANCE, List.of(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE));
 
-      private final RegistryEntry<StatusEffect> effect;
-      private final List<RegistryEntry<Potion>> variants;
+      private final Holder<MobEffect> effect;
+      private final List<Holder<Potion>> variants;
 
-      PotionKind(RegistryEntry<StatusEffect> effect, List<RegistryEntry<Potion>> variants) {
+      PotionKind(Holder<MobEffect> effect, List<Holder<Potion>> variants) {
          this.effect = effect;
          this.variants = variants;
       }
@@ -213,8 +213,8 @@ public class AutoPot extends Module {
          if (stack.isEmpty() || stack.getItem() != Items.SPLASH_POTION) {
             return false;
          }
-         PotionContentsComponent contents = stack.get(DataComponentTypes.POTION_CONTENTS);
-         return contents != null && variants.stream().anyMatch(contents::matches);
+         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+         return contents != null && variants.stream().anyMatch(contents::is);
       }
    }
 }

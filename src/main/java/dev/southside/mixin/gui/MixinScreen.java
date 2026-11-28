@@ -4,15 +4,15 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.input.TextInputManager;
 import dev.southside.gui.menu.MenuScreens;
-import net.minecraft.client.gui.DrawContext;
 import dev.southside.utils.ChatUtils;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.ClickEvent.Action;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.ClickEvent.Action;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,35 +21,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public class MixinScreen {
-   @Inject(method = "renderWithTooltip", at = @At("TAIL"))
-   private void renderPreedit(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo callback) {
+   @Inject(method = "renderWithTooltipAndSubtitles", at = @At("TAIL"))
+   private void renderPreedit(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo callback) {
       if (!MenuScreens.renderingPage()) TextInputManager.INSTANCE.renderPreedit(context);
    }
 
    @Inject(
-      method = "Lnet/minecraft/client/gui/screen/Screen;handleTextClick(Lnet/minecraft/text/Style;)Z",
+      method = "Lnet/minecraft/client/gui/screens/Screen;defaultHandleGameClickEvent(Lnet/minecraft/network/chat/ClickEvent;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/gui/screens/Screen;)V",
       at = @At("HEAD"),
       cancellable = true
    )
-   private void onHandleTextClickHead(Style style, CallbackInfoReturnable<Boolean> callback) {
-      if (style == null || style.getClickEvent() == null) {
-         return;
-      }
-      ClickEvent click = style.getClickEvent();
-      if (click.getAction() != Action.RUN_COMMAND || !click.getValue().startsWith(".")) {
+   private static void onHandleTextClickHead(ClickEvent click, Minecraft minecraft, Screen screen, CallbackInfo callback) {
+      if (!(click instanceof ClickEvent.RunCommand command) || !command.command().startsWith(".")) {
          return;
       }
       try {
-         Southside.INSTANCE.getCommandManager().executeCommand(click.getValue().substring(1));
+         Southside.INSTANCE.getCommandManager().executeCommand(command.command().substring(1));
       } catch (CommandSyntaxException exception) {
          String message = exception.getMessage();
-         if (message != null && MinecraftClient.getInstance().inGameHud != null) {
-            MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(
-               Text.empty().append(ChatUtils.chatPrefix)
-                  .append(Text.literal(message).setStyle(Style.EMPTY.withColor(Formatting.RED)))
+         if (message != null && Minecraft.getInstance().gui != null) {
+            Minecraft.getInstance().gui.getChat().addMessage(
+               Component.empty().append(ChatUtils.chatPrefix)
+                  .append(Component.literal(message).setStyle(Style.EMPTY.withColor(ChatFormatting.RED)))
             );
          }
       }
-      callback.setReturnValue(true);
+      callback.cancel();
    }
 }

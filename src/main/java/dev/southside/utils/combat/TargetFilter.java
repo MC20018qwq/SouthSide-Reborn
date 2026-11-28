@@ -7,19 +7,19 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.player.FakePlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
 public class TargetFilter {
    public static int compareByDistance(Entity first, Entity second) {
-      return (int)(first.distanceTo(MinecraftClient.getInstance().player) - second.distanceTo(MinecraftClient.getInstance().player));
+      return (int)(first.distanceTo(Minecraft.getInstance().player) - second.distanceTo(Minecraft.getInstance().player));
    }
 
    public static List<Entity> getTargetsWithinRange(float maxDistance) {
@@ -28,10 +28,10 @@ public class TargetFilter {
 
    public static List<Entity> getTargetsInRange(float minDistance, float maxDistance) {
       List<Entity> targets = new ArrayList<>();
-      for (Entity entity : MinecraftClient.getInstance().world.getEntities()) {
+      for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
          if (isValidTarget(entity)
-            && entity.distanceTo(MinecraftClient.getInstance().player) >= minDistance
-            && entity.distanceTo(MinecraftClient.getInstance().player) <= maxDistance) {
+            && entity.distanceTo(Minecraft.getInstance().player) >= minDistance
+            && entity.distanceTo(Minecraft.getInstance().player) <= maxDistance) {
             targets.add(entity);
          }
       }
@@ -42,19 +42,19 @@ public class TargetFilter {
 
    public static boolean isValidTarget(Entity entity) {
       if (!(entity instanceof LivingEntity)
-         || entity == MinecraftClient.getInstance().player
+         || entity == Minecraft.getInstance().player
          || entity instanceof FakePlayerEntity
          || !isTargetTypeEnabled(entity)) {
          return false;
       }
-      if (!(entity instanceof PlayerEntity player)) {
+      if (!(entity instanceof Player player)) {
          return true;
       }
       if (Teams.isTeammate(player)) {
          return false;
       }
       for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-         if (onlineUser.getUuids().contains(player.getUuid().toString())) {
+         if (onlineUser.getUuids().contains(player.getUUID().toString())) {
             return false;
          }
       }
@@ -66,16 +66,16 @@ public class TargetFilter {
 
    public static boolean isTargetTypeEnabled(Entity entity) {
       Targets targets = Targets.targets;
-      if (entity instanceof PlayerEntity) {
+      if (entity instanceof Player) {
          return targets.players.getValue();
       }
-      if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
+      if (entity instanceof Mob && !(entity instanceof Villager) && !(entity instanceof Animal)) {
          return targets.mobs.getValue();
       }
-      if (entity instanceof VillagerEntity) {
+      if (entity instanceof Villager) {
          return targets.villagers.getValue();
       }
-      if (entity instanceof AnimalEntity) {
+      if (entity instanceof Animal) {
          return targets.animals.getValue();
       }
       return false;

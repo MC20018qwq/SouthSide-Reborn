@@ -2,6 +2,8 @@ package dev.southside;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import dev.southside.manager.CommandManager;
 import dev.southside.manager.ConfigManager;
 import cc.polyfrost.oneconfig.internal.OneConfig;
@@ -44,23 +46,31 @@ import java.lang.invoke.MethodHandles.Lookup;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.fabricmc.api.ClientModInitializer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.VertexFormat.DrawMode;
-import net.minecraft.util.Identifier;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.Mod;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
-import wtf.southside.WebsocketClient;
+import dev.southside.bootstrap.WebsocketClient;
 
-public class Southside implements ClientModInitializer, MinecraftInstance {
+@Mod(value = "southside", dist = Dist.CLIENT)
+public class Southside implements MinecraftInstance {
+   public Southside(net.neoforged.bus.api.IEventBus modBus) {
+      this();
+      SpecialCreativeItems.register(modBus);
+      modBus.addListener(AntiNick::registerPayloadType);
+      modBus.addListener(dev.southside.utils.render.DeferredGuiLayer::register);
+   }
+
    public static String NAME = "Southside";
    public static String VERSION = "3.0.0";
    public static Logger LOGGER = LogManager.getLogger("Southside");
-   public static File DIRECTORY = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen-reborn");
+   public static File DIRECTORY = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("Southside-nextgen-reborn").toFile();
    public static Southside INSTANCE;
    public static Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    public IEventBus eventBus;
@@ -101,25 +111,21 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.friendManager;
    }
 
-   @Override
    public void onInitializeClient() {
+      dev.southside.bootstrap.NativeWebsocketClient.requireAuthenticated();
       log("Loading Southside");
-      wtf.southside.ApplicationPackets.attach((type, text) -> {
+      dev.southside.bootstrap.ApplicationPackets.attach((type, text) -> {
          switch (type) {
             case 20 -> wtf.southside.UserUUIDList.enqueueServerError(text);
             case 21 -> wtf.southside.UserUUIDList.parseOnlineUserList(text);
             case 22 -> wtf.southside.UserUUIDList.enqueueChatMessage(text);
          }
       }, wtf.southside.UserUUIDList::clear, () -> {
-         MinecraftClient client = MinecraftClient.getInstance();
+         Minecraft client = Minecraft.getInstance();
          if (client != null) client.execute(wtf.southside.UserUUIDList::syncLocalPresence);
       });
-      if (!wtf.southside.NativeWebsocketClient.initializeLogin()) {
-         WebsocketClient.getInstance().disconnect();
-         throw new IllegalStateException("Native login closed without authentication");
-      }
-      AntiNick.registerPayloadType();
-      SpecialCreativeItems.register();
+
+
    }
 
    public StickerManager getStickerManager() {
@@ -138,7 +144,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.moduleManager;
    }
 
-   // Invoked from MixinMinecraftClient after Minecraft has created its rendering context.
+   // Runs once during client setup, after native login and graphics initialization.
    public void init() {
       dev.southside.auth.ClientAccess.require(dev.southside.auth.ClientAccess.MODULES);
       log("Start Initializing");
@@ -170,14 +176,14 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
 
    private void initializeRenderResources() {
       ShaderStage vertexShader = ShaderRegistry.loadShader(
-         Identifier.of("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX
+         Identifier.fromNamespaceAndPath("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX
       );
       ShaderStage fragmentShader = ShaderRegistry.loadShader(
-         Identifier.of("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT
+         Identifier.fromNamespaceAndPath("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT
       );
       GlProgram positionColorProgram = ShaderRegistry.createProgram(vertexShader, fragmentShader);
-      Render3D.quadBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
-      Render3D.lineBatch = new MeshBuilder(positionColorProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
+      Render3D.quadBatch = new MeshBuilder(positionColorProgram, DefaultVertexFormat.POSITION_COLOR, Mode.TRIANGLES);
+      Render3D.lineBatch = new MeshBuilder(positionColorProgram, DefaultVertexFormat.POSITION_COLOR, Mode.DEBUG_LINES);
 
       NanoVgCleanup.nvgContextHandle = NanoVGGL3.nvgCreate(3);
       NanoVG.nvgShapeAntiAlias(NanoVgCleanup.nvgContextHandle, true);
@@ -214,7 +220,7 @@ public class Southside implements ClientModInitializer, MinecraftInstance {
       return this.initialized;
    }
 
-   public Southside() {
+   private Southside() {
       this.eventBus = new Southside.EventBusProxy(this);
       this.initialized = false;
       this.scheduler = Executors.newSingleThreadScheduledExecutor();

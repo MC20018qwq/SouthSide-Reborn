@@ -1,5 +1,6 @@
 package dev.southside.utils.render;
 
+import com.mojang.blaze3d.platform.Window;
 import dev.southside.Southside;
 import dev.southside.utils.MinecraftInstance;
 import java.io.BufferedReader;
@@ -7,8 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import net.minecraft.client.util.Window;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.opengl.GL20;
 
 public class ShaderUtil implements MinecraftInstance {
@@ -19,12 +19,12 @@ public class ShaderUtil implements MinecraftInstance {
       try {
          String source = getBuiltinFragmentSource(fragmentLocation);
          InputStream fragmentInput = source == null
-            ? client.getResourceManager().getResource(Identifier.of(fragmentLocation)).get().getInputStream()
+            ? client.getResourceManager().getResource(Identifier.parse(fragmentLocation)).get().open()
             : new ByteArrayInputStream(source.getBytes());
          GL20.glAttachShader(program, createShader(fragmentInput, GL20.GL_FRAGMENT_SHADER));
 
          int vertexShader = createShader(
-            client.getResourceManager().getResource(Identifier.of(vertexLocation)).get().getInputStream(),
+            client.getResourceManager().getResource(Identifier.parse(vertexLocation)).get().open(),
             GL20.GL_VERTEX_SHADER
          );
          GL20.glAttachShader(program, vertexShader);
@@ -165,7 +165,7 @@ public class ShaderUtil implements MinecraftInstance {
 
    public static void drawQuads() {
       Window window = client.getWindow();
-      drawQuads((float)window.getScaledWidth(), (float)window.getScaledHeight());
+      drawQuads((float)window.getGuiScaledWidth(), (float)window.getGuiScaledHeight());
    }
 
    public static void drawQuads(float width, float height) {

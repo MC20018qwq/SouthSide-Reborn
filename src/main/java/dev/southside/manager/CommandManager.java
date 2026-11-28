@@ -18,18 +18,18 @@ import dev.southside.utils.MinecraftInstance;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.minecraft.client.network.ClientCommandSource;
-import net.minecraft.command.CommandSource;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.SimpleRegistry;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import org.jetbrains.annotations.NotNull;
 
 public class CommandManager {
    public static CommandManager instance;
    public static final CommandManager.CommandRegistry commandRegistry = new CommandManager.CommandRegistry();
-   public final CommandDispatcher<CommandSource> commandDispatcher = new CommandDispatcher<>();
-   public final CommandSource commandSource = new ClientCommandSource(null, MinecraftInstance.client);
+   public final CommandDispatcher<SharedSuggestionProvider> commandDispatcher = new CommandDispatcher<>();
+   public final SharedSuggestionProvider commandSource = new ClientSuggestionProvider(null, MinecraftInstance.client, net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
    public final List<Command> commands = new ArrayList<>();
 
    public void registerCommand(Command command) {
@@ -91,7 +91,7 @@ public class CommandManager {
       }
    }
 
-   public static class CommandRegistry extends SimpleRegistry<Command> {
+   public static class CommandRegistry extends MappedRegistry<Command> {
       @Override
       public int size() {
          return CommandManager.getInstance().commands.size();
@@ -104,7 +104,7 @@ public class CommandManager {
       }
 
       public CommandRegistry() {
-         super(RegistryKey.ofRegistry(Identifier.of("southside", "commands")), Lifecycle.stable());
+         super(ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("southside", "commands")), Lifecycle.stable());
       }
    }
 }

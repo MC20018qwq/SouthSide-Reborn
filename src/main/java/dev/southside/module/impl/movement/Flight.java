@@ -19,17 +19,17 @@ import dev.southside.utils.TimerUtil;
 import dev.southside.utils.math.RandomUtils;
 import dev.southside.utils.misc.BlinkUtils;
 import dev.southside.utils.player.PlayerUtils;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Full;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.phys.Vec3;
 
 public class Flight extends Module {
    public final Dropdown mode = new Dropdown("Mode", "Vanilla", "Vanilla", "Cubecraft", "CubeZoom");
@@ -63,8 +63,8 @@ public class Flight extends Module {
       jumpCooldownSet = false;
       idleTimer.reset();
       if (mode.isMode("CubeZoom")) {
-         if (mc.player != null && mc.world != null) {
-            fakePlayer = new FakePlayerEntity(mc.player, mc.player.getGameProfile().getName(), 20.0F, true);
+         if (mc.player != null && mc.level != null) {
+            fakePlayer = new FakePlayerEntity(mc.player, mc.player.getGameProfile().name(), 20.0F, true);
             fakePlayer.spawned = true;
             fakePlayer.targeted = true;
             fakePlayer.spawn();
@@ -121,9 +121,9 @@ public class Flight extends Module {
             }
             releaseTimer.reset();
             if (fakePlayer != null) {
-               fakePlayer.setPosition(mc.player.getPos());
-               fakePlayer.setYaw(mc.player.getYaw());
-               fakePlayer.setPitch(mc.player.getPitch());
+               fakePlayer.setPos(mc.player.position());
+               fakePlayer.setYRot(mc.player.getYRot());
+               fakePlayer.setXRot(mc.player.getXRot());
             }
          }
       }
@@ -132,15 +132,15 @@ public class Flight extends Module {
    private void applyFlightVelocity() {
       if (PlayerUtils.isMoving()) {
          double[] movement = PlayerUtils.getMovementVector(horizontal.getValue().floatValue());
-         mc.player.setVelocity(movement[0], 0.0, movement[1]);
+         mc.player.setDeltaMovement(movement[0], 0.0, movement[1]);
       } else {
-         mc.player.setVelocity(Vec3d.ZERO);
+         mc.player.setDeltaMovement(Vec3.ZERO);
       }
-      if (mc.options.jumpKey.isPressed()) {
-         mc.player.setVelocity(mc.player.getVelocity().add(0.0, vertical.getValue().floatValue(), 0.0));
+      if (mc.options.keyJump.isDown()) {
+         mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0.0, vertical.getValue().floatValue(), 0.0));
       }
-      if (mc.options.sneakKey.isPressed()) {
-         mc.player.setVelocity(mc.player.getVelocity().add(0.0, -vertical.getValue().floatValue(), 0.0));
+      if (mc.options.keyShift.isDown()) {
+         mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0.0, -vertical.getValue().floatValue(), 0.0));
       }
    }
 
@@ -150,25 +150,25 @@ public class Flight extends Module {
          return;
       }
       if (mode.isMode("CubeZoom")) {
-         if (mc.isInSingleplayer()) {
+         if (mc.isLocalServer()) {
             setEnabled(false);
             return;
          }
-         if (!mc.player.isOnGround() && !PlayerUtils.isMoving()) {
+         if (!mc.player.onGround() && !PlayerUtils.isMoving()) {
             if (idleTimer.hasElapsed(3000L)) {
-               if (mc.inGameHud != null) {
-                  mc.inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix).append(Text.literal("想死号?!")));
+               if (mc.gui != null) {
+                  mc.gui.getChat().addMessage(Component.empty().append(ChatUtils.chatPrefix).append(Component.literal("想死号?!")));
                }
                setEnabled(false);
             }
          } else {
             idleTimer.reset();
          }
-      } else if (mode.isMode("Cubecraft") && !mc.player.isOnGround()) {
-         double y = mc.player.isSneaking() ? -0.4 : mc.player.input.playerInput.jump() ? 0.42 : 0.2;
-         Vec3d velocity = new Vec3d(mc.player.getVelocity().x, y, mc.player.getVelocity().z);
+      } else if (mode.isMode("Cubecraft") && !mc.player.onGround()) {
+         double y = mc.player.isShiftKeyDown() ? -0.4 : mc.player.input.keyPresses.jump() ? 0.42 : 0.2;
+         Vec3 velocity = new Vec3(mc.player.getDeltaMovement().x, y, mc.player.getDeltaMovement().z);
          double horizontalSpeed = (float)(RandomUtils.random.nextDouble() * (speed.getMax() - speed.getMin()) + speed.getMin());
-         mc.player.setVelocity(applyCubecraftMovement(velocity, horizontalSpeed));
+         mc.player.setDeltaMovement(applyCubecraftMovement(velocity, horizontalSpeed));
          if (!jumpCooldownSet) {
             PlayerUtils.setJumpCooldown(6);
             jumpCooldownSet = true;
@@ -179,19 +179,19 @@ public class Flight extends Module {
    @EventHandler
    public void onPlayerMove(PlayerMoveEvent event) {
       if (mc.player != null && mode.isMode("Cubecraft")) {
-         Vec3d movement = applyCubecraftMovement(new Vec3d(event.getX(), event.getY(), event.getZ()), 1.0);
+         Vec3 movement = applyCubecraftMovement(new Vec3(event.getX(), event.getY(), event.getZ()), 1.0);
          event.setX(movement.x);
          event.setY(movement.y);
          event.setZ(movement.z);
       }
    }
 
-   private Vec3d applyCubecraftMovement(Vec3d velocity, double horizontalSpeed) {
-      boolean forward = mc.options.forwardKey.isPressed();
-      boolean backward = mc.options.backKey.isPressed();
-      boolean left = mc.options.leftKey.isPressed();
-      boolean right = mc.options.rightKey.isPressed();
-      float yaw = mc.player.getYaw();
+   private Vec3 applyCubecraftMovement(Vec3 velocity, double horizontalSpeed) {
+      boolean forward = mc.options.keyUp.isDown();
+      boolean backward = mc.options.keyDown.isDown();
+      boolean left = mc.options.keyLeft.isDown();
+      boolean right = mc.options.keyRight.isDown();
+      float yaw = mc.player.getYRot();
       if (forward) {
          yaw += left ? 45.0F : right ? -45.0F : 0.0F;
       } else if (backward) {
@@ -206,24 +206,24 @@ public class Flight extends Module {
    }
 
    private void applyPacketToFakePlayer(Packet<?> packet) {
-      if (packet instanceof PlayerMoveC2SPacket move
-         && (packet instanceof PositionAndOnGround || packet instanceof LookAndOnGround || packet instanceof Full)) {
-         fakePlayer.setPosition(move.getX(fakePlayer.getX()), move.getY(fakePlayer.getY()), move.getZ(fakePlayer.getZ()));
-         if (!(packet instanceof PositionAndOnGround)) {
-            fakePlayer.setYaw(move.getYaw(fakePlayer.getYaw()));
-            fakePlayer.setHeadYaw(fakePlayer.getYaw());
-            fakePlayer.setPitch(move.getPitch(fakePlayer.getPitch()));
+      if (packet instanceof ServerboundMovePlayerPacket move
+         && (packet instanceof Pos || packet instanceof Rot || packet instanceof PosRot)) {
+         fakePlayer.setPos(move.getX(fakePlayer.getX()), move.getY(fakePlayer.getY()), move.getZ(fakePlayer.getZ()));
+         if (!(packet instanceof Pos)) {
+            fakePlayer.setYRot(move.getYRot(fakePlayer.getYRot()));
+            fakePlayer.setYHeadRot(fakePlayer.getYRot());
+            fakePlayer.setXRot(move.getXRot(fakePlayer.getXRot()));
          }
          fakePlayer.setOnGround(move.isOnGround());
-      } else if (packet instanceof ClientCommandC2SPacket command) {
-         switch (command.getMode()) {
+      } else if (packet instanceof net.minecraft.network.protocol.game.ServerboundPlayerInputPacket input) {
+         fakePlayer.setShiftKeyDown(input.input().shift());
+      } else if (packet instanceof ServerboundPlayerCommandPacket command) {
+         switch (command.getAction()) {
             case START_SPRINTING -> fakePlayer.setSprinting(true);
             case STOP_SPRINTING -> fakePlayer.setSprinting(false);
-            case PRESS_SHIFT_KEY -> fakePlayer.setSneaking(true);
-            case RELEASE_SHIFT_KEY -> fakePlayer.setSneaking(false);
          }
-      } else if (packet instanceof HandSwingC2SPacket swing) {
-         fakePlayer.swingHand(swing.getHand());
+      } else if (packet instanceof ServerboundSwingPacket swing) {
+         fakePlayer.swing(swing.getHand());
       }
    }
 
@@ -236,7 +236,7 @@ public class Flight extends Module {
 
    private void removeFakePlayer() {
       if (fakePlayer != null) {
-         if (fakePlayer.getWorld() instanceof ClientWorld world) {
+         if (fakePlayer.level() instanceof ClientLevel world) {
             world.removeEntity(fakePlayer.getId(), RemovalReason.DISCARDED);
          }
          fakePlayer = null;

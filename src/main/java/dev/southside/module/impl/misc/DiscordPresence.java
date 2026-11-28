@@ -18,28 +18,28 @@ import java.util.List;
 import java.util.Map;
 import meteordevelopment.discordipc.DiscordIPC;
 import meteordevelopment.discordipc.RichPresence;
-import net.minecraft.client.gui.screen.CreditsScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.multiplayer.AddServerScreen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.screen.multiplayer.DirectConnectScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.option.AccessibilityOptionsScreen;
-import net.minecraft.client.gui.screen.option.ChatOptionsScreen;
-import net.minecraft.client.gui.screen.option.ControlsOptionsScreen;
-import net.minecraft.client.gui.screen.option.LanguageOptionsScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.option.SkinOptionsScreen;
-import net.minecraft.client.gui.screen.option.SoundOptionsScreen;
-import net.minecraft.client.gui.screen.option.VideoOptionsScreen;
-import net.minecraft.client.gui.screen.pack.PackScreen;
-import net.minecraft.client.gui.screen.world.CreateWorldScreen;
-import net.minecraft.client.gui.screen.world.EditGameRulesScreen;
-import net.minecraft.client.gui.screen.world.EditWorldScreen;
-import net.minecraft.client.gui.screen.world.LevelLoadingScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.realms.gui.screen.RealmsScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DirectJoinServerScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.ManageServerScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.WinScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
+import net.minecraft.client.gui.screens.options.ChatOptionsScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.SkinCustomizationScreen;
+import net.minecraft.client.gui.screens.options.SoundOptionsScreen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen;
+import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.realms.RealmsScreen;
 
 public class DiscordPresence extends Module {
    private static final long APPLICATION_ID = 1407245483277287544L;
@@ -117,8 +117,8 @@ public class DiscordPresence extends Module {
          activityChanged |= this.updateLine1();
          activityChanged |= this.updateLine2();
       } else if (!this.menuPresenceUpdated) {
-         ACTIVITY.setDetails(minecraftClient.getSession().getUsername());
-         ACTIVITY.setState(describeScreen(minecraftClient.currentScreen));
+         ACTIVITY.setDetails(minecraftClient.getUser().getName());
+         ACTIVITY.setState(describeScreen(minecraftClient.screen));
          activityChanged = true;
       }
 
@@ -212,8 +212,8 @@ public class DiscordPresence extends Module {
       if (Southside.INSTANCE != null) {
          text = text.replace("{client.version}", Southside.VERSION);
       }
-      if (minecraftClient.getSession() != null) {
-         text = text.replace("{player}", minecraftClient.getSession().getUsername());
+      if (minecraftClient.getUser() != null) {
+         text = text.replace("{player}", minecraftClient.getUser().getName());
       }
       if (minecraftClient.player != null) {
          String mode = minecraftClient.player.isCreative() ? "Creative"
@@ -221,21 +221,21 @@ public class DiscordPresence extends Module {
          text = text.replace("{player.mode}", mode);
       }
 
-      if (minecraftClient.getCurrentServerEntry() != null) {
-         text = text.replace("{server}", minecraftClient.getCurrentServerEntry().name);
-      } else if (minecraftClient.isInSingleplayer()) {
+      if (minecraftClient.getCurrentServer() != null) {
+         text = text.replace("{server}", minecraftClient.getCurrentServer().name);
+      } else if (minecraftClient.isLocalServer()) {
          text = text.replace("{server}", "Singleplayer");
       } else {
          text = text.replace("{server}", "Main Menu");
       }
 
-      if (minecraftClient.getNetworkHandler() != null && minecraftClient.getNetworkHandler().getPlayerList() != null) {
-         text = text.replace("{server.player_count}", String.valueOf(minecraftClient.getNetworkHandler().getPlayerList().size()));
+      if (minecraftClient.getConnection() != null && minecraftClient.getConnection().getOnlinePlayers() != null) {
+         text = text.replace("{server.player_count}", String.valueOf(minecraftClient.getConnection().getOnlinePlayers().size()));
       } else {
          text = text.replace("{server.player_count}", "0");
       }
-      if (minecraftClient.world != null) {
-         text = text.replace("{server.difficulty}", minecraftClient.world.getDifficulty().getName());
+      if (minecraftClient.level != null) {
+         text = text.replace("{server.difficulty}", minecraftClient.level.getDifficulty().getKey());
       } else {
          text = text.replace("{server.difficulty}", "Unknown");
       }
@@ -260,17 +260,17 @@ public class DiscordPresence extends Module {
          return "Editing world";
       } else if (screen instanceof LevelLoadingScreen) {
          return "Loading world";
-      } else if (screen instanceof MultiplayerScreen) {
+      } else if (screen instanceof JoinMultiplayerScreen) {
          return "Selecting server";
-      } else if (screen instanceof AddServerScreen) {
+      } else if (screen instanceof ManageServerScreen) {
          return "Adding server";
-      } else if (screen instanceof ConnectScreen || screen instanceof DirectConnectScreen) {
+      } else if (screen instanceof ConnectScreen || screen instanceof DirectJoinServerScreen) {
          return "Connecting to server";
-      } else if (screen instanceof OptionsScreen || screen instanceof SkinOptionsScreen || screen instanceof SoundOptionsScreen
-         || screen instanceof VideoOptionsScreen || screen instanceof ControlsOptionsScreen || screen instanceof LanguageOptionsScreen
-         || screen instanceof ChatOptionsScreen || screen instanceof PackScreen || screen instanceof AccessibilityOptionsScreen) {
+      } else if (screen instanceof OptionsScreen || screen instanceof SkinCustomizationScreen || screen instanceof SoundOptionsScreen
+         || screen instanceof VideoSettingsScreen || screen instanceof ControlsScreen || screen instanceof LanguageSelectScreen
+         || screen instanceof ChatOptionsScreen || screen instanceof PackSelectionScreen || screen instanceof AccessibilityOptionsScreen) {
          return "Changing options";
-      } else if (screen instanceof CreditsScreen) {
+      } else if (screen instanceof WinScreen) {
          return "Reading credits";
       } else if (screen instanceof RealmsScreen) {
          return "Browsing Realms";

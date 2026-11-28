@@ -1,8 +1,8 @@
 package dev.southside.utils.inventory;
 
 import dev.southside.utils.MinecraftInstance;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 
 public record InventorySlot(int slotIndex, int count) {
    @Override
@@ -19,7 +19,7 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isMainHand() {
-      return this.getHand() == Hand.MAIN_HAND;
+      return this.getHand() == InteractionHand.MAIN_HAND;
    }
 
    @Override
@@ -28,7 +28,7 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public ItemStack getStack() {
-      return MinecraftInstance.client.player.getInventory().getStack(this.slotIndex);
+      return MinecraftInstance.client.player.getInventory().getItem(this.slotIndex);
    }
 
    public boolean isArmorSlot() {
@@ -40,17 +40,17 @@ public record InventorySlot(int slotIndex, int count) {
    }
 
    public boolean isOffHand() {
-      return this.getHand() == Hand.OFF_HAND;
+      return this.getHand() == InteractionHand.OFF_HAND;
    }
 
-   public Hand getHand() {
+   public InteractionHand getHand() {
       // Matches Meteor Client v0.5.8 FindItemResult: the selected inventory slot is the main hand.
       if (this.slotIndex == 45) {
-         return Hand.OFF_HAND;
+         return InteractionHand.OFF_HAND;
       }
       if (MinecraftInstance.client.player != null
-         && this.slotIndex == MinecraftInstance.client.player.getInventory().selectedSlot) {
-         return Hand.MAIN_HAND;
+         && this.slotIndex == MinecraftInstance.client.player.getInventory().getSelectedSlot()) {
+         return InteractionHand.MAIN_HAND;
       }
       return null;
    }

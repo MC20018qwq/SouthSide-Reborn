@@ -21,26 +21,26 @@ import dev.southside.mixininterfaces.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerPosition;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.network.packet.s2c.play.EnterReconfigurationS2CPacket;
-import net.minecraft.network.packet.s2c.play.GameJoinS2CPacket;
-import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.PositionFlag;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundStartConfigurationPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -51,7 +51,7 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({ClientPlayNetworkHandler.class})
+@Mixin({ClientPacketListener.class})
 public class MixinClientPlayNetworkHandler {
    @Unique
    private float savedClientYaw;
@@ -60,114 +60,114 @@ public class MixinClientPlayNetworkHandler {
    @Unique
    private boolean restoreClientRotation;
    @Shadow
-   private ClientWorld world;
+   private ClientLevel level;
    @Unique
    private boolean worldAlreadyLoaded;
 
-   @Inject(method = "onPlayerList", at = @At("TAIL"))
-   private void onNelPlayerList(PlayerListS2CPacket packet, CallbackInfo callbackInfo) {
-      NelSkins.onPlayerList((ClientPlayNetworkHandler)(Object)this, packet);
+   @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
+   private void onNelPlayerList(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo callbackInfo) {
+      NelSkins.onPlayerList((ClientPacketListener)(Object)this, packet);
    }
 
-   @Inject(method = "onPlayerAbilities", at = @At(value = "INVOKE",
-      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+   @Inject(method = "handlePlayerAbilities", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
       shift = Shift.AFTER))
-   private void onTp2BedAbilities(PlayerAbilitiesS2CPacket packet, CallbackInfo callbackInfo) {
-      TP2Bed.onServerAbilities((ClientPlayNetworkHandler)(Object)this, packet.isFlying());
+   private void onTp2BedAbilities(ClientboundPlayerAbilitiesPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.onServerAbilities((ClientPacketListener)(Object)this, packet.isFlying());
    }
 
-   @Inject(method = "onGameStateChange", at = @At(value = "INVOKE",
-      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+   @Inject(method = "handleGameEvent", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
       shift = Shift.AFTER))
-   private void onTp2BedGameMode(GameStateChangeS2CPacket packet, CallbackInfo callbackInfo) {
-      TP2Bed.onServerGameMode((ClientPlayNetworkHandler)(Object)this, packet);
+   private void onTp2BedGameMode(ClientboundGameEventPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.onServerGameMode((ClientPacketListener)(Object)this, packet);
    }
 
-   @Inject(method = "onPlayerRespawn", at = @At(value = "INVOKE",
-      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+   @Inject(method = "handleRespawn", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
       shift = Shift.AFTER))
-   private void onTp2BedRespawn(PlayerRespawnS2CPacket packet, CallbackInfo callbackInfo) {
-      TP2Bed.beforeServerRespawn((ClientPlayNetworkHandler)(Object)this);
+   private void onTp2BedRespawn(ClientboundRespawnPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.beforeServerRespawn((ClientPacketListener)(Object)this);
    }
 
-   @Inject(method = "onPlayerPositionLook", at = @At(value = "INVOKE",
-      target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+   @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
       shift = Shift.AFTER), cancellable = true)
-   private void onTp2BedPosition(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
+   private void onTp2BedPosition(ClientboundPlayerPositionPacket packet, CallbackInfo callbackInfo) {
       this.restoreClientRotation = false;
-      if (TP2Bed.onServerPosition((ClientPlayNetworkHandler)(Object)this, packet)) {
+      if (TP2Bed.onServerPosition((ClientPacketListener)(Object)this, packet)) {
          callbackInfo.cancel();
       }
    }
 
-   @Inject(method = "onPlayerPositionLook", at = @At("TAIL"))
-   private void afterTp2BedPosition(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
-      TP2Bed.afterServerPosition((ClientPlayNetworkHandler)(Object)this);
+   @Inject(method = "handleMovePlayer", at = @At("TAIL"))
+   private void afterTp2BedPosition(ClientboundPlayerPositionPacket packet, CallbackInfo callbackInfo) {
+      TP2Bed.afterServerPosition((ClientPacketListener)(Object)this);
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onPlayerPositionLook(Lnet/minecraft/network/packet/s2c/play/PlayerPositionLookS2CPacket;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleMovePlayer(Lnet/minecraft/network/protocol/game/ClientboundPlayerPositionPacket;)V"},
       at = @At("TAIL")
    )
-   public void restoreRotationAfterPositionUpdate(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
+   public void restoreRotationAfterPositionUpdate(ClientboundPlayerPositionPacket packet, CallbackInfo callbackInfo) {
       if (!this.restoreClientRotation) {
          return;
       }
       this.restoreClientRotation = false;
-      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player != null) {
          // The teleport acknowledgement must use the resolved server rotation.
          // Match the sent rotation before restoring the camera so the next move sends its look change.
-         player.lastYaw = player.getYaw();
-         player.lastPitch = player.getPitch();
-         player.setYaw(this.savedClientYaw);
-         player.setPitch(this.savedClientPitch);
+         player.yRotLast = player.getYRot();
+         player.xRotLast = player.getXRot();
+         player.setYRot(this.savedClientYaw);
+         player.setXRot(this.savedClientPitch);
       }
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onEnterReconfiguration(Lnet/minecraft/network/packet/s2c/play/EnterReconfigurationS2CPacket;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleConfigurationStart(Lnet/minecraft/network/protocol/game/ClientboundStartConfigurationPacket;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V",
+         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
          shift = Shift.AFTER
       )}
    )
-   private void onEnterReconfiguration(EnterReconfigurationS2CPacket packet, CallbackInfo callbackInfo) {
+   private void handleConfigurationStart(ClientboundStartConfigurationPacket packet, CallbackInfo callbackInfo) {
       Southside.INSTANCE.getEventBus().dispatch(ServerSessionResetEvent.INSTANCE);
    }
 
    @WrapOperation(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onCustomPayload(Lnet/minecraft/network/packet/CustomPayload;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleCustomPayload(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;warnOnUnknownPayload(Lnet/minecraft/network/packet/CustomPayload;)V"
+         target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;handleUnknownCustomPayload(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V"
       )}
    )
-   private void wrapOnCustomPayload(ClientPlayNetworkHandler clientPlayNetworkHandler, CustomPayload customPayload, Operation<Void> operation) {
+   private void wrapOnCustomPayload(ClientPacketListener clientPlayNetworkHandler, CustomPacketPayload customPayload, Operation<Void> operation) {
       Southside.INSTANCE.getEventBus().dispatch(new UnknownCustomPayloadEvent(customPayload));
       operation.call(clientPlayNetworkHandler, customPayload);
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onPlayerPositionLook(Lnet/minecraft/network/packet/s2c/play/PlayerPositionLookS2CPacket;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleMovePlayer(Lnet/minecraft/network/protocol/game/ClientboundPlayerPositionPacket;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;setPosition(Lnet/minecraft/entity/player/PlayerPosition;Ljava/util/Set;Lnet/minecraft/entity/Entity;Z)Z",
+         target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;setValuesFromPositionPacket(Lnet/minecraft/world/entity/PositionMoveRotation;Ljava/util/Set;Lnet/minecraft/world/entity/Entity;Z)Z",
          shift = Shift.BEFORE
       )}
    )
-   public void applyRotationBeforePositionUpdate(PlayerPositionLookS2CPacket packet, CallbackInfo callbackInfo) {
-      if (MinecraftClient.getInstance().player != null) {
+   public void applyRotationBeforePositionUpdate(ClientboundPlayerPositionPacket packet, CallbackInfo callbackInfo) {
+      if (Minecraft.getInstance().player != null) {
          this.restoreClientRotation = true;
-         this.savedClientYaw = MinecraftClient.getInstance().player.getYaw();
-         this.savedClientPitch = MinecraftClient.getInstance().player.getPitch();
-         ClientPlayerEntity clientPlayerEntity = MinecraftClient.getInstance().player;
+         this.savedClientYaw = Minecraft.getInstance().player.getYRot();
+         this.savedClientPitch = Minecraft.getInstance().player.getXRot();
+         LocalPlayer clientPlayerEntity = Minecraft.getInstance().player;
          Rotation rotation = getPositionUpdateRotation();
-         clientPlayerEntity.setYaw(Disabler.wrapAngleTo(rotation.yaw, RotationUtils.getServerRotation().yaw));
-         ClientPlayerEntity clientPlayerEntity2 = MinecraftClient.getInstance().player;
+         clientPlayerEntity.setYRot(Disabler.wrapAngleTo(rotation.yaw, RotationUtils.getServerRotation().yaw));
+         LocalPlayer clientPlayerEntity2 = Minecraft.getInstance().player;
          Rotation rotation2 = getPositionUpdateRotation();
-         clientPlayerEntity2.setPitch(rotation2.getPitch());
+         clientPlayerEntity2.setXRot(rotation2.getPitch());
       }
    }
 
@@ -177,26 +177,26 @@ public class MixinClientPlayNetworkHandler {
          return RotationUtils.rotation;
       }
       if (RotationUtils.client.player != null) {
-         return new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch());
+         return new Rotation(RotationUtils.client.player.getYRot(), RotationUtils.client.player.getXRot());
       }
       return new Rotation(0.0F, 0.0F);
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;setPosition(Lnet/minecraft/entity/player/PlayerPosition;Ljava/util/Set;Lnet/minecraft/entity/Entity;Z)Z"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;setValuesFromPositionPacket(Lnet/minecraft/world/entity/PositionMoveRotation;Ljava/util/Set;Lnet/minecraft/world/entity/Entity;Z)Z"},
       at = {@At("HEAD")},
       cancellable = true
    )
-   private static void onSetPositionHead(PlayerPosition packetPosition, Set<PositionFlag> positionFlags, Entity entity, boolean interpolate, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
-      if (entity instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
+   private static void onSetPositionHead(PositionMoveRotation packetPosition, Set<Relative> positionFlags, Entity entity, boolean interpolate, CallbackInfoReturnable<Boolean> callbackInfoReturnable) {
+      if (entity instanceof RemotePlayer otherClientPlayerEntity) {
          PositionAccess positionAccess = (PositionAccess)otherClientPlayerEntity;
-         PlayerPosition previousTarget = PlayerPosition.fromEntityLerpTarget(entity);
-         PlayerPosition resolvedPosition = PlayerPosition.apply(previousTarget, packetPosition, positionFlags);
-         boolean largeTeleport = previousTarget.position().squaredDistanceTo(resolvedPosition.position()) > 4096.0;
+         PositionMoveRotation previousTarget = PositionMoveRotation.of(entity);
+         PositionMoveRotation resolvedPosition = PositionMoveRotation.calculateAbsolute(previousTarget, packetPosition, positionFlags);
+         boolean largeTeleport = previousTarget.position().distanceToSqr(resolvedPosition.position()) > 4096.0;
 
          if (interpolate && !largeTeleport) {
-            entity.updateTrackedPositionAndAngles(resolvedPosition.position().getX(), resolvedPosition.position().getY(), resolvedPosition.position().getZ(), resolvedPosition.yaw(), resolvedPosition.pitch(), 3);
-            entity.setVelocity(resolvedPosition.deltaMovement());
+            entity.moveOrInterpolateTo(resolvedPosition.position(), resolvedPosition.yRot(), resolvedPosition.xRot());
+            entity.setDeltaMovement(resolvedPosition.deltaMovement());
             callbackInfoReturnable.setReturnValue(true);
          } else {
             if (ServerPacketManager.deSyncing) {
@@ -205,49 +205,49 @@ public class MixinClientPlayNetworkHandler {
                   ServerPacketManager.packetQueue.add((Runnable)() -> {
                      positionAccess.setInterpolatedPosition(resolvedPosition.position());
                      positionAccess.setTargetPosition(resolvedPosition.position());
-                     entity.setPosition(resolvedPosition.position());
+                     entity.setPos(resolvedPosition.position());
                   });
                }
 
-               entity.setPos(resolvedPosition.position().x, resolvedPosition.position().y, resolvedPosition.position().z);
+               entity.setPosRaw(resolvedPosition.position().x, resolvedPosition.position().y, resolvedPosition.position().z);
             } else {
                positionAccess.setInterpolatedPosition(resolvedPosition.position());
                positionAccess.setTargetPosition(resolvedPosition.position());
-               entity.setPosition(resolvedPosition.position());
+               entity.setPos(resolvedPosition.position());
             }
 
-            entity.setVelocity(resolvedPosition.deltaMovement());
-            entity.setYaw(resolvedPosition.yaw());
-            entity.setPitch(resolvedPosition.pitch());
-            PlayerPosition previousRenderPosition = new PlayerPosition(entity.getLastRenderPos(), Vec3d.ZERO, entity.prevYaw, entity.prevPitch);
-            PlayerPosition resolvedRenderPosition = PlayerPosition.apply(previousRenderPosition, packetPosition, positionFlags);
-            entity.setPrevPositionAndAngles(resolvedRenderPosition.position(), resolvedRenderPosition.yaw(), resolvedRenderPosition.pitch());
+            entity.setDeltaMovement(resolvedPosition.deltaMovement());
+            entity.setYRot(resolvedPosition.yRot());
+            entity.setXRot(resolvedPosition.xRot());
+            PositionMoveRotation previousRenderPosition = new PositionMoveRotation(entity.oldPosition(), Vec3.ZERO, entity.yRotO, entity.xRotO);
+            PositionMoveRotation resolvedRenderPosition = PositionMoveRotation.calculateAbsolute(previousRenderPosition, packetPosition, positionFlags);
+            entity.setOldPosAndRot(resolvedRenderPosition.position(), resolvedRenderPosition.yRot(), resolvedRenderPosition.xRot());
             callbackInfoReturnable.setReturnValue(false);
          }
       }
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onGameJoin(Lnet/minecraft/network/packet/s2c/play/GameJoinS2CPacket;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/world/ClientWorld;addEntity(Lnet/minecraft/entity/Entity;)V",
+         target = "Lnet/minecraft/client/multiplayer/ClientLevel;addEntity(Lnet/minecraft/world/entity/Entity;)V",
          shift = Shift.BEFORE
       )}
    )
-   private void beforePlayerJoinsWorld(GameJoinS2CPacket packet, CallbackInfo callbackInfo) {
+   private void beforePlayerJoinsWorld(ClientboundLoginPacket packet, CallbackInfo callbackInfo) {
       Southside.INSTANCE.getEventBus().dispatch(GameJoinPreEvent.INSTANCE);
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onGameJoin(Lnet/minecraft/network/packet/s2c/play/GameJoinS2CPacket;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerEntity;init()V",
+         target = "Lnet/minecraft/client/player/LocalPlayer;resetPos()V",
          shift = Shift.AFTER
       )}
    )
-   private void afterPlayerJoinsWorld(GameJoinS2CPacket packet, CallbackInfo callbackInfo) {
+   private void afterPlayerJoinsWorld(ClientboundLoginPacket packet, CallbackInfo callbackInfo) {
       if (this.worldAlreadyLoaded) {
          Southside.INSTANCE.getEventBus().dispatch(ServerSessionResetEvent.INSTANCE);
       }
@@ -256,7 +256,7 @@ public class MixinClientPlayNetworkHandler {
    }
 
    @ModifyVariable(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;sendChatMessage(Ljava/lang/String;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;sendChat(Ljava/lang/String;)V"},
       at = @At("HEAD"),
       ordinal = 0,
       argsOnly = true
@@ -268,7 +268,7 @@ public class MixinClientPlayNetworkHandler {
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;sendChatMessage(Ljava/lang/String;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;sendChat(Ljava/lang/String;)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -280,14 +280,14 @@ public class MixinClientPlayNetworkHandler {
             Southside.INSTANCE.getCommandManager().executeCommand(message.substring(1));
          } catch (CommandSyntaxException exception) {
             String error = exception.getMessage();
-            if (error != null && MinecraftClient.getInstance().inGameHud != null) {
-               MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(
-                  Text.empty().append(ChatUtils.chatPrefix)
-                     .append(Text.literal(error).setStyle(Style.EMPTY.withColor(Formatting.RED)))
+            if (error != null && Minecraft.getInstance().gui != null) {
+               Minecraft.getInstance().gui.getChat().addMessage(
+                  Component.empty().append(ChatUtils.chatPrefix)
+                     .append(Component.literal(error).setStyle(Style.EMPTY.withColor(ChatFormatting.RED)))
                );
             }
          }
-         MinecraftInstance.client.inGameHud.getChatHud().addToMessageHistory(message);
+         MinecraftInstance.client.gui.getChat().addRecentChat(message);
          callbackInfo.cancel();
       }
       if (event.isCancelled()) {
@@ -296,10 +296,10 @@ public class MixinClientPlayNetworkHandler {
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/network/ClientPlayNetworkHandler;onGameJoin(Lnet/minecraft/network/packet/s2c/play/GameJoinS2CPacket;)V"},
+      method = {"Lnet/minecraft/client/multiplayer/ClientPacketListener;handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V"},
       at = {@At("HEAD")}
    )
-   private void captureWorldBeforeJoin(GameJoinS2CPacket packet, CallbackInfo callbackInfo) {
-      this.worldAlreadyLoaded = this.world != null;
+   private void captureWorldBeforeJoin(ClientboundLoginPacket packet, CallbackInfo callbackInfo) {
+      this.worldAlreadyLoaded = this.level != null;
    }
 }

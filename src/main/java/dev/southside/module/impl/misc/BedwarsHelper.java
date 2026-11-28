@@ -14,15 +14,15 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class BedwarsHelper extends Module {
     private static final int PROTECTION_RADIUS = 3;
@@ -41,57 +41,57 @@ public class BedwarsHelper extends Module {
 
     private Set<BlockPos> getProtectedPositions(BlockPos position) {
         Set<BlockPos> protectedPositions = new LinkedHashSet<>();
-        BlockState state = mc.world.getBlockState(position);
+        BlockState state = mc.level.getBlockState(position);
         if (!(state.getBlock() instanceof BedBlock)) {
             return protectedPositions;
         }
         BlockPos head;
         BlockPos foot;
-        if (state.get(BedBlock.PART) == BedPart.HEAD) {
+        if (state.getValue(BedBlock.PART) == BedPart.HEAD) {
             head = position;
-            foot = position.offset(state.get(BedBlock.FACING).getOpposite());
+            foot = position.relative(state.getValue(BedBlock.FACING).getOpposite());
         } else {
             foot = position;
-            head = position.offset(state.get(BedBlock.FACING));
+            head = position.relative(state.getValue(BedBlock.FACING));
         }
-        List<BlockPos> bedParts = List.of(head.toImmutable(), foot.toImmutable());
+        List<BlockPos> bedParts = List.of(head.immutable(), foot.immutable());
         for (BlockPos bedPart : bedParts) {
-            protectedPositions.add(bedPart.up());
+            protectedPositions.add(bedPart.above());
             for (int x = -PROTECTION_RADIUS; x <= PROTECTION_RADIUS; x++) {
                 for (int z = -PROTECTION_RADIUS; z <= PROTECTION_RADIUS; z++) {
                     if (x == 0 && z == 0) {
                         continue;
                     }
-                    BlockPos neighbor = bedPart.add(x, 0, z);
+                    BlockPos neighbor = bedPart.offset(x, 0, z);
                     if (!bedParts.contains(neighbor)) {
                         protectedPositions.add(neighbor);
                     }
                 }
             }
         }
-        protectedPositions.removeIf(block -> mc.world.getBlockState(block).isAir());
+        protectedPositions.removeIf(block -> mc.level.getBlockState(block).isAir());
         return protectedPositions;
     }
 
-    private BlockPos getLookedAtBlock(PlayerEntity player) {
-        Vec3d start = player.getEyePos();
-        Vec3d end = start.add(player.getRotationVec(1.0F).multiply(4.5));
-        BlockHitResult hit = mc.world.raycast(new RaycastContext(
-                start, end, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, player));
+    private BlockPos getLookedAtBlock(Player player) {
+        Vec3 start = player.getEyePosition();
+        Vec3 end = start.add(player.getViewVector(1.0F).scale(4.5));
+        BlockHitResult hit = mc.level.clip(new ClipContext(
+                start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null;
     }
 
     private boolean isPlayerAwayFrom(BlockPos bed, String name) {
-        PlayerEntity player = mc.world.getPlayers().stream()
-                .filter(candidate -> candidate.getGameProfile().getName().equals(name))
+        Player player = mc.level.players().stream()
+                .filter(candidate -> candidate.getGameProfile().name().equals(name))
                 .findFirst().orElse(null);
-        return player == null || !player.getBlockPos().isWithinDistance(bed, INTRUDER_DISTANCE);
+        return player == null || !player.blockPosition().closerThan(bed, INTRUDER_DISTANCE);
     }
 
     @EventHandler
     public void onTick(TickEvent event) {
-        if (event.getState() != Stage.PRE || mc.player == null || mc.world == null
-                || mc.getNetworkHandler() == null || !OwnBedTracker.INSTANCE.isTracking()) {
+        if (event.getState() != Stage.PRE || mc.player == null || mc.level == null
+                || mc.getConnection() == null || !OwnBedTracker.INSTANCE.isTracking()) {
             return;
         }
         BlockPos bed = OwnBedTracker.INSTANCE.getBedPos();
@@ -107,14 +107,14 @@ public class BedwarsHelper extends Module {
     }
 
     private void reportIntruders(BlockPos bed) {
-        for (PlayerEntity player : mc.world.getPlayers()) {
+        for (Player player : mc.level.players()) {
             if (player == mc.player || Teams.isTeammate(player)
-                    || !player.getBlockPos().isWithinDistance(bed, INTRUDER_DISTANCE)) {
+                    || !player.blockPosition().closerThan(bed, INTRUDER_DISTANCE)) {
                 continue;
             }
-            String name = player.getGameProfile().getName();
+            String name = player.getGameProfile().name();
             if (reportedIntruders.add(name)) {
-                mc.getNetworkHandler().sendChatMessage("inc! " + name + " 来我们家了!");
+                mc.getConnection().sendChat("inc! " + name + " 来我们家了!");
                 if (debug.getValue()) {
                     ChatUtils.info("[AutoINC] " + name + " entered bed range");
                 }
@@ -124,11 +124,11 @@ public class BedwarsHelper extends Module {
     }
 
     private void reportBedBreakers(Set<BlockPos> protectedPositions) {
-        for (PlayerEntity player : mc.world.getPlayers()) {
-            if (player == mc.player || Teams.isTeammate(player) || !player.handSwinging) {
+        for (Player player : mc.level.players()) {
+            if (player == mc.player || Teams.isTeammate(player) || !player.swinging) {
                 continue;
             }
-            String name = player.getGameProfile().getName();
+            String name = player.getGameProfile().name();
             if (reportedBedBreakers.contains(name)) {
                 continue;
             }

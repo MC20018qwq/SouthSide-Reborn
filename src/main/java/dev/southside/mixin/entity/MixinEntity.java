@@ -7,14 +7,14 @@ import dev.southside.event.events.EntityUpdateVelocityPostEvent;
 import dev.southside.module.impl.combat.HitBox;
 import dev.southside.module.impl.movement.NoPush;
 import dev.southside.player.FakePlayerEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.entity.EntityChangeListener;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.entity.EntityInLevelCallback;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,78 +28,79 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 @Mixin({Entity.class})
 public abstract class MixinEntity {
    @Shadow
-   private Vec3d pos;
+   private Vec3 position;
    @Shadow
-   private Box boundingBox;
+   private AABB bb;
    @Shadow
-   private Vec3d velocity;
+   private Vec3 deltaMovement;
    @Shadow
    private int id;
    @Shadow
-   private EntityChangeListener changeListener;
+   private EntityInLevelCallback levelCallback;
 
    @Shadow
-   protected static Vec3d movementInputToVelocity(Vec3d movementInput, float speed, float yaw) {
+   protected static Vec3 getInputVector(Vec3 movementInput, float speed, float yaw) {
       return null;
    }
 
    @Shadow
-   public abstract void setBoundingBox(Box box);
+   public abstract void setBoundingBox(AABB box);
 
    @Shadow
-   public abstract Text getName();
+   public abstract Component getName();
 
    @Shadow
-   public abstract boolean isFireImmune();
+   public abstract boolean fireImmune();
 
    @Redirect(
-      method = {"Lnet/minecraft/entity/Entity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"},
+      method = {"Lnet/minecraft/world/entity/Entity;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;isControlledByPlayer()Z"
+         target = "Lnet/minecraft/world/entity/Entity;isLocalInstanceAuthoritative()Z"
       )
    )
    public boolean redirectMove(Entity entity) {
-      return !(entity instanceof ClientPlayerEntity) && entity.isControlledByPlayer();
+      // The new positive authority check replaces the old inverted client-control branch.
+      return entity instanceof LocalPlayer || entity.isLocalInstanceAuthoritative();
    }
 
    @Inject(
-      method = {"Lnet/minecraft/entity/Entity;getBoundingBox()Lnet/minecraft/util/math/Box;"},
+      method = {"Lnet/minecraft/world/entity/Entity;getBoundingBox()Lnet/minecraft/world/phys/AABB;"},
       at = {@At("HEAD")},
       cancellable = true
    )
-   public final void onGetBoundingBoxHead(CallbackInfoReturnable<Box> callbackInfoReturnable) {
+   public final void onGetBoundingBoxHead(CallbackInfoReturnable<AABB> callbackInfoReturnable) {
       HitBox hitBox = Southside.INSTANCE.getModuleManager().getModuleByClass(HitBox.class);
       if (hitBox.isEnabled()
-         && MinecraftClient.getInstance() != null
-         && MinecraftClient.getInstance().player != null
-         && this.getId() != MinecraftClient.getInstance().player.getId()) {
-         callbackInfoReturnable.setReturnValue(hitBox.expandBoundingBox(this.boundingBox));
+         && Minecraft.getInstance() != null
+         && Minecraft.getInstance().player != null
+         && this.getId() != Minecraft.getInstance().player.getId()) {
+         callbackInfoReturnable.setReturnValue(hitBox.expandBoundingBox(this.bb));
       }
    }
 
    @Shadow
-   protected abstract Box calculateDefaultBoundingBox(Vec3d position);
+   protected abstract AABB makeBoundingBox(Vec3 position);
 
    @Shadow
-   public abstract Vec3d getVelocity();
+   public abstract Vec3 getDeltaMovement();
 
    @Inject(
-      method = {"Lnet/minecraft/entity/Entity;updateVelocity(FLnet/minecraft/util/math/Vec3d;)V"},
+      method = {"Lnet/minecraft/world/entity/Entity;moveRelative(FLnet/minecraft/world/phys/Vec3;)V"},
       at = {@At("TAIL")}
    )
-   public void onUpdateVelocityTail(float speed, Vec3d movementInput, CallbackInfo callbackInfo) {
+   public void onUpdateVelocityTail(float speed, Vec3 movementInput, CallbackInfo callbackInfo) {
       Southside.INSTANCE.getEventBus().dispatch(new EntityUpdateVelocityPostEvent());
    }
 
    @Shadow
-   public abstract Box calculateBoundingBox();
+   public abstract AABB makeBoundingBox();
 
    @ModifyArgs(
-      method = {"Lnet/minecraft/entity/Entity;pushAwayFrom(Lnet/minecraft/entity/Entity;)V"},
+      method = {"Lnet/minecraft/world/entity/Entity;push(Lnet/minecraft/world/entity/Entity;)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;addVelocity(DDD)V"
+         target = "Lnet/minecraft/world/entity/Entity;push(DDD)V"
       )
    )
    private void modifyPushAwayFrom(Args args, Entity entity) {
@@ -119,11 +120,11 @@ public abstract class MixinEntity {
    public abstract int getId();
 
    @Inject(
-      method = {"Lnet/minecraft/entity/Entity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"},
+      method = {"Lnet/minecraft/world/entity/Entity;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
-   public void onMoveHead(MovementType movementType, Vec3d movement, CallbackInfo callbackInfo) {
+   public void onMoveHead(MoverType movementType, Vec3 movement, CallbackInfo callbackInfo) {
       EntityMoveEvent event = new EntityMoveEvent();
       Southside.INSTANCE.getEventBus().postCancellable(event);
       if (event.isCancelled()) {
@@ -132,35 +133,35 @@ public abstract class MixinEntity {
    }
 
    @Shadow
-   public abstract void setPos(double x, double y, double z);
+   public abstract void setPosRaw(double x, double y, double z);
 
    @Shadow
-   protected abstract void setRotation(float yaw, float pitch);
+   protected abstract void setRot(float yaw, float pitch);
 
    @Shadow
-   public abstract float getYaw();
+   public abstract float getYRot();
 
    @Shadow
-   public abstract boolean isFrozen();
+   public abstract boolean isFullyFrozen();
 
    @Redirect(
-      method = {"Lnet/minecraft/entity/Entity;updateVelocity(FLnet/minecraft/util/math/Vec3d;)V"},
+      method = {"Lnet/minecraft/world/entity/Entity;moveRelative(FLnet/minecraft/world/phys/Vec3;)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;movementInputToVelocity(Lnet/minecraft/util/math/Vec3d;FF)Lnet/minecraft/util/math/Vec3d;"
+         target = "Lnet/minecraft/world/entity/Entity;getInputVector(Lnet/minecraft/world/phys/Vec3;FF)Lnet/minecraft/world/phys/Vec3;"
       )
    )
-   public Vec3d redirectUpdateVelocity(Vec3d movementInput, float speed, float yaw) {
-      if ((Entity)(Object)this == MinecraftClient.getInstance().player) {
+   public Vec3 redirectUpdateVelocity(Vec3 movementInput, float speed, float yaw) {
+      if ((Entity)(Object)this == Minecraft.getInstance().player) {
          StrafeEvent event = (StrafeEvent)Southside.INSTANCE
             .getEventBus()
             .dispatch(new StrafeEvent(yaw));
-         return movementInputToVelocity(movementInput, speed, event.getYaw());
+         return getInputVector(movementInput, speed, event.getYaw());
       } else {
-         return movementInputToVelocity(movementInput, speed, yaw);
+         return getInputVector(movementInput, speed, yaw);
       }
    }
 
    @Shadow
-   protected abstract void updatePrevPosition();
+   protected abstract void setOldPos();
 }

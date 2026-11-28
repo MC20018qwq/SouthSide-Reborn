@@ -12,8 +12,8 @@ public class NoJumpDelay extends Module {
 
    @EventHandler(priority = 8964)
    public void onUpdate(RotationEvent event) {
-      if (mc.player != null && mc.world != null) {
-         mc.player.jumpingCooldown = 0;
+      if (mc.player != null && mc.level != null) {
+         mc.player.noJumpDelay = 0;
       }
    }
 }

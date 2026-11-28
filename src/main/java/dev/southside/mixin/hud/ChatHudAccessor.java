@@ -1,61 +1,54 @@
 package dev.southside.mixin.hud;
 
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.hud.ChatHudLine.Visible;
-import net.minecraft.client.gui.hud.MessageIndicator.Icon;
-import net.minecraft.text.Text;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.GuiMessage.Line;
+import net.minecraft.client.GuiMessageTag.Icon;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin({ChatHud.class})
+@Mixin({ChatComponent.class})
 public interface ChatHudAccessor {
-   @Accessor("visibleMessages")
-   List<Visible> getVisibleMessages();
+   @Accessor("trimmedMessages")
+   List<Line> getVisibleMessages();
 
-   @Accessor("scrolledLines")
+   @Accessor("chatScrollbarPos")
    void setScrolledLines(int lines);
 
-   @Accessor("scrolledLines")
+   @Accessor("chatScrollbarPos")
    int getScrolledLines();
 
-   @Invoker("getIndicatorX")
-   int invokeGetIndicatorX(Visible line);
 
-   @Invoker("toChatLineX")
-   double invokeToChatLineX(double mouseX);
+
+
 
    @Invoker("getHeight")
    int invokeGetHeight();
 
-   @Accessor("client")
-   MinecraftClient getClient();
+   @Accessor("minecraft")
+   Minecraft getClient();
 
-   @Invoker("toChatLineY")
-   double invokeToChatLineY(double mouseY);
 
-   @Invoker("getChatScale")
+
+   @Invoker("getScale")
    double invokeGetChatScale();
 
    @Invoker("isChatFocused")
    boolean invokeIsChatFocused();
 
    @Invoker("addMessage")
-   void invokeAddMessage(Text text);
+   void invokeAddMessage(Component text);
 
-   @Invoker("drawIndicatorIcon")
-   void invokeDrawIndicatorIcon(DrawContext context, int x, int y, Icon icon);
 
-   @Invoker("getMessageOpacityMultiplier")
-   static double invokeGetMessageOpacityMultiplier(int age) {
-      return 0.0;
-   }
 
-   @Accessor("hasUnreadNewMessages")
+
+
+   @Accessor("newMessageSinceScroll")
    void setHasUnreadNewMessages(boolean hasUnreadMessages);
 
    @Invoker("getLineHeight")
@@ -64,21 +57,17 @@ public interface ChatHudAccessor {
    @Invoker("isChatHidden")
    boolean invokeIsChatHidden();
 
-   @Invoker("getMessageIndex")
-   int invokeGetMessageIndex(double chatX, double chatY);
+
 
    @Invoker("getWidth")
    int invokeGetWidth();
 
-   @Invoker("mouseClicked")
-   boolean invokeMouseClicked(double mouseX, double mouseY);
-
-   @Accessor("hasUnreadNewMessages")
+   @Accessor("newMessageSinceScroll")
    boolean getHasUnreadNewMessages();
 
-   @Invoker("getVisibleLineCount")
+   @Invoker("getLinesPerPage")
    int invokeGetVisibleLineCount();
 
-   @Accessor("messages")
-   List<ChatHudLine> getMessages();
+   @Accessor("allMessages")
+   List<GuiMessage> getMessages();
 }

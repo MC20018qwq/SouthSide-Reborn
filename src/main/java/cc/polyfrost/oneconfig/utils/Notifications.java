@@ -151,7 +151,7 @@ public final class Notifications {
          && event.getState() == Stage.PRE
          && !(Platform.getGuiPlatform().getCurrentScreen() instanceof OneConfigGui)
          && Platform.getServerPlatform().doesPlayerExist()
-         && UMinecraft.getMinecraft().player.age > 20) {
+         && UMinecraft.getMinecraft().player.tickCount > 20) {
          Preferences.firstLaunch.setValue(false);
          Preferences.getInstance().save();
          this.welcomeAnimation = new EaseInOutQuad(4000, 0.0F, 1.0F, false);

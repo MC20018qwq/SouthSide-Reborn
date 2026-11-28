@@ -30,30 +30,30 @@ import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.KeyInputEvent;
 import dev.southside.event.events.MouseButtonEvent;
 import cc.polyfrost.oneconfig.config.core.OneKeyBind;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
 public class KeyBindHandler {
    public static final KeyBindHandler INSTANCE = new KeyBindHandler();
    private final ConcurrentHashMap<FieldBinding, OneKeyBind> keyBinds = new ConcurrentHashMap<>();
 
-   public static boolean isPhysicallyPressed(KeyBinding binding) {
-      InputUtil.Key key = InputUtil.fromTranslationKey(binding.getBoundKeyTranslationKey());
-      long window = MinecraftClient.getInstance().getWindow().getHandle();
-      int code = key.getCode();
-      if (key.getCategory() == InputUtil.Type.MOUSE) {
+   public static boolean isPhysicallyPressed(KeyMapping binding) {
+      InputConstants.Key key = InputConstants.getKey(binding.saveString());
+      long window = Minecraft.getInstance().getWindow().handle();
+      int code = key.getValue();
+      if (key.getType() == InputConstants.Type.MOUSE) {
          return code >= 0 && code <= GLFW.GLFW_MOUSE_BUTTON_LAST
             && GLFW.glfwGetMouseButton(window, code) == GLFW.GLFW_PRESS;
       }
-      if (key.getCategory() == InputUtil.Type.KEYSYM) {
+      if (key.getType() == InputConstants.Type.KEYSYM) {
          return code >= GLFW.GLFW_KEY_SPACE && code <= GLFW.GLFW_KEY_LAST
             && GLFW.glfwGetKey(window, code) == GLFW.GLFW_PRESS;
       }
-      return binding.isPressed();
+      return binding.isDown();
    }
 
    public void addKeyBind(Field field, Object receiver, OneKeyBind keybind) {

@@ -29,20 +29,20 @@ package cc.polyfrost.oneconfig.internal.gui.impl;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import dev.southside.event.Stage;
 import dev.southside.orbit.EventHandler;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.resources.Identifier;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.event.events.SetScreenEvent;
 import cc.polyfrost.oneconfig.utils.gui.BlurScreen;
 import dev.southside.mixin.accessors.IGameRenderer;
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
-import net.minecraft.client.gl.PostEffectProcessor;
-import net.minecraft.client.render.DefaultFramebufferSet;
-import net.minecraft.util.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class BlurHandlerImpl implements BlurHandler {
-   public static final Identifier BLUR_SHADER_ID = Identifier.of("southside:blur");
+   public static final Identifier BLUR_SHADER_ID = Identifier.parse("southside:blur");
    private static final float FADE_REFERENCE_FPS = 60.0F;
    private static final float MAX_FRAME_DELTA_SECONDS = 0.25F;
    private static final float MIN_EFFECTIVE_RADIUS = 0.01F;
@@ -57,7 +57,7 @@ public class BlurHandlerImpl implements BlurHandler {
    public float currentRadius;
    public float appliedRadius = -1.0F;
    public float appliedSampleRate = -1.0F;
-   public PostEffectProcessor postEffectProcessor;
+   public PostChain postEffectProcessor;
    public long lastFrameNanos = Long.MIN_VALUE;
    public long nextLogMillis;
 
@@ -153,16 +153,14 @@ public class BlurHandlerImpl implements BlurHandler {
    public void applyBlurUniforms(float radius, float sampleRate) {
       if (this.isBlurActive()) {
          try {
-            PostEffectProcessor processor = this.postEffectProcessor;
+            PostChain processor = this.postEffectProcessor;
             if (processor == null) {
-               processor = UMinecraft.getMinecraft().getShaderLoader().loadPostEffect(BLUR_SHADER_ID, DefaultFramebufferSet.MAIN_ONLY);
+               processor = UMinecraft.getMinecraft().getShaderManager().getPostChain(BLUR_SHADER_ID, LevelTargetBundle.MAIN_TARGETS);
                this.postEffectProcessor = processor;
             }
 
             if (processor != null) {
-               processor.setUniforms("Radius", radius);
-               processor.setUniforms("SampleRate", sampleRate);
-               processor.setUniforms("DualSampleEnabled", 0.0F);
+               dev.southside.utils.render.BlurUniforms.update(processor, radius, sampleRate);
                this.appliedRadius = radius;
                this.appliedSampleRate = sampleRate;
             }
@@ -174,7 +172,7 @@ public class BlurHandlerImpl implements BlurHandler {
    }
 
    public boolean isBlurActive() {
-      Identifier postProcessorId = UMinecraft.getMinecraft().gameRenderer.getPostProcessorId();
+      Identifier postProcessorId = UMinecraft.getMinecraft().gameRenderer.currentPostEffect();
       return postProcessorId != null && postProcessorId.equals(BLUR_SHADER_ID);
    }
 
@@ -234,6 +232,6 @@ public class BlurHandlerImpl implements BlurHandler {
    }
 
    public boolean hasPostProcessor() {
-      return UMinecraft.getMinecraft().gameRenderer.getPostProcessorId() != null;
+      return UMinecraft.getMinecraft().gameRenderer.currentPostEffect() != null;
    }
 }

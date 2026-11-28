@@ -8,9 +8,9 @@ import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.ChatUtils;
 import java.util.Set;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 
 public class AntiStaff extends Module {
     private static final Set<String> STAFF_NAMES = Set.of(
@@ -44,7 +44,7 @@ public class AntiStaff extends Module {
 
     @EventHandler
     public void onAddEntity(AddEntityEvent event) {
-        Text name = event.entity.getDisplayName();
+        Component name = event.entity.getDisplayName();
         if (name != null && STAFF_NAMES.contains(name.getString())) {
             onStaffDetected();
         }
@@ -52,8 +52,8 @@ public class AntiStaff extends Module {
 
     @EventHandler
     public void onPacket(PacketEvent event) {
-        if (event.getPacket() instanceof TeamS2CPacket team) {
-            for (String name : team.getPlayerNames()) {
+        if (event.getPacket() instanceof ClientboundSetPlayerTeamPacket team) {
+            for (String name : team.getPlayers()) {
                 if (name != null && STAFF_NAMES.contains(name)) {
                     onStaffDetected();
                 }
@@ -63,12 +63,12 @@ public class AntiStaff extends Module {
 
     private void onStaffDetected() {
         for (int repeat = 0; repeat < 3; repeat++) {
-            ChatUtils.sendError(Text.literal("Staff Detected!"));
+            ChatUtils.sendError(Component.literal("Staff Detected!"));
         }
         if (!autoHub.getValue() || mc.player == null) {
             return;
         }
-        ClientPlayNetworkHandler network = mc.getNetworkHandler();
+        ClientPacketListener network = mc.getConnection();
         if (network == null) {
             return;
         }
@@ -76,11 +76,11 @@ public class AntiStaff extends Module {
         if (command.isEmpty()) {
             return;
         }
-        ChatUtils.sendError(Text.literal("Auto Hub → " + command));
+        ChatUtils.sendError(Component.literal("Auto Hub → " + command));
         if (command.startsWith("/")) {
             network.sendCommand(command.substring(1));
         } else {
-            network.sendChatMessage(command);
+            network.sendChat(command);
         }
     }
 }

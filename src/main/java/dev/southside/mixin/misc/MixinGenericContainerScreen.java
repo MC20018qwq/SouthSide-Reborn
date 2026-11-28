@@ -4,31 +4,31 @@ import dev.southside.Southside;
 import dev.southside.module.impl.player.Stealer;
 import dev.southside.utils.render.WorldToScreen;
 import dev.southside.world.ChestTracker;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.ScreenHandlerProvider;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({GenericContainerScreen.class})
+@Mixin({ContainerScreen.class})
 public abstract class MixinGenericContainerScreen
-   extends HandledScreen<GenericContainerScreenHandler>
-   implements ScreenHandlerProvider<GenericContainerScreenHandler> {
+   extends AbstractContainerScreen<ChestMenu>
+   implements MenuAccess<ChestMenu> {
    @Unique
-   private void renderContainerOverlay(DrawContext drawContext) {
-      if (this.handler == null || Southside.INSTANCE.getModuleManager() == null) {
+   private void renderContainerOverlay(GuiGraphics drawContext) {
+      if (this.menu == null || Southside.INSTANCE.getModuleManager() == null) {
          return;
       }
       ChestTracker chestTracker = Southside.INSTANCE.getChestTracker();
@@ -36,44 +36,44 @@ public abstract class MixinGenericContainerScreen
       if (chestPosition == null) {
          return;
       }
-      Vec3d center = chestPosition.toCenterPos();
-      Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(center.x, center.y, center.z, 0.0, 0.0);
+      Vec3 center = chestPosition.getCenter();
+      Vec2 screenPosition = WorldToScreen.getBoxScreenCenter(center.x, center.y, center.z, 0.0, 0.0);
       if (screenPosition == null) {
          return;
       }
 
       int x = (int)screenPosition.x;
       int y = (int)screenPosition.y;
-      int height = (this.handler.slots.size() / 9 + 1) * 18 + 10;
+      int height = (this.menu.slots.size() / 9 + 1) * 18 + 10;
       drawContext.fill(x, y, x + 172, y + height, 0x80000000);
-      drawContext.drawTextWithShadow(this.textRenderer, "Container Contents", x + 5, y + 5, 0xFFFFFF);
-      int dividerY = y + 20 + this.handler.getRows() * 18;
+      drawContext.drawString(this.font, "Container Contents", x + 5, y + 5, 0xFFFFFF);
+      int dividerY = y + 20 + this.menu.getRowCount() * 18;
       drawContext.fill(x + 5, dividerY, x + 5 + 162, dividerY + 1, 0xFFFFFFFF);
 
-      for (int slotIndex = 0; slotIndex < this.handler.slots.size(); slotIndex++) {
-         Slot slot = this.handler.slots.get(slotIndex);
-         ItemStack stack = slot.getStack();
+      for (int slotIndex = 0; slotIndex < this.menu.slots.size(); slotIndex++) {
+         Slot slot = this.menu.slots.get(slotIndex);
+         ItemStack stack = slot.getItem();
          if (!stack.isEmpty()) {
             int row = slotIndex / 9;
             int column = slotIndex % 9;
             int itemX = x + 5 + column * 18;
             int itemY = y + 20 + row * 18;
-            drawContext.drawItem(stack, itemX, itemY);
-            drawContext.drawStackOverlay(this.textRenderer, stack, itemX, itemY);
+            drawContext.renderItem(stack, itemX, itemY);
+            drawContext.renderItemDecorations(this.font, stack, itemX, itemY);
          }
       }
    }
 
-   protected MixinGenericContainerScreen(GenericContainerScreenHandler handler, PlayerInventory inventory, Text title) {
+   protected MixinGenericContainerScreen(ChestMenu handler, Inventory inventory, Component title) {
       super(handler, inventory, title);
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/gui/screen/ingame/GenericContainerScreen;render(Lnet/minecraft/client/gui/DrawContext;IIF)V"},
+      method = {"Lnet/minecraft/client/gui/screens/inventory/ContainerScreen;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onRenderHead(DrawContext drawContext, int mouseX, int mouseY, float delta, CallbackInfo callbackInfo) {
+   private void onRenderHead(GuiGraphics drawContext, int mouseX, int mouseY, float delta, CallbackInfo callbackInfo) {
       Stealer stealer = Southside.INSTANCE.getModuleManager().getModuleByClass(Stealer.class);
       if (stealer.isEnabled() && stealer.silentlyStealing.getValue()) {
          callbackInfo.cancel();

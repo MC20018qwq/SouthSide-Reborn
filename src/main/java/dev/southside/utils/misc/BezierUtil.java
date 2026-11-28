@@ -97,7 +97,7 @@ public class BezierUtil {
          factor *= -1.0;
       }
       double delta = target - current;
-      double step = delta * (double)MinecraftInstance.client.getRenderTickCounter().getTickDelta(false) * factor;
+      double step = delta * (double)MinecraftInstance.client.getDeltaTracker().getGameTimeDeltaPartialTick(false) * factor;
       return current + clampStep(delta, step) * (double)direction;
    }
 
@@ -124,8 +124,8 @@ public class BezierUtil {
       }
       double delta = target - current;
       double step = delta
-         * (double)MinecraftInstance.client.getRenderTickCounter().getTickDelta(false)
-         / (1.0 / factor * (Math.min(240.0, (double)MinecraftInstance.client.getCurrentFps()) / 240.0));
+         * (double)MinecraftInstance.client.getDeltaTracker().getGameTimeDeltaPartialTick(false)
+         / (1.0 / factor * (Math.min(240.0, (double)MinecraftInstance.client.getFps()) / 240.0));
       return current + clampStep(delta, step) * (double)direction;
    }
 

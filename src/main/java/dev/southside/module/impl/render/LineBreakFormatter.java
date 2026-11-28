@@ -1,20 +1,20 @@
 package dev.southside.module.impl.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.font.TextRenderer.TextLayerType;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.text.CharacterVisitor;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.FormattedCharSink;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public class LineBreakFormatter extends Module {
@@ -23,67 +23,67 @@ public class LineBreakFormatter extends Module {
       super(Category.Render, "LineBreakFormattor", "Render nametags that contain literal \\n on multiple lines.");
    }
 
-   public boolean renderNameLabel(EntityRenderState state, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+   public boolean renderNameLabel(EntityRenderState state, Component text, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, int light) {
       if (!this.isEnabled() || text == null || state == null) {
          return false;
       }
       EntityRenderDispatcher dispatcher = Module.minecraftClient.getEntityRenderDispatcher();
-      if (dispatcher == null || Module.minecraftClient.textRenderer == null || Module.minecraftClient.options == null) {
+      if (dispatcher == null || Module.minecraftClient.font == null || Module.minecraftClient.options == null) {
          return false;
       }
-      if (state.squaredDistanceToCamera > 4096.0) {
+      if (state.distanceToCameraSq > 4096.0) {
          return false;
       }
-      Vec3d labelPosition = state.nameLabelPos;
+      Vec3 labelPosition = state.nameTagAttachment;
       if (labelPosition == null) {
          return false;
       }
 
-      LineBreakResult result = splitLines(text.asOrderedText());
+      LineBreakResult result = splitLines(text.getVisualOrderText());
       if (!result.hasLineBreak()) {
          return false;
       }
-      List<OrderedText> lines = result.lines();
-      boolean sneaking = state.sneaking;
-      TextRenderer textRenderer = Module.minecraftClient.textRenderer;
+      List<FormattedCharSequence> lines = result.lines();
+      boolean sneaking = state.isDiscrete;
+      Font textRenderer = Module.minecraftClient.font;
       float verticalOffset = "deadmau5".equals(text.getString()) ? -10.0F : 0.0F;
       float lineSpacing = 11.0F;
       float lineY = verticalOffset - (float)(lines.size() - 1) * lineSpacing / 2.0F;
 
-      matrices.push();
+      matrices.pushPose();
       try {
          matrices.translate(labelPosition.x, labelPosition.y + 0.5, labelPosition.z);
-         matrices.multiply(dispatcher.getRotation());
+         matrices.mulPose(Module.minecraftClient.gameRenderer.getMainCamera().rotation());
          matrices.scale(0.025F, -0.025F, 0.025F);
-         Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
-         float backgroundOpacity = Module.minecraftClient.options.getTextBackgroundOpacity(0.25F);
+         
+         float backgroundOpacity = Module.minecraftClient.options.getBackgroundOpacity(0.25F);
          int backgroundColor = (int)(backgroundOpacity * 255.0F) << 24;
-         for (OrderedText line : lines) {
-            drawNameLine(textRenderer, positionMatrix, vertexConsumers, line, sneaking, backgroundColor, light, lineY);
+         for (FormattedCharSequence line : lines) {
+            drawNameLine(textRenderer, matrices, collector, line, sneaking, backgroundColor, light, lineY);
             lineY += lineSpacing;
          }
       } finally {
-         matrices.pop();
+         matrices.popPose();
       }
       return true;
    }
 
-   private static void drawNameLine(TextRenderer textRenderer, Matrix4f matrix, VertexConsumerProvider vertexConsumers, OrderedText line, boolean sneaking, int backgroundColor, int light, float y) {
-      float x = (float)(-textRenderer.getWidth(line)) / 2.0F;
-      TextLayerType layer = sneaking ? TextLayerType.SEE_THROUGH : TextLayerType.NORMAL;
-      textRenderer.draw(line, x, y, 0x20FFFFFF, false, matrix, vertexConsumers, layer, backgroundColor, light);
+   private static void drawNameLine(Font textRenderer, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, FormattedCharSequence line, boolean sneaking, int backgroundColor, int light, float y) {
+      float x = (float)(-textRenderer.width(line)) / 2.0F;
+      DisplayMode layer = sneaking ? DisplayMode.SEE_THROUGH : DisplayMode.NORMAL;
+      collector.submitText(matrices, x, y, line, false, layer, light, 0x20FFFFFF, backgroundColor, 0);
       if (!sneaking) {
-         textRenderer.draw(line, x, y, 0xFFFFFFFF, false, matrix, vertexConsumers, TextLayerType.NORMAL, 0, light);
+         collector.submitText(matrices, x, y, line, false, DisplayMode.NORMAL, light, 0xFFFFFFFF, 0, 0);
       }
    }
 
-   private static LineBreakResult splitLines(OrderedText text) {
+   private static LineBreakResult splitLines(FormattedCharSequence text) {
       LineSplitter splitter = new LineSplitter();
       text.accept(splitter);
       return splitter.finish();
    }
 
-   private static OrderedText toOrderedText(List<StyledCharacter> characters) {
+   private static FormattedCharSequence toOrderedText(List<StyledCharacter> characters) {
       List<StyledCharacter> snapshot = List.copyOf(characters);
       return visitor -> {
          int index = 0;
@@ -96,8 +96,8 @@ public class LineBreakFormatter extends Module {
       };
    }
 
-   private static final class LineSplitter implements CharacterVisitor {
-      private final List<OrderedText> lines = new ArrayList<>();
+   private static final class LineSplitter implements FormattedCharSink {
+      private final List<FormattedCharSequence> lines = new ArrayList<>();
       private final List<StyledCharacter> currentLine = new ArrayList<>();
       private StyledCharacter pendingBackslash;
       private boolean hasLineBreak;
@@ -133,7 +133,7 @@ public class LineBreakFormatter extends Module {
       }
    }
 
-   private record LineBreakResult(List<OrderedText> lines, boolean hasLineBreak) {
+   private record LineBreakResult(List<FormattedCharSequence> lines, boolean hasLineBreak) {
    }
 
    private record StyledCharacter(Style style, int codePoint) {

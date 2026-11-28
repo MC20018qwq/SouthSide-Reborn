@@ -20,7 +20,7 @@ import cc.polyfrost.oneconfig.utils.Multithreading;
 import dev.southside.utils.http.HttpRequestFactory;
 import java.awt.Color;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
@@ -86,11 +86,11 @@ public class WatermarkHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrices, float x, float y, float scale, boolean editing) {
+   public void draw(GuiGraphics context, UMatrixStack matrices, float x, float y, float scale, boolean editing) {
       if (watermarkModule == null) {
          watermarkModule = Southside.INSTANCE.getModuleManager().getModuleByClass(Watermark.class);
       }
-      if (client.getNetworkHandler() != null) {
+      if (client.getConnection() != null) {
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
          renderer.setupAndDraw(true, vg -> drawPanel(renderer, vg, x, y, scale, editing));
       }
@@ -247,14 +247,14 @@ public class WatermarkHud extends Hud {
 
    private String getSubtitleText(int mode) {
       return switch (mode) {
-         case 1 -> client.getCurrentFps() + " FPS";
+         case 1 -> client.getFps() + " FPS";
          case 2 -> client.player != null ? client.player.getName().getString() : "Player";
          case 3 -> {
             long seconds = (System.currentTimeMillis() - startTime) / 1000L;
             yield String.format("%02d:%02d:%02d", seconds / 3600L, seconds % 3600L / 60L, seconds % 60L);
          }
          case 4 -> client.player != null
-            ? client.player.getPlayerListEntry().getLatency() + " ms" : "Ping";
+            ? client.player.getPlayerInfo().getLatency() + " ms" : "Ping";
          case 5, 6 -> getHitokotoText();
          default -> "";
       };

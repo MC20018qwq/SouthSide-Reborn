@@ -3,8 +3,8 @@ package dev.southside.utils.text;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Locale;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.TextColor;
 
 public class NamedColor {
    public final int rgb;
@@ -15,8 +15,8 @@ public class NamedColor {
       return Integer.hashCode(this.rgb);
    }
 
-   public static NamedColor fromFormatting(Formatting formatting) {
-      Integer rgb = formatting == null ? null : formatting.getColorValue();
+   public static NamedColor fromFormatting(ChatFormatting formatting) {
+      Integer rgb = formatting == null ? null : formatting.getColor();
       return rgb == null ? null : new NamedColor(rgb, formatting.name());
    }
 

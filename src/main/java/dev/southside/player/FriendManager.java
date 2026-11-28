@@ -48,6 +48,6 @@ public class FriendManager {
    }
 
    private boolean canShowNotification() {
-      return Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof OneUIScreen;
+      return Module.minecraftClient.level != null || Module.minecraftClient.screen instanceof OneUIScreen;
    }
 }

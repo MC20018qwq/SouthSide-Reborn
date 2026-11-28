@@ -30,9 +30,9 @@ import cc.polyfrost.oneconfig.gui.GuiPause;
 import cc.polyfrost.oneconfig.libs.universal.UScreen;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.utils.InputHandler;
+import net.minecraft.client.gui.GuiGraphics;
 import cc.polyfrost.oneconfig.libs.universal.UResolution;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
-import net.minecraft.client.gui.DrawContext;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class OneUIScreen extends UScreen implements GuiPause, BlurScreen {
@@ -53,7 +53,7 @@ public abstract class OneUIScreen extends UScreen implements GuiPause, BlurScree
    }
 
    @Override
-   public final void onDrawScreen(@NotNull UMatrixStack matrices, DrawContext context, int mouseX, int mouseY, float partialTicks) {
+   public final void onDrawScreen(@NotNull UMatrixStack matrices, GuiGraphics context, int mouseX, int mouseY, float partialTicks) {
       super.onDrawScreen(matrices, context, mouseX, mouseY, partialTicks);
       if (useMinecraftScale) {
          inputHandler.scale((double)UResolution.getScaleFactor(), (double)UResolution.getScaleFactor());
@@ -78,7 +78,7 @@ public abstract class OneUIScreen extends UScreen implements GuiPause, BlurScree
    }
 
    @Override
-   public boolean shouldPause() {
+   public boolean isPauseScreen() {
       return false;
    }
 }

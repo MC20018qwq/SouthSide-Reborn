@@ -38,8 +38,8 @@ public class HUD extends Module {
    }
 
    public static void drawBottomRightText(NanoVGHelper renderer, String text, long context) {
-      float x = mc.getWindow().getScaledWidth() - renderer.getTextWidth(context, text, 10.0F, Fonts.WQY);
-      float y = mc.getWindow().getScaledHeight() - renderer.getTextHeight(context, 10.0F, Fonts.WQY) / 2.0F;
+      float x = mc.getWindow().getGuiScaledWidth() - renderer.getTextWidth(context, text, 10.0F, Fonts.WQY);
+      float y = mc.getWindow().getGuiScaledHeight() - renderer.getTextHeight(context, 10.0F, Fonts.WQY) / 2.0F;
       renderer.drawTextWithFormatting(context, text, x, y, -1, 10.0F, Fonts.WQY);
    }
 }

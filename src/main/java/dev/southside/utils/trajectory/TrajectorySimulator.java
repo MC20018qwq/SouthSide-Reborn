@@ -1,51 +1,51 @@
 package dev.southside.utils.trajectory;
 
 import dev.southside.utils.MinecraftInstance;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.component.type.ChargedProjectilesComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.TntEntity;
-import net.minecraft.entity.projectile.ArrowEntity;
-import net.minecraft.entity.projectile.DragonFireballEntity;
-import net.minecraft.entity.projectile.FireballEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.entity.projectile.TridentEntity;
-import net.minecraft.entity.projectile.WitherSkullEntity;
-import net.minecraft.entity.projectile.thrown.EggEntity;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.entity.projectile.thrown.ExperienceBottleEntity;
-import net.minecraft.entity.projectile.thrown.SnowballEntity;
-import net.minecraft.entity.projectile.thrown.ThrownEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.EggItem;
-import net.minecraft.item.EnderPearlItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SnowballItem;
-import net.minecraft.item.ThrowablePotionItem;
-import net.minecraft.item.TridentItem;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos.Mutable;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEgg;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExperienceBottle;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.EggItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SnowballItem;
+import net.minecraft.world.item.ThrowablePotionItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 public class TrajectorySimulator {
-   public static final Mutable blockPosMutable = new Mutable();
+   public static final MutableBlockPos blockPosMutable = new MutableBlockPos();
    public static final Vector3d currentPos = new Vector3d();
    public static final Vector3d stepStart = new Vector3d();
    public final Vector3d position = new Vector3d();
@@ -54,36 +54,36 @@ public class TrajectorySimulator {
    public double drag;
    public double waterDrag;
 
-   public Vector3d toVector3d(Vec3d vector) {
+   public Vector3d toVector3d(Vec3 vector) {
       return new Vector3d(vector.x, vector.y, vector.z);
    }
 
-   public Vec3d toVec3d(Vector3d vector) {
-      return new Vec3d(vector.x, vector.y, vector.z);
+   public Vec3 toVec3d(Vector3d vector) {
+      return new Vec3(vector.x, vector.y, vector.z);
    }
 
    public boolean setupFromTrackedEntity(Entity entity, boolean includeTnt, float tickDelta) {
-      if (entity instanceof PersistentProjectileEntity projectile && projectile.isInGround()) {
+      if (entity instanceof AbstractArrow projectile && projectile.isInGround()) {
          return false;
       }
-      if (entity instanceof ArrowEntity) {
+      if (entity instanceof Arrow) {
          setupFromEntityVelocity(entity, 0.05F, 0.6, tickDelta);
-      } else if (entity instanceof EnderPearlEntity || entity instanceof SnowballEntity || entity instanceof EggEntity) {
+      } else if (entity instanceof ThrownEnderpearl || entity instanceof Snowball || entity instanceof ThrownEgg) {
          setupFromEntityVelocity(entity, 0.03, 0.8, tickDelta);
-      } else if (entity instanceof TridentEntity) {
+      } else if (entity instanceof ThrownTrident) {
          setupFromEntityVelocity(entity, 0.05F, 0.99, tickDelta);
-      } else if (entity instanceof ExperienceBottleEntity) {
+      } else if (entity instanceof ThrownExperienceBottle) {
          setupFromEntityVelocity(entity, 0.07, 0.8, tickDelta);
-      } else if (entity instanceof ThrownEntity) {
+      } else if (entity instanceof ThrowableProjectile) {
          setupFromEntityVelocity(entity, 0.05, 0.8, tickDelta);
-      } else if (entity instanceof WitherSkullEntity || entity instanceof FireballEntity || entity instanceof DragonFireballEntity) {
+      } else if (entity instanceof WitherSkull || entity instanceof LargeFireball || entity instanceof DragonFireball) {
          setupFromEntityVelocity(entity, 0.0, 0.8, tickDelta);
-      } else if (includeTnt && entity instanceof TntEntity) {
+      } else if (includeTnt && entity instanceof PrimedTnt) {
          setupFromEntityVelocity(entity, 0.05F, 0.8, tickDelta);
       } else {
          return false;
       }
-      if (entity.hasNoGravity()) {
+      if (entity.isNoGravity()) {
          gravity = 0.0;
       }
       return true;
@@ -91,9 +91,9 @@ public class TrajectorySimulator {
 
    public void setupFromRotation(Entity entity, double pitchOffset, double speed, double spreadRadians,
       double gravity, double waterDrag, boolean inheritVelocity, boolean ignoreVerticalVelocity, float tickDelta) {
-      position.set(toVector3d(entity.getLerpedPos(tickDelta))).add(0.0, (double) entity.getEyeHeight(entity.getPose()), 0.0);
-      double yaw = (double) MathHelper.lerp(tickDelta, entity.prevYaw, entity.getYaw());
-      double pitch = (double) MathHelper.lerp(tickDelta, entity.prevPitch, entity.getPitch());
+      position.set(toVector3d(entity.getPosition(tickDelta))).add(0.0, (double) entity.getEyeHeight(entity.getPose()), 0.0);
+      double yaw = (double) Mth.lerp(tickDelta, entity.yRotO, entity.getYRot());
+      double pitch = (double) Mth.lerp(tickDelta, entity.xRotO, entity.getXRot());
       double directionX;
       double directionY;
       double directionZ;
@@ -102,9 +102,9 @@ public class TrajectorySimulator {
          directionY = -Math.sin((pitch + pitchOffset) * 0.017453292);
          directionZ = Math.cos(yaw * 0.017453292) * Math.cos(pitch * 0.017453292);
       } else {
-         Vec3d axis = entity.getOppositeRotationVector(1.0F);
+         Vec3 axis = entity.getUpVector(1.0F);
          Quaterniond spread = new Quaterniond().setAngleAxis(spreadRadians, axis.x, axis.y, axis.z);
-         Vec3d look = entity.getRotationVec(1.0F);
+         Vec3 look = entity.getViewVector(1.0F);
          Vector3d direction = new Vector3d(look.x, look.y, look.z);
          direction.rotate(spread);
          directionX = direction.x;
@@ -113,8 +113,8 @@ public class TrajectorySimulator {
       }
       velocity.set(directionX, directionY, directionZ).normalize().mul(speed);
       if (inheritVelocity) {
-         Vec3d movement = entity.getVelocity();
-         double verticalVelocity = entity.isOnGround() || ignoreVerticalVelocity ? 0.0 : movement.y;
+         Vec3 movement = entity.getDeltaMovement();
+         double verticalVelocity = entity.onGround() || ignoreVerticalVelocity ? 0.0 : movement.y;
          velocity.add(movement.x, verticalVelocity, movement.z);
       }
       this.gravity = gravity;
@@ -123,15 +123,15 @@ public class TrajectorySimulator {
    }
 
    public void setupFishingBobber(Entity entity, float tickDelta) {
-      double yaw = (double) MathHelper.lerp(tickDelta, entity.prevYaw, entity.getYaw());
-      double pitch = (double) MathHelper.lerp(tickDelta, entity.prevPitch, entity.getPitch());
+      double yaw = (double) Mth.lerp(tickDelta, entity.yRotO, entity.getYRot());
+      double pitch = (double) Mth.lerp(tickDelta, entity.xRotO, entity.getXRot());
       double yawCos = Math.cos(-yaw * (float) (Math.PI / 180.0) - (float) Math.PI);
       double yawSin = Math.sin(-yaw * (float) (Math.PI / 180.0) - (float) Math.PI);
       double pitchCos = -Math.cos(-pitch * (float) (Math.PI / 180.0));
       double pitchSin = Math.sin(-pitch * (float) (Math.PI / 180.0));
-      position.set(toVector3d(entity.getLerpedPos(tickDelta)))
+      position.set(toVector3d(entity.getPosition(tickDelta)))
          .sub(yawSin * 0.3, 0.0, yawCos * 0.3).add(0.0, (double) entity.getEyeHeight(entity.getPose()), 0.0);
-      velocity.set(-yawSin, MathHelper.clamp(-(pitchSin / pitchCos), -5.0, 5.0), -yawCos);
+      velocity.set(-yawSin, Mth.clamp(-(pitchSin / pitchCos), -5.0, 5.0), -yawCos);
       double length = velocity.length();
       velocity.mul(0.6 / length + 0.5, 0.6 / length + 0.5, 0.6 / length + 0.5);
       gravity = 0.03;
@@ -143,7 +143,7 @@ public class TrajectorySimulator {
       boolean inheritVelocity, boolean includeTnt, boolean ignoreVerticalVelocity, float tickDelta) {
       Item item = stack.getItem();
       if (item instanceof BowItem) {
-         double pull = (double) BowItem.getPullProgress(MinecraftInstance.client.player.getItemUseTime());
+         double pull = (double) BowItem.getPowerForTime(MinecraftInstance.client.player.getTicksUsingItem());
          if (pull <= 0.0) {
             return false;
          }
@@ -153,13 +153,13 @@ public class TrajectorySimulator {
             return false;
          }
          double projectileGravity = CrossbowItem.isCharged(stack) ? 0.0 : (double) 0.05F;
-         setupFromRotation(entity, 0.0, (double) CrossbowItem.getSpeed(ChargedProjectilesComponent.of(stack)),
+         setupFromRotation(entity, 0.0, (double) CrossbowItem.getShootingPower(ChargedProjectiles.of(stack)),
             spreadRadians, projectileGravity, 0.6, inheritVelocity, ignoreVerticalVelocity, tickDelta);
       } else if (item instanceof FishingRodItem) {
          setupFishingBobber(entity, tickDelta);
       } else if (item instanceof TridentItem) {
          setupFromRotation(entity, 0.0, 2.5, spreadRadians, 0.05F, 0.99, inheritVelocity, ignoreVerticalVelocity, tickDelta);
-      } else if (item instanceof SnowballItem || item instanceof EggItem || item instanceof EnderPearlItem) {
+      } else if (item instanceof SnowballItem || item instanceof EggItem || item instanceof EnderpearlItem) {
          setupFromRotation(entity, 0.0, 1.5, spreadRadians, 0.03, 0.8, inheritVelocity, ignoreVerticalVelocity, tickDelta);
       } else if (item instanceof ExperienceBottleItem) {
          setupFromRotation(entity, -20.0, 0.7, spreadRadians, 0.07, 0.8, inheritVelocity, ignoreVerticalVelocity, tickDelta);
@@ -175,8 +175,8 @@ public class TrajectorySimulator {
 
    public void setupFromEntityVelocity(Entity entity, double gravity, double waterDrag, float tickDelta) {
       // Tracked entities use the original float-precision position sample.
-      position.set(entity.getLerpedPos(tickDelta).toVector3f());
-      Vec3d movement = entity.getVelocity();
+      position.set(entity.getPosition(tickDelta).toVector3f());
+      Vec3 movement = entity.getDeltaMovement();
       velocity.set(movement.x, movement.y, movement.z);
       this.gravity = gravity;
       drag = 0.99;
@@ -185,33 +185,33 @@ public class TrajectorySimulator {
 
    public boolean isInWater() {
       blockPosMutable.set(position.x, position.y, position.z);
-      FluidState fluid = MinecraftInstance.client.world.getFluidState(blockPosMutable);
-      if (fluid.getFluid() != Fluids.WATER && fluid.getFluid() != Fluids.FLOWING_WATER) {
+      FluidState fluid = MinecraftInstance.client.level.getFluidState(blockPosMutable);
+      if (fluid.getType() != Fluids.WATER && fluid.getType() != Fluids.FLOWING_WATER) {
          return false;
       }
-      return position.y - (double) ((int) position.y) <= (double) fluid.getHeight();
+      return position.y - (double) ((int) position.y) <= (double) fluid.getOwnHeight();
    }
 
    public HitResult raycast() {
-      Vec3d entityRayStart = toVec3d(stepStart);
-      ClientWorld world = MinecraftInstance.client.world;
-      Vec3d end = toVec3d(currentPos);
-      FluidHandling fluids = waterDrag != 0.0 ? FluidHandling.NONE : FluidHandling.ANY;
-      HitResult hit = world.raycast(new RaycastContext(entityRayStart, end, ShapeType.COLLIDER, fluids, MinecraftInstance.client.player));
+      Vec3 entityRayStart = toVec3d(stepStart);
+      ClientLevel world = MinecraftInstance.client.level;
+      Vec3 end = toVec3d(currentPos);
+      Fluid fluids = waterDrag != 0.0 ? Fluid.NONE : Fluid.ANY;
+      HitResult hit = world.clip(new ClipContext(entityRayStart, end, Block.COLLIDER, fluids, MinecraftInstance.client.player));
       if (hit.getType() != Type.MISS) {
-         entityRayStart = hit.getPos();
+         entityRayStart = hit.getLocation();
       }
-      EntityHitResult entityHit = ProjectileUtil.getEntityCollision(
-         MinecraftInstance.client.world, MinecraftInstance.client.player, entityRayStart, toVec3d(currentPos),
-         new Box(position.x, position.y, position.z, position.x, position.y, position.z)
-            .stretch(MinecraftInstance.client.player.getVelocity()).expand(1.0),
-         TrajectorySimulator::isHitTarget
+      EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
+         MinecraftInstance.client.level, MinecraftInstance.client.player, entityRayStart, toVec3d(currentPos),
+         new AABB(position.x, position.y, position.z, position.x, position.y, position.z)
+            .expandTowards(MinecraftInstance.client.player.getDeltaMovement()).inflate(1.0),
+         TrajectorySimulator::isHitTarget, 0.3F
       );
       return entityHit == null ? hit : entityHit;
    }
 
    public static boolean isHitTarget(Entity entity) {
-      return !entity.isSpectator() && entity.isAlive() && entity.canHit();
+      return !entity.isSpectator() && entity.isAlive() && entity.isPickable();
    }
 
    public HitResult step() {
@@ -219,12 +219,12 @@ public class TrajectorySimulator {
       position.add(velocity);
       velocity.mul(isInWater() ? waterDrag : drag);
       velocity.sub(0.0, gravity, 0.0);
-      if (position.y < (double) MinecraftInstance.client.world.getBottomY()) {
+      if (position.y < (double) MinecraftInstance.client.level.getMinY()) {
          return new MissHitResult(toVec3d(position));
       }
       int chunkX = (int) (position.x / 16.0);
       int chunkZ = (int) (position.z / 16.0);
-      if (!MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX, chunkZ)) {
+      if (!MinecraftInstance.client.level.getChunkSource().hasChunk(chunkX, chunkZ)) {
          return new MissHitResult(toVec3d(position));
       }
       currentPos.set(position);

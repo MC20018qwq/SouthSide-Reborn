@@ -5,7 +5,7 @@ dependencies {
     implementation(project(":codexus:development-sdk"))
     implementation(project(":codexus:interceptors"))
     implementation(project(":codexus:game-launcher"))
-    implementation("io.netty:netty-codec-http:4.1.115.Final")
+    implementation("io.netty:netty-codec-http:4.2.7.Final")
 }
 
 application {

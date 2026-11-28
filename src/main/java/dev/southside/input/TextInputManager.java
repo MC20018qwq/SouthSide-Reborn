@@ -2,15 +2,15 @@ package dev.southside.input;
 
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.gui.OneConfigGui;
+import com.mojang.blaze3d.platform.Window;
 import com.sun.jna.Platform;
 import dev.southside.Southside;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.Window;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.joml.Vector3f;
 import org.lwjgl.nanovg.NanoVG;
@@ -21,7 +21,7 @@ import org.lwjgl.nanovg.NanoVG;
  */
 public final class TextInputManager {
     public static final TextInputManager INSTANCE = new TextInputManager();
-    private static final Identifier PREEDIT_BACKGROUND = Identifier.of("southside", "widget/preedit");
+    private static final Identifier PREEDIT_BACKGROUND = Identifier.fromNamespaceAndPath("southside", "widget/preedit");
 
     private WindowsTextInput backend;
     private boolean initializationFailed;
@@ -48,12 +48,12 @@ public final class TextInputManager {
 
     public void beginFrame() {
         frame++;
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         boolean requested = Platform.isWindows() && Preferences.INSTANCE != null
                 && Preferences.INSTANCE.imeSupport.getValue();
         if (requested && backend == null && !initializationFailed) {
             try {
-                backend = new WindowsTextInput(client.getWindow().getHandle(), this);
+                backend = new WindowsTextInput(client.getWindow().handle(), this);
             } catch (RuntimeException | LinkageError exception) {
                 initializationFailed = true;
                 Southside.LOGGER.warn("Could not initialize Windows text input; using GLFW input", exception);
@@ -68,8 +68,8 @@ public final class TextInputManager {
                 else backend.restore();
             }
         }
-        if (screen != client.currentScreen) stopTextInput();
-        else if (!client.isWindowFocused()) suspendTextInput();
+        if (screen != client.screen) stopTextInput();
+        else if (!client.isWindowActive()) suspendTextInput();
     }
 
     public void endFrame() {
@@ -77,16 +77,16 @@ public final class TextInputManager {
     }
 
     public void screenChanged() {
-        if (screen != MinecraftClient.getInstance().currentScreen) stopTextInput();
+        if (screen != Minecraft.getInstance().screen) stopTextInput();
     }
 
     public void focus(TextInputTarget target) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (!enabled || client.currentScreen == null || !client.isWindowFocused()) return;
-        if (owner != target || screen != client.currentScreen) {
+        Minecraft client = Minecraft.getInstance();
+        if (!enabled || client.screen == null || !client.isWindowActive()) return;
+        if (owner != target || screen != client.screen) {
             stopTextInput();
             owner = target;
-            screen = client.currentScreen;
+            screen = client.screen;
             password = false;
             areaLeft = Integer.MIN_VALUE;
             backend.start();
@@ -119,16 +119,16 @@ public final class TextInputManager {
     }
 
     void commit(String text) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         TextInputTarget target = owner;
-        if (enabled && target != null && screen == client.currentScreen && client.isWindowFocused()
+        if (enabled && target != null && screen == client.screen && client.isWindowActive()
                 && !text.isEmpty()) {
             // Native events are polled on the window/render thread. Do not queue a result
             // that could arrive after focus has moved to another control or screen.
             committingText = true;
             try {
                 // Match 26.4's code-point dispatch, including each editor's length limits.
-                text.codePoints().takeWhile(codePoint -> owner == target && screen == client.currentScreen)
+                text.codePoints().takeWhile(codePoint -> owner == target && screen == client.screen)
                         .forEach(codePoint -> {
                             if (screen instanceof OneConfigGui gui) {
                                 // Preserve the option handlers that persist edits and refresh search.
@@ -136,8 +136,7 @@ public final class TextInputManager {
                             } else if (screen != null) {
                                 // 走 Screen.charTyped，和 GLFW 字符事件一样派发；
                                 // 直接 field.write() 会绕过创造物品栏等界面自己的 charTyped，搜索不会刷新
-                                boolean handled = false;
-                                for (char c : Character.toChars(codePoint)) handled |= screen.charTyped(c, 0);
+                                boolean handled = screen.charTyped(new net.minecraft.client.input.CharacterEvent(codePoint, 0));
                                 // 界面没接住（焦点不在控件链上）时退回直接写入
                                 if (!handled) target.commitText(Character.toString(codePoint));
                             } else {
@@ -156,27 +155,25 @@ public final class TextInputManager {
 
     void preedit(PreeditText text) {
         preedit = owner == null ? null : text;
-        preeditStartedAt = Util.getMeasuringTimeMs();
+        preeditStartedAt = Util.getMillis();
     }
 
     public boolean commitCodePoint(int codePoint) {
         if (!enabled || owner == null || codePoint <= Character.MAX_VALUE
                 || !Character.isValidCodePoint(codePoint)
-                || screen != MinecraftClient.getInstance().currentScreen) return false;
+                || screen != Minecraft.getInstance().screen) return false;
         commit(Character.toString(codePoint));
         return true;
     }
 
-    public void setGuiArea(TextInputTarget target, DrawContext context,
+    public void setGuiArea(TextInputTarget target, GuiGraphics context,
                            float left, float top, float right, float bottom) {
         focus(target);
         if (owner != target) return;
-        Vector3f from = context.getMatrices().peek().getPositionMatrix()
-                .transformPosition(new Vector3f(left, top, 0));
-        Vector3f to = context.getMatrices().peek().getPositionMatrix()
-                .transformPosition(new Vector3f(right, bottom, 0));
-        Window window = MinecraftClient.getInstance().getWindow();
-        float scale = (float) window.getScaleFactor();
+        org.joml.Vector2f from = context.pose().transformPosition(left, top, new org.joml.Vector2f());
+        org.joml.Vector2f to = context.pose().transformPosition(right, bottom, new org.joml.Vector2f());
+        Window window = Minecraft.getInstance().getWindow();
+        float scale = (float) window.getGuiScale();
         setFramebufferArea(from.x * scale, from.y * scale, to.x * scale, to.y * scale, false);
     }
 
@@ -194,8 +191,8 @@ public final class TextInputManager {
     }
 
     private void setFramebufferArea(float left, float top, float right, float bottom, boolean password) {
-        Window window = MinecraftClient.getInstance().getWindow();
-        float scale = (float) window.getScaleFactor();
+        Window window = Minecraft.getInstance().getWindow();
+        float scale = (float) window.getGuiScale();
         caretLeft = Math.min(left, right) / scale;
         caretTop = Math.min(top, bottom) / scale;
         caretRight = Math.max(left, right) / scale;
@@ -205,12 +202,12 @@ public final class TextInputManager {
     }
 
     private void updateNativeArea(float left, float top, float right, float bottom) {
-        Window window = MinecraftClient.getInstance().getWindow();
+        Window window = Minecraft.getInstance().getWindow();
         // GUI -> framebuffer -> native client coordinates (also covers DPI scaling).
-        float scaleX = (float) (window.getScaleFactor() * window.getWidth()
-                / Math.max(1, window.getFramebufferWidth()));
-        float scaleY = (float) (window.getScaleFactor() * window.getHeight()
-                / Math.max(1, window.getFramebufferHeight()));
+        float scaleX = (float) (window.getGuiScale() * window.getScreenWidth()
+                / Math.max(1, window.getWidth()));
+        float scaleY = (float) (window.getGuiScale() * window.getScreenHeight()
+                / Math.max(1, window.getHeight()));
         int x = Math.round(left * scaleX);
         int y = Math.round(top * scaleY);
         int x2 = Math.max(x + 1, Math.round(right * scaleX));
@@ -223,41 +220,41 @@ public final class TextInputManager {
         backend.setArea(x, y, x2, y2);
     }
 
-    public void renderPreedit(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
+    public void renderPreedit(GuiGraphics context) {
+        Minecraft client = Minecraft.getInstance();
         PreeditText composition = preedit;
         if (!enabled || composition == null || owner == null || ownerFrame != frame
-                || screen != client.currentScreen) return;
-        TextRenderer font = client.textRenderer;
+                || screen != client.screen) return;
+        Font font = client.font;
         String text = password ? "*".repeat(composition.text().length()) : composition.text();
-        int availableWidth = Math.max(1, client.getWindow().getScaledWidth() - 10);
-        int textWidth = font.getWidth(text);
+        int availableWidth = Math.max(1, client.getWindow().getGuiScaledWidth() - 10);
+        int textWidth = font.width(text);
         int boxWidth = Math.min(availableWidth, Math.max(1, textWidth));
-        int height = font.fontHeight;
-        int x = Math.max(5, Math.min(Math.round(caretLeft), client.getWindow().getScaledWidth() - boxWidth - 5));
+        int height = font.lineHeight;
+        int x = Math.max(5, Math.min(Math.round(caretLeft), client.getWindow().getGuiScaledWidth() - boxWidth - 5));
         int y = Math.round(caretBottom) + 4;
-        if (y + height + 5 > client.getWindow().getScaledHeight()) {
+        if (y + height + 5 > client.getWindow().getGuiScaledHeight()) {
             y = Math.round(caretTop) - 4 - height;
         }
         y = Math.max(5, y);
-        int caret = font.getWidth(text.substring(0, composition.caret()));
+        int caret = font.width(text.substring(0, composition.caret()));
         int offset = Math.max(0, caret - boxWidth + 1);
-        context.getMatrices().push();
-        context.getMatrices().translate(0, 0, 500);
-        context.drawGuiTexture(RenderLayer::getGuiTextured, PREEDIT_BACKGROUND,
+        context.nextStratum();
+        context.pose().pushMatrix();
+        context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, PREEDIT_BACKGROUND,
                 x - 5, y - 5, boxWidth + 10, height + 10);
         context.enableScissor(x, y - 1, x + boxWidth + 1, y + height + 2);
         if (composition.selectionEnd() > composition.selectionStart()) {
-            int start = font.getWidth(text.substring(0, composition.selectionStart())) - offset;
-            int end = font.getWidth(text.substring(0, composition.selectionEnd())) - offset;
+            int start = font.width(text.substring(0, composition.selectionStart())) - offset;
+            int end = font.width(text.substring(0, composition.selectionEnd())) - offset;
             context.fill(x + start, y + height, x + end, y + height + 1, 0xFF000000);
         }
-        context.drawText(font, text, x - offset, y, 0xFF000000, false);
-        if ((Util.getMeasuringTimeMs() - preeditStartedAt) / 300 % 2 == 0) {
+        context.drawString(font, text, x - offset, y, 0xFF000000, false);
+        if ((Util.getMillis() - preeditStartedAt) / 300 % 2 == 0) {
             context.fill(x + caret - offset, y - 1, x + caret - offset + 1, y + height, 0xFF000000);
         }
         context.disableScissor();
-        context.getMatrices().pop();
+        context.pose().popMatrix();
         updateNativeArea(x - 5, y - 5, x + boxWidth + 5, y + height + 5);
     }
 }

@@ -28,20 +28,20 @@ package cc.polyfrost.oneconfig.platform.impl;
 
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.platform.GLPlatform;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.util.ARGB;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.font.TextRenderer.TextLayerType;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider.Immediate;
-import net.minecraft.util.math.ColorHelper;
 import org.joml.Matrix4f;
 
 public class GLPlatformImpl implements GLPlatform {
-   private final TextRenderer textRenderer;
+   private final Font textRenderer;
 
    public GLPlatformImpl() {
-      textRenderer = UMinecraft.getMinecraft().textRenderer;
+      textRenderer = UMinecraft.getMinecraft().font;
    }
 
    @Override
@@ -53,15 +53,15 @@ public class GLPlatformImpl implements GLPlatform {
    public float drawText(UMatrixStack matrices, String text, float x, float y, int argb, boolean shadow) {
       Matrix4f modelMatrix = matrices == null ? new Matrix4f() : matrices.peek().model();
       ImmediateVertexBuffer buffer = RenderBuffers.textBuffer.withMatrix(modelMatrix);
-      Immediate vertexConsumers = buffer.getVertexConsumers();
-      int endX = textRenderer.draw(text, x, y, argb, shadow, buffer.getMatrix(), vertexConsumers, TextLayerType.NORMAL, 0, 15728880);
-      vertexConsumers.draw();
-      return endX;
+      BufferSource vertexConsumers = buffer.getVertexConsumers();
+      textRenderer.drawInBatch(text, x, y, argb, shadow, buffer.getMatrix(), vertexConsumers, DisplayMode.NORMAL, 0, 15728880);
+      vertexConsumers.endBatch();
+      return (int)x + textRenderer.width(text);
    }
 
    @Override
    public int getStringWidth(String text) {
-      return UMinecraft.getMinecraft().textRenderer.getWidth(text);
+      return UMinecraft.getMinecraft().font.width(text);
    }
 
    @Override
@@ -77,16 +77,16 @@ public class GLPlatformImpl implements GLPlatform {
          y1 = y2;
          y2 = swap;
       }
-      float alpha = (float)ColorHelper.getAlpha(argb) / 255.0F;
-      float red = (float)ColorHelper.getRed(argb) / 255.0F;
-      float green = (float)ColorHelper.getGreen(argb) / 255.0F;
-      float blue = (float)ColorHelper.getBlue(argb) / 255.0F;
-      Immediate vertexConsumers = RenderBuffers.guiQuadBuffer.withMatrix(modelMatrix).getVertexConsumers();
-      VertexConsumer vertices = vertexConsumers.getBuffer(RenderLayer.getGui());
-      vertices.vertex(modelMatrix, x1, y1, 0.0F).color(red, green, blue, alpha);
-      vertices.vertex(modelMatrix, x1, y2, 0.0F).color(red, green, blue, alpha);
-      vertices.vertex(modelMatrix, x2, y2, 0.0F).color(red, green, blue, alpha);
-      vertices.vertex(modelMatrix, x2, y1, 0.0F).color(red, green, blue, alpha);
-      vertexConsumers.draw();
+      float alpha = (float)ARGB.alpha(argb) / 255.0F;
+      float red = (float)ARGB.red(argb) / 255.0F;
+      float green = (float)ARGB.green(argb) / 255.0F;
+      float blue = (float)ARGB.blue(argb) / 255.0F;
+      BufferSource vertexConsumers = RenderBuffers.guiQuadBuffer.withMatrix(modelMatrix).getVertexConsumers();
+      VertexConsumer vertices = vertexConsumers.getBuffer(RenderType.create("southside_gui", net.minecraft.client.renderer.rendertype.RenderSetup.builder(net.minecraft.client.renderer.RenderPipelines.GUI).createRenderSetup()));
+      vertices.addVertex(modelMatrix, x1, y1, 0.0F).setColor(red, green, blue, alpha);
+      vertices.addVertex(modelMatrix, x1, y2, 0.0F).setColor(red, green, blue, alpha);
+      vertices.addVertex(modelMatrix, x2, y2, 0.0F).setColor(red, green, blue, alpha);
+      vertices.addVertex(modelMatrix, x2, y1, 0.0F).setColor(red, green, blue, alpha);
+      vertexConsumers.endBatch();
    }
 }

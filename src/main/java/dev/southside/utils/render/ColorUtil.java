@@ -1,7 +1,7 @@
 package dev.southside.utils.render;
 
 import java.awt.Color;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class ColorUtil {
    private static final float[] HEALTH_FRACTIONS = {0.0F, 0.3F, 0.7F, 1.0F};
@@ -9,7 +9,7 @@ public class ColorUtil {
 
    public static Color getHealthColor(float health, float maxHealth) {
       float scaledHealth = health * (20.0F / maxHealth);
-      float fraction = MathHelper.clamp(scaledHealth / 20.0F, 0.0F, 1.0F);
+      float fraction = Mth.clamp(scaledHealth / 20.0F, 0.0F, 1.0F);
       int[] segment = findGradientSegment(HEALTH_FRACTIONS, fraction);
       float start = HEALTH_FRACTIONS[segment[0]];
       float end = HEALTH_FRACTIONS[segment[1]];
@@ -18,7 +18,7 @@ public class ColorUtil {
    }
 
    public static Color withAlpha(Color color, int alpha) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(alpha, 0, 255));
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Mth.clamp(alpha, 0, 255));
    }
 
    public static Color blend(Color firstColor, Color secondColor, float firstWeight) {

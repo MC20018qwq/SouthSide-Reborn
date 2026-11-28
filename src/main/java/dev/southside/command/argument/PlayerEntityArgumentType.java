@@ -11,13 +11,13 @@ import dev.southside.utils.MinecraftInstance;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
-public class PlayerEntityArgumentType implements ArgumentType<PlayerEntity> {
+public class PlayerEntityArgumentType implements ArgumentType<Player> {
    private static final DynamicCommandExceptionType PLAYER_NOT_FOUND = new DynamicCommandExceptionType(
-      name -> Text.literal("Player with name " + name + " doesn't exist.")
+      name -> Component.literal("Player with name " + name + " doesn't exist.")
    );
    private static final Collection<String> EXAMPLES = List.of("cao_jia_hao");
 
@@ -25,14 +25,14 @@ public class PlayerEntityArgumentType implements ArgumentType<PlayerEntity> {
       return new PlayerEntityArgumentType();
    }
 
-   public static PlayerEntity getPlayer(CommandContext<?> context) {
-      return context.getArgument("player", PlayerEntity.class);
+   public static Player getPlayer(CommandContext<?> context) {
+      return context.getArgument("player", Player.class);
    }
 
    @Override
-   public PlayerEntity parse(StringReader reader) throws CommandSyntaxException {
+   public Player parse(StringReader reader) throws CommandSyntaxException {
       String name = reader.readString();
-      for (PlayerEntity player : MinecraftInstance.client.world.getPlayers()) {
+      for (Player player : MinecraftInstance.client.level.players()) {
          if (player.getName().getString().equalsIgnoreCase(name)) {
             return player;
          }
@@ -42,8 +42,8 @@ public class PlayerEntityArgumentType implements ArgumentType<PlayerEntity> {
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(
-         MinecraftInstance.client.world.getPlayers().stream().map(player -> player.getName().getString()), builder
+      return SharedSuggestionProvider.suggest(
+         MinecraftInstance.client.level.players().stream().map(player -> player.getName().getString()), builder
       );
    }
 

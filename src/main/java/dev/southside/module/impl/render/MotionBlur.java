@@ -21,14 +21,14 @@ public final class MotionBlur extends Module {
    }
 
    public void render() {
-      if (!isEnabled() || mc.world == null) {
+      if (!isEnabled() || mc.level == null) {
          if (renderer.close()) {
-            mc.getFramebuffer().beginWrite(true);
+            dev.southside.utils.render.OpenGlTargets.bind(mc.getMainRenderTarget(), true);
          }
-      } else if (mc.currentScreen != null || mc.getOverlay() != null || !mc.isWindowFocused()) {
+      } else if (mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()) {
          renderer.invalidate();
       } else {
-         renderer.render(mc.getFramebuffer(), mc.world, mc.getCameraEntity(), mc.options.getPerspective(),
+         renderer.render(mc.getMainRenderTarget(), mc.level, mc.getCameraEntity(), mc.options.getCameraType(),
             persistence.getValue().doubleValue());
       }
    }

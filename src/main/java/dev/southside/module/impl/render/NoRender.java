@@ -7,10 +7,10 @@ import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.projectile.thrown.PotionEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 
 public class NoRender extends Module {
    public final Switch potions = new Switch("Potions", false);
@@ -30,17 +30,17 @@ public class NoRender extends Module {
    public void onMotion(MotionEvent motionEvent) {
       boolean hidePotions = potions.getValue();
       boolean hideArmorStands = noArmorStands.getValue();
-      if (mc.player == null || mc.world == null || !hidePotions && !hideArmorStands) {
+      if (mc.player == null || mc.level == null || !hidePotions && !hideArmorStands) {
          return;
       }
       List<Entity> hiddenEntities = new ArrayList<>();
-      for (Entity entity : mc.world.getEntities()) {
-         if (hidePotions && entity instanceof PotionEntity || hideArmorStands && entity instanceof ArmorStandEntity) {
+      for (Entity entity : mc.level.entitiesForRendering()) {
+         if (hidePotions && entity instanceof AbstractThrownPotion || hideArmorStands && entity instanceof ArmorStand) {
             hiddenEntities.add(entity);
          }
       }
       for (Entity entity : hiddenEntities) {
-         mc.world.removeEntity(entity.getId(), RemovalReason.KILLED);
+         mc.level.removeEntity(entity.getId(), RemovalReason.KILLED);
       }
    }
 

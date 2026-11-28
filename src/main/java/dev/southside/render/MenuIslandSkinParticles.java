@@ -1,21 +1,22 @@
 package dev.southside.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -35,8 +36,8 @@ public final class MenuIslandSkinParticles {
     private static Identifier texture;
 
     static {
-        WorldRenderEvents.AFTER_ENTITIES.register(MenuIslandSkinParticles::render);
-        ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
+        NeoForge.EVENT_BUS.addListener(MenuIslandSkinParticles::render);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
     }
 
     private MenuIslandSkinParticles() {}
@@ -74,20 +75,20 @@ public final class MenuIslandSkinParticles {
         if (GIBS.isEmpty()) texture = null;
     }
 
-    private static void render(WorldRenderContext context) {
+    private static void render(RenderLevelStageEvent.AfterEntities context) {
         if (GIBS.isEmpty() || texture == null) return;
-        VertexConsumerProvider consumers = context.consumers();
+        MultiBufferSource consumers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         if (consumers == null) return;
-        Camera camera = context.camera();
-        Vec3d cameraPosition = camera.getPos();
-        Quaternionf rotation = camera.getRotation();
-        MatrixStack matrices = context.matrixStack();
-        if (matrices == null) matrices = new MatrixStack();
-        VertexConsumer vertices = consumers.getBuffer(RenderLayer.getEntityCutout(texture));
-        int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        var camera = context.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPosition = camera.pos;
+        Quaternionf rotation = camera.orientation;
+        PoseStack matrices = context.getPoseStack();
+        if (matrices == null) matrices = new PoseStack();
+        VertexConsumer vertices = consumers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(texture));
+        int light = LightTexture.FULL_BRIGHT;
         // Fabric hands over the entity pass matrix: normally identity (camera at the origin), but be
         // tolerant of a stack that already carries the -camera translation.
-        Matrix4f current = matrices.peek().getPositionMatrix();
+        Matrix4f current = matrices.last().pose();
         boolean cameraAlreadyRemoved = Math.abs(current.m30() + cameraPosition.x) < 0.5
                 && Math.abs(current.m31() + cameraPosition.y) < 0.5
                 && Math.abs(current.m32() + cameraPosition.z) < 0.5;
@@ -95,21 +96,21 @@ public final class MenuIslandSkinParticles {
         double offsetY = cameraAlreadyRemoved ? 0.0 : cameraPosition.y;
         double offsetZ = cameraAlreadyRemoved ? 0.0 : cameraPosition.z;
         for (Gib gib : GIBS) {
-            matrices.push();
+            matrices.pushPose();
             matrices.translate(gib.x - offsetX, gib.y - offsetY, gib.z - offsetZ);
-            matrices.multiply(rotation);
-            MatrixStack.Entry entry = matrices.peek();
+            matrices.mulPose(rotation);
+            PoseStack.Pose entry = matrices.last();
             float size = gib.size;
             float u0 = gib.u / TEXTURE_SIZE;
             float u1 = (gib.u + 2) / TEXTURE_SIZE;
             float v0 = gib.v / TEXTURE_SIZE;
             float v1 = (gib.v + 2) / TEXTURE_SIZE;
             quad(vertices, entry, size, u0, v0, u1, v1, light);
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
-    private static void quad(VertexConsumer vertices, MatrixStack.Entry entry, float size,
+    private static void quad(VertexConsumer vertices, PoseStack.Pose entry, float size,
                              float u0, float v0, float u1, float v1, int light) {
         addVertex(vertices, entry, -size, -size, u0, v1, light);
         addVertex(vertices, entry, size, -size, u1, v1, light);
@@ -117,14 +118,14 @@ public final class MenuIslandSkinParticles {
         addVertex(vertices, entry, -size, size, u0, v0, light);
     }
 
-    private static void addVertex(VertexConsumer vertices, MatrixStack.Entry entry, float x, float y,
+    private static void addVertex(VertexConsumer vertices, PoseStack.Pose entry, float x, float y,
                                   float u, float v, int light) {
-        vertices.vertex(entry, x, y, 0.0F)
-                .color(255, 255, 255, 255)
-                .texture(u, v)
-                .overlay(OverlayTexture.DEFAULT_UV)
-                .light(light)
-                .normal(entry, 0.0F, 0.0F, 1.0F);
+        vertices.addVertex(entry, x, y, 0.0F)
+                .setColor(255, 255, 255, 255)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(entry, 0.0F, 0.0F, 1.0F);
     }
 
     private static final class Gib {

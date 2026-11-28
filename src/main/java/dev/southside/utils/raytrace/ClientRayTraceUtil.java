@@ -1,52 +1,68 @@
 package dev.southside.utils.raytrace;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.TallGrassBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+
 import dev.southside.utils.types.Rotation;
-import net.minecraft.block.*;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.*;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.function.Predicate;
 public final class ClientRayTraceUtil {
     private static final double EPSILON = 1.0E-7D;
-    public static Vec3d eyePos = null;
-    private static MinecraftClient mc = MinecraftClient.getInstance();
+    public static Vec3 eyePos = null;
+    private static Minecraft mc = Minecraft.getInstance();
     public static boolean didHitBlockFace(Rotation rotation, BlockPos targetPos, Direction expectedFace, boolean strict) {
         return didHitBlockFace(mc.player, rotation.yaw, rotation.pitch, targetPos, expectedFace, strict, ClientRayTraceUtil::isIgnoredBlock);
     }
-    public static boolean didHitBlockFace(PlayerEntity player, float yaw, float pitch, BlockPos targetPos, Direction expectedFace, boolean strict) {
+    public static boolean didHitBlockFace(Player player, float yaw, float pitch, BlockPos targetPos, Direction expectedFace, boolean strict) {
         return didHitBlockFace(player, yaw, pitch, targetPos, expectedFace, strict, ClientRayTraceUtil::isIgnoredBlock);
     }
     public static boolean didHitBlockFace(Rotation rotation, BlockPos targetPos, Direction expectedFace, boolean strict, Predicate<BlockState> ignorePredicate) {
         return didHitBlockFace(mc.player, rotation.yaw, rotation.pitch, targetPos, expectedFace, strict, ignorePredicate);
     }
-    public static boolean didHitBlockFace(PlayerEntity player, float yaw, float pitch, BlockPos targetPos, Direction expectedFace, boolean strict, Predicate<BlockState> ignorePredicate) {
+    public static boolean didHitBlockFace(Player player, float yaw, float pitch, BlockPos targetPos, Direction expectedFace, boolean strict, Predicate<BlockState> ignorePredicate) {
         if (player == null || expectedFace == null) {
             return false;
         }
 
         BlockHitResult result = getFacedBlock(yaw, pitch, ignorePredicate);
-        if (result == null || targetPos.getX() != result.getBlockPos().getX() || targetPos.getY() != result.getBlockPos().getY() || targetPos.getZ() != result.getBlockPos().getZ() || (expectedFace != result.getSide() && strict)) {
+        if (result == null || targetPos.getX() != result.getBlockPos().getX() || targetPos.getY() != result.getBlockPos().getY() || targetPos.getZ() != result.getBlockPos().getZ() || (expectedFace != result.getDirection() && strict)) {
             return false;
         }
         return true;
     }
     public static void updateEyePos() {
         if (mc.player == null) return;
-        eyePos = mc.player.getEyePos();
+        eyePos = mc.player.getEyePosition();
     }
 
     @Nullable
-    private static Direction getHitFace(Vec3d hitPos, Box box) {
+    private static Direction getHitFace(Vec3 hitPos, AABB box) {
         if (Math.abs(hitPos.x - box.minX) < EPSILON) return Direction.WEST;
         if (Math.abs(hitPos.x - box.maxX) < EPSILON) return Direction.EAST;
         if (Math.abs(hitPos.y - box.minY) < EPSILON) return Direction.DOWN;
@@ -61,20 +77,20 @@ public final class ClientRayTraceUtil {
     }
 
     public static BlockHitResult getFacedBlock(float yaw, float pitch, Predicate<BlockState> ignorePredicate) { // DDA步进扫描RayTrace，高版本原版自带的raytrace返回有问题我不知道为什么就写了这个
-        final MinecraftClient client = MinecraftClient.getInstance();
-        final double reachDistance = client.player.getBlockInteractionRange();
+        final Minecraft client = Minecraft.getInstance();
+        final double reachDistance = client.player.blockInteractionRange();
         if (yaw == 0.0f && pitch == 0.0f) {
             return null;
         }
 
-        Vec3d startPos = eyePos;
-        Vec3d direction = Vec3d.fromPolar(pitch, yaw);
-        Vec3d endPos = startPos.add(direction.multiply(reachDistance));
-        if (direction.x == 0) direction = new Vec3d(EPSILON, direction.y, direction.z);
-        if (direction.y == 0) direction = new Vec3d(direction.x, EPSILON, direction.z);
-        if (direction.z == 0) direction = new Vec3d(direction.x, direction.y, EPSILON);
+        Vec3 startPos = eyePos;
+        Vec3 direction = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 endPos = startPos.add(direction.scale(reachDistance));
+        if (direction.x == 0) direction = new Vec3(EPSILON, direction.y, direction.z);
+        if (direction.y == 0) direction = new Vec3(direction.x, EPSILON, direction.z);
+        if (direction.z == 0) direction = new Vec3(direction.x, direction.y, EPSILON);
 
-        BlockPos currentPos = BlockPos.ofFloored(startPos);
+        BlockPos currentPos = BlockPos.containing(startPos);
         int stepX = (int) Math.signum(direction.x);
         int stepY = (int) Math.signum(direction.y);
         int stepZ = (int) Math.signum(direction.z);
@@ -91,27 +107,27 @@ public final class ClientRayTraceUtil {
         double tDeltaY = stepY / direction.y;
         double tDeltaZ = stepZ / direction.z;
 
-        final var world = mc.player.getWorld();
-        Box box;
-        while (startPos.distanceTo(currentPos.toCenterPos()) <= reachDistance) {
-            if (!world.isAir(currentPos)) {
+        final var world = mc.player.level();
+        AABB box;
+        while (startPos.distanceTo(currentPos.getCenter()) <= reachDistance) {
+            if (!world.isEmptyBlock(currentPos)) {
                 BlockState state = world.getBlockState(currentPos);
                 if (!ignorePredicate.test(state)) {
                     VoxelShape shape;
                     FluidState fluidState = world.getFluidState(currentPos);
-                    if (fluidState != null && fluidState.isStill() && fluidState.getFluid() == Fluids.WATER) {
-                        shape = VoxelShapes.fullCube();
+                    if (fluidState != null && fluidState.isSource() && fluidState.getType() == Fluids.WATER) {
+                        shape = Shapes.block();
                     } else {
-                        shape = state.getCollisionShape(world, currentPos, ShapeContext.of(client.player));
+                        shape = state.getCollisionShape(world, currentPos, CollisionContext.of(client.player));
                     }
 
                     if (!shape.isEmpty()) {
-                        for (Box localBox : shape.getBoundingBoxes()) {
-                            box = localBox.offset(currentPos);
-                            Optional<Vec3d> intercept = box.raycast(startPos, endPos);
+                        for (AABB localBox : shape.toAabbs()) {
+                            box = localBox.move(currentPos);
+                            Optional<Vec3> intercept = box.clip(startPos, endPos);
 
                             if (intercept.isPresent()) {
-                                Vec3d hitVec = intercept.get();
+                                Vec3 hitVec = intercept.get();
                                 Direction side = getHitFaceFromBox(hitVec, box);
                                 boolean isInside = box.contains(startPos);
                                 return new BlockHitResult(hitVec, side, currentPos, isInside);
@@ -122,18 +138,18 @@ public final class ClientRayTraceUtil {
             }
             if (tMaxX < tMaxY) {
                 if (tMaxX < tMaxZ) {
-                    currentPos = currentPos.add(stepX, 0, 0);
+                    currentPos = currentPos.offset(stepX, 0, 0);
                     tMaxX += tDeltaX;
                 } else {
-                    currentPos = currentPos.add(0, 0, stepZ);
+                    currentPos = currentPos.offset(0, 0, stepZ);
                     tMaxZ += tDeltaZ;
                 }
             } else {
                 if (tMaxY < tMaxZ) {
-                    currentPos = currentPos.add(0, stepY, 0);
+                    currentPos = currentPos.offset(0, stepY, 0);
                     tMaxY += tDeltaY;
                 } else {
-                    currentPos = currentPos.add(0, 0, stepZ);
+                    currentPos = currentPos.offset(0, 0, stepZ);
                     tMaxZ += tDeltaZ;
                 }
             }
@@ -142,9 +158,9 @@ public final class ClientRayTraceUtil {
     }
     public static boolean isIgnoredBlock(BlockState state) {
         Block block = state.getBlock();
-        return block instanceof PlantBlock || block instanceof SnowBlock || block instanceof AirBlock || block instanceof ShortPlantBlock || block instanceof FluidBlock;
+        return block instanceof VegetationBlock || block instanceof SnowLayerBlock || block instanceof AirBlock || block instanceof TallGrassBlock || block instanceof LiquidBlock;
     }
-    private static Direction getHitFaceFromBox(Vec3d hit, Box box) {
+    private static Direction getHitFaceFromBox(Vec3 hit, AABB box) {
         final double eps = 1e-7;
 
         if (Math.abs(hit.x - box.minX) <= eps) return Direction.WEST;
@@ -171,17 +187,17 @@ public final class ClientRayTraceUtil {
         return d;
     }
     public static BlockHitResult getFacedContainerBlock(float yaw, float pitch) {
-        final MinecraftClient client = MinecraftClient.getInstance();
-        final double reachDistance = client.player.getBlockInteractionRange();
-        Vec3d startPos = eyePos;
-        Vec3d direction = Vec3d.fromPolar(pitch, yaw);
-        Vec3d endPos = startPos.add(direction.multiply(reachDistance));
+        final Minecraft client = Minecraft.getInstance();
+        final double reachDistance = client.player.blockInteractionRange();
+        Vec3 startPos = eyePos;
+        Vec3 direction = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 endPos = startPos.add(direction.scale(reachDistance));
 
-        if (direction.x == 0) direction = new Vec3d(EPSILON, direction.y, direction.z);
-        if (direction.y == 0) direction = new Vec3d(direction.x, EPSILON, direction.z);
-        if (direction.z == 0) direction = new Vec3d(direction.x, direction.y, EPSILON);
+        if (direction.x == 0) direction = new Vec3(EPSILON, direction.y, direction.z);
+        if (direction.y == 0) direction = new Vec3(direction.x, EPSILON, direction.z);
+        if (direction.z == 0) direction = new Vec3(direction.x, direction.y, EPSILON);
 
-        BlockPos currentPos = BlockPos.ofFloored(startPos);
+        BlockPos currentPos = BlockPos.containing(startPos);
         int stepX = (int) Math.signum(direction.x);
         int stepY = (int) Math.signum(direction.y);
         int stepZ = (int) Math.signum(direction.z);
@@ -198,13 +214,13 @@ public final class ClientRayTraceUtil {
         double tDeltaY = stepY / direction.y;
         double tDeltaZ = stepZ / direction.z;
 
-        while (startPos.distanceTo(currentPos.toCenterPos()) <= reachDistance) {
-            if (!mc.player.getWorld().isAir(currentPos) && isContainerBlock(mc.player.getWorld().getBlockState(currentPos))) {
-                Box currentBox = new Box(currentPos);
-                Optional<Vec3d> intercept = currentBox.raycast(startPos, endPos);
+        while (startPos.distanceTo(currentPos.getCenter()) <= reachDistance) {
+            if (!mc.player.level().isEmptyBlock(currentPos) && isContainerBlock(mc.player.level().getBlockState(currentPos))) {
+                AABB currentBox = new AABB(currentPos);
+                Optional<Vec3> intercept = currentBox.clip(startPos, endPos);
 
                 if (intercept.isPresent()) {
-                    Vec3d hitVec = intercept.get();
+                    Vec3 hitVec = intercept.get();
                     Direction side = getHitFace(hitVec, currentBox);
                     boolean isInside = currentBox.contains(startPos);
                     return new BlockHitResult(hitVec, side, currentPos, isInside);
@@ -213,18 +229,18 @@ public final class ClientRayTraceUtil {
 
             if (tMaxX < tMaxY) {
                 if (tMaxX < tMaxZ) {
-                    currentPos = currentPos.add(stepX, 0, 0);
+                    currentPos = currentPos.offset(stepX, 0, 0);
                     tMaxX += tDeltaX;
                 } else {
-                    currentPos = currentPos.add(0, 0, stepZ);
+                    currentPos = currentPos.offset(0, 0, stepZ);
                     tMaxZ += tDeltaZ;
                 }
             } else {
                 if (tMaxY < tMaxZ) {
-                    currentPos = currentPos.add(0, stepY, 0);
+                    currentPos = currentPos.offset(0, stepY, 0);
                     tMaxY += tDeltaY;
                 } else {
-                    currentPos = currentPos.add(0, 0, stepZ);
+                    currentPos = currentPos.offset(0, 0, stepZ);
                     tMaxZ += tDeltaZ;
                 }
             }
@@ -237,8 +253,8 @@ public final class ClientRayTraceUtil {
                 state.getBlock() instanceof ShulkerBoxBlock;
     }
     public static double getDistance(float yaw, float pitch, Entity target) {
-        Vec3d dir = Vec3d.fromPolar(pitch, yaw).normalize();
-        Box targetBox = target.getBoundingBox();
+        Vec3 dir = Vec3.directionFromRotation(pitch, yaw).normalize();
+        AABB targetBox = target.getBoundingBox();
         return intersectRayAabb(eyePos, dir, targetBox);
     }
     public static boolean didHitEntity(float yaw, float pitch, double range, Entity target) {
@@ -247,16 +263,16 @@ public final class ClientRayTraceUtil {
     public static boolean overBox(float yawDeg,
                                   float pitchDeg,
                                   double range,
-                                  Box box) {
+                                  AABB box) {
         if (box == null)
         {
             return false;
         }
 
-        Vec3d start = eyePos;
-        World world = MinecraftClient.getInstance().world;
-        Vec3d dir = Vec3d.fromPolar(pitchDeg, yawDeg).normalize();
-        if (dir.lengthSquared() < 1e-12) return false;
+        Vec3 start = eyePos;
+        Level world = Minecraft.getInstance().level;
+        Vec3 dir = Vec3.directionFromRotation(pitchDeg, yawDeg).normalize();
+        if (dir.lengthSqr() < 1e-12) return false;
         double tBox = intersectRayAabb(start, dir, box);
         if (!Double.isFinite(tBox) || tBox < 0.0 || tBox > range) {
             return false;
@@ -266,15 +282,15 @@ public final class ClientRayTraceUtil {
         }
         return true;
     }
-    private static boolean isOccludedBefore(World world,
-                                            Vec3d origin,
-                                            Vec3d dir,
+    private static boolean isOccludedBefore(Level world,
+                                            Vec3 origin,
+                                            Vec3 dir,
                                             double tStop,
                                             double range,
                                             Entity viewer) {
-        int x = MathHelper.floor(origin.x);
-        int y = MathHelper.floor(origin.y);
-        int z = MathHelper.floor(origin.z);
+        int x = Mth.floor(origin.x);
+        int y = Mth.floor(origin.y);
+        int z = Mth.floor(origin.z);
 
         int stepX = dir.x > 0 ? 1 : (dir.x < 0 ? -1 : 0);
         int stepY = dir.y > 0 ? 1 : (dir.y < 0 ? -1 : 0);
@@ -335,18 +351,18 @@ public final class ClientRayTraceUtil {
     }
 
 
-    private static boolean blockOccludesHere(World world,
-                                             Vec3d origin,
-                                             Vec3d dir,
+    private static boolean blockOccludesHere(Level world,
+                                             Vec3 origin,
+                                             Vec3 dir,
                                              BlockPos pos,
                                              double tEntity,
                                              Entity viewer) {
         BlockState state = world.getBlockState(pos);
         if (state.isAir()) return false;
-        VoxelShape shape = state.getOutlineShape(world, pos, viewer != null ? ShapeContext.of(viewer) : ShapeContext.absent());
+        VoxelShape shape = state.getShape(world, pos, viewer != null ? CollisionContext.of(viewer) : CollisionContext.empty());
         if (shape.isEmpty()) return false;
-        for (Box local : shape.getBoundingBoxes()) {
-            Box box = local.offset(pos);
+        for (AABB local : shape.toAabbs()) {
+            AABB box = local.move(pos);
             double tBox = intersectRayAabb(origin, dir, box);
             if (Double.isFinite(tBox) && tBox >= 0.0 && tBox < tEntity) {
                 return true;
@@ -355,7 +371,7 @@ public final class ClientRayTraceUtil {
         return false;
     }
 
-    public static double intersectRayAabb(Vec3d o, Vec3d d, Box b) {
+    public static double intersectRayAabb(Vec3 o, Vec3 d, AABB b) {
         double tMin = 0.0;
         double tMax = Double.POSITIVE_INFINITY;
 

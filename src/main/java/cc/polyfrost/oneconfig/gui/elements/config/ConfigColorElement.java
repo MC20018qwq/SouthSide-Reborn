@@ -39,10 +39,10 @@ import cc.polyfrost.oneconfig.gui.elements.BasicElement;
 import dev.southside.utils.ChatUtils;
 import cc.polyfrost.oneconfig.utils.RenderTickDelay;
 import java.lang.reflect.Field;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public class ConfigColorElement extends BasicOption {
    private final BasicElement element = new BasicElement(64, 32, false);
@@ -108,10 +108,10 @@ public class ConfigColorElement extends BasicOption {
       try {
          this.set(color);
       } catch (IllegalAccessException ignored) {
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText message = Text.empty().append(ChatUtils.chatPrefix);
-            chatHud.addMessage(message.append(Text.literal("?")));
+         if (Minecraft.getInstance().gui != null) {
+            ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+            MutableComponent message = Component.empty().append(ChatUtils.chatPrefix);
+            chatHud.addMessage(message.append(Component.literal("?")));
          }
       }
    }

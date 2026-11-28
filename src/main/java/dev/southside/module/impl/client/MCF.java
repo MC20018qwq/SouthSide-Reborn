@@ -10,9 +10,9 @@ import dev.southside.module.impl.combat.KillAura;
 import dev.southside.orbit.EventHandler;
 import dev.southside.player.FriendManager;
 import dev.southside.utils.misc.TimerUtil;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class MCF extends Module {
@@ -29,8 +29,8 @@ public class MCF extends Module {
          return;
       }
       middleClickPending = false;
-      if (!mc.isWindowFocused() || mc.currentScreen != null || mc.player == null
-         || mc.world == null || !clickTimer.hasElapsed(200.0)) {
+      if (!mc.isWindowActive() || mc.screen != null || mc.player == null
+         || mc.level == null || !clickTimer.hasElapsed(200.0)) {
          return;
       }
       clickTimer.reset();
@@ -39,8 +39,8 @@ public class MCF extends Module {
       if (killAura.isEnabled() && KillAura.target != null) {
          return;
       }
-      if (mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof PlayerEntity player) {
-         String name = Formatting.strip(player.getName().getString());
+      if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player player) {
+         String name = ChatFormatting.stripFormatting(player.getName().getString());
          if (name == null || name.isBlank()) {
             return;
          }

@@ -91,12 +91,14 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
       }
 
       try {
-         Platform.getGLPlatform().runTask(drawFrame);
+         dev.southside.utils.render.NanoVgGuiLayers.draw(() -> {
+            Platform.getGLPlatform().runTask(drawFrame);
+            readRequestedPixels();
+         });
       } catch (Exception exception) {
          exception.printStackTrace();
       }
 
-      readRequestedPixels();
    }
 
    @Override
@@ -116,6 +118,9 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
       long context = this.nvgContext;
       GlStateStack.push();
       try {
+         // Minecraft 1.21.11 binds sampler objects; NanoVG owns the filtering on its font/image textures.
+         // A leftover mipmapped sampler makes its single-level glyph atlas incomplete.
+         org.lwjgl.opengl.GL33C.glBindSampler(0, 0);
          NanoVG.nvgSave(context);
          try {
             NanoVG.nvgBeginFrame(context, width, height, pixelRatio);

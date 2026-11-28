@@ -1,12 +1,12 @@
 package dev.southside.event.events;
 
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Camera;
 import org.joml.Matrix4f;
 
 public class Render3DEvent {
    public Camera camera;
-   public MatrixStack matrixStack;
+   public PoseStack matrixStack;
    public float tickDelta;
 
    public Camera getCamera() {
@@ -14,16 +14,16 @@ public class Render3DEvent {
    }
 
    public Matrix4f getPositionMatrix() {
-      return this.matrixStack.peek().getPositionMatrix();
+      return this.matrixStack.last().pose();
    }
 
-   public Render3DEvent(Camera camera, MatrixStack matrixStack, float tickDelta) {
+   public Render3DEvent(Camera camera, PoseStack matrixStack, float tickDelta) {
       this.tickDelta = tickDelta;
       this.camera = camera;
       this.matrixStack = matrixStack;
    }
 
-   public MatrixStack getMatrixStack() {
+   public PoseStack getMatrixStack() {
       return this.matrixStack;
    }
 }

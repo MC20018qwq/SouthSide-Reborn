@@ -21,14 +21,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Reveals real names behind HeyPixel nicks.
@@ -37,7 +37,7 @@ import net.minecraft.util.Identifier;
  * When a UUID in that data belongs to a tab-list entry whose profile name differs, that entry is nicked.
  */
 public class AntiNick extends Module {
-   public static final Identifier CHANNEL = Identifier.of("heypixel", "s2cevent");
+   public static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("heypixel", "s2cevent");
 
    /** tab name (nick) -> real name */
    private static final Map<String, String> NICKED_PLAYERS = new ConcurrentHashMap<>();
@@ -56,14 +56,17 @@ public class AntiNick extends Module {
     * falls through to {@code warnOnUnknownPayload}, where {@link UnknownCustomPayloadEvent} fires.
     * Must run during mod initialization, before any connection is made.
     */
-   public static void registerPayloadType() {
-      PayloadTypeRegistry.playS2C().register(
-         new CustomPayload.Id<>(CHANNEL), CustomPayloadManager.RawPayload.codecForChannel(CHANNEL)
+   public static void registerPayloadType(RegisterPayloadHandlersEvent event) {
+      event.registrar("1").optional().playToClient(
+         new CustomPacketPayload.Type<>(CHANNEL), CustomPayloadManager.RawPayload.codecForChannel(CHANNEL),
+         (payload, context) -> {
+            if (Southside.INSTANCE != null) Southside.INSTANCE.getEventBus().dispatch(new UnknownCustomPayloadEvent(payload));
+         }
       );
    }
 
-   public static boolean isNicked(PlayerEntity player) {
-      return player != null && isNickedName(player.getGameProfile().getName());
+   public static boolean isNicked(Player player) {
+      return player != null && isNickedName(player.getGameProfile().name());
    }
 
    public static boolean isNickedName(String tabName) {
@@ -74,8 +77,8 @@ public class AntiNick extends Module {
       return tabName == null ? null : NICKED_PLAYERS.get(tabName);
    }
 
-   public static String getRealName(PlayerEntity player) {
-      return player == null ? null : NICKED_PLAYERS.get(player.getGameProfile().getName());
+   public static String getRealName(Player player) {
+      return player == null ? null : NICKED_PLAYERS.get(player.getGameProfile().name());
    }
 
    private static boolean isActive() {
@@ -95,15 +98,15 @@ public class AntiNick extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      ClientPlayNetworkHandler network = mc.getNetworkHandler();
+      ClientPacketListener network = mc.getConnection();
       if (event.state != Stage.PRE || network == null || NICKED_PLAYERS.isEmpty()) {
          return;
       }
-      for (PlayerListEntry entry : network.getPlayerList()) {
-         String tabName = entry.getProfile().getName();
+      for (PlayerInfo entry : network.getOnlinePlayers()) {
+         String tabName = entry.getProfile().name();
          String realName = NICKED_PLAYERS.get(tabName);
          if (realName != null) {
-            entry.setDisplayName(Text.literal("§d[Nick] §f| " + tabName + " §b(" + realName + ")§r"));
+            entry.setTabListDisplayName(Component.literal("§d[Nick] §f| " + tabName + " §b(" + realName + ")§r"));
          }
       }
    }
@@ -111,7 +114,7 @@ public class AntiNick extends Module {
    @EventHandler
    public void onCustomPayload(UnknownCustomPayloadEvent event) {
       if (event.customPayload instanceof CustomPayloadManager.RawPayload payload && CHANNEL.equals(payload.channel)) {
-         PacketByteBuf buffer = payload.data;
+         FriendlyByteBuf buffer = payload.data;
          byte[] data = new byte[buffer.readableBytes()];
          buffer.getBytes(buffer.readerIndex(), data);
          handlePayload(data);
@@ -161,17 +164,17 @@ public class AntiNick extends Module {
    }
 
    private void recordPlayer(String realName, String uuid) {
-      ClientPlayNetworkHandler network = mc.getNetworkHandler();
+      ClientPacketListener network = mc.getConnection();
       if (network == null) {
          return;
       }
       String wantedId = uuid.replace("-", "");
-      for (PlayerListEntry entry : network.getPlayerList()) {
-         UUID id = entry.getProfile().getId();
+      for (PlayerInfo entry : network.getOnlinePlayers()) {
+         UUID id = entry.getProfile().id();
          if (id == null || !id.toString().replace("-", "").equalsIgnoreCase(wantedId)) {
             continue;
          }
-         String tabName = entry.getProfile().getName();
+         String tabName = entry.getProfile().name();
          if (tabName != null && !tabName.equals(realName)) {
             NICKED_PLAYERS.putIfAbsent(tabName, realName);
          }

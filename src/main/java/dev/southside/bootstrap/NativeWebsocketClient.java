@@ -1,4 +1,4 @@
-package wtf.southside;
+package dev.southside.bootstrap;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -73,11 +73,32 @@ public final class NativeWebsocketClient extends WebsocketClient {
         return request != null && request.length() <= 2048 && isConnected() && cloud0(nativeHandle, request);
     }
 
-    public static boolean initializeLogin() {
-        if (dev.southside.cloud.CloudBootstrap.isLoaded()) return WebsocketClient.getInstance().hasAccess(7);
+    private static NativeWebsocketClient authenticatedConnection;
+
+    public static synchronized boolean initializeLogin() {
+        if (authenticatedConnection != null) {
+            return WebsocketClient.getInstance() == authenticatedConnection && authenticatedConnection.hasAccess(7);
+        }
         NativeWebsocketClient connection = new NativeWebsocketClient();
         WebsocketClient.install(connection);
-        return connection.showLogin();
+        boolean completed = false;
+        try {
+            if (!connection.showLogin() || !connection.hasAccess(7)) return false;
+            authenticatedConnection = connection;
+            Runtime.getRuntime().addShutdownHook(new Thread(connection::disconnect, "Southside authentication shutdown"));
+            completed = true;
+            return true;
+        } finally {
+            if (!completed) connection.disconnect();
+        }
+    }
+
+    /** Game initialization must reuse the native session opened before any game window. */
+    public static synchronized void requireAuthenticated() {
+        if (authenticatedConnection == null || WebsocketClient.getInstance() != authenticatedConnection
+                || !authenticatedConnection.hasAccess(7)) {
+            throw new IllegalStateException("Southside must authenticate before the game window is created");
+        }
     }
 
     private boolean showLogin() {
@@ -170,7 +191,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             shutdownHttpClients();
             if (handle != 0) release0(handle);
             ApplicationPackets.clear();
-            dev.southside.cloud.CloudChannel.disconnected();
+            dev.southside.bootstrap.CloudChannel.disconnected();
         }
     }
 
@@ -254,7 +275,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
             value.abort();
             disconnected0(handle, revokeAccess);
             ApplicationPackets.clear();
-            dev.southside.cloud.CloudChannel.disconnected();
+            dev.southside.bootstrap.CloudChannel.disconnected();
             return true;
         }
     }
@@ -282,7 +303,7 @@ public final class NativeWebsocketClient extends WebsocketClient {
     /** Called by the native dispatcher with a UTF-8 payload from the authenticated session. */
     private void receiveApplicationPacket(int type, byte[] payload) {
         String text = new String(payload, StandardCharsets.UTF_8);
-        if (type == 31) dev.southside.cloud.CloudChannel.receive(text);
+        if (type == 31) dev.southside.bootstrap.CloudChannel.receive(text);
         else if (type == 20 || type == 21 || type == 22) ApplicationPackets.receive(type, text);
     }
 

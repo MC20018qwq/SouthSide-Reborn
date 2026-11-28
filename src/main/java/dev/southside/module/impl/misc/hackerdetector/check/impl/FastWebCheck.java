@@ -4,9 +4,9 @@ import dev.southside.module.impl.misc.hackerdetector.check.NormalCheck;
 import dev.southside.module.impl.misc.hackerdetector.player.PlayerData;
 
 import dev.southside.utils.MinecraftInstance;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 
 public class FastWebCheck implements NormalCheck {
    private static final double MAX_WEB_SPEED = 0.04;
@@ -14,14 +14,14 @@ public class FastWebCheck implements NormalCheck {
 
    @Override
    public void onUpdate(PlayerData profile) {
-      PlayerEntity player = profile.getPlayer();
-      int age = player.age;
-      if (MinecraftInstance.client.world == null || !player.isAlive()) {
+      Player player = profile.getPlayer();
+      int age = player.tickCount;
+      if (MinecraftInstance.client.level == null || !player.isAlive()) {
          return;
       }
       if (isInCobweb(player)) {
-         double velocityX = player.getVelocity().x;
-         double velocityZ = player.getVelocity().z;
+         double velocityX = player.getDeltaMovement().x;
+         double velocityZ = player.getDeltaMovement().z;
          double speed = Math.sqrt(velocityX * velocityX + velocityZ * velocityZ);
          if (speed > MAX_WEB_SPEED) {
             profile.setFastWebCounter(profile.getFastWebCounter() + 1);
@@ -38,12 +38,12 @@ public class FastWebCheck implements NormalCheck {
       }
    }
 
-   public boolean isInCobweb(PlayerEntity player) {
-      BlockPos position = player.getBlockPos();
+   public boolean isInCobweb(Player player) {
+      BlockPos position = player.blockPosition();
       for (int x = -1; x <= 1; x++) {
          for (int y = -1; y <= 1; y++) {
             for (int z = -1; z <= 1; z++) {
-               if (MinecraftInstance.client.world.getBlockState(position.add(x, y, z)).getBlock() == Blocks.COBWEB) {
+               if (MinecraftInstance.client.level.getBlockState(position.offset(x, y, z)).getBlock() == Blocks.COBWEB) {
                   return true;
                }
             }

@@ -1,23 +1,23 @@
 package dev.southside.utils.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import dev.southside.render.GlProgram;
 import dev.southside.utils.MinecraftInstance;
 import java.awt.Color;
 import java.nio.ByteBuffer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormat.DrawMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fStack;
 import org.lwjgl.system.MemoryUtil;
 
 public class MeshBuilder {
    public final GlMeshBuffer renderer;
-   public MatrixStack matrixStack;
+   public PoseStack matrixStack;
    public final VertexFormat vertexFormat;
-   public final DrawMode drawMode;
+   public final Mode drawMode;
    public final int vertexStride;
    public final int firstVertexCount;
    public ByteBuffer vertexData;
@@ -30,7 +30,7 @@ public class MeshBuilder {
    public boolean building;
    public boolean worldSpace;
 
-   public MeshBuilder(GlProgram shader, VertexFormat vertexFormat, DrawMode drawMode) {
+   public MeshBuilder(GlProgram shader, VertexFormat vertexFormat, Mode drawMode) {
       this.renderer = new GlMeshBuffer(vertexFormat, drawMode);
       this.renderer.setShader(shader);
       this.vertexFormat = vertexFormat;
@@ -39,8 +39,8 @@ public class MeshBuilder {
       this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       this.vertexData = MemoryUtil.memAlloc(1024);
       this.vertexWritePointer = this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
-      this.vertexStride = vertexFormat.getVertexSizeByte();
-      this.firstVertexCount = drawMode.firstVertexCount;
+      this.vertexStride = vertexFormat.getVertexSize();
+      this.firstVertexCount = drawMode.primitiveLength;
    }
 
    public MeshBuilder(GlMeshBuffer renderer) {
@@ -51,8 +51,8 @@ public class MeshBuilder {
       this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       this.vertexData = MemoryUtil.memAlloc(1024);
       this.vertexWritePointer = this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
-      this.vertexStride = this.vertexFormat.getVertexSizeByte();
-      this.firstVertexCount = this.drawMode.firstVertexCount;
+      this.vertexStride = this.vertexFormat.getVertexSize();
+      this.firstVertexCount = this.drawMode.primitiveLength;
    }
 
    public void enableWorldSpace() {
@@ -63,7 +63,7 @@ public class MeshBuilder {
       this.worldSpace = false;
    }
 
-   public MeshBuilder setMatrixStack(MatrixStack matrices) {
+   public MeshBuilder setMatrixStack(PoseStack matrices) {
       this.matrixStack = matrices;
       return this;
    }
@@ -86,8 +86,8 @@ public class MeshBuilder {
    public MeshBuilder addVertex(float x, float y, float z) {
       long writeAddress = this.vertexWritePointer;
       if (this.worldSpace) {
-         float cameraRelativeX = (float)((double)x - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getX());
-         float cameraRelativeZ = (float)((double)z - MinecraftInstance.client.getEntityRenderDispatcher().camera.getPos().getZ());
+         float cameraRelativeX = (float)((double)x - MinecraftInstance.client.getEntityRenderDispatcher().camera.position().x());
+         float cameraRelativeZ = (float)((double)z - MinecraftInstance.client.getEntityRenderDispatcher().camera.position().z());
          MemoryUtil.memPutFloat(writeAddress, cameraRelativeX);
          MemoryUtil.memPutFloat(writeAddress + 4L, y);
          MemoryUtil.memPutFloat(writeAddress + 8L, cameraRelativeZ);
@@ -169,7 +169,7 @@ public class MeshBuilder {
       this.indexCount += 6;
    }
 
-   public void addBoxFaces(Box box, Color color) {
+   public void addBoxFaces(AABB box, Color color) {
       int bottomNorthWest = this.addVertex(box.minX, box.minY, box.minZ).color(color).vertex();
       int bottomSouthWest = this.addVertex(box.minX, box.minY, box.maxZ).color(color).vertex();
       int bottomNorthEast = this.addVertex(box.maxX, box.minY, box.minZ).color(color).vertex();
@@ -186,7 +186,7 @@ public class MeshBuilder {
       this.addQuad(topNorthWest, topSouthWest, topSouthEast, topNorthEast);
    }
 
-   public void addBoxEdges(Box box, Color color) {
+   public void addBoxEdges(AABB box, Color color) {
       int bottomNorthWest = this.addVertex(box.minX, box.minY, box.minZ).color(color).vertex();
       int bottomSouthWest = this.addVertex(box.minX, box.minY, box.maxZ).color(color).vertex();
       int bottomNorthEast = this.addVertex(box.maxX, box.minY, box.minZ).color(color).vertex();
@@ -223,11 +223,11 @@ public class MeshBuilder {
       Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
       modelViewStack.pushMatrix();
       if (this.matrixStack != null) {
-         modelViewStack.mul(this.matrixStack.peek().getPositionMatrix());
+         modelViewStack.mul(this.matrixStack.last().pose());
       }
 
       if (this.worldSpace) {
-         Vec3d cameraPosition = MinecraftInstance.client.gameRenderer.getCamera().getPos();
+         Vec3 cameraPosition = MinecraftInstance.client.gameRenderer.getMainCamera().position();
          modelViewStack.translate(0.0F, (float)(-cameraPosition.y), 0.0F);
       }
 

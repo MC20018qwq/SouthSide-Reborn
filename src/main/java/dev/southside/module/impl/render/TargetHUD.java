@@ -33,9 +33,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.Entity;
 
 public class TargetHUD extends Module {
    public final Dropdown mode = new Dropdown(
@@ -71,10 +71,10 @@ public class TargetHUD extends Module {
    }
 
    private void trackTarget(Entity entity) {
-      if (!(entity instanceof AbstractClientPlayerEntity player)) {
+      if (!(entity instanceof AbstractClientPlayer player)) {
          return;
       }
-      UUID id = player.getUuid();
+      UUID id = player.getUUID();
       TrackedTarget target = targets.computeIfAbsent(id, ignored -> new TrackedTarget(player));
       target.refresh(player);
    }
@@ -154,7 +154,7 @@ public class TargetHUD extends Module {
    }
 
    private static final class TrackedTarget {
-      private AbstractClientPlayerEntity player;
+      private AbstractClientPlayer player;
       private final TimerUtil lastUpdate = new TimerUtil();
       private final VanillaTargetRenderer vanilla;
       private final RetroTargetRenderer retro;
@@ -166,7 +166,7 @@ public class TargetHUD extends Module {
       private final SouthsideTargetRenderer southside;
       private final SimpleTargetRenderer simple;
 
-      private TrackedTarget(AbstractClientPlayerEntity player) {
+      private TrackedTarget(AbstractClientPlayer player) {
          vanilla = new VanillaTargetRenderer(player);
          retro = new RetroTargetRenderer(player);
          modernVanilla = new ModernVanillaTargetRenderer(player);
@@ -178,7 +178,7 @@ public class TargetHUD extends Module {
          simple = new SimpleTargetRenderer(player);
       }
 
-      private void refresh(AbstractClientPlayerEntity player) {
+      private void refresh(AbstractClientPlayer player) {
          this.player = player;
          vanilla.player = player;
          retro.player = player;
@@ -220,7 +220,7 @@ public class TargetHUD extends Module {
          }
       }
 
-      private void drawHead(Style style, DrawContext context, float scale, float x, float y) {
+      private void drawHead(Style style, GuiGraphics context, float scale, float x, float y) {
          switch (style) {
             case VANILLA -> vanilla.renderEntry(scale, x, y);
             case RETRO -> retro.renderHead(scale, x, y);
@@ -240,7 +240,7 @@ public class TargetHUD extends Module {
       }
 
       @Override
-      public void draw(DrawContext context, UMatrixStack matrices,
+      public void draw(GuiGraphics context, UMatrixStack matrices,
                                 float x, float y, float scale, boolean editing) {
          Style style = selectedStyle();
          List<TrackedTarget> visible = visibleTargets();
@@ -289,12 +289,12 @@ public class TargetHUD extends Module {
          }
       }
 
-      private void drawHeads(DrawContext context, List<TrackedTarget> visible, Style style,
+      private void drawHeads(GuiGraphics context, List<TrackedTarget> visible, Style style,
                              float x, float y, float scale) {
          float left = style.clipsPanels() ? x - 5.0F * scale : x;
          int right = style == Style.SIMPLE ? (int) (x + style.width * scale) : UResolution.getScaledWidth();
          int bottom = style == Style.SIMPLE ? (int) (y + 999.0F) : UResolution.getScaledHeight();
-         context.getMatrices().push();
+         context.pose().pushMatrix();
          try {
             context.enableScissor((int) left, (int) y, right, bottom);
             try {
@@ -305,7 +305,7 @@ public class TargetHUD extends Module {
                context.disableScissor();
             }
          } finally {
-            context.getMatrices().pop();
+            context.pose().popMatrix();
          }
       }
 

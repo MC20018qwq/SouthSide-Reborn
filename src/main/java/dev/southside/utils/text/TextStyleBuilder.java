@@ -2,8 +2,8 @@ package dev.southside.utils.text;
 
 import com.google.gson.JsonObject;
 import java.util.Objects;
-import net.minecraft.text.Style;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Style;
 
 public class TextStyleBuilder {
    public static final TextStyleBuilder emptyStyle = new TextStyleBuilder(null, false, false, false, false, false, null, null);
@@ -41,7 +41,7 @@ public class TextStyleBuilder {
       return this;
    }
 
-   public TextStyleBuilder withFormatting(Formatting formatting) {
+   public TextStyleBuilder withFormatting(ChatFormatting formatting) {
       NamedColor color = formatting == null ? null : NamedColor.fromFormatting(formatting);
 
       return this.withColor(color);
@@ -62,7 +62,7 @@ public class TextStyleBuilder {
       }
 
       if (this.underlined != null) {
-         style = style.withUnderline(this.underlined);
+         style = style.withUnderlined(this.underlined);
       }
 
       if (this.strikethrough != null) {
@@ -102,7 +102,7 @@ public class TextStyleBuilder {
       );
    }
 
-   public TextStyleBuilder applyFormatting(Formatting formatting) {
+   public TextStyleBuilder applyFormatting(ChatFormatting formatting) {
       return this.applyFormattings(formatting);
    }
 
@@ -216,7 +216,7 @@ public class TextStyleBuilder {
       return this.clickEvent;
    }
 
-   public TextStyleBuilder applyFormattings(Formatting... formattings) {
+   public TextStyleBuilder applyFormattings(ChatFormatting... formattings) {
       NamedColor color = this.color;
       Boolean bold = this.bold;
       Boolean italic = this.italic;
@@ -224,7 +224,7 @@ public class TextStyleBuilder {
       Boolean underlined = this.underlined;
       Boolean obfuscated = this.obfuscated;
 
-      for (Formatting formatting : formattings) {
+      for (ChatFormatting formatting : formattings) {
          switch (formatting) {
             case OBFUSCATED -> obfuscated = true;
             case BOLD -> bold = true;

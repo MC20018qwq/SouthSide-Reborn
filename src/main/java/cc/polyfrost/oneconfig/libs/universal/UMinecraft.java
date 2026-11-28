@@ -1,24 +1,24 @@
 package cc.polyfrost.oneconfig.libs.universal;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 public class UMinecraft {
-   public static MinecraftClient getMinecraft() {
-      return MinecraftClient.getInstance();
+   public static Minecraft getMinecraft() {
+      return Minecraft.getInstance();
    }
 
-   public static ClientWorld getWorld() {
-      return getMinecraft().world;
+   public static ClientLevel getWorld() {
+      return getMinecraft().level;
    }
 
-   public static GameOptions getSettings() {
+   public static Options getSettings() {
       return getMinecraft().options;
    }
 
    public static long getWindowHandle() {
-      return getMinecraft().getWindow().getHandle();
+      return getMinecraft().getWindow().handle();
    }
 
    public static int getGuiScale() {
@@ -26,7 +26,7 @@ public class UMinecraft {
    }
 
    private static int getGuiScaleValue() {
-      return getSettings().getGuiScale().getValue();
+      return getSettings().guiScale().get();
    }
 
    public static void setGuiScale(int value) {
@@ -34,6 +34,6 @@ public class UMinecraft {
    }
 
    public static void setGuiScaleValue(int value) {
-      getSettings().getGuiScale().setValue(value);
+      getSettings().guiScale().set(value);
    }
 }

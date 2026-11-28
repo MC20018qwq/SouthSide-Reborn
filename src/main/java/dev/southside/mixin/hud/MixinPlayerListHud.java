@@ -7,40 +7,40 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.render.NameProtect;
 import dev.southside.player.FriendManager;
 import java.util.UUID;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.PlayerListHud;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import wtf.southside.OnlineUser;
 
-@Mixin({PlayerListHud.class})
+@Mixin({PlayerTabOverlay.class})
 public abstract class MixinPlayerListHud {
    @Redirect(
-      method = {"Lnet/minecraft/client/gui/hud/PlayerListHud;render(Lnet/minecraft/client/gui/DrawContext;ILnet/minecraft/scoreboard/Scoreboard;Lnet/minecraft/scoreboard/ScoreboardObjective;)V"},
+      method = {"Lnet/minecraft/client/gui/components/PlayerTabOverlay;render(Lnet/minecraft/client/gui/GuiGraphics;ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/gui/hud/PlayerListHud;getPlayerName(Lnet/minecraft/client/network/PlayerListEntry;)Lnet/minecraft/text/Text;"
+         target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getNameForDisplay(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;"
       )
    )
-   private Text renderPlayerNameWithTags(PlayerListHud playerListHud, PlayerListEntry entry) {
-      Text playerName = playerListHud.getPlayerName(entry);
+   private Component renderPlayerNameWithTags(PlayerTabOverlay playerListHud, PlayerInfo entry) {
+      Component playerName = playerListHud.getNameForDisplay(entry);
       Southside southside = Southside.INSTANCE;
-      MinecraftClient client = MinecraftClient.getInstance();
+      Minecraft client = Minecraft.getInstance();
       if (southside == null || client == null) {
          return playerName;
       }
 
       FriendManager friendManager = southside.getFriendManager();
-      UUID uuid = entry.getProfile() != null ? entry.getProfile().getId() : null;
-      String profileName = entry.getProfile() != null ? entry.getProfile().getName() : null;
-      PlayerEntity player = client.world != null && uuid != null ? client.world.getPlayerByUuid(uuid) : null;
-      OnlineUser onlineUser = IrcManager.findOnlineUser(entry.getProfile().getId().toString());
+      UUID uuid = entry.getProfile() != null ? entry.getProfile().id() : null;
+      String profileName = entry.getProfile() != null ? entry.getProfile().name() : null;
+      Player player = client.level != null && uuid != null ? client.level.getPlayerByUUID(uuid) : null;
+      OnlineUser onlineUser = IrcManager.findOnlineUser(entry.getProfile().id().toString());
       boolean bot = player != null && AntiBot.isBot(player);
       boolean friend = friendManager != null && profileName != null && friendManager.friends.contains(profileName);
       boolean teammate = player != null && Teams.isTeammate(player);
@@ -48,23 +48,23 @@ public abstract class MixinPlayerListHud {
          return playerName;
       }
 
-      MutableText taggedName = Text.empty();
+      MutableComponent taggedName = Component.empty();
       if (onlineUser != null) {
-         taggedName.append(Text.literal("[").formatted(Formatting.GRAY))
-            .append(Text.literal(onlineUser.getUsername()).formatted(Formatting.AQUA))
-            .append(Text.literal("] ").formatted(Formatting.GRAY));
+         taggedName.append(Component.literal("[").withStyle(ChatFormatting.GRAY))
+            .append(Component.literal(onlineUser.getUsername()).withStyle(ChatFormatting.AQUA))
+            .append(Component.literal("] ").withStyle(ChatFormatting.GRAY));
          if (NameProtect.isIrcProtectionActive()) {
-            IrcManager.nameOverrides.put(onlineUser, entry.getProfile().getName());
+            IrcManager.nameOverrides.put(onlineUser, entry.getProfile().name());
          }
       }
       if (bot) {
-         taggedName.append(Text.literal("[Bot] ").formatted(Formatting.RED));
+         taggedName.append(Component.literal("[Bot] ").withStyle(ChatFormatting.RED));
       }
       if (friend) {
-         taggedName.append(Text.literal("[Friend] ").formatted(Formatting.GREEN));
+         taggedName.append(Component.literal("[Friend] ").withStyle(ChatFormatting.GREEN));
       }
       if (teammate) {
-         taggedName.append(Text.literal("[Team] ").formatted(Formatting.GREEN));
+         taggedName.append(Component.literal("[Team] ").withStyle(ChatFormatting.GREEN));
       }
       return taggedName.append(playerName.copy());
    }

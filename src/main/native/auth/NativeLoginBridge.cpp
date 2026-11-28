@@ -122,7 +122,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_wtf_southside_NativeWebsocketClient_create0(JNIEnv* env, jobject object) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_create0(JNIEnv* env, jobject object) {
     using namespace southside::auth;
     try {
         auto self = std::make_shared<Session>();
@@ -143,7 +143,7 @@ Java_wtf_southside_NativeWebsocketClient_create0(JNIEnv* env, jobject object) {
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_showLogin0(JNIEnv* env, jobject, jlong handle) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_showLogin0(JNIEnv* env, jobject, jlong handle) {
     using namespace southside::auth;
     try {
         const auto self = session(handle);
@@ -164,35 +164,35 @@ Java_wtf_southside_NativeWebsocketClient_showLogin0(JNIEnv* env, jobject, jlong 
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_wtf_southside_NativeWebsocketClient_onOpen0(JNIEnv* env, jobject, jlong handle) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_onOpen0(JNIEnv* env, jobject, jlong handle) {
     using namespace southside::auth;
     try { if (auto self = session(handle)) self->opened(); }
     catch (const std::exception& failure) { throwJava(env, failure.what()); }
 }
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_reconnect0(JNIEnv* env, jobject, jlong handle) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_reconnect0(JNIEnv* env, jobject, jlong handle) {
     using namespace southside::auth;
     try { if (auto self = session(handle)) return self->auth->reconnect() ? JNI_TRUE : JNI_FALSE; }
     catch (const std::exception& failure) { throwJava(env, failure.what()); }
     return JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL
-Java_wtf_southside_NativeWebsocketClient_receive0(JNIEnv* env, jobject, jlong handle, jstring packet) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_receive0(JNIEnv* env, jobject, jlong handle, jstring packet) {
     using namespace southside::auth;
     try { if (auto self = session(handle)) self->auth->receive(stringBytes(env, packet)); }
     catch (const std::exception& failure) { throwJava(env, failure.what()); }
 }
 extern "C" JNIEXPORT void JNICALL
-Java_wtf_southside_NativeWebsocketClient_disconnected0(JNIEnv*, jobject, jlong handle, jboolean revokeAccess) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_disconnected0(JNIEnv*, jobject, jlong handle, jboolean revokeAccess) {
     if (auto self = southside::auth::session(handle)) self->auth->disconnected(revokeAccess == JNI_TRUE);
 }
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_authenticated0(JNIEnv*, jobject, jlong handle) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_authenticated0(JNIEnv*, jobject, jlong handle) {
     if (auto self = southside::auth::session(handle)) return self->auth->authenticated() ? JNI_TRUE : JNI_FALSE;
     return JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL
-Java_wtf_southside_NativeWebsocketClient_release0(JNIEnv*, jobject, jlong handle) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_release0(JNIEnv*, jobject, jlong handle) {
     using namespace southside::auth;
     std::shared_ptr<Session> old;
     { std::lock_guard lock(sessionsMutex); const auto found = sessions.find(handle);
@@ -200,7 +200,7 @@ Java_wtf_southside_NativeWebsocketClient_release0(JNIEnv*, jobject, jlong handle
     if (old) old->auth->disconnected(true);
 }
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_chat0(JNIEnv* env, jobject, jlong handle, jbyteArray text) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_chat0(JNIEnv* env, jobject, jlong handle, jbyteArray text) {
     using namespace southside::auth;
     try {
         if (auto self = session(handle)) {
@@ -213,7 +213,7 @@ Java_wtf_southside_NativeWebsocketClient_chat0(JNIEnv* env, jobject, jlong handl
     return JNI_FALSE;
 }
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_presence0(JNIEnv* env, jobject, jlong handle, jstring uuid, jboolean enabled) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_presence0(JNIEnv* env, jobject, jlong handle, jstring uuid, jboolean enabled) {
     using namespace southside::auth;
     try {
         if (auto self = session(handle))
@@ -223,19 +223,19 @@ Java_wtf_southside_NativeWebsocketClient_presence0(JNIEnv* env, jobject, jlong h
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_access0(JNIEnv*, jobject, jlong handle, jint capability) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_access0(JNIEnv*, jobject, jlong handle, jint capability) {
     if (auto self = southside::auth::session(handle)) return self->auth->access(capability) ? JNI_TRUE : JNI_FALSE;
     return JNI_FALSE;
 }
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_renewAccess0(JNIEnv* env, jobject, jlong handle) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_renewAccess0(JNIEnv* env, jobject, jlong handle) {
     try { if (auto self = southside::auth::session(handle)) return self->auth->renewAccess() ? JNI_TRUE : JNI_FALSE; }
     catch (const std::exception& failure) { southside::auth::throwJava(env, failure.what()); }
     return JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_wtf_southside_NativeWebsocketClient_cloud0(JNIEnv* env, jobject, jlong handle, jstring request) {
+Java_dev_southside_bootstrap_NativeWebsocketClient_cloud0(JNIEnv* env, jobject, jlong handle, jstring request) {
     using namespace southside::auth;
     try {
         if (auto self = session(handle)) return self->auth->cloud(stringBytes(env, request)) ? JNI_TRUE : JNI_FALSE;

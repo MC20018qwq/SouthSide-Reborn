@@ -1,14 +1,5 @@
 package dev.southside.utils.notebot;
 
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.NoteBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.NoteBlockInstrument;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -16,6 +7,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.phys.Vec3;
 
 // 沿用 packageClient（CC0）的分帧扫描和匹配算法，只产出映射与调音计划，不执行交互。
 public final class NoteBlockMapping {
@@ -52,11 +51,11 @@ public final class NoteBlockMapping {
         this.neededKeys = List.copyOf(neededKeys);
         this.autoTune = autoTune;
         this.wallCheck = wallCheck;
-        scanCursor = new ScanCursor(center.toImmutable(), radius);
+        scanCursor = new ScanCursor(center.immutable(), radius);
     }
 
     // 每次调用只消耗一帧预算；完成前返回 null，完成后交付不可变结果。
-    public Layout step(ClientPlayerEntity player, ClientWorld level) {
+    public Layout step(LocalPlayer player, ClientLevel level) {
         if (scanCursor != null) {
             processScan(player, level);
             return null;
@@ -64,21 +63,21 @@ public final class NoteBlockMapping {
         return processMapping();
     }
 
-    private void processScan(ClientPlayerEntity player, ClientWorld level) {
+    private void processScan(LocalPlayer player, ClientLevel level) {
         int processed = 0;
         while (processed++ < SCAN_BLOCKS_PER_TICK && scanCursor.hasNext()) {
             BlockPos pos = scanCursor.next();
             BlockState state = level.getBlockState(pos);
-            if (!state.isOf(Blocks.NOTE_BLOCK)
-                    || !player.canInteractWithBlockAt(pos, 0.0)
-                    || !level.getBlockState(pos.up()).isAir()) {
+            if (!state.is(Blocks.NOTE_BLOCK)
+                    || !player.isWithinBlockInteractionRange(pos, 0.0)
+                    || !level.getBlockState(pos.above()).isAir()) {
                 continue;
             }
             if (NoteBlockRaycast.target(player, level, pos, wallCheck) == null) continue;
 
-            NoteBlockInstrument instrument = state.get(NoteBlock.INSTRUMENT);
-            int pitch = state.get(NoteBlock.NOTE);
-            double distance = player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos));
+            NoteBlockInstrument instrument = state.getValue(NoteBlock.INSTRUMENT);
+            int pitch = state.getValue(NoteBlock.NOTE);
+            double distance = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos));
             scanCursor.availableBlocks
                     .computeIfAbsent(instrument, ignored -> new ArrayList<>())
                     .add(new NearbyNoteBlock(pos, pitch, distance));
@@ -164,7 +163,7 @@ public final class NoteBlockMapping {
             int x = value % side - radius;
             int y = value / side % side - radius;
             int z = value / (side * side) - radius;
-            return center.add(x, y, z);
+            return center.offset(x, y, z);
         }
     }
 

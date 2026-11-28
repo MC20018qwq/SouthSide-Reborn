@@ -9,16 +9,15 @@ import dev.southside.render.nanovg.NanoVgCleanup;
 import dev.southside.render.nanovg.NanoVgFontRenderer;
 import dev.southside.render.nanovg.NanoVgPainter;
 import dev.southside.utils.MinecraftInstance;
-import dev.southside.utils.render.GlStateStack;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
@@ -92,7 +91,7 @@ public class ProgressBarOverlay implements MinecraftInstance {
    private synchronized void setTaskProgress(long taskId, int currentStep) {
       ProgressTask task = this.tasks.get(taskId);
       if (task != null) {
-         task.currentStep = MathHelper.clamp(currentStep, 0, task.totalSteps);
+         task.currentStep = Mth.clamp(currentStep, 0, task.totalSteps);
          task.finishTime = task.currentStep >= task.totalSteps ? System.currentTimeMillis() : -1L;
       }
    }
@@ -120,12 +119,12 @@ public class ProgressBarOverlay implements MinecraftInstance {
          float alpha = 1.0F;
          long timeSinceCreated = nowMillis - task.createdTime;
          if (timeSinceCreated < FADE_IN_MILLIS) {
-            alpha = MathHelper.clamp((float)timeSinceCreated / (float)FADE_IN_MILLIS, 0.0F, 1.0F);
+            alpha = Mth.clamp((float)timeSinceCreated / (float)FADE_IN_MILLIS, 0.0F, 1.0F);
          }
          if (task.finishTime > 0L) {
             long timeSinceFinished = nowMillis - task.finishTime;
             if (timeSinceFinished > COMPLETION_HOLD_MILLIS) {
-               alpha = MathHelper.clamp(
+               alpha = Mth.clamp(
                   1.0F - (float)(timeSinceFinished - COMPLETION_HOLD_MILLIS) / (float)FADE_OUT_MILLIS, 0.0F, 1.0F
                );
             }
@@ -161,33 +160,33 @@ public class ProgressBarOverlay implements MinecraftInstance {
       }
    }
 
-   private void renderClassic(DrawContext context, List<ProgressRenderEntry> entries, float globalAlpha) {
-      TextRenderer textRenderer = client.textRenderer;
-      int scaledWidth = client.getWindow().getScaledWidth();
-      int scaledHeight = client.getWindow().getScaledHeight();
+   private void renderClassic(GuiGraphics context, List<ProgressRenderEntry> entries, float globalAlpha) {
+      Font textRenderer = client.font;
+      int scaledWidth = client.getWindow().getGuiScaledWidth();
+      int scaledHeight = client.getWindow().getGuiScaledHeight();
       for (ProgressRenderEntry entry : entries) {
          float alpha = globalAlpha * entry.alpha;
          if (alpha <= 0.01F) {
             continue;
          }
 
-         int labelWidth = entry.hasLabel ? textRenderer.getWidth(entry.text) : 0;
+         int labelWidth = entry.hasLabel ? textRenderer.width(entry.text) : 0;
          int barWidth = Math.max(CLASSIC_MIN_WIDTH, labelWidth);
          int x = (scaledWidth - barWidth) / 2;
          int barY = scaledHeight / 2 + ClientSettings.progressBarOffset.getValue().intValue() + entry.index * CLASSIC_ENTRY_SPACING;
          float progress = entry.progress();
          String percentageText = (int)(progress * 100.0F) + "%";
-         int percentageWidth = textRenderer.getWidth(percentageText);
+         int percentageWidth = textRenderer.width(percentageText);
          int labelY = barY - 12;
          if (entry.hasLabel) {
-            context.drawText(textRenderer, entry.text, x, labelY, multiplyAlpha(-1, alpha), false);
+            context.drawString(textRenderer, entry.text, x, labelY, multiplyAlpha(-1, alpha), false);
          }
-         context.drawText(textRenderer, Text.literal(percentageText), x + barWidth - percentageWidth, labelY, multiplyAlpha(-3355444, alpha), false);
+         context.drawString(textRenderer, Component.literal(percentageText), x + barWidth - percentageWidth, labelY, multiplyAlpha(-3355444, alpha), false);
          drawClassicBar(context, progress, x, barY, barWidth, alpha);
       }
    }
 
-   private static void drawClassicBar(DrawContext context, float progress, int x, int y, int width, float alpha) {
+   private static void drawClassicBar(GuiGraphics context, float progress, int x, int y, int width, float alpha) {
       int fillWidth = (int)Math.ceil(width * progress);
       int borderColor = multiplyAlpha(1627389951, alpha);
       int fillColor = multiplyAlpha(-11552513, alpha);
@@ -201,8 +200,8 @@ public class ProgressBarOverlay implements MinecraftInstance {
    }
 
    private void renderModern(List<ProgressRenderEntry> entries, float globalAlpha) {
-      int scaledWidth = client.getWindow().getScaledWidth();
-      int scaledHeight = client.getWindow().getScaledHeight();
+      int scaledWidth = client.getWindow().getGuiScaledWidth();
+      int scaledHeight = client.getWindow().getGuiScaledHeight();
       int entryCount = entries.size();
       float targetHeight = entryCount > 0
          ? PANEL_PADDING + (float)entryCount * ENTRY_HEIGHT + (float)(entryCount - 1) * ENTRY_GAP + PANEL_PADDING
@@ -216,29 +215,16 @@ public class ProgressBarOverlay implements MinecraftInstance {
       float panelX = ((float)scaledWidth - PANEL_WIDTH) / 2.0F;
       float verticalOffset = ClientSettings.progressBarOffset.getValue().floatValue();
       float panelY = (float)scaledHeight / 2.0F + verticalOffset;
-      GlStateStack.push();
-      NanoVG.nvgSave(NanoVgCleanup.nvgContextHandle);
-      NanoVG.nvgBeginFrame(
-         NanoVgCleanup.nvgContextHandle,
-         (float)MinecraftClient.getInstance().getWindow().getWidth(),
-         (float)MinecraftClient.getInstance().getWindow().getHeight(),
-         1.0F
-      );
-      NanoVgPainter.scale(0.0F, 0.0F, (float)MinecraftClient.getInstance().getWindow().getScaleFactor());
-      panelY += (1.0F - globalAlpha) * 8.0F;
-      drawPanelBackground(panelX, panelY, panelHeight, globalAlpha);
-      for (ProgressRenderEntry entry : entries) {
-         float alpha = globalAlpha * entry.alpha;
-         if (!(alpha <= 0.01F)) {
-            float entryY = panelY + PANEL_PADDING + (float)entry.index * (ENTRY_HEIGHT + ENTRY_GAP);
+      final float drawY = panelY + (1.0F - globalAlpha) * 8.0F;
+      cc.polyfrost.oneconfig.renderer.NanoVGHelper.INSTANCE.setupAndDraw(true, context -> {
+         drawPanelBackground(panelX, drawY, panelHeight, globalAlpha);
+         for (ProgressRenderEntry entry : entries) {
+            float alpha = globalAlpha * entry.alpha;
+            if (alpha <= 0.01F) continue;
+            float entryY = drawY + PANEL_PADDING + entry.index * (ENTRY_HEIGHT + ENTRY_GAP);
             drawModernEntry(entry, panelX, entryY, alpha);
          }
-      }
-
-      NanoVgPainter.restore();
-      NanoVG.nvgEndFrame(NanoVgCleanup.nvgContextHandle);
-      NanoVG.nvgRestore(NanoVgCleanup.nvgContextHandle);
-      GlStateStack.pop();
+      });
    }
 
    private static void drawPanelBackground(float x, float y, float height, float alpha) {
@@ -304,12 +290,12 @@ public class ProgressBarOverlay implements MinecraftInstance {
    }
 
    private static Color multiplyAlpha(Color color, float multiplier) {
-      int alpha = MathHelper.clamp((int)((float)color.getAlpha() * multiplier), 0, 255);
+      int alpha = Mth.clamp((int)((float)color.getAlpha() * multiplier), 0, 255);
       return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
    }
 
    private static int multiplyAlpha(int argb, float multiplier) {
-      int alpha = MathHelper.clamp((int)((float)(argb >> 24 & 0xFF) * multiplier), 0, 255);
+      int alpha = Mth.clamp((int)((float)(argb >> 24 & 0xFF) * multiplier), 0, 255);
       return alpha << 24 | argb & 0xFFFFFF;
    }
 
@@ -341,10 +327,10 @@ public class ProgressBarOverlay implements MinecraftInstance {
       }
    }
 
-   private record ProgressRenderEntry(long id, int totalSteps, int currentStep, String label, Text text, boolean hasLabel, int index, float alpha) {
+   private record ProgressRenderEntry(long id, int totalSteps, int currentStep, String label, Component text, boolean hasLabel, int index, float alpha) {
       float progress() {
          float ratio = this.totalSteps <= 0 ? 0.0F : (float)this.currentStep / this.totalSteps;
-         return MathHelper.clamp(ratio, 0.0F, 1.0F);
+         return Mth.clamp(ratio, 0.0F, 1.0F);
       }
    }
 
@@ -353,7 +339,7 @@ public class ProgressBarOverlay implements MinecraftInstance {
       private final int totalSteps;
       private int currentStep;
       private final String label;
-      private final Text text;
+      private final Component text;
       private final boolean hasLabel;
       private final long createdTime;
       private long finishTime;
@@ -366,11 +352,11 @@ public class ProgressBarOverlay implements MinecraftInstance {
          this.finishTime = -1L;
          if (label != null && !label.isBlank()) {
             this.label = label.trim();
-            this.text = Text.literal(this.label);
+            this.text = Component.literal(this.label);
             this.hasLabel = true;
          } else {
             this.label = "";
-            this.text = Text.empty();
+            this.text = Component.empty();
             this.hasLabel = false;
          }
       }

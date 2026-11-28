@@ -1,41 +1,77 @@
 {
-    "targets": {
-        "swap": {}
-    },
-    "passes": [
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "inputs": [
         {
-            "program": "southside:post/box_blur",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "minecraft:main",
-                    "bilinear": true
-                }
-            ],
-            "output": "swap",
-            "uniforms": [
-                {
-                    "name": "BlurDir",
-                    "values": [ 1.0, 0.0 ]
-                }
-            ]
-        },
-        {
-            "program": "southside:post/box_blur",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "swap",
-                    "bilinear": true
-                }
-            ],
-            "output": "minecraft:main",
-            "uniforms": [
-                {
-                    "name": "BlurDir",
-                    "values": [ 0.0, 1.0 ]
-                }
-            ]
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
         }
-    ]
+      ],
+      "output": "swap",
+      "uniforms": {
+        "BlurConfig": [
+          {
+            "type": "vec2",
+            "value": [
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "type": "float",
+            "value": 5.0
+          },
+          {
+            "type": "float",
+            "value": 1.0
+          },
+          {
+            "type": "float",
+            "value": 1.0
+          }
+        ]
+      },
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "southside:post/box_blur"
+    },
+    {
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap",
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlurConfig": [
+          {
+            "type": "vec2",
+            "value": [
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "type": "float",
+            "value": 5.0
+          },
+          {
+            "type": "float",
+            "value": 1.0
+          },
+          {
+            "type": "float",
+            "value": 1.0
+          }
+        ]
+      },
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "southside:post/box_blur"
+    }
+  ]
 }

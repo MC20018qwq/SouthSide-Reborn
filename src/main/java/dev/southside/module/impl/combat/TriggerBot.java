@@ -11,13 +11,13 @@ import dev.southside.utils.math.RandomUtils;
 import dev.southside.utils.TimerUtil;
 import dev.southside.mixininterfaces.IMinecraftClient;
 import dev.southside.utils.rotation.RotationUtils;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class TriggerBot extends Module {
    public Slider minCps = new Slider("Min CPS", 8, 0, 20, 1);
@@ -33,16 +33,16 @@ public class TriggerBot extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (minecraftClient.player == null || minecraftClient.world == null || minecraftClient.interactionManager == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null || minecraftClient.gameMode == null) {
          return;
       }
-      if (minecraftClient.crosshairTarget instanceof EntityHitResult hit && hit.getType().equals(Type.ENTITY)) {
+      if (minecraftClient.hitResult instanceof EntityHitResult hit && hit.getType().equals(Type.ENTITY)) {
          target = hit.getEntity();
       }
       if (!(target instanceof LivingEntity livingTarget) || !this.canAttackTarget(livingTarget) || !ATTACK_TIMER.hasPassed(this.attackDelay)) {
          return;
       }
-      if (!this.useAttackCooldown.getValue() || (double)minecraftClient.player.getAttackCooldownProgress(0.0F) >= 1.0) {
+      if (!this.useAttackCooldown.getValue() || (double)minecraftClient.player.getAttackStrengthScale(0.0F) >= 1.0) {
          ((IMinecraftClient)minecraftClient).attack();
          AttackCounter.instance.recordAttack();
       }
@@ -59,7 +59,7 @@ public class TriggerBot extends Module {
    }
 
    public boolean canAttackTarget(LivingEntity entity) {
-      if (minecraftClient.player == null || minecraftClient.world == null || entity == null || minecraftClient.player.isUsingItem()) {
+      if (minecraftClient.player == null || minecraftClient.level == null || entity == null || minecraftClient.player.isUsingItem()) {
          return false;
       }
       if (cameraDistanceToBounds(entity) > 5.0F) {
@@ -72,20 +72,20 @@ public class TriggerBot extends Module {
       if (minecraftClient.player == null) {
          return 0.0;
       }
-      Vec3d eyePos = minecraftClient.player.getEyePos();
-      Box bounds = entity.getBoundingBox().expand((double)entity.getTargetingMargin());
-      double x = MathHelper.clamp(eyePos.x, bounds.minX, bounds.maxX);
-      double y = MathHelper.clamp(eyePos.y, bounds.minY, bounds.maxY);
-      double z = MathHelper.clamp(eyePos.z, bounds.minZ, bounds.maxZ);
-      return eyePos.distanceTo(new Vec3d(x, y, z));
+      Vec3 eyePos = minecraftClient.player.getEyePosition();
+      AABB bounds = entity.getBoundingBox().inflate((double)entity.getPickRadius());
+      double x = Mth.clamp(eyePos.x, bounds.minX, bounds.maxX);
+      double y = Mth.clamp(eyePos.y, bounds.minY, bounds.maxY);
+      double z = Mth.clamp(eyePos.z, bounds.minZ, bounds.maxZ);
+      return eyePos.distanceTo(new Vec3(x, y, z));
    }
 
    private static float cameraDistanceToBounds(Entity entity) {
       if (RotationUtils.client.player == null) {
          return 0.0F;
       }
-      Vec3d cameraPos = RotationUtils.client.player.getCameraPosVec(1.0F);
-      Box bounds = entity.getBoundingBox();
+      Vec3 cameraPos = RotationUtils.client.player.getEyePosition(1.0F);
+      AABB bounds = entity.getBoundingBox();
       double x = clampToBounds(cameraPos.x, bounds.minX, bounds.maxX);
       double y = clampToBounds(cameraPos.y, bounds.minY, bounds.maxY);
       double z = clampToBounds(cameraPos.z, bounds.minZ, bounds.maxZ);

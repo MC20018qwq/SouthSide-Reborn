@@ -8,15 +8,15 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.network.PacketUtils;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public class NoFall extends Module {
    private static final double TELEPORT_Y_OFFSET = 1.0E-8;
@@ -29,7 +29,7 @@ public class NoFall extends Module {
 
    public final Slider fallDistance = new Slider("Fall Distance", 3.0F, 1.0F, 15.0F, 1.0F);
 
-   private ClientPlayerEntity trackedPlayer;
+   private LocalPlayer trackedPlayer;
    private volatile State state = State.IDLE;
    private int stateTicks;
    private int correctionId;
@@ -48,7 +48,7 @@ public class NoFall extends Module {
    @Override
    public void onDisable() {
       if (mc.player != null && mc.player == trackedPlayer && (isAwaitingCorrection() || forcePositionUpdate)) {
-         mc.player.ticksSinceLastPositionPacketSent = POSITION_PACKET_INTERVAL_TICKS;
+         mc.player.positionReminder = POSITION_PACKET_INTERVAL_TICKS;
       }
       resetTracking();
       super.onDisable();
@@ -66,8 +66,8 @@ public class NoFall extends Module {
 
    @EventHandler
    public void onPlayerTick(PlayerTickEvent event) {
-      ClientPlayerEntity player = mc.player;
-      if (player == null || mc.world == null || !player.isAlive()) {
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null || !player.isAlive()) {
          resetTracking();
          return;
       }
@@ -76,13 +76,13 @@ public class NoFall extends Module {
          trackedPlayer = player;
       }
       if (forcePositionUpdate) {
-         player.ticksSinceLastPositionPacketSent = POSITION_PACKET_INTERVAL_TICKS;
+         player.positionReminder = POSITION_PACKET_INTERVAL_TICKS;
          forcePositionUpdate = false;
       }
 
       if (isAwaitingCorrection()) {
          if (++stateTicks > NETWORK_TIMEOUT_TICKS) {
-            player.ticksSinceLastPositionPacketSent = POSITION_PACKET_INTERVAL_TICKS;
+            player.positionReminder = POSITION_PACKET_INTERVAL_TICKS;
             finishCycle();
          }
          return;
@@ -104,15 +104,15 @@ public class NoFall extends Module {
          return;
       }
       if (!event.isSend()) {
-         if (event.getPacket() instanceof PlayerPositionLookS2CPacket correction) {
-            ClientPlayerEntity player = mc.player;
+         if (event.getPacket() instanceof ClientboundPlayerPositionPacket correction) {
+            LocalPlayer player = mc.player;
             // Receive events may run on Netty; queue this before vanilla applies the correction.
             mc.execute(() -> {
                if (isEnabled() && player != null && player == mc.player && player == trackedPlayer
-                  && mc.getNetworkHandler() != null
-                  && mc.getNetworkHandler().getConnection() == event.getConnection()
+                  && mc.getConnection() != null
+                  && mc.getConnection().getConnection() == event.getConnection()
                   && isAwaitingCorrection()) {
-                  correctionId = correction.teleportId();
+                  correctionId = correction.id();
                   stateTicks = 0;
                   state = State.WAIT_CONFIRM;
                }
@@ -121,24 +121,24 @@ public class NoFall extends Module {
          return;
       }
 
-      ClientPlayerEntity player = mc.player;
-      if (player == null || player != trackedPlayer || mc.world == null || mc.getNetworkHandler() == null
-         || mc.getNetworkHandler().getConnection() != event.getConnection() || !event.getConnection().isOpen()) {
+      LocalPlayer player = mc.player;
+      if (player == null || player != trackedPlayer || mc.level == null || mc.getConnection() == null
+         || mc.getConnection().getConnection() != event.getConnection() || !event.getConnection().isConnected()) {
          resetTracking();
          return;
       }
 
-      if (event.getPacket() instanceof PlayerMoveC2SPacket movement) {
+      if (event.getPacket() instanceof ServerboundMovePlayerPacket movement) {
          if (state == State.WAIT_CONTACT && movement.isOnGround()) {
             beginCorrection(event, player);
-         } else if (state == State.REPLACE_POSITION && movement instanceof PlayerMoveC2SPacket.Full) {
+         } else if (state == State.REPLACE_POSITION && movement instanceof ServerboundMovePlayerPacket.PosRot) {
             replaceCorrectionPosition(event, movement, player);
          } else if (isAwaitingCorrection()) {
             event.setCancelled(true);
          }
       } else if (state == State.WAIT_CONFIRM
-         && event.getPacket() instanceof TeleportConfirmC2SPacket confirmation
-         && confirmation.getTeleportId() == correctionId) {
+         && event.getPacket() instanceof ServerboundAcceptTeleportationPacket confirmation
+         && confirmation.getId() == correctionId) {
          // 1.21.4 sends the teleport ID first, followed by a separate full-position packet.
          try {
             PacketUtils.sendPacketNoEvent(confirmation);
@@ -152,8 +152,8 @@ public class NoFall extends Module {
       }
    }
 
-   private void beginCorrection(PacketEvent event, ClientPlayerEntity player) {
-      if (LivingEntity.canGlideWith(player.getEquippedStack(EquipmentSlot.CHEST), EquipmentSlot.CHEST)) {
+   private void beginCorrection(PacketEvent event, LocalPlayer player) {
+      if (LivingEntity.canGlideUsing(player.getItemBySlot(EquipmentSlot.CHEST), EquipmentSlot.CHEST)) {
          finishCycle();
          return;
       }
@@ -161,7 +161,7 @@ public class NoFall extends Module {
       state = State.WAIT_CORRECTION;
       stateTicks = 0;
       try {
-         PacketUtils.sendPacketNoEvent(new ClientCommandC2SPacket(player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+         PacketUtils.sendPacketNoEvent(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
          // Do not send the first ground contact before the correction is processed.
          event.setCancelled(true);
       } catch (RuntimeException exception) {
@@ -170,23 +170,23 @@ public class NoFall extends Module {
       }
    }
 
-   private void replaceCorrectionPosition(PacketEvent event, PlayerMoveC2SPacket movement, ClientPlayerEntity player) {
+   private void replaceCorrectionPosition(PacketEvent event, ServerboundMovePlayerPacket movement, LocalPlayer player) {
       double x = movement.getX(player.getX());
       double y = movement.getY(player.getY()) + TELEPORT_Y_OFFSET;
       double z = movement.getZ(player.getZ());
-      PlayerMoveC2SPacket.Full replacement = new PlayerMoveC2SPacket.Full(
-         x, y, z, movement.getYaw(player.getYaw()), movement.getPitch(player.getPitch()), false, false
+      ServerboundMovePlayerPacket.PosRot replacement = new ServerboundMovePlayerPacket.PosRot(
+         x, y, z, movement.getYRot(player.getYRot()), movement.getXRot(player.getXRot()), false, false
       );
       try {
          PacketUtils.sendPacketNoEvent(replacement);
          event.setCancelled(true);
-         player.setPosition(x, y, z);
+         player.setPos(x, y, z);
          player.setOnGround(false);
          player.horizontalCollision = false;
-         player.collidedSoftly = false;
+         player.minorHorizontalCollision = false;
          player.verticalCollision = false;
-         player.groundCollision = false;
-         player.onLanding();
+         player.verticalCollisionBelow = false;
+         player.resetFallDistance();
          // Apply next tick: a correction replayed during packet flushing can precede vanilla's cache write.
          forcePositionUpdate = true;
       } finally {
@@ -194,30 +194,30 @@ public class NoFall extends Module {
       }
    }
 
-   private static boolean isFalling(ClientPlayerEntity player) {
-      return !player.isOnGround()
-         && !player.hasVehicle()
-         && !player.getAbilities().allowFlying
+   private static boolean isFalling(LocalPlayer player) {
+      return !player.onGround()
+         && !player.isPassenger()
+         && !player.getAbilities().mayfly
          && !player.getAbilities().flying
-         && !player.isGliding()
-         && !player.isTouchingWater()
+         && !player.isFallFlying()
+         && !player.isInWater()
          && !player.isInLava()
-         && !player.isClimbing()
-         && player.getVelocity().y < 0.0;
+         && !player.onClimbable()
+         && player.getDeltaMovement().y < 0.0;
    }
 
-   private boolean wouldTakeFallDamage(ClientPlayerEntity player) {
-      if (player.getType().isIn(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
+   private boolean wouldTakeFallDamage(LocalPlayer player) {
+      if (player.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
          return false;
       }
-      float predictedFallDistance = (float)(player.fallDistance + Math.max(0.0, -player.getVelocity().y));
+      float predictedFallDistance = (float)(player.fallDistance + Math.max(0.0, -player.getDeltaMovement().y));
       if (predictedFallDistance < fallDistance.getValue().floatValue()) {
          return false;
       }
 
       // Match 1.21.4's float subtraction and upward damage rounding.
-      float baseDamage = predictedFallDistance - (float)player.getAttributeValue(EntityAttributes.SAFE_FALL_DISTANCE);
-      return Math.ceil(baseDamage * player.getAttributeValue(EntityAttributes.FALL_DAMAGE_MULTIPLIER)) > 0.0;
+      float baseDamage = predictedFallDistance - (float)player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+      return Math.ceil(baseDamage * player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER)) > 0.0;
    }
 
    private void finishCycle() {

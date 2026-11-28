@@ -2,7 +2,7 @@ package dev.southside.event.events;
 
 import dev.southside.event.Event;
 import dev.southside.event.Stage;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 public class AttackEntityEvent extends Event {
    public Entity entity;

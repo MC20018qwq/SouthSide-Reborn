@@ -10,9 +10,9 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public class TextComponent {
    public final TextContentSource content;
@@ -56,8 +56,8 @@ public class TextComponent {
       return ofContent(TextContentSource.EMPTY);
    }
 
-   public Text toText() {
-      MutableText mutableText = MutableText.of(this.content.toTextContent()).setStyle(this.style.toMinecraftStyle());
+   public Component toText() {
+      MutableComponent mutableText = MutableComponent.create(this.content.toTextContent()).setStyle(this.style.toMinecraftStyle());
 
       for (TextComponent textComponent : this.children) {
          mutableText.append(textComponent.toText());
@@ -102,7 +102,7 @@ public class TextComponent {
       return this.content;
    }
 
-   public TextComponent formatted(Formatting formatting) {
+   public TextComponent formatted(ChatFormatting formatting) {
       this.setStyle(this.getStyle().applyFormatting(formatting));
       return this;
    }
@@ -141,7 +141,7 @@ public class TextComponent {
       placeholders.appendTail(result);
       return result.toString();
    }
-   public TextComponent color(Formatting... formattings) {
+   public TextComponent color(ChatFormatting... formattings) {
       this.setStyle(this.getStyle().applyFormattings(formattings));
       return this;
    }

@@ -4,10 +4,10 @@ import dev.southside.Southside;
 import dev.southside.gui.SouthsideMenuScreen;
 import dev.southside.input.TextInputManager;
 import dev.southside.module.impl.client.ClientSettings;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 /** Custom rendering and input apply only to Southside's main menu. */
 public final class MenuScreens {
@@ -28,11 +28,11 @@ public final class MenuScreens {
 
     public static boolean applies(Screen screen) {
         return screen instanceof SouthsideMenuScreen
-                && MinecraftClient.getInstance().world == null && enabled();
+                && Minecraft.getInstance().level == null && enabled();
     }
 
     public static Screen route(Screen previous, Screen next) {
-        if (MinecraftClient.getInstance().world != null) return next;
+        if (Minecraft.getInstance().level != null) return next;
         boolean customMainMenu = enabled();
         // Child screens can retain a Southside menu as their parent after the option is disabled.
         if (next instanceof SouthsideMenuScreen && !customMainMenu) next = new TitleScreen();
@@ -67,37 +67,36 @@ public final class MenuScreens {
     }
 
     private static Viewport calculateViewport(Screen screen) {
-        var window = MinecraftClient.getInstance().getWindow();
-        float margin = Math.max(8, Math.min(24, window.getScaledHeight() * 0.055F));
-        float width = Math.min(window.getScaledWidth() * 0.48F, window.getScaledHeight() * 1.22F);
-        width = Math.max(120, Math.min(width, window.getScaledWidth() - margin * 2));
-        float height = Math.max(80, window.getScaledHeight() - margin * 2);
+        var window = Minecraft.getInstance().getWindow();
+        float margin = Math.max(8, Math.min(24, window.getGuiScaledHeight() * 0.055F));
+        float width = Math.min(window.getGuiScaledWidth() * 0.48F, window.getGuiScaledHeight() * 1.22F);
+        width = Math.max(120, Math.min(width, window.getGuiScaledWidth() - margin * 2));
+        float height = Math.max(80, window.getGuiScaledHeight() - margin * 2);
         float scale = width / PAGE_WIDTH;
         return new Viewport(margin, margin, width, height, scale, Math.round(height / scale));
     }
 
-    public static void render(Screen screen, DrawContext context, int mouseX, int mouseY, float delta) {
-        var client = MinecraftClient.getInstance();
+    public static void render(Screen screen, GuiGraphics context, int mouseX, int mouseY, float delta) {
+        var client = Minecraft.getInstance();
         var window = client.getWindow();
-        double pointerX = scalePointer(client.mouse.getX(), window.getWidth(), window.getScaledWidth());
-        double pointerY = scalePointer(client.mouse.getY(), window.getHeight(), window.getScaledHeight());
+        double pointerX = scalePointer(client.mouseHandler.xpos(), window.getScreenWidth(), window.getGuiScaledWidth());
+        double pointerY = scalePointer(client.mouseHandler.ypos(), window.getScreenHeight(), window.getGuiScaledHeight());
         Viewport view = calculateViewport(screen);
         MenuScene.INSTANCE.render(context, (float) pointerX, (float) pointerY, !view.contains(pointerX, pointerY));
         MenuTheme.beginPage();
-        context.getMatrices().push();
-        context.getMatrices().translate(view.x, view.y, 0);
-        context.getMatrices().scale(view.scale, view.scale, 1);
+        context.pose().pushMatrix();
+        context.pose().translate(view.x, view.y);
+        context.pose().scale(view.scale, view.scale);
         boolean previous = renderingPage;
         renderingPage = true;
         context.enableScissor(0, 0, PAGE_WIDTH, view.pageHeight);
         try {
             page(screen).draw(context, (int) Math.floor(view.mouseX(pointerX)), (int) Math.floor(view.mouseY(pointerY)));
             MenuTheme.flush(context);
-            context.draw();
-        } finally {
+            } finally {
             renderingPage = previous;
             context.disableScissor();
-            context.getMatrices().pop();
+            context.pose().popMatrix();
         }
         if (screen instanceof SouthsideMenuScreen) {
             MenuTheme.setClip(null);
@@ -114,7 +113,7 @@ public final class MenuScreens {
     }
 
     public static boolean clickScene(Screen screen, double x, double y, int button) {
-        screen.blur();
+        screen.clearFocus();
         TextInputManager.INSTANCE.stopTextInput();
         if (button == 0 && screen instanceof SouthsideMenuScreen && MenuJoinButton.click(screen, x, y)) return true;
         return MenuScene.INSTANCE.mouseClicked(x, y, button);

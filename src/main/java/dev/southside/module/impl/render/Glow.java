@@ -6,19 +6,18 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import java.awt.Color;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.scores.PlayerTeam;
 
 public class Glow extends Module {
    private static final Color CRYSTAL_COLOR = new Color(170, 60, 255);
@@ -76,21 +75,21 @@ public class Glow extends Module {
       if (!isEnabled() || entity == null || mc.player == null || entity == mc.player) {
          return false;
       }
-      if (entity instanceof PlayerEntity player) {
+      if (entity instanceof Player player) {
          return player.isAlive();
       }
       if (itemsGlow.getValue() && entity instanceof ItemEntity item) {
-         return getItemColor(item.getStack()) != null;
+         return getItemColor(item.getItem()) != null;
       }
       return isColorMode("Custom") && entity instanceof LivingEntity living && living.isAlive()
-         && (entity instanceof AnimalEntity || entity instanceof Monster);
+         && (entity instanceof Animal || entity instanceof Enemy);
    }
 
    public int getEntityGlowColor(Entity entity) {
       if (entity == null) {
          return -1;
       }
-      if (entity instanceof PlayerEntity player && player.isAlive()) {
+      if (entity instanceof Player player && player.isAlive()) {
          Color special = getHeldSpecialItemColor(player);
          if (special != null) {
             return special.getRGB();
@@ -104,29 +103,29 @@ public class Glow extends Module {
          return (areTeammates(player) ? teammateColor : enemyColor).getValue().toJavaColor().getRGB();
       }
       if (itemsGlow.getValue() && entity instanceof ItemEntity item) {
-         Color color = getItemColor(item.getStack());
+         Color color = getItemColor(item.getItem());
          if (color != null) {
             return color.getRGB();
          }
       }
       if (isColorMode("Custom")) {
-         if (entity instanceof AnimalEntity) {
+         if (entity instanceof Animal) {
             return animalColor.getValue().toJavaColor().getRGB();
          }
-         if (entity instanceof Monster) {
+         if (entity instanceof Enemy) {
             return monsterColor.getValue().toJavaColor().getRGB();
          }
       }
-      Team team = entity.getScoreboardTeam();
-      Integer color = team == null ? null : team.getColor().getColorValue();
+      PlayerTeam team = entity.getTeam();
+      Integer color = team == null ? null : team.getColor().getColor();
       return color == null ? -1 : 0xFF000000 | color;
    }
 
-   private Color getArmorColor(PlayerEntity player) {
+   private Color getArmorColor(Player player) {
       for (int slot = 3; slot >= 2; slot--) {
-         ItemStack armor = player.getInventory().getArmorStack(slot);
-         if (!armor.isEmpty() && armor.getItem() instanceof ArmorItem && armor.isIn(ItemTags.DYEABLE)) {
-            int color = DyedColorComponent.getColor(armor, 0);
+         ItemStack armor = player.getInventory().getItem(36 + slot);
+         if (!armor.isEmpty() && dev.southside.utils.ItemKinds.isArmor(armor.getItem()) && armor.is(ItemTags.DYEABLE)) {
+            int color = DyedItemColor.getOrDefault(armor, 0);
             if (color != 0) {
                return new Color(color | 0xFF000000, true);
             }
@@ -135,29 +134,29 @@ public class Glow extends Module {
       return fallbackColor.getValue().toJavaColor();
    }
 
-   private boolean areTeammates(PlayerEntity player) {
+   private boolean areTeammates(Player player) {
       if (mc.player == null) {
          return false;
       }
-      Team localTeam = getScoreboardTeam(mc.player);
-      Team otherTeam = getScoreboardTeam(player);
+      PlayerTeam localTeam = getScoreboardTeam(mc.player);
+      PlayerTeam otherTeam = getScoreboardTeam(player);
       if (localTeam == null || otherTeam == null) {
          return false;
       }
       if (localTeam.getName().equals(otherTeam.getName())) {
          return true;
       }
-      Integer color = localTeam.getColor() == null ? null : localTeam.getColor().getColorValue();
-      Integer otherColor = otherTeam.getColor() == null ? null : otherTeam.getColor().getColorValue();
+      Integer color = localTeam.getColor() == null ? null : localTeam.getColor().getColor();
+      Integer otherColor = otherTeam.getColor() == null ? null : otherTeam.getColor().getColor();
       return color != null && color.equals(otherColor);
    }
 
-   private Team getScoreboardTeam(PlayerEntity player) {
-      if (mc.getNetworkHandler() == null) {
+   private PlayerTeam getScoreboardTeam(Player player) {
+      if (mc.getConnection() == null) {
          return null;
       }
-      PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
-      return entry == null ? null : entry.getScoreboardTeam();
+      PlayerInfo entry = mc.getConnection().getPlayerInfo(player.getUUID());
+      return entry == null ? null : entry.getTeam();
    }
 
    private Color getItemColor(ItemStack stack) {
@@ -171,10 +170,10 @@ public class Glow extends Module {
          }
       }
       if (bedwarsItems.getValue()) {
-         if (stack.isOf(Items.DIAMOND)) {
+         if (stack.is(Items.DIAMOND)) {
             return DIAMOND_COLOR;
          }
-         if (stack.isOf(Items.EMERALD)) {
+         if (stack.is(Items.EMERALD)) {
             return EMERALD_COLOR;
          }
       }
@@ -185,23 +184,23 @@ public class Glow extends Module {
       if (!itemsGlow.getValue() || !godItems.getValue()) {
          return null;
       }
-      Color mainHand = getSpecialItemColor(entity.getMainHandStack());
-      return mainHand != null ? mainHand : getSpecialItemColor(entity.getOffHandStack());
+      Color mainHand = getSpecialItemColor(entity.getMainHandItem());
+      return mainHand != null ? mainHand : getSpecialItemColor(entity.getOffhandItem());
    }
 
    private Color getSpecialItemColor(ItemStack stack) {
       if (stack.isEmpty()) {
          return null;
       }
-      if (stack.isOf(Items.END_CRYSTAL)) {
+      if (stack.is(Items.END_CRYSTAL)) {
          return CRYSTAL_COLOR;
       }
-      if (stack.isOf(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
+      if (stack.is(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
          return GOD_AXE_COLOR;
       }
-      if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+      if (stack.is(Items.TOTEM_OF_UNDYING)) {
          return TOTEM_COLOR;
       }
-      return stack.isOf(Items.SLIME_BALL) ? SLIME_COLOR : null;
+      return stack.is(Items.SLIME_BALL) ? SLIME_COLOR : null;
    }
 }

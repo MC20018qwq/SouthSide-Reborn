@@ -12,13 +12,13 @@ import dev.southside.utils.ChatUtils;
 import dev.southside.utils.network.PacketUtils;
 import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.types.Rotation;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Items;
 
 public class AutoGApple extends Module {
     public static boolean appleUsed;
@@ -44,18 +44,18 @@ public class AutoGApple extends Module {
         pendingOffhandSwap = false;
     }
 
-    private static PlayerInteractItemC2SPacket createUseItemPacket(int sequence) {
+    private static ServerboundUseItemPacket createUseItemPacket(int sequence) {
         Rotation rotation = RotationUtils.getRotationSafely();
-        return new PlayerInteractItemC2SPacket(Hand.OFF_HAND, sequence, rotation.yaw, rotation.pitch);
+        return new ServerboundUseItemPacket(InteractionHand.OFF_HAND, sequence, rotation.yaw, rotation.pitch);
     }
 
     private static void swapHands() {
-        PacketUtils.sendPacket(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+        PacketUtils.sendPacket(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
     }
 
     @EventHandler
     public void onTick(TickEvent event) {
-        if (event.getState() != Stage.PRE || mc.player == null || mc.interactionManager == null) {
+        if (event.getState() != Stage.PRE || mc.player == null || mc.gameMode == null) {
             return;
         }
         if (pendingOffhandSwap) {
@@ -64,7 +64,7 @@ public class AutoGApple extends Module {
             ChatUtils.info("1swap");
             awaitingAppleSwap = true;
         }
-        if (awaitingAppleSwap && mc.player.getMainHandStack().isOf(Items.GOLDEN_APPLE)) {
+        if (awaitingAppleSwap && mc.player.getMainHandItem().is(Items.GOLDEN_APPLE)) {
             awaitingAppleSwap = false;
             ServerPacketManager.setup();
             swapHands();

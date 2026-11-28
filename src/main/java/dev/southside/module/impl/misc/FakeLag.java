@@ -21,12 +21,12 @@ import dev.southside.utils.TimerUtil;
 import dev.southside.utils.misc.BlinkUtils;
 import dev.southside.render.Render3D;
 import java.awt.Color;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ArrowEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class FakeLag extends Module {
    public final Slider startRange = new Slider("StartRange", 6.0, 1.0, 8.0, 0.01);
@@ -43,11 +43,11 @@ public class FakeLag extends Module {
    private final TimerUtil lagTimer = new TimerUtil();
    private boolean heldLagActive;
    private boolean blinkLagActive;
-   private Vec3d blinkPosition;
+   private Vec3 blinkPosition;
    private float startHealth = -1.0F;
    private Entity lastArrowOwner;
-   private Vec3d previousPathPoint;
-   private Vec3d currentPathPoint;
+   private Vec3 previousPathPoint;
+   private Vec3 currentPathPoint;
    private long lastPathPointTime;
    private ProgressBarOverlay.ProgressHandle progressBarHandle;
 
@@ -72,11 +72,11 @@ public class FakeLag extends Module {
       this.dismissProgressBar();
    }
 
-   private boolean isPlayerTargetValid(PlayerEntity player) {
+   private boolean isPlayerTargetValid(Player player) {
       if (AntiBot.isBot(player) || player.isSpectator() || player.isSleeping()) {
          return false;
       }
-      if (IrcManager.findOnlineUser(player.getUuid().toString()) != null) {
+      if (IrcManager.findOnlineUser(player.getUUID().toString()) != null) {
          return false;
       }
 
@@ -86,7 +86,7 @@ public class FakeLag extends Module {
          return false;
       }
       if (friendManager != null) {
-         String name = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+         String name = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
          if (name != null && friendManager.friends.contains(name)) {
             return false;
          }
@@ -95,12 +95,12 @@ public class FakeLag extends Module {
    }
 
    private boolean isLagTarget(Entity entity) {
-      return entity instanceof PlayerEntity player && player != Module.minecraftClient.player
+      return entity instanceof Player player && player != Module.minecraftClient.player
          && player.isAlive() && !player.isInvisible() && this.isPlayerTargetValid(player);
    }
 
    private boolean hasLagTarget() {
-      for (Entity entity : Module.minecraftClient.world.getEntities()) {
+      for (Entity entity : Module.minecraftClient.level.entitiesForRendering()) {
          if (this.isLagTarget(entity) && Module.minecraftClient.player.distanceTo(entity) <= this.startRange.getValue().floatValue()) {
             return true;
          }
@@ -118,7 +118,7 @@ public class FakeLag extends Module {
    private void beginHeldLag() {
       if (BlinkUtils.startLag()) {
          this.heldLagActive = true;
-         Vec3d position = new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ());
+         Vec3 position = new Vec3(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ());
          this.previousPathPoint = position;
          this.currentPathPoint = position;
          this.lastPathPointTime = System.currentTimeMillis();
@@ -147,7 +147,7 @@ public class FakeLag extends Module {
       if (BlinkUtils.startLag()) {
          this.blinkLagActive = true;
          this.lagTimer.reset();
-         this.blinkPosition = new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ());
+         this.blinkPosition = new Vec3(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ());
          this.startHealth = Module.minecraftClient.player.getHealth();
          this.previousPathPoint = this.blinkPosition;
          this.currentPathPoint = this.blinkPosition;
@@ -172,7 +172,7 @@ public class FakeLag extends Module {
    @EventHandler
    public void onTick(TickEvent event) {
       this.updateProgressBar();
-      if (!this.antiBow.getValue() || Module.minecraftClient.player == null || Module.minecraftClient.world == null) {
+      if (!this.antiBow.getValue() || Module.minecraftClient.player == null || Module.minecraftClient.level == null) {
          this.stopBlinkLag();
          return;
       }
@@ -186,10 +186,10 @@ public class FakeLag extends Module {
       }
 
       boolean arrowInRange = false;
-      ArrowEntity nearestArrow = null;
+      Arrow nearestArrow = null;
       double nearestDistance = Double.MAX_VALUE;
-      for (Entity entity : Module.minecraftClient.world.getEntities()) {
-         if (entity instanceof ArrowEntity arrow && !arrow.isInGround() && arrow.getOwner() != Module.minecraftClient.player) {
+      for (Entity entity : Module.minecraftClient.level.entitiesForRendering()) {
+         if (entity instanceof Arrow arrow && !arrow.isInGround() && arrow.getOwner() != Module.minecraftClient.player) {
             double distance = Module.minecraftClient.player.distanceTo(arrow);
             if (!(distance > this.antiBowRange.getValue().floatValue())) {
                arrowInRange = true;
@@ -226,7 +226,7 @@ public class FakeLag extends Module {
          }
          if (this.isArrowApproaching(nearestArrow, nearestDistance)) {
             BlinkUtils.flush();
-            this.blinkPosition = new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ());
+            this.blinkPosition = new Vec3(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ());
             this.recordPathPoint(this.blinkPosition);
          }
       }
@@ -238,11 +238,11 @@ public class FakeLag extends Module {
       }
    }
 
-   private boolean isArrowApproaching(ArrowEntity arrow, double distance) {
-      Vec3d position = arrow.getPos();
-      Vec3d velocity = arrow.getVelocity();
-      Vec3d offset = this.blinkPosition.subtract(position);
-      double approachDot = velocity.dotProduct(offset);
+   private boolean isArrowApproaching(Arrow arrow, double distance) {
+      Vec3 position = arrow.position();
+      Vec3 velocity = arrow.getDeltaMovement();
+      Vec3 offset = this.blinkPosition.subtract(position);
+      double approachDot = velocity.dot(offset);
       if (approachDot > 0.0) {
          double speed = velocity.length();
          if (speed > 0.01) {
@@ -258,7 +258,7 @@ public class FakeLag extends Module {
 
    @EventHandler(priority = 100)
    public void onUpdate(RotationEvent event) {
-      if (Module.minecraftClient.player == null || Module.minecraftClient.world == null || this.blinkLagActive) {
+      if (Module.minecraftClient.player == null || Module.minecraftClient.level == null || this.blinkLagActive) {
          return;
       }
       if (this.shouldReleaseLag()) {
@@ -279,15 +279,15 @@ public class FakeLag extends Module {
 
    private void resendPathAfterInput() {
       if (this.inputTimer.hasElapsed((long)this.delay.getValue().intValue())
-         || Module.minecraftClient.options.attackKey.isPressed()
-         || Module.minecraftClient.options.useKey.isPressed()) {
-         this.recordPathPoint(new Vec3d(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ()));
+         || Module.minecraftClient.options.keyAttack.isDown()
+         || Module.minecraftClient.options.keyUse.isDown()) {
+         this.recordPathPoint(new Vec3(Module.minecraftClient.player.getX(), Module.minecraftClient.player.getY(), Module.minecraftClient.player.getZ()));
          BlinkUtils.flush();
          this.inputTimer.reset();
       }
    }
 
-   private void recordPathPoint(Vec3d position) {
+   private void recordPathPoint(Vec3 position) {
       this.previousPathPoint = this.currentPathPoint == null ? position : this.currentPathPoint;
       this.currentPathPoint = position;
       this.lastPathPointTime = System.currentTimeMillis();
@@ -326,8 +326,8 @@ public class FakeLag extends Module {
          return;
       }
       String targetName = "Unknown";
-      if (this.lastArrowOwner instanceof PlayerEntity player) {
-         targetName = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+      if (this.lastArrowOwner instanceof Player player) {
+         targetName = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
       } else if (this.lastArrowOwner != null) {
          targetName = this.lastArrowOwner.getName().getString();
       }
@@ -338,7 +338,7 @@ public class FakeLag extends Module {
          damage = 0.0F;
       }
       int latency = 0;
-      PlayerListEntry entry = Module.minecraftClient.player.networkHandler.getPlayerListEntry(Module.minecraftClient.player.getUuid());
+      PlayerInfo entry = Module.minecraftClient.player.connection.getPlayerInfo(Module.minecraftClient.player.getUUID());
       if (entry != null) {
          latency = entry.getLatency();
       }
@@ -360,7 +360,7 @@ public class FakeLag extends Module {
       if (!this.shouldRenderLagBox()) {
          return;
       }
-      Vec3d position;
+      Vec3 position;
       if (this.previousPathPoint != null && this.currentPathPoint != null) {
          long elapsed = System.currentTimeMillis() - this.lastPathPointTime;
          float duration = this.blinkLagActive ? 50.0F : this.delay.getValue().floatValue();
@@ -375,7 +375,7 @@ public class FakeLag extends Module {
 
       float halfWidth = 0.3F;
       float height = 1.8F;
-      Box box = new Box(position.x - halfWidth, position.y, position.z - halfWidth, position.x + halfWidth, position.y + height, position.z + halfWidth).expand(0.2);
+      AABB box = new AABB(position.x - halfWidth, position.y, position.z - halfWidth, position.x + halfWidth, position.y + height, position.z + halfWidth).inflate(0.2);
       Color color = this.boxColor.getValue().toJavaColor();
       Render3D.boxSides(box, color);
    }

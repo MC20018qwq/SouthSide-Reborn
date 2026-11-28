@@ -5,10 +5,10 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import java.util.Objects;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
 public class Teams extends Module {
@@ -20,26 +20,26 @@ public class Teams extends Module {
 
    @Nullable
    public static String getScoreboardTeamName(Entity entity) {
-      if (!(entity instanceof PlayerEntity) || Module.minecraftClient.getNetworkHandler() == null) {
+      if (!(entity instanceof Player) || Module.minecraftClient.getConnection() == null) {
          return null;
       }
-      PlayerListEntry entry = Module.minecraftClient.getNetworkHandler().getPlayerListEntry(entity.getUuid());
+      PlayerInfo entry = Module.minecraftClient.getConnection().getPlayerInfo(entity.getUUID());
       if (entry == null) {
          return null;
       }
-      Team team = entry.getScoreboardTeam();
+      PlayerTeam team = entry.getTeam();
       return team != null ? team.getName() : null;
    }
 
    public static boolean isTeammate(Entity entity) {
-      if (!(entity instanceof PlayerEntity) || Module.minecraftClient.player == null) {
+      if (!(entity instanceof Player) || Module.minecraftClient.player == null) {
          return false;
       }
       if (!Southside.INSTANCE.getModuleManager().getModuleByClass(Teams.class).isEnabled()) {
          return false;
       }
       if (getColorMode() == TeamColorMode.COLOR) {
-         return entity.getTeamColorValue() == Module.minecraftClient.player.getTeamColorValue();
+         return entity.getTeamColor() == Module.minecraftClient.player.getTeamColor();
       }
       return Objects.equals(getScoreboardTeamName(entity), getScoreboardTeamName(Module.minecraftClient.player));
    }

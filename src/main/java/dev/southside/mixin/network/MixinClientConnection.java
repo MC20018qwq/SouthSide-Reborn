@@ -19,17 +19,17 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import java.util.List;
 import java.util.concurrent.RejectedExecutionException;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.data.DataTracker.SerializedEntry;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.OffThreadException;
-import net.minecraft.network.PacketCallbacks;
-import net.minecraft.network.listener.PacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BundleS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketListener;
+import io.netty.channel.ChannelFutureListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.syncher.SynchedEntityData.DataValue;
+import net.minecraft.server.RunningOnDifferentThreadException;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
@@ -41,30 +41,30 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientConnection.class)
+@Mixin(Connection.class)
 public class MixinClientConnection {
    @Shadow @Nullable private volatile PacketListener packetListener;
-   @Shadow @Nullable private volatile PacketListener prePlayStateListener;
+   @Shadow @Nullable private volatile PacketListener disconnectListener;
    @Shadow @Final private static Logger LOGGER;
    @Shadow private Channel channel;
-   @Shadow private int packetsReceivedCounter;
+   @Shadow private int receivedPackets;
    @Unique private long southside$metadataWarningAt;
    @Unique private int southside$droppedMetadata;
 
    @Shadow
-   public void send(Packet<?> packet, @Nullable PacketCallbacks callbacks) {
+   public void send(Packet<?> packet, @Nullable ChannelFutureListener callbacks) {
    }
 
    @Shadow
-   private static <T extends PacketListener> void handlePacket(Packet<T> packet, PacketListener listener) {
+   private static <T extends PacketListener> void genericsFtw(Packet<T> packet, PacketListener listener) {
    }
 
    @Shadow
-   public void disconnect(Text reason) {
+   public void disconnect(Component reason) {
    }
 
    @Inject(
-      method = "Lnet/minecraft/network/ClientConnection;channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/packet/Packet;)V",
+      method = "Lnet/minecraft/network/Connection;channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/protocol/Packet;)V",
       at = @At("HEAD"), cancellable = true
    )
    private void beforePacketRead(ChannelHandlerContext context, Packet<?> packet, CallbackInfo callback) {
@@ -74,10 +74,10 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = "Lnet/minecraft/network/ClientConnection;sendInternal(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/PacketCallbacks;Z)V",
+      method = "Lnet/minecraft/network/Connection;doSendPacket(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
       at = @At("HEAD"), cancellable = true
    )
-   private void beforePacketSend(Packet<?> packet, PacketCallbacks callbacks, boolean flush, CallbackInfo callback) {
+   private void beforePacketSend(Packet<?> packet, ChannelFutureListener callbacks, boolean flush, CallbackInfo callback) {
       if (this.shouldCancelConnectionPacket(packet, PacketDirection.SEND)) {
          callback.cancel();
       }
@@ -85,7 +85,7 @@ public class MixinClientConnection {
 
    @Inject(method = "exceptionCaught", at = @At("HEAD"), cancellable = true)
    private void ignoreMalformedNelEntityData(ChannelHandlerContext context, Throwable error, CallbackInfo callback) {
-      if (!(this.packetListener instanceof net.minecraft.client.network.ClientPlayNetworkHandler)
+      if (!(this.packetListener instanceof net.minecraft.client.multiplayer.ClientPacketListener)
             || !dev.southside.netease.skin.NelSkins.ownsConnection(context.channel().remoteAddress())
             || !dev.southside.utils.compat.ViaFabricPlusCompatibility.isMalformedEntityData(error)) return;
       // ViaDecoder already releases the failed frame before forwarding its exception.
@@ -102,8 +102,8 @@ public class MixinClientConnection {
    @Unique
    private boolean shouldCancelConnectionPacket(Packet<?> packet, PacketDirection direction) {
       IEventBus eventBus = Southside.INSTANCE.getEventBus();
-      PacketListener listener = this.packetListener == null ? this.prePlayStateListener : this.packetListener;
-      ConnectionPacketEvent event = new ConnectionPacketEvent((ClientConnection)(Object)this, listener, packet, direction);
+      PacketListener listener = this.packetListener == null ? this.disconnectListener : this.packetListener;
+      ConnectionPacketEvent event = new ConnectionPacketEvent((Connection)(Object)this, listener, packet, direction);
       return eventBus.postCancellable(event).isCancelled();
    }
 
@@ -113,7 +113,7 @@ public class MixinClientConnection {
     */
    @Overwrite
    public void send(Packet<?> packet) {
-      PacketEvent event = new PacketEvent(PacketDirection.SEND, packet, (ClientConnection)(Object)this);
+      PacketEvent event = new PacketEvent(PacketDirection.SEND, packet, (Connection)(Object)this);
       PacketUtils.trackMovementPacket(event.getPacket());
       if (Southside.INSTANCE.getEventBus().postCancellable(event).isCancelled()) {
          return;
@@ -140,28 +140,28 @@ public class MixinClientConnection {
          throw new IllegalStateException("Received a packet before the packet listener was initialized");
       }
 
-      if (packet instanceof BundleS2CPacket bundle) {
-         for (Packet<?> bundledPacket : bundle.getPackets()) {
+      if (packet instanceof ClientboundBundlePacket bundle) {
+         for (Packet<?> bundledPacket : bundle.subPackets()) {
             this.handleBundledPacket(bundledPacket, listener);
          }
          return;
       }
 
       Packet<?> incomingPacket = ItemComponentSpoofer.spoofPacket(packet);
-      if (!this.prepareIncomingPacket(incomingPacket) || !listener.accepts(incomingPacket)) {
+      if (!this.prepareIncomingPacket(incomingPacket) || !listener.shouldHandleMessage(incomingPacket)) {
          return;
       }
 
       try {
-         handlePacket(incomingPacket, listener);
-      } catch (OffThreadException ignored) {
+         genericsFtw(incomingPacket, listener);
+      } catch (RunningOnDifferentThreadException ignored) {
       } catch (RejectedExecutionException exception) {
-         this.disconnect(Text.translatable("multiplayer.disconnect.server_shutdown"));
+         this.disconnect(Component.translatable("multiplayer.disconnect.server_shutdown"));
       } catch (ClassCastException exception) {
          LOGGER.error("Received {} that couldn't be processed", incomingPacket.getClass(), exception);
-         this.disconnect(Text.translatable("multiplayer.disconnect.invalid_packet"));
+         this.disconnect(Component.translatable("multiplayer.disconnect.invalid_packet"));
       }
-      this.packetsReceivedCounter++;
+      this.receivedPackets++;
    }
 
    @Unique
@@ -172,8 +172,8 @@ public class MixinClientConnection {
       }
 
       try {
-         handlePacket(incomingPacket, listener);
-      } catch (OffThreadException ignored) {
+         genericsFtw(incomingPacket, listener);
+      } catch (RunningOnDifferentThreadException ignored) {
       }
    }
 
@@ -185,15 +185,15 @@ public class MixinClientConnection {
       }
 
       if (Disabler.shouldDelayInboundPackets() && Disabler.isGameplayScreen()) {
-         MinecraftClient.getInstance().execute(() -> Disabler.bufferInboundPacket(packet));
+         Minecraft.getInstance().execute(() -> Disabler.bufferInboundPacket(packet));
          return false;
       }
 
-      if (packet instanceof GameMessageS2CPacket message && message.content().getString().contains("Veta")) {
+      if (packet instanceof ClientboundSystemChatPacket message && message.content().getString().contains("Veta")) {
          Southside.INSTANCE.setInitialized(true);
       }
 
-      PacketEvent event = new PacketEvent(PacketDirection.RECEIVE, packet, (ClientConnection)(Object)this);
+      PacketEvent event = new PacketEvent(PacketDirection.RECEIVE, packet, (Connection)(Object)this);
       if (Southside.INSTANCE.getEventBus().postCancellable(event).isCancelled() || ServerPacketManager.queuePacket(packet)) {
          return false;
       }
@@ -204,15 +204,15 @@ public class MixinClientConnection {
 
    @Unique
    private void updateSprintState(Packet<?> packet) {
-      if (!(packet instanceof EntityTrackerUpdateS2CPacket update)) {
+      if (!(packet instanceof ClientboundSetEntityDataPacket update)) {
          return;
       }
 
       int entityId;
-      List<SerializedEntry<?>> entries;
+      List<DataValue<?>> entries;
       try {
          entityId = update.id();
-         entries = update.trackedValues();
+         entries = update.packedItems();
       } catch (Throwable error) {
          throw new MatchException(error.toString(), error);
       }
@@ -221,7 +221,7 @@ public class MixinClientConnection {
          return;
       }
 
-      for (SerializedEntry<?> entry : entries) {
+      for (DataValue<?> entry : entries) {
          if (entry.id() == 0 && entry.value() instanceof Byte flags) {
             PlayerUtils.sprinting = (flags & 8) != 0;
          }

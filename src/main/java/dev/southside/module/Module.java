@@ -13,19 +13,19 @@ import dev.southside.module.impl.client.Notification;
 import dev.southside.utils.ChatLogger;
 import dev.southside.utils.ClientSounds;
 import java.util.Map;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Module extends Config implements ChatLogger, JsonSerializable<Module>, Comparable<Module> {
    public KeyBind bind;
-   public static MinecraftClient minecraftClient = MinecraftClient.getInstance();
-   protected static final MinecraftClient mc = minecraftClient;
+   public static Minecraft minecraftClient = Minecraft.getInstance();
+   protected static final Minecraft mc = minecraftClient;
    public Runnable initPostRunnable;
    public boolean initialized = true;
-   public Random random = Random.create();
+   public RandomSource random = RandomSource.create();
    public Category category;
    public boolean enabledByDefault;
    public String name;
@@ -96,7 +96,7 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
    }
 
    public void toggleFromKeybind() {
-      if (minecraftClient.currentScreen == null) {
+      if (minecraftClient.screen == null) {
          this.setEnabled(!this.enabled.getValue());
       }
    }
@@ -145,7 +145,7 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
    }
 
    private void playToggleSound(boolean enabled, float volume) {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
          return;
       }
       SoundEvent sound = switch (ClientSettings.soundStyle.getCurrentValue()) {
@@ -155,7 +155,7 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
          default -> null;
       };
       if (sound != null) {
-         minecraftClient.world.playSound(minecraftClient.player, minecraftClient.player.getBlockPos(), sound, SoundCategory.BLOCKS, volume, 1.0F);
+         minecraftClient.level.playSound(minecraftClient.player, minecraftClient.player.blockPosition(), sound, SoundSource.BLOCKS, volume, 1.0F);
       }
    }
 
@@ -250,7 +250,7 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
       return this.description;
    }
 
-   public Random getRandom() {
+   public RandomSource getRandom() {
       return this.random;
    }
 

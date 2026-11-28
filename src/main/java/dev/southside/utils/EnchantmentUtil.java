@@ -1,18 +1,18 @@
 package dev.southside.utils;
 
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 public class EnchantmentUtil {
-    public static int getLevel(RegistryKey<Enchantment> enchantment, ItemStack stack) {
+    public static int getLevel(ResourceKey<Enchantment> enchantment, ItemStack stack) {
         if (stack == null) {
             return 0;
         }
-        return stack.getEnchantments().getEnchantments().stream()
-                .filter(entry -> entry.matchesKey(enchantment))
-                .mapToInt(entry -> EnchantmentHelper.getLevel(entry, stack))
+        return stack.getEnchantments().keySet().stream()
+                .filter(entry -> entry.is(enchantment))
+                .mapToInt(entry -> EnchantmentHelper.getItemEnchantmentLevel(entry, stack))
                 .findFirst()
                 .orElse(0);
     }

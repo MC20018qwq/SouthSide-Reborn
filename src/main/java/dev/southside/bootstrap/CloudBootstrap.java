@@ -1,4 +1,4 @@
-package dev.southside.cloud;
+package dev.southside.bootstrap;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -27,21 +27,19 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.zip.ZipFile;
-import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
-import net.fabricmc.loader.impl.launch.FabricLauncherBase;
-import wtf.southside.NativeWebsocketClient;
-import wtf.southside.WebsocketClient;
+import dev.southside.bootstrap.NativeWebsocketClient;
+import dev.southside.bootstrap.WebsocketClient;
 
 /** Runs before Minecraft classes load. Only cloud release archives contain the descriptor. */
-public final class CloudBootstrap implements PreLaunchEntrypoint {
+public final class CloudBootstrap {
     private static final long MAX_BYTES = 64L * 1024 * 1024;
     private static final byte[] SEALED_MAGIC = {'S', 'S', 'C', 'R', 0, 1, 13, 10};
     private static volatile boolean loaded;
     public static boolean isLoaded() { return loaded; }
 
-    @Override public void onPreLaunch() {
+    public Path prepareRuntime() {
         try (InputStream descriptor = CloudBootstrap.class.getResourceAsStream("/southside-cloud.properties")) {
-            if (descriptor == null) return; // Full development/release archives keep their existing login flow.
+            if (descriptor == null) return null; // Full development/release archives keep their existing login flow.
             Properties release = new Properties();
             release.load(descriptor);
             String build = release.getProperty("build", "");
@@ -73,8 +71,9 @@ public final class CloudBootstrap implements PreLaunchEntrypoint {
                 }
                 validateArchive(bundle, count);
                 if (!WebsocketClient.getInstance().hasAccess(7)) throw new IllegalStateException("Authorization expired during cloud download");
-                FabricLauncherBase.getLauncher().addToClassPath(bundle);
+                Path runtime = normalizeRuntime(bundle);
                 loaded = true;
+                return runtime;
             } finally {
                 if (key != null) Arrays.fill(key, (byte) 0);
                 if (!loaded) {
@@ -87,6 +86,26 @@ public final class CloudBootstrap implements PreLaunchEntrypoint {
             WebsocketClient.getInstance().disconnect();
             throw new IllegalStateException("Southside cloud runtime could not be loaded. Check the connection and restart login.", failure);
         }
+    }
+
+    /** FML discovers packages from ordinary entries; transport archives retain the directory layout. */
+    private static Path normalizeRuntime(Path bundle) throws Exception {
+        Path runtime = bundle.resolveSibling("runtime.jar");
+        runtime.toFile().deleteOnExit();
+        try (ZipFile input = new ZipFile(bundle.toFile());
+             var output = new java.util.zip.ZipOutputStream(Files.newOutputStream(runtime))) {
+            var names = new HashSet<String>();
+            for (var entry : java.util.Collections.list(input.entries())) {
+                String name = entry.getName();
+                if (name.endsWith(".class/")) name = name.substring(0, name.length() - 1);
+                else if (entry.isDirectory()) continue;
+                if (!names.add(name)) throw new IllegalStateException("Duplicate runtime entry: " + name);
+                output.putNextEntry(new java.util.zip.ZipEntry(name));
+                try (InputStream bytes = input.getInputStream(entry)) { bytes.transferTo(output); }
+                output.closeEntry();
+            }
+        }
+        return runtime;
     }
 
     private static JsonObject request(String operation, String build) {

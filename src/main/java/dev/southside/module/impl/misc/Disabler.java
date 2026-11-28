@@ -20,24 +20,24 @@ import dev.southside.utils.math.RandomUtils;
 import dev.southside.utils.network.PacketUtils;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
-import net.minecraft.entity.player.PlayerPosition;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.SlotChangedStateC2SPacket;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundContainerSlotStateChangedPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.phys.Vec3;
 
 public class Disabler extends Module {
     public final Switch badPacketsA = option("Grim", "Bad Packets A", "Filter duplicate selected-slot packets", true);
@@ -158,8 +158,8 @@ public class Disabler extends Module {
 
     public static boolean isGameplayScreen() {
         return mc.player != null
-                && !(mc.currentScreen instanceof DownloadingTerrainScreen)
-                && !(mc.currentScreen instanceof DeathScreen);
+                && !(mc.screen instanceof LevelLoadingScreen)
+                && !(mc.screen instanceof DeathScreen);
     }
 
     public static void bufferInboundPacket(Packet<?> packet) {
@@ -168,11 +168,11 @@ public class Disabler extends Module {
 
     public static void flushBufferedPackets() {
         for (Packet<?> packet : bufferedPackets) {
-            if (mc.getNetworkHandler() == null || ServerPacketManager.queuePacket(packet)) {
+            if (mc.getConnection() == null || ServerPacketManager.queuePacket(packet)) {
                 continue;
             }
             PacketEvent event = new PacketEvent(
-                    PacketDirection.RECEIVE, packet, mc.getNetworkHandler().getConnection());
+                    PacketDirection.RECEIVE, packet, mc.getConnection().getConnection());
             Southside.INSTANCE.getEventBus().postCancellable(event);
             if (!event.isCancelled()) {
                 try {
@@ -201,80 +201,80 @@ public class Disabler extends Module {
         }
         Packet<?> packet = event.getPacket();
         if (event.getDirection() != PacketDirection.SEND) {
-            if (packet instanceof PlayerPositionLookS2CPacket correction && loggingLag.getValue()) {
+            if (packet instanceof ClientboundPlayerPositionPacket correction && loggingLag.getValue()) {
                 logPositionCorrection(correction.change());
             }
             return;
         }
-        if (packet instanceof TeleportConfirmC2SPacket) {
+        if (packet instanceof ServerboundAcceptTeleportationPacket) {
             teleportRotationPending = true;
         }
-        if (packet instanceof PlayerMoveC2SPacket movement && !rotationAdjustmentsSuppressed) {
-            if (!movement.changesLook()) {
+        if (packet instanceof ServerboundMovePlayerPacket movement && !rotationAdjustmentsSuppressed) {
+            if (!movement.hasRotation()) {
                 return;
             }
             applyPerfectRotation(movement);
             adjustRotation(movement, event);
         }
-        if (packet instanceof ClickSlotC2SPacket click && badPacketsP.getValue()
-                && !isValidClickButton(click.getActionType(), click.getButton())) {
+        if (packet instanceof ServerboundContainerClickPacket click && badPacketsP.getValue()
+                && !isValidClickButton(click.clickType(), click.buttonNum())) {
             cancelWithCaution(event, "§7BadPacketP detected!");
         }
-        if (packet instanceof PlayerInteractEntityC2SPacket interaction) {
+        if (packet instanceof ServerboundInteractPacket interaction) {
             filterEntityInteraction(interaction, event);
         }
-        if (packet instanceof SlotChangedStateC2SPacket slot && badPacketsY.getValue()
+        if (packet instanceof ServerboundContainerSlotStateChangedPacket slot && badPacketsY.getValue()
                 && (slot.slotId() < 0 || slot.slotId() > 8)) {
             cancelWithCaution(event, "§7BadPacketsY detected!");
         }
-        if (packet instanceof UpdateSelectedSlotC2SPacket slot) {
+        if (packet instanceof ServerboundSetCarriedItemPacket slot) {
             handleSelectedSlot(slot, event);
         }
-        if (packet instanceof UpdateSelectedSlotS2CPacket slot
+        if (packet instanceof ClientboundSetHeldSlotPacket slot
                 && (badPacketsA.getValue() || fastSwitch.getValue())) {
             lastSelectedSlot = slot.slot();
         }
         if (inventory.getValue() && !InvManager.isSilentClickInProgress() && isPlayerInventoryPacket(packet)) {
             resendInventoryPacket(packet, event);
         }
-        if (packet instanceof ClientCommandC2SPacket command && !InvManager.isSilentClickInProgress()) {
-            filterSprintCommand(command.getMode(), event);
+        if (packet instanceof ServerboundPlayerCommandPacket command && !InvManager.isSilentClickInProgress()) {
+            filterSprintCommand(command.getAction(), event);
         }
     }
 
-    private void adjustRotation(PlayerMoveC2SPacket packet, PacketEvent event) {
-        if (badPacketsD.getValue() && (packet.pitch > 90.0F || packet.pitch < -90.0F)) {
+    private void adjustRotation(ServerboundMovePlayerPacket packet, PacketEvent event) {
+        if (badPacketsD.getValue() && (packet.xRot > 90.0F || packet.xRot < -90.0F)) {
             logRotationIssue("§7BadPacketD detected!");
             event.cancel();
         }
         if (aimStep.getValue()) {
-            double yawDifference = (double) lastSentYaw - packet.yaw;
+            double yawDifference = (double) lastSentYaw - packet.yRot;
             double yawDelta = Math.abs(((yawDifference + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
-            double pitchDelta = Math.abs(lastPitch - packet.pitch);
+            double pitchDelta = Math.abs(lastPitch - packet.xRot);
             if (DeltaThreshold.isSuspicious(yawDelta, pitchDelta)) {
-                packet.yaw += 1.0E-4F;
+                packet.yRot += 1.0E-4F;
                 logRotationIssue("§7AimStep detected!");
             }
             if (DeltaThreshold.isSuspicious(pitchDelta, yawDelta)) {
                 nudgePitch(packet);
             }
         }
-        if (equalRotation.getValue() && lastYaw - packet.yaw == 0.0F && lastPitch - packet.pitch == 0.0F) {
-            packet.yaw += 0.001F;
+        if (equalRotation.getValue() && lastYaw - packet.yRot == 0.0F && lastPitch - packet.xRot == 0.0F) {
+            packet.yRot += 0.001F;
             nudgePitch(packet);
             logRotationIssue("§7equalRotation detected!");
         }
-        if (aimDuplicateLook.getValue() && packet.yaw == lastYaw && packet.pitch == lastPitch && packet.yaw != 0.0F) {
-            packet.yaw += RandomUtils.generateRandomFloat(1.0E-4F, 0.001F);
+        if (aimDuplicateLook.getValue() && packet.yRot == lastYaw && packet.xRot == lastPitch && packet.yRot != 0.0F) {
+            packet.yRot += RandomUtils.generateRandomFloat(1.0E-4F, 0.001F);
         }
-        if (packet.changeLook) {
-            lastPitch = packet.pitch;
-            lastSentYaw = packet.yaw;
+        if (packet.hasRot) {
+            lastPitch = packet.xRot;
+            lastSentYaw = packet.yRot;
         }
-        lastYaw = packet.yaw;
+        lastYaw = packet.yRot;
     }
 
-    private void applyPerfectRotation(PlayerMoveC2SPacket packet) {
+    private void applyPerfectRotation(ServerboundMovePlayerPacket packet) {
         boolean teleportRotation = teleportRotationPending;
         teleportRotationPending = false;
         if (!perfectRotationInitialized) {
@@ -282,16 +282,16 @@ public class Disabler extends Module {
             return;
         }
         if (!perfectRotation.getValue() || teleportRotation
-                || !Float.isFinite(packet.yaw) || !Float.isFinite(packet.pitch)
+                || !Float.isFinite(packet.yRot) || !Float.isFinite(packet.xRot)
                 || !Float.isFinite(lastSentYaw) || !Float.isFinite(lastPitch)) {
             return;
         }
         // Apply the new option first; the original AimStep logic still handles the resulting rotation.
-        float yaw = adjustPerfectRotation(packet.yaw, lastSentYaw, true);
-        float pitch = adjustPerfectRotation(packet.pitch, lastPitch, false);
-        if (yaw != packet.yaw || pitch != packet.pitch) {
-            packet.yaw = yaw;
-            packet.pitch = pitch;
+        float yaw = adjustPerfectRotation(packet.yRot, lastSentYaw, true);
+        float pitch = adjustPerfectRotation(packet.xRot, lastPitch, false);
+        if (yaw != packet.yRot || pitch != packet.xRot) {
+            packet.yRot = yaw;
+            packet.xRot = pitch;
             logRotationIssue("Adjusted ACA Perfect Rotation");
         }
     }
@@ -300,10 +300,10 @@ public class Disabler extends Module {
         if (!yaw && (angle < -90.0F || angle > 90.0F)) {
             return angle;
         }
-        float current = yaw ? MathHelper.wrapDegrees(angle) : angle;
-        float reference = yaw ? MathHelper.wrapDegrees(previous) : previous;
+        float current = yaw ? Mth.wrapDegrees(angle) : angle;
+        float reference = yaw ? Mth.wrapDegrees(previous) : previous;
         double difference = (double) current - reference;
-        double delta = Math.abs(yaw ? MathHelper.wrapDegrees(difference) : difference);
+        double delta = Math.abs(yaw ? Mth.wrapDegrees(difference) : difference);
         if (delta <= 1.0E-10 || !isRotationMultiple(delta, 0.1) && !isRotationMultiple(delta, 0.25)) {
             return angle;
         }
@@ -325,11 +325,11 @@ public class Disabler extends Module {
         return Math.abs(multiple - Math.rint(multiple)) <= 1.0E-10;
     }
 
-    private static void nudgePitch(PlayerMoveC2SPacket packet) {
-        packet.pitch += packet.pitch == 90.0F ? -1.0E-4F : 1.0E-4F;
+    private static void nudgePitch(ServerboundMovePlayerPacket packet) {
+        packet.xRot += packet.xRot == 90.0F ? -1.0E-4F : 1.0E-4F;
     }
 
-    private static boolean isValidClickButton(SlotActionType action, int button) {
+    private static boolean isValidClickButton(ClickType action, int button) {
         return switch (action) {
             case PICKUP, QUICK_MOVE, CLONE -> button >= 0 && button <= 2;
             case SWAP -> button >= 0 && button <= 8 || button == 40;
@@ -339,17 +339,17 @@ public class Disabler extends Module {
         };
     }
 
-    private void filterEntityInteraction(PlayerInteractEntityC2SPacket packet, PacketEvent event) {
+    private void filterEntityInteraction(ServerboundInteractPacket packet, PacketEvent event) {
         if (badPacketsB.getValue() && packet.entityId == mc.player.getId()) {
             cancelWithCaution(event, "§7BadPacketB detected!");
         }
-        if (badPacketsW.getValue() && mc.world != null && mc.world.getEntityById(packet.entityId) == null) {
+        if (badPacketsW.getValue() && mc.level != null && mc.level.getEntity(packet.entityId) == null) {
             cancelWithCaution(event, "§7BadPacketsW detected!");
         }
     }
 
-    private void handleSelectedSlot(UpdateSelectedSlotC2SPacket packet, PacketEvent event) {
-        int selectedSlot = packet.getSelectedSlot();
+    private void handleSelectedSlot(ServerboundSetCarriedItemPacket packet, PacketEvent event) {
+        int selectedSlot = packet.getSlot();
         if (badPacketsA.getValue() || fastSwitch.getValue()) {
             if (lastSelectedSlot == selectedSlot && !fastSwitch.getValue()) {
                 event.cancel();
@@ -369,33 +369,33 @@ public class Disabler extends Module {
         event.cancel();
         int direction = Integer.compare(selectedSlot, lastSelectedSlot);
         for (int slot = lastSelectedSlot + direction; slot != selectedSlot; slot += direction) {
-            PacketUtils.sendPacketNoEvent(new UpdateSelectedSlotC2SPacket(slot));
+            PacketUtils.sendPacketNoEvent(new ServerboundSetCarriedItemPacket(slot));
         }
         PacketUtils.sendPacketNoEvent(packet);
     }
 
     private boolean isPlayerInventoryPacket(Packet<?> packet) {
-        int syncId = mc.player.playerScreenHandler.syncId;
-        return packet instanceof ClickSlotC2SPacket click && click.getSyncId() == syncId
-                || packet instanceof CloseHandledScreenC2SPacket close && close.getSyncId() == syncId;
+        int syncId = mc.player.inventoryMenu.containerId;
+        return packet instanceof ServerboundContainerClickPacket click && click.containerId() == syncId
+                || packet instanceof ServerboundContainerClosePacket close && close.getContainerId() == syncId;
     }
 
     private void resendInventoryPacket(Packet<?> packet, PacketEvent event) {
         event.cancel();
-        if (mc.player.lastSprinting) {
-            PacketUtils.sendPacket(new ClientCommandC2SPacket(mc.player, Mode.STOP_SPRINTING));
+        if (mc.player.wasSprinting) {
+            PacketUtils.sendPacket(new ServerboundPlayerCommandPacket(mc.player, Action.STOP_SPRINTING));
         }
         PacketUtils.sendPacketNoEvent(packet);
-        if (mc.player.lastSprinting && mc.player.isSprinting()) {
-            PacketUtils.sendPacket(new ClientCommandC2SPacket(mc.player, Mode.START_SPRINTING));
+        if (mc.player.wasSprinting && mc.player.isSprinting()) {
+            PacketUtils.sendPacket(new ServerboundPlayerCommandPacket(mc.player, Action.START_SPRINTING));
         }
     }
 
-    private void filterSprintCommand(Mode mode, PacketEvent event) {
-        if (mode != Mode.START_SPRINTING && mode != Mode.STOP_SPRINTING) {
+    private void filterSprintCommand(Action mode, PacketEvent event) {
+        if (mode != Action.START_SPRINTING && mode != Action.STOP_SPRINTING) {
             return;
         }
-        boolean starting = mode == Mode.START_SPRINTING;
+        boolean starting = mode == Action.START_SPRINTING;
         if (badPacketsF.getValue()) {
             if (sprintingStarted == starting) {
                 cancelWithCaution(event, starting
@@ -426,12 +426,12 @@ public class Disabler extends Module {
         }
     }
 
-    private static void logPositionCorrection(PlayerPosition correction) {
-        Vec3d position = correction.position();
-        Vec3d velocity = correction.deltaMovement();
+    private static void logPositionCorrection(PositionMoveRotation correction) {
+        Vec3 position = correction.position();
+        Vec3 velocity = correction.deltaMovement();
         ChatUtils.info(String.format(
                 "§fPos §7%.1f %.1f %.1f §7| §fVel §7%.2f %.2f %.2f §7| §fYaw §7%.1f §fPitch §7%.1f",
                 position.x, position.y, position.z, velocity.x, velocity.y, velocity.z,
-                correction.yaw(), correction.pitch()));
+                correction.yRot(), correction.xRot()));
     }
 }

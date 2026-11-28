@@ -1,20 +1,20 @@
 package dev.southside.mixin.gui;
 
-import net.minecraft.client.gui.screen.ReconfiguringScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ReconfiguringScreen.class})
+@Mixin({ServerReconfigScreen.class})
 public class MixinReconfiguringScreen {
    @Shadow
-   private ButtonWidget disconnectButton;
+   private Button disconnectButton;
 
    @Inject(
-      method = {"Lnet/minecraft/client/gui/screen/ReconfiguringScreen;tick()V"},
+      method = {"Lnet/minecraft/client/gui/screens/multiplayer/ServerReconfigScreen;tick()V"},
       at = {@At("TAIL")}
    )
    private void onTickTail(CallbackInfo callbackInfo) {
@@ -24,7 +24,7 @@ public class MixinReconfiguringScreen {
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/gui/screen/ReconfiguringScreen;init()V"},
+      method = {"Lnet/minecraft/client/gui/screens/multiplayer/ServerReconfigScreen;init()V"},
       at = {@At("TAIL")}
    )
    private void onInitTail(CallbackInfo callbackInfo) {

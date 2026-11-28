@@ -359,7 +359,7 @@ def patch_jni_exports(data, new_internal):
     export = offset(export_rva)
     count = struct.unpack_from('<I', result, export + 24)[0]
     names = offset(struct.unpack_from('<I', result, export + 32)[0])
-    prefix = b'Java_wtf_southside_NativeWebsocketClient_'
+    prefix = b'Java_dev_southside_bootstrap_NativeWebsocketClient_'
     def jni_mangle(name):
         return ''.join('_' if c == '/' else '_1' if c == '_' else c for c in name)
     replacement = ('Java_' + jni_mangle(new_internal) + '_').encode('ascii')
@@ -539,7 +539,7 @@ def virtual_method_contracts(classes, dependencies, java_home, rename_internal=F
                                 or parsed.access & 0x2000 or parsed.super_name == 'java/lang/Record' or flags & 0x0100
                                 or codexus_reflective_method(node, name)
                                 or name in {'readObject', 'writeObject', 'readResolve', 'writeReplace'}
-                                or node == 'wtf/southside/NativeWebsocketClient' and name in
+                                or node == 'dev/southside/bootstrap/NativeWebsocketClient' and name in
                                    {'connectTransport', 'sendServerMessage', 'receiveApplicationPacket'}):
                             fixed.add(member)
             for family in local_families.values():
@@ -644,7 +644,7 @@ def verify_framework_contracts(original, transformed, classes, mapping, mod, met
                 raise RuntimeError('Polymorphic method contract changed: ' + owner + '.' + name + desc)
             override_count += 1
 
-    bridge = 'wtf/southside/NativeWebsocketClient'
+    bridge = 'dev/southside/bootstrap/NativeWebsocketClient'
     before = classes[bridge].member_signatures()[1]
     after = ClassFile(transformed.read(mapping[bridge] + '.class')).member_signatures()[1]
     native_before = {(name, descriptor(desc)) for flags, name, desc in before if flags & 0x100}
@@ -771,9 +771,9 @@ def main():
     excludes = [
         mixin_package + '.',
         '*.* native *(*)',
-        'wtf.southside.NativeWebsocketClient connectTransport(java.lang.String)',
-        'wtf.southside.NativeWebsocketClient sendServerMessage(java.lang.String)',
-        'wtf.southside.NativeWebsocketClient receiveApplicationPacket(int, byte[])',
+        'dev.southside.bootstrap.NativeWebsocketClient connectTransport(java.lang.String)',
+        'dev.southside.bootstrap.NativeWebsocketClient sendServerMessage(java.lang.String)',
+        'dev.southside.bootstrap.NativeWebsocketClient receiveApplicationPacket(int, byte[])',
         'annotation *.* *(*)', '*.* enum *',
         '*.* values()', '*.* valueOf(java.lang.String)', '*.* serialVersionUID',
         '*.* readObject(java.io.ObjectInputStream)', '*.* writeObject(java.io.ObjectOutputStream)',
@@ -783,7 +783,7 @@ def main():
         'dev.southside.input.WindowsTextInput$* *',
         'cc.polyfrost.oneconfig.config.options.Option value',
         'dev.southside.Southside onInitializeClient()',
-        'dev.southside.cloud.CloudBootstrap onPreLaunch()',
+        'dev.southside.bootstrap.CloudBootstrap onPreLaunch()',
     ]
     for owner, fields in codexus_fields.items():
         excludes.extend(owner.replace('/', '.') + ' ' + name for name, _ in fields)
@@ -809,9 +809,9 @@ def main():
         '*.* @dev.southside.orbit.EventHandler *(*)',
         'annotation *.* *(*)', '*.* native *(*)',
         'dev.southside.input.WindowsTextInput$* *(*)',
-        'wtf.southside.NativeWebsocketClient connectTransport(java.lang.String)',
-        'wtf.southside.NativeWebsocketClient sendServerMessage(java.lang.String)',
-        'wtf.southside.NativeWebsocketClient receiveApplicationPacket(int, byte[])',
+        'dev.southside.bootstrap.NativeWebsocketClient connectTransport(java.lang.String)',
+        'dev.southside.bootstrap.NativeWebsocketClient sendServerMessage(java.lang.String)',
+        'dev.southside.bootstrap.NativeWebsocketClient receiveApplicationPacket(int, byte[])',
     ]
     for owner, methods in codexus_methods.items():
         signature_excludes.extend(owner.replace('/', '.') + ' ' + name + '(*)' for name, _ in methods)
@@ -829,15 +829,15 @@ def main():
     cloud_bootstrap = []
     if args.profile == 'cloud':
         cloud_bootstrap = [name.replace('/', '.') for name in classes
-                           if name.startswith(('dev/southside/cloud/', 'wtf/southside/NativeWebsocketClient',
-                                               'wtf/southside/WebsocketClient', 'wtf/southside/ApplicationPackets'))
-                           or name == 'wtf/southside/WebsocketState']
+                           if name.startswith(('dev/southside/cloud/', 'dev/southside/bootstrap/NativeWebsocketClient',
+                                               'dev/southside/bootstrap/WebsocketClient', 'dev/southside/bootstrap/ApplicationPackets'))
+                           or name == 'dev/southside/bootstrap/WebsocketState']
         signature_excludes += [name + ' *(*)' for name in cloud_bootstrap]
     # Reference obfuscation is limited to internal static methods and never runs
     # inside Mixin classes or on transplanted Mixin members.
     reference_targets = [name.replace('/', '.') + ' static *(*)' for name in classes
                          if not name.startswith('dev/southside/mixin/')
-                         and name != 'wtf/southside/NativeWebsocketClient']
+                         and name != 'dev/southside/bootstrap/NativeWebsocketClient']
     member_names = output_dir / (prefix + '-member-names.txt')
     if strong:
         identifiers = set()
@@ -847,7 +847,7 @@ def main():
         member_names.write_text('\n'.join(sorted(identifiers)) + '\n', encoding='utf-8')
         reference_targets = []
         for name in classes:
-            if name.startswith('dev/southside/mixin/') or name == 'wtf/southside/NativeWebsocketClient':
+            if name.startswith('dev/southside/mixin/') or name == 'dev/southside/bootstrap/NativeWebsocketClient':
                 continue
             owner = name.replace('/', '.')
             reference_targets.extend([owner + ' !native *(*)', owner + ' !final *'])
@@ -934,9 +934,9 @@ def main():
                 binary_updates[entry.filename] = ('\n'.join(providers) + '\n').encode('utf-8')
                 codexus_services[renamed_resource] = providers
         mod = json.loads(src.read('fabric.mod.json'))
-        native_name = mapping['wtf/southside/NativeWebsocketClient']
+        native_name = mapping['dev/southside/bootstrap/NativeWebsocketClient']
         new_package = native_name.rpartition('/')[0]
-        moved_resources['wtf/southside/auth-ca.pem'] = (new_package + '/' if new_package else '') + 'auth-ca.pem'
+        moved_resources['dev/southside/bootstrap/auth-ca.pem'] = (new_package + '/' if new_package else '') + 'auth-ca.pem'
         dll_path = 'native/windows-x86_64/southside_auth.dll'
         binary_updates[dll_path], jni_changes = patch_jni_exports(src.read(dll_path), native_name)
         for kind, values in mod.get('entrypoints', {}).items():
@@ -1073,7 +1073,7 @@ def main():
         'renamedClasses': sum(old != new for old, new in mapping.items()),
         'packageLayout': 'All ordinary classes in the unnamed package; all Mixins in one separate random package.',
         'mixinPackage': mixin_package,
-        'nativeBridgeClass': mapping['wtf/southside/NativeWebsocketClient'],
+        'nativeBridgeClass': mapping['dev/southside/bootstrap/NativeWebsocketClient'],
         'jniExportsRebound': len(jni_changes),
         'movedResources': moved_resources,
         'coverage': {key: {'classes': value[0], 'renamed': value[1]} for key, value in groups.items()},

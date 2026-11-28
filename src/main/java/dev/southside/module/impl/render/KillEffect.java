@@ -13,14 +13,14 @@ import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.orbit.EventHandler;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LightningEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class KillEffect extends Module {
    private static final long ATTACK_RECORD_LIFETIME_MS = 15_000L;
@@ -62,7 +62,7 @@ public class KillEffect extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (event.getState() == Stage.POST && mc.world != null && mc.player != null) {
+      if (event.getState() == Stage.POST && mc.level != null && mc.player != null) {
          long now = System.currentTimeMillis();
          attackedTimestamps.entrySet().removeIf(entry -> now - entry.getValue() > ATTACK_RECORD_LIFETIME_MS);
          lightningTimestamps.entrySet().removeIf(entry -> now - entry.getValue() > LIGHTNING_COOLDOWN_MS);
@@ -78,8 +78,8 @@ public class KillEffect extends Module {
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (mc.world != null && event.getPacket() instanceof EntityStatusS2CPacket status && status.getStatus() == 3) {
-         tryPlayKillEffect(status.getEntity(mc.world));
+      if (mc.level != null && event.getPacket() instanceof ClientboundEntityEventPacket status && status.getEventId() == 3) {
+         tryPlayKillEffect(status.getEntity(mc.level));
       }
    }
 
@@ -89,9 +89,9 @@ public class KillEffect extends Module {
    }
 
    private boolean isValidTarget(Entity entity) {
-      return mc.world != null && mc.player != null && entity instanceof LivingEntity && entity != mc.player
-         && (mobs.getValue() || entity instanceof PlayerEntity)
-         && (!(entity instanceof PlayerEntity) || !AntiBot.isBot(entity));
+      return mc.level != null && mc.player != null && entity instanceof LivingEntity && entity != mc.player
+         && (mobs.getValue() || entity instanceof Player)
+         && (!(entity instanceof Player) || !AntiBot.isBot(entity));
    }
 
    private void tryPlayKillEffect(Entity entity) {
@@ -101,12 +101,12 @@ public class KillEffect extends Module {
       if (lightningTimestamps.putIfAbsent(entity.getId(), System.currentTimeMillis()) != null) {
          return;
       }
-      ClientWorld world = mc.world;
-      Vec3d position = entity.getPos();
+      ClientLevel world = mc.level;
+      Vec3 position = entity.position();
       mc.execute(() -> {
-         if (isEnabled() && mc.world == world) {
-            LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
-            lightning.refreshPositionAfterTeleport(position.x, position.y, position.z);
+         if (isEnabled() && mc.level == world) {
+            LightningBolt lightning = new LightningBolt(EntityType.LIGHTNING_BOLT, world);
+            lightning.snapTo(position.x, position.y, position.z);
             world.addEntity(lightning);
          }
       });

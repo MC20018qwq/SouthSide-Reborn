@@ -4,8 +4,8 @@ import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import dev.southside.Southside;
 import dev.southside.render.StickerManager;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 public class StickerHudElement extends Hud {
    private static final float PREVIEW_SIZE = 64.0F;
@@ -28,7 +28,7 @@ public class StickerHudElement extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+   public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
       StickerManager manager = Southside.INSTANCE.getStickerManager();
       if (manager == null) {
          return;
@@ -43,7 +43,7 @@ public class StickerHudElement extends Hud {
       }
       int width = (int) (sticker.width() * scale);
       int height = (int) (sticker.height() * scale);
-      context.drawTexture(RenderLayer::getGuiTextured, sticker.identifier(),
+      context.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sticker.identifier(),
          (int) x, (int) y, 0.0F, 0.0F, width, height, width, height);
    }
 }

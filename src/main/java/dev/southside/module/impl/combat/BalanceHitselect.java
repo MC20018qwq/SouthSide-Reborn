@@ -13,10 +13,10 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.utils.network.PacketUtils;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 
 public class BalanceHitselect extends Module {
    private static final long MAX_HOLD_TIME_MS = 750L;
@@ -46,11 +46,11 @@ public class BalanceHitselect extends Module {
       if (event.state != Stage.PRE) {
          return;
       }
-      if (minecraftClient.player == null || !minecraftClient.player.isAlive() || minecraftClient.player.isDead()) {
+      if (minecraftClient.player == null || !minecraftClient.player.isAlive() || minecraftClient.player.isDeadOrDying()) {
          this.flushPackets();
          return;
       }
-      PlayerEntity target = findNearestPlayer();
+      Player target = findNearestPlayer();
       if (target == null || Teams.isTeammate(target)) {
          if (this.holdingPackets) {
             this.debugMessage("§4[BHS] Release | No Player");
@@ -111,28 +111,28 @@ public class BalanceHitselect extends Module {
    }
 
    private void debugMessage(String format, Object... arguments) {
-      if (minecraftClient.world != null && minecraftClient.player != null && this.debug.getValue()) {
+      if (minecraftClient.level != null && minecraftClient.player != null && this.debug.getValue()) {
          this.sendChatPrefix(String.format(format, arguments));
       }
    }
 
-   public boolean isWithinFov(PlayerEntity target, double fieldOfView) {
+   public boolean isWithinFov(Player target, double fieldOfView) {
       if (minecraftClient.player == null || target == null) {
          return false;
       }
       double deltaX = target.getX() - minecraftClient.player.getX();
       double deltaZ = target.getZ() - minecraftClient.player.getZ();
-      double yawDifference = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - minecraftClient.player.getYaw() - 90.0;
-      yawDifference = MathHelper.wrapDegrees(yawDifference);
+      double yawDifference = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - minecraftClient.player.getYRot() - 90.0;
+      yawDifference = Mth.wrapDegrees(yawDifference);
       return Math.abs(yawDifference) <= fieldOfView / 2.0;
    }
 
-   public static PlayerEntity findNearestPlayer() {
-      PlayerEntity nearest = null;
+   public static Player findNearestPlayer() {
+      Player nearest = null;
       double nearestDistance = Double.MAX_VALUE;
-      MinecraftClient client = MinecraftClient.getInstance();
-      if (client.world != null) {
-         for (PlayerEntity candidate : client.world.getPlayers()) {
+      Minecraft client = Minecraft.getInstance();
+      if (client.level != null) {
+         for (Player candidate : client.level.players()) {
             if (candidate != client.player) {
                double distance = client.player == null ? 0.0 : (double)client.player.distanceTo(candidate);
                if (distance < nearestDistance) {

@@ -1,5 +1,14 @@
 package dev.southside.gui.menu;
 
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractStringWidget;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.OptionsList;
+
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import dev.southside.gui.SouthsideMenuScreen;
 import dev.southside.mixin.accessors.*;
@@ -8,17 +17,15 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.ParentElement;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget;
-import net.minecraft.client.gui.screen.world.WorldListWidget;
-import net.minecraft.client.gui.screen.pack.PackListWidget;
-import net.minecraft.client.gui.widget.*;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 /** Southside layouts and input; vanilla screen instances supply actions and setting values only. */
@@ -28,15 +35,15 @@ public final class MenuPage {
     private static final int HOME_ROW_HEIGHT = HOME_BUTTON_HEIGHT + 6;
 
     private final Screen screen;
-    private final Map<ClickableWidget, Position> originalPositions = new IdentityHashMap<>();
-    private final Map<TextFieldWidget, MenuTextField> fields = new IdentityHashMap<>();
+    private final Map<AbstractWidget, Position> originalPositions = new IdentityHashMap<>();
+    private final Map<EditBox, MenuTextField> fields = new IdentityHashMap<>();
     private final List<Item> body = new ArrayList<>();
     private final List<Control> footer = new ArrayList<>();
     private final List<Control> visibleControls = new ArrayList<>();
     private final List<RowHit> visibleRows = new ArrayList<>();
-    private final List<OptionListWidget> options = new ArrayList<>();
-    private ClickableWidget captured;
-    private ClickableWidget lastFocused;
+    private final List<OptionsList> options = new ArrayList<>();
+    private AbstractWidget captured;
+    private AbstractWidget lastFocused;
     private float scroll, maxScroll;
     private int bodyTop, bodyBottom;
     private long shownAt;
@@ -48,26 +55,26 @@ public final class MenuPage {
     public void shown() {
         captured = null;
         lastFocused = null;
-        shownAt = Util.getMeasuringTimeMs();
+        shownAt = Util.getMillis();
     }
 
-    public void draw(DrawContext context, int mouseX, int mouseY) {
+    public void draw(GuiGraphics context, int mouseX, int mouseY) {
         body.clear();
         footer.clear();
         options.clear();
         visibleControls.clear();
         visibleRows.clear();
         boolean home = screen instanceof SouthsideMenuScreen;
-        List<Element> roots = new ArrayList<>(screen.children());
-        for (Element root : roots) if (root instanceof ClickableWidget widget) {
+        List<GuiEventListener> roots = new ArrayList<>(screen.children());
+        for (GuiEventListener root : roots) if (root instanceof AbstractWidget widget) {
             originalPositions.computeIfAbsent(widget, w -> new Position(w.getY(), w.getY() >= screen.height - 56));
         }
-        roots.sort(Comparator.comparingInt(e -> e instanceof ClickableWidget w ? originalPositions.get(w).y : 0));
-        for (Element root : roots) collect(root, List.of(screen), true, home);
-        if (captured == null) for (var list : options) list.applyAllPendingValues();
+        roots.sort(Comparator.comparingInt(e -> e instanceof AbstractWidget w ? originalPositions.get(w).y : 0));
+        for (GuiEventListener root : roots) collect(root, List.of(screen), true, home);
+        if (captured == null) for (var list : options) list.applyUnsavedChanges();
         if (!home) {
             String message = screen instanceof ConnectScreenAccessor connecting ? connecting.status().getString()
-                    : screen.getNarratedTitle().getString();
+                    : screen.getNarrationMessage().getString();
             String title = screen.getTitle().getString();
             if (message.startsWith(title)) message = message.substring(title.length()).strip();
             if (!message.isBlank()) body.add(0, Item.label(message));
@@ -97,46 +104,46 @@ public final class MenuPage {
             int rowX = home ? 28 : 28 + entranceOffset(onScreen ? entranceIndex++ : 0);
             if (item.control != null) {
                 var control = item.control;
-                boolean field = control.widget instanceof TextFieldWidget;
+                boolean field = control.widget instanceof EditBox;
                 int controlHeight = field ? 34 : home ? HOME_BUTTON_HEIGHT : 30;
-                control.widget.setDimensionsAndPosition(controlWidth, controlHeight, rowX, y + (field ? 18 : 0));
+                control.widget.setRectangle(controlWidth, controlHeight, rowX, y + (field ? 18 : 0));
                 if (y + height >= bodyTop && y < bodyBottom) {
                     if (field) MenuTheme.text(context, control.widget.getMessage().getString(), rowX + 2, y + 8, 10, Colors.WHITE_60);
                     drawControl(context, control, mouseX, mouseY);
                 }
             } else if (item.entry != null) {
-                item.list.setDimensionsAndPosition(screen.width - 56, bodyBottom - bodyTop, 28, bodyTop);
+                item.list.setRectangle(screen.width - 56, bodyBottom - bodyTop, 28, bodyTop);
                 if (onScreen) {
                     String title, detail = "";
-                    if (item.entry instanceof MultiplayerServerListWidget.ServerEntry serverEntry) {
-                        var server = serverEntry.getServer();
+                    if (item.entry instanceof ServerSelectionList.OnlineServerEntry serverEntry) {
+                        var server = serverEntry.getServerData();
                         var access = (ServerEntryWidgetAccessor) serverEntry;
-                        if (server.getStatus() == ServerInfo.Status.INITIAL) {
-                            server.setStatus(ServerInfo.Status.PINGING);
-                            server.label = Text.empty();
-                            server.playerCountLabel = Text.empty();
+                        if (server.state() == ServerData.State.INITIAL) {
+                            server.setState(ServerData.State.PINGING);
+                            server.motd = Component.empty();
+                            server.status = Component.empty();
                             ServerListWidgetAccessor.pinger().submit(access::ping);
                         }
                         access.updateStatus();
                         title = server.name;
-                        detail = server.label == null || server.label.getString().isBlank() ? server.address : server.label.getString();
-                    } else if (item.entry instanceof WorldListWidget.WorldEntry worldEntry) {
-                        title = worldEntry.getLevelDisplayName();
-                        detail = ((WorldEntryWidgetAccessor) (Object) worldEntry).summary().getDetails().getString();
-                    } else if (item.entry instanceof PackListWidget.ResourcePackEntry packEntry) {
+                        detail = server.motd == null || server.motd.getString().isBlank() ? server.ip : server.motd.getString();
+                    } else if (item.entry instanceof WorldSelectionList.WorldListEntry worldEntry) {
+                        title = worldEntry.getLevelName();
+                        detail = ((WorldEntryWidgetAccessor) (Object) worldEntry).summary().getInfo().getString();
+                    } else if (item.entry instanceof TransferableSelectionList.PackEntry packEntry) {
                         var pack = ((PackEntryAccessor) packEntry).pack();
-                        title = pack.getDisplayName().getString();
+                        title = pack.getTitle().getString();
                         detail = pack.getDescription().getString();
-                    } else if (item.entry instanceof AlwaysSelectedEntryListWidget.Entry<?> entry) {
+                    } else if (item.entry instanceof ObjectSelectionList.Entry<?> entry) {
                         title = entry.getNarration().getString();
                     } else title = item.label;
                     boolean hover = mouseX >= rowX && mouseX < rowX + screen.width - 56 && mouseY >= y && mouseY < y + height - 6;
                     MenuTheme.row(context, title, detail, rowX, y, screen.width - 56, height - 6,
-                            item.list.getSelectedOrNull() == item.entry, hover);
+                            item.list.getSelected() == item.entry, hover);
                     if (item.entry instanceof PackEntryAccessor packEntry) {
                         var pack = packEntry.pack();
-                        if (pack.canMoveTowardStart()) MenuTheme.arrow(context, rowX + screen.width - 80, y + 12, true);
-                        if (pack.canMoveTowardEnd()) MenuTheme.arrow(context, rowX + screen.width - 80, y + 38, false);
+                        if (pack.canMoveUp()) MenuTheme.arrow(context, rowX + screen.width - 80, y + 12, true);
+                        if (pack.canMoveDown()) MenuTheme.arrow(context, rowX + screen.width - 80, y + 38, false);
                     }
                     visibleRows.add(new RowHit(item, rowX, y, screen.width - 56, height - 6));
                 }
@@ -149,7 +156,7 @@ public final class MenuPage {
         for (int i = 0; i < footer.size(); i++) {
             int width = (screen.width - 56 - (columns - 1) * 8) / columns;
             Control control = footer.get(i);
-            control.widget.setDimensionsAndPosition(width, 28, 28 + i % columns * (width + 8) + entranceOffset(entranceIndex + i),
+            control.widget.setRectangle(width, 28, 28 + i % columns * (width + 8) + entranceOffset(entranceIndex + i),
                     bodyBottom + 8 + i / columns * 36);
             drawControl(context, control, mouseX, mouseY);
         }
@@ -163,70 +170,70 @@ public final class MenuPage {
         }
     }
 
-    private void collect(Element element, List<ParentElement> path, boolean root, boolean home) {
-        if (element instanceof EntryListWidget<?> list) {
+    private void collect(GuiEventListener element, List<ContainerEventHandler> path, boolean root, boolean home) {
+        if (element instanceof AbstractSelectionList<?> list) {
             if (list instanceof PackListWidgetAccessor packList) body.add(Item.label(packList.title().getString()));
-            if (list instanceof WorldListWidget) {
+            if (list instanceof WorldSelectionList) {
                 var access = (WorldListWidgetAccessor) list;
                 var loaded = access.loadedWorlds();
                 if (loaded != access.visibleWorlds()) access.showWorlds(loaded);
             }
-            if (list instanceof OptionListWidget optionList) options.add(optionList);
+            if (list instanceof OptionsList optionList) options.add(optionList);
             var nested = append(path, list);
-            for (Element entry : list.children()) {
+            for (GuiEventListener entry : list.children()) {
                 if (entry instanceof KeyCategoryEntryAccessor category) {
-                    body.add(Item.label(category.category().getString()));
+                    body.add(Item.label(category.categoryWidget().getMessage().getString()));
                     continue;
                 }
                 if (entry instanceof RuleCategoryWidgetAccessor category) {
                     body.add(Item.label(category.name().getString()));
                     continue;
                 }
-                if (entry instanceof ParentElement parent && !parent.children().isEmpty()) {
+                if (entry instanceof ContainerEventHandler parent && !parent.children().isEmpty()) {
                     if (entry instanceof KeyBindingEntryAccessor binding) body.add(Item.label(binding.bindingName().getString()));
                     if (entry instanceof RuleNameWidgetAccessor rule) {
                         var name = new StringBuilder();
                         for (var line : rule.name()) line.accept((index, style, codePoint) -> { name.appendCodePoint(codePoint); return true; });
                         body.add(Item.label(name.toString()));
                     }
-                    for (Element child : parent.children()) collect(child, append(nested, parent), false, home);
+                    for (GuiEventListener child : parent.children()) collect(child, append(nested, parent), false, home);
                 } else body.add(new Item(null, list, entry, ""));
             }
-        } else if (element instanceof AbstractTextWidget text) {
+        } else if (element instanceof AbstractStringWidget text) {
             if (!text.getMessage().getString().equals(screen.getTitle().getString())) body.add(Item.label(text.getMessage().getString()));
-        } else if (element instanceof ClickableWidget widget) {
+        } else if (element instanceof AbstractWidget widget) {
             if (!widget.visible) return;
             Control control = new Control(widget, path);
             Position position = originalPositions.computeIfAbsent(widget, w -> new Position(w.getY(), w.getY() >= screen.height - 56));
-            if (root && !home && widget instanceof PressableWidget && position.footer) footer.add(control);
+            if (root && !home && widget instanceof AbstractButton && position.footer) footer.add(control);
             else body.add(new Item(control, null, null, ""));
-        } else if (element instanceof ParentElement parent) {
-            for (Element child : parent.children()) collect(child, append(path, parent), false, home);
+        } else if (element instanceof ContainerEventHandler parent) {
+            for (GuiEventListener child : parent.children()) collect(child, append(path, parent), false, home);
         }
     }
 
-    private void drawControl(DrawContext context, Control control, int mouseX, int mouseY) {
+    private void drawControl(GuiGraphics context, Control control, int mouseX, int mouseY) {
         var widget = control.widget;
         if (widget != captured && widget instanceof OptionSliderWidgetAccessor pending) pending.southside$applyPendingValue();
         visibleControls.add(control);
-        if (widget instanceof TextFieldWidget field) fields.computeIfAbsent(field, ignored -> new MenuTextField()).draw(context, field);
-        else if (widget instanceof SliderWidget slider) MenuTheme.slider(context, slider, ((MenuSliderAccess) slider).menuValue());
-        else if (widget instanceof PressableWidget button) MenuTheme.button(context, button, widget.isMouseOver(mouseX, mouseY));
+        if (widget instanceof EditBox field) fields.computeIfAbsent(field, ignored -> new MenuTextField()).draw(context, field);
+        else if (widget instanceof AbstractSliderButton slider) MenuTheme.slider(context, slider, ((MenuSliderAccess) slider).menuValue());
+        else if (widget instanceof AbstractButton button) MenuTheme.button(context, button, widget.isMouseOver(mouseX, mouseY));
         else MenuTheme.text(context, widget.getMessage().getString(), widget.getX(), widget.getY() + 15, 12, Colors.WHITE_90);
     }
 
-    public boolean click(double x, double y, int button) {
+    public boolean click(double x, double y, int button, int modifiers, boolean doubleClick) {
         for (Control control : visibleControls) {
-            ClickableWidget widget = control.widget;
+            AbstractWidget widget = control.widget;
             boolean inBody = y >= bodyTop && y < bodyBottom;
             if (!widget.active || !widget.isMouseOver(x, y) || !inBody && !footer.contains(control)) continue;
             focus(control.path, widget);
-            if (widget instanceof TextFieldWidget field && button == 0) {
+            if (widget instanceof EditBox field && button == 0) {
                 fields.computeIfAbsent(field, ignored -> new MenuTextField()).click(field, x, false);
                 captured = field;
                 return true;
             }
-            if (widget.mouseClicked(x, y, button)) {
+            if (widget.mouseClicked(mouse(x, y, button, modifiers), doubleClick)) {
                 captured = widget;
                 return true;
             }
@@ -235,34 +242,38 @@ public final class MenuPage {
         for (RowHit row : visibleRows) {
             if (x < row.x || x >= row.x + row.width || y < row.y || y >= row.y + row.height) continue;
             screen.setFocused(row.item.list);
-            if (row.item.entry instanceof PackListWidget.ResourcePackEntry packEntry && button == 0) {
+            if (row.item.entry instanceof TransferableSelectionList.PackEntry packEntry && button == 0) {
                 var pack = ((PackEntryAccessor) packEntry).pack();
-                if (x >= row.x + row.width - 32 && y < row.y + row.height / 2 && pack.canMoveTowardStart()) pack.moveTowardStart();
-                else if (x >= row.x + row.width - 32 && y >= row.y + row.height / 2 && pack.canMoveTowardEnd()) pack.moveTowardEnd();
-                else packEntry.toggle();
+                if (x >= row.x + row.width - 32 && y < row.y + row.height / 2 && pack.canMoveUp()) pack.moveUp();
+                else if (x >= row.x + row.width - 32 && y >= row.y + row.height / 2 && pack.canMoveDown()) pack.moveDown();
+                else packEntry.keyboardSelection();
                 return true;
             }
-            int offset = row.item.list instanceof WorldListWidget || row.item.list instanceof MultiplayerServerListWidget ? 40 : 16;
-            return row.item.entry.mouseClicked(row.item.list.getRowLeft() + offset,
-                    row.item.list.getRowTop(row.item.list.children().indexOf(row.item.entry)) + 10, button);
+            int offset = row.item.list instanceof WorldSelectionList || row.item.list instanceof ServerSelectionList ? 40 : 16;
+            return row.item.entry.mouseClicked(mouse(row.item.list.getRowLeft() + offset,
+                    row.item.list.getRowTop(row.item.list.children().indexOf(row.item.entry)) + 10, button, modifiers), doubleClick);
         }
         return false;
     }
 
-    public boolean release(double x, double y, int button) {
+    private static net.minecraft.client.input.MouseButtonEvent mouse(double x, double y, int button, int modifiers) {
+        return new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, modifiers));
+    }
+
+    public boolean release(double x, double y, int button, int modifiers) {
         if (captured == null) return false;
-        captured.mouseReleased(x, y, button);
+        captured.mouseReleased(mouse(x, y, button, modifiers));
         captured = null;
-        for (var list : options) list.applyAllPendingValues();
+        for (var list : options) list.applyUnsavedChanges();
         return true;
     }
 
-    public boolean drag(double x, double y, int button, double dx, double dy) {
-        if (captured instanceof TextFieldWidget field) {
+    public boolean drag(double x, double y, int button, int modifiers, double dx, double dy) {
+        if (captured instanceof EditBox field) {
             fields.get(field).click(field, x, true);
             return true;
         }
-        return captured != null && captured.mouseDragged(x, y, button, dx, dy);
+        return captured != null && captured.mouseDragged(mouse(x, y, button, modifiers), dx, dy);
     }
 
     public boolean scroll(double amount) {
@@ -270,12 +281,12 @@ public final class MenuPage {
         return maxScroll > 0;
     }
 
-    private static void focus(List<ParentElement> path, Element target) {
+    private static void focus(List<ContainerEventHandler> path, GuiEventListener target) {
         for (int i = 0; i < path.size(); i++) path.get(i).setFocused(i + 1 < path.size() ? path.get(i + 1) : target);
         target.setFocused(true);
     }
 
-    private static List<ParentElement> append(List<ParentElement> path, ParentElement parent) {
+    private static List<ContainerEventHandler> append(List<ContainerEventHandler> path, ContainerEventHandler parent) {
         var result = new ArrayList<>(path);
         result.add(parent);
         return result;
@@ -291,19 +302,19 @@ public final class MenuPage {
             }
             return Math.max(30, lines * 18 + 8);
         }
-        if (item.control.widget instanceof TextFieldWidget) return 60;
+        if (item.control.widget instanceof EditBox) return 60;
         return home ? HOME_ROW_HEIGHT : 38;
     }
 
     private int entranceOffset(int index) {
-        long elapsed = Util.getMeasuringTimeMs() - shownAt;
+        long elapsed = Util.getMillis() - shownAt;
         float progress = Math.max(0, Math.min(1, (elapsed - Math.min(index, 10) * 55) / 320F));
         return -Math.round((screen.width + 32) * (float) Math.pow(1 - progress, 4));
     }
 
     private record Position(int y, boolean footer) {}
-    private record Control(ClickableWidget widget, List<ParentElement> path) {}
-    private record Item(Control control, EntryListWidget<?> list, Element entry, String label) {
+    private record Control(AbstractWidget widget, List<ContainerEventHandler> path) {}
+    private record Item(Control control, AbstractSelectionList<?> list, GuiEventListener entry, String label) {
         static Item label(String label) { return new Item(null, null, null, label); }
     }
     private record RowHit(Item item, int x, int y, int width, int height) {}

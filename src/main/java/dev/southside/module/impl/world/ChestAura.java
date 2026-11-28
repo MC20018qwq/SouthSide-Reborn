@@ -24,18 +24,18 @@ import dev.southside.utils.network.PacketUtils;
 import dev.southside.utils.rotation.RotationUtils;
 import dev.southside.utils.raytrace.ClientRayTraceUtil;
 import java.util.Random;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.LeavesBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class ChestAura extends Module {
    public final Slider range = new Slider("Range", 4.0, 1.0, 8.0, 0.1);
@@ -81,7 +81,7 @@ public class ChestAura extends Module {
 
    @EventHandler
    public void onUpdate(RotationEvent event) {
-      if (minecraftClient.player == null || minecraftClient.world == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null) {
          return;
       }
       if (this.attackCooldownTicks > 0) {
@@ -95,7 +95,7 @@ public class ChestAura extends Module {
       if (KillAura.target != null && modules.getModuleByClass(KillAura.class).isEnabled()
          || minecraftClient.player.isUsingItem() || modules.getModuleByClass(Scaffold.class).isEnabled()
          || modules.getModuleByClass(Blink.class).isEnabled() || minecraftClient.player.hurtTime != 0
-         || minecraftClient.player.fallDistance > 3.0F || NoSlow.holding || minecraftClient.currentScreen != null
+         || minecraftClient.player.fallDistance > 3.0F || NoSlow.holding || minecraftClient.screen != null
          || InventoryUtil.isInventoryFull(minecraftClient.player.getInventory()) || this.noMove.getValue() && this.playerMoving) {
          return;
       }
@@ -108,16 +108,16 @@ public class ChestAura extends Module {
    }
 
    private BlockPos findNearestChest() {
-      BlockPos origin = minecraftClient.player.getBlockPos();
-      Vec3d playerPosition = minecraftClient.player.getPos();
+      BlockPos origin = minecraftClient.player.blockPosition();
+      Vec3 playerPosition = minecraftClient.player.position();
       int radius = (int)Math.ceil(this.range.getValue().floatValue());
       BlockPos nearest = null;
       double nearestDistance = Double.MAX_VALUE;
       for (int x = -radius; x <= radius; x++) {
          for (int y = -radius; y <= radius; y++) {
             for (int z = -radius; z <= radius; z++) {
-               BlockPos candidate = origin.add(x, y, z);
-               double distance = playerPosition.distanceTo(Vec3d.ofCenter(candidate));
+               BlockPos candidate = origin.offset(x, y, z);
+               double distance = playerPosition.distanceTo(Vec3.atCenterOf(candidate));
                if (!Southside.INSTANCE.getChestTracker().chestPositions.contains(candidate) && this.isTargetContainer(candidate)
                   && !this.isBlockedAbove(candidate) && distance < nearestDistance) {
                   nearest = candidate;
@@ -136,10 +136,10 @@ public class ChestAura extends Module {
    }
 
    private boolean isTargetContainer(BlockPos pos) {
-      if (minecraftClient.world == null) {
+      if (minecraftClient.level == null) {
          return false;
       }
-      BlockState state = minecraftClient.world.getBlockState(pos);
+      BlockState state = minecraftClient.level.getBlockState(pos);
       return state.getBlock() instanceof ChestBlock || state.getBlock() instanceof EnderChestBlock && this.enderChest.getValue()
          || state.getBlock() instanceof ShulkerBoxBlock;
    }
@@ -149,10 +149,10 @@ public class ChestAura extends Module {
    }
 
    private boolean isBlockedAbove(BlockPos pos) {
-      if (minecraftClient.world == null) {
+      if (minecraftClient.level == null) {
          return false;
       }
-      BlockState above = minecraftClient.world.getBlockState(pos.up());
+      BlockState above = minecraftClient.level.getBlockState(pos.above());
       return !(above.getBlock() instanceof LeavesBlock) && ChestWreck.hasSolidBlockAbove(pos);
    }
 
@@ -175,7 +175,7 @@ public class ChestAura extends Module {
    }
 
    private void openPendingChest() {
-      if (minecraftClient.player == null || minecraftClient.getNetworkHandler() == null) {
+      if (minecraftClient.player == null || minecraftClient.getConnection() == null) {
          return;
       }
       ModuleManager modules = Southside.INSTANCE.getModuleManager();
@@ -188,7 +188,7 @@ public class ChestAura extends Module {
       }
       BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, this::isNonContainerBlockState);
       if (hit != null && (hit.getBlockPos().equals(this.pendingChest) || !this.rayCast.getValue())) {
-         PacketUtils.sendSequencedPacket(sequence -> new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hit, sequence));
+         PacketUtils.sendSequencedPacket(sequence -> new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, sequence));
          Southside.INSTANCE.getChestTracker().openedChests.offer(this.pendingChest);
       }
    }
@@ -197,13 +197,13 @@ public class ChestAura extends Module {
       if (minecraftClient.player == null) {
          return;
       }
-      ClientPlayerEntity player = RotationUtils.client.player;
+      LocalPlayer player = RotationUtils.client.player;
       if (pos == null || player == null) {
          return;
       }
-      Vec3d eyePosition = player.getEyePos();
-      Vec3d point = RotationUtils.getRandomPointOnBlockFace(pos, Direction.UP);
-      Vec3d offset = point.subtract(eyePosition);
+      Vec3 eyePosition = player.getEyePosition();
+      Vec3 point = RotationUtils.getRandomPointOnBlockFace(pos, Direction.UP);
+      Vec3 offset = point.subtract(eyePosition);
       float yaw = (float)Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90.0F;
       float pitch = (float)Math.toDegrees(-Math.atan2(offset.y, Math.sqrt(offset.x * offset.x + offset.z * offset.z)));
       Rotation rotation = new Rotation(yaw, pitch);

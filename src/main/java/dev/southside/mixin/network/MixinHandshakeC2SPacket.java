@@ -1,8 +1,8 @@
 package dev.southside.mixin.network;
 
-import net.minecraft.network.packet.c2s.handshake.HandshakeC2SPacket;
+import net.minecraft.network.protocol.handshake.ClientIntentionPacket;
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin({HandshakeC2SPacket.class})
+@Mixin({ClientIntentionPacket.class})
 public abstract class MixinHandshakeC2SPacket {
 }

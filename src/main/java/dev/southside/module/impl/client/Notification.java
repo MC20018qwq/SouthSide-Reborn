@@ -36,7 +36,7 @@ public class Notification extends Module {
 
    public static void show(String title, String message, NotificationType type) {
       mc.execute(() -> {
-         if (mc.world == null && !(mc.currentScreen instanceof OneUIScreen)) {
+         if (mc.level == null && !(mc.screen instanceof OneUIScreen)) {
             return;
          }
          float duration = notification == null ? 1000.0F : notification.keepTime.getValue().floatValue() * 1000.0F;

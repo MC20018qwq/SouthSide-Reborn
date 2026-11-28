@@ -8,20 +8,20 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 public class PlacementHelper implements MinecraftInstance {
-   public boolean isInvalidSupportPosition(Vec3d position, BlockPos playerPos, BlockPos candidate) {
-      return this.distanceTo(position, candidate) > client.player.getBlockInteractionRange() || candidate.getY() >= playerPos.getY();
+   public boolean isInvalidSupportPosition(Vec3 position, BlockPos playerPos, BlockPos candidate) {
+      return this.distanceTo(position, candidate) > client.player.blockInteractionRange() || candidate.getY() >= playerPos.getY();
    }
 
    public boolean isPlaceable(BlockPos pos) {
-      Block block = client.world.getBlockState(pos).getBlock();
+      Block block = client.level.getBlockState(pos).getBlock();
       return !Arrays.asList(
          Blocks.ANVIL,
          Blocks.AIR,
@@ -39,7 +39,7 @@ public class PlacementHelper implements MinecraftInstance {
       ).contains(block);
    }
 
-   public BlockData findPlacementTarget(BlockPos targetPos, Vec3d position) {
+   public BlockData findPlacementTarget(BlockPos targetPos, Vec3 position) {
       BlockData target = this.findAdjacentPlacement(targetPos);
       if (target == null) {
          BlockPos supportPos = this.findPlacementPos(position);
@@ -55,15 +55,15 @@ public class PlacementHelper implements MinecraftInstance {
          target = new BlockData(supportPos, face);
       }
 
-      return this.isReplaceable(target.pos().offset(target.facing())) ? target : null;
+      return this.isReplaceable(target.pos().relative(target.facing())) ? target : null;
    }
 
    public static double squaredDistance(BlockPos origin, BlockPos pos) {
-      return pos.getSquaredDistance(origin);
+      return pos.distSqr(origin);
    }
 
-   public BlockData findPlacementTarget(Vec3d position, float targetY) {
-      BlockPos currentPos = BlockPos.ofFloored(position);
+   public BlockData findPlacementTarget(Vec3 position, float targetY) {
+      BlockPos currentPos = BlockPos.containing(position);
       if (!this.isReplaceable(currentPos)) {
          return null;
       }
@@ -72,17 +72,17 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public static boolean isTargetOccupied(BlockData target) {
-      return !client.world.getBlockState(target.pos().offset(target.facing())).isAir();
+      return !client.level.getBlockState(target.pos().relative(target.facing())).isAir();
    }
 
-   public float distanceTo(Vec3d position, BlockPos pos) {
-      float x = (float)(position.getX() - pos.getX());
-      float y = (float)(position.getY() - pos.getY());
-      float z = (float)(position.getZ() - pos.getZ());
-      return MathHelper.sqrt(x * x + y * y + z * z);
+   public float distanceTo(Vec3 position, BlockPos pos) {
+      float x = (float)(position.x() - pos.getX());
+      float y = (float)(position.y() - pos.getY());
+      float z = (float)(position.z() - pos.getZ());
+      return Mth.sqrt(x * x + y * y + z * z);
    }
 
-   public Map<BlockPos, Block> searchBlocks(Vec3d position) {
+   public Map<BlockPos, Block> searchBlocks(Vec3 position) {
       Map<BlockPos, Block> blocks = new HashMap<>();
       if (position == null) {
          return blocks;
@@ -90,7 +90,7 @@ public class PlacementHelper implements MinecraftInstance {
       for (int x = 5; x >= -4; x--) {
          for (int y = 5; y >= -4; y--) {
             for (int z = 5; z >= -4; z--) {
-               BlockPos pos = new BlockPos((int)position.getX() + x, (int)position.getY() + y, (int)position.getZ() + z);
+               BlockPos pos = new BlockPos((int)position.x() + x, (int)position.y() + y, (int)position.z() + z);
                Block block = this.getBlock(pos);
                if (block != null) {
                   blocks.put(pos, block);
@@ -102,25 +102,25 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public static double squaredDistance(BlockPos origin, BlockData target) {
-      return target.pos().getSquaredDistance(origin);
+      return target.pos().distSqr(origin);
    }
 
    public BlockData findAdjacentPlacement(BlockPos pos) {
-      if (this.isPlaceable(pos.add(-1, 0, 0))) {
-         return new BlockData(pos.add(-1, 0, 0), Direction.EAST);
-      } else if (this.isPlaceable(pos.add(1, 0, 0))) {
-         return new BlockData(pos.add(1, 0, 0), Direction.WEST);
-      } else if (this.isPlaceable(pos.add(0, 0, 1))) {
-         return new BlockData(pos.add(0, 0, 1), Direction.NORTH);
-      } else if (this.isPlaceable(pos.add(0, 0, -1))) {
-         return new BlockData(pos.add(0, 0, -1), Direction.SOUTH);
+      if (this.isPlaceable(pos.offset(-1, 0, 0))) {
+         return new BlockData(pos.offset(-1, 0, 0), Direction.EAST);
+      } else if (this.isPlaceable(pos.offset(1, 0, 0))) {
+         return new BlockData(pos.offset(1, 0, 0), Direction.WEST);
+      } else if (this.isPlaceable(pos.offset(0, 0, 1))) {
+         return new BlockData(pos.offset(0, 0, 1), Direction.NORTH);
+      } else if (this.isPlaceable(pos.offset(0, 0, -1))) {
+         return new BlockData(pos.offset(0, 0, -1), Direction.SOUTH);
       } else {
-         return this.isPlaceable(pos.add(0, -1, 0)) ? new BlockData(pos.add(0, -1, 0), Direction.UP) : null;
+         return this.isPlaceable(pos.offset(0, -1, 0)) ? new BlockData(pos.offset(0, -1, 0), Direction.UP) : null;
       }
    }
 
-   public BlockPos findPlacementPos(Vec3d position) {
-      BlockPos playerPos = BlockPos.ofFloored(position);
+   public BlockPos findPlacementPos(Vec3 position) {
+      BlockPos playerPos = BlockPos.containing(position);
       ArrayList<BlockPos> candidates = new ArrayList<>();
       for (BlockPos pos : this.searchBlocks(position).keySet()) {
          if (this.isPlaceable(pos)) {
@@ -133,16 +133,16 @@ public class PlacementHelper implements MinecraftInstance {
    }
 
    public boolean isReplaceable(BlockPos blockPos) {
-      return client.world != null && client.world.getBlockState(blockPos).isAir();
+      return client.level != null && client.level.getBlockState(blockPos).isAir();
    }
 
    public Block getBlock(BlockPos blockPos) {
-      return client.world.getBlockState(blockPos).getBlock();
+      return client.level.getBlockState(blockPos).getBlock();
    }
 
-   public Direction getPlaceSide(BlockPos blockPos, Vec3d vec3d) {
+   public Direction getPlaceSide(BlockPos blockPos, Vec3 vec3d) {
       ArrayList<BlockData> placementTargets = new ArrayList<>();
-      BlockPos blockPos2 = new BlockPos((int)Math.floor(vec3d.getX()), (int)Math.floor(vec3d.getY()), (int)Math.floor(vec3d.getZ()));
+      BlockPos blockPos2 = new BlockPos((int)Math.floor(vec3d.x()), (int)Math.floor(vec3d.y()), (int)Math.floor(vec3d.z()));
       if (this.isReplaceable(blockPos.east()) && !blockPos.east().equals(blockPos2)) {
          placementTargets.add(new BlockData(blockPos.east(), Direction.EAST));
       }

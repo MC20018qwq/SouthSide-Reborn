@@ -22,12 +22,12 @@ import java.awt.Color;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 public class LongJump extends Module {
@@ -59,9 +59,9 @@ public class LongJump extends Module {
    @Override
    public void onEnable() {
       resetState();
-      if (mc.inGameHud != null) {
-         mc.inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix)
-            .append(Text.literal("Press Mouse4 Start && Mouse5 to release")));
+      if (mc.gui != null) {
+         mc.gui.getChat().addMessage(Component.empty().append(ChatUtils.chatPrefix)
+            .append(Component.literal("Press Mouse4 Start && Mouse5 to release")));
       }
    }
 
@@ -86,20 +86,20 @@ public class LongJump extends Module {
       }
       synchronized (packetLock) {
          Packet<?> packet = event.getPacket();
-         boolean playerVelocity = packet instanceof EntityVelocityUpdateS2CPacket velocity
-            && velocity.getEntityId() == mc.player.getId();
+         boolean playerVelocity = packet instanceof ClientboundSetEntityMotionPacket velocity
+            && velocity.getId() == mc.player.getId();
          if (!intercepting && !(captureReady && playerVelocity)) {
             return;
          }
          event.setCancelled(true);
-         if (packet instanceof PlayerPositionLookS2CPacket) {
+         if (packet instanceof ClientboundPlayerPositionPacket) {
             return;
          }
          if (playerVelocity) {
-            EntityVelocityUpdateS2CPacket velocity = (EntityVelocityUpdateS2CPacket)packet;
-            double x = velocity.getVelocityX();
-            double y = velocity.getVelocityY();
-            double z = velocity.getVelocityZ();
+            ClientboundSetEntityMotionPacket velocity = (ClientboundSetEntityMotionPacket)packet;
+            double x = velocity.getMovement().x;
+            double y = velocity.getMovement().y;
+            double z = velocity.getMovement().z;
             knockbackMagnitudes.add(Math.sqrt(x * x + y * y + z * z));
          }
          bufferedPackets.addLast(new BufferedPacket(packet, playerVelocity));
@@ -117,10 +117,10 @@ public class LongJump extends Module {
             synchronized (packetLock) {
                captureReady = true;
             }
-            mc.options.jumpKey.setPressed(true);
+            mc.options.keyJump.setDown(true);
             rotation = startedWithoutMovement
-               ? new Rotation(mc.player.getYaw(), 90.0F)
-               : new Rotation(mc.player.getYaw() - 180.0F, 88.0F);
+               ? new Rotation(mc.player.getYRot(), 90.0F)
+               : new Rotation(mc.player.getYRot() - 180.0F, 88.0F);
             fireChargeStage = FireChargeStage.USING;
          } else if (fireChargeStage == FireChargeStage.USING) {
             fireChargeStage = FireChargeStage.IDLE;
@@ -129,9 +129,9 @@ public class LongJump extends Module {
                setEnabled(false);
                return;
             }
-            mc.player.getInventory().selectedSlot = slot;
+            mc.player.getInventory().setSelectedSlot(slot);
             fireChargesBeforeUse = countFireCharges();
-            mc.options.useKey.setPressed(true);
+            mc.options.keyUse.setDown(true);
             usingFireCharge = true;
          }
       } else if (usingFireCharge) {
@@ -160,7 +160,7 @@ public class LongJump extends Module {
          startedWithoutMovement = !PlayerUtils.isMoving();
          checkInitialMovement = false;
       }
-      long window = mc.getWindow().getHandle();
+      long window = mc.getWindow().handle();
       boolean mouse4 = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_4) == GLFW.GLFW_PRESS;
       if (mouse4 && !mouse4WasPressed && !usingFireCharge && fireChargeStage == FireChargeStage.IDLE) {
          int slot = findFireChargeSlot();
@@ -168,8 +168,8 @@ public class LongJump extends Module {
             setEnabled(false);
             return;
          }
-         previousHotbarSlot = mc.player.getInventory().selectedSlot;
-         mc.player.getInventory().selectedSlot = slot;
+         previousHotbarSlot = mc.player.getInventory().getSelectedSlot();
+         mc.player.getInventory().setSelectedSlot(slot);
          fireChargeStage = FireChargeStage.AIMING;
       }
       mouse4WasPressed = mouse4;
@@ -231,22 +231,22 @@ public class LongJump extends Module {
       double strength;
       int count;
       synchronized (packetLock) {
-         strength = knockbackMagnitudes.stream().skip(releasedCount).mapToDouble(Double::doubleValue).sum() / 1000.0;
+         strength = knockbackMagnitudes.stream().skip(releasedCount).mapToDouble(Double::doubleValue).sum() * 8.0;
          count = knockbackMagnitudes.size();
       }
       String text = String.format("Knockback strength: %.2f (%d)", strength, count);
       double intensity = Math.sqrt(Math.min(strength / 50.0, 1.0));
       int color = Color.HSBtoRGB((float)((1.0 - intensity) * 120.0 / 360.0), 1.0F, 1.0F);
       float width = renderer.getTextWidth(context, text, 10.0F, Fonts.WQY);
-      float x = (mc.getWindow().getScaledWidth() - width) / 2.0F;
-      float y = mc.getWindow().getScaledHeight() / 2.0F + 50.0F;
+      float x = (mc.getWindow().getGuiScaledWidth() - width) / 2.0F;
+      float y = mc.getWindow().getGuiScaledHeight() / 2.0F + 50.0F;
       renderer.drawTextWithFormatting(context, text, x, y, color, 10.0F, Fonts.WQY);
    }
 
    private int findFireChargeSlot() {
       for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = mc.player.getInventory().getStack(slot);
-         if (!stack.isEmpty() && stack.isOf(Items.FIRE_CHARGE)) {
+         ItemStack stack = mc.player.getInventory().getItem(slot);
+         if (!stack.isEmpty() && stack.is(Items.FIRE_CHARGE)) {
             return slot;
          }
       }
@@ -256,8 +256,8 @@ public class LongJump extends Module {
    private int countFireCharges() {
       int count = 0;
       for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = mc.player.getInventory().getStack(slot);
-         if (stack.isOf(Items.FIRE_CHARGE)) {
+         ItemStack stack = mc.player.getInventory().getItem(slot);
+         if (stack.is(Items.FIRE_CHARGE)) {
             count += stack.getCount();
          }
       }
@@ -266,14 +266,14 @@ public class LongJump extends Module {
 
    private void restoreHotbarSlot() {
       if (previousHotbarSlot != -1 && mc.player != null) {
-         mc.player.getInventory().selectedSlot = previousHotbarSlot;
+         mc.player.getInventory().setSelectedSlot(previousHotbarSlot);
       }
       previousHotbarSlot = -1;
    }
 
    private void finishUsingFireCharge() {
-      mc.options.useKey.setPressed(false);
-      mc.options.jumpKey.setPressed(false);
+      mc.options.keyUse.setDown(false);
+      mc.options.keyJump.setDown(false);
       rotation = null;
       usingFireCharge = false;
    }

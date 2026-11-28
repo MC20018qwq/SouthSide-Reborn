@@ -1,6 +1,7 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -12,19 +13,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BedBlockEntity;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.entity.BedBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public class BedShow extends Module {
    private static final int DEFENSE_RADIUS = 3;
@@ -43,7 +43,7 @@ public class BedShow extends Module {
 
    @EventHandler
    public void onRender(Render2DEvent event) {
-      if (mc.world == null || mc.player == null) {
+      if (mc.level == null || mc.player == null) {
          return;
       }
       double radius = searchRadius.getValue().doubleValue() + DEFENSE_RADIUS;
@@ -52,20 +52,20 @@ public class BedShow extends Module {
          if (!(blocks.next() instanceof BedBlockEntity bed)) {
             continue;
          }
-         BlockPos head = bed.getPos();
-         if (mc.player.squaredDistanceTo(Vec3d.ofCenter(head)) > radius * radius) {
+         BlockPos head = bed.getBlockPos();
+         if (mc.player.distanceToSqr(Vec3.atCenterOf(head)) > radius * radius) {
             continue;
          }
-         BlockState state = mc.world.getBlockState(head);
-         if (!(state.getBlock() instanceof BedBlock) || state.get(BedBlock.PART) != BedPart.HEAD) {
+         BlockState state = mc.level.getBlockState(head);
+         if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD) {
             continue;
          }
          List<ItemStack> items = scanDefenseBlocks(head, state);
          if (items.isEmpty()) {
             continue;
          }
-         Vec3d position = Vec3d.ofCenter(head).add(0.0, 0.75, 0.0);
-         Vec2f screen = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
+         Vec3 position = Vec3.atCenterOf(head).add(0.0, 0.75, 0.0);
+         Vec2 screen = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
          if (screen != null) {
             drawItemGrid(event.getDrawContext(), screen, items);
          }
@@ -73,14 +73,14 @@ public class BedShow extends Module {
    }
 
    private List<ItemStack> scanDefenseBlocks(BlockPos head, BlockState state) {
-      BlockPos foot = head.offset(state.get(BedBlock.FACING).getOpposite());
+      BlockPos foot = head.relative(state.getValue(BedBlock.FACING).getOpposite());
       Set<BlockPos> bedParts = new LinkedHashSet<>(List.of(head, foot));
       Set<BlockPos> defense = new LinkedHashSet<>();
       for (BlockPos part : bedParts) {
-         defense.add(part.up());
+         defense.add(part.above());
          for (int x = -DEFENSE_RADIUS; x <= DEFENSE_RADIUS; x++) {
             for (int z = -DEFENSE_RADIUS; z <= DEFENSE_RADIUS; z++) {
-               BlockPos position = part.add(x, 0, z);
+               BlockPos position = part.offset(x, 0, z);
                if (!bedParts.contains(position)) {
                   defense.add(position);
                }
@@ -90,7 +90,7 @@ public class BedShow extends Module {
       List<ItemStack> items = new ArrayList<>();
       Set<Item> seenItems = new LinkedHashSet<>();
       for (BlockPos position : defense) {
-         BlockState block = mc.world.getBlockState(position);
+         BlockState block = mc.level.getBlockState(position);
          if (block.isAir() || !SlotUtils.isFullCubeBlock(block.getBlock())) {
             continue;
          }
@@ -105,20 +105,20 @@ public class BedShow extends Module {
       return items;
    }
 
-   private void drawItemGrid(DrawContext context, Vec2f position, List<ItemStack> items) {
+   private void drawItemGrid(GuiGraphics context, Vec2 position, List<ItemStack> items) {
       int rows = (items.size() + GRID_COLUMNS - 1) / GRID_COLUMNS;
       int columns = Math.min(GRID_COLUMNS, items.size());
       int width = columns * ITEM_SIZE + (columns - 1) * ITEM_SPACING + PADDING * 2;
       int height = rows * ITEM_SIZE + (rows - 1) * ITEM_SPACING + PADDING * 2;
       int left = -width / 2;
       int top = -(height + 2);
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
+      var matrices = context.pose();
+      matrices.pushMatrix();
       try {
-         matrices.translate(position.x, position.y, 0.0F);
+         matrices.translate(position.x, position.y);
          float itemScale = scale.getValue().floatValue();
-         matrices.scale(itemScale, itemScale, 1.0F);
-         int alpha = (int)(MathHelper.clamp(backgroundAlpha.getValue().floatValue(), 0.0F, 1.0F) * 255.0F);
+         matrices.scale(itemScale, itemScale);
+         int alpha = (int)(Mth.clamp(backgroundAlpha.getValue().floatValue(), 0.0F, 1.0F) * 255.0F);
          context.fill(left, top, left + width, top + height, alpha << 24);
          for (int index = 0; index < items.size(); index++) {
             ItemStack item = items.get(index).copy();
@@ -128,13 +128,13 @@ public class BedShow extends Module {
             item.setCount(1);
             int x = left + PADDING + index % GRID_COLUMNS * (ITEM_SIZE + ITEM_SPACING);
             int y = top + PADDING + index / GRID_COLUMNS * (ITEM_SIZE + ITEM_SPACING);
-            context.drawItem(item, x, y);
-            if (mc.textRenderer != null) {
-               context.drawStackOverlay(mc.textRenderer, item, x, y);
+            context.renderItem(item, x, y);
+            if (mc.font != null) {
+               context.renderItemDecorations(mc.font, item, x, y);
             }
          }
       } finally {
-         matrices.pop();
+         matrices.popMatrix();
       }
    }
 }

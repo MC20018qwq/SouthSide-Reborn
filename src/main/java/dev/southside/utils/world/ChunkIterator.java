@@ -4,38 +4,38 @@ import dev.southside.mixin.accessors.ClientChunkManagerAccessor;
 import dev.southside.mixin.accessors.ClientChunkMapAccessor;
 import dev.southside.utils.MinecraftInstance;
 import java.util.Iterator;
-import net.minecraft.client.world.ClientChunkManager;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.client.multiplayer.ClientChunkCache;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
-public class ChunkIterator implements Iterator<Chunk> {
+public class ChunkIterator implements Iterator<ChunkAccess> {
    public final ClientChunkMapAccessor chunkMap = asClientChunkMap(
-      ((ClientChunkManagerAccessor)MinecraftInstance.client.world.getChunkManager()).getChunks()
+      ((ClientChunkManagerAccessor)MinecraftInstance.client.level.getChunkSource()).getChunks()
    );
 
-   static ClientChunkMapAccessor asClientChunkMap(ClientChunkManager.ClientChunkMap clientChunkMap) {
+   static ClientChunkMapAccessor asClientChunkMap(ClientChunkCache.Storage clientChunkMap) {
       return (ClientChunkMapAccessor)(Object)clientChunkMap;
    }
 
    public final boolean requireLoadedNeighbors;
    public int index = 0;
-   public Chunk currentChunk;
+   public ChunkAccess currentChunk;
 
    @Override
-   public Chunk next() {
+   public ChunkAccess next() {
       return this.advance();
    }
 
-   public boolean hasLoadedNeighbors(Chunk chunk) {
+   public boolean hasLoadedNeighbors(ChunkAccess chunk) {
       int chunkX = chunk.getPos().x;
       int chunkZ = chunk.getPos().z;
-      return MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX + 1, chunkZ)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX - 1, chunkZ)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX, chunkZ + 1)
-         && MinecraftInstance.client.world.getChunkManager().isChunkLoaded(chunkX, chunkZ - 1);
+      return MinecraftInstance.client.level.getChunkSource().hasChunk(chunkX + 1, chunkZ)
+         && MinecraftInstance.client.level.getChunkSource().hasChunk(chunkX - 1, chunkZ)
+         && MinecraftInstance.client.level.getChunkSource().hasChunk(chunkX, chunkZ + 1)
+         && MinecraftInstance.client.level.getChunkSource().hasChunk(chunkX, chunkZ - 1);
    }
 
-   public Chunk advance() {
-      Chunk currentChunk = this.currentChunk;
+   public ChunkAccess advance() {
+      ChunkAccess currentChunk = this.currentChunk;
       this.currentChunk = null;
 
       while (this.index < this.chunkMap.getChunks().length()) {

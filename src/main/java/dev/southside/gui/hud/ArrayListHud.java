@@ -10,6 +10,7 @@ import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Font;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
 import dev.southside.gui.animation.AnimatedFloat;
 import dev.southside.module.Category;
@@ -22,8 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class ArrayListHud extends Hud {
    public static final Dropdown modeSetting = new Dropdown("Style", "Southside", "Southside", "SigmaJello", "大香肠");
@@ -69,7 +69,7 @@ public class ArrayListHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean editing) {
+   public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean editing) {
       switch (modeSetting.getCurrentValue()) {
          case "Southside" -> drawSouthsideList(context, x, y, scale);
          case "SigmaJello" -> {
@@ -81,14 +81,14 @@ public class ArrayListHud extends Hud {
          default -> {
             int rowY = Southside.INSTANCE.getModuleManager().getModuleByClass(Watermark.class).isEnabled() ? 22 : 2;
             for (ModuleEntry entry : entries) {
-               context.drawTextWithShadow(client.textRenderer, entry.module.getName(), 1, rowY, -1);
+               context.drawString(client.font, entry.module.getName(), 1, rowY, -1);
                rowY += 9;
             }
          }
       }
    }
 
-   private void drawSouthsideList(DrawContext context, float x, float y, float scale) {
+   private void drawSouthsideList(GuiGraphics context, float x, float y, float scale) {
       if (gradient == null) {
          updateGradient();
       }
@@ -103,7 +103,7 @@ public class ArrayListHud extends Hud {
       }
       ListMetrics size = metrics.get();
       if (size != null && size.hasEntries()) {
-         if (client.currentScreen instanceof HudGui hudGui && hudGui.isScaling) {
+         if (client.screen instanceof HudGui hudGui && hudGui.isScaling) {
             return;
          }
          unscaledHeight = size.height() / scale;
@@ -140,9 +140,9 @@ public class ArrayListHud extends Hud {
    private int compareEntries(NanoVGHelper renderer, long vg, float fontSize, ModuleEntry first, ModuleEntry second) {
       String secondLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(second.module);
       String firstLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(first.module);
-      float secondWidth = useVanillaFont() ? client.textRenderer.getWidth(secondLabel) * renderScale
+      float secondWidth = useVanillaFont() ? client.font.width(secondLabel) * renderScale
          : renderer.getTextWidth(vg, secondLabel, fontSize, getFont());
-      float firstWidth = useVanillaFont() ? client.textRenderer.getWidth(firstLabel) * renderScale
+      float firstWidth = useVanillaFont() ? client.font.width(firstLabel) * renderScale
          : renderer.getTextWidth(vg, firstLabel, fontSize, getFont());
       return (int) (10000.0F * secondWidth - 10000.0F * firstWidth);
    }
@@ -256,16 +256,16 @@ public class ArrayListHud extends Hud {
          this.module = module;
       }
 
-      private void drawCachedText(DrawContext context) {
+      private void drawCachedText(GuiGraphics context) {
          if (!textDirty) {
             return;
          }
-         MatrixStack matrices = context.getMatrices();
-         matrices.push();
-         matrices.translate(textX, textY, 0.0F);
-         matrices.scale(textScale, textScale, 1.0F);
-         context.drawText(client.textRenderer, text, 0, 0, textColor, !removeShadow.getValue());
-         matrices.pop();
+         var matrices = context.pose();
+         matrices.pushMatrix();
+         matrices.translate(textX, textY);
+         matrices.scale(textScale, textScale);
+         context.drawString(client.font, text, 0, 0, textColor, !removeShadow.getValue());
+         matrices.popMatrix();
          textDirty = false;
       }
 
@@ -288,7 +288,7 @@ public class ArrayListHud extends Hud {
          String plainLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(module);
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
          boolean vanillaFont = useVanillaFont();
-         float textWidth = vanillaFont ? client.textRenderer.getWidth(plainLabel) * scale
+         float textWidth = vanillaFont ? client.font.width(plainLabel) * scale
             : renderer.getTextWidth(vg, plainLabel, fontSize, getFont());
          float lineHeight = vanillaFont ? 9.0F * scale : renderer.getTextHeight(vg, fontSize, getFont());
          float rowHeight = lineHeight + 3.0F * scale;

@@ -1,21 +1,21 @@
 package dev.southside.event.events;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 
 public class ChestOpenEvent {
-   public PlayerEntity player;
+   public Player player;
    public BlockPos pos;
 
    public BlockPos getPos() {
       return this.pos;
    }
 
-   public PlayerEntity getPlayer() {
+   public Player getPlayer() {
       return this.player;
    }
 
-   public ChestOpenEvent(PlayerEntity playerEntity, BlockPos blockPos) {
+   public ChestOpenEvent(Player playerEntity, BlockPos blockPos) {
       this.player = playerEntity;
       this.pos = blockPos;
    }

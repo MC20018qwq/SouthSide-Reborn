@@ -7,15 +7,15 @@ import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import java.awt.Color;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.Nullable;
 
-public final class CustomButton extends PressableWidget {
+public final class CustomButton extends AbstractButton {
    public static final NarrationProvider DEFAULT_NARRATION = Supplier::get;
 
    public final ColorAnimation palette = new ColorAnimation(
@@ -25,7 +25,7 @@ public final class CustomButton extends PressableWidget {
    public final NarrationProvider narration;
    public final TextAlignment alignment;
 
-   public CustomButton(int x, int y, int width, int height, TextAlignment alignment, Text text,
+   public CustomButton(int x, int y, int width, int height, TextAlignment alignment, Component text,
                        ButtonPressListener pressAction, NarrationProvider narration) {
       super(x, y, width, height, text);
       this.pressAction = pressAction;
@@ -33,7 +33,7 @@ public final class CustomButton extends PressableWidget {
       this.alignment = alignment;
    }
 
-   public static ButtonBuilder create(Text text, ButtonPressListener pressAction, TextAlignment alignment) {
+   public static ButtonBuilder create(Component text, ButtonPressListener pressAction, TextAlignment alignment) {
       return new ButtonBuilder(text, pressAction, alignment);
    }
 
@@ -42,7 +42,7 @@ public final class CustomButton extends PressableWidget {
    }
 
    @Override
-   protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+   protected void renderContents(GuiGraphics context, int mouseX, int mouseY, float delta) {
       if (!this.visible) {
          return;
       }
@@ -98,31 +98,33 @@ public final class CustomButton extends PressableWidget {
 
 
    @Override
-   public void onPress() {
+   public void onPress(net.minecraft.client.input.InputWithModifiers input) {
       this.pressAction.onButtonPress(this);
    }
 
    @Override
-   public boolean mouseClicked(double mouseX, double mouseY, int button) {
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+      double mouseX = event.x(), mouseY = event.y();
+      int button = event.button();
       if (this.active && this.visible && isMouseOver(this.getX(), this.getY(), this.width, this.height, (int)mouseX, (int)mouseY)) {
-         this.onClick(mouseX, mouseY);
+         this.onClick(event, doubleClick);
          return true;
       }
       return false;
    }
 
    @Override
-   protected MutableText getNarrationMessage() {
-      return this.narration.getNarrationText(() -> super.getNarrationMessage());
+   protected MutableComponent createNarrationMessage() {
+      return this.narration.getNarrationText(() -> super.createNarrationMessage());
    }
 
    @Override
-   protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-      this.appendDefaultNarrations(builder);
+   protected void updateWidgetNarration(NarrationElementOutput builder) {
+      this.defaultButtonNarrationText(builder);
    }
 
    public static class ButtonBuilder {
-      public final Text text;
+      public final Component text;
       public final ButtonPressListener pressAction;
       @Nullable
       public Tooltip tooltip;
@@ -133,7 +135,7 @@ public final class CustomButton extends PressableWidget {
       public TextAlignment alignment;
       public NarrationProvider narration = DEFAULT_NARRATION;
 
-      public ButtonBuilder(Text text, ButtonPressListener pressAction, TextAlignment alignment) {
+      public ButtonBuilder(Component text, ButtonPressListener pressAction, TextAlignment alignment) {
          this.text = text;
          this.pressAction = pressAction;
          this.alignment = alignment;
@@ -187,7 +189,7 @@ public final class CustomButton extends PressableWidget {
    }
 
    public interface NarrationProvider {
-      MutableText getNarrationText(Supplier<MutableText> defaultNarration);
+      MutableComponent getNarrationText(Supplier<MutableComponent> defaultNarration);
    }
 
    public enum TextAlignment {

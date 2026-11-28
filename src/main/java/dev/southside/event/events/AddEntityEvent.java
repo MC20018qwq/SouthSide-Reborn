@@ -1,13 +1,13 @@
 package dev.southside.event.events;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 public class AddEntityEvent {
    public Entity entity;
-   public World world;
+   public Level world;
 
-   public AddEntityEvent(Entity entity, World world) {
+   public AddEntityEvent(Entity entity, Level world) {
       this.entity = entity;
       this.world = world;
    }

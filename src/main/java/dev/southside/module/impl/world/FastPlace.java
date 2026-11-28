@@ -2,11 +2,11 @@ package dev.southside.module.impl.world;
 
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import dev.southside.orbit.EventHandler;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
 
 public class FastPlace extends Module {
    public Slider placementDelay = new Slider("Speed", 1, 0, 6, 1);
@@ -20,10 +20,10 @@ public class FastPlace extends Module {
       if (minecraftClient.player == null) {
          return;
       }
-      Item mainHandItem = minecraftClient.player.getMainHandStack().getItem();
-      Item offHandItem = minecraftClient.player.getOffHandStack().getItem();
+      Item mainHandItem = minecraftClient.player.getMainHandItem().getItem();
+      Item offHandItem = minecraftClient.player.getOffhandItem().getItem();
       if (mainHandItem instanceof BlockItem || offHandItem instanceof BlockItem) {
-         minecraftClient.itemUseCooldown = Math.min(minecraftClient.itemUseCooldown, this.placementDelay.getValue().intValue());
+         minecraftClient.rightClickDelay = Math.min(minecraftClient.rightClickDelay, this.placementDelay.getValue().intValue());
       }
    }
 }

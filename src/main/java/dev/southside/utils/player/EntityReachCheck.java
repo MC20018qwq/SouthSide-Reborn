@@ -1,14 +1,14 @@
 package dev.southside.utils.player;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class EntityReachCheck {
-   public static double distanceToBox(PlayerEntity player, Entity target) {
-      Vec3d eyePos = player.getEyePos();
-      Box targetBounds = target.getBoundingBox();
+   public static double distanceToBox(Player player, Entity target) {
+      Vec3 eyePos = player.getEyePosition();
+      AABB targetBounds = target.getBoundingBox();
       double eyeX = eyePos.x;
       double eyeY = eyePos.y;
       double eyeZ = eyePos.z;
@@ -21,7 +21,7 @@ public class EntityReachCheck {
       double closestX = Math.max(minX, Math.min(eyeX, maxX));
       double closestY = Math.max(minY, Math.min(eyeY, maxY));
       double closestZ = Math.max(minZ, Math.min(eyeZ, maxZ));
-      Vec3d closestPoint = new Vec3d(closestX, closestY, closestZ);
+      Vec3 closestPoint = new Vec3(closestX, closestY, closestZ);
       return eyePos.distanceTo(closestPoint);
    }
 }

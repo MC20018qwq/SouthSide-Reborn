@@ -7,19 +7,19 @@ import dev.southside.render.MenuIslandNectarDrops;
 import dev.southside.render.MenuIslandSkinParticles;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.util.SkinTextures;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The person from the main menu, seated on the island's front edge in the playable copy.
@@ -28,7 +28,7 @@ import net.minecraft.world.World;
  * hit, saved or replicated. The seated model pose itself is applied by
  * {@code MixinPlayerEntityModel}, which asks {@link #isSeated(int)} about the render state id.
  */
-public class MenuIslandVisitor extends OtherClientPlayerEntity {
+public class MenuIslandVisitor extends RemotePlayer {
     private static final float HEAD_TURN_SPEED = 0.22F;
     private static final float MAX_HEAD_TURN = 70.0F;
     private static final float MAX_LOOK_PITCH = 35.0F;
@@ -49,7 +49,7 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
     private final double homeY;
     private final double homeZ;
     private final float restYaw;
-    private SkinTextures seatedSkin;
+    private PlayerSkin seatedSkin;
     private Identifier seatedSkinTexture;
     private long nextTouchAt;
     private long chewUntil;
@@ -60,30 +60,30 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
     private long nectarUntil;
     private long nextNectarAt;
 
-    public MenuIslandVisitor(ClientWorld world, GameProfile source, double x, double y, double z, float yaw) {
+    public MenuIslandVisitor(ClientLevel world, GameProfile source, double x, double y, double z, float yaw) {
         // A fresh UUID is required: the client indexes entities by UUID and silently drops duplicates.
-        super(world, new GameProfile(UUID.randomUUID(), source.getName()));
+        super(world, new GameProfile(UUID.randomUUID(), source.name()));
         this.homeX = x;
         this.homeY = y;
         this.homeZ = z;
         this.restYaw = yaw;
-        this.setPosition(x, y, z);
-        this.setYaw(yaw);
-        this.prevYaw = yaw;
-        this.bodyYaw = yaw;
-        this.prevBodyYaw = yaw;
-        this.headYaw = yaw;
-        this.prevHeadYaw = yaw;
-        this.setPitch(0.0F);
-        this.prevPitch = 0.0F;
+        this.setPos(x, y, z);
+        this.setYRot(yaw);
+        this.yRotO = yaw;
+        this.yBodyRot = yaw;
+        this.yBodyRotO = yaw;
+        this.yHeadRot = yaw;
+        this.yHeadRotO = yaw;
+        this.setXRot(0.0F);
+        this.xRotO = 0.0F;
         this.setNoGravity(true);
         this.setInvulnerable(true);
         this.setSilent(true);
         // Same skin customisation as the menu figure, so the jacket, sleeves, pants and hat layers show.
-        ClientPlayerEntity local = MinecraftClient.getInstance().player;
+        LocalPlayer local = Minecraft.getInstance().player;
         if (local != null) {
-            this.getDataTracker().set(PlayerEntity.PLAYER_MODEL_PARTS,
-                    local.getDataTracker().get(PlayerEntity.PLAYER_MODEL_PARTS));
+            this.getEntityData().set(Player.DATA_PLAYER_MODE_CUSTOMISATION,
+                    local.getEntityData().get(Player.DATA_PLAYER_MODE_CUSTOMISATION));
         }
         seatedRenderStateId = this.getId();
     }
@@ -95,17 +95,17 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
     }
 
     @Override
-    public SkinTextures getSkinTextures() {
+    public PlayerSkin getSkin() {
         // Exactly the menu's rule: a premium session uses the account skin, an offline one uses the
         // Player Appearance skin the menu preview shows.
-        SkinTextures source = MENU_SKIN.get();
-        if (seatedSkin == null || !source.texture().equals(seatedSkinTexture)) {
-            seatedSkinTexture = source.texture();
+        PlayerSkin source = MENU_SKIN.get();
+        if (seatedSkin == null || !source.body().texturePath().equals(seatedSkinTexture)) {
+            seatedSkinTexture = source.body().texturePath();
             // The menu preview always builds the slim model, and the render dispatcher picks the
             // model from this value, so the visitor has to advertise SLIM to match it.
-            seatedSkin = source.model() == SkinTextures.Model.SLIM ? source : new SkinTextures(
-                    source.texture(), source.textureUrl(), source.capeTexture(), source.elytraTexture(),
-                    SkinTextures.Model.SLIM, source.secure());
+            seatedSkin = source.model() == net.minecraft.world.entity.player.PlayerModelType.SLIM ? source : new PlayerSkin(
+                    source.body(), source.cape(), source.elytra(),
+                    net.minecraft.world.entity.player.PlayerModelType.SLIM, source.secure());
         }
         return seatedSkin;
     }
@@ -114,11 +114,11 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
     public void tick() {
         super.tick();
         // The visitor is pinned in place: no gravity, no knockback, no drifting.
-        this.setVelocity(Vec3d.ZERO);
-        this.setPosition(this.homeX, this.homeY, this.homeZ);
-        this.setYaw(this.restYaw);
-        this.setBodyYaw(this.restYaw);
-        this.bodyYaw = this.restYaw;
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setPos(this.homeX, this.homeY, this.homeZ);
+        this.setYRot(this.restYaw);
+        this.setYBodyRot(this.restYaw);
+        this.yBodyRot = this.restYaw;
         this.lookAtPlayer();
         long now = System.currentTimeMillis();
         if (now < heartsUntil && now >= nextHeartAt) {
@@ -128,7 +128,7 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
         if (now >= nextDamageAt && now < damageUntil) {
             // "Losing health" belongs to the seated figure, not to the player.
             this.hurtTime = 10;
-            this.maxHurtTime = 10;
+            this.hurtDuration = 10;
             for (int i = 0; i < 4; i++) this.emitNectar();
             nextDamageAt = now + DAMAGE_INTERVAL_MS;
         }
@@ -139,35 +139,35 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
     }
 
     private void lookAtPlayer() {
-        PlayerEntity player = MinecraftClient.getInstance().player;
+        Player player = Minecraft.getInstance().player;
         if (player == null || player == this) return;
-        Vec3d eyes = this.getEyePos();
-        Vec3d target = player.getEyePos();
+        Vec3 eyes = this.getEyePosition();
+        Vec3 target = player.getEyePosition();
         double dx = target.x - eyes.x;
         double dy = target.y - eyes.y;
         double dz = target.z - eyes.z;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         if (horizontal < 0.01 && Math.abs(dy) < 0.01) return;
-        float targetYaw = (float) (MathHelper.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
-        float targetPitch = (float) (-(MathHelper.atan2(dy, horizontal) * (180.0 / Math.PI)));
-        float turn = MathHelper.wrapDegrees(targetYaw - this.restYaw);
-        turn = MathHelper.clamp(turn, -MAX_HEAD_TURN, MAX_HEAD_TURN);
+        float targetYaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        float targetPitch = (float) (-(Mth.atan2(dy, horizontal) * (180.0 / Math.PI)));
+        float turn = Mth.wrapDegrees(targetYaw - this.restYaw);
+        turn = Mth.clamp(turn, -MAX_HEAD_TURN, MAX_HEAD_TURN);
         float wantedHead = this.restYaw + turn;
-        float delta = MathHelper.wrapDegrees(wantedHead - this.headYaw);
-        this.headYaw += delta * HEAD_TURN_SPEED;
-        float wantedPitch = MathHelper.clamp(targetPitch, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
-        float pitch = this.getPitch() + (wantedPitch - this.getPitch()) * HEAD_TURN_SPEED;
+        float delta = Mth.wrapDegrees(wantedHead - this.yHeadRot);
+        this.yHeadRot += delta * HEAD_TURN_SPEED;
+        float wantedPitch = Mth.clamp(targetPitch, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
+        float pitch = this.getXRot() + (wantedPitch - this.getXRot()) * HEAD_TURN_SPEED;
         // A slow chewing nod is the audible-free confirmation that the interaction registered.
         long now = System.currentTimeMillis();
         if (now < chewUntil) {
             float weight = Math.min(1.0F, (chewUntil - now) / 250.0F);
-            pitch += MathHelper.sin((now % 4000L) * NOD_SPEED) * 14.0F * weight;
+            pitch += Mth.sin((now % 4000L) * NOD_SPEED) * 14.0F * weight;
         }
-        this.setPitch(MathHelper.clamp(pitch, -80.0F, 60.0F));
+        this.setXRot(Mth.clamp(pitch, -80.0F, 60.0F));
     }
 
     private void emitHeart() {
-        if (!(this.getWorld() instanceof ClientWorld world)) return;
+        if (!(this.level() instanceof ClientLevel world)) return;
         ThreadLocalRandom random = ThreadLocalRandom.current();
         world.addParticle(ParticleTypes.HEART,
                 this.getX() + (random.nextDouble() - 0.5) * 0.35,
@@ -191,8 +191,8 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
     }
 
     /** A sneaking player right-clicked the seated figure: chew, hearts, then slowly lose health. */
-    public static void onTouched(MenuIslandVisitor visitor, PlayerEntity player) {
-        World world = visitor.getWorld();
+    public static void onTouched(MenuIslandVisitor visitor, Player player) {
+        Level world = visitor.level();
         if (world == null) return;
         long now = System.currentTimeMillis();
         // Debounce: holding right click must not retrigger the whole sequence every tick.
@@ -207,8 +207,8 @@ public class MenuIslandVisitor extends OtherClientPlayerEntity {
         visitor.nextNectarAt = now + DAMAGE_FIRST_MS;
         visitor.nectarUntil = now + NECTAR_DURATION_MS;
         world.playSound(player, visitor.getX(), visitor.getY() + 0.8, visitor.getZ(),
-                SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 1.0F, 1.02F);
-        MenuIslandSkinParticles.emit(visitor.getSkinTextures().texture(),
+                SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.0F, 1.02F);
+        MenuIslandSkinParticles.emit(visitor.getSkin().body().texturePath(),
                 visitor.getX(), visitor.getY() + 0.75, visitor.getZ() + 0.1);
         Southside.LOGGER.info("The menu visitor was touched by {}", player.getName().getString());
     }

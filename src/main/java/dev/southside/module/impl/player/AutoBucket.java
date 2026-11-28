@@ -23,27 +23,27 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.PlantBlock;
-import net.minecraft.block.ShortPlantBlock;
-import net.minecraft.block.SnowBlock;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.Items;
-import net.minecraft.item.MaceItem;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.TallGrassBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoBucket extends Module {
    public final Switch antiPause = new Switch("AntiPause", true);
@@ -70,8 +70,8 @@ public class AutoBucket extends Module {
 
    @Override
    public int rotationPriority() {
-      if (macePriority.getValue() && mc.player != null && mc.player.getMainHandStack().getItem() instanceof MaceItem
-         && MaceItem.shouldDealAdditionalDamage(mc.player)) {
+      if (macePriority.getValue() && mc.player != null && mc.player.getMainHandItem().getItem() instanceof MaceItem
+         && MaceItem.canSmashAttack(mc.player)) {
          return Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class).rotationPriority() - 1;
       }
       return Priority.Higher + getRotationPriorityOffset();
@@ -99,7 +99,7 @@ public class AutoBucket extends Module {
    @EventHandler(priority = -200)
    public void onItemUse(ItemUseEvent event) {
       if (fireballCooldown.getValue() && !event.isCancelled() && mc.player != null
-         && (mc.player.getOffHandStack().isOf(Items.FIRE_CHARGE) || mc.player.getMainHandStack().isOf(Items.FIRE_CHARGE))) {
+         && (mc.player.getOffhandItem().is(Items.FIRE_CHARGE) || mc.player.getMainHandItem().is(Items.FIRE_CHARGE))) {
          fireballCooldownTicks = 10;
       }
    }
@@ -107,20 +107,20 @@ public class AutoBucket extends Module {
    @EventHandler
    public void onRotationApplied(RotationAppliedEvent event) {
       Rotation rotation = RotationUtils.getRotation();
-      if (rotation == null || !rotationPending || mc.player == null || mc.interactionManager == null) {
+      if (rotation == null || !rotationPending || mc.player == null || mc.gameMode == null) {
          return;
       }
       BlockHitResult hit = ClientRayTraceUtil.getFacedBlock(rotation.yaw, rotation.pitch, AutoBucket::isIgnoredBlock);
       if (hit != null) {
          rotationPending = false;
-         mc.crosshairTarget = hit;
-         ActionResult result = mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+         mc.hitResult = hit;
+         InteractionResult result = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
          PacketOrderManager.rightClicking = true;
-         if (result.isAccepted()) {
-            mc.player.swingHand(Hand.MAIN_HAND);
+         if (result.consumesAction()) {
+            mc.player.swing(InteractionHand.MAIN_HAND);
          }
       }
-      if (mc.player.getInventory().getStack(mc.player.getInventory().selectedSlot).isOf(Items.BUCKET)) {
+      if (mc.player.getInventory().getItem(mc.player.getInventory().getSelectedSlot()).is(Items.BUCKET)) {
          collectWaterPending = true;
       }
       restoreSlot();
@@ -128,14 +128,14 @@ public class AutoBucket extends Module {
 
    @EventHandler
    public void onRotation(RotationEvent event) {
-      if (mc.player == null || mc.world == null || PlayerUtils.setbackTickCounter < 3) {
+      if (mc.player == null || mc.level == null || PlayerUtils.setbackTickCounter < 3) {
          return;
       }
       if (fireballCooldownTicks > 0) {
          fireballCooldownTicks--;
       }
       if (mc.player.isCreative() || Southside.INSTANCE.getModuleManager().getModuleByClass(LongJump.class).isEnabled()
-         || mc.player.isUsingItem() || mc.currentScreen != null) {
+         || mc.player.isUsingItem() || mc.screen != null) {
          return;
       }
 
@@ -151,7 +151,7 @@ public class AutoBucket extends Module {
                return;
             }
             LandingTarget target = selectLandingTarget(targets);
-            previousSlot = mc.player.getInventory().selectedSlot;
+            previousSlot = mc.player.getInventory().getSelectedSlot();
             aimBucketAt(waterSlot, target.position);
             collectWaterPending = true;
             return;
@@ -165,18 +165,18 @@ public class AutoBucket extends Module {
          return false;
       }
       float minimumFall = minDistance.getValue().floatValue();
-      if (mc.player.hasStatusEffect(StatusEffects.JUMP_BOOST)) {
-         StatusEffectInstance jumpBoost = mc.player.getStatusEffect(StatusEffects.JUMP_BOOST);
+      if (mc.player.hasEffect(MobEffects.JUMP_BOOST)) {
+         MobEffectInstance jumpBoost = mc.player.getEffect(MobEffects.JUMP_BOOST);
          if (jumpBoost != null) {
             minimumFall += jumpBoost.getAmplifier() + 1;
          }
       }
-      return mc.player.fallDistance > minimumFall && !mc.player.isInsideWaterOrBubbleColumn();
+      return mc.player.fallDistance > minimumFall && !mc.player.isInWater();
    }
 
    private boolean shouldExtinguishFire() {
-      return antiFire.getValue() && mc.player.isOnFire() && !mc.player.hasStatusEffect(StatusEffects.FIRE_RESISTANCE)
-         && !mc.player.isInsideWaterOrBubbleColumn() && !shouldPauseForCombat() && fireballCooldownTicks <= 0;
+      return antiFire.getValue() && mc.player.isOnFire() && !mc.player.hasEffect(MobEffects.FIRE_RESISTANCE)
+         && !mc.player.isInWater() && !shouldPauseForCombat() && fireballCooldownTicks <= 0;
    }
 
    private boolean shouldPauseForCombat() {
@@ -192,18 +192,18 @@ public class AutoBucket extends Module {
 
    private static List<LandingTarget> findLandingTargets() {
       List<LandingTarget> targets = new ArrayList<>();
-      Vec3d velocity = mc.player.getVelocity();
+      Vec3 velocity = mc.player.getDeltaMovement();
       int rangeX = (int)Math.ceil(velocity.x * velocity.x);
       int rangeY = (int)Math.ceil(velocity.y * velocity.y);
       int rangeZ = (int)Math.ceil(velocity.z * velocity.z);
-      BlockPos playerPosition = mc.player.getBlockPos();
-      Box playerBounds = mc.player.getBoundingBox();
+      BlockPos playerPosition = mc.player.blockPosition();
+      AABB playerBounds = mc.player.getBoundingBox();
       for (int x = -rangeX; x <= rangeX; x++) {
          for (int z = -rangeZ; z <= rangeZ; z++) {
             for (int depth = 0; depth <= rangeY; depth++) {
-               BlockPos position = playerPosition.add(x, 0, z).down(depth);
-               BlockState state = mc.world.getBlockState(position);
-               Box bounds = new Box(position).withMaxY(position.getY() + 3);
+               BlockPos position = playerPosition.offset(x, 0, z).below(depth);
+               BlockState state = mc.level.getBlockState(position);
+               AABB bounds = new AABB(position).setMaxY(position.getY() + 3);
                if (bounds.intersects(playerBounds) && !state.isAir()) {
                   targets.add(new LandingTarget(position, bounds));
                }
@@ -218,10 +218,10 @@ public class AutoBucket extends Module {
       Collections.reverse(targets);
       int highestY = targets.getFirst().position.getY();
       targets.removeIf(target -> target.position.getY() != highestY);
-      Box playerBounds = mc.player.getBoundingBox();
-      Vec3d feet = playerBounds.getCenter().withAxis(Axis.Y, playerBounds.minY);
-      targets.sort(Comparator.comparingDouble(target -> Vec3d.of(target.position).squaredDistanceTo(feet)));
-      targets.sort(Comparator.comparing(target -> !target.bounds.contains(mc.player.getPos())));
+      AABB playerBounds = mc.player.getBoundingBox();
+      Vec3 feet = playerBounds.getCenter().with(Axis.Y, playerBounds.minY);
+      targets.sort(Comparator.comparingDouble(target -> Vec3.atLowerCornerOf(target.position).distanceToSqr(feet)));
+      targets.sort(Comparator.comparing(target -> !target.bounds.contains(mc.player.position())));
       return targets.getFirst();
    }
 
@@ -230,16 +230,16 @@ public class AutoBucket extends Module {
       if (bucketSlot == -1 || !collectWaterPending) {
          return;
       }
-      previousSlot = mc.player.getInventory().selectedSlot;
-      int range = (int)Math.ceil(mc.player.getBlockInteractionRange());
-      BlockPos origin = mc.player.getBlockPos();
+      previousSlot = mc.player.getInventory().getSelectedSlot();
+      int range = (int)Math.ceil(mc.player.blockInteractionRange());
+      BlockPos origin = mc.player.blockPosition();
       List<BlockPos> sources = new ArrayList<>();
       for (int x = -range; x <= range; x++) {
          for (int y = -range; y <= range; y++) {
             for (int z = -range; z <= range; z++) {
-               BlockPos position = origin.add(x, y, z);
-               FluidState fluid = mc.player.getWorld().getFluidState(position);
-               if (fluid.isStill() && fluid.getFluid() == Fluids.WATER) {
+               BlockPos position = origin.offset(x, y, z);
+               FluidState fluid = mc.player.level().getFluidState(position);
+               if (fluid.isSource() && fluid.getType() == Fluids.WATER) {
                   sources.add(position);
                }
             }
@@ -254,13 +254,13 @@ public class AutoBucket extends Module {
 
    private void aimBucketAt(int slot, BlockPos target) {
       Rotation rotation = rotationToTop(target);
-      mc.player.getInventory().selectedSlot = slot;
+      mc.player.getInventory().setSelectedSlot(slot);
       RotationUtils.setRotation(rotation, rotationPriority());
       rotationPending = true;
    }
 
    private static Rotation rotationToTop(BlockPos position) {
-      Vec3d offset = RotationUtils.getRandomPointOnBlockFace(position, Direction.UP).subtract(mc.player.getEyePos());
+      Vec3 offset = RotationUtils.getRandomPointOnBlockFace(position, Direction.UP).subtract(mc.player.getEyePosition());
       float yaw = (float)Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90.0F;
       float pitch = (float)Math.toDegrees(-Math.atan2(offset.y, Math.sqrt(offset.x * offset.x + offset.z * offset.z)));
       return new Rotation(yaw, pitch);
@@ -274,19 +274,19 @@ public class AutoBucket extends Module {
 
    private static boolean isIgnoredBlock(BlockState state) {
       Block block = state.getBlock();
-      if (block instanceof FluidBlock) {
+      if (block instanceof LiquidBlock) {
          return false;
       }
-      return block instanceof PlantBlock || block instanceof SnowBlock || block instanceof AirBlock || block instanceof ShortPlantBlock;
+      return block instanceof VegetationBlock || block instanceof SnowLayerBlock || block instanceof AirBlock || block instanceof TallGrassBlock;
    }
 
    private void restoreSlot() {
       if (previousSlot != -1 && mc.player != null) {
-         mc.player.getInventory().selectedSlot = previousSlot;
+         mc.player.getInventory().setSelectedSlot(previousSlot);
          previousSlot = -1;
       }
    }
 
-   private record LandingTarget(BlockPos position, Box bounds) {}
+   private record LandingTarget(BlockPos position, AABB bounds) {}
 }
 

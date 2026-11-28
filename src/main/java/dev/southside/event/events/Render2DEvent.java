@@ -1,17 +1,17 @@
 package dev.southside.event.events;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class Render2DEvent {
-   public DrawContext drawContext;
+   public GuiGraphics drawContext;
    public float tickDelta;
 
-   public Render2DEvent(DrawContext drawContext, float tickDelta) {
+   public Render2DEvent(GuiGraphics drawContext, float tickDelta) {
       this.drawContext = drawContext;
       this.tickDelta = tickDelta;
    }
 
-   public DrawContext getDrawContext() {
+   public GuiGraphics getDrawContext() {
       return this.drawContext;
    }
 

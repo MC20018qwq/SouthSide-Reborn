@@ -1,6 +1,7 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -11,16 +12,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public class ItemTag extends Module {
    public final Slider scale = new Slider("Scale", 0.8F, 0.2F, 3.0F, 0.1F);
@@ -33,12 +33,12 @@ public class ItemTag extends Module {
 
    @EventHandler
    public void onRender(Render2DEvent event) {
-      if (mc.world == null || mc.player == null) {
+      if (mc.level == null || mc.player == null) {
          return;
       }
       for (DroppedItemGroup group : groupDroppedItems(event.getTickDelta())) {
-         Vec3d position = group.averagePosition().add(0.0, 0.5, 0.0);
-         Vec2f screen = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
+         Vec3 position = group.averagePosition().add(0.0, 0.5, 0.0);
+         Vec2 screen = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
          if (screen != null) {
             drawGroupTag(event.getDrawContext(), screen, group);
          }
@@ -48,15 +48,15 @@ public class ItemTag extends Module {
    private List<DroppedItemGroup> groupDroppedItems(float tickDelta) {
       List<DroppedItemGroup> groups = new ArrayList<>();
       double radius = mergeRadius.getValue().doubleValue();
-      for (Entity entity : mc.world.getEntities()) {
-         if (!(entity instanceof ItemEntity item) || item.isRemoved() || item.getStack().isEmpty()) {
+      for (Entity entity : mc.level.entitiesForRendering()) {
+         if (!(entity instanceof ItemEntity item) || item.isRemoved() || item.getItem().isEmpty()) {
             continue;
          }
-         Vec3d position = item.getLerpedPos(tickDelta);
+         Vec3 position = item.getPosition(tickDelta);
          DroppedItemGroup group = null;
          if (radius > 0.0) {
             for (DroppedItemGroup candidate : groups) {
-               if (candidate.averagePosition().squaredDistanceTo(position) <= radius * radius) {
+               if (candidate.averagePosition().distanceToSqr(position) <= radius * radius) {
                   group = candidate;
                   break;
                }
@@ -66,16 +66,16 @@ public class ItemTag extends Module {
             group = new DroppedItemGroup();
             groups.add(group);
          }
-         group.add(item.getStack(), position);
+         group.add(item.getItem(), position);
       }
       return groups;
    }
 
-   private void drawGroupTag(DrawContext context, Vec2f position, DroppedItemGroup group) {
+   private void drawGroupTag(GuiGraphics context, Vec2 position, DroppedItemGroup group) {
       List<TagLine> lines = group.buildLines();
       int textWidth = 0;
       for (TagLine line : lines) {
-         textWidth = Math.max(textWidth, mc.textRenderer.getWidth(line.text()));
+         textWidth = Math.max(textWidth, mc.font.width(line.text()));
       }
       if (textWidth <= 0) {
          return;
@@ -84,39 +84,39 @@ public class ItemTag extends Module {
       int height = 11 * lines.size() + 4;
       int left = -width / 2;
       int top = -(height + 2);
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
+      var matrices = context.pose();
+      matrices.pushMatrix();
       try {
-         matrices.translate(position.x, position.y, 0.0F);
+         matrices.translate(position.x, position.y);
          float tagScale = scale.getValue().floatValue();
-         matrices.scale(tagScale, tagScale, 1.0F);
-         int alpha = (int)(MathHelper.clamp(backgroundAlpha.getValue().floatValue(), 0.0F, 1.0F) * 255.0F);
+         matrices.scale(tagScale, tagScale);
+         int alpha = (int)(Mth.clamp(backgroundAlpha.getValue().floatValue(), 0.0F, 1.0F) * 255.0F);
          context.fill(left, top, left + width, top + height, alpha << 24);
          int y = top + 2;
          for (TagLine line : lines) {
-            int x = left + (width - mc.textRenderer.getWidth(line.text())) / 2;
-            context.drawText(mc.textRenderer, line.text(), x, y, line.color(), true);
+            int x = left + (width - mc.font.width(line.text())) / 2;
+            context.drawString(mc.font, line.text(), x, y, line.color(), true);
             y += 11;
          }
       } finally {
-         matrices.pop();
+         matrices.popMatrix();
       }
    }
 
    private static int getItemColor(ItemStack stack) {
-      if (stack.isOf(Items.DIAMOND)) {
+      if (stack.is(Items.DIAMOND)) {
          return -10308865;
       }
-      if (stack.isOf(Items.EMERALD) || stack.isOf(Items.SLIME_BALL)) {
+      if (stack.is(Items.EMERALD) || stack.is(Items.SLIME_BALL)) {
          return -10099826;
       }
-      boolean godWeapon = stack.getName().getString().contains("一刀")
+      boolean godWeapon = stack.getHoverName().getString().contains("一刀")
          || stack.getComponents().toString().contains("一刀")
-         || stack.isOf(Items.GOLDEN_AXE) && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) > 100;
-      if (godWeapon || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
+         || stack.is(Items.GOLDEN_AXE) && EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack) > 100;
+      if (godWeapon || stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
          return -9101;
       }
-      return stack.isOf(Items.END_CRYSTAL) ? -4027393 : -1;
+      return stack.is(Items.END_CRYSTAL) ? -4027393 : -1;
    }
 
    private static final class DroppedItemGroup {
@@ -126,12 +126,12 @@ public class ItemTag extends Module {
       private int sampleCount;
       private final Map<String, ItemCount> entries = new LinkedHashMap<>();
 
-      void add(ItemStack stack, Vec3d position) {
+      void add(ItemStack stack, Vec3 position) {
          sumX += position.x;
          sumY += position.y;
          sumZ += position.z;
          sampleCount++;
-         String name = stack.getName().getString();
+         String name = stack.getHoverName().getString();
          int color = getItemColor(stack);
          ItemCount entry = entries.computeIfAbsent(name, ignored -> new ItemCount(name, color));
          entry.count += stack.getCount();
@@ -140,8 +140,8 @@ public class ItemTag extends Module {
          }
       }
 
-      Vec3d averagePosition() {
-         return sampleCount == 0 ? Vec3d.ZERO : new Vec3d(sumX / sampleCount, sumY / sampleCount, sumZ / sampleCount);
+      Vec3 averagePosition() {
+         return sampleCount == 0 ? Vec3.ZERO : new Vec3(sumX / sampleCount, sumY / sampleCount, sumZ / sampleCount);
       }
 
       List<TagLine> buildLines() {

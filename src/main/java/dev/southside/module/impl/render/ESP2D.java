@@ -12,18 +12,18 @@ import dev.southside.orbit.EventHandler;
 import dev.southside.utils.render.FrustumUtil;
 import dev.southside.utils.render.WorldToScreen;
 import java.awt.Color;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.SlimeEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.GolemEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class ESP2D extends Module {
    private static final int OUTLINE_COLOR = 0x96000000;
@@ -55,12 +55,12 @@ public class ESP2D extends Module {
 
    @EventHandler
    public void onRender(Render2DEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       renderer.setupAndDraw(true, context -> {
-         for (Entity entity : mc.world.getEntities()) {
+         for (Entity entity : mc.level.entitiesForRendering()) {
             if (!shouldRenderEntity(entity) || !FrustumUtil.isEntityVisible(entity) || mc.player.distanceTo(entity) < 1.0F) {
                continue;
             }
@@ -89,17 +89,17 @@ public class ESP2D extends Module {
    }
 
    private ScreenBounds projectEntity(Entity entity, float tickDelta) {
-      Vec3d position = entity.getLerpedPos(tickDelta);
-      double halfWidth = entity.getWidth() / 1.5;
-      double height = entity.getHeight() + (entity.isSneaking() ? -0.3 : 0.2) + 0.05;
-      Box bounds = new Box(position.x - halfWidth, position.y, position.z - halfWidth,
+      Vec3 position = entity.getPosition(tickDelta);
+      double halfWidth = entity.getBbWidth() / 1.5;
+      double height = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
+      AABB bounds = new AABB(position.x - halfWidth, position.y, position.z - halfWidth,
          position.x + halfWidth, position.y + height, position.z + halfWidth);
       double left = Double.POSITIVE_INFINITY;
       double top = Double.POSITIVE_INFINITY;
       double right = Double.NEGATIVE_INFINITY;
       double bottom = Double.NEGATIVE_INFINITY;
       for (int corner = 0; corner < 8; corner++) {
-         Vec3d projected = WorldToScreen.worldToScreen(new Vec3d(
+         Vec3 projected = WorldToScreen.worldToScreen(new Vec3(
             (corner & 2) == 0 ? bounds.minX : bounds.maxX,
             (corner & 1) == 0 ? bounds.minY : bounds.maxY,
             (corner & 4) == 0 ? bounds.minZ : bounds.maxZ));
@@ -119,7 +119,7 @@ public class ESP2D extends Module {
       double left = bounds.left();
       double top = bounds.top();
       double bottom = bounds.bottom();
-      float ratio = entity.getMaxHealth() > 0.0F ? MathHelper.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
+      float ratio = entity.getMaxHealth() > 0.0F ? Mth.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
       if (entity.getHealth() > 0.0F) {
          renderer.drawRectOutlineD(context, left - 4.0, top - 0.5, 2.0, bounds.height() + 0.5, 0.5, OUTLINE_COLOR);
          renderer.fillRectBoundsD(context, left - 4.0, top - 0.5, left - 2.0, bottom + 0.5, 0x46000000);
@@ -135,7 +135,7 @@ public class ESP2D extends Module {
    }
 
    private void drawTag(NanoVGHelper renderer, long context, ScreenBounds bounds, Entity entity) {
-      String text = entity instanceof ItemEntity item ? item.getStack().getName().getString() : entity.getDisplayName().getString();
+      String text = entity instanceof ItemEntity item ? item.getItem().getHoverName().getString() : entity.getDisplayName().getString();
       float size = tagSize.getValue().floatValue();
       float width = renderer.getTextWidth(context, text, size, Fonts.WQY);
       float x = (float)((bounds.left() + bounds.right()) / 2.0) - width / 2.0F;
@@ -183,10 +183,10 @@ public class ESP2D extends Module {
       if (!(entity instanceof LivingEntity living)) {
          return droppedItems.getValue() && entity instanceof ItemEntity;
       }
-      boolean matchingType = players.getValue() && living instanceof PlayerEntity
-         || mobs.getValue() && (living instanceof MobEntity || living instanceof SlimeEntity)
-         || passives.getValue() && (living instanceof VillagerEntity || living instanceof GolemEntity)
-         || animals.getValue() && living instanceof AnimalEntity;
+      boolean matchingType = players.getValue() && living instanceof Player
+         || mobs.getValue() && (living instanceof Mob || living instanceof Slime)
+         || passives.getValue() && (living instanceof Villager || living instanceof AbstractGolem)
+         || animals.getValue() && living instanceof Animal;
       return matchingType && entity.isAlive() && (!entity.isInvisible() || invisible.getValue());
    }
 

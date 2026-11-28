@@ -1,5 +1,6 @@
 package dev.southside.render;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.southside.Southside;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
@@ -19,15 +20,14 @@ import javax.imageio.ImageReader;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageInputStream;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 public class StickerManager {
-   public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
+   public static final Minecraft minecraftClient = Minecraft.getInstance();
    public static final int DISPLAY_SIZE = 64;
    public static final String[] DEFAULT_STICKER_FILES = {
       "sh1t.gif",
@@ -137,7 +137,7 @@ public class StickerManager {
    }
 
    public static void destroyFrameTexture(StickerManager.StickerFrame frame) {
-      minecraftClient.getTextureManager().destroyTexture(frame.identifier);
+      minecraftClient.getTextureManager().release(frame.identifier);
    }
 
    public void loadGifSticker(String stickerName, File stickerFile) throws IOException {
@@ -205,9 +205,9 @@ public class StickerManager {
                delayMs = 100;
             }
 
-            Identifier frameTexture = Identifier.of("southside", "sticker/" + this.sanitizeTextureName(stickerName) + "_f" + frameIndex);
+            Identifier frameTexture = Identifier.fromNamespaceAndPath("southside", "sticker/" + this.sanitizeTextureName(stickerName) + "_f" + frameIndex);
             NativeImage nativeFrame = this.toNativeImage(canvas);
-            NativeImageBackedTexture frameTextureData = new NativeImageBackedTexture(nativeFrame);
+            DynamicTexture frameTextureData = new DynamicTexture(() -> "Southside sticker frame", nativeFrame);
             minecraftClient.execute(() -> registerGifTexture(frameTexture, frameTextureData));
             frames.add(new StickerManager.StickerFrame(frameTexture, delayMs));
             totalDurationMs += (long)delayMs;
@@ -256,8 +256,8 @@ public class StickerManager {
       return (lowercaseName.endsWith(".png") || lowercaseName.endsWith(".gif"));
    }
 
-   public static void registerGifTexture(Identifier textureId, NativeImageBackedTexture texture) {
-      minecraftClient.getTextureManager().registerTexture(textureId, texture);
+   public static void registerGifTexture(Identifier textureId, DynamicTexture texture) {
+      minecraftClient.getTextureManager().register(textureId, texture);
    }
 
    public int getGifDisposalMethod(IIOMetadata frameMetadata) {
@@ -290,7 +290,7 @@ public class StickerManager {
       for (int y = 0; y < height; y++) {
          for (int x = 0; x < width; x++) {
             int argb = sourceImage.getRGB(x, y);
-            nativeImage.setColorArgb(x, y, argb);
+            nativeImage.setPixel(x, y, argb);
          }
       }
 
@@ -326,11 +326,11 @@ public class StickerManager {
    }
 
    public void loadStaticSticker(String stickerName, File stickerFile) throws IOException {
-      Identifier textureId = Identifier.of("southside", "sticker/" + this.sanitizeTextureName(stickerName));
+      Identifier textureId = Identifier.fromNamespaceAndPath("southside", "sticker/" + this.sanitizeTextureName(stickerName));
 
       try (FileInputStream imageStream = new FileInputStream(stickerFile)) {
          NativeImage nativeImage = NativeImage.read(imageStream);
-         NativeImageBackedTexture texture = new NativeImageBackedTexture(nativeImage);
+         DynamicTexture texture = new DynamicTexture(() -> "Southside sticker", nativeImage);
          minecraftClient.execute(() -> registerStaticTexture(textureId, texture));
          StickerManager.StickerAnimation animation = new StickerManager.StickerAnimation();
          animation.frames = new StickerManager.StickerFrame[]{new StickerManager.StickerFrame(textureId, 0)};
@@ -342,8 +342,8 @@ public class StickerManager {
       }
    }
 
-   public static void registerStaticTexture(Identifier textureId, NativeImageBackedTexture texture) {
-      minecraftClient.getTextureManager().registerTexture(textureId, texture);
+   public static void registerStaticTexture(Identifier textureId, DynamicTexture texture) {
+      minecraftClient.getTextureManager().register(textureId, texture);
    }
 
    public List<String> getStickerNames() {

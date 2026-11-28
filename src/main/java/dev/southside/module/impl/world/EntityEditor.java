@@ -5,11 +5,11 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 
 public class EntityEditor extends Module {
    public final Dropdown model = new Dropdown(
@@ -44,7 +44,7 @@ public class EntityEditor extends Module {
       }
    }
 
-   public static EntityType<? extends MobEntity> getModelEntityType() {
+   public static EntityType<? extends Mob> getModelEntityType() {
       EntityEditor editor = getInstance();
       if (editor == null) {
          return EntityType.PIG;
@@ -79,7 +79,7 @@ public class EntityEditor extends Module {
       if (editor.allEntities.getValue()) {
          return entity instanceof LivingEntity;
       }
-      return editor.players.getValue() && entity instanceof PlayerEntity
-         || editor.mobs.getValue() && entity instanceof MobEntity;
+      return editor.players.getValue() && entity instanceof Player
+         || editor.mobs.getValue() && entity instanceof Mob;
    }
 }

@@ -19,14 +19,14 @@ import dev.southside.utils.types.Rotation;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.Comparator;
 import java.util.stream.StreamSupport;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 public class BowSpammer extends Module {
    private static final int AIM_TICKS = 3;
@@ -66,7 +66,7 @@ public class BowSpammer extends Module {
    public void onDisable() {
       if (minecraftClient.player != null) {
          if (this.state == BowSpamState.DRAWING) {
-            minecraftClient.options.useKey.setPressed(false);
+            minecraftClient.options.keyUse.setDown(false);
          }
          this.restoreSlot();
       }
@@ -82,7 +82,7 @@ public class BowSpammer extends Module {
    }
 
    public void resetState() {
-      minecraftClient.options.useKey.setPressed(false);
+      minecraftClient.options.keyUse.setDown(false);
       if (this.previousSlot != -1 && minecraftClient.player != null) {
          this.restoreSlot();
       }
@@ -91,7 +91,7 @@ public class BowSpammer extends Module {
 
    private void restoreSlot() {
       if (this.previousSlot != -1) {
-         minecraftClient.player.getInventory().selectedSlot = this.previousSlot;
+         minecraftClient.player.getInventory().setSelectedSlot(this.previousSlot);
          this.previousSlot = -1;
       }
    }
@@ -99,9 +99,9 @@ public class BowSpammer extends Module {
    @EventHandler
    public void onTick(TickEvent event) {
       if (event.getState() != Stage.PRE
-         || MinecraftClient.getInstance() == null
-         || MinecraftClient.getInstance().player == null
-         || MinecraftClient.getInstance().world == null) {
+         || Minecraft.getInstance() == null
+         || Minecraft.getInstance().player == null
+         || Minecraft.getInstance().level == null) {
          return;
       }
       NoSlow noSlow = Southside.INSTANCE.getModuleManager().getModuleByClass(NoSlow.class);
@@ -131,7 +131,7 @@ public class BowSpammer extends Module {
 
    @EventHandler(priority = -100)
    public void onUpdate(RotationEvent event) {
-      if (MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null) {
+      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
          return;
       }
       if ((this.state == BowSpamState.AIMING || this.state == BowSpamState.FIRING) && this.target != null && this.target.isAlive()) {
@@ -147,9 +147,9 @@ public class BowSpammer extends Module {
       if (minecraftClient.player == null || this.state != BowSpamState.FIRING || this.weaponType != RangedWeaponType.CROSSBOW) {
          return;
       }
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
       if (mainHand.getItem() instanceof CrossbowItem && CrossbowItem.isCharged(mainHand)) {
-         minecraftClient.interactionManager.interactItem(minecraftClient.player, Hand.MAIN_HAND);
+         minecraftClient.gameMode.useItem(minecraftClient.player, InteractionHand.MAIN_HAND);
          this.restoreSlot();
          this.aimTicks = 0;
          this.state = BowSpamState.IDLE;
@@ -169,7 +169,7 @@ public class BowSpammer extends Module {
          this.setSuffix("No Weapon");
          return;
       }
-      ItemStack stack = minecraftClient.player.getInventory().getStack(weaponSlot);
+      ItemStack stack = minecraftClient.player.getInventory().getItem(weaponSlot);
       if (stack.getItem() instanceof BowItem) {
          this.weaponType = RangedWeaponType.BOW;
       } else {
@@ -179,26 +179,26 @@ public class BowSpammer extends Module {
          }
          this.weaponType = RangedWeaponType.CROSSBOW;
          if (CrossbowItem.isCharged(stack)) {
-            if (minecraftClient.player.getInventory().selectedSlot != weaponSlot) {
-               this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
-               minecraftClient.player.getInventory().selectedSlot = weaponSlot;
+            if (minecraftClient.player.getInventory().getSelectedSlot() != weaponSlot) {
+               this.previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
+               minecraftClient.player.getInventory().setSelectedSlot(weaponSlot);
             }
             this.beginAiming();
             return;
          }
       }
-      if (minecraftClient.player.getInventory().selectedSlot == weaponSlot) {
+      if (minecraftClient.player.getInventory().getSelectedSlot() == weaponSlot) {
          this.beginDrawing();
       } else {
-         this.previousSlot = minecraftClient.player.getInventory().selectedSlot;
-         minecraftClient.player.getInventory().selectedSlot = weaponSlot;
+         this.previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
+         minecraftClient.player.getInventory().setSelectedSlot(weaponSlot);
          this.state = BowSpamState.SWAPPING;
          this.setSuffix("Swapping");
       }
    }
 
    private void onSwappingTick() {
-      if (!this.isRangedWeapon(minecraftClient.player.getMainHandStack())) {
+      if (!this.isRangedWeapon(minecraftClient.player.getMainHandItem())) {
          this.resetState();
          return;
       }
@@ -213,19 +213,19 @@ public class BowSpammer extends Module {
    private void beginDrawing() {
       this.state = BowSpamState.DRAWING;
       this.aimTicks = 0;
-      minecraftClient.options.useKey.setPressed(true);
+      minecraftClient.options.keyUse.setDown(true);
       this.setSuffix("Drawing");
    }
 
    private void onDrawingTick() {
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
       if (!this.isRangedWeapon(mainHand)) {
          this.resetState();
          return;
       }
       if (!minecraftClient.player.isUsingItem() && this.aimTicks > 1) {
          if (this.weaponType == RangedWeaponType.CROSSBOW && CrossbowItem.isCharged(mainHand)) {
-            minecraftClient.options.useKey.setPressed(false);
+            minecraftClient.options.keyUse.setDown(false);
             this.beginAiming();
          } else {
             this.resetState();
@@ -234,19 +234,19 @@ public class BowSpammer extends Module {
       }
       this.target = this.findTarget();
       if (this.target == null) {
-         minecraftClient.options.useKey.setPressed(false);
+         minecraftClient.options.keyUse.setDown(false);
          this.resetState();
          return;
       }
       this.aimTicks++;
       if (this.weaponType == RangedWeaponType.BOW) {
-         if (minecraftClient.player.getItemUseTime() >= 20) {
+         if (minecraftClient.player.getTicksUsingItem() >= 20) {
             this.beginAiming();
          } else {
-            this.setSuffix("Bow " + minecraftClient.player.getItemUseTime() + "/20");
+            this.setSuffix("Bow " + minecraftClient.player.getTicksUsingItem() + "/20");
          }
       } else if (CrossbowItem.isCharged(mainHand)) {
-         minecraftClient.options.useKey.setPressed(false);
+         minecraftClient.options.keyUse.setDown(false);
          this.beginAiming();
       } else {
          this.setSuffix("Loading...");
@@ -260,7 +260,7 @@ public class BowSpammer extends Module {
    }
 
    private void onAimingTick() {
-      ItemStack mainHand = minecraftClient.player.getMainHandStack();
+      ItemStack mainHand = minecraftClient.player.getMainHandItem();
       if (this.weaponType == RangedWeaponType.BOW) {
          if (!(mainHand.getItem() instanceof BowItem) || !minecraftClient.player.isUsingItem()) {
             this.resetState();
@@ -273,7 +273,7 @@ public class BowSpammer extends Module {
       this.target = this.findTarget();
       if (this.target == null) {
          if (this.weaponType == RangedWeaponType.BOW) {
-            minecraftClient.options.useKey.setPressed(false);
+            minecraftClient.options.keyUse.setDown(false);
          }
          this.resetState();
          return;
@@ -289,8 +289,8 @@ public class BowSpammer extends Module {
 
    private void onFiringTick() {
       if (this.weaponType == RangedWeaponType.BOW) {
-         minecraftClient.interactionManager.stopUsingItem(minecraftClient.player);
-         minecraftClient.options.useKey.setPressed(false);
+         minecraftClient.gameMode.releaseUsingItem(minecraftClient.player);
+         minecraftClient.options.keyUse.setDown(false);
          this.restoreSlot();
          this.aimTicks = 0;
          this.state = BowSpamState.IDLE;
@@ -317,7 +317,7 @@ public class BowSpammer extends Module {
       int chargedCrossbowSlot = -1;
       double bestChargedCrossbowScore = -1.0;
       for (int slot = 0; slot <= 8; slot++) {
-         ItemStack stack = minecraftClient.player.getInventory().getStack(slot);
+         ItemStack stack = minecraftClient.player.getInventory().getItem(slot);
          if (stack.isEmpty()) {
             continue;
          }
@@ -344,17 +344,17 @@ public class BowSpammer extends Module {
    }
 
    public LivingEntity findTarget() {
-      if (minecraftClient.world == null || minecraftClient.player == null) {
+      if (minecraftClient.level == null || minecraftClient.player == null) {
          return null;
       }
       double minimum = this.minRange.getValue().doubleValue();
       double maximum = this.maxRange.getValue().doubleValue();
-      return StreamSupport.stream(minecraftClient.world.getEntities().spliterator(), false)
+      return StreamSupport.stream(minecraftClient.level.entitiesForRendering().spliterator(), false)
          .filter(LivingEntity.class::isInstance)
          .map(LivingEntity.class::cast)
          .filter(TargetFilter::isValidTarget)
          .filter(entity -> isWithinRange(minimum, maximum, entity))
-         .filter(minecraftClient.player::canSee)
+         .filter(minecraftClient.player::hasLineOfSight)
          .filter(this::isInFov)
          .sorted(this.getTargetComparator())
          .findFirst()
@@ -378,12 +378,12 @@ public class BowSpammer extends Module {
    }
 
    public Rotation calculateBowRotation(LivingEntity entity) {
-      Vec3d lerpPosition = new Vec3d(entity.getLerpTargetX(), entity.getLerpTargetY(), entity.getLerpTargetZ());
+      Vec3 lerpPosition = (entity.getInterpolation() == null ? entity.position() : entity.getInterpolation().position());
       double distance = minecraftClient.player.distanceTo(entity);
       double predictedX = lerpPosition.x;
       double predictedZ = lerpPosition.z;
       if (this.predictMovement.getValue()) {
-         Vec3d velocity = new Vec3d(entity.getX() - entity.lastRenderX, entity.getY() - entity.lastRenderY, entity.getZ() - entity.lastRenderZ);
+         Vec3 velocity = new Vec3(entity.getX() - entity.xOld, entity.getY() - entity.yOld, entity.getZ() - entity.zOld);
          predictedX += velocity.x * distance * 0.8;
          predictedZ += velocity.z * distance * 0.8;
       }

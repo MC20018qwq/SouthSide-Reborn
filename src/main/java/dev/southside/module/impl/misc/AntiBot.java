@@ -8,16 +8,16 @@ import dev.southside.module.Module;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public class AntiBot extends Module {
    public static final Switch checkShop = new Switch("Check Shop", true);
    public static final Switch checkInvisible = new Switch("Check Invisible", true);
    public static final Switch checkLatestBot = new Switch("Check LatestBot", true);
-   private static final List<PlayerEntity> acceptedPlayers = new ArrayList<>();
+   private static final List<Player> acceptedPlayers = new ArrayList<>();
 
    @Override
    public void onDisable() {
@@ -32,10 +32,10 @@ public class AntiBot extends Module {
       if (!Southside.INSTANCE.getModuleManager().getModuleByClass(AntiBot.class).isEnabled()) {
          return false;
       }
-      if (!(entity instanceof PlayerEntity player)) {
+      if (!(entity instanceof Player player)) {
          return true;
       }
-      if (player.getGameProfile().getName().isEmpty() && checkShop.getValue()) {
+      if (player.getGameProfile().name().isEmpty() && checkShop.getValue()) {
          return true;
       }
       if (checkLatestBot.getValue()) {
@@ -43,15 +43,15 @@ public class AntiBot extends Module {
             return false;
          }
          boolean armorEmpty = true;
-         for (ItemStack armor : player.getInventory().armor) {
+         for (ItemStack armor : dev.southside.utils.EquipmentInventory.armor(player.getInventory())) {
             if (!armor.isEmpty()) {
                armorEmpty = false;
                break;
             }
          }
-         boolean handsEmpty = player.getMainHandStack().isEmpty() && player.getOffHandStack().isEmpty();
+         boolean handsEmpty = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
          if (armorEmpty && handsEmpty) {
-            float yaw = Math.abs(MathHelper.wrapDegrees(player.getYaw()));
+            float yaw = Math.abs(Mth.wrapDegrees(player.getYRot()));
             if (yaw <= 0.0F || Math.abs(yaw - 90.0F) <= 0.0F || Math.abs(yaw - 180.0F) <= 0.0F) {
                return true;
             }

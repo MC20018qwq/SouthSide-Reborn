@@ -3,7 +3,7 @@ package dev.southside.utils.render;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class ChromaJS {
    public static class Scale {
@@ -48,7 +48,7 @@ public class ChromaJS {
       }
 
       public int getColorRGB(double position) {
-         double progress = MathHelper.clamp(position, 0.0, 1.0);
+         double progress = Mth.clamp(position, 0.0, 1.0);
          int intervals = this.numColors - 1;
          int lowerIndex = (int)Math.floor(Math.max(0.0, progress * intervals - 0.001));
          float fraction = (float)((progress - (double)lowerIndex / intervals) * intervals);
@@ -108,7 +108,7 @@ public class ChromaJS {
       private Color hclToColor(float[] hcl) {
          int[] rgba = this.lch2rgb(hcl[2], hcl[1], hcl[0]);
          for (int channelIndex = 0; channelIndex < 3; channelIndex++) {
-            rgba[channelIndex] = MathHelper.clamp(rgba[channelIndex], 0, 255);
+            rgba[channelIndex] = Mth.clamp(rgba[channelIndex], 0, 255);
          }
          return new Color(rgba[0], rgba[1], rgba[2]);
       }

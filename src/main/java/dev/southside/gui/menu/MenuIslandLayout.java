@@ -2,10 +2,10 @@ package dev.southside.gui.menu;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The decorative island's block layout.
@@ -39,9 +39,9 @@ public final class MenuIslandLayout {
 
     private static List<Placement> createIsland() {
         List<Placement> blocks = new ArrayList<>(72);
-        BlockState grass = Blocks.GRASS_BLOCK.getDefaultState();
-        BlockState dirt = Blocks.DIRT.getDefaultState();
-        BlockState stone = Blocks.STONE.getDefaultState();
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
 
         // An uneven grass outline, with a clear front edge for the seated player.
         addIslandRow(blocks, grass, -1, -4, -2, 0);
@@ -62,12 +62,12 @@ public final class MenuIslandLayout {
         addIslandRow(blocks, stone, -4, -2, -1, -1);
         addIslandRow(blocks, stone, -4, -1, -1, 0);
 
-        blocks.add(new Placement(-1, 0, 0, Blocks.POPPY.getDefaultState()));
-        blocks.add(new Placement(2, 0, -1, Blocks.DANDELION.getDefaultState()));
-        blocks.add(new Placement(-3, 0, -2, Blocks.AZURE_BLUET.getDefaultState()));
-        blocks.add(new Placement(1, 0, -2, Blocks.SHORT_GRASS.getDefaultState()));
-        blocks.add(new Placement(0, 0, -3, Blocks.SHORT_GRASS.getDefaultState()));
-        blocks.add(new Placement(-3, 0, -1, Blocks.SHORT_GRASS.getDefaultState()));
+        blocks.add(new Placement(-1, 0, 0, Blocks.POPPY.defaultBlockState()));
+        blocks.add(new Placement(2, 0, -1, Blocks.DANDELION.defaultBlockState()));
+        blocks.add(new Placement(-3, 0, -2, Blocks.AZURE_BLUET.defaultBlockState()));
+        blocks.add(new Placement(1, 0, -2, Blocks.SHORT_GRASS.defaultBlockState()));
+        blocks.add(new Placement(0, 0, -3, Blocks.SHORT_GRASS.defaultBlockState()));
+        blocks.add(new Placement(-3, 0, -1, Blocks.SHORT_GRASS.defaultBlockState()));
         return List.copyOf(blocks);
     }
 
@@ -78,11 +78,11 @@ public final class MenuIslandLayout {
     private static List<Placement> createTree() {
         // Minecraft 1.21.4's ordinary oak: StraightTrunkPlacer(4, 2, 0) and
         // BlobFoliagePlacer(radius=2, offset=0, height=3), sampled once without a world.
-        Random random = Random.create(TREE_SEED);
+        RandomSource random = RandomSource.create(TREE_SEED);
         // Keep the bound-one draw: vanilla consumes it before sampling foliage corners.
         int trunkHeight = 4 + random.nextInt(3) + random.nextInt(1);
-        BlockState log = Blocks.OAK_LOG.getDefaultState();
-        BlockState leaves = Blocks.OAK_LEAVES.getDefaultState();
+        BlockState log = Blocks.OAK_LOG.defaultBlockState();
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState();
         List<Placement> blocks = new ArrayList<>(64);
         for (int y = 0; y < trunkHeight; y++) {
             blocks.add(new Placement(TREE_ROOT_X, y, TREE_ROOT_Z, log));

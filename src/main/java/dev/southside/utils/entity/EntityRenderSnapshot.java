@@ -1,6 +1,6 @@
 package dev.southside.utils.entity;
 
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.world.entity.LivingEntity;
 
 public class EntityRenderSnapshot {
    public LivingEntity entity;

@@ -4,31 +4,36 @@ import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
 import dev.southside.module.impl.render.PlayerAppearance;
 import java.util.function.Supplier;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.session.Session;
-import net.minecraft.client.util.DefaultSkinHelper;
-import net.minecraft.client.util.SkinTextures;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class MenuSkin {
     private GameProfile profile;
-    private Session session;
-    private Supplier<SkinTextures> accountSkin;
+    private User session;
+    private Supplier<PlayerSkin> accountSkin;
 
-    public SkinTextures get() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        Session currentSession = client.getSession();
+    private static boolean isOffline(User user) {
+        String token = user.getAccessToken();
+        return token == null || token.isBlank() || token.equals("0") || token.equals("-1");
+    }
+
+    public PlayerSkin get() {
+        Minecraft client = Minecraft.getInstance();
+        User currentSession = client.getUser();
         GameProfile currentProfile = client.getGameProfile();
         if (session != currentSession || !currentProfile.equals(profile)) {
             session = currentSession;
             profile = currentProfile;
-            accountSkin = currentSession.getAccountType() == Session.AccountType.LEGACY
-                    ? () -> DefaultSkinHelper.getSkinTextures(currentProfile)
-                    : client.getSkinProvider().getSkinTexturesSupplier(currentProfile);
+            accountSkin = isOffline(currentSession)
+                    ? () -> DefaultPlayerSkin.get(currentProfile)
+                    : client.getSkinManager().createLookup(currentProfile, false);
         }
-        SkinTextures skin = accountSkin.get();
-        if (currentSession.getAccountType() != Session.AccountType.LEGACY) return skin;
+        PlayerSkin skin = accountSkin.get();
+        if (!isOffline(currentSession)) return skin;
         PlayerAppearance appearance = Southside.INSTANCE.getModuleManager().getModuleByClass(PlayerAppearance.class);
         if (appearance == null) return skin;
-        return new SkinTextures(appearance.getMenuSkinTexture(), null, null, null, skin.model(), false);
+        return new PlayerSkin(new net.minecraft.core.ClientAsset.ResourceTexture(appearance.getMenuSkinTexture(), appearance.getMenuSkinTexture()), null, null, skin.model(), false);
     }
 }

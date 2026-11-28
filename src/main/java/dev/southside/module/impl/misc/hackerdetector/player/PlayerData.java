@@ -11,18 +11,18 @@ import dev.southside.utils.ChatUtils;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class PlayerData {
-   private final PlayerEntity player;
+   private final Player player;
    private float violationLevel;
    private boolean flagAnnouncementReady = true;
 
-   private Vec3d lastPosition;
+   private Vec3 lastPosition;
    private int blinkCounter;
    private int stutterCounter;
    private int lastBlinkTick = -1000;
@@ -46,12 +46,12 @@ public class PlayerData {
    private int lastTargetBlockY = -1;
    private int lastScaffoldSpeedFlagTick = -1000;
 
-   public PlayerData(PlayerEntity player) {
+   public PlayerData(Player player) {
       this.player = player;
-      lastPosition = player.getPos();
+      lastPosition = player.position();
    }
 
-   public PlayerEntity getPlayer() {
+   public Player getPlayer() {
       return player;
    }
 
@@ -71,11 +71,11 @@ public class PlayerData {
       flagAnnouncementReady = ready;
    }
 
-   public Vec3d getLastPosition() {
+   public Vec3 getLastPosition() {
       return lastPosition;
    }
 
-   public void setLastPosition(Vec3d position) {
+   public void setLastPosition(Vec3 position) {
       lastPosition = position;
    }
 
@@ -222,14 +222,14 @@ public class PlayerData {
    public void flagPlayer(float amount, String checkName) {
       HackerDetector detector = Southside.INSTANCE.getModuleManager().getModuleByClass(HackerDetector.class);
       violationLevel += amount;
-      if (detector.log.getValue() && MinecraftClient.getInstance().inGameHud != null) {
+      if (detector.log.getValue() && Minecraft.getInstance().gui != null) {
          String message = String.format("§7%s §cflagged §7%s §8(+%.1f, VL: %.1f)",
             player.getName().getString(), checkName, amount, violationLevel);
-         MinecraftClient.getInstance().inGameHud.getChatHud()
-            .addMessage(Text.empty().append(ChatUtils.chatPrefix).append(Text.literal(message)));
+         Minecraft.getInstance().gui.getChat()
+            .addMessage(Component.empty().append(ChatUtils.chatPrefix).append(Component.literal(message)));
       }
       if (detector.notification.getValue()
-         && (Module.minecraftClient.world != null || Module.minecraftClient.currentScreen instanceof OneUIScreen)) {
+         && (Module.minecraftClient.level != null || Module.minecraftClient.screen instanceof OneUIScreen)) {
          EaseInOutQuad progress = new EaseInOutQuad(3000, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send("HackerDetector", player.getName().getString() + " → " + checkName,
             Notification.iconInfo, 3000.0F, () -> Notification.getAnimationProgress(progress));

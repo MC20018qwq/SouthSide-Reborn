@@ -1,21 +1,21 @@
 package dev.southside.event.events;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.Event;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.state.ItemEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
 
 public class ItemEntityRenderEvent extends Event {
    private static final ItemEntityRenderEvent INSTANCE = new ItemEntityRenderEvent();
 
    public ItemEntityRenderState renderState;
-   public MatrixStack matrixStack;
-   public VertexConsumerProvider vertexConsumerProvider;
+   public PoseStack matrixStack;
+   public SubmitNodeCollector vertexConsumerProvider;
    public int light;
 
    public static ItemEntityRenderEvent prepare(
-      ItemEntityRenderState renderState, MatrixStack matrixStack,
-      VertexConsumerProvider vertexConsumerProvider, int light
+      ItemEntityRenderState renderState, PoseStack matrixStack,
+      SubmitNodeCollector vertexConsumerProvider, int light
    ) {
       INSTANCE.setCancelled(false);
       INSTANCE.renderState = renderState;

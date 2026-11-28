@@ -1,11 +1,11 @@
 package dev.southside.utils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 
 public interface ChatLogger {
    default void sendChat(String message, Object... arguments) {
@@ -13,11 +13,11 @@ public interface ChatLogger {
    }
 
    default void sendChatError(String message, Object... arguments) {
-      this.sendFormattedMessage(message, Formatting.RED, arguments);
+      this.sendFormattedMessage(message, ChatFormatting.RED, arguments);
    }
 
    default void sendChatGray(String message, Object... arguments) {
-      this.sendFormattedMessage(message, Formatting.GRAY, arguments);
+      this.sendFormattedMessage(message, ChatFormatting.GRAY, arguments);
    }
 
    default void sendChatPrefix(String message, Object... arguments) {
@@ -29,43 +29,43 @@ public interface ChatLogger {
    }
 
    default void sendChatErrorPlaceholder(String message, Object... arguments) {
-      this.sendPlaceholderMessage(message, Formatting.RED, arguments);
+      this.sendPlaceholderMessage(message, ChatFormatting.RED, arguments);
    }
 
    default void sendChatCaution(String message, Object... arguments) {
-      this.sendPlaceholderMessage(message, Formatting.RED, arguments);
+      this.sendPlaceholderMessage(message, ChatFormatting.RED, arguments);
    }
 
    default void sendChatGrayPlaceholder(String message, Object... arguments) {
-      this.sendPlaceholderMessage(message, Formatting.GRAY, arguments);
+      this.sendPlaceholderMessage(message, ChatFormatting.GRAY, arguments);
    }
 
-   private void sendFormattedMessage(String message, Formatting color, Object[] arguments) {
-      if (message == null || MinecraftClient.getInstance().inGameHud == null) {
+   private void sendFormattedMessage(String message, ChatFormatting color, Object[] arguments) {
+      if (message == null || Minecraft.getInstance().gui == null) {
          return;
       }
 
-      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-      MutableText prefix = Text.empty().append(ChatUtils.chatPrefix);
-      MutableText content = Text.literal(String.format(message, arguments));
+      ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+      MutableComponent prefix = Component.empty().append(ChatUtils.chatPrefix);
+      MutableComponent content = Component.literal(String.format(message, arguments));
       if (color != null) {
          content.setStyle(Style.EMPTY.withColor(color));
       }
       chatHud.addMessage(prefix.append(content));
    }
 
-   private void sendPlaceholderMessage(String message, Formatting color, Object[] arguments) {
-      if (message == null || MinecraftClient.getInstance().inGameHud == null) {
+   private void sendPlaceholderMessage(String message, ChatFormatting color, Object[] arguments) {
+      if (message == null || Minecraft.getInstance().gui == null) {
          return;
       }
 
-      ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-      MutableText prefix = Text.empty().append(ChatUtils.chatPrefix);
+      ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+      MutableComponent prefix = Component.empty().append(ChatUtils.chatPrefix);
       for (Object argument : arguments) {
          message = message.replaceFirst("\\{}", argument != null ? argument.toString() : "null");
       }
 
-      MutableText content = Text.literal(message);
+      MutableComponent content = Component.literal(message);
       if (color != null) {
          content.setStyle(Style.EMPTY.withColor(color));
       }

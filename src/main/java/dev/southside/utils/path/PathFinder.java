@@ -18,17 +18,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class PathFinder {
-   public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
+   public static final Minecraft minecraftClient = Minecraft.getInstance();
    public static final LinkedList<BlockPos> pathQueue = new LinkedList<>();
    public static volatile boolean active = false;
    public static final PathFinder INSTANCE = new PathFinder();
@@ -45,7 +45,7 @@ public class PathFinder {
    public final AtomicBoolean cancelled = new AtomicBoolean(false);
    public volatile BlockPos targetPos = null;
    public volatile Future<?> pathTask = null;
-   public Vec3d lastPosition = null;
+   public Vec3 lastPosition = null;
    public long lastMovedTime = 0L;
    public long lastRepathTime = 0L;
    public final AtomicBoolean followInProgress = new AtomicBoolean(false);
@@ -60,45 +60,45 @@ public class PathFinder {
       }
       active = false;
       if (minecraftClient.player != null) {
-         minecraftClient.options.forwardKey.setPressed(false);
-         minecraftClient.options.jumpKey.setPressed(false);
+         minecraftClient.options.keyUp.setDown(false);
+         minecraftClient.options.keyJump.setDown(false);
       }
    }
 
-   private static void sendMessage(String message, Formatting color) {
-      if (minecraftClient.inGameHud != null) {
-         minecraftClient.inGameHud.getChatHud().addMessage(
-            Text.empty().append(ChatUtils.chatPrefix).append(Text.literal(message).setStyle(Style.EMPTY.withColor(color)))
+   private static void sendMessage(String message, ChatFormatting color) {
+      if (minecraftClient.gui != null) {
+         minecraftClient.gui.getChat().addMessage(
+            Component.empty().append(ChatUtils.chatPrefix).append(Component.literal(message).setStyle(Style.EMPTY.withColor(color)))
          );
       }
    }
 
    public void notifyStitchFailed() {
       if (minecraftClient.player != null) {
-         sendMessage("[PathFinder] 最终拼接失败，尝试重新开始寻路", Formatting.RED);
+         sendMessage("[PathFinder] 最终拼接失败，尝试重新开始寻路", ChatFormatting.RED);
       }
       navigateTo(targetPos);
    }
 
    public static void notifyNoPath() {
       if (minecraftClient.player != null) {
-         sendMessage("[PathFinder] 无法找到到达目标的路径", Formatting.RED);
+         sendMessage("[PathFinder] 无法找到到达目标的路径", ChatFormatting.RED);
       }
    }
 
    public static void notifyError(Exception exception) {
       if (minecraftClient.player != null) {
-         sendMessage("[PathFinder] 寻路异常: " + exception.getMessage(), Formatting.RED);
+         sendMessage("[PathFinder] 寻路异常: " + exception.getMessage(), ChatFormatting.RED);
       }
    }
 
    public static void notifyReplanFailed() {
       if (minecraftClient.player != null) {
-         sendMessage("[PathFinder] 重新规划未找到路径", Formatting.RED);
+         sendMessage("[PathFinder] 重新规划未找到路径", ChatFormatting.RED);
       }
    }
 
-   public boolean isBlockedAhead(Vec3d position, double deltaX, double deltaZ) {
+   public boolean isBlockedAhead(Vec3 position, double deltaX, double deltaZ) {
       double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
       if (distance < 1.0E-6) {
          return false;
@@ -107,18 +107,18 @@ public class PathFinder {
       double directionZ = deltaZ / distance;
       BlockPos feet = new BlockPos((int) Math.floor(position.x + directionX * 0.6),
          (int) Math.floor(position.y), (int) Math.floor(position.z + directionZ * 0.6));
-      BlockPos head = feet.up(1);
-      boolean feetBlocked = !minecraftClient.world.getBlockState(feet).getCollisionShape(minecraftClient.world, feet).isEmpty();
-      boolean headBlocked = !minecraftClient.world.getBlockState(head).getCollisionShape(minecraftClient.world, head).isEmpty();
+      BlockPos head = feet.above(1);
+      boolean feetBlocked = !minecraftClient.level.getBlockState(feet).getCollisionShape(minecraftClient.level, feet).isEmpty();
+      boolean headBlocked = !minecraftClient.level.getBlockState(head).getCollisionShape(minecraftClient.level, head).isEmpty();
       return feetBlocked || headBlocked;
    }
 
    @EventHandler
    public void onUpdate(RotationEvent event) {
-      if (!active || minecraftClient.player == null || minecraftClient.world == null || minecraftClient.currentScreen != null) {
+      if (!active || minecraftClient.player == null || minecraftClient.level == null || minecraftClient.screen != null) {
          return;
       }
-      Vec3d position = minecraftClient.player.getPos();
+      Vec3 position = minecraftClient.player.position();
       BlockPos nearest = null;
       double nearestDistance = Double.MAX_VALUE;
       synchronized (pathQueue) {
@@ -127,13 +127,13 @@ public class PathFinder {
             return;
          }
          for (BlockPos point : pathQueue) {
-            double distance = position.squaredDistanceTo(point.toCenterPos());
+            double distance = position.distanceToSqr(point.getCenter());
             if (distance < nearestDistance) {
                nearestDistance = distance;
                nearest = point;
             }
          }
-         while (!pathQueue.isEmpty() && position.squaredDistanceTo(pathQueue.peek().toCenterPos()) < 0.2) {
+         while (!pathQueue.isEmpty() && position.distanceToSqr(pathQueue.peek().getCenter()) < 0.2) {
             pathQueue.poll();
          }
       }
@@ -148,7 +148,7 @@ public class PathFinder {
       if (lastPosition == null) {
          lastPosition = position;
          lastMovedTime = System.currentTimeMillis();
-      } else if (position.squaredDistanceTo(lastPosition) > 5.0E-4) {
+      } else if (position.distanceToSqr(lastPosition) > 5.0E-4) {
          lastPosition = position;
          lastMovedTime = System.currentTimeMillis();
       } else if (System.currentTimeMillis() - lastMovedTime > 1000L) {
@@ -163,34 +163,34 @@ public class PathFinder {
          synchronized (pathQueue) {
             pathQueue.poll();
             if (!pathQueue.isEmpty()) {
-               minecraftClient.options.jumpKey.setPressed(false);
+               minecraftClient.options.keyJump.setDown(false);
                return;
             }
          }
          if (isNearTarget(targetPos)) {
             active = false;
-            minecraftClient.options.forwardKey.setPressed(false);
-            minecraftClient.options.jumpKey.setPressed(false);
-            sendMessage("[PathFinder] 到达目标", Formatting.GRAY);
+            minecraftClient.options.keyUp.setDown(false);
+            minecraftClient.options.keyJump.setDown(false);
+            sendMessage("[PathFinder] 到达目标", ChatFormatting.GRAY);
          } else {
             schedulePathStitch();
-            minecraftClient.options.forwardKey.setPressed(false);
+            minecraftClient.options.keyUp.setDown(false);
          }
       } else {
          float yaw = (float) Math.toDegrees(Math.atan2(-deltaX, deltaZ));
          if (Southside.INSTANCE.getModuleManager().getModuleByClass(StrafeFix.class).isEnabled()) {
-            RotationUtils.rotationList.add(new Pair<>(new Rotation(yaw, minecraftClient.player.getPitch()), 0));
+            RotationUtils.rotationList.add(new Pair<>(new Rotation(yaw, minecraftClient.player.getXRot()), 0));
             RotationUtils.strafeFixMode = MoveFixMode.Strict;
          } else {
-            minecraftClient.player.setYaw(yaw);
+            minecraftClient.player.setYRot(yaw);
          }
          if (isBlockedAhead(position, deltaX, deltaZ)) {
             throttledRepath();
          } else {
-            if (deltaY > 0.5 && minecraftClient.player.isOnGround()) {
-               minecraftClient.player.jump();
+            if (deltaY > 0.5 && minecraftClient.player.onGround()) {
+               minecraftClient.player.jumpFromGround();
             }
-            minecraftClient.options.forwardKey.setPressed(true);
+            minecraftClient.options.keyUp.setDown(true);
          }
       }
    }
@@ -218,7 +218,7 @@ public class PathFinder {
       if (target == null) {
          return true;
       }
-      Vec3d position = minecraftClient.player.getPos();
+      Vec3 position = minecraftClient.player.position();
       double deltaX = position.x - (target.getX() + 0.5);
       double deltaZ = position.z - (target.getZ() + 0.5);
       double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
@@ -226,7 +226,7 @@ public class PathFinder {
       return horizontalDistance <= 0.7 && verticalDistance <= 0.9;
    }
 
-   public List<BlockPos> computePathSegments(World world, BlockPos start, BlockPos target, BlockPathFinder.PathfinderSettings settings) {
+   public List<BlockPos> computePathSegments(Level world, BlockPos start, BlockPos target, BlockPathFinder.PathfinderSettings settings) {
       if (world == null || start == null || target == null) {
          return null;
       }
@@ -292,17 +292,17 @@ public class PathFinder {
          return;
       }
       for (BlockPos point : visiblePath) {
-         Box box = new Box(point);
+         AABB box = new AABB(point);
          Render3D.boxLines(box, new Color(0, 200, 0, 120));
          Render3D.boxSides(box, new Color(0, 200, 0, 60));
       }
-      Box end = new Box(visiblePath.getLast());
+      AABB end = new AABB(visiblePath.getLast());
       Render3D.boxLines(end, new Color(255, 0, 0, 150));
       Render3D.boxSides(end, new Color(255, 0, 0, 100));
    }
 
    public void startPathingTo(BlockPos target) {
-      if (minecraftClient.player != null && minecraftClient.world != null) {
+      if (minecraftClient.player != null && minecraftClient.level != null) {
          stop();
          targetPos = target;
          cancelled.set(false);
@@ -316,7 +316,7 @@ public class PathFinder {
          settings.allowUnloadedChunks = true;
          settings.unloadedChunkPenalty = 6.0;
          settings.nearestSearchRadius = Math.max(settings.nearestSearchRadius, 12);
-         List<BlockPos> path = computePathSegments(minecraftClient.world, minecraftClient.player.getBlockPos(), targetPos, settings);
+         List<BlockPos> path = computePathSegments(minecraftClient.level, minecraftClient.player.blockPosition(), targetPos, settings);
          if (path != null && !path.isEmpty()) {
             minecraftClient.execute(() -> setPath(path));
          } else {
@@ -345,7 +345,7 @@ public class PathFinder {
          settings.allowUnloadedChunks = true;
          settings.unloadedChunkPenalty = 4.0;
          settings.nearestSearchRadius = Math.max(settings.nearestSearchRadius, 12);
-         List<BlockPos> path = computePathSegments(minecraftClient.world, minecraftClient.player.getBlockPos(), targetPos, settings);
+         List<BlockPos> path = computePathSegments(minecraftClient.level, minecraftClient.player.blockPosition(), targetPos, settings);
          if (path != null && !path.isEmpty()) {
             minecraftClient.execute(() -> setPath(path));
          } else {
@@ -361,7 +361,7 @@ public class PathFinder {
          BlockPathFinder.PathfinderSettings settings = new BlockPathFinder.PathfinderSettings();
          settings.allowUnloadedChunks = true;
          settings.unloadedChunkPenalty = 6.0;
-         List<BlockPos> path = computePathSegments(minecraftClient.world, minecraftClient.player.getBlockPos(), target, settings);
+         List<BlockPos> path = computePathSegments(minecraftClient.level, minecraftClient.player.blockPosition(), target, settings);
          if (path == null || path.isEmpty()) {
             minecraftClient.execute(PathFinder::notifyNoPath);
             return;

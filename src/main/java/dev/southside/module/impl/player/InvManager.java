@@ -35,43 +35,40 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
-import net.minecraft.block.FlowerBlock;
-import net.minecraft.block.PressurePlateBlock;
-import net.minecraft.block.SlabBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.FireworkRocketItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.HoeItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.PlayerHeadItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.WritableBookItem;
-import net.minecraft.item.WrittenBookItem;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FireworkRocketItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PlayerHeadItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.WritableBookItem;
+import net.minecraft.world.item.WrittenBookItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 
 public class InvManager extends Module {
    public static final TimerUtil clickDelay = new TimerUtil();
@@ -118,7 +115,7 @@ public class InvManager extends Module {
    private int ticksSinceItemUse;
    private boolean blockSprintWhileManaging;
    private MotionEvent silentPreMotion;
-   private ClientPlayerEntity lastSilentClickPlayer;
+   private LocalPlayer lastSilentClickPlayer;
    private int lastSilentClickAge = -1;
    private static boolean silentClickInProgress;
 
@@ -207,10 +204,10 @@ public class InvManager extends Module {
    @EventHandler
    public void onMovementInput(MovementInputEvent event) {
       if (blockSprintWhileManaging && mc.player != null) {
-         if (mc.options.jumpKey.isPressed() && mc.player.isOnGround()) {
+         if (mc.options.keyJump.isDown() && mc.player.onGround()) {
             return;
          }
-         mc.options.sprintKey.setPressed(false);
+         mc.options.keySprint.setDown(false);
          mc.player.setSprinting(false);
          event.setSprint(false);
       }
@@ -230,12 +227,12 @@ public class InvManager extends Module {
       if (event.getPhase() != Stage.PRE) {
          return;
       }
-      if (autoDisable.getValue() && mc.world != null && mc.player != null) {
+      if (autoDisable.getValue() && mc.level != null && mc.player != null) {
          if (!mc.player.isAlive()) {
             setEnabled(false);
             return;
          }
-         if (mc.player.age <= 1) {
+         if (mc.player.tickCount <= 1) {
             setEnabled(false);
             return;
          }
@@ -247,8 +244,8 @@ public class InvManager extends Module {
 
    @EventHandler(priority = Integer.MIN_VALUE)
    public void onPacket(PacketEvent event) {
-      if (event.getDirection() != PacketDirection.SEND || !(event.getPacket() instanceof PlayerMoveC2SPacket)
-         || event.isCancelled() || !mc.isOnThread()) {
+      if (event.getDirection() != PacketDirection.SEND || !(event.getPacket() instanceof ServerboundMovePlayerPacket)
+         || event.isCancelled() || !mc.isSameThread()) {
          return;
       }
       MotionEvent before = silentPreMotion;
@@ -261,7 +258,7 @@ public class InvManager extends Module {
 
    @EventHandler
    public void onRotation(RotationEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
       if (mc.player.isUsingItem()) {
@@ -277,24 +274,24 @@ public class InvManager extends Module {
    }
 
    private boolean isSilentMode() {
-      return !inventoryOnly.getValue() && mc.currentScreen == null;
+      return !inventoryOnly.getValue() && mc.screen == null;
    }
 
    private void manageInventory() {
-      if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+      if (mc.player == null || mc.level == null || mc.gameMode == null) {
          return;
       }
       if (isSilentMode()) {
          goldenAppleMergePending = false;
          if (!mc.player.isAlive() || mc.player.isSpectator() || mc.player.isUsingItem()
-            || !mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+            || !mc.player.inventoryMenu.getCarried().isEmpty()) {
             return;
          }
       }
-      if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
+      if (mc.player.containerMenu != mc.player.inventoryMenu) {
          return;
       }
-      if (!(mc.currentScreen instanceof OneConfigGui) && !areHotbarSlotsUnique()) {
+      if (!(mc.screen instanceof OneConfigGui) && !areHotbarSlotsUnique()) {
          sendChatInfo("[Inv]配置错误请检查");
          toggle();
          return;
@@ -305,15 +302,15 @@ public class InvManager extends Module {
       }
 
       boolean busy = mc.player.isUsingItem() || usedItemRecently
-         || KillAura.target != null && delay.getDouble() != 0.0 && mc.currentScreen == null;
+         || KillAura.target != null && delay.getDouble() != 0.0 && mc.screen == null;
       boolean canManage = !Stealer.hasClickedRecently()
          && !Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled()
-         && (inventoryOnly.getValue() ? mc.currentScreen instanceof InventoryScreen : !busy);
+         && (inventoryOnly.getValue() ? mc.screen instanceof InventoryScreen : !busy);
       if (!canManage) {
          goldenAppleMergePending = false;
          return;
       }
-      if (mc.currentScreen instanceof HandledScreen<?> screen && screen.getScreenHandler().syncId != mc.player.playerScreenHandler.syncId) {
+      if (mc.screen instanceof AbstractContainerScreen<?> screen && screen.getMenu().containerId != mc.player.inventoryMenu.containerId) {
          return;
       }
 
@@ -349,7 +346,7 @@ public class InvManager extends Module {
       return !enabled || usedSlots.add(hotbarSlot(setting));
    }
 
-   private boolean clickSlot(int slot, int button, SlotActionType action) {
+   private boolean clickSlot(int slot, int button, ClickType action) {
       boolean silent = isSilentMode();
       if (!silent && !Southside.INSTANCE.getModuleManager().getModuleByClass(Scaffold.class).isEnabled() && !noMove.getValue()) {
          blockSprintWhileManaging = true;
@@ -358,55 +355,55 @@ public class InvManager extends Module {
          return false;
       }
       if (silent) {
-         if (lastSilentClickPlayer == mc.player && lastSilentClickAge == mc.player.age) {
+         if (lastSilentClickPlayer == mc.player && lastSilentClickAge == mc.player.tickCount) {
             return false;
          }
          clickDelay.reset();
          clickSilentSlot(slot, button, action);
          return true;
       }
-      if (!inventoryOnly.getValue() && mc.player.lastSprinting) {
+      if (!inventoryOnly.getValue() && mc.player.wasSprinting) {
          return false;
       }
-      mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, button, action, mc.player);
+      mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, slot, button, action, mc.player);
       clickDelay.reset();
       if (!inventoryOnly.getValue()) {
-         mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(mc.player.playerScreenHandler.syncId));
+         mc.player.connection.send(new ServerboundContainerClosePacket(mc.player.inventoryMenu.containerId));
       }
       return true;
    }
 
-   private void clickSilentSlot(int slot, int button, SlotActionType action) {
+   private void clickSilentSlot(int slot, int button, ClickType action) {
       var player = mc.player;
-      var network = player.networkHandler;
-      int syncId = player.playerScreenHandler.syncId;
+      var network = player.connection;
+      int syncId = player.inventoryMenu.containerId;
       boolean sprinting = player.isSprinting();
-      boolean sneaking = player.isSneaking();
+      boolean sneaking = player.isShiftKeyDown();
       // Reserve the tick before sending so a partial failure cannot trigger a second action in this tick.
       lastSilentClickPlayer = player;
-      lastSilentClickAge = player.age;
+      lastSilentClickAge = player.tickCount;
       silentClickInProgress = true;
       try {
          if (sprinting) {
-            network.sendPacket(new ClientCommandC2SPacket(player, Mode.STOP_SPRINTING));
+            network.send(new ServerboundPlayerCommandPacket(player, Action.STOP_SPRINTING));
          }
          if (sneaking) {
-            network.sendPacket(new ClientCommandC2SPacket(player, Mode.RELEASE_SHIFT_KEY));
+            network.send(dev.southside.utils.network.PlayerInputPackets.withShift(player, false));
          }
          try {
-            mc.interactionManager.clickSlot(syncId, slot, button, action, player);
+            mc.gameMode.handleInventoryMouseClick(syncId, slot, button, action, player);
          } finally {
-            network.sendPacket(new CloseHandledScreenC2SPacket(syncId));
+            network.send(new ServerboundContainerClosePacket(syncId));
          }
       } finally {
          try {
             if (sneaking) {
-               network.sendPacket(new ClientCommandC2SPacket(player, Mode.PRESS_SHIFT_KEY));
+               network.send(dev.southside.utils.network.PlayerInputPackets.withShift(player, true));
             }
          } finally {
             try {
                if (sprinting) {
-                  network.sendPacket(new ClientCommandC2SPacket(player, Mode.START_SPRINTING));
+                  network.send(new ServerboundPlayerCommandPacket(player, Action.START_SPRINTING));
                }
             } finally {
                silentClickInProgress = false;
@@ -416,26 +413,26 @@ public class InvManager extends Module {
    }
 
    public static boolean isSilentClickInProgress() {
-      return silentClickInProgress && mc.isOnThread();
+      return silentClickInProgress && mc.isSameThread();
    }
 
    private void equipArmor() {
-      for (int armorSlot = 0; armorSlot < mc.player.getInventory().armor.size(); armorSlot++) {
-         ItemStack worn = mc.player.getInventory().armor.get(armorSlot);
-         if (!worn.isEmpty() && worn.getItem() instanceof ArmorItem) {
-            EquipmentSlot equipmentSlot = Objects.requireNonNull(worn.get(DataComponentTypes.EQUIPPABLE)).slot();
+      for (int armorSlot = 0; armorSlot < dev.southside.utils.EquipmentInventory.armor(mc.player.getInventory()).size(); armorSlot++) {
+         ItemStack worn = dev.southside.utils.EquipmentInventory.armor(mc.player.getInventory()).get(armorSlot);
+         if (!worn.isEmpty() && dev.southside.utils.ItemKinds.isArmor(worn.getItem())) {
+            EquipmentSlot equipmentSlot = Objects.requireNonNull(worn.get(DataComponents.EQUIPPABLE)).slot();
             if (bestArmorScore(equipmentSlot) > ItemUtil.getArmorScore(worn)) {
-               clickSlot(8 - armorSlot, 1, SlotActionType.THROW);
+               clickSlot(8 - armorSlot, 1, ClickType.THROW);
             }
          }
       }
-      for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
-         ItemStack candidate = mc.player.getInventory().main.get(slot);
-         if (!candidate.isEmpty() && candidate.getItem() instanceof ArmorItem) {
-            EquipmentSlot equipmentSlot = Objects.requireNonNull(candidate.get(DataComponentTypes.EQUIPPABLE)).slot();
+      for (int slot = 0; slot < mc.player.getInventory().getNonEquipmentItems().size(); slot++) {
+         ItemStack candidate = mc.player.getInventory().getNonEquipmentItems().get(slot);
+         if (!candidate.isEmpty() && dev.southside.utils.ItemKinds.isArmor(candidate.getItem())) {
+            EquipmentSlot equipmentSlot = Objects.requireNonNull(candidate.get(DataComponents.EQUIPPABLE)).slot();
             float score = ItemUtil.getArmorScore(candidate);
             if (bestArmorScore(equipmentSlot) == score && StealerItemUtil.getArmorScoreByEquipmentSlot(equipmentSlot) < score) {
-               clickSlot(toScreenSlot(slot), 0, SlotActionType.QUICK_MOVE);
+               clickSlot(toScreenSlot(slot), 0, ClickType.QUICK_MOVE);
             }
          }
       }
@@ -443,18 +440,18 @@ public class InvManager extends Module {
 
    private void manageOffhand() {
       if (goldenAppleMergePending) {
-         if (clickSlot(45, 0, SlotActionType.PICKUP)) {
+         if (clickSlot(45, 0, ClickType.PICKUP)) {
             goldenAppleMergePending = false;
          }
          return;
       }
-      ItemStack offhand = mc.player.getOffHandStack();
+      ItemStack offhand = mc.player.getOffhandItem();
       if (offhandItems.isMode("Golden Apple")) {
          int slot = findItem(Items.GOLDEN_APPLE);
          if (slot != -1) {
-            if (offhand.isOf(Items.GOLDEN_APPLE)) {
-               if (!isSilentMode() && offhand.getCount() + mc.player.getInventory().main.get(slot).getCount() <= 64
-                  && clickSlot(toScreenSlot(slot), 0, SlotActionType.PICKUP)) {
+            if (offhand.is(Items.GOLDEN_APPLE)) {
+               if (!isSilentMode() && offhand.getCount() + mc.player.getInventory().getNonEquipmentItems().get(slot).getCount() <= 64
+                  && clickSlot(toScreenSlot(slot), 0, ClickType.PICKUP)) {
                   goldenAppleMergePending = true;
                }
             } else {
@@ -463,12 +460,12 @@ public class InvManager extends Module {
          }
       } else if (offhandItems.isMode("Projectile")) {
          ItemStack best = bestStack(ItemUtil::isUsableThrowable, ItemStack::getCount);
-         if (best != null && (!(offhand.isOf(Items.EGG) || offhand.isOf(Items.SNOWBALL)) || offhand.getCount() < best.getCount())) {
+         if (best != null && (!(offhand.is(Items.EGG) || offhand.is(Items.SNOWBALL)) || offhand.getCount() < best.getCount())) {
             swapToOffhand(findStack(best));
          }
       } else if (offhandItems.isMode("Fishing Rod")) {
          int slot = findItem(Items.FISHING_ROD);
-         if (slot != -1 && !offhand.isOf(Items.FISHING_ROD)) {
+         if (slot != -1 && !offhand.is(Items.FISHING_ROD)) {
             swapToOffhand(slot);
          }
       } else if (offhandItems.isMode("Block")) {
@@ -485,7 +482,7 @@ public class InvManager extends Module {
       }
       if (switchBlock.getValue()) {
          int slot = hotbarSlot(blockSlot);
-         ItemStack current = mc.player.getInventory().main.get(slot);
+         ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
          ItemStack best = bestStack(ItemUtil::isValidPlacementBlock, ItemStack::getCount);
          if (best != null && (best.getCount() > current.getCount() || isRejectedBlock(current)) && !offhandItems.isMode("Block")) {
             swapItemIntoSlot(slot, best);
@@ -498,7 +495,7 @@ public class InvManager extends Module {
          sortWeapon();
       }
       if (switchPickaxe.getValue()) {
-         sortMiningTool(pickaxeSlot, ItemUtil::isUsablePickaxe, ItemUtil::getToolMiningScore, item -> item instanceof PickaxeItem);
+         sortMiningTool(pickaxeSlot, ItemUtil::isUsablePickaxe, ItemUtil::getToolMiningScore, item -> dev.southside.utils.ItemKinds.isPickaxe(item));
       }
       if (switchAxe.getValue()) {
          sortMiningTool(axeSlot, ItemUtil::isUsableAxe, ItemUtil::getToolMiningScore, item -> item instanceof AxeItem);
@@ -506,7 +503,7 @@ public class InvManager extends Module {
       if (switchRod.getValue() && !offhandItems.isMode("Fishing Rod")) {
          int slot = hotbarSlot(rodSlot);
          ItemStack rod = inventoryStacks().filter(ItemUtil::isUsableFishingRod).findAny().orElse(null);
-         if (!(mc.player.getInventory().main.get(slot).getItem() instanceof FishingRodItem)) {
+         if (!(mc.player.getInventory().getNonEquipmentItems().get(slot).getItem() instanceof FishingRodItem)) {
             swapItemIntoSlot(slot, rod);
          }
       }
@@ -542,7 +539,7 @@ public class InvManager extends Module {
 
    private void sortWeapon() {
       int slot = hotbarSlot(swordSlot);
-      ItemStack current = mc.player.getInventory().main.get(slot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
       ItemStack best = bestStack(ItemUtil::isSword, ItemUtil::getSwordAttackScore);
       ItemStack axe = bestStack(ItemUtil::isUsableSharpnessAxe, ItemUtil::getSharpnessAxeAttackScore);
       if (weaponScore(axe) > weaponScore(best)) {
@@ -556,7 +553,7 @@ public class InvManager extends Module {
    private void sortMiningTool(Slider setting, Predicate<ItemStack> filter, ToIntFunction<ItemStack> score, Predicate<Item> matchesToolType) {
       int slot = hotbarSlot(setting);
       ItemStack best = bestStack(filter, score);
-      ItemStack current = mc.player.getInventory().main.get(slot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
       if (best != null && matchesToolType.test(best.getItem())
          && (ItemUtil.getToolMiningSpeed(best) > ItemUtil.getToolMiningSpeed(current) || !matchesToolType.test(current.getItem()))) {
          swapItemIntoSlot(slot, best);
@@ -582,7 +579,7 @@ public class InvManager extends Module {
          choice = findPunchBow();
       }
       int slot = hotbarSlot(bowSlot);
-      ItemStack current = mc.player.getInventory().main.get(slot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
       if (choice.stack != null && choice.score.apply(choice.stack) > choice.score.apply(current)) {
          swapItemIntoSlot(slot, choice.stack);
       }
@@ -602,12 +599,12 @@ public class InvManager extends Module {
 
    private void discardUnwantedItems() {
       List<Integer> slots = new ArrayList<>();
-      for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
+      for (int slot = 0; slot < mc.player.getInventory().getNonEquipmentItems().size(); slot++) {
          slots.add(slot);
       }
       Collections.shuffle(slots);
       for (int slot : slots) {
-         ItemStack stack = mc.player.getInventory().main.get(slot);
+         ItemStack stack = mc.player.getInventory().getNonEquipmentItems().get(slot);
          if (!stack.isEmpty() && !shouldKeepItem(stack)) {
             dropItem(stack);
          }
@@ -616,30 +613,30 @@ public class InvManager extends Module {
 
    private void swapToOffhand(int inventorySlot) {
       if (inventorySlot != -1) {
-         clickSlot(toScreenSlot(inventorySlot), 40, SlotActionType.SWAP);
+         clickSlot(toScreenSlot(inventorySlot), 40, ClickType.SWAP);
       }
    }
 
    private void moveItemToSlot(int targetSlot, Item item) {
-      ItemStack current = mc.player.getInventory().main.get(targetSlot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(targetSlot);
       if (!canMoveInventoryStack(current)) {
          return;
       }
       int sourceSlot = findItem(item);
       if (sourceSlot != -1) {
-         ItemStack candidate = mc.player.getInventory().main.get(sourceSlot);
+         ItemStack candidate = mc.player.getInventory().getNonEquipmentItems().get(sourceSlot);
          if (current.getItem() != item || current.getCount() < candidate.getCount()) {
-            clickSlot(toScreenSlot(sourceSlot), targetSlot, SlotActionType.SWAP);
+            clickSlot(toScreenSlot(sourceSlot), targetSlot, ClickType.SWAP);
          }
       }
    }
 
    private void swapItemIntoSlot(int targetSlot, ItemStack stack) {
-      ItemStack current = mc.player.getInventory().main.get(targetSlot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(targetSlot);
       if (canMoveInventoryStack(current) && stack != current) {
          int sourceSlot = findStack(stack);
          if (sourceSlot != -1) {
-            clickSlot(toScreenSlot(sourceSlot), targetSlot, SlotActionType.SWAP);
+            clickSlot(toScreenSlot(sourceSlot), targetSlot, ClickType.SWAP);
          }
       }
    }
@@ -648,7 +645,7 @@ public class InvManager extends Module {
       if (stack != null && canMoveInventoryStack(stack)) {
          int slot = findStack(stack);
          if (slot != -1) {
-            clickSlot(toScreenSlot(slot), 1, SlotActionType.THROW);
+            clickSlot(toScreenSlot(slot), 1, ClickType.THROW);
          }
       }
    }
@@ -661,21 +658,21 @@ public class InvManager extends Module {
       if (StealerItemUtil.isValuableSpecialItem(stack)) {
          return true;
       }
-      if (stack.getName().getString().contains("点击使用")) {
+      if (stack.getHoverName().getString().contains("点击使用")) {
          return false;
       }
-      if (item instanceof ArmorItem) {
-         EquipmentSlot slot = Objects.requireNonNull(stack.get(DataComponentTypes.EQUIPPABLE)).slot();
+      if (dev.southside.utils.ItemKinds.isArmor(item)) {
+         EquipmentSlot slot = Objects.requireNonNull(stack.get(DataComponents.EQUIPPABLE)).slot();
          float score = ItemUtil.getArmorScore(stack);
          if (StealerItemUtil.getArmorScoreByEquipmentSlot(slot) >= score) {
             return false;
          }
          return !(score < bestArmorScore(slot));
       }
-      if (item instanceof SwordItem) {
+      if (dev.southside.utils.ItemKinds.isSword(item)) {
          return bestStack(ItemUtil::isSword, ItemUtil::getSwordAttackScore) == stack;
       }
-      if (item instanceof PickaxeItem) {
+      if (dev.southside.utils.ItemKinds.isPickaxe(item)) {
          return bestStack(ItemUtil::isUsablePickaxe, ItemUtil::getToolMiningScore) == stack;
       }
       if (item instanceof AxeItem && !ItemUtil.isSharpness8To49Axe(stack)) {
@@ -706,7 +703,7 @@ public class InvManager extends Module {
          return true;
       }
       if (item instanceof BlockItem block && (block.getBlock() instanceof SlabBlock || block.getBlock() instanceof FlowerBlock
-         || block.getBlock() instanceof PressurePlateBlock || block.getBlock() instanceof StairsBlock)) {
+         || block.getBlock() instanceof PressurePlateBlock || block.getBlock() instanceof StairBlock)) {
          return false;
       }
       return !(item == Items.PRISMARINE_SHARD || item == Items.GRAVEL || item == Items.FLINT
@@ -736,7 +733,7 @@ public class InvManager extends Module {
    }
 
    private static Stream<ItemStack> inventoryStacks() {
-      return Stream.concat(mc.player.getInventory().main.stream(), mc.player.getInventory().armor.stream());
+      return Stream.concat(mc.player.getInventory().getNonEquipmentItems().stream(), dev.southside.utils.EquipmentInventory.armor(mc.player.getInventory()).stream());
    }
 
    private static ItemStack bestStack(Predicate<ItemStack> filter, ToIntFunction<ItemStack> score) {
@@ -758,14 +755,14 @@ public class InvManager extends Module {
       if (stack.getItem() instanceof PlayerHeadItem) {
          return false;
       }
-      String name = stack.getName().getString();
+      String name = stack.getHoverName().getString();
       return !name.contains("Click") && !name.contains("Right") && !name.contains("点击") && !name.contains("Teleport")
          && !name.contains("使用") && !name.contains("传送") && !name.contains("再来");
    }
 
    private static boolean isRejectedBlock(ItemStack stack) {
       return stack != null && !stack.isEmpty() && stack.getItem() instanceof BlockItem block
-         && (!block.getBlock().getDefaultState().isFullCube(mc.world != null ? mc.world : EmptyBlockView.INSTANCE, BlockPos.ORIGIN)
+         && (!block.getBlock().defaultBlockState().isCollisionShapeFullBlock(mc.level != null ? mc.level : EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
             || Scaffold.invalidBlocks.contains(block.getBlock()));
    }
 
@@ -774,11 +771,11 @@ public class InvManager extends Module {
          return 0.0F;
       }
       float score = 0.0F;
-      if (stack.getItem() instanceof SwordItem || ItemUtil.isSharpness8To49Axe(stack)) {
-         double baseDamage = mc.player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE)
-            ? mc.player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE) : 0.0;
-         score += (float)stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT)
-            .applyOperations(baseDamage, EquipmentSlot.MAINHAND);
+      if (dev.southside.utils.ItemKinds.isSword(stack.getItem()) || ItemUtil.isSharpness8To49Axe(stack)) {
+         double baseDamage = mc.player.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
+            ? mc.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) : 0.0;
+         score += (float)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+            .compute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, baseDamage, EquipmentSlot.MAINHAND);
       }
       int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
       if (sharpness > 0) {
@@ -796,13 +793,13 @@ public class InvManager extends Module {
    }
 
    private static int findItem(Item item) {
-      return InventoryItemSearch.findSlotWithItem(0, mc.player.getInventory().main.size(), item);
+      return InventoryItemSearch.findSlotWithItem(0, mc.player.getInventory().getNonEquipmentItems().size(), item);
    }
 
    private static int findStack(ItemStack stack) {
       if (stack != null) {
-         for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
-            if (mc.player.getInventory().main.get(slot) == stack) {
+         for (int slot = 0; slot < mc.player.getInventory().getNonEquipmentItems().size(); slot++) {
+            if (mc.player.getInventory().getNonEquipmentItems().get(slot) == stack) {
                return slot;
             }
          }

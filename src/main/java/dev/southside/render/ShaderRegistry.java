@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Formatter;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.apache.commons.io.IOUtils;
 import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryStack;

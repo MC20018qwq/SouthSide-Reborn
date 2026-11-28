@@ -2,7 +2,7 @@ package dev.southside.mixin.entity;
 
 import dev.southside.Southside;
 import dev.southside.module.impl.render.Glow;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({Entity.class})
 public class MixinEntityGlow {
    @Inject(
-      method = {"Lnet/minecraft/entity/Entity;isGlowing()Z"},
+      method = {"Lnet/minecraft/world/entity/Entity;isCurrentlyGlowing()Z"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -25,7 +25,7 @@ public class MixinEntityGlow {
    }
 
    @Inject(
-      method = {"Lnet/minecraft/entity/Entity;getTeamColorValue()I"},
+      method = {"Lnet/minecraft/world/entity/Entity;getTeamColor()I"},
       at = {@At("HEAD")},
       cancellable = true
    )

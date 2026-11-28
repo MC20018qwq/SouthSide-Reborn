@@ -10,7 +10,7 @@ public class AttackCounter implements MinecraftInstance {
    public List<Integer> attackTicks = new ArrayList<>();
 
    public static boolean isExpired(Integer integer) {
-      return !(client.player.age >= integer && client.player.age - integer <= 20);
+      return !(client.player.tickCount >= integer && client.player.tickCount - integer <= 20);
    }
 
    @EventHandler
@@ -22,7 +22,7 @@ public class AttackCounter implements MinecraftInstance {
       if (client.player == null) {
          this.attackTicks.clear();
       } else {
-         this.attackTicks.add(client.player.age);
+         this.attackTicks.add(client.player.tickCount);
       }
    }
 

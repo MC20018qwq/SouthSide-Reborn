@@ -10,22 +10,22 @@ import dev.southside.utils.ChatUtils;
 import dev.southside.utils.network.PacketUtils;
 import dev.southside.utils.world.BedTeamColor;
 import dev.southside.utils.world.BlockEntityIterator;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BedBlockEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.entity.BedBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec3;
 
 public class TP2Bed extends Module {
    private static final int POSITION_GRACE_TICKS = 5;
@@ -36,7 +36,7 @@ public class TP2Bed extends Module {
    public final Switch debug = new Switch("Debug", false);
 
    private Session session;
-   private Vec3d targetPosition;
+   private Vec3 targetPosition;
    private int graceTicks;
    private boolean wasFlying;
    private boolean wasSpectating;
@@ -53,7 +53,7 @@ public class TP2Bed extends Module {
       activeInstance = this;
       resetTeleportState();
       bindSession();
-      awaitingRespawnPosition = minecraftClient.player == null || minecraftClient.player.isDead();
+      awaitingRespawnPosition = minecraftClient.player == null || minecraftClient.player.isDeadOrDying();
    }
 
    @Override
@@ -73,11 +73,11 @@ public class TP2Bed extends Module {
    }
 
    private void bindSession() {
-      ClientPlayNetworkHandler connection = minecraftClient.getNetworkHandler();
-      if (connection != null && minecraftClient.player != null && minecraftClient.world != null) {
+      ClientPacketListener connection = minecraftClient.getConnection();
+      if (connection != null && minecraftClient.player != null && minecraftClient.level != null) {
          wasFlying = minecraftClient.player.getAbilities().flying;
          wasSpectating = minecraftClient.player.isSpectator();
-         session = new Session(connection, minecraftClient.player, minecraftClient.world);
+         session = new Session(connection, minecraftClient.player, minecraftClient.level);
       }
    }
 
@@ -98,7 +98,7 @@ public class TP2Bed extends Module {
       this.lastOwnTeam = ownTeam;
       this.skippedOwnBeds = 0;
 
-      Vec3d playerPosition = current.player.getPos();
+      Vec3 playerPosition = current.player.position();
       BlockPos nearestBed = null;
       double nearestDistanceSquared = Double.POSITIVE_INFINITY;
       BlockEntityIterator blockEntities = new BlockEntityIterator();
@@ -108,19 +108,19 @@ public class TP2Bed extends Module {
             continue;
          }
 
-         BlockState state = current.world.getBlockState(blockEntity.getPos());
+         BlockState state = current.world.getBlockState(blockEntity.getBlockPos());
          if (!(state.getBlock() instanceof BedBlock)) {
             continue;
          }
 
-         BlockPos head = state.get(BedBlock.PART) == BedPart.HEAD
-            ? blockEntity.getPos().toImmutable()
-            : blockEntity.getPos().offset(state.get(BedBlock.FACING));
+         BlockPos head = state.getValue(BedBlock.PART) == BedPart.HEAD
+            ? blockEntity.getBlockPos().immutable()
+            : blockEntity.getBlockPos().relative(state.getValue(BedBlock.FACING));
          BlockState headState = current.world.getBlockState(head);
          int targetY = head.getY() + 1;
-         if (!(headState.getBlock() instanceof BedBlock) || headState.get(BedBlock.PART) != BedPart.HEAD
-            || targetY < current.world.getBottomY() || targetY >= current.world.getBottomY() + current.world.getHeight()
-            || !current.world.getWorldBorder().contains(head)) {
+         if (!(headState.getBlock() instanceof BedBlock) || headState.getValue(BedBlock.PART) != BedPart.HEAD
+            || targetY < current.world.getMinY() || targetY >= current.world.getMinY() + current.world.getHeight()
+            || !current.world.getWorldBorder().isWithinBounds(head)) {
             continue;
          }
 
@@ -130,7 +130,7 @@ public class TP2Bed extends Module {
             continue;
          }
 
-         double distanceSquared = playerPosition.squaredDistanceTo(Vec3d.ofCenter(head));
+         double distanceSquared = playerPosition.distanceToSqr(Vec3.atCenterOf(head));
          if (distanceSquared < nearestDistanceSquared) {
             nearestDistanceSquared = distanceSquared;
             nearestBed = head;
@@ -141,16 +141,16 @@ public class TP2Bed extends Module {
 
    public void teleportToBed() {
       Session current = session;
-      if (current == null || !current.isCurrent() || awaitingRespawnPosition || graceTicks > 0 || current.player.isDead()) {
+      if (current == null || !current.isCurrent() || awaitingRespawnPosition || graceTicks > 0 || current.player.isDeadOrDying()) {
          return;
       }
 
       BlockPos bed = findNearestBed();
       if (bed == null) {
          if (this.skippedOwnBeds > 0) {
-            ChatUtils.sendError(Text.literal("[TP2Bed] 只找到本方队伍颜色的床, 已跳过 " + this.skippedOwnBeds + " 张"));
+            ChatUtils.sendError(Component.literal("[TP2Bed] 只找到本方队伍颜色的床, 已跳过 " + this.skippedOwnBeds + " 张"));
          } else {
-            ChatUtils.sendError(Text.literal("[TP2Bed] 已加载区块中未找到床"));
+            ChatUtils.sendError(Component.literal("[TP2Bed] 已加载区块中未找到床"));
          }
          return;
       }
@@ -164,7 +164,7 @@ public class TP2Bed extends Module {
          debugMessage("本方床色: " + ownName + "(皮甲 " + armorText + ") / 目标床色: " + targetName);
       }
 
-      Vec3d destination = new Vec3d(bed.getX() + 0.5, bed.getY() + 1.0, bed.getZ() + 0.5);
+      Vec3 destination = new Vec3(bed.getX() + 0.5, bed.getY() + 1.0, bed.getZ() + 0.5);
       targetPosition = destination;
       graceTicks = POSITION_GRACE_TICKS;
       sendPosition(destination);
@@ -173,7 +173,7 @@ public class TP2Bed extends Module {
    }
 
    // 在原版收包方法切回客户端线程后调用，保持状态包和定位包的处理顺序。
-   public static void onServerAbilities(ClientPlayNetworkHandler connection, boolean flying) {
+   public static void onServerAbilities(ClientPacketListener connection, boolean flying) {
       TP2Bed module = activeFor(connection);
       if (module == null) {
          return;
@@ -186,15 +186,15 @@ public class TP2Bed extends Module {
       }
    }
 
-   public static void onServerGameMode(ClientPlayNetworkHandler connection, GameStateChangeS2CPacket packet) {
-      if (packet.getReason() != GameStateChangeS2CPacket.GAME_MODE_CHANGED) {
+   public static void onServerGameMode(ClientPacketListener connection, ClientboundGameEventPacket packet) {
+      if (packet.getEvent() != ClientboundGameEventPacket.CHANGE_GAME_MODE) {
          return;
       }
       TP2Bed module = activeFor(connection);
       if (module == null) {
          return;
       }
-      boolean spectating = (int)packet.getValue() == GameMode.SPECTATOR.getId();
+      boolean spectating = (int)packet.getParam() == GameType.SPECTATOR.getId();
       boolean spectatorEnded = module.wasSpectating && !spectating;
       module.wasSpectating = spectating;
       if (spectatorEnded) {
@@ -203,7 +203,7 @@ public class TP2Bed extends Module {
       }
    }
 
-   public static void beforeServerRespawn(ClientPlayNetworkHandler connection) {
+   public static void beforeServerRespawn(ClientPacketListener connection) {
       TP2Bed module = activeFor(connection);
       if (module != null) {
          module.resetTeleportState();
@@ -211,29 +211,29 @@ public class TP2Bed extends Module {
       }
    }
 
-   public static boolean onServerPosition(ClientPlayNetworkHandler connection, PlayerPositionLookS2CPacket packet) {
+   public static boolean onServerPosition(ClientPacketListener connection, ClientboundPlayerPositionPacket packet) {
       TP2Bed module = activeFor(connection);
-      if (module == null || module.graceTicks <= 0 || module.targetPosition == null || module.session.player.isDead()) {
+      if (module == null || module.graceTicks <= 0 || module.targetPosition == null || module.session.player.isDeadOrDying()) {
          return false;
       }
-      PacketUtils.sendPacketNoEvent(new TeleportConfirmC2SPacket(packet.teleportId()));
+      PacketUtils.sendPacketNoEvent(new ServerboundAcceptTeleportationPacket(packet.id()));
       sendPosition(module.targetPosition);
       holdPosition(module.session, module.targetPosition);
-      module.debugMessage("保持目标位置，确认传送 " + packet.teleportId());
+      module.debugMessage("保持目标位置，确认传送 " + packet.id());
       return true;
    }
 
-   public static void afterServerPosition(ClientPlayNetworkHandler connection) {
+   public static void afterServerPosition(ClientPacketListener connection) {
       TP2Bed module = activeFor(connection);
       if (module != null) {
          module.awaitingRespawnPosition = false;
       }
    }
 
-   private static TP2Bed activeFor(ClientPlayNetworkHandler connection) {
+   private static TP2Bed activeFor(ClientPacketListener connection) {
       TP2Bed module = activeInstance;
-      if (module == null || !module.isEnabled() || !minecraftClient.isOnThread()
-         || minecraftClient.getNetworkHandler() != connection) {
+      if (module == null || !module.isEnabled() || !minecraftClient.isSameThread()
+         || minecraftClient.getConnection() != connection) {
          return null;
       }
       if (module.session == null || !module.session.isCurrent()) {
@@ -251,7 +251,7 @@ public class TP2Bed extends Module {
          bindSession();
          return;
       }
-      if (current.player.isDead()) {
+      if (current.player.isDeadOrDying()) {
          awaitingRespawnPosition = true;
          targetPosition = null;
          graceTicks = 0;
@@ -273,25 +273,25 @@ public class TP2Bed extends Module {
       }
    }
 
-   private static void sendPosition(Vec3d position) {
-      PacketUtils.sendPacketNoEvent(new PositionAndOnGround(position.x, position.y, position.z, true, false));
+   private static void sendPosition(Vec3 position) {
+      PacketUtils.sendPacketNoEvent(new Pos(position.x, position.y, position.z, true, false));
    }
 
-   private static void holdPosition(Session current, Vec3d position) {
-      current.player.setPosition(position);
-      current.player.setVelocity(Vec3d.ZERO);
+   private static void holdPosition(Session current, Vec3 position) {
+      current.player.setPos(position);
+      current.player.setDeltaMovement(Vec3.ZERO);
    }
 
    private void debugMessage(String message) {
       if (debug.getValue()) {
-         ChatUtils.sendInfo(Text.literal("[TP2Bed] " + message));
+         ChatUtils.sendInfo(Component.literal("[TP2Bed] " + message));
       }
    }
 
-   private record Session(ClientPlayNetworkHandler connection, ClientPlayerEntity player, ClientWorld world) {
+   private record Session(ClientPacketListener connection, LocalPlayer player, ClientLevel world) {
       private boolean isCurrent() {
-         return connection == minecraftClient.getNetworkHandler() && connection.getConnection().isOpen()
-            && player == minecraftClient.player && world == minecraftClient.world;
+         return connection == minecraftClient.getConnection() && connection.getConnection().isConnected()
+            && player == minecraftClient.player && world == minecraftClient.level;
       }
    }
 }

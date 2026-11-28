@@ -28,42 +28,39 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.FireworkRocketItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.PlayerHeadItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.WritableBookItem;
-import net.minecraft.item.WrittenBookItem;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FireworkRocketItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PlayerHeadItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.WritableBookItem;
+import net.minecraft.world.item.WrittenBookItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class Stealer extends Module {
    private static final TimerUtil saveIntervalTimer = new TimerUtil();
@@ -100,7 +97,7 @@ public class Stealer extends Module {
 
    @EventHandler(priority = 1)
    public void onMotion(MotionEvent event) {
-      if (event.getPhase() == Stage.POST || mc.player == null || mc.world == null) {
+      if (event.getPhase() == Stage.POST || mc.player == null || mc.level == null) {
          return;
       }
       if (autoDisable.getValue()) {
@@ -108,14 +105,14 @@ public class Stealer extends Module {
             setEnabled(false);
             return;
          }
-         if (mc.player.age <= 1) {
+         if (mc.player.tickCount <= 1) {
             setEnabled(false);
          }
       }
 
-      Screen currentScreen = mc.currentScreen;
-      if (currentScreen instanceof GenericContainerScreen container) {
-         GenericContainerScreenHandler handler = container.getScreenHandler();
+      Screen currentScreen = mc.screen;
+      if (currentScreen instanceof ContainerScreen container) {
+         ChestMenu handler = container.getMenu();
          if (currentScreen != previousScreen) {
             saveIntervalTimer.reset();
             nextClickDelay = (long)startDelay.getValue().floatValue();
@@ -134,15 +131,15 @@ public class Stealer extends Module {
       previousScreen = currentScreen;
    }
 
-   private boolean isSupportedContainer(GenericContainerScreen container) {
+   private boolean isSupportedContainer(ContainerScreen container) {
       String title = container.getTitle().getString();
-      return title.equals(Text.translatable("container.chest").getString())
-         || title.equals(Text.translatable("container.chestDouble").getString())
+      return title.equals(Component.translatable("container.chest").getString())
+         || title.equals(Component.translatable("container.chestDouble").getString())
          || title.equals("Chest")
-         || enderChest.getValue() && title.equals(Text.translatable("container.enderchest").getString());
+         || enderChest.getValue() && title.equals(Component.translatable("container.enderchest").getString());
    }
 
-   private boolean stealInstantly(GenericContainerScreenHandler handler) {
+   private boolean stealInstantly(ChestMenu handler) {
       List<SlotOperation> operations = new ArrayList<>();
       buildStealOperations(operations, handler);
       if (operations.isEmpty()) {
@@ -174,35 +171,35 @@ public class Stealer extends Module {
    }
 
    private void executeOperation(SlotOperation operation) {
-      int syncId = mc.player.currentScreenHandler.syncId;
+      int syncId = mc.player.containerMenu.containerId;
       switch (operation.type) {
          case MOVE_TO_INVENTORY -> {
-            click(syncId, operation.sourceSlot, 40, SlotActionType.SWAP);
-            if (!mc.player.getOffHandStack().isEmpty()) {
-               click(syncId, operation.targetSlot, 40, SlotActionType.SWAP);
+            click(syncId, operation.sourceSlot, 40, ClickType.SWAP);
+            if (!mc.player.getOffhandItem().isEmpty()) {
+               click(syncId, operation.targetSlot, 40, ClickType.SWAP);
                if (doubleClick.getValue() && operation.stack != null && isPartialStack(operation.stack)) {
-                  click(syncId, operation.targetSlot, 0, SlotActionType.PICKUP);
-                  click(syncId, operation.targetSlot, 0, SlotActionType.PICKUP_ALL);
+                  click(syncId, operation.targetSlot, 0, ClickType.PICKUP);
+                  click(syncId, operation.targetSlot, 0, ClickType.PICKUP_ALL);
                   if (doubleClickHalf.getValue()) {
-                     click(syncId, operation.targetSlot, 0, SlotActionType.PICKUP);
+                     click(syncId, operation.targetSlot, 0, ClickType.PICKUP);
                   }
                }
             }
          }
-         case MOVE_TO_OFFHAND -> click(syncId, operation.sourceSlot, 40, SlotActionType.SWAP);
-         case QUICK_MOVE -> click(syncId, operation.sourceSlot, 0, SlotActionType.QUICK_MOVE);
+         case MOVE_TO_OFFHAND -> click(syncId, operation.sourceSlot, 40, ClickType.SWAP);
+         case QUICK_MOVE -> click(syncId, operation.sourceSlot, 0, ClickType.QUICK_MOVE);
          case SWAP_TO_HOTBAR -> swapAndQuickMove(syncId, operation.sourceSlot, operation.targetSlot);
       }
    }
 
-   private void stealWithDelay(GenericContainerScreenHandler handler) {
+   private void stealWithDelay(ChestMenu handler) {
       for (int slot : shuffledContainerSlots(handler)) {
-         ItemStack stack = handler.getSlot(slot).getStack();
+         ItemStack stack = handler.getSlot(slot).getItem();
          if (!shouldConsiderItem(stack) || !shouldStealItem(handler, stack) || !saveIntervalTimer.hasElapsed(nextClickDelay)) {
             continue;
          }
          OptionalInt hotbarSlot = invManagerBoost.getValue() ? findBoostSlot(stack) : OptionalInt.empty();
-         if (hotbarSlot.isPresent() && swapAndQuickMove(handler.syncId, slot, hotbarSlot.getAsInt())) {
+         if (hotbarSlot.isPresent() && swapAndQuickMove(handler.containerId, slot, hotbarSlot.getAsInt())) {
             resetClickDelay();
             break;
          }
@@ -211,20 +208,20 @@ public class Stealer extends Module {
          if (useSwap.getValue()) {
             int bufferSlot = findSwapBufferSlot();
             if (bufferSlot == -1 || bufferSlot + 18 >= 54) {
-               mc.player.closeHandledScreen();
-            } else if (stack.getMaxCount() <= 1) {
+               mc.player.closeContainer();
+            } else if (stack.getMaxStackSize() <= 1) {
                if (bufferSlot < 9) {
-                  click(handler.syncId, slot, bufferSlot, SlotActionType.SWAP);
+                  click(handler.containerId, slot, bufferSlot, ClickType.SWAP);
                } else {
-                  click(handler.syncId, bufferSlot + 18, 8, SlotActionType.SWAP);
-                  click(handler.syncId, slot, 8, SlotActionType.SWAP);
+                  click(handler.containerId, bufferSlot + 18, 8, ClickType.SWAP);
+                  click(handler.containerId, slot, 8, ClickType.SWAP);
                }
             } else if (multiStackTimer.hasElapsed(multiStackDelay.getValue().longValue())) {
-               click(handler.syncId, slot, 0, SlotActionType.QUICK_MOVE);
+               click(handler.containerId, slot, 0, ClickType.QUICK_MOVE);
                multiStackTimer.reset();
             }
          } else {
-            click(handler.syncId, slot, 0, SlotActionType.QUICK_MOVE);
+            click(handler.containerId, slot, 0, ClickType.QUICK_MOVE);
          }
          if (delayNextClick) {
             resetClickDelay();
@@ -236,7 +233,7 @@ public class Stealer extends Module {
    private void closeWhenReady() {
       if (closeDelayTimer.hasElapsed(closeDelay.getValue().intValue())) {
          Southside.INSTANCE.getChestTracker().flushOpenedChests();
-         mc.player.closeHandledScreen();
+         mc.player.closeContainer();
          closeDelayTimer.reset();
       }
    }
@@ -244,7 +241,7 @@ public class Stealer extends Module {
    private boolean finishInstantSteal() {
       if (saveIntervalTimer.hasElapsed(nextClickDelay)) {
          if (instant.getValue() && InventoryUtil.isInventoryFull(mc.player.getInventory())) {
-            mc.player.closeHandledScreen();
+            mc.player.closeContainer();
             sendChatCaution("The inventory is full while instant stealing.");
             sendChatCaution("Please clean your inventory and reopen the chest");
             return true;
@@ -265,20 +262,20 @@ public class Stealer extends Module {
       return !saveIntervalTimer.hasElapsed(RECENT_CLICK_WINDOW_MILLIS);
    }
 
-   private static void click(int syncId, int slot, int button, SlotActionType action) {
-      mc.interactionManager.clickSlot(syncId, slot, button, action, mc.player);
+   private static void click(int syncId, int slot, int button, ClickType action) {
+      mc.gameMode.handleInventoryMouseClick(syncId, slot, button, action, mc.player);
    }
 
-   private static List<Integer> shuffledContainerSlots(GenericContainerScreenHandler handler) {
+   private static List<Integer> shuffledContainerSlots(ChestMenu handler) {
       List<Integer> slots = new ArrayList<>();
-      for (int slot = 0; slot < handler.getRows() * 9; slot++) {
+      for (int slot = 0; slot < handler.getRowCount() * 9; slot++) {
          slots.add(slot);
       }
       Collections.shuffle(slots);
       return slots;
    }
 
-   private void buildStealOperations(List<SlotOperation> operations, GenericContainerScreenHandler handler) {
+   private void buildStealOperations(List<SlotOperation> operations, ChestMenu handler) {
       operations.clear();
       List<Integer> slots = shuffledContainerSlots(handler);
       boolean useFallback = true;
@@ -292,7 +289,7 @@ public class Stealer extends Module {
             if (hasSource(operations, slot) || hasSource(offhandOperations, slot)) {
                continue;
             }
-            ItemStack stack = handler.getSlot(slot).getStack();
+            ItemStack stack = handler.getSlot(slot).getItem();
             if (shouldConsiderItem(stack) && shouldStealItem(handler, stack)
                && (!invManagerBoost.getValue() || !addBoostOperation(operations, slot, stack))) {
                addAvailableQuickMove(operations, offhandOperations, slot, stack, 0);
@@ -304,7 +301,7 @@ public class Stealer extends Module {
       }
       if (useFallback) {
          for (int slot : slots) {
-            ItemStack stack = handler.getSlot(slot).getStack();
+            ItemStack stack = handler.getSlot(slot).getItem();
             if (shouldConsiderItem(stack) && shouldStealItem(handler, stack)
                && (!invManagerBoost.getValue() || !addBoostOperation(operations, slot, stack))) {
                addAvailableQuickMove(operations, List.of(), slot, stack, isPartialStack(stack) && smart.getValue() ? -1 : 0);
@@ -323,9 +320,9 @@ public class Stealer extends Module {
 
    private static void addAvailableQuickMove(List<SlotOperation> operations, List<SlotOperation> reserved,
                                              int sourceSlot, ItemStack stack, int targetSlot) {
-      for (Slot slot : mc.player.currentScreenHandler.slots) {
-         if (slot.inventory == mc.player.getInventory() && slot.getStack().isEmpty()
-            && !hasTarget(operations, slot.id) && !hasTarget(reserved, slot.id)) {
+      for (Slot slot : mc.player.containerMenu.slots) {
+         if (slot.container == mc.player.getInventory() && slot.getItem().isEmpty()
+            && !hasTarget(operations, slot.index) && !hasTarget(reserved, slot.index)) {
             operations.add(new SlotOperation(sourceSlot, targetSlot, OperationType.QUICK_MOVE, stack));
             break;
          }
@@ -336,7 +333,7 @@ public class Stealer extends Module {
       if (!invManage.getValue() || !instant.getValue()) {
          return false;
       }
-      if (!(mc.currentScreen instanceof GenericContainerScreen)) {
+      if (!(mc.screen instanceof ContainerScreen)) {
          return true;
       }
       InvManager manager = inventoryManager();
@@ -349,7 +346,7 @@ public class Stealer extends Module {
       }
       if (manager.switchBlock.getValue()) {
          int slot = inventorySlot(manager.blockSlot);
-         ItemStack current = mc.player.getInventory().main.get(slot);
+         ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
          ItemStack best = StealerItemUtil.findBestBlockStack();
          if (best != null && (best.getCount() > current.getCount() || isRejectedBlock(current))
             && !manager.offhandItems.isMode("Block")) {
@@ -363,20 +360,20 @@ public class Stealer extends Module {
          if (StealerItemUtil.getAxeScore(axe) > StealerItemUtil.getSwordScore(best)) {
             best = axe;
          }
-         ItemStack current = mc.player.getInventory().main.get(slot);
+         ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
          if (best != null && weaponScore(best) > weaponScore(current)) {
             addStackSwap(operations, slot, best);
          }
       }
       if (manager.switchPickaxe.getValue()) {
-         addMiningToolSwap(operations, inventorySlot(manager.pickaxeSlot), StealerItemUtil.findBestPickaxeStack(), PickaxeItem.class);
+         addMiningToolSwap(operations, inventorySlot(manager.pickaxeSlot), StealerItemUtil.findBestPickaxeStack(), dev.southside.utils.ItemKinds::isPickaxe);
       }
       if (manager.switchAxe.getValue()) {
-         addMiningToolSwap(operations, inventorySlot(manager.axeSlot), StealerItemUtil.findBestAxeStack(), AxeItem.class);
+         addMiningToolSwap(operations, inventorySlot(manager.axeSlot), StealerItemUtil.findBestAxeStack(), item -> item instanceof AxeItem);
       }
       if (manager.switchRod.getValue() && !manager.offhandItems.isMode("Fishing Rod")) {
          int slot = inventorySlot(manager.rodSlot);
-         if (!(mc.player.getInventory().main.get(slot).getItem() instanceof FishingRodItem)) {
+         if (!(mc.player.getInventory().getNonEquipmentItems().get(slot).getItem() instanceof FishingRodItem)) {
             addStackSwap(operations, slot, StealerItemUtil.findFishingRodStack());
          }
       }
@@ -400,16 +397,16 @@ public class Stealer extends Module {
       return true;
    }
 
-   private void addMiningToolSwap(List<SlotOperation> operations, int slot, ItemStack best, Class<? extends Item> toolType) {
-      ItemStack current = mc.player.getInventory().main.get(slot);
-      if (best != null && toolType.isInstance(best.getItem())
-         && (ItemUtil.getToolMiningSpeed(best) > ItemUtil.getToolMiningSpeed(current) || !toolType.isInstance(current.getItem()))) {
+   private void addMiningToolSwap(List<SlotOperation> operations, int slot, ItemStack best, java.util.function.Predicate<Item> toolType) {
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(slot);
+      if (best != null && toolType.test(best.getItem())
+         && (ItemUtil.getToolMiningSpeed(best) > ItemUtil.getToolMiningSpeed(current) || !toolType.test(current.getItem()))) {
          addStackSwap(operations, slot, best);
       }
    }
 
    private void addStackSwap(List<SlotOperation> operations, int inventorySlot, ItemStack stack) {
-      ItemStack current = mc.player.getInventory().main.get(inventorySlot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(inventorySlot);
       if (canMoveInventoryStack(current) && stack != current) {
          int sourceSlot = findContainerStack(stack);
          if (sourceSlot != -1) {
@@ -419,13 +416,13 @@ public class Stealer extends Module {
    }
 
    private void addItemSwap(List<SlotOperation> operations, int inventorySlot, Item item) {
-      ItemStack current = mc.player.getInventory().main.get(inventorySlot);
+      ItemStack current = mc.player.getInventory().getNonEquipmentItems().get(inventorySlot);
       if (!canMoveInventoryStack(current)) {
          return;
       }
       int sourceSlot = findContainerItem(item);
       if (sourceSlot != -1) {
-         ItemStack candidate = mc.player.currentScreenHandler.getSlot(sourceSlot).getStack();
+         ItemStack candidate = mc.player.containerMenu.getSlot(sourceSlot).getItem();
          if (current.getItem() != item || current.getCount() < candidate.getCount()) {
             operations.add(new SlotOperation(sourceSlot, toScreenSlot(inventorySlot), OperationType.MOVE_TO_INVENTORY, candidate));
          }
@@ -433,15 +430,15 @@ public class Stealer extends Module {
    }
 
    private void addOffhandOperation(List<SlotOperation> operations) {
-      if (!invManage.getValue() || !instant.getValue() || !(mc.currentScreen instanceof GenericContainerScreen container)) {
+      if (!invManage.getValue() || !instant.getValue() || !(mc.screen instanceof ContainerScreen container)) {
          return;
       }
       InvManager manager = inventoryManager();
-      ItemStack offhand = mc.player.getOffHandStack();
+      ItemStack offhand = mc.player.getOffhandItem();
       int sourceSlot = -1;
       if (manager.offhandItems.isMode("Golden Apple")) {
          sourceSlot = findContainerOrInventoryItem(Items.GOLDEN_APPLE);
-         if (sourceSlot != -1 && offhand != null && offhand.getCount() >= container.getScreenHandler().getSlot(sourceSlot).getStack().getCount()) {
+         if (sourceSlot != -1 && offhand != null && offhand.getCount() >= container.getMenu().getSlot(sourceSlot).getItem().getCount()) {
             return;
          }
       } else if (manager.offhandItems.isMode("Projectile")) {
@@ -449,7 +446,7 @@ public class Stealer extends Module {
             .filter(StealerItemUtil::isThrowableProjectile)
             .sorted(Comparator.comparingDouble(StealerItemUtil::getNegatedStackCount))
             .filter(StealerItemUtil::isInOtherInventory)
-            .map(Slot::getStack).findFirst().orElse(null);
+            .map(Slot::getItem).findFirst().orElse(null);
          if (best != null) {
             sourceSlot = findContainerStack(best);
          } else {
@@ -457,7 +454,7 @@ public class Stealer extends Module {
             sourceSlot = toScreenSlot(findInventoryStack(best));
          }
          if (sourceSlot != -1 && offhand != null && isProjectile(offhand)
-            && offhand.getCount() >= container.getScreenHandler().getSlot(sourceSlot).getStack().getCount()) {
+            && offhand.getCount() >= container.getMenu().getSlot(sourceSlot).getItem().getCount()) {
             return;
          }
       } else if (manager.offhandItems.isMode("Fishing Rod")) {
@@ -490,7 +487,7 @@ public class Stealer extends Module {
       if (!invManagerBoost.getValue() || stack == null || stack.isEmpty() || mc.player == null || !manager.areHotbarSlotsUnique()) {
          return OptionalInt.empty();
       }
-      int slot = boostSlot(manager.switchGoldenApple.getValue() && !manager.offhandItems.isMode("Golden Apple") && stack.isOf(Items.GOLDEN_APPLE),
+      int slot = boostSlot(manager.switchGoldenApple.getValue() && !manager.offhandItems.isMode("Golden Apple") && stack.is(Items.GOLDEN_APPLE),
          manager.goldenAppleSlot, current -> hasMore(stack, current));
       if (slot != -1) return OptionalInt.of(slot);
 
@@ -498,12 +495,12 @@ public class Stealer extends Module {
          manager.blockSlot, current -> !isBoostBlock(current) || stack.getCount() > current.getCount());
       if (slot != -1) return OptionalInt.of(slot);
 
-      slot = boostSlot(manager.switchSword.getValue() && (stack.getItem() instanceof SwordItem || ItemUtil.isSharpness8To49Axe(stack)),
+      slot = boostSlot(manager.switchSword.getValue() && (dev.southside.utils.ItemKinds.isSword(stack.getItem()) || ItemUtil.isSharpness8To49Axe(stack)),
          manager.swordSlot, current -> meleeScore(stack) > meleeScore(current));
       if (slot != -1) return OptionalInt.of(slot);
 
-      slot = boostSlot(manager.switchPickaxe.getValue() && stack.getItem() instanceof PickaxeItem, manager.pickaxeSlot,
-         current -> ItemUtil.getToolMiningSpeed(stack) > (current.getItem() instanceof PickaxeItem ? ItemUtil.getToolMiningSpeed(current) : 0.0F));
+      slot = boostSlot(manager.switchPickaxe.getValue() && dev.southside.utils.ItemKinds.isPickaxe(stack.getItem()), manager.pickaxeSlot,
+         current -> ItemUtil.getToolMiningSpeed(stack) > (dev.southside.utils.ItemKinds.isPickaxe(current.getItem()) ? ItemUtil.getToolMiningSpeed(current) : 0.0F));
       if (slot != -1) return OptionalInt.of(slot);
 
       slot = boostSlot(manager.switchAxe.getValue() && stack.getItem() instanceof AxeItem && !ItemUtil.isSharpness8To49Axe(stack), manager.axeSlot,
@@ -518,11 +515,11 @@ public class Stealer extends Module {
          manager.bowSlot, current -> bowScore(manager, stack) > 0.0F && bowScore(manager, stack) > bowScore(manager, current));
       if (slot != -1) return OptionalInt.of(slot);
 
-      slot = boostSlot(manager.switchEnderPearl.getValue() && stack.isOf(Items.ENDER_PEARL), manager.enderPearlSlot, current -> hasMore(stack, current));
+      slot = boostSlot(manager.switchEnderPearl.getValue() && stack.is(Items.ENDER_PEARL), manager.enderPearlSlot, current -> hasMore(stack, current));
       if (slot != -1) return OptionalInt.of(slot);
-      slot = boostSlot(manager.switchWaterBucket.getValue() && stack.isOf(Items.WATER_BUCKET), manager.waterBucketSlot, current -> hasMore(stack, current));
+      slot = boostSlot(manager.switchWaterBucket.getValue() && stack.is(Items.WATER_BUCKET), manager.waterBucketSlot, current -> hasMore(stack, current));
       if (slot != -1) return OptionalInt.of(slot);
-      slot = boostSlot(manager.switchFireball.getValue() && stack.isOf(Items.FIRE_CHARGE), manager.fireballSlot, current -> hasMore(stack, current));
+      slot = boostSlot(manager.switchFireball.getValue() && stack.is(Items.FIRE_CHARGE), manager.fireballSlot, current -> hasMore(stack, current));
       if (slot != -1) return OptionalInt.of(slot);
       slot = boostSlot(InvManager.isKeepEggsSnowballsEnabled() && manager.switchEggsSnowballs.getValue()
          && !manager.offhandItems.isMode("Projectile") && isProjectile(stack), manager.eggsSnowballsSlot,
@@ -535,12 +532,12 @@ public class Stealer extends Module {
          return -1;
       }
       int slot = Math.max(1, Math.min(9, Math.round(setting.getValue().floatValue()))) - 1;
-      return shouldReplace.test(mc.player.getInventory().main.get(slot)) ? slot : -1;
+      return shouldReplace.test(mc.player.getInventory().getNonEquipmentItems().get(slot)) ? slot : -1;
    }
 
-   private boolean isContainerFinished(GenericContainerScreenHandler handler) {
-      for (int slot = 0; slot < handler.getRows() * 9; slot++) {
-         ItemStack stack = handler.getSlot(slot).getStack();
+   private boolean isContainerFinished(ChestMenu handler) {
+      for (int slot = 0; slot < handler.getRowCount() * 9; slot++) {
+         ItemStack stack = handler.getSlot(slot).getItem();
          if (!stack.isEmpty() && shouldConsiderItem(stack) && shouldStealItem(handler, stack)) {
             return false;
          }
@@ -548,26 +545,26 @@ public class Stealer extends Module {
       return true;
    }
 
-   private boolean shouldStealItem(GenericContainerScreenHandler handler, ItemStack stack) {
+   private boolean shouldStealItem(ChestMenu handler, ItemStack stack) {
       if (StealerItemUtil.isValuableSpecialItem(stack) || ItemUtil.isSharpness8To49Axe(stack)) {
          return true;
       }
-      for (int slot = 0; slot < handler.getRows() * 9; slot++) {
-         ItemStack other = handler.getSlot(slot).getStack();
-         if (stack.getItem() instanceof ArmorItem && other.getItem() instanceof ArmorItem) {
-            EquipmentSlot equipmentSlot = Objects.requireNonNull(stack.get(DataComponentTypes.EQUIPPABLE)).slot();
+      for (int slot = 0; slot < handler.getRowCount() * 9; slot++) {
+         ItemStack other = handler.getSlot(slot).getItem();
+         if (dev.southside.utils.ItemKinds.isArmor(stack.getItem()) && dev.southside.utils.ItemKinds.isArmor(other.getItem())) {
+            EquipmentSlot equipmentSlot = Objects.requireNonNull(stack.get(DataComponents.EQUIPPABLE)).slot();
             float score = ItemUtil.getArmorScore(stack);
             if (StealerItemUtil.getArmorScoreByEquipmentSlot(equipmentSlot) >= score) {
                return false;
             }
             return !(score < bestInventoryScore(candidate -> ItemUtil.isArmorForSlot(equipmentSlot, candidate), ItemUtil::getArmorScore));
          }
-         if (stack.getItem() instanceof SwordItem && other.getItem() instanceof SwordItem) {
+         if (dev.southside.utils.ItemKinds.isSword(stack.getItem()) && dev.southside.utils.ItemKinds.isSword(other.getItem())) {
             if (ItemUtil.getSwordAttackDamage(other) > ItemUtil.getSwordAttackDamage(stack)) {
                return false;
             }
          } else {
-            boolean sameToolType = stack.getItem() instanceof PickaxeItem && other.getItem() instanceof PickaxeItem
+            boolean sameToolType = dev.southside.utils.ItemKinds.isPickaxe(stack.getItem()) && dev.southside.utils.ItemKinds.isPickaxe(other.getItem())
                || stack.getItem() instanceof AxeItem && other.getItem() instanceof AxeItem
                || stack.getItem() instanceof ShovelItem && other.getItem() instanceof ShovelItem;
             if (sameToolType && ItemUtil.getToolMiningSpeed(other) > ItemUtil.getToolMiningSpeed(stack)) {
@@ -586,14 +583,14 @@ public class Stealer extends Module {
       if (StealerItemUtil.isValuableSpecialItem(stack) || ItemUtil.isSharpness8To49Axe(stack)) {
          return true;
       }
-      if (item instanceof ArmorItem) {
-         EquipmentSlot slot = Objects.requireNonNull(stack.get(DataComponentTypes.EQUIPPABLE)).slot();
+      if (dev.southside.utils.ItemKinds.isArmor(item)) {
+         EquipmentSlot slot = Objects.requireNonNull(stack.get(DataComponents.EQUIPPABLE)).slot();
          return !(ItemUtil.getArmorScore(stack) <= bestInventoryScore(candidate -> ItemUtil.isArmorForSlot(slot, candidate), ItemUtil::getArmorScore));
       }
-      if (item instanceof SwordItem) {
+      if (dev.southside.utils.ItemKinds.isSword(item)) {
          return !(ItemUtil.getSwordAttackDamage(stack) <= bestInventoryScore(ItemUtil::isSword, ItemUtil::getSwordAttackDamage));
       }
-      if (item instanceof PickaxeItem) {
+      if (dev.southside.utils.ItemKinds.isPickaxe(item)) {
          return !(ItemUtil.getToolMiningSpeed(stack) <= bestInventoryScore(ItemUtil::isUsablePickaxe, ItemUtil::getToolMiningSpeed));
       }
       if (item instanceof AxeItem) {
@@ -646,7 +643,7 @@ public class Stealer extends Module {
    }
 
    private static Stream<ItemStack> inventoryStacks() {
-      return Stream.concat(mc.player.getInventory().main.stream(), mc.player.getInventory().armor.stream());
+      return Stream.concat(mc.player.getInventory().getNonEquipmentItems().stream(), dev.southside.utils.EquipmentInventory.armor(mc.player.getInventory()).stream());
    }
 
    private static float bestInventoryScore(Predicate<ItemStack> filter, Function<ItemStack, Float> score) {
@@ -659,7 +656,7 @@ public class Stealer extends Module {
 
    private static int containerItemCount(Item item) {
       return StealerItemUtil.getAllSlots().stream().filter(StealerItemUtil::isInOtherInventory)
-         .filter(slot -> slot.getStack().getItem() == item).mapToInt(slot -> slot.getStack().getCount()).sum();
+         .filter(slot -> slot.getItem().getItem() == item).mapToInt(slot -> slot.getItem().getCount()).sum();
    }
 
    private static InvManager inventoryManager() {
@@ -673,14 +670,14 @@ public class Stealer extends Module {
       if (stack.getItem() instanceof PlayerHeadItem) {
          return false;
       }
-      String name = stack.getName().getString();
+      String name = stack.getHoverName().getString();
       return !name.contains("Click") && !name.contains("Right") && !name.contains("点击") && !name.contains("Teleport")
          && !name.contains("使用") && !name.contains("传送") && !name.contains("再来");
    }
 
    private static boolean isRejectedBlock(ItemStack stack) {
       return stack != null && !stack.isEmpty() && stack.getItem() instanceof BlockItem block
-         && (!block.getBlock().getDefaultState().isFullCube(mc.world != null ? mc.world : EmptyBlockView.INSTANCE, BlockPos.ORIGIN)
+         && (!block.getBlock().defaultBlockState().isCollisionShapeFullBlock(mc.level != null ? mc.level : EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
             || Scaffold.invalidBlocks.contains(block.getBlock()));
    }
 
@@ -689,11 +686,11 @@ public class Stealer extends Module {
    }
 
    private static boolean isProjectile(ItemStack stack) {
-      return stack.isOf(Items.EGG) || stack.isOf(Items.SNOWBALL);
+      return stack.is(Items.EGG) || stack.is(Items.SNOWBALL);
    }
 
    private static boolean isPartialStack(ItemStack stack) {
-      return !stack.isEmpty() && stack.getCount() < stack.getMaxCount();
+      return !stack.isEmpty() && stack.getCount() < stack.getMaxStackSize();
    }
 
    private static boolean hasMore(ItemStack candidate, ItemStack current) {
@@ -701,19 +698,19 @@ public class Stealer extends Module {
    }
 
    private static float weaponScore(ItemStack stack) {
-      return stack != null && stack.getItem() instanceof SwordItem ? StealerItemUtil.getSwordScore(stack) : StealerItemUtil.getAxeScore(stack);
+      return stack != null && dev.southside.utils.ItemKinds.isSword(stack.getItem()) ? StealerItemUtil.getSwordScore(stack) : StealerItemUtil.getAxeScore(stack);
    }
 
    private static float meleeScore(ItemStack stack) {
       if (stack == null || stack.isEmpty()
-         || !(stack.getItem() instanceof SwordItem) && !ItemUtil.isSharpness8To49Axe(stack)) {
+         || !(dev.southside.utils.ItemKinds.isSword(stack.getItem())) && !ItemUtil.isSharpness8To49Axe(stack)) {
          return 0.0F;
       }
-      double baseDamage = mc.player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE)
-         ? mc.player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE) : 0.0;
+      double baseDamage = mc.player.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
+         ? mc.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) : 0.0;
       float score = 0.0F;
-      score += (float)stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT)
-         .applyOperations(baseDamage, EquipmentSlot.MAINHAND);
+      score += (float)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+         .compute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, baseDamage, EquipmentSlot.MAINHAND);
       int sharpness = EnchantmentUtil.getLevel(Enchantments.SHARPNESS, stack);
       if (sharpness > 0) {
          score += 1.25F * sharpness;
@@ -748,14 +745,14 @@ public class Stealer extends Module {
       if (inventorySlot < 0) {
          return -1;
       }
-      int slotCount = mc.player.currentScreenHandler.slots.size();
+      int slotCount = mc.player.containerMenu.slots.size();
       return inventorySlot < 9 ? slotCount - 9 + inventorySlot : slotCount - 45 + inventorySlot;
    }
 
    private static int findInventoryStack(ItemStack stack) {
       if (stack != null) {
-         for (int slot = 0; slot < mc.player.getInventory().main.size(); slot++) {
-            if (mc.player.getInventory().main.get(slot) == stack) {
+         for (int slot = 0; slot < mc.player.getInventory().getNonEquipmentItems().size(); slot++) {
+            if (mc.player.getInventory().getNonEquipmentItems().get(slot) == stack) {
                return slot;
             }
          }
@@ -764,9 +761,9 @@ public class Stealer extends Module {
    }
 
    private static int findContainerSlot(Predicate<ItemStack> predicate) {
-      for (Slot slot : mc.player.currentScreenHandler.slots) {
-         if (slot.inventory != mc.player.getInventory() && predicate.test(slot.getStack())) {
-            return slot.id;
+      for (Slot slot : mc.player.containerMenu.slots) {
+         if (slot.container != mc.player.getInventory() && predicate.test(slot.getItem())) {
+            return slot.index;
          }
       }
       return -1;
@@ -782,12 +779,12 @@ public class Stealer extends Module {
 
    private static int findContainerOrInventoryItem(Item item) {
       int slot = findContainerItem(item);
-      return slot != -1 ? slot : toScreenSlot(InventoryItemSearch.findSlotWithItem(0, mc.player.getInventory().main.size(), item));
+      return slot != -1 ? slot : toScreenSlot(InventoryItemSearch.findSlotWithItem(0, mc.player.getInventory().getNonEquipmentItems().size(), item));
    }
 
    private static int findSwapBufferSlot() {
-      for (int slot = 0; slot < mc.player.getInventory().size(); slot++) {
-         if (slot != 8 && mc.player.getInventory().getStack(slot).isEmpty()) {
+      for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {
+         if (slot != 8 && mc.player.getInventory().getItem(slot).isEmpty()) {
             return slot;
          }
       }
@@ -795,44 +792,44 @@ public class Stealer extends Module {
    }
 
    private static boolean swapAndQuickMove(int syncId, int sourceSlot, int hotbarSlot) {
-      if (mc.interactionManager == null || mc.player == null || hotbarSlot < 0 || hotbarSlot > 8) {
+      if (mc.gameMode == null || mc.player == null || hotbarSlot < 0 || hotbarSlot > 8) {
          return false;
       }
-      click(syncId, sourceSlot, hotbarSlot, SlotActionType.SWAP);
-      if (mc.player.currentScreenHandler == null) {
+      click(syncId, sourceSlot, hotbarSlot, ClickType.SWAP);
+      if (mc.player.containerMenu == null) {
          return false;
       }
-      Slot slot = mc.player.currentScreenHandler.getSlot(sourceSlot);
-      if (slot != null && !slot.getStack().isEmpty()) {
-         click(syncId, sourceSlot, 0, SlotActionType.QUICK_MOVE);
+      Slot slot = mc.player.containerMenu.getSlot(sourceSlot);
+      if (slot != null && !slot.getItem().isEmpty()) {
+         click(syncId, sourceSlot, 0, ClickType.QUICK_MOVE);
       }
       return true;
    }
 
    public BlockHitResult raycastChestFromRotation() {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return null;
       }
       Rotation rotation = RotationUtils.getRotation();
-      float tickDelta = mc.getRenderTickCounter().getTickDelta(false);
-      Vec3d point = mc.player.getCameraPosVec(tickDelta);
-      Vec3d direction = mc.player.getRotationVec(tickDelta);
+      float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+      Vec3 point = mc.player.getEyePosition(tickDelta);
+      Vec3 direction = mc.player.getViewVector(tickDelta);
       if (rotation != null) {
-         float yawCos = MathHelper.cos(-rotation.yaw * (float)(Math.PI / 180.0));
-         float yawSin = MathHelper.sin(-rotation.yaw * (float)(Math.PI / 180.0));
-         float pitchCos = MathHelper.cos(rotation.pitch * (float)(Math.PI / 180.0));
-         float pitchSin = MathHelper.sin(rotation.pitch * (float)(Math.PI / 180.0));
-         direction = new Vec3d(yawSin * pitchCos, -pitchSin, yawCos * pitchCos);
+         float yawCos = Mth.cos(-rotation.yaw * (float)(Math.PI / 180.0));
+         float yawSin = Mth.sin(-rotation.yaw * (float)(Math.PI / 180.0));
+         float pitchCos = Mth.cos(rotation.pitch * (float)(Math.PI / 180.0));
+         float pitchSin = Mth.sin(rotation.pitch * (float)(Math.PI / 180.0));
+         direction = new Vec3(yawSin * pitchCos, -pitchSin, yawCos * pitchCos);
       }
-      Vec3d step = direction.multiply(0.1);
+      Vec3 step = direction.scale(0.1);
       for (int sample = 0; sample <= (int)(4.5 / 0.1); sample++) {
          BlockPos position = new BlockPos((int)Math.floor(point.x), (int)Math.floor(point.y), (int)Math.floor(point.z));
-         var block = mc.world.getBlockState(position).getBlock();
+         var block = mc.level.getBlockState(position).getBlock();
          if ((block instanceof ChestBlock || block instanceof EnderChestBlock || block instanceof ShulkerBoxBlock)
             && point.x >= position.getX() + 0.1 && point.x <= position.getX() + 0.9
             && point.y >= position.getY() + 0.1 && point.y <= position.getY() + 0.9
             && point.z >= position.getZ() + 0.1 && point.z <= position.getZ() + 0.9) {
-            return ClientRayTraceUtil.getFacedContainerBlock(mc.player.getYaw(), mc.player.getPitch());
+            return ClientRayTraceUtil.getFacedContainerBlock(mc.player.getYRot(), mc.player.getXRot());
          }
          point = point.add(step);
       }

@@ -1,14 +1,14 @@
 package dev.southside.utils.player;
 
 import dev.southside.utils.types.Rotation;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 public class SmoothRotationUtil {
-   public static final MinecraftClient minecraftClient = MinecraftClient.getInstance();
+   public static final Minecraft minecraftClient = Minecraft.getInstance();
    public static final float step = 0.15F;
    public static final float tolerance = 0.1F;
    public static Rotation targetRotation = null;
@@ -19,10 +19,10 @@ public class SmoothRotationUtil {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.5, (double)face.getOffsetY() * 0.5, (double)face.getOffsetZ() * 0.5);
-         Vec3d eyePos = minecraftClient.player.getEyePos();
-         Vec3d offset = faceTarget.subtract(eyePos);
-         float yaw = minecraftClient.player.getYaw();
+         Vec3 faceTarget = Vec3.atCenterOf(position).add((double)face.getStepX() * 0.5, (double)face.getStepY() * 0.5, (double)face.getStepZ() * 0.5);
+         Vec3 eyePos = minecraftClient.player.getEyePosition();
+         Vec3 offset = faceTarget.subtract(eyePos);
+         float yaw = minecraftClient.player.getYRot();
          double yawRadians = Math.toRadians(yaw);
          double forwardDistance = offset.x * -Math.sin(yawRadians) + offset.z * Math.cos(yawRadians);
          float pitch = (float)Math.toDegrees(-Math.atan2(offset.y, Math.abs(forwardDistance)));
@@ -65,13 +65,13 @@ public class SmoothRotationUtil {
          if (target == null) {
             return null;
          } else {
-            Rotation current = new Rotation(minecraftClient.player.getYaw(), minecraftClient.player.getPitch());
+            Rotation current = new Rotation(minecraftClient.player.getYRot(), minecraftClient.player.getXRot());
             float yawDelta = wrapDegrees(target.getYaw() - current.getYaw());
             float pitchDelta = target.getPitch() - current.getPitch();
-            yawDelta = MathHelper.clamp(yawDelta, -maxYawChange, maxYawChange);
-            pitchDelta = MathHelper.clamp(pitchDelta, -maxPitchChange, maxPitchChange);
+            yawDelta = Mth.clamp(yawDelta, -maxYawChange, maxYawChange);
+            pitchDelta = Mth.clamp(pitchDelta, -maxPitchChange, maxPitchChange);
             float newYaw = current.getYaw() + yawDelta;
-            float newPitch = MathHelper.clamp(current.getPitch() + pitchDelta, -90.0F, 90.0F);
+            float newPitch = Mth.clamp(current.getPitch() + pitchDelta, -90.0F, 90.0F);
             return new Rotation(newYaw, newPitch);
          }
       }
@@ -80,7 +80,7 @@ public class SmoothRotationUtil {
    public static void beginSmooth(BlockPos position, Direction face) {
       if (minecraftClient.player != null) {
          targetRotation = rotationToFaceCenter(position, face);
-         startRotation = new Rotation(minecraftClient.player.getYaw(), minecraftClient.player.getPitch());
+         startRotation = new Rotation(minecraftClient.player.getYRot(), minecraftClient.player.getXRot());
          active = true;
       }
    }
@@ -139,8 +139,8 @@ public class SmoothRotationUtil {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.501, (double)face.getOffsetY() * 0.301, (double)face.getOffsetZ() * 0.501);
-         Vec3d eyePos = minecraftClient.player.getEyePos();
+         Vec3 faceTarget = Vec3.atCenterOf(position).add((double)face.getStepX() * 0.501, (double)face.getStepY() * 0.301, (double)face.getStepZ() * 0.501);
+         Vec3 eyePos = minecraftClient.player.getEyePosition();
          double deltaX = faceTarget.x - eyePos.x;
          double deltaY = faceTarget.y - eyePos.y;
          double deltaZ = faceTarget.z - eyePos.z;
@@ -159,7 +159,7 @@ public class SmoothRotationUtil {
       } else {
          float newYaw = from.getYaw() + yawDelta * amount;
          float newPitch = from.getPitch() + pitchDelta * amount;
-         newPitch = MathHelper.clamp(newPitch, -90.0F, 90.0F);
+         newPitch = Mth.clamp(newPitch, -90.0F, 90.0F);
          return new Rotation(newYaw, newPitch);
       }
    }
@@ -168,8 +168,8 @@ public class SmoothRotationUtil {
       if (minecraftClient.player == null) {
          return null;
       } else {
-         Vec3d faceTarget = Vec3d.ofCenter(position).add((double)face.getOffsetX() * 0.501, (double)face.getOffsetY() * 0.501, (double)face.getOffsetZ() * 0.501);
-         Vec3d eyePos = minecraftClient.player.getEyePos();
+         Vec3 faceTarget = Vec3.atCenterOf(position).add((double)face.getStepX() * 0.501, (double)face.getStepY() * 0.501, (double)face.getStepZ() * 0.501);
+         Vec3 eyePos = minecraftClient.player.getEyePosition();
          double deltaX = faceTarget.x - eyePos.x;
          double deltaY = faceTarget.y - eyePos.y;
          double deltaZ = faceTarget.z - eyePos.z;

@@ -17,18 +17,18 @@ import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.text.TextComponent;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.InteractType;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.Entry;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket.ActionType;
+import net.minecraft.world.entity.player.Player;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
-import wtf.southside.WebsocketClient;
+import dev.southside.bootstrap.WebsocketClient;
 
 public final class IrcManager implements MinecraftInstance {
    public static final IrcManager INSTANCE = new IrcManager();
@@ -46,17 +46,17 @@ public final class IrcManager implements MinecraftInstance {
    }
 
    public static OnlineUser getSelfUser() {
-      return client.player == null ? null : findOnlineUser(client.player.getUuid().toString());
+      return client.player == null ? null : findOnlineUser(client.player.getUUID().toString());
    }
 
    @EventHandler
    public void onConnectionPacket(ConnectionPacketEvent event) {
-      if (event.packet instanceof PlayerListS2CPacket packet) {
-         for (Entry entry : packet.getEntries()) {
-            if (entry != null && entry.profile() != null && entry.profile().getId() != null) {
-               OnlineUser user = findOnlineUser(entry.profile().getId().toString());
+      if (event.packet instanceof ClientboundPlayerInfoUpdatePacket packet) {
+         for (Entry entry : packet.entries()) {
+            if (entry != null && entry.profile() != null && entry.profile().id() != null) {
+               OnlineUser user = findOnlineUser(entry.profile().id().toString());
                if (user != null && NameProtect.isIrcProtectionActive()) {
-                  nameOverrides.put(user, entry.profile().getName());
+                  nameOverrides.put(user, entry.profile().name());
                }
             }
          }
@@ -65,9 +65,9 @@ public final class IrcManager implements MinecraftInstance {
 
    @EventHandler
    public void onAddEntity(AddEntityEvent event) {
-      if (NameProtect.isIrcProtectionActive() && event.entity instanceof PlayerEntity player) {
-         OnlineUser user = findOnlineUser(player.getUuid().toString());
-         if (user != null) nameOverrides.put(user, player.getGameProfile().getName());
+      if (NameProtect.isIrcProtectionActive() && event.entity instanceof Player player) {
+         OnlineUser user = findOnlineUser(player.getUUID().toString());
+         if (user != null) nameOverrides.put(user, player.getGameProfile().name());
       }
    }
 
@@ -81,7 +81,7 @@ public final class IrcManager implements MinecraftInstance {
 
       WebsocketClient connection = WebsocketClient.getInstance();
       if (!connection.isConnected() || !connection.sendChatMessage(message)) {
-         ChatUtils.sendError(Text.literal("IRC 尚未连接，消息未发送。"));
+         ChatUtils.sendError(Component.literal("IRC 尚未连接，消息未发送。"));
          return false;
       }
       return true;
@@ -126,11 +126,11 @@ public final class IrcManager implements MinecraftInstance {
 
       for (TextComponent component; (component = UserUUIDList.pendingChatMessages.poll()) != null;) {
          if (ClientSettings.ircEnabled.getValue()) {
-            MutableText message = Text.empty().formatted(Formatting.GRAY)
-               .append("[").append(Text.literal("IRC").formatted(Formatting.GOLD)).append("] ")
+            MutableComponent message = Component.empty().withStyle(ChatFormatting.GRAY)
+               .append("[").append(Component.literal("IRC").withStyle(ChatFormatting.GOLD)).append("] ")
                .append(component.toText());
-            if (MinecraftClient.getInstance().inGameHud != null) {
-               MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix).append(message));
+            if (Minecraft.getInstance().gui != null) {
+               Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(ChatUtils.chatPrefix).append(message));
             }
          }
       }
@@ -138,11 +138,11 @@ public final class IrcManager implements MinecraftInstance {
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (event.isSend() && event.getPacket() instanceof PlayerInteractEntityC2SPacket packet
-            && packet.type.getType().equals(InteractType.ATTACK) && client.world != null
-            && client.world.getEntityById(packet.entityId) instanceof PlayerEntity player) {
+      if (event.isSend() && event.getPacket() instanceof ServerboundInteractPacket packet
+            && packet.action.getType().equals(ActionType.ATTACK) && client.level != null
+            && client.level.getEntity(packet.entityId) instanceof Player player) {
          OnlineUser self = getSelfUser();
-         OnlineUser user = findOnlineUser(player.getUuid().toString());
+         OnlineUser user = findOnlineUser(player.getUUID().toString());
          if (self != null && user != null && (!ClientSettings.ircAllowPvp.getValue() || !user.isPvpEnabled())) {
             event.setCancelled(true);
          }

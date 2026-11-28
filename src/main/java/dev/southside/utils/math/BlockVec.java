@@ -1,7 +1,7 @@
 package dev.southside.utils.math;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockVec {
    public double x;
@@ -73,10 +73,10 @@ public class BlockVec {
       }
    }
 
-   public void set(Vec3d vector) {
-      this.x = vector.getX();
-      this.y = vector.getY();
-      this.z = vector.getZ();
+   public void set(Vec3 vector) {
+      this.x = vector.x();
+      this.y = vector.y();
+      this.z = vector.z();
    }
 
    public BlockVec add(BlockVec other) {

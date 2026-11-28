@@ -3,7 +3,7 @@ package dev.southside.gui.hud;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class RenderTestElement extends Hud {
    public RenderTestElement(float x, float y, float scale) {
@@ -11,7 +11,7 @@ public class RenderTestElement extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+   public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       renderer.setupAndDraw(true, vg -> renderer.fillRoundedRect(vg, x, y,
          getWidth(scale, preview), getHeight(scale, preview), 0xC80000FF, 40.0F));

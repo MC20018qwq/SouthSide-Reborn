@@ -1,17 +1,17 @@
 package dev.southside.utils.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlConst;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import dev.southside.render.GlProgram;
 import dev.southside.render.ShaderRegistry;
 import dev.southside.utils.MinecraftInstance;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormat.DrawMode;
+import net.minecraft.client.Camera;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL45C;
@@ -24,10 +24,10 @@ public class GlMeshBuffer {
    public ByteBuffer vertexData;
    public ByteBuffer indexData;
    public final VertexFormat vertexFormat;
-   public final DrawMode drawMode;
+   public final Mode drawMode;
    public GlProgram shader;
    public Matrix4f modelViewMatrix;
-   public Framebuffer framebuffer;
+   public RenderTarget framebuffer;
    public Matrix4f projectionMatrix;
    public boolean skipUniformSetup;
    public FloatBuffer modelViewBuffer;
@@ -35,7 +35,7 @@ public class GlMeshBuffer {
    public static FloatBuffer screenSizeBuffer;
    public static long screenSizeAddress;
 
-   public GlMeshBuffer(VertexFormat vertexFormat, DrawMode drawMode) {
+   public GlMeshBuffer(VertexFormat vertexFormat, Mode drawMode) {
       this.vertexFormat = vertexFormat;
       this.drawMode = drawMode;
       this.vertexBufferId = GlStateManager._glGenBuffers();
@@ -45,7 +45,7 @@ public class GlMeshBuffer {
       GlStateManager._glBindVertexArray(this.vaoId);
       GlStateManager._glBindBuffer(GL45C.GL_ARRAY_BUFFER, this.vertexBufferId);
       GlStateManager._glBindBuffer(GL45C.GL_ELEMENT_ARRAY_BUFFER, this.indexBufferId);
-      vertexFormat.setupState();
+      OpenGlVertexFormat.setup(vertexFormat);
       GlStateManager._glBindBuffer(GL45C.GL_ARRAY_BUFFER, 0);
       GlStateManager._glBindBuffer(GL45C.GL_ELEMENT_ARRAY_BUFFER, previousIndexBufferId);
       GlStateManager._glBindVertexArray(0);
@@ -67,12 +67,12 @@ public class GlMeshBuffer {
       this.modelViewMatrix = modelViewMatrix;
    }
 
-   public void setFramebuffer(Framebuffer framebuffer) {
+   public void setFramebuffer(RenderTarget framebuffer) {
       this.framebuffer = framebuffer;
    }
 
-   public int getFramebufferId(Framebuffer framebuffer) {
-      return framebuffer.fbo;
+   public int getFramebufferId(RenderTarget framebuffer) {
+      return dev.southside.utils.render.OpenGlTargets.framebuffer(framebuffer);
    }
 
    public void disableUniformSetup() {
@@ -89,6 +89,7 @@ public class GlMeshBuffer {
 
    public void draw(int indexCount) {
       if (this.shader != null) {
+         int previousArrayBufferId = GL45C.glGetInteger(GL45C.GL_ARRAY_BUFFER_BINDING);
          int previousVaoId = GL45C.glGetInteger(GL45C.GL_VERTEX_ARRAY_BINDING);
          int previousIndexBufferId = GL45C.glGetInteger(GL45C.GL_ELEMENT_ARRAY_BUFFER_BINDING);
          this.uploadVertexBuffer(this.vertexData);
@@ -97,15 +98,15 @@ public class GlMeshBuffer {
          if (!this.skipUniformSetup) {
             if (!this.shader.hasUniformBlocks()) {
                ShaderUniform projectionUniform = this.shader.getUniform("ProjMat");
-               Matrix4f activeProjectionMatrix = this.projectionMatrix != null ? this.projectionMatrix : RenderSystem.getProjectionMatrix();
+               Matrix4f activeProjectionMatrix = this.projectionMatrix != null ? this.projectionMatrix : WorldToScreen.positionMatrix;
                projectionUniform.setMatrix4Buffer(activeProjectionMatrix);
-               Camera camera = MinecraftInstance.client.gameRenderer.getCamera();
-               Matrix4f modelViewMatrix = new Matrix4f().rotation(camera.getRotation().conjugate(new Quaternionf()));
+               Camera camera = MinecraftInstance.client.gameRenderer.getMainCamera();
+               Matrix4f modelViewMatrix = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
                modelViewMatrix.mul(RenderSystem.getModelViewStack());
                this.shader.getUniform("ModelMat").setMatrix4Buffer(modelViewMatrix);
                this.shader
                   .getUniform("ScreenSize")
-                  .queueFloat2((float)MinecraftInstance.client.getFramebuffer().textureWidth, (float)MinecraftInstance.client.getFramebuffer().textureHeight);
+                  .queueFloat2((float)MinecraftInstance.client.getMainRenderTarget().width, (float)MinecraftInstance.client.getMainRenderTarget().height);
             } else {
                UniformBuffer matrixUniformBlock = ShaderRegistry.getOrCreateUniformBlock("matrix");
                matrixUniformBlock.bindBase();
@@ -113,8 +114,8 @@ public class GlMeshBuffer {
                   this.modelViewBuffer = MemoryUtil.memAllocFloat(64);
                }
 
-               Camera blockCamera = MinecraftInstance.client.gameRenderer.getCamera();
-               Matrix4f blockModelViewMatrix = new Matrix4f().rotation(blockCamera.getRotation().conjugate(new Quaternionf()));
+               Camera blockCamera = MinecraftInstance.client.gameRenderer.getMainCamera();
+               Matrix4f blockModelViewMatrix = new Matrix4f().rotation(blockCamera.rotation().conjugate(new Quaternionf()));
                blockModelViewMatrix.mul(RenderSystem.getModelViewStack());
                blockModelViewMatrix.get(this.modelViewBuffer);
                matrixUniformBlock.uploadSubData(64L, 64L, MemoryUtil.memAddress0(this.modelViewBuffer));
@@ -125,11 +126,10 @@ public class GlMeshBuffer {
          GlStateManager._glBindVertexArray(this.vaoId);
          GlStateManager._glBindBuffer(GL45C.GL_ARRAY_BUFFER, this.vertexBufferId);
          GlStateManager._glBindBuffer(GL45C.GL_ELEMENT_ARRAY_BUFFER, this.indexBufferId);
-         BufferRenderer.resetCurrentVertexBuffer();
-         GlStateManager._drawElements(this.drawMode.glMode, indexCount, GL45C.GL_UNSIGNED_INT, 0L);
+         GlStateManager._drawElements(GlConst.toGl(this.drawMode), indexCount, GL45C.GL_UNSIGNED_INT, 0L);
          GlStateManager._glBindVertexArray(previousVaoId);
          GlStateManager._glBindBuffer(GL45C.GL_ELEMENT_ARRAY_BUFFER, previousIndexBufferId);
-         GlStateManager._glBindBuffer(GL45C.GL_ARRAY_BUFFER, 0);
+         GlStateManager._glBindBuffer(GL45C.GL_ARRAY_BUFFER, previousArrayBufferId);
          this.shader.restorePreviousProgram();
       }
    }
@@ -158,8 +158,8 @@ public class GlMeshBuffer {
       }
 
       matrix.get(matrixUniformBuffer);
-      MemoryUtil.memPutFloat(screenSizeAddress, (float)MinecraftInstance.client.getFramebuffer().textureWidth);
-      MemoryUtil.memPutFloat(screenSizeAddress + 4L, (float)MinecraftInstance.client.getFramebuffer().textureHeight);
+      MemoryUtil.memPutFloat(screenSizeAddress, (float)MinecraftInstance.client.getMainRenderTarget().width);
+      MemoryUtil.memPutFloat(screenSizeAddress + 4L, (float)MinecraftInstance.client.getMainRenderTarget().height);
       matrixUniformBlock.uploadSubData(0L, 64L, MemoryUtil.memAddress0(matrixUniformBuffer));
       matrixUniformBlock.uploadSubData(128L, 8L, screenSizeAddress);
    }

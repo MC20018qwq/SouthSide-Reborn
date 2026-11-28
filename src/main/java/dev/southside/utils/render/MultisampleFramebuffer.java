@@ -1,18 +1,18 @@
 package dev.southside.utils.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.module.impl.client.Renders;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
-public class MultisampleFramebuffer extends Framebuffer {
+public class MultisampleFramebuffer extends OpenGlFramebuffer {
    public static final int MAX_SAMPLES = GL30.glGetInteger(GL30.GL_MAX_SAMPLES);
    private static final Map<Integer, MultisampleFramebuffer> FRAMEBUFFERS = new HashMap<>();
    private static final List<MultisampleFramebuffer> ACTIVE_FRAMEBUFFERS = new ArrayList<>();
@@ -20,53 +20,69 @@ public class MultisampleFramebuffer extends Framebuffer {
    public int colorRenderbuffer;
    public int depthRenderbuffer;
    public boolean active;
+   private int sourceFramebufferId = -1;
 
    public static boolean hasActiveFramebuffers() {
       return !ACTIVE_FRAMEBUFFERS.isEmpty();
    }
 
+   /** Keep GPU render passes on the same scoped target as the original raw GL draws. */
+   public static int redirectFramebuffer(int framebuffer) {
+      for (int i = ACTIVE_FRAMEBUFFERS.size() - 1; i >= 0; i--) {
+         MultisampleFramebuffer active = ACTIVE_FRAMEBUFFERS.get(i);
+         if (active.sourceFramebufferId == framebuffer) return active.frameBufferId;
+      }
+      return framebuffer;
+   }
+
+   public static void restoreActiveFramebuffer() {
+      if (!ACTIVE_FRAMEBUFFERS.isEmpty()) {
+         OpenGlTargets.bind(ACTIVE_FRAMEBUFFERS.getLast(), true);
+      }
+   }
+
    @Override
-   public void initFbo(int width, int height) {
-      RenderSystem.assertOnRenderThreadOrInit();
-      int maxSize = RenderSystem.maxSupportedTextureSize();
+   public void createBuffers(int width, int height) {
+      RenderSystem.assertOnRenderThread();
+      int maxSize = RenderSystem.getDevice().getMaxTextureSize();
       if (width <= 0 || width > maxSize || height <= 0 || height > maxSize) {
          throw new IllegalArgumentException("Window " + width + "x" + height + " size out of bounds (max. size: " + maxSize + ")");
       }
 
-      this.viewportWidth = width;
-      this.viewportHeight = height;
-      this.textureWidth = width;
-      this.textureHeight = height;
-      this.fbo = GlStateManager.glGenFramebuffers();
-      GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.fbo);
-      this.colorRenderbuffer = GlStateManager.glGenRenderbuffers();
-      GlStateManager._glBindRenderbuffer(GL30.GL_RENDERBUFFER, this.colorRenderbuffer);
+      this.viewWidth = width;
+      this.viewHeight = height;
+      this.width = width;
+      this.height = height;
+      this.frameBufferId = GlStateManager.glGenFramebuffers();
+      GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.frameBufferId);
+      this.colorRenderbuffer = org.lwjgl.opengl.GL30C.glGenRenderbuffers();
+      org.lwjgl.opengl.GL30C.glBindRenderbuffer(GL30.GL_RENDERBUFFER, this.colorRenderbuffer);
       GL30.glRenderbufferStorageMultisample(GL30.GL_RENDERBUFFER, this.samples, GL11.GL_RGBA8, width, height);
-      GlStateManager._glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
-      this.depthRenderbuffer = GlStateManager.glGenRenderbuffers();
-      GlStateManager._glBindRenderbuffer(GL30.GL_RENDERBUFFER, this.depthRenderbuffer);
+      org.lwjgl.opengl.GL30C.glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
+      this.depthRenderbuffer = org.lwjgl.opengl.GL30C.glGenRenderbuffers();
+      org.lwjgl.opengl.GL30C.glBindRenderbuffer(GL30.GL_RENDERBUFFER, this.depthRenderbuffer);
       GL30.glRenderbufferStorageMultisample(GL30.GL_RENDERBUFFER, this.samples, GL11.GL_DEPTH_COMPONENT, width, height);
-      GlStateManager._glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
+      org.lwjgl.opengl.GL30C.glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
       GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_RENDERBUFFER, this.colorRenderbuffer);
       GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, this.depthRenderbuffer);
-      this.colorAttachment = MinecraftClient.getInstance().getFramebuffer().getColorAttachment();
-      this.depthAttachment = MinecraftClient.getInstance().getFramebuffer().getDepthAttachment();
-      this.checkFramebufferStatus();
+      this.colorTextureId = OpenGlTargets.colorTexture(Minecraft.getInstance().getMainRenderTarget());
+      this.depthBufferId = OpenGlTargets.depthTexture(Minecraft.getInstance().getMainRenderTarget());
+      this.checkStatus();
       this.clear();
-      this.endRead();
+      this.unbindRead();
    }
 
    public static void runWithMsaa(Runnable drawAction) {
       if (Renders.renders.msaa.getValue()) {
-         renderWithMsaa(Math.min(16, MAX_SAMPLES), MinecraftClient.getInstance().getFramebuffer(), drawAction);
+         renderWithMsaa(Math.min(16, MAX_SAMPLES), Minecraft.getInstance().getMainRenderTarget(), drawAction);
       } else {
          drawAction.run();
       }
    }
 
    @Override
-   public void endWrite() {
-      super.endWrite();
+   public void unbindWrite() {
+      super.unbindWrite();
       if (this.active) {
          this.active = false;
          ACTIVE_FRAMEBUFFERS.remove(this);
@@ -86,8 +102,8 @@ public class MultisampleFramebuffer extends Framebuffer {
    }
 
    @Override
-   public void beginWrite(boolean setViewport) {
-      super.beginWrite(setViewport);
+   public void bindWrite(boolean setViewport) {
+      super.bindWrite(setViewport);
       if (!this.active) {
          ACTIVE_FRAMEBUFFERS.add(this);
          this.active = true;
@@ -96,62 +112,70 @@ public class MultisampleFramebuffer extends Framebuffer {
 
    @Override
    public void resize(int width, int height) {
-      if (this.textureWidth != width || this.textureHeight != height) {
+      if (this.width != width || this.height != height) {
          super.resize(width, height);
       }
    }
 
    @Override
-   public void delete() {
-      RenderSystem.assertOnRenderThreadOrInit();
-      this.endRead();
-      this.endWrite();
-      if (this.fbo > -1) {
+   public void destroyBuffers() {
+      RenderSystem.assertOnRenderThread();
+      this.unbindRead();
+      this.unbindWrite();
+      if (this.frameBufferId > -1) {
          GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
-         GlStateManager._glDeleteFramebuffers(this.fbo);
-         this.fbo = -1;
+         GlStateManager._glDeleteFramebuffers(this.frameBufferId);
+         this.frameBufferId = -1;
       }
 
       if (this.colorRenderbuffer > -1) {
-         GlStateManager._glDeleteRenderbuffers(this.colorRenderbuffer);
+         org.lwjgl.opengl.GL30C.glDeleteRenderbuffers(this.colorRenderbuffer);
          this.colorRenderbuffer = -1;
       }
 
       if (this.depthRenderbuffer > -1) {
-         GlStateManager._glDeleteRenderbuffers(this.depthRenderbuffer);
+         org.lwjgl.opengl.GL30C.glDeleteRenderbuffers(this.depthRenderbuffer);
          this.depthRenderbuffer = -1;
       }
 
-      this.colorAttachment = -1;
-      this.depthAttachment = -1;
-      this.textureWidth = -1;
-      this.textureHeight = -1;
+      this.colorTextureId = -1;
+      this.depthBufferId = -1;
+      this.width = -1;
+      this.height = -1;
    }
 
    public static MultisampleFramebuffer getOrCreate(int samples) {
       return FRAMEBUFFERS.computeIfAbsent(samples, MultisampleFramebuffer::new);
    }
 
-   public static void renderWithMsaa(int samples, Framebuffer target, Runnable drawAction) {
-      RenderSystem.assertOnRenderThreadOrInit();
+   public static void renderWithMsaa(int samples, RenderTarget target, Runnable drawAction) {
+      RenderSystem.assertOnRenderThread();
+      var colorOverride = RenderSystem.outputColorTextureOverride;
+      boolean overridden = target == Minecraft.getInstance().getMainRenderTarget() && colorOverride != null;
+      int width = overridden ? colorOverride.texture().getWidth(0) : target.width;
+      int height = overridden ? colorOverride.texture().getHeight(0) : target.height;
+      int sourceFramebuffer = OpenGlTargets.framebuffer(target);
       MultisampleFramebuffer multisample = getOrCreate(samples);
-      multisample.resize(target.textureWidth, target.textureHeight);
-      GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target.fbo);
-      GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, multisample.fbo);
+      multisample.resize(width, height);
+      multisample.sourceFramebufferId = sourceFramebuffer;
+      GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, sourceFramebuffer);
+      GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, multisample.frameBufferId);
       GlStateManager._glBlitFrameBuffer(
-         0, 0, multisample.textureWidth, multisample.textureHeight,
-         0, 0, multisample.textureWidth, multisample.textureHeight, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
+         0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
       );
-      multisample.beginWrite(true);
-      drawAction.run();
-      multisample.endWrite();
-      GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, multisample.fbo);
-      GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.fbo);
-      GlStateManager._glBlitFrameBuffer(
-         0, 0, multisample.textureWidth, multisample.textureHeight,
-         0, 0, multisample.textureWidth, multisample.textureHeight, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
-      );
-      multisample.clear();
-      target.beginWrite(false);
+      multisample.bindWrite(true);
+      try {
+         drawAction.run();
+         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, multisample.frameBufferId);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, sourceFramebuffer);
+         GlStateManager._glBlitFrameBuffer(
+            0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
+         );
+      } finally {
+         multisample.unbindWrite();
+         multisample.sourceFramebufferId = -1;
+         multisample.clear();
+         OpenGlTargets.bind(target, false);
+      }
    }
 }

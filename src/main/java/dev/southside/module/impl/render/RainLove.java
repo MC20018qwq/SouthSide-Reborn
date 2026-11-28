@@ -3,13 +3,13 @@ package dev.southside.module.impl.render;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.world.MenuIslandVisitor;
 import java.util.Map;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
 
 public final class RainLove extends Module {
    public final Slider amplitude = new Slider("Amplitude", 0.4F, 0.1F, 0.7F, 0.05F);
@@ -35,14 +35,14 @@ public final class RainLove extends Module {
       this.renderingWorld = renderingWorld;
    }
 
-   public void apply(PlayerEntityRenderState state, MatrixStack matrices) {
-      if (!renderingWorld || mc.world == null || mc.player == null || state.spectator || MenuIslandVisitor.isSeated(state.id)
+   public void apply(AvatarRenderState state, PoseStack matrices) {
+      if (!renderingWorld || mc.level == null || mc.player == null || state.isSpectator || MenuIslandVisitor.isSeated(state.id)
             || (!allPlayers.getValue() && state.id != mc.player.getId())) {
          return;
       }
-      float phase = state.age / (20.0F * period.getValue().floatValue()) % 1.0F;
-      float height = 1.0F + amplitude.getValue().floatValue() * MathHelper.sin(phase * MathHelper.TAU);
-      float width = 1.0F / MathHelper.sqrt(height);
+      float phase = state.ageInTicks / (20.0F * period.getValue().floatValue()) % 1.0F;
+      float height = 1.0F + amplitude.getValue().floatValue() * Mth.sin(phase * Mth.TWO_PI);
+      float width = 1.0F / Mth.sqrt(height);
       matrices.scale(width, height, width);
    }
 }

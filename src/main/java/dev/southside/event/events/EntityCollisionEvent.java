@@ -1,14 +1,14 @@
 package dev.southside.event.events;
 
 import dev.southside.event.Event;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class EntityCollisionEvent extends Event {
    public BlockState blockState;
-   public World world;
+   public Level world;
    public BlockPos blockPos;
    public Entity entity;
 
@@ -16,7 +16,7 @@ public class EntityCollisionEvent extends Event {
       this.blockState = blockState;
    }
 
-   public EntityCollisionEvent(BlockState blockState, World world, BlockPos blockPos, Entity entity) {
+   public EntityCollisionEvent(BlockState blockState, Level world, BlockPos blockPos, Entity entity) {
       this.blockState = blockState;
       this.world = world;
       this.blockPos = blockPos;
@@ -31,7 +31,7 @@ public class EntityCollisionEvent extends Event {
       this.blockPos = blockPos;
    }
 
-   public void setWorld(World world) {
+   public void setWorld(Level world) {
       this.world = world;
    }
 
@@ -47,7 +47,7 @@ public class EntityCollisionEvent extends Event {
       this.entity = entity;
    }
 
-   public World getWorld() {
+   public Level getWorld() {
       return this.world;
    }
 }

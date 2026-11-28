@@ -4,7 +4,7 @@ import dev.southside.module.impl.misc.hackerdetector.check.NormalCheck;
 import dev.southside.module.impl.misc.hackerdetector.player.PlayerData;
 
 import java.util.LinkedList;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class ScaffoldRotationCheck implements NormalCheck {
    private static final double SNAP_THRESHOLD = 35.0;
@@ -21,9 +21,9 @@ public class ScaffoldRotationCheck implements NormalCheck {
 
    @Override
    public void onUpdate(PlayerData profile) {
-      PlayerEntity player = profile.getPlayer();
-      int age = player.age;
-      float yaw = player.getYaw();
+      Player player = profile.getPlayer();
+      int age = player.tickCount;
+      float yaw = player.getYRot();
       LinkedList<Float> history = profile.getYawHistory();
       history.addLast(yaw);
       if (history.size() > YAW_HISTORY_SIZE) {

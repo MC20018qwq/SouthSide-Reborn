@@ -6,16 +6,16 @@ import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.network.PacketUtils;
 import dev.southside.utils.raytrace.ClientRayTraceUtil;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class GhostHand extends Module {
    private static final double SEARCH_RANGE = 4.5;
@@ -25,7 +25,7 @@ public class GhostHand extends Module {
       super(Category.Player, "GhostHand");
    }
 
-   public boolean isInsideBlockBox(BlockPos position, Vec3d point) {
+   public boolean isInsideBlockBox(BlockPos position, Vec3 point) {
       return position != null && point != null
          && point.x >= position.getX() + 0.1 && point.x <= position.getX() + 0.9
          && point.y >= position.getY() + 0.1 && point.y <= position.getY() + 0.9
@@ -33,17 +33,17 @@ public class GhostHand extends Module {
    }
 
    public BlockHitResult findContainerHit() {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return null;
       }
-      float tickDelta = mc.getRenderTickCounter().getTickDelta(false);
-      Vec3d point = mc.player.getCameraPosVec(tickDelta);
-      Vec3d step = mc.player.getRotationVec(tickDelta).multiply(SAMPLE_STEP);
+      float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+      Vec3 point = mc.player.getEyePosition(tickDelta);
+      Vec3 step = mc.player.getViewVector(tickDelta).scale(SAMPLE_STEP);
       int samples = (int)(SEARCH_RANGE / SAMPLE_STEP);
       for (int index = 0; index <= samples; index++) {
          BlockPos position = new BlockPos((int)Math.floor(point.x), (int)Math.floor(point.y), (int)Math.floor(point.z));
-         if (this.isContainer(mc.world.getBlockState(position)) && this.isInsideBlockBox(position, point)) {
-            return ClientRayTraceUtil.getFacedContainerBlock(mc.player.getYaw(), mc.player.getPitch());
+         if (this.isContainer(mc.level.getBlockState(position)) && this.isInsideBlockBox(position, point)) {
+            return ClientRayTraceUtil.getFacedContainerBlock(mc.player.getYRot(), mc.player.getXRot());
          }
          point = point.add(step);
       }
@@ -52,11 +52,11 @@ public class GhostHand extends Module {
 
    @EventHandler
    public void onItemUse(ItemUseEvent event) {
-      if (mc.player == null || mc.world == null) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
-      if (mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-         && this.isContainer(mc.world.getBlockState(hit.getBlockPos()))) {
+      if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+         && this.isContainer(mc.level.getBlockState(hit.getBlockPos()))) {
          return;
       }
       BlockHitResult hit = this.findContainerHit();
@@ -66,8 +66,8 @@ public class GhostHand extends Module {
       }
    }
 
-   public static PlayerInteractBlockC2SPacket createInteractPacket(BlockHitResult hit, int sequence) {
-      return new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hit, sequence);
+   public static ServerboundUseItemOnPacket createInteractPacket(BlockHitResult hit, int sequence) {
+      return new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, sequence);
    }
 
    public boolean isContainer(BlockState state) {

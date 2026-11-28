@@ -1,14 +1,14 @@
 package dev.southside.mixin.accessors;
 
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.PlayerSkinTextureDownloader;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.SkinTextureDownloader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /** Reuse vanilla's legacy skin layout and opacity conversion for local NEL PNGs. */
-@Mixin(PlayerSkinTextureDownloader.class)
+@Mixin(SkinTextureDownloader.class)
 public interface PlayerSkinTextureDownloaderAccessor {
-    @Invoker("remapTexture")
+    @Invoker("processLegacySkin")
     static NativeImage southside$remapTexture(NativeImage image, String name) {
         throw new AssertionError();
     }

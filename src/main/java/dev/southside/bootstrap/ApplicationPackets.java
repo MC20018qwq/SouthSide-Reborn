@@ -1,4 +1,4 @@
-package wtf.southside;
+package dev.southside.bootstrap;
 
 import java.util.ArrayDeque;
 import java.util.function.BiConsumer;

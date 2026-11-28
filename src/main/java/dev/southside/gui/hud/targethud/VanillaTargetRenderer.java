@@ -10,8 +10,8 @@ import dev.southside.module.impl.combat.KillAura;
 import dev.southside.render.nanovg.ContinuousCorners;
 import dev.southside.utils.color.ColorUtil;
 import java.awt.Color;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NanoVG;
 
@@ -30,12 +30,12 @@ public class VanillaTargetRenderer {
    private final AnimatedFloat armorAnim;
    private final AnimatedFloat healthAnim;
    public final AnimatedFloat highlightAnim = new AnimatedFloat(10.0F, 0.0F);
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
    private final TargetSkinRenderer skinRenderer = new TargetSkinRenderer();
 
-   public VanillaTargetRenderer(AbstractClientPlayerEntity player) {
+   public VanillaTargetRenderer(AbstractClientPlayer player) {
       this.player = player;
-      armorAnim = new AnimatedFloat(3.0F, ratio(player.getArmor(), FULL_ARMOR));
+      armorAnim = new AnimatedFloat(3.0F, ratio(player.getArmorValue(), FULL_ARMOR));
       healthAnim = new AnimatedFloat(3.0F, ratio(player.getHealth(), player.getMaxHealth()));
    }
 
@@ -76,7 +76,7 @@ public class VanillaTargetRenderer {
       renderer.drawTextWithFormatting(vg, player.getDisplayName().getString(), (int) contentX,
          nameY, -1, nameSize, Fonts.SEMIBOLD);
 
-      int armor = player.getArmor();
+      int armor = player.getArmorValue();
       float health = player.getHealth();
       float maxHealth = player.getMaxHealth();
       armorAnim.setTarget(ratio(armor, FULL_ARMOR));
@@ -91,7 +91,7 @@ public class VanillaTargetRenderer {
    }
 
    private static float ratio(float value, float maximum) {
-      return maximum > 0.0F ? MathHelper.clamp(value / maximum, 0.0F, 1.0F) : 0.0F;
+      return maximum > 0.0F ? Mth.clamp(value / maximum, 0.0F, 1.0F) : 0.0F;
    }
 
    private static float roundHealth(float value) {

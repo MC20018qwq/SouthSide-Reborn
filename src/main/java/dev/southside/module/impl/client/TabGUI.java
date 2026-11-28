@@ -18,8 +18,8 @@ import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.util.Mth;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.nanovg.NVGPaint;
@@ -117,7 +117,7 @@ public class TabGUI extends Module {
 
    @EventHandler
    public void onKeyPress(KeyPressEvent event) {
-      if (state == null || mc.currentScreen != null) {
+      if (state == null || mc.screen != null) {
          return;
       }
       switch (event.getKeyCode()) {
@@ -166,7 +166,7 @@ public class TabGUI extends Module {
       }
 
       private void clampSelection(int moduleCount) {
-         selectedModule = moduleCount == 0 ? 0 : MathHelper.clamp(selectedModule, 0, moduleCount - 1);
+         selectedModule = moduleCount == 0 ? 0 : Mth.clamp(selectedModule, 0, moduleCount - 1);
       }
    }
 
@@ -241,10 +241,10 @@ public class TabGUI extends Module {
       }
 
       private void sampleAndDraw(long vg, float tickDelta) {
-         if (!(mc.currentScreen instanceof ChatScreen)) {
+         if (!(mc.screen instanceof ChatScreen)) {
             sampleBackground();
          }
-         float progress = MathHelper.clamp(tickDelta, 0.0F, 1.0F);
+         float progress = Mth.clamp(tickDelta, 0.0F, 1.0F);
          NanoVGHelper.INSTANCE.drawGradientRect(
             vg, x, y, width, height, interpolate(previousTop, top, progress).getRGB(),
             interpolate(previousBottom, bottom, progress).getRGB(), NanoVGHelper.GradientDirection.DOWN
@@ -252,12 +252,12 @@ public class TabGUI extends Module {
       }
 
       private void sampleBackground() {
-         int framebufferWidth = mc.getWindow().getFramebufferWidth();
-         int framebufferHeight = mc.getWindow().getFramebufferHeight();
-         int left = MathHelper.clamp(x, 0, framebufferWidth);
-         int topEdge = MathHelper.clamp(y, 0, framebufferHeight);
-         int right = MathHelper.clamp(x + width, 0, framebufferWidth);
-         int bottomEdge = MathHelper.clamp(y + height, 0, framebufferHeight);
+         int framebufferWidth = mc.getWindow().getWidth();
+         int framebufferHeight = mc.getWindow().getHeight();
+         int left = Mth.clamp(x, 0, framebufferWidth);
+         int topEdge = Mth.clamp(y, 0, framebufferHeight);
+         int right = Mth.clamp(x + width, 0, framebufferWidth);
+         int bottomEdge = Mth.clamp(y + height, 0, framebufferHeight);
          int sampleWidth = right - left;
          int sampleHeight = bottomEdge - topEdge;
          if (sampleWidth <= 0 || sampleHeight <= 0) {
@@ -297,9 +297,9 @@ public class TabGUI extends Module {
 
       private static Color interpolate(Color previous, Color current, float progress) {
          return new Color(
-            (int) MathHelper.lerp(progress, previous.getRed(), current.getRed()),
-            (int) MathHelper.lerp(progress, previous.getGreen(), current.getGreen()),
-            (int) MathHelper.lerp(progress, previous.getBlue(), current.getBlue())
+            (int) Mth.lerpInt(progress, previous.getRed(), current.getRed()),
+            (int) Mth.lerpInt(progress, previous.getGreen(), current.getGreen()),
+            (int) Mth.lerpInt(progress, previous.getBlue(), current.getBlue())
          );
       }
    }

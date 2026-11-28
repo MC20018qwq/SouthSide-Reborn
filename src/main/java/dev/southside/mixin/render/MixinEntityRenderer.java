@@ -1,20 +1,20 @@
 package dev.southside.mixin.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.LineBreakFormatter;
 import dev.southside.module.impl.render.NameTags;
 import dev.southside.module.impl.render.NoRender;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import dev.southside.mixininterfaces.EntityRenderStateAccessor;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,14 +26,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinEntityRenderer<T extends Entity, S extends EntityRenderState> {
    @Shadow
    @Final
-   protected EntityRenderDispatcher dispatcher;
+   protected EntityRenderDispatcher entityRenderDispatcher;
 
    @Inject(
-      method = {"Lnet/minecraft/client/render/entity/EntityRenderer;renderLabelIfPresent(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"},
+      method = {"Lnet/minecraft/client/renderer/entity/EntityRenderer;submitNameTag(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
-   private void onRenderLabelIfPresentHead(S state, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo callbackInfo) {
+   private void onRenderLabelIfPresentHead(S state, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, net.minecraft.client.renderer.state.CameraRenderState camera, CallbackInfo callbackInfo) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Entity entity = null;
       if (state instanceof EntityRenderStateAccessor accessor) {
@@ -41,25 +41,25 @@ public abstract class MixinEntityRenderer<T extends Entity, S extends EntityRend
       }
 
       NoRender noRender = moduleManager.getModuleByClass(NoRender.class);
-      if (entity instanceof ArmorStandEntity && noRender.isEnabled() && noRender.noArmorStands.getValue()) {
+      if (entity instanceof ArmorStand && noRender.isEnabled() && noRender.noArmorStands.getValue()) {
          callbackInfo.cancel();
          return;
       }
 
       NameTags nameTags = moduleManager.getModuleByClass(NameTags.class);
-      if (nameTags.isEnabled() && nameTags.hideVanillaName.getValue() && entity instanceof PlayerEntity) {
+      if (nameTags.isEnabled() && nameTags.hideVanillaName.getValue() && entity instanceof Player) {
          callbackInfo.cancel();
          return;
       }
 
       LineBreakFormatter formatter = moduleManager.getModuleByClass(LineBreakFormatter.class);
-      if (formatter.renderNameLabel(state, text, matrices, vertexConsumers, light)) {
+      if (formatter.renderNameLabel(state, state.nameTag, matrices, collector, state.lightCoords)) {
          callbackInfo.cancel();
       }
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/render/entity/EntityRenderer;updateRenderState(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/entity/state/EntityRenderState;F)V"},
+      method = {"Lnet/minecraft/client/renderer/entity/EntityRenderer;extractRenderState(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V"},
       at = {@At("TAIL")}
    )
    private void onUpdateRenderStateTail(T entity, S state, float tickDelta, CallbackInfo callbackInfo) {

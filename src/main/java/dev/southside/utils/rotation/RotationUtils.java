@@ -25,36 +25,35 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 public class RotationUtils implements MinecraftInstance {
@@ -71,10 +70,10 @@ public class RotationUtils implements MinecraftInstance {
          return;
       }
       if (lastRotation == null) {
-         lastRotation = new Rotation(client.player.getYaw(), client.player.getPitch());
+         lastRotation = new Rotation(client.player.getYRot(), client.player.getXRot());
       }
       if (serverRotation == null) {
-         serverRotation = new Rotation(client.player.getYaw(), client.player.getPitch());
+         serverRotation = new Rotation(client.player.getYRot(), client.player.getXRot());
       }
       rotationEvent.setDisableRotation(false);
       Southside.INSTANCE.getEventBus().call(rotationEvent);
@@ -121,7 +120,7 @@ public class RotationUtils implements MinecraftInstance {
       return clampAngleOffset(difference, limit);
    }
 
-   public static void applyYawToRenderState(PlayerEntityRenderState renderState, float tickDelta) {
+   public static void applyYawToRenderState(AvatarRenderState renderState, float tickDelta) {
       applyBodyYawToRenderState(renderState, tickDelta);
    }
 
@@ -130,19 +129,19 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static boolean isValidEntityTarget(Entity entity) {
-      return !entity.isSpectator() && entity.isCollidable();
+      return !entity.isSpectator() && entity.canBeCollidedWith(client.player);
    }
 
-   public static List<Vec3d> sampleBoxPoints(Box box) {
-      ArrayList<Vec3d> points = new ArrayList<>();
+   public static List<net.minecraft.world.phys.Vec3> sampleBoxPoints(AABB box) {
+      ArrayList<net.minecraft.world.phys.Vec3> points = new ArrayList<>();
       points.add(box.getCenter());
-      points.add(new Vec3d(box.getCenter().x, box.maxY, box.getCenter().z));
-      points.add(new Vec3d(box.getCenter().x, box.minY, box.getCenter().z));
+      points.add(new net.minecraft.world.phys.Vec3(box.getCenter().x, box.maxY, box.getCenter().z));
+      points.add(new net.minecraft.world.phys.Vec3(box.getCenter().x, box.minY, box.getCenter().z));
 
       for (double cornerX : new double[]{box.minX, box.maxX}) {
          for (double cornerY : new double[]{box.minY, box.maxY}) {
             for (double cornerZ : new double[]{box.minZ, box.maxZ}) {
-               points.add(new Vec3d(cornerX, cornerY, cornerZ));
+               points.add(new net.minecraft.world.phys.Vec3(cornerX, cornerY, cornerZ));
             }
          }
       }
@@ -151,7 +150,7 @@ public class RotationUtils implements MinecraftInstance {
          double sampleX = box.minX + Math.random() * (box.maxX - box.minX);
          double sampleY = box.minY + Math.random() * (box.maxY - box.minY);
          double sampleZ = box.minZ + Math.random() * (box.maxZ - box.minZ);
-         points.add(new Vec3d(sampleX, sampleY, sampleZ));
+         points.add(new net.minecraft.world.phys.Vec3(sampleX, sampleY, sampleZ));
       }
 
       return points;
@@ -166,33 +165,33 @@ public class RotationUtils implements MinecraftInstance {
          for (double sampleOffsetX = 0.1; sampleOffsetX < 0.9; sampleOffsetX += 0.1) {
             for (double sampleOffsetY = 0.1; sampleOffsetY < 0.9; sampleOffsetY += 0.1) {
                for (double sampleOffsetZ = 0.1; sampleOffsetZ < 0.9; sampleOffsetZ += 0.1) {
-                  Vec3d eyePosition = new Vec3d(
+                  net.minecraft.world.phys.Vec3 eyePosition = new net.minecraft.world.phys.Vec3(
                      client.player.getX(),
                      client.player.getBoundingBox().minY + (double)client.player.getEyeHeight(client.player.getPose()),
                      client.player.getZ()
                   );
-                  Vec3d samplePosition = new Vec3d((double)targetBlock.getX() + sampleOffsetX, (double)targetBlock.getY() + sampleOffsetY, (double)targetBlock.getZ() + sampleOffsetZ);
+                  net.minecraft.world.phys.Vec3 samplePosition = new net.minecraft.world.phys.Vec3((double)targetBlock.getX() + sampleOffsetX, (double)targetBlock.getY() + sampleOffsetY, (double)targetBlock.getZ() + sampleOffsetZ);
                   double sampleDistance = eyePosition.distanceTo(samplePosition);
                   double deltaX = samplePosition.x - eyePosition.x;
                   double deltaY = samplePosition.y - eyePosition.y;
                   double deltaZ = samplePosition.z - eyePosition.z;
                   double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
                   Rotation sampleRotation = new Rotation(
-                     MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F),
-                     MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance))))
+                     Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F),
+                     Mth.wrapDegrees((float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance))))
                   );
                   Rotation workingRotation = sampleRotation;
                   float samplePitch = workingRotation.pitch;
                   float sampleYaw = workingRotation.yaw;
                   float pitchRadians = samplePitch * (float) (Math.PI / 180.0);
                   float negativeYawRadians = -sampleYaw * (float) (Math.PI / 180.0);
-                  float yawCos = MathHelper.cos(negativeYawRadians);
-                  float yawSin = MathHelper.sin(negativeYawRadians);
-                  float pitchCos = MathHelper.cos(pitchRadians);
-                  float pitchSin = MathHelper.sin(pitchRadians);
-                  Vec3d lookDirection = new Vec3d((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
-                  Vec3d rayEnd = eyePosition.add(lookDirection.x * sampleDistance, lookDirection.y * sampleDistance, lookDirection.z * sampleDistance);
-                  BlockHitResult blockHit = client.world.raycast(new RaycastContext(eyePosition, rayEnd, ShapeType.COLLIDER, FluidHandling.NONE, client.player));
+                  float yawCos = Mth.cos(negativeYawRadians);
+                  float yawSin = Mth.sin(negativeYawRadians);
+                  float pitchCos = Mth.cos(pitchRadians);
+                  float pitchSin = Mth.sin(pitchRadians);
+                  net.minecraft.world.phys.Vec3 lookDirection = new net.minecraft.world.phys.Vec3((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
+                  net.minecraft.world.phys.Vec3 rayEnd = eyePosition.add(lookDirection.x * sampleDistance, lookDirection.y * sampleDistance, lookDirection.z * sampleDistance);
+                  BlockHitResult blockHit = client.level.clip(new ClipContext(eyePosition, rayEnd, Block.COLLIDER, Fluid.NONE, client.player));
                   if (blockHit.getType() == Type.BLOCK) {
                      AimPoint candidateAimPoint = new AimPoint(samplePosition, sampleRotation);
                      if (bestAimPoint != null) {
@@ -242,9 +241,9 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static Rotation getRotationToFace(BlockPos position, Direction face) {
-      double targetX = (double)position.getX() + 0.5 + (double)face.getOffsetX() * 0.5;
-      double targetY = (double)position.getY() + 0.5 + (double)face.getOffsetY() * 0.5;
-      double targetZ = (double)position.getZ() + 0.5 + (double)face.getOffsetZ() * 0.5;
+      double targetX = (double)position.getX() + 0.5 + (double)face.getStepX() * 0.5;
+      double targetY = (double)position.getY() + 0.5 + (double)face.getStepY() * 0.5;
+      double targetZ = (double)position.getZ() + 0.5 + (double)face.getStepZ() * 0.5;
       double eyeX = client.player.getX();
       double eyeY = client.player.getY() + (double)client.player.getEyeHeight(client.player.getPose());
       double eyeZ = client.player.getZ();
@@ -265,23 +264,23 @@ public class RotationUtils implements MinecraftInstance {
       if (rotation != null) {
          return rotation;
       }
-      ClientPlayerEntity player = client.player;
-      return player == null ? new Rotation(0.0F, 0.0F) : new Rotation(player.getYaw(), player.getPitch());
+      LocalPlayer player = client.player;
+      return player == null ? new Rotation(0.0F, 0.0F) : new Rotation(player.getYRot(), player.getXRot());
    }
 
-   public static Rotation getPlayerRotationToPoint(Vec3d target) {
-      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+   public static Rotation getPlayerRotationToPoint(net.minecraft.world.phys.Vec3 target) {
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
          return new Rotation(0.0F, 0.0F);
       }
-      Vec3d eyePosition = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
+      net.minecraft.world.phys.Vec3 eyePosition = new net.minecraft.world.phys.Vec3(player.getX(), player.getEyeY(), player.getZ());
       return getRotationFromOffset(target.subtract(eyePosition));
    }
 
-   private static Rotation getRotationFromOffset(Vec3d offset) {
-      double horizontalDistance = MathHelper.hypot(offset.x, offset.z);
-      float yaw = (float)(MathHelper.atan2(offset.z, offset.x) * (180.0 / Math.PI)) - 90.0F;
-      float pitch = (float)(-(MathHelper.atan2(offset.y, horizontalDistance) * (180.0 / Math.PI)));
+   private static Rotation getRotationFromOffset(net.minecraft.world.phys.Vec3 offset) {
+      double horizontalDistance = Mth.length(offset.x, offset.z);
+      float yaw = (float)(Mth.atan2(offset.z, offset.x) * (180.0 / Math.PI)) - 90.0F;
+      float pitch = (float)(-(Mth.atan2(offset.y, horizontalDistance) * (180.0 / Math.PI)));
       return new Rotation(yaw, pitch);
    }
 
@@ -296,8 +295,8 @@ public class RotationUtils implements MinecraftInstance {
          float targetYaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
          float targetPitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
          return new Rotation(
-            client.player.getYaw() + MathHelper.wrapDegrees(targetYaw - client.player.getYaw()),
-            client.player.getPitch() + MathHelper.wrapDegrees(targetPitch - client.player.getPitch())
+            client.player.getYRot() + Mth.wrapDegrees(targetYaw - client.player.getYRot()),
+            client.player.getXRot() + Mth.wrapDegrees(targetPitch - client.player.getXRot())
          );
       } else {
          return null;
@@ -306,8 +305,8 @@ public class RotationUtils implements MinecraftInstance {
 
    public static Rotation getRotationToEntityPredictive(Entity target) {
       double targetDistance = (double)client.player.distanceTo(target);
-      double predictedX = target.getX() + (target.getX() - target.lastRenderX) * targetDistance * 0.8;
-      double predictedZ = target.getZ() + (target.getZ() - target.lastRenderZ) * targetDistance * 0.8;
+      double predictedX = target.getX() + (target.getX() - target.xOld) * targetDistance * 0.8;
+      double predictedZ = target.getZ() + (target.getZ() - target.zOld) * targetDistance * 0.8;
       double deltaX = predictedX - client.player.getX();
       double deltaZ = predictedZ - client.player.getZ();
       double deltaY = target.getY() + 1.0 - (client.player.getY() + (double)client.player.getEyeHeight(client.player.getPose()));
@@ -324,18 +323,18 @@ public class RotationUtils implements MinecraftInstance {
       return new Rotation(yaw, pitch);
    }
 
-   public static double getDistanceToNearestPoint(Box box) {
-      Vec3d eyePos = client.player.getEyePos();
-      Vec3d nearestPoint = null;
+   public static double getDistanceToNearestPoint(AABB box) {
+      net.minecraft.world.phys.Vec3 eyePos = client.player.getEyePosition();
+      net.minecraft.world.phys.Vec3 nearestPoint = null;
 
       for (double fractionX = 0.0; fractionX <= 1.0; fractionX += 0.05) {
          for (double fractionY = 0.0; fractionY < 1.0; fractionY += 0.05) {
             for (double fractionZ = 0.0; fractionZ <= 1.0; fractionZ += 0.05) {
-               Vec3d samplePoint = new Vec3d(
+               net.minecraft.world.phys.Vec3 samplePoint = new net.minecraft.world.phys.Vec3(
                   box.minX + (box.maxX - box.minX) * fractionX, box.minY + (box.maxY - box.minY) * fractionY, box.minZ + (box.maxZ - box.minZ) * fractionZ
                );
-               double sampleDistanceSquared = eyePos.squaredDistanceTo(samplePoint);
-               if (nearestPoint == null || eyePos.squaredDistanceTo(nearestPoint) > sampleDistanceSquared) {
+               double sampleDistanceSquared = eyePos.distanceToSqr(samplePoint);
+               if (nearestPoint == null || eyePos.distanceToSqr(nearestPoint) > sampleDistanceSquared) {
                   nearestPoint = samplePoint;
                }
             }
@@ -351,27 +350,27 @@ public class RotationUtils implements MinecraftInstance {
 
    public static Rotation getRotationToBlockFace(Vec3 blockOrigin, Direction face) {
       Vec3 faceTarget = new Vec3(
-         blockOrigin.getX() + 0.5 + (double)face.getOffsetX() * 0.5,
-         blockOrigin.getY() + 0.5 + (double)face.getOffsetY() * 0.5,
-         blockOrigin.getZ() + 0.5 + (double)face.getOffsetZ() * 0.5
+         blockOrigin.getX() + 0.5 + (double)face.getStepX() * 0.5,
+         blockOrigin.getY() + 0.5 + (double)face.getStepY() * 0.5,
+         blockOrigin.getZ() + 0.5 + (double)face.getStepZ() * 0.5
       );
-      Vec3d pos = client.player.getPos();
+      net.minecraft.world.phys.Vec3 pos = client.player.position();
       Double horizontalOffset = 0.0;
       float eyeHeight = 1.62F;
       if (client.player.isSleeping()) {
          eyeHeight = 0.2F;
       }
 
-      if (client.player.isSneaking()) {
+      if (client.player.isShiftKeyDown()) {
          eyeHeight -= 0.08F;
       }
 
       Float boxedEyeHeight = eyeHeight;
-      Vec3d eyePosition = pos.add(horizontalOffset, boxedEyeHeight.floatValue(), 0.0);
+      net.minecraft.world.phys.Vec3 eyePosition = pos.add(horizontalOffset, boxedEyeHeight.floatValue(), 0.0);
       Vec3 offset = faceTarget.subtract(new Vec3(eyePosition.x, eyePosition.y, eyePosition.z));
       return new Rotation(
-         (float)(MathHelper.atan2(offset.getZ(), offset.getX()) * 180.0F / (float)Math.PI) - 90.0F,
-         (float)(-(MathHelper.atan2(offset.getY(), Math.hypot(offset.getX(), offset.getZ())) * 180.0F / (float)Math.PI))
+         (float)(Mth.atan2(offset.getZ(), offset.getX()) * 180.0F / (float)Math.PI) - 90.0F,
+         (float)(-(Mth.atan2(offset.getY(), Math.hypot(offset.getX(), offset.getZ())) * 180.0F / (float)Math.PI))
       );
    }
 
@@ -404,7 +403,7 @@ public class RotationUtils implements MinecraftInstance {
       double eyeY = client.player.getY() + (double)client.player.getEyeHeight(client.player.getPose());
       double eyeZ = client.player.getZ();
       double targetX = target.getX();
-      double targetCenterY = target.getY() + (double)(target.getHeight() / 2.0F);
+      double targetCenterY = target.getY() + (double)(target.getBbHeight() / 2.0F);
       double targetZ = target.getZ();
       double eyeMinusTargetX = eyeX - targetX;
       double eyeMinusTargetY = eyeY - targetCenterY;
@@ -415,36 +414,36 @@ public class RotationUtils implements MinecraftInstance {
       return new float[]{(float)yaw, (float)(90.0 - polarAngle)};
    }
 
-   public static Vec2f getRotationVectorTo(Vec3d origin, Vec3d target) {
+   public static Vec2f getRotationVectorTo(net.minecraft.world.phys.Vec3 origin, net.minecraft.world.phys.Vec3 target) {
       double deltaX = target.x - origin.x;
       double deltaY = target.y - origin.y;
       double deltaZ = target.z - origin.z;
       double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
       float yaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
       float pitch = (float)(-Math.toDegrees(Math.atan2(deltaY, horizontalDistance)));
-      return new Vec2f(MathHelper.wrapDegrees(yaw), MathHelper.wrapDegrees(pitch));
+      return new Vec2f(Mth.wrapDegrees(yaw), Mth.wrapDegrees(pitch));
    }
 
-   public static void applyPitchToRenderState(PlayerEntityRenderState renderState, float tickDelta) {
+   public static void applyPitchToRenderState(AvatarRenderState renderState, float tickDelta) {
       if (rotation != null && lastRotation != null) {
-         renderState.pitch = MathHelper.lerpAngleDegrees(tickDelta, lastRotation.pitch, rotation.pitch);
+         renderState.xRot = Mth.rotLerp(tickDelta, lastRotation.pitch, rotation.pitch);
       }
    }
 
-   public static Vec3d getRandomPointOnBlockFace(BlockPos position, Direction face) {
-      World world = client.player.getWorld();
+   public static net.minecraft.world.phys.Vec3 getRandomPointOnBlockFace(BlockPos position, Direction face) {
+      Level world = client.player.level();
       BlockState state = world.getBlockState(position);
-      ShapeContext shapeContext = ShapeContext.of(client.player);
-      VoxelShape sampleShape = state.getOutlineShape(world, position, shapeContext);
+      CollisionContext shapeContext = CollisionContext.of(client.player);
+      VoxelShape sampleShape = state.getShape(world, position, shapeContext);
       if (sampleShape.isEmpty()) {
          sampleShape = state.getCollisionShape(world, position, shapeContext);
       }
 
       if (sampleShape.isEmpty()) {
-         sampleShape = VoxelShapes.fullCube();
+         sampleShape = Shapes.block();
       }
 
-      ArrayList<Box> shapeBoxes = new ArrayList<>(sampleShape.getBoundingBoxes());
+      ArrayList<AABB> shapeBoxes = new ArrayList<>(sampleShape.toAabbs());
       double shapeMinX = Double.POSITIVE_INFINITY;
       double shapeMaxX = Double.NEGATIVE_INFINITY;
       double shapeMinY = Double.POSITIVE_INFINITY;
@@ -452,7 +451,7 @@ public class RotationUtils implements MinecraftInstance {
       double shapeMinZ = Double.POSITIVE_INFINITY;
       double shapeMaxZ = Double.NEGATIVE_INFINITY;
 
-      for (Box bounds : shapeBoxes) {
+      for (AABB bounds : shapeBoxes) {
          if (bounds.minX < shapeMinX) {
             shapeMinX = bounds.minX;
          }
@@ -480,7 +479,7 @@ public class RotationUtils implements MinecraftInstance {
 
       ArrayList<RotationUtils.WeightedBox> faceWeights = new ArrayList<>();
 
-      for (Box candidateBounds : shapeBoxes) {
+      for (AABB candidateBounds : shapeBoxes) {
          switch (face) {
             case EAST:
                double eastPlaneX = candidateBounds.maxX;
@@ -551,7 +550,7 @@ public class RotationUtils implements MinecraftInstance {
       }
 
       if (faceWeights.isEmpty()) {
-         for (Box fallbackBounds : shapeBoxes) {
+         for (AABB fallbackBounds : shapeBoxes) {
             double fallbackArea = switch (face.getAxis()) {
                case X -> (fallbackBounds.maxY - fallbackBounds.minY) * (fallbackBounds.maxZ - fallbackBounds.minZ);
                case Y -> (fallbackBounds.maxX - fallbackBounds.minX) * (fallbackBounds.maxZ - fallbackBounds.minZ);
@@ -570,7 +569,7 @@ public class RotationUtils implements MinecraftInstance {
       }
 
       double remainingWeight = random.nextDouble() * totalArea;
-      Box selectedBounds = null;
+      AABB selectedBounds = null;
 
       for (RotationUtils.WeightedBox candidateFace : faceWeights) {
          remainingWeight -= candidateFace.weight;
@@ -631,7 +630,7 @@ public class RotationUtils implements MinecraftInstance {
             worldZ += selectedBounds.minZ;
       }
 
-      return new Vec3d(worldX, worldY, worldZ);
+      return new net.minecraft.world.phys.Vec3(worldX, worldY, worldZ);
    }
 
    public static List<Pair<Rotation, Integer>> getRotationList() {
@@ -639,8 +638,8 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static float[] getAimRotation(float targetYaw, float targetPitch, float baseYaw, float basePitch) {
-      MinecraftClient gameClient = MinecraftClient.getInstance();
-      float sensitivity = gameClient.options.getMouseSensitivity().getValue().floatValue();
+      Minecraft gameClient = Minecraft.getInstance();
+      float sensitivity = gameClient.options.sensitivity().get().floatValue();
       float scaledSensitivity = sensitivity * 0.6F + 0.2F;
       float angularStep = scaledSensitivity * scaledSensitivity * scaledSensitivity * 1.2F;
       float yawDelta = targetYaw - baseYaw;
@@ -665,12 +664,12 @@ public class RotationUtils implements MinecraftInstance {
    )
    public void onConnectionPacket(ConnectionPacketEvent event) {
       Packet packet = event.packet;
-      if (packet instanceof PlayerMoveC2SPacket playerMoveC2SPacket && playerMoveC2SPacket.changeLook) {
-         serverRotation = new Rotation(playerMoveC2SPacket.getYaw(client.player.getYaw()), playerMoveC2SPacket.getPitch(client.player.getPitch()));
+      if (packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket && playerMoveC2SPacket.hasRot) {
+         serverRotation = new Rotation(playerMoveC2SPacket.getYRot(client.player.getYRot()), playerMoveC2SPacket.getXRot(client.player.getXRot()));
       }
 
-      if (packet instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
-         serverRotation = new Rotation(playerPositionLookS2CPacket.change().yaw(), playerPositionLookS2CPacket.change().pitch());
+      if (packet instanceof ClientboundPlayerPositionPacket playerPositionLookS2CPacket) {
+         serverRotation = new Rotation(playerPositionLookS2CPacket.change().yRot(), playerPositionLookS2CPacket.change().xRot());
       }
    }
 
@@ -678,15 +677,15 @@ public class RotationUtils implements MinecraftInstance {
       return Math.max(minimum, Math.min(maximum, value));
    }
 
-   public static void applyBodyYawToRenderState(PlayerEntityRenderState renderState, float tickDelta) {
+   public static void applyBodyYawToRenderState(AvatarRenderState renderState, float tickDelta) {
       if (rotation != null && lastRotation != null) {
-         float interpolatedYaw = MathHelper.lerpAngleDegrees(tickDelta, lastRotation.yaw, rotation.yaw);
-         ClientPlayerEntity playerSnapshot = client.player;
+         float interpolatedYaw = Mth.rotLerp(tickDelta, lastRotation.yaw, rotation.yaw);
+         LocalPlayer playerSnapshot = client.player;
          LivingEntity viewEntity = playerSnapshot;
          float bodyYaw;
          if (viewEntity.getVehicle() instanceof LivingEntity vehicle) {
-            float vehicleBodyYaw = MathHelper.lerpAngleDegrees(tickDelta, vehicle.prevBodyYaw, vehicle.bodyYaw);
-            float yawOffset = MathHelper.clamp(MathHelper.wrapDegrees(interpolatedYaw - vehicleBodyYaw), -85.0F, 85.0F);
+            float vehicleBodyYaw = Mth.rotLerp(tickDelta, vehicle.yBodyRotO, vehicle.yBodyRot);
+            float yawOffset = Mth.clamp(Mth.wrapDegrees(interpolatedYaw - vehicleBodyYaw), -85.0F, 85.0F);
             vehicleBodyYaw = interpolatedYaw - yawOffset;
             if (Math.abs(yawOffset) > 50.0F) {
                vehicleBodyYaw += yawOffset * 0.2F;
@@ -694,12 +693,12 @@ public class RotationUtils implements MinecraftInstance {
 
             bodyYaw = vehicleBodyYaw;
          } else {
-            bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, viewEntity.prevBodyYaw, viewEntity.bodyYaw);
+            bodyYaw = Mth.rotLerp(tickDelta, viewEntity.yBodyRotO, viewEntity.yBodyRot);
          }
 
          Float boxedBodyYaw = bodyYaw;
-         renderState.bodyYaw = boxedBodyYaw;
-         renderState.yawDegrees = MathHelper.wrapDegrees(interpolatedYaw - renderState.bodyYaw);
+         renderState.bodyRot = boxedBodyYaw;
+         renderState.yRot = Mth.wrapDegrees(interpolatedYaw - renderState.bodyRot);
       }
    }
 
@@ -718,10 +717,10 @@ public class RotationUtils implements MinecraftInstance {
       }
    }
 
-   public static Rotation getRotationByVector(Vec3d origin, Vec3d target, boolean randomize) {
-      Vec3d offset = target.subtract(origin);
-      float baseYaw = MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90.0F);
-      float basePitch = MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(offset.y, Math.sqrt(offset.x * offset.x + offset.z * offset.z)))));
+   public static Rotation getRotationByVector(net.minecraft.world.phys.Vec3 origin, net.minecraft.world.phys.Vec3 target, boolean randomize) {
+      net.minecraft.world.phys.Vec3 offset = target.subtract(origin);
+      float baseYaw = Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90.0F);
+      float basePitch = Mth.wrapDegrees((float)(-Math.toDegrees(Math.atan2(offset.y, Math.sqrt(offset.x * offset.x + offset.z * offset.z)))));
       float yawJitter = randomize ? (float)ThreadLocalRandom.current().nextGaussian() * 5.0F : 0.0F;
       float jitteredYaw = baseYaw + yawJitter;
       float pitchJitter = randomize ? (float)ThreadLocalRandom.current().nextGaussian() * 2.0F : 0.0F;
@@ -730,9 +729,9 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static float getMovementYaw() {
-      float yaw = client.player.getYaw();
-      float forwardSpeed = client.player.forwardSpeed;
-      float sidewaysSpeed = client.player.sidewaysSpeed;
+      float yaw = client.player.getYRot();
+      float forwardSpeed = client.player.zza;
+      float sidewaysSpeed = client.player.xxa;
       float baseYaw = yaw;
       float movementYaw = baseYaw;
       if (forwardSpeed < 0.0F) {
@@ -757,7 +756,7 @@ public class RotationUtils implements MinecraftInstance {
       return movementYaw;
    }
 
-   public static Vec3d computeClickPointOnBox(Box bounds, Direction face, Vec3d rayOrigin, float yaw, double edgeInset) {
+   public static net.minecraft.world.phys.Vec3 computeClickPointOnBox(AABB bounds, Direction face, net.minecraft.world.phys.Vec3 rayOrigin, float yaw, double edgeInset) {
       double centerX;
       if (face.getAxis() == Axis.X) {
          if (face == Direction.EAST) {
@@ -791,21 +790,21 @@ public class RotationUtils implements MinecraftInstance {
          centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
       }
 
-      Vec3d faceCenter = new Vec3d(centerX, centerY, centerZ);
-      Vec3d tangentU;
-      Vec3d tangentV;
+      net.minecraft.world.phys.Vec3 faceCenter = new net.minecraft.world.phys.Vec3(centerX, centerY, centerZ);
+      net.minecraft.world.phys.Vec3 tangentU;
+      net.minecraft.world.phys.Vec3 tangentV;
       switch (face.getAxis()) {
          case X:
-            tangentU = new Vec3d(0.0, 1.0, 0.0);
-            tangentV = new Vec3d(0.0, 0.0, 1.0);
+            tangentU = new net.minecraft.world.phys.Vec3(0.0, 1.0, 0.0);
+            tangentV = new net.minecraft.world.phys.Vec3(0.0, 0.0, 1.0);
             break;
          case Y:
-            tangentU = new Vec3d(1.0, 0.0, 0.0);
-            tangentV = new Vec3d(0.0, 0.0, 1.0);
+            tangentU = new net.minecraft.world.phys.Vec3(1.0, 0.0, 0.0);
+            tangentV = new net.minecraft.world.phys.Vec3(0.0, 0.0, 1.0);
             break;
          default:
-            tangentU = new Vec3d(1.0, 0.0, 0.0);
-            tangentV = new Vec3d(0.0, 1.0, 0.0);
+            tangentU = new net.minecraft.world.phys.Vec3(1.0, 0.0, 0.0);
+            tangentV = new net.minecraft.world.phys.Vec3(0.0, 1.0, 0.0);
       }
 
       double extentU;
@@ -829,18 +828,18 @@ public class RotationUtils implements MinecraftInstance {
 
       double halfExtentV = extentV * 0.5;
       double headingRadians = Math.toRadians(yaw + 90.0F);
-      Vec3d rayDirection = new Vec3d(Math.cos(headingRadians), 0.0, Math.sin(headingRadians));
-      Vec3d faceNormal = new Vec3d((double)face.getOffsetX(), (double)face.getOffsetY(), (double)face.getOffsetZ());
-      double directionDotNormal = faceNormal.dotProduct(rayDirection);
+      net.minecraft.world.phys.Vec3 rayDirection = new net.minecraft.world.phys.Vec3(Math.cos(headingRadians), 0.0, Math.sin(headingRadians));
+      net.minecraft.world.phys.Vec3 faceNormal = new net.minecraft.world.phys.Vec3((double)face.getStepX(), (double)face.getStepY(), (double)face.getStepZ());
+      double directionDotNormal = faceNormal.dot(rayDirection);
       if (Math.abs(directionDotNormal) > 1.0E-6) {
-         double intersectionParameter = faceNormal.dotProduct(faceCenter.subtract(rayOrigin)) / directionDotNormal;
+         double intersectionParameter = faceNormal.dot(faceCenter.subtract(rayOrigin)) / directionDotNormal;
          if (intersectionParameter > 0.0) {
-            Vec3d intersectionPoint = rayOrigin.add(rayDirection.multiply(intersectionParameter));
-            double offsetU = intersectionPoint.subtract(faceCenter).dotProduct(tangentU);
-            double offsetV = intersectionPoint.subtract(faceCenter).dotProduct(tangentV);
+            net.minecraft.world.phys.Vec3 intersectionPoint = rayOrigin.add(rayDirection.scale(intersectionParameter));
+            double offsetU = intersectionPoint.subtract(faceCenter).dot(tangentU);
+            double offsetV = intersectionPoint.subtract(faceCenter).dot(tangentV);
             if (Math.abs(offsetU) <= halfExtentU && Math.abs(offsetV) <= halfExtentV) {
-               Vec3d hitTangentU = tangentU;
-               Vec3d hitTangentV = tangentV;
+               net.minecraft.world.phys.Vec3 hitTangentU = tangentU;
+               net.minecraft.world.phys.Vec3 hitTangentV = tangentV;
                double insetU = offsetU;
                double insetV = offsetV;
                if (Math.abs(offsetU) >= halfExtentU - 1.0E-4) {
@@ -851,16 +850,16 @@ public class RotationUtils implements MinecraftInstance {
                   insetV = Math.copySign(halfExtentV - edgeInset, offsetV);
                }
 
-               return faceCenter.add(hitTangentU.multiply(insetU)).add(hitTangentV.multiply(insetV));
+               return faceCenter.add(hitTangentU.scale(insetU)).add(hitTangentV.scale(insetV));
             }
          }
       }
 
-      Vec3d fallbackTangentU = tangentU;
-      Vec3d fallbackTangentV = tangentV;
-      Vec3d fallbackEndpoint = rayOrigin.add(rayDirection.multiply(100.0));
-      double fallbackU = fallbackEndpoint.subtract(faceCenter).dotProduct(fallbackTangentU);
-      double fallbackV = fallbackEndpoint.subtract(faceCenter).dotProduct(fallbackTangentV);
+      net.minecraft.world.phys.Vec3 fallbackTangentU = tangentU;
+      net.minecraft.world.phys.Vec3 fallbackTangentV = tangentV;
+      net.minecraft.world.phys.Vec3 fallbackEndpoint = rayOrigin.add(rayDirection.scale(100.0));
+      double fallbackU = fallbackEndpoint.subtract(faceCenter).dot(fallbackTangentU);
+      double fallbackV = fallbackEndpoint.subtract(faceCenter).dot(fallbackTangentV);
       fallbackU = Math.max(-halfExtentU, Math.min(halfExtentU, fallbackU));
       fallbackV = Math.max(-halfExtentV, Math.min(halfExtentV, fallbackV));
       double insetFallbackU = fallbackU;
@@ -873,7 +872,7 @@ public class RotationUtils implements MinecraftInstance {
          insetFallbackV = Math.copySign(halfExtentV - edgeInset, fallbackV);
       }
 
-      return faceCenter.add(fallbackTangentU.multiply(insetFallbackU)).add(fallbackTangentV.multiply(insetFallbackV));
+      return faceCenter.add(fallbackTangentU.scale(insetFallbackU)).add(fallbackTangentV.scale(insetFallbackV));
    }
 
    public static Rotation getRandomRotation(List<Pair<Rotation, Integer>> prioritySource) {
@@ -898,34 +897,34 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static float getAngleDifferenceToEntity(Entity target) {
-      return Math.abs(getRotationToEntityCenter(target)[0] - client.player.getYaw()) % 360.0F > 180.0F ? 360.0F - Math.abs(getRotationToEntityCenter(target)[0] - client.player.getYaw()) % 360.0F : Math.abs(getRotationToEntityCenter(target)[0] - client.player.getYaw()) % 360.0F;
+      return Math.abs(getRotationToEntityCenter(target)[0] - client.player.getYRot()) % 360.0F > 180.0F ? 360.0F - Math.abs(getRotationToEntityCenter(target)[0] - client.player.getYRot()) % 360.0F : Math.abs(getRotationToEntityCenter(target)[0] - client.player.getYRot()) % 360.0F;
    }
 
    public static Rotation findVisibleRotationToEntity(Entity observer, Entity target, double maximumDistance) {
-      MinecraftClient gameClient = MinecraftClient.getInstance();
-      if (gameClient.world == null || observer == null || target == null) {
+      Minecraft gameClient = Minecraft.getInstance();
+      if (gameClient.level == null || observer == null || target == null) {
          return null;
       }
-      Vec3d originEyePosition = observer.getEyePos();
-      List<Vec3d> samplePoints = sampleBoxPoints(target.getBoundingBox());
+      net.minecraft.world.phys.Vec3 originEyePosition = observer.getEyePosition();
+      List<net.minecraft.world.phys.Vec3> samplePoints = sampleBoxPoints(target.getBoundingBox());
       Rotation bestRotation = null;
       double nearestDistance = Double.MAX_VALUE;
-      for (Vec3d samplePoint : samplePoints) {
+      for (net.minecraft.world.phys.Vec3 samplePoint : samplePoints) {
          double sampleDistance = originEyePosition.distanceTo(samplePoint);
          if (sampleDistance > maximumDistance) {
             continue;
          }
-         MinecraftClient raycastClient = MinecraftClient.getInstance();
-         BlockHitResult blockHit = raycastClient.world.raycast(
-            new RaycastContext(originEyePosition, samplePoint, ShapeType.COLLIDER, FluidHandling.NONE, raycastClient.player)
+         Minecraft raycastClient = Minecraft.getInstance();
+         BlockHitResult blockHit = raycastClient.level.clip(
+            new ClipContext(originEyePosition, samplePoint, Block.COLLIDER, Fluid.NONE, raycastClient.player)
          );
          if (blockHit.getType() != Type.MISS) {
-            Vec3d obstruction = blockHit.getPos();
-            double eyeMinusHitX = originEyePosition.x - obstruction.getX();
-            double eyeMinusHitY = originEyePosition.y - obstruction.getY();
-            double eyeMinusHitZ = originEyePosition.z - obstruction.getZ();
+            net.minecraft.world.phys.Vec3 obstruction = blockHit.getLocation();
+            double eyeMinusHitX = originEyePosition.x - obstruction.x();
+            double eyeMinusHitY = originEyePosition.y - obstruction.y();
+            double eyeMinusHitZ = originEyePosition.z - obstruction.z();
             if (!(eyeMinusHitX * eyeMinusHitX + eyeMinusHitY * eyeMinusHitY + eyeMinusHitZ * eyeMinusHitZ
-               >= originEyePosition.squaredDistanceTo(samplePoint) - 0.01)) {
+               >= originEyePosition.distanceToSqr(samplePoint) - 0.01)) {
                continue;
             }
          }
@@ -947,27 +946,27 @@ public class RotationUtils implements MinecraftInstance {
       if (client.player == null) {
          return null;
       } else {
-         Vec3d targetEyePosition = target.getEyePos();
-         Vec3d playerEyePosition = client.player.getEyePos();
-         double playerEyeY = client.player.getEyePos().y;
+         net.minecraft.world.phys.Vec3 targetEyePosition = target.getEyePosition();
+         net.minecraft.world.phys.Vec3 playerEyePosition = client.player.getEyePosition();
+         double playerEyeY = client.player.getEyePosition().y;
          double boundsMinY = target.getBoundingBox().minY;
          double boundsMaxY = target.getBoundingBox().maxY;
          double clampedTargetY = playerEyeY < boundsMinY ? boundsMinY : Math.min(playerEyeY, boundsMaxY);
-         Rotation aimRotation = getRotationByVector(playerEyePosition, new Vec3d(targetEyePosition.x, clampedTargetY, targetEyePosition.z), false);
-         Entity cameraEntity = RayCastUtils.client.cameraEntity;
+         Rotation aimRotation = getRotationByVector(playerEyePosition, new net.minecraft.world.phys.Vec3(targetEyePosition.x, clampedTargetY, targetEyePosition.z), false);
+         Entity cameraEntity = RayCastUtils.client.getCameraEntity();
          EntityHitResult entityHit;
          if (cameraEntity == null) {
             entityHit = null;
          } else {
-            Vec3d cameraEyePosition = cameraEntity.getEyePos();
-            float yawCos = MathHelper.cos(-aimRotation.yaw * (float) (Math.PI / 180.0));
-            float yawSin = MathHelper.sin(-aimRotation.yaw * (float) (Math.PI / 180.0));
-            float pitchCos = MathHelper.cos(aimRotation.pitch * (float) (Math.PI / 180.0));
-            float pitchSin = MathHelper.sin(aimRotation.pitch * (float) (Math.PI / 180.0));
-            Vec3d lookDirection = new Vec3d((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
-            Vec3d rayEnd = cameraEyePosition.add(lookDirection.x * entityRaycastRange, lookDirection.y * entityRaycastRange, lookDirection.z * entityRaycastRange);
-            Box raycastBounds = cameraEntity.getBoundingBox().stretch(lookDirection.multiply(entityRaycastRange)).expand(1.0, 1.0, 1.0);
-            EntityHitResult computedEntityHit = ProjectileUtil.raycast(cameraEntity, cameraEyePosition, rayEnd, raycastBounds, RayCastUtils::isHittable, entityRaycastRange * entityRaycastRange);
+            net.minecraft.world.phys.Vec3 cameraEyePosition = cameraEntity.getEyePosition();
+            float yawCos = Mth.cos(-aimRotation.yaw * (float) (Math.PI / 180.0));
+            float yawSin = Mth.sin(-aimRotation.yaw * (float) (Math.PI / 180.0));
+            float pitchCos = Mth.cos(aimRotation.pitch * (float) (Math.PI / 180.0));
+            float pitchSin = Mth.sin(aimRotation.pitch * (float) (Math.PI / 180.0));
+            net.minecraft.world.phys.Vec3 lookDirection = new net.minecraft.world.phys.Vec3((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
+            net.minecraft.world.phys.Vec3 rayEnd = cameraEyePosition.add(lookDirection.x * entityRaycastRange, lookDirection.y * entityRaycastRange, lookDirection.z * entityRaycastRange);
+            AABB raycastBounds = cameraEntity.getBoundingBox().expandTowards(lookDirection.scale(entityRaycastRange)).inflate(1.0, 1.0, 1.0);
+            EntityHitResult computedEntityHit = ProjectileUtil.getEntityHitResult(cameraEntity, cameraEyePosition, rayEnd, raycastBounds, RayCastUtils::isHittable, entityRaycastRange * entityRaycastRange);
             entityHit = computedEntityHit;
          }
 
@@ -975,7 +974,7 @@ public class RotationUtils implements MinecraftInstance {
       }
    }
 
-   public static Rotation getRotationBetweenPoints(Vec3d origin, Vec3d target) {
+   public static Rotation getRotationBetweenPoints(net.minecraft.world.phys.Vec3 origin, net.minecraft.world.phys.Vec3 target) {
       double deltaX = target.x - origin.x;
       double deltaY = target.y - origin.y;
       double deltaZ = target.z - origin.z;
@@ -991,7 +990,7 @@ public class RotationUtils implements MinecraftInstance {
          wrappedYaw += 360.0F;
       }
 
-      pitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
+      pitch = Mth.clamp(pitch, -90.0F, 90.0F);
       return new Rotation(wrappedYaw, pitch);
    }
 
@@ -1018,10 +1017,10 @@ public class RotationUtils implements MinecraftInstance {
       }
    }
 
-   public static boolean isEntityHitWithinReach(Vec3d origin, HitResult hitResult, Entity target) {
+   public static boolean isEntityHitWithinReach(net.minecraft.world.phys.Vec3 origin, HitResult hitResult, Entity target) {
       if (hitResult.getType() == Type.ENTITY && ((EntityHitResult)hitResult).getEntity() == target) {
-         Vec3d hitPosition = hitResult.getPos();
-         Box targetBounds = target.getBoundingBox();
+         net.minecraft.world.phys.Vec3 hitPosition = hitResult.getLocation();
+         AABB targetBounds = target.getBoundingBox();
          boolean originInsideBounds = origin.x > targetBounds.minX && origin.x < targetBounds.maxX && origin.y > targetBounds.minY && origin.y < targetBounds.maxY && origin.z > targetBounds.minZ && origin.z < targetBounds.maxZ;
 
          return (originInsideBounds || hitPosition.distanceTo(origin) <= 3.0);
@@ -1031,39 +1030,39 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static HitResult getCrosshairHitResult(Vec2f rotation) {
-      double blockInteractionRange = client.player.getBlockInteractionRange();
+      double blockInteractionRange = client.player.blockInteractionRange();
       BlockHitResult blockHit = null;
       Entity cameraEntity = RayCastUtils.client.getCameraEntity();
-      if (cameraEntity != null && RayCastUtils.client.world != null) {
+      if (cameraEntity != null && RayCastUtils.client.level != null) {
          float yaw = rotation.getX();
          float pitch = rotation.getY();
-         Vec3d playerEyePosition = new Vec3d(RayCastUtils.client.player.getX(), RayCastUtils.client.player.getEyeY(), RayCastUtils.client.player.getZ());
-         Vec3d blockLookDirection = RayCastUtils.getRotationVector(pitch, yaw);
-         Vec3d blockRayEnd = playerEyePosition.add(blockLookDirection.x * blockInteractionRange, blockLookDirection.y * blockInteractionRange, blockLookDirection.z * blockInteractionRange);
-         ShapeType blockShapeType = ShapeType.OUTLINE;
-         ClientWorld raycastWorld = RayCastUtils.client.world;
-         FluidHandling fluidMode = FluidHandling.NONE;
-         ClientPlayerEntity raycastPlayer = RayCastUtils.client.player;
-         blockHit = raycastWorld.raycast(new RaycastContext(playerEyePosition, blockRayEnd, blockShapeType, fluidMode, raycastPlayer));
+         net.minecraft.world.phys.Vec3 playerEyePosition = new net.minecraft.world.phys.Vec3(RayCastUtils.client.player.getX(), RayCastUtils.client.player.getEyeY(), RayCastUtils.client.player.getZ());
+         net.minecraft.world.phys.Vec3 blockLookDirection = RayCastUtils.getRotationVector(pitch, yaw);
+         net.minecraft.world.phys.Vec3 blockRayEnd = playerEyePosition.add(blockLookDirection.x * blockInteractionRange, blockLookDirection.y * blockInteractionRange, blockLookDirection.z * blockInteractionRange);
+         Block blockShapeType = Block.OUTLINE;
+         ClientLevel raycastWorld = RayCastUtils.client.level;
+         Fluid fluidMode = Fluid.NONE;
+         LocalPlayer raycastPlayer = RayCastUtils.client.player;
+         blockHit = raycastWorld.clip(new ClipContext(playerEyePosition, blockRayEnd, blockShapeType, fluidMode, raycastPlayer));
       }
 
       HitResult selectedHit = blockHit;
-      Vec3d cameraPosition = client.player.getCameraPosVec(1.0F);
+      net.minecraft.world.phys.Vec3 cameraPosition = client.player.getEyePosition(1.0F);
       boolean capEntityReach = blockInteractionRange > 3.0;
       double entityDistanceLimitSquared = blockInteractionRange * blockInteractionRange;
       if (blockHit != null) {
-         entityDistanceLimitSquared = blockHit.getPos().squaredDistanceTo(cameraPosition);
+         entityDistanceLimitSquared = blockHit.getLocation().distanceToSqr(cameraPosition);
       }
 
-      Vec3d entityLookDirection = getLookVector(rotation.x, rotation.y);
-      Vec3d entityRayEnd = cameraPosition.add(entityLookDirection.x * blockInteractionRange, entityLookDirection.y * blockInteractionRange, entityLookDirection.z * blockInteractionRange);
-      Box entitySearchBounds = client.player.getBoundingBox().stretch(entityLookDirection.multiply(blockInteractionRange)).expand(1.0);
-      EntityHitResult entityHit = ProjectileUtil.raycast(client.player, cameraPosition, entityRayEnd, entitySearchBounds, RotationUtils::isValidEntityTarget, entityDistanceLimitSquared);
+      net.minecraft.world.phys.Vec3 entityLookDirection = getLookVector(rotation.x, rotation.y);
+      net.minecraft.world.phys.Vec3 entityRayEnd = cameraPosition.add(entityLookDirection.x * blockInteractionRange, entityLookDirection.y * blockInteractionRange, entityLookDirection.z * blockInteractionRange);
+      AABB entitySearchBounds = client.player.getBoundingBox().expandTowards(entityLookDirection.scale(blockInteractionRange)).inflate(1.0);
+      EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(client.player, cameraPosition, entityRayEnd, entitySearchBounds, RotationUtils::isValidEntityTarget, entityDistanceLimitSquared);
       if (entityHit != null) {
-         Vec3d entityHitPosition = entityHit.getPos();
-         double entityDistanceSquared = cameraPosition.squaredDistanceTo(entityHitPosition);
+         net.minecraft.world.phys.Vec3 entityHitPosition = entityHit.getLocation();
+         double entityDistanceSquared = cameraPosition.distanceToSqr(entityHitPosition);
          if (capEntityReach && entityDistanceSquared > 9.0) {
-            selectedHit = BlockHitResult.createMissed(entityHitPosition, Direction.getFacing(entityLookDirection.x, entityLookDirection.y, entityLookDirection.z), BlockPos.ofFloored(entityHitPosition));
+            selectedHit = BlockHitResult.miss(entityHitPosition, Direction.getApproximateNearest(entityLookDirection.x, entityLookDirection.y, entityLookDirection.z), BlockPos.containing(entityHitPosition));
          } else if (entityDistanceSquared < entityDistanceLimitSquared || blockHit == null) {
             selectedHit = entityHit;
          }
@@ -1093,45 +1092,45 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static Rotation getClosestToBlockFace(BlockPos targetBlock, Direction targetFace, float baseYaw, float basePitch) {
-      ClientPlayerEntity viewPlayer = MinecraftClient.getInstance().player;
+      LocalPlayer viewPlayer = Minecraft.getInstance().player;
       if (viewPlayer == null) {
          return new Rotation(baseYaw, 80.5F);
       }
 
       Rotation initialRotation = new Rotation(baseYaw, basePitch);
       if (ClientRayTraceUtil.didHitBlockFace(
-         MinecraftClient.getInstance().player, initialRotation.yaw, initialRotation.pitch, targetBlock, targetFace, true
+         Minecraft.getInstance().player, initialRotation.yaw, initialRotation.pitch, targetBlock, targetFace, true
       )) {
          return initialRotation;
       }
 
-      BlockState targetState = viewPlayer.getWorld().getBlockState(targetBlock);
-      VoxelShape outlineShape = targetState.getOutlineShape(viewPlayer.getWorld(), targetBlock);
+      BlockState targetState = viewPlayer.level().getBlockState(targetBlock);
+      VoxelShape outlineShape = targetState.getShape(viewPlayer.level(), targetBlock);
       if (outlineShape.isEmpty()) {
-         outlineShape = VoxelShapes.fullCube();
+         outlineShape = Shapes.block();
       }
 
-      List<Box> shapeBounds = outlineShape.getBoundingBoxes();
+      List<AABB> shapeBounds = outlineShape.toAabbs();
       Rotation selectedRotation = null;
       Rotation lastClickRotation = null;
       double bestOverallYawDifference = Double.MAX_VALUE;
-      Vec3d rayOrigin = ClientRayTraceUtil.eyePos;
+      net.minecraft.world.phys.Vec3 rayOrigin = ClientRayTraceUtil.eyePos;
 
-      for (Box localBounds : shapeBounds) {
-         Box worldBounds = localBounds.offset(targetBlock);
-         Vec3d bestSamplePoint = null;
-         ArrayList<Vec3d> acceptedPoints = new ArrayList<>();
-         List<Vec3d> sampledPoints = getAimPointsOnBox(worldBounds, targetFace, rayOrigin, baseYaw);
+      for (AABB localBounds : shapeBounds) {
+         AABB worldBounds = localBounds.move(targetBlock);
+         net.minecraft.world.phys.Vec3 bestSamplePoint = null;
+         ArrayList<net.minecraft.world.phys.Vec3> acceptedPoints = new ArrayList<>();
+         List<net.minecraft.world.phys.Vec3> sampledPoints = getAimPointsOnBox(worldBounds, targetFace, rayOrigin, baseYaw);
          double bestBoxYawDifference = Double.MAX_VALUE;
 
-         for (Vec3d samplePoint : sampledPoints) {
+         for (net.minecraft.world.phys.Vec3 samplePoint : sampledPoints) {
             Rotation sampleRotation = getRotationFromOffset(samplePoint.subtract(rayOrigin));
             if (Math.abs(sampleRotation.pitch) > 89.9F) {
                sampleRotation.yaw = baseYaw;
             }
 
             if (ClientRayTraceUtil.didHitBlockFace(
-               MinecraftClient.getInstance().player, sampleRotation.yaw, sampleRotation.pitch, targetBlock, targetFace, true
+               Minecraft.getInstance().player, sampleRotation.yaw, sampleRotation.pitch, targetBlock, targetFace, true
             )) {
                double sampleYawDelta = (double)(sampleRotation.yaw - baseYaw);
                double sampleYawDifference = Math.abs(((sampleYawDelta + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
@@ -1147,16 +1146,16 @@ public class RotationUtils implements MinecraftInstance {
             acceptedPoints.add(bestSamplePoint);
          }
 
-         Vec3d clickPoint = computeClickPointOnBox(worldBounds, targetFace, rayOrigin, baseYaw, (double)RandomUtils.generateRandomFloat(0.05F, 0.1F));
+         net.minecraft.world.phys.Vec3 clickPoint = computeClickPointOnBox(worldBounds, targetFace, rayOrigin, baseYaw, (double)RandomUtils.generateRandomFloat(0.05F, 0.1F));
          lastClickRotation = getRotationFromOffset(clickPoint.subtract(rayOrigin));
          Rotation clickQueryRotation = getRotationFromOffset(clickPoint.subtract(rayOrigin));
          if (ClientRayTraceUtil.didHitBlockFace(
-            MinecraftClient.getInstance().player, clickQueryRotation.yaw, clickQueryRotation.pitch, targetBlock, targetFace, true
+            Minecraft.getInstance().player, clickQueryRotation.yaw, clickQueryRotation.pitch, targetBlock, targetFace, true
          )) {
             acceptedPoints.add(clickPoint);
          }
 
-         for (Vec3d acceptedPoint : acceptedPoints) {
+         for (net.minecraft.world.phys.Vec3 acceptedPoint : acceptedPoints) {
             Rotation acceptedRotation = getRotationFromOffset(acceptedPoint.subtract(rayOrigin));
             if (Math.abs(acceptedRotation.pitch) > 89.9F) {
                acceptedRotation.yaw = baseYaw;
@@ -1191,10 +1190,10 @@ public class RotationUtils implements MinecraftInstance {
    }
 
 
-   public static Rotation getRotationToPointLeading(Vec3d target, float playerVelocityScale) {
-      Vec3d predictedEyePosition = new Vec3d(client.player.getX(), client.player.getY() + (double)client.player.getEyeHeight(client.player.getPose()), client.player.getZ())
-         .add(client.player.getVelocity().multiply((double)playerVelocityScale));
-      Vec3d offset = target.subtract(predictedEyePosition);
+   public static Rotation getRotationToPointLeading(net.minecraft.world.phys.Vec3 target, float playerVelocityScale) {
+      net.minecraft.world.phys.Vec3 predictedEyePosition = new net.minecraft.world.phys.Vec3(client.player.getX(), client.player.getY() + (double)client.player.getEyeHeight(client.player.getPose()), client.player.getZ())
+         .add(client.player.getDeltaMovement().scale((double)playerVelocityScale));
+      net.minecraft.world.phys.Vec3 offset = target.subtract(predictedEyePosition);
       double deltaX = offset.x;
       double deltaZ = offset.z;
       double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
@@ -1203,26 +1202,26 @@ public class RotationUtils implements MinecraftInstance {
       return new Rotation(yaw, pitch);
    }
 
-   public static Rotation getRotationToFaceCenter(Vec3d blockOrigin, Direction face) {
+   public static Rotation getRotationToFaceCenter(net.minecraft.world.phys.Vec3 blockOrigin, Direction face) {
       double targetX = blockOrigin.x + 0.5;
       double targetY = blockOrigin.y + 0.5;
       double targetZ = blockOrigin.z + 0.5;
-      Vec3i vector = face.getVector();
+      Vec3i vector = face.getUnitVec3i();
       targetX += (double)vector.getX() * 0.5;
       targetY += (double)vector.getY() * 0.5;
       targetZ += (double)vector.getZ() * 0.5;
-      Vec3d faceTarget = new Vec3d(targetX, targetY, targetZ);
-      MinecraftClient minecraftClient = MinecraftClient.getInstance();
-      ClientPlayerEntity player = minecraftClient.player;
+      net.minecraft.world.phys.Vec3 faceTarget = new net.minecraft.world.phys.Vec3(targetX, targetY, targetZ);
+      Minecraft minecraftClient = Minecraft.getInstance();
+      LocalPlayer player = minecraftClient.player;
       Rotation result;
       if (player == null) {
          result = new Rotation(0.0F, 0.0F);
       } else {
-         Vec3d eyePosition = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-         Vec3d offset = faceTarget.subtract(eyePosition);
-         double horizontalDistance = MathHelper.hypot(offset.x, offset.z);
-         float yaw = (float)(MathHelper.atan2(offset.z, offset.x) * (180.0 / Math.PI)) - 90.0F;
-         float pitch = (float)(-(MathHelper.atan2(offset.y, horizontalDistance) * (180.0 / Math.PI)));
+         net.minecraft.world.phys.Vec3 eyePosition = new net.minecraft.world.phys.Vec3(player.getX(), player.getEyeY(), player.getZ());
+         net.minecraft.world.phys.Vec3 offset = faceTarget.subtract(eyePosition);
+         double horizontalDistance = Mth.length(offset.x, offset.z);
+         float yaw = (float)(Mth.atan2(offset.z, offset.x) * (180.0 / Math.PI)) - 90.0F;
+         float pitch = (float)(-(Mth.atan2(offset.y, horizontalDistance) * (180.0 / Math.PI)));
          result = new Rotation(yaw, pitch);
       }
 
@@ -1230,31 +1229,31 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static double getDistanceToEntity(Entity target) {
-      Box targetBounds = target.getBoundingBox();
-      if (target instanceof EndCrystalEntity) {
-         Vec3d crystalPosition = target.getPos();
-         targetBounds = new Box(crystalPosition.x - 1.0, crystalPosition.y, crystalPosition.z - 1.0, crystalPosition.x + 1.0, crystalPosition.y + 2.0, crystalPosition.z + 1.0);
+      AABB targetBounds = target.getBoundingBox();
+      if (target instanceof EndCrystal) {
+         net.minecraft.world.phys.Vec3 crystalPosition = target.position();
+         targetBounds = new AABB(crystalPosition.x - 1.0, crystalPosition.y, crystalPosition.z - 1.0, crystalPosition.x + 1.0, crystalPosition.y + 2.0, crystalPosition.z + 1.0);
       }
 
-      targetBounds = targetBounds.expand(0.03);
+      targetBounds = targetBounds.inflate(0.03);
       double rayRange = 6.0;
-      float yaw = getPlayerRotationToPoint(target.getPos()).yaw;
-      float pitch = getPlayerRotationToPoint(target.getPos()).pitch;
+      float yaw = getPlayerRotationToPoint(target.position()).yaw;
+      float pitch = getPlayerRotationToPoint(target.position()).pitch;
       double negativeYawRadians = Math.toRadians(-yaw);
       double negativePitchRadians = Math.toRadians(-pitch);
       double directionX = Math.cos(negativePitchRadians) * Math.sin(negativeYawRadians);
       double directionY = Math.sin(negativePitchRadians);
       double directionZ = Math.cos(negativePitchRadians) * Math.cos(negativeYawRadians);
 
-      Vec3d lookDirection = new Vec3d(directionX, directionY, directionZ);
+      net.minecraft.world.phys.Vec3 lookDirection = new net.minecraft.world.phys.Vec3(directionX, directionY, directionZ);
       double eyeHeight = (double)client.player.getEyeHeight(client.player.getPose());
-      Vec3d eyePosition = new Vec3d(client.player.getX(), client.player.getY() + eyeHeight, client.player.getZ());
-      Vec3d rayEnd = eyePosition.add(lookDirection.multiply(rayRange));
+      net.minecraft.world.phys.Vec3 eyePosition = new net.minecraft.world.phys.Vec3(client.player.getX(), client.player.getY() + eyeHeight, client.player.getZ());
+      net.minecraft.world.phys.Vec3 rayEnd = eyePosition.add(lookDirection.scale(rayRange));
       if (targetBounds.contains(eyePosition)) {
          return 0.0;
       }
 
-      Optional<Vec3d> boxIntersection = targetBounds.raycast(eyePosition, rayEnd);
+      Optional<net.minecraft.world.phys.Vec3> boxIntersection = targetBounds.clip(eyePosition, rayEnd);
       if (boxIntersection.isPresent()) {
          double intersectionDistance = eyePosition.distanceTo(boxIntersection.get());
          if (intersectionDistance < Double.MAX_VALUE) {
@@ -1265,19 +1264,19 @@ public class RotationUtils implements MinecraftInstance {
    }
 
    public static Rotation getRotationToEntityInterpolated(Entity target, double entityRaycastRange, double directAcceptanceRange, float predictionScale) {
-      Box predictedBounds = target.getBoundingBox();
+      AABB predictedBounds = target.getBoundingBox();
       if (predictionScale != 0.0F) {
-         predictedBounds = predictedBounds.offset(
-            (target.getX() - target.lastRenderX) * (double)predictionScale, (target.getY() - target.lastRenderY) * (double)predictionScale, (target.getZ() - target.lastRenderZ) * (double)predictionScale
+         predictedBounds = predictedBounds.move(
+            (target.getX() - target.xOld) * (double)predictionScale, (target.getY() - target.yOld) * (double)predictionScale, (target.getZ() - target.zOld) * (double)predictionScale
          );
       }
 
-      Vec3d playerEyePosition = null;
+      net.minecraft.world.phys.Vec3 playerEyePosition = null;
       if (client.player != null) {
-         playerEyePosition = client.player.getEyePos();
+         playerEyePosition = client.player.getEyePosition();
       }
 
-      Vec3d nearestPoint = null;
+      net.minecraft.world.phys.Vec3 nearestPoint = null;
       if (playerEyePosition != null) {
          double clampedX = playerEyePosition.x < predictedBounds.minX
             ? predictedBounds.minX : Math.min(playerEyePosition.x, predictedBounds.maxX);
@@ -1285,38 +1284,38 @@ public class RotationUtils implements MinecraftInstance {
             ? predictedBounds.minY : Math.min(playerEyePosition.y, predictedBounds.maxY);
          double clampedZ = playerEyePosition.z < predictedBounds.minZ
             ? predictedBounds.minZ : Math.min(playerEyePosition.z, predictedBounds.maxZ);
-         nearestPoint = new Vec3d(clampedX, clampedY, clampedZ);
+         nearestPoint = new net.minecraft.world.phys.Vec3(clampedX, clampedY, clampedZ);
       }
 
       Rotation aimRotation = null;
       if (nearestPoint != null) {
-         Vec3d currentEyePosition = client.player.getEyePos();
+         net.minecraft.world.phys.Vec3 currentEyePosition = client.player.getEyePosition();
          aimRotation = getRotationByVector(currentEyePosition, nearestPoint, false);
       }
 
-      if (nearestPoint != null && nearestPoint.subtract(playerEyePosition).lengthSquared() <= directAcceptanceRange * directAcceptanceRange) {
+      if (nearestPoint != null && nearestPoint.subtract(playerEyePosition).lengthSqr() <= directAcceptanceRange * directAcceptanceRange) {
          return aimRotation;
       } else {
          Rotation raycastRotation = aimRotation;
-         Entity cameraEntity = RayCastUtils.client.cameraEntity;
+         Entity cameraEntity = RayCastUtils.client.getCameraEntity();
          EntityHitResult entityHit;
          if (cameraEntity == null) {
             entityHit = null;
          } else {
-            Vec3d cameraEyePosition = cameraEntity.getEyePos();
-            float yawCos = MathHelper.cos(-raycastRotation.yaw * (float) (Math.PI / 180.0));
-            float yawSin = MathHelper.sin(-raycastRotation.yaw * (float) (Math.PI / 180.0));
-            float pitchCos = MathHelper.cos(raycastRotation.pitch * (float) (Math.PI / 180.0));
-            float pitchSin = MathHelper.sin(raycastRotation.pitch * (float) (Math.PI / 180.0));
-            Vec3d lookDirection = new Vec3d((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
-            Vec3d rayEnd = cameraEyePosition.add(lookDirection.x * entityRaycastRange, lookDirection.y * entityRaycastRange, lookDirection.z * entityRaycastRange);
-            Box raycastBounds = cameraEntity.getBoundingBox().stretch(lookDirection.multiply(entityRaycastRange)).expand(1.0, 1.0, 1.0);
-            EntityHitResult computedEntityHit = ProjectileUtil.raycast(cameraEntity, cameraEyePosition, rayEnd, raycastBounds, RayCastUtils::isHittable, entityRaycastRange * entityRaycastRange);
+            net.minecraft.world.phys.Vec3 cameraEyePosition = cameraEntity.getEyePosition();
+            float yawCos = Mth.cos(-raycastRotation.yaw * (float) (Math.PI / 180.0));
+            float yawSin = Mth.sin(-raycastRotation.yaw * (float) (Math.PI / 180.0));
+            float pitchCos = Mth.cos(raycastRotation.pitch * (float) (Math.PI / 180.0));
+            float pitchSin = Mth.sin(raycastRotation.pitch * (float) (Math.PI / 180.0));
+            net.minecraft.world.phys.Vec3 lookDirection = new net.minecraft.world.phys.Vec3((double)(yawSin * pitchCos), (double)(-pitchSin), (double)(yawCos * pitchCos));
+            net.minecraft.world.phys.Vec3 rayEnd = cameraEyePosition.add(lookDirection.x * entityRaycastRange, lookDirection.y * entityRaycastRange, lookDirection.z * entityRaycastRange);
+            AABB raycastBounds = cameraEntity.getBoundingBox().expandTowards(lookDirection.scale(entityRaycastRange)).inflate(1.0, 1.0, 1.0);
+            EntityHitResult computedEntityHit = ProjectileUtil.getEntityHitResult(cameraEntity, cameraEyePosition, rayEnd, raycastBounds, RayCastUtils::isHittable, entityRaycastRange * entityRaycastRange);
             entityHit = computedEntityHit;
          }
 
          double maximumAcceptanceRange = Math.max(directAcceptanceRange, entityRaycastRange);
-         return entityHit != null && entityHit.getEntity() == target && entityHit.getPos().subtract(playerEyePosition).lengthSquared() <= maximumAcceptanceRange * maximumAcceptanceRange ? aimRotation : null;
+         return entityHit != null && entityHit.getEntity() == target && entityHit.getLocation().subtract(playerEyePosition).lengthSqr() <= maximumAcceptanceRange * maximumAcceptanceRange ? aimRotation : null;
       }
    }
 
@@ -1337,18 +1336,18 @@ public class RotationUtils implements MinecraftInstance {
       }
    }
 
-   public static List<Vec3d> getAimPointsOnBox(Box bounds, Direction face, Vec3d origin, float yaw) {
-      ArrayList<Vec3d> points = new ArrayList<>();
+   public static List<net.minecraft.world.phys.Vec3> getAimPointsOnBox(AABB bounds, Direction face, net.minecraft.world.phys.Vec3 origin, float yaw) {
+      ArrayList<net.minecraft.world.phys.Vec3> points = new ArrayList<>();
       double edgeInset = (double)RandomUtils.generateRandomFloat(0.1F, 0.15F);
       if (face.getAxis() == Axis.Y) {
          double horizontalFaceY = face == Direction.UP ? bounds.maxY : bounds.minY;
 
-         double clampedX = MathHelper.clamp(origin.x, bounds.minX + edgeInset, bounds.maxX - edgeInset);
-         double clampedZ = MathHelper.clamp(origin.z, bounds.minZ + edgeInset, bounds.maxZ - edgeInset);
-         points.add(new Vec3d(clampedX, horizontalFaceY, clampedZ));
+         double clampedX = Mth.clamp(origin.x, bounds.minX + edgeInset, bounds.maxX - edgeInset);
+         double clampedZ = Mth.clamp(origin.z, bounds.minZ + edgeInset, bounds.maxZ - edgeInset);
+         points.add(new net.minecraft.world.phys.Vec3(clampedX, horizontalFaceY, clampedZ));
          double centerX = (bounds.minX + bounds.maxX) * 0.5;
          double centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
-         points.add(new Vec3d(centerX, horizontalFaceY, centerZ));
+         points.add(new net.minecraft.world.phys.Vec3(centerX, horizontalFaceY, centerZ));
       } else {
          double sideCenterX;
          if (face.getAxis() == Axis.X) {
@@ -1373,7 +1372,7 @@ public class RotationUtils implements MinecraftInstance {
             sideCenterZ = (bounds.minZ + bounds.maxZ) * 0.5;
          }
 
-         points.add(new Vec3d(sideCenterX, sideCenterY, sideCenterZ));
+         points.add(new net.minecraft.world.phys.Vec3(sideCenterX, sideCenterY, sideCenterZ));
          double yawRadians = Math.toRadians(yaw);
          double directionX = -Math.sin(yawRadians);
          double directionZ = Math.cos(yawRadians);
@@ -1386,7 +1385,7 @@ public class RotationUtils implements MinecraftInstance {
                double zPlaneParameter = (faceZ - origin.z) / directionZ;
                if (zPlaneParameter > 0.0) {
                   double projectedX = origin.x + zPlaneParameter * directionX;
-                  columnX = MathHelper.clamp(projectedX, bounds.minX + edgeInset, bounds.maxX - edgeInset);
+                  columnX = Mth.clamp(projectedX, bounds.minX + edgeInset, bounds.maxX - edgeInset);
                   columnZ = faceZ;
                }
             }
@@ -1397,18 +1396,18 @@ public class RotationUtils implements MinecraftInstance {
                double xPlaneParameter = (faceX - origin.x) / directionX;
                if (xPlaneParameter > 0.0) {
                   double projectedZ = origin.z + xPlaneParameter * directionZ;
-                  columnZ = MathHelper.clamp(projectedZ, bounds.minZ + edgeInset, bounds.maxZ - edgeInset);
+                  columnZ = Mth.clamp(projectedZ, bounds.minZ + edgeInset, bounds.maxZ - edgeInset);
                   columnX = faceX;
                }
             }
          }
 
          for (double sampleY = bounds.minY + 0.1; sampleY < bounds.maxY; sampleY += 0.4) {
-            points.add(new Vec3d(columnX, sampleY, columnZ));
+            points.add(new net.minecraft.world.phys.Vec3(columnX, sampleY, columnZ));
          }
 
-         points.add(new Vec3d(columnX, bounds.maxY - 0.1, columnZ));
-         points.add(new Vec3d(columnX, bounds.minY + 0.1, columnZ));
+         points.add(new net.minecraft.world.phys.Vec3(columnX, bounds.maxY - 0.1, columnZ));
+         points.add(new net.minecraft.world.phys.Vec3(columnX, bounds.minY + 0.1, columnZ));
       }
 
       return points;
@@ -1418,15 +1417,15 @@ public class RotationUtils implements MinecraftInstance {
       return lastRotation;
    }
 
-   public static Vec3d getLookVector(float yawDegrees, float pitchDegrees) {
-      float shiftedYawCos = MathHelper.cos(-yawDegrees * (float) (Math.PI / 180.0) - (float) Math.PI);
-      float shiftedYawSin = MathHelper.sin(-yawDegrees * (float) (Math.PI / 180.0) - (float) Math.PI);
-      float negativePitchCos = -MathHelper.cos(-pitchDegrees * (float) (Math.PI / 180.0));
-      float pitchSin = MathHelper.sin(-pitchDegrees * (float) (Math.PI / 180.0));
-      return new Vec3d((double)(shiftedYawSin * negativePitchCos), (double)pitchSin, (double)(shiftedYawCos * negativePitchCos));
+   public static net.minecraft.world.phys.Vec3 getLookVector(float yawDegrees, float pitchDegrees) {
+      float shiftedYawCos = Mth.cos(-yawDegrees * (float) (Math.PI / 180.0) - (float) Math.PI);
+      float shiftedYawSin = Mth.sin(-yawDegrees * (float) (Math.PI / 180.0) - (float) Math.PI);
+      float negativePitchCos = -Mth.cos(-pitchDegrees * (float) (Math.PI / 180.0));
+      float pitchSin = Mth.sin(-pitchDegrees * (float) (Math.PI / 180.0));
+      return new net.minecraft.world.phys.Vec3((double)(shiftedYawSin * negativePitchCos), (double)pitchSin, (double)(shiftedYawCos * negativePitchCos));
    }
 
-   public static Vec3d getBoxFaceCenter(Box box, Direction face) {
+   public static net.minecraft.world.phys.Vec3 getBoxFaceCenter(AABB box, Direction face) {
       double x = (box.minX + box.maxX) * 0.5;
       double y = (box.minY + box.maxY) * 0.5;
       double z = (box.minZ + box.maxZ) * 0.5;
@@ -1450,9 +1449,9 @@ public class RotationUtils implements MinecraftInstance {
             z = box.minZ;
       }
 
-      return new Vec3d(x, y, z);
+      return new net.minecraft.world.phys.Vec3(x, y, z);
    }
 
-   public record WeightedBox(Box box, double weight) {
+   public record WeightedBox(AABB box, double weight) {
    }
 }

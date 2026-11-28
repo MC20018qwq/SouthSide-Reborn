@@ -29,13 +29,13 @@ package cc.polyfrost.oneconfig.platform.impl;
 import cc.polyfrost.oneconfig.libs.universal.UMinecraft;
 import cc.polyfrost.oneconfig.libs.universal.UScreen;
 import cc.polyfrost.oneconfig.platform.GuiPlatform;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.sound.AbstractSoundInstance;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 
 public class GuiPlatformImpl implements GuiPlatform {
    @Override
@@ -55,19 +55,19 @@ public class GuiPlatformImpl implements GuiPlatform {
 
    @Override
    public boolean isInDebug() {
-      return UMinecraft.getMinecraft().getDebugHud().shouldShowDebugHud();
+      return UMinecraft.getMinecraft().getDebugOverlay().showDebugScreen();
    }
 
    @Override
    public void playClickSound() {
       ClickSoundInstance sound = new ClickSoundInstance(
-         SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.PLAYERS, Random.create(114514L)
+         SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.PLAYERS, RandomSource.create(114514L)
       );
       UMinecraft.getMinecraft().getSoundManager().play(sound);
    }
 
    private static class ClickSoundInstance extends AbstractSoundInstance {
-      private ClickSoundInstance(SoundEvent sound, SoundCategory category, Random random) {
+      private ClickSoundInstance(SoundEvent sound, SoundSource category, RandomSource random) {
          super(sound, category, random);
       }
    }

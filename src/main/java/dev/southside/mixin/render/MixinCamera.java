@@ -3,12 +3,12 @@ package dev.southside.mixin.render;
 import dev.southside.Southside;
 import dev.southside.module.impl.render.MotionCamera;
 import dev.southside.module.impl.render.ViewClip;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.Camera;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.BlockView;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,47 +20,47 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin({Camera.class})
 public abstract class MixinCamera {
-   @Shadow protected abstract void setPos(Vec3d pos);
-   @Shadow protected abstract void moveBy(float x, float y, float z);
-   @Shadow public abstract Vec3d getPos();
+   @Shadow protected abstract void setPosition(Vec3 pos);
+   @Shadow protected abstract void move(float x, float y, float z);
+   @Shadow public abstract Vec3 position();
 
    @Shadow
-   private float clipToSpace(float distance) {
+   private float getMaxZoom(float distance) {
       throw new AssertionError();
    }
 
    @Unique private float southside$motionDistance = -1.0F;
 
-   @Inject(method = "update", at = {
-      @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setPos(DDD)V", shift = At.Shift.AFTER),
-      @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setPos(Lnet/minecraft/util/math/Vec3d;)V", shift = At.Shift.AFTER)
+   @Inject(method = "setup", at = {
+      @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER),
+      @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(Lnet/minecraft/world/phys/Vec3;)V", shift = At.Shift.AFTER)
    }, require = 2)
-   private void updateMotionCamera(BlockView world, Entity focus, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
+   private void updateMotionCamera(net.minecraft.world.level.Level world, Entity focus, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
       southside$motionDistance = -1.0F;
-      MinecraftClient client = MinecraftClient.getInstance();
-      if (client.gameRenderer == null || (Object)this != client.gameRenderer.getCamera()) {
+      Minecraft client = Minecraft.getInstance();
+      if (client.gameRenderer == null || (Object)this != client.gameRenderer.getMainCamera()) {
          return;
       }
       MotionCamera motionCamera = southside$motionCamera();
       if (motionCamera == null || !motionCamera.isEnabled()) {
          return;
       }
-      if (world != client.world || !(focus instanceof ClientPlayerEntity player) || player != client.player || player.isSleeping()) {
+      if (world != client.level || !(focus instanceof LocalPlayer player) || player != client.player || player.isSleeping()) {
          motionCamera.reset();
          return;
       }
 
-      Vec3d anchor = motionCamera.update(world, focus, getPos(), thirdPerson);
+      Vec3 anchor = motionCamera.update(world, focus, position(), thirdPerson);
       southside$motionDistance = motionCamera.getCurrentDistance();
       if (thirdPerson) {
          // Keep vanilla rotation and run its collision check from the smoothed anchor.
-         setPos(anchor);
+         setPosition(anchor);
       } else if (southside$motionDistance > 0.0F) {
-         moveBy(-clipToSpace(southside$motionDistance), 0.0F, 0.0F);
+         move(-getMaxZoom(southside$motionDistance), 0.0F, 0.0F);
       }
    }
 
-   @ModifyArg(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;clipToSpace(F)F"))
+   @ModifyArg(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"))
    private float applyMotionDistance(float vanillaDistance) {
       return southside$motionDistance >= 0.0F ? southside$motionDistance : vanillaDistance;
    }
@@ -68,8 +68,8 @@ public abstract class MixinCamera {
    @Inject(method = "reset", at = @At("RETURN"))
    private void resetMotionCamera(CallbackInfo ci) {
       southside$motionDistance = -1.0F;
-      MinecraftClient client = MinecraftClient.getInstance();
-      if (client.gameRenderer != null && (Object)this == client.gameRenderer.getCamera()) {
+      Minecraft client = Minecraft.getInstance();
+      if (client.gameRenderer != null && (Object)this == client.gameRenderer.getMainCamera()) {
          MotionCamera motionCamera = southside$motionCamera();
          if (motionCamera != null) {
             motionCamera.reset();
@@ -85,7 +85,7 @@ public abstract class MixinCamera {
    }
 
    @Inject(
-      method = {"Lnet/minecraft/client/render/Camera;clipToSpace(F)F"},
+      method = {"Lnet/minecraft/client/Camera;getMaxZoom(F)F"},
       at = {@At("HEAD")},
       cancellable = true
    )

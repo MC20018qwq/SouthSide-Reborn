@@ -1,18 +1,18 @@
 package dev.southside.mixin.network;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientLoginNetworkHandler;
-import net.minecraft.network.ClientConnection;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
+import net.minecraft.network.Connection;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin({ClientLoginNetworkHandler.class})
+@Mixin({ClientHandshakePacketListenerImpl.class})
 public class MixinClientLoginNetworkHandler {
    @Shadow
    @Final
-   private ClientConnection connection;
+   private Connection connection;
    @Shadow
    @Final
-   private MinecraftClient client;
+   private Minecraft minecraft;
 }

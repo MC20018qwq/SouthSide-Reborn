@@ -1,6 +1,6 @@
 package dev.southside.mixininterfaces;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 public interface EntityRenderStateAccessor {
    void setEntity(Entity entity);

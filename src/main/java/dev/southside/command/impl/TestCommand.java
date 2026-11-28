@@ -8,7 +8,7 @@ import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.render.ProgressBarOverlay;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 import org.jetbrains.annotations.Nullable;
 
 public class TestCommand extends Command {
@@ -32,7 +32,7 @@ public class TestCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
       builder.then(
          literal("progressbar").executes(this::showDemoProgressBar)
             .then(
@@ -46,7 +46,7 @@ public class TestCommand extends Command {
       super("test", "Collection of small test helpers.");
    }
 
-   private int showDemoProgressBar(CommandContext<CommandSource> context) {
+   private int showDemoProgressBar(CommandContext<SharedSuggestionProvider> context) {
       return this.startProgressBar(20, "Demo Task");
    }
 
@@ -63,11 +63,11 @@ public class TestCommand extends Command {
       return SINGLE_SUCCESS;
    }
 
-   private int startProgressBarWithSteps(CommandContext<CommandSource> context) {
+   private int startProgressBarWithSteps(CommandContext<SharedSuggestionProvider> context) {
       return this.startProgressBar(IntegerArgumentType.getInteger(context, "steps"), null);
    }
 
-   private int startProgressBarWithTitle(CommandContext<CommandSource> context) {
+   private int startProgressBarWithTitle(CommandContext<SharedSuggestionProvider> context) {
       return this.startProgressBar(IntegerArgumentType.getInteger(context, "steps"), StringArgumentType.getString(context, "title"));
    }
 }

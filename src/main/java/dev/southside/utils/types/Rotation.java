@@ -1,12 +1,12 @@
 package dev.southside.utils.types;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public final class Rotation {
    public float yaw;
    public float pitch;
-   public Vec3d targetPosition;
-   public Vec3d sourcePosition;
+   public Vec3 targetPosition;
+   public Vec3 sourcePosition;
 
    public void fixedSensitivity(float sensitivity) {
       float adjusted = sensitivity * 0.6F + 0.2F;
@@ -27,18 +27,18 @@ public final class Rotation {
       return this.yaw;
    }
 
-   public Rotation(float yaw, float pitch, Vec3d targetPosition, Vec3d sourcePosition) {
+   public Rotation(float yaw, float pitch, Vec3 targetPosition, Vec3 sourcePosition) {
       this.yaw = yaw;
       this.pitch = pitch;
       this.targetPosition = targetPosition;
       this.sourcePosition = sourcePosition;
    }
 
-   public Vec3d getSourcePosition() {
+   public Vec3 getSourcePosition() {
       return this.sourcePosition;
    }
 
-   public void setTargetPosition(Vec3d targetPosition) {
+   public void setTargetPosition(Vec3 targetPosition) {
       this.targetPosition = targetPosition;
    }
 
@@ -47,7 +47,7 @@ public final class Rotation {
       this.pitch = pitch;
    }
 
-   public Vec3d getTargetPosition() {
+   public Vec3 getTargetPosition() {
       return this.targetPosition;
    }
 
@@ -55,7 +55,7 @@ public final class Rotation {
       this.pitch = pitch;
    }
 
-   public void setSourcePosition(Vec3d sourcePosition) {
+   public void setSourcePosition(Vec3 sourcePosition) {
       this.sourcePosition = sourcePosition;
    }
 

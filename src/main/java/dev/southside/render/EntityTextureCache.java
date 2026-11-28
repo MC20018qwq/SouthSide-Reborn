@@ -3,9 +3,9 @@ package dev.southside.render;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.Render3DEvent;
 import dev.southside.render.nanovg.ContinuousCorners;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
@@ -16,9 +16,9 @@ public class EntityTextureCache {
    public static int textureHandle = -1;
 
    public static void drawEntityTexture(long context, Identifier textureId, float x, float y, float width, float height, float cornerRadius) {
-      MinecraftClient minecraftClient = MinecraftClient.getInstance();
+      Minecraft minecraftClient = Minecraft.getInstance();
       if (textureId != null && minecraftClient.getTextureManager().getTexture(textureId) != null) {
-         int glTextureId = minecraftClient.getTextureManager().getTexture(textureId).getGlId();
+         int glTextureId = dev.southside.utils.render.OpenGlTargets.textureId(minecraftClient.getTextureManager().getTexture(textureId).getTexture());
          if (textureHandle == -1) {
             textureHandle = NanoVGGL3.nvglCreateImageFromHandle(context, glTextureId, (int)width, -((int)height), 0);
          } else {

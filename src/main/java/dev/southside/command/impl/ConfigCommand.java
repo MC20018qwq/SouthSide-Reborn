@@ -7,16 +7,16 @@ import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.command.argument.ConfigArgumentType;
 import dev.southside.config.ConfigFile;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.SharedSuggestionProvider;
 import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
-import net.minecraft.command.CommandSource;
-import net.minecraft.util.Formatting;
 
 public class ConfigCommand extends Command {
    public ConfigCommand() {
       super("config", "Config command", "cfg");
    }
 
-   private int deleteConfig(CommandContext<CommandSource> context) {
+   private int deleteConfig(CommandContext<SharedSuggestionProvider> context) {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
       String name = context.getArgument("name", String.class);
 
@@ -30,7 +30,7 @@ public class ConfigCommand extends Command {
       return SINGLE_SUCCESS;
    }
 
-   private int saveConfig(CommandContext<CommandSource> context) {
+   private int saveConfig(CommandContext<SharedSuggestionProvider> context) {
       String name = context.getArgument("name", String.class);
 
       try {
@@ -43,7 +43,7 @@ public class ConfigCommand extends Command {
       return SINGLE_SUCCESS;
    }
 
-   private int loadConfig(CommandContext<CommandSource> context) {
+   private int loadConfig(CommandContext<SharedSuggestionProvider> context) {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
       String name = context.getArgument("name", String.class);
 
@@ -59,19 +59,19 @@ public class ConfigCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
       builder.then(literal("list").executes(this::listConfigs));
       builder.then(literal("load").then(argument("name", ConfigArgumentType.getInstance()).executes(this::loadConfig)));
       builder.then(literal("remove").then(argument("name", ConfigArgumentType.getInstance()).executes(this::deleteConfig)));
       builder.then(literal("save").then(argument("name", StringArgumentType.string()).executes(this::saveConfig)));
    }
 
-   private int listConfigs(CommandContext<CommandSource> context) {
+   private int listConfigs(CommandContext<SharedSuggestionProvider> context) {
       Southside.INSTANCE.getConfigManager().refreshConfigList();
       this.sendChatPrefix("------Configs------");
 
       for (ConfigFile configFile : Southside.INSTANCE.getConfigManager().configs) {
-         this.sendChatInfo(Formatting.RED + configFile.name);
+         this.sendChatInfo(ChatFormatting.RED + configFile.name);
       }
 
       return SINGLE_SUCCESS;

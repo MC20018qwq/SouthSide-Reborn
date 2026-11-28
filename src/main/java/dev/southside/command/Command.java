@@ -10,21 +10,21 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.command.CommandSource;
-import net.minecraft.registry.BuiltinRegistries;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.data.registries.VanillaRegistries;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Command implements ChatLogger, Comparable<Command>, MinecraftInstance {
-   public static final CommandRegistryAccess REGISTRY_ACCESS = net.minecraft.server.command.CommandManager.createRegistryAccess(
-      BuiltinRegistries.createWrapperLookup()
+   public static final CommandBuildContext REGISTRY_ACCESS = net.minecraft.commands.Commands.createValidationContext(
+      VanillaRegistries.createLookup()
    );
    public static final int SINGLE_SUCCESS = com.mojang.brigadier.Command.SINGLE_SUCCESS;
    public final String name;
    public final String description;
    public final List<String> aliases = new ArrayList<>();
 
-   public static LiteralArgumentBuilder<CommandSource> literal(String name) {
+   public static LiteralArgumentBuilder<SharedSuggestionProvider> literal(String name) {
       return LiteralArgumentBuilder.literal(name);
    }
 
@@ -32,7 +32,7 @@ public abstract class Command implements ChatLogger, Comparable<Command>, Minecr
       return this.description;
    }
 
-   public final void register(CommandDispatcher<CommandSource> dispatcher) {
+   public final void register(CommandDispatcher<SharedSuggestionProvider> dispatcher) {
       this.registerAlias(dispatcher, this.name);
 
       for (String alias : this.aliases) {
@@ -45,7 +45,7 @@ public abstract class Command implements ChatLogger, Comparable<Command>, Minecr
       return this.name.compareTo(other.name);
    }
 
-   public static <T> RequiredArgumentBuilder<CommandSource, T> argument(String name, ArgumentType<T> argumentType) {
+   public static <T> RequiredArgumentBuilder<SharedSuggestionProvider, T> argument(String name, ArgumentType<T> argumentType) {
       return RequiredArgumentBuilder.argument(name, argumentType);
    }
 
@@ -59,8 +59,8 @@ public abstract class Command implements ChatLogger, Comparable<Command>, Minecr
       return this.aliases;
    }
 
-   public void registerAlias(CommandDispatcher<CommandSource> dispatcher, String alias) {
-      LiteralArgumentBuilder<CommandSource> builder = LiteralArgumentBuilder.literal(alias);
+   public void registerAlias(CommandDispatcher<SharedSuggestionProvider> dispatcher, String alias) {
+      LiteralArgumentBuilder<SharedSuggestionProvider> builder = LiteralArgumentBuilder.literal(alias);
       this.build(builder);
       dispatcher.register(builder);
    }
@@ -86,6 +86,6 @@ public abstract class Command implements ChatLogger, Comparable<Command>, Minecr
       return this.name;
    }
 
-   public abstract void build(LiteralArgumentBuilder<CommandSource> builder);
+   public abstract void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder);
 
 }

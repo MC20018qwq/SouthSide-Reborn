@@ -15,7 +15,7 @@ public class CustomFOV extends Module {
 
    @EventHandler
    public void onFov(UpdateFoVEvent event) {
-      int vanillaFov = mc.options.getFov().getValue();
+      int vanillaFov = mc.options.fov().get();
       if (vanillaFov != 0) {
          event.setFovMultiplier(fov.getValue().floatValue() / vanillaFov);
       }

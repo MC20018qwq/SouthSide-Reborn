@@ -15,14 +15,14 @@ import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
 import dev.southside.utils.misc.TimerUtil;
 import dev.southside.utils.network.PacketUtils;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
+import net.minecraft.world.entity.player.Input;
 
 public class InventoryMove extends Module {
    private final LinkedBlockingQueue<Packet<?>> clickQueue = new LinkedBlockingQueue<>();
@@ -57,24 +57,24 @@ public class InventoryMove extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (mc.player != null && mc.currentScreen instanceof HandledScreen<?>) {
-         updateKey(mc.options.forwardKey);
-         updateKey(mc.options.backKey);
-         updateKey(mc.options.leftKey);
-         updateKey(mc.options.rightKey);
-         updateKey(mc.options.jumpKey);
-         updateKey(mc.options.sprintKey);
-         updateKey(mc.options.useKey);
+      if (mc.player != null && mc.screen instanceof AbstractContainerScreen<?>) {
+         updateKey(mc.options.keyUp);
+         updateKey(mc.options.keyDown);
+         updateKey(mc.options.keyLeft);
+         updateKey(mc.options.keyRight);
+         updateKey(mc.options.keyJump);
+         updateKey(mc.options.keySprint);
+         updateKey(mc.options.keyUse);
       }
    }
 
    @EventHandler(priority = 200)
    public void onMotion(MotionEvent event) {
-      if (mc.currentScreen == null || mc.currentScreen instanceof ChatScreen) {
+      if (mc.screen == null || mc.screen instanceof ChatScreen) {
          return;
       }
       if (event.getPhase() == Stage.PRE) {
-         boolean handledScreen = mc.currentScreen instanceof HandledScreen<?>;
+         boolean handledScreen = mc.screen instanceof AbstractContainerScreen<?>;
          if (inHandledScreen && !handledScreen) {
             inHandledScreen = false;
             interceptInputPackets = false;
@@ -97,13 +97,13 @@ public class InventoryMove extends Module {
 
    @EventHandler
    public void onSetScreen(SetScreenEvent event) {
-      if (mc.player != null && mc.currentScreen instanceof HandledScreen<?>
+      if (mc.player != null && mc.screen instanceof AbstractContainerScreen<?>
          && closeIntercepted && event.screen == null) {
-         sprintKeyHeldOnClose = KeyBindHandler.isPhysicallyPressed(mc.options.sprintKey);
+         sprintKeyHeldOnClose = KeyBindHandler.isPhysicallyPressed(mc.options.keySprint);
          wasSprintingOnClose = mc.player.isSprinting() || sprintKeyHeldOnClose;
          mc.player.setSprinting(false);
-         mc.options.sprintKey.setPressed(false);
-         mc.options.useKey.setPressed(false);
+         mc.options.keySprint.setDown(false);
+         mc.options.keyUse.setDown(false);
          event.setCancelled(true);
          screenCloseTimer.reset();
          closePending = true;
@@ -116,14 +116,14 @@ public class InventoryMove extends Module {
          return;
       }
       Packet<?> packet = event.getPacket();
-      if (inHandledScreen && (packet instanceof ClickSlotC2SPacket || packet instanceof CloseHandledScreenC2SPacket)) {
+      if (inHandledScreen && (packet instanceof ServerboundContainerClickPacket || packet instanceof ServerboundContainerClosePacket)) {
          event.setCancelled(true);
          clickQueue.add(packet);
-      } else if (interceptInputPackets && packet instanceof PlayerInputC2SPacket inputPacket) {
-         PlayerInput input = inputPacket.input();
+      } else if (interceptInputPackets && packet instanceof ServerboundPlayerInputPacket inputPacket) {
+         Input input = inputPacket.input();
          event.setCancelled(true);
-         PacketUtils.sendPacketNoEvent(new PlayerInputC2SPacket(
-            new PlayerInput(false, false, false, false, input.jump(), input.sneak(), input.sprint())));
+         PacketUtils.sendPacketNoEvent(new ServerboundPlayerInputPacket(
+            new Input(false, false, false, false, input.jump(), input.shift(), input.sprint())));
       }
    }
 
@@ -132,7 +132,7 @@ public class InventoryMove extends Module {
       boolean closedScreen = false;
       Packet<?> packet;
       while ((packet = clickQueue.poll()) != null) {
-         if (packet instanceof CloseHandledScreenC2SPacket) {
+         if (packet instanceof ServerboundContainerClosePacket) {
             sendEmptyPlayerInput();
             closedScreen = true;
          }
@@ -145,26 +145,26 @@ public class InventoryMove extends Module {
             mc.player.setSprinting(true);
          }
          if (sprintKeyHeldOnClose) {
-            mc.options.sprintKey.setPressed(true);
+            mc.options.keySprint.setDown(true);
          }
       }
       interceptInputPackets = false;
-      updateKey(mc.options.useKey);
+      updateKey(mc.options.keyUse);
    }
 
    private boolean canRestoreSprint() {
-      return mc.player != null && !mc.player.isSneaking() && !mc.player.isUsingItem()
-         && !mc.player.horizontalCollision && mc.player.input.movementForward > 0.0F
-         && KeyBindHandler.isPhysicallyPressed(mc.options.forwardKey);
+      return mc.player != null && !mc.player.isShiftKeyDown() && !mc.player.isUsingItem()
+         && !mc.player.horizontalCollision && mc.player.input.getMoveVector().y > 0.0F
+         && KeyBindHandler.isPhysicallyPressed(mc.options.keyUp);
    }
 
    private void sendEmptyPlayerInput() {
-      PacketUtils.sendPacketNoEvent(new PlayerInputC2SPacket(
-         new PlayerInput(false, false, false, false, false, false, false)));
+      PacketUtils.sendPacketNoEvent(new ServerboundPlayerInputPacket(
+         new Input(false, false, false, false, false, false, false)));
    }
 
-   private void updateKey(KeyBinding binding) {
-      binding.setPressed(KeyBindHandler.isPhysicallyPressed(binding));
+   private void updateKey(KeyMapping binding) {
+      binding.setDown(KeyBindHandler.isPhysicallyPressed(binding));
    }
 
    private void resetInventoryState() {

@@ -3,16 +3,16 @@ package dev.southside.gui.hud.targethud;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.gui.animation.AnimatedFloat;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class NewTargetRenderer {
    private static final float WIDTH = 280.0F;
    private static final float HEIGHT = 88.0F;
    public final AnimatedFloat offsetAnimation = new AnimatedFloat(3.0F, 0.0F);
    public final AnimatedFloat healthAnimation = new AnimatedFloat(4.0F, 1.0F);
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
 
-   public NewTargetRenderer(AbstractClientPlayerEntity player) {
+   public NewTargetRenderer(AbstractClientPlayer player) {
       this.player = player;
    }
 

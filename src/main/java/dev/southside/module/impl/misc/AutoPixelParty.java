@@ -13,15 +13,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.block.Block;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoPixelParty extends Module {
     private static final int SEARCH_DEPTH_BELOW_PLAYER = 10;
@@ -106,14 +106,14 @@ public class AutoPixelParty extends Module {
             return;
         }
         tickPathStop();
-        if (mc.player == null || mc.world == null) {
+        if (mc.player == null || mc.level == null) {
             cancelActiveSearch();
             targetBlock = null;
             return;
         }
 
         int slot = hotbarIndex.getValue().intValue() - 1;
-        ItemStack stack = slot >= 0 && slot < 9 ? mc.player.getInventory().getStack(slot) : ItemStack.EMPTY;
+        ItemStack stack = slot >= 0 && slot < 9 ? mc.player.getInventory().getItem(slot) : ItemStack.EMPTY;
         if (stack.isEmpty()) {
             if (pathStopDeadline < 0L) {
                 pathStopDeadline = System.currentTimeMillis() + PATH_STOP_DELAY_MILLIS;
@@ -135,14 +135,14 @@ public class AutoPixelParty extends Module {
             targetBlock = block;
         }
         if (!hasTarget && activeSearch == null) {
-            BlockSearch search = new BlockSearch(mc.world, mc.player.getPos(), block, searchChunkRadius.getValue().intValue());
+            BlockSearch search = new BlockSearch(mc.level, mc.player.position(), block, searchChunkRadius.getValue().intValue());
             activeSearch = search;
             searchFuture = searchExecutor.submit(search);
         }
     }
 
     private void completeSearch(BlockSearch search, BlockPos position) {
-        if (activeSearch != search || !isEnabled() || mc.world != search.world) {
+        if (activeSearch != search || !isEnabled() || mc.level != search.world) {
             return;
         }
         activeSearch = null;
@@ -169,40 +169,40 @@ public class AutoPixelParty extends Module {
 
     private void showSearchMessage(String message) {
         if (mc.player != null) {
-            mc.player.sendMessage(Text.literal("[AutoPixelParty] " + message), false);
+            mc.player.displayClientMessage(Component.literal("[AutoPixelParty] " + message), false);
         }
     }
 
     private final class BlockSearch implements Runnable {
-        private final ClientWorld world;
-        private final Vec3d origin;
+        private final ClientLevel world;
+        private final Vec3 origin;
         private final Block block;
         private final int radius;
         private final int minY;
         private final int maxY;
-        private final BlockPos.Mutable cursor = new BlockPos.Mutable();
+        private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         private BlockPos closest;
         private double closestDistanceSquared = Double.MAX_VALUE;
 
-        private BlockSearch(ClientWorld world, Vec3d origin, Block block, int radius) {
+        private BlockSearch(ClientLevel world, Vec3 origin, Block block, int radius) {
             this.world = world;
             this.origin = origin;
             this.block = block;
             this.radius = radius;
-            int playerY = BlockPos.ofFloored(origin).getY();
-            minY = Math.max(world.getBottomY(), playerY - SEARCH_DEPTH_BELOW_PLAYER);
-            maxY = Math.min(world.getBottomY() + world.getHeight() - 1, playerY);
+            int playerY = BlockPos.containing(origin).getY();
+            minY = Math.max(world.getMinY(), playerY - SEARCH_DEPTH_BELOW_PLAYER);
+            maxY = Math.min(world.getMinY() + world.getHeight() - 1, playerY);
         }
 
         private boolean isCurrent() {
-            return activeSearch == this && !Thread.currentThread().isInterrupted() && mc.world == world;
+            return activeSearch == this && !Thread.currentThread().isInterrupted() && mc.level == world;
         }
 
         @Override
         public void run() {
             try {
-                BlockPos start = BlockPos.ofFloored(origin);
+                BlockPos start = BlockPos.containing(origin);
                 int centerX = start.getX() >> 4;
                 int centerZ = start.getZ() >> 4;
                 for (int distance = 0; distance <= radius && isCurrent(); distance++) {
@@ -212,7 +212,7 @@ public class AutoPixelParty extends Module {
                                     && Math.abs(chunkZ - centerZ) < distance) {
                                 continue;
                             }
-                            Chunk chunk = world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+                            ChunkAccess chunk = world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
                             if (chunk != null) {
                                 scanChunk(chunk, chunkX << 4, chunkZ << 4);
                                 Thread.sleep(CHUNK_SCAN_PAUSE_MILLIS);
@@ -231,7 +231,7 @@ public class AutoPixelParty extends Module {
             }
         }
 
-        private void scanChunk(Chunk chunk, int startX, int startZ) {
+        private void scanChunk(ChunkAccess chunk, int startX, int startZ) {
             for (int localX = 0; localX < 16 && isCurrent(); localX++) {
                 for (int localZ = 0; localZ < 16 && isCurrent(); localZ++) {
                     int x = startX + localX;
@@ -244,9 +244,9 @@ public class AutoPixelParty extends Module {
                     for (int y = minY; y <= maxY && isCurrent(); y++) {
                         cursor.set(x, y, z);
                         if (chunk.getBlockState(cursor).getBlock() == block) {
-                            double distanceSquared = origin.squaredDistanceTo(cursor.toCenterPos());
+                            double distanceSquared = origin.distanceToSqr(cursor.getCenter());
                             if (closest == null || distanceSquared < closestDistanceSquared) {
-                                closest = cursor.toImmutable();
+                                closest = cursor.immutable();
                                 closestDistanceSquared = distanceSquared;
                             }
                             break;

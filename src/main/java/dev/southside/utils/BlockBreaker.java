@@ -1,13 +1,13 @@
 package dev.southside.utils;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public final class BlockBreaker implements MinecraftInstance {
@@ -22,15 +22,15 @@ public final class BlockBreaker implements MinecraftInstance {
    private boolean swung;
 
    private static boolean hasWorld() {
-      return MinecraftClient.getInstance() != null
-         && MinecraftClient.getInstance().player != null
-         && MinecraftClient.getInstance().world != null;
+      return Minecraft.getInstance() != null
+         && Minecraft.getInstance().player != null
+         && Minecraft.getInstance().level != null;
    }
 
    private void sendActionPacket(Action action, BlockPos position, Direction face) {
-      if (client.player != null && client.interactionManager != null && client.world != null) {
-         client.interactionManager.sendSequencedPacket(client.world,
-            sequence -> new PlayerActionC2SPacket(action, position, face, sequence));
+      if (client.player != null && client.gameMode != null && client.level != null) {
+         client.gameMode.startPrediction(client.level,
+            sequence -> new ServerboundPlayerActionPacket(action, position, face, sequence));
       }
    }
 
@@ -39,17 +39,17 @@ public final class BlockBreaker implements MinecraftInstance {
    }
 
    public boolean startBreaking(BlockPos position, Direction face, long cooldownMillis, @Nullable BlockBreakListener listener) {
-      if (!hasWorld() || client.interactionManager == null || position == null || face == null) {
+      if (!hasWorld() || client.gameMode == null || position == null || face == null) {
          return false;
       }
       if (System.currentTimeMillis() < nextBreakTime) {
          return false;
       }
-      ClientPlayerEntity player = client.player;
+      LocalPlayer player = client.player;
       if (player == null) {
          return false;
       }
-      BlockState state = client.world.getBlockState(position);
+      BlockState state = client.level.getBlockState(position);
       if (state.isAir()) {
          return false;
       }
@@ -60,7 +60,7 @@ public final class BlockBreaker implements MinecraftInstance {
          abortBreaking();
       }
 
-      targetPos = position.toImmutable();
+      targetPos = position.immutable();
       targetFace = face;
       progress = 0.0F;
       breaking = true;
@@ -69,9 +69,9 @@ public final class BlockBreaker implements MinecraftInstance {
       minimumCooldownMillis = getMinimumCooldownMillis(player);
       swung = false;
       sendActionPacket(Action.START_DESTROY_BLOCK, targetPos, targetFace);
-      float delta = state.calcBlockBreakingDelta(player, player.clientWorld, targetPos);
-      if (player.getAbilities().creativeMode || delta >= 1.0F) {
-         player.swingHand(Hand.MAIN_HAND);
+      float delta = state.getDestroyProgress(player, player.level(), targetPos);
+      if (player.getAbilities().instabuild || delta >= 1.0F) {
+         player.swing(InteractionHand.MAIN_HAND);
          swung = true;
          progress = 1.0F;
          finishBreaking(state);
@@ -82,10 +82,10 @@ public final class BlockBreaker implements MinecraftInstance {
    public void abortBreaking() {
       if (breaking && targetPos != null && targetFace != null && client.player != null) {
          if (!swung && client.player != null) {
-            client.player.swingHand(Hand.MAIN_HAND);
+            client.player.swing(InteractionHand.MAIN_HAND);
          }
          sendActionPacket(Action.ABORT_DESTROY_BLOCK, targetPos, targetFace);
-         client.world.setBlockBreakingInfo(client.player.getId(), targetPos, -1);
+         client.level.destroyBlockProgress(client.player.getId(), targetPos, -1);
          scheduleCooldown();
       }
       reset();
@@ -103,17 +103,17 @@ public final class BlockBreaker implements MinecraftInstance {
       return breaking;
    }
 
-   private static long getMinimumCooldownMillis(ClientPlayerEntity player) {
-      return player.getAbilities().creativeMode ? 50L : 250L;
+   private static long getMinimumCooldownMillis(LocalPlayer player) {
+      return player.getAbilities().instabuild ? 50L : 250L;
    }
 
    public void tickBreaking() {
       if (!breaking || !hasWorld() || targetPos == null || targetFace == null) {
          return;
       }
-      BlockState state = client.world.getBlockState(targetPos);
-      ClientPlayerEntity player = client.player;
-      if (player == null || client.interactionManager == null) {
+      BlockState state = client.level.getBlockState(targetPos);
+      LocalPlayer player = client.player;
+      if (player == null || client.gameMode == null) {
          abortBreaking();
          return;
       }
@@ -121,28 +121,28 @@ public final class BlockBreaker implements MinecraftInstance {
          abortBreaking();
          return;
       }
-      float delta = state.calcBlockBreakingDelta(player, player.clientWorld, targetPos);
+      float delta = state.getDestroyProgress(player, player.level(), targetPos);
       if (delta <= 0.0F) {
          return;
       }
-      player.swingHand(Hand.MAIN_HAND);
+      player.swing(InteractionHand.MAIN_HAND);
       swung = true;
       progress += delta;
-      client.world.setBlockBreakingInfo(player.getId(), targetPos, (int) (progress * 10.0F) - 1);
+      client.level.destroyBlockProgress(player.getId(), targetPos, (int) (progress * 10.0F) - 1);
       if (progress >= 1.0F) {
          finishBreaking(state);
       }
    }
 
    private void finishBreaking(BlockState state) {
-      if (client.player != null && client.interactionManager != null && targetPos != null && targetFace != null) {
+      if (client.player != null && client.gameMode != null && targetPos != null && targetFace != null) {
          if (!swung && client.player != null) {
-            client.player.swingHand(Hand.MAIN_HAND);
+            client.player.swing(InteractionHand.MAIN_HAND);
             swung = true;
          }
          sendActionPacket(Action.STOP_DESTROY_BLOCK, targetPos, targetFace);
-         client.interactionManager.breakBlock(targetPos);
-         client.world.setBlockBreakingInfo(client.player.getId(), targetPos, -1);
+         client.gameMode.destroyBlock(targetPos);
+         client.level.destroyBlockProgress(client.player.getId(), targetPos, -1);
          scheduleCooldown();
          if (listener != null) {
             listener.onBlockBroken(targetPos, state);

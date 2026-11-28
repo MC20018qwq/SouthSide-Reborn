@@ -2,16 +2,16 @@ package dev.southside.mixin.render;
 
 import dev.southside.Southside;
 import dev.southside.module.impl.render.NoRender;
-import net.minecraft.client.gui.hud.BossBarHud;
+import net.minecraft.client.gui.components.BossHealthOverlay;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({BossBarHud.class})
+@Mixin({BossHealthOverlay.class})
 public class MixinBossBarHud {
    @Inject(
-      method = {"Lnet/minecraft/client/gui/hud/BossBarHud;render(Lnet/minecraft/client/gui/DrawContext;)V"},
+      method = {"Lnet/minecraft/client/gui/components/BossHealthOverlay;render(Lnet/minecraft/client/gui/GuiGraphics;)V"},
       at = {@At("HEAD")},
       cancellable = true
    )

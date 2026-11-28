@@ -48,7 +48,7 @@ public class MousePlatformImpl implements MousePlatform {
 
    @Override
    public double getDWheel() {
-      double cumulativeScroll = ((IScroller)((IMouse)UMinecraft.getMinecraft().mouse).getScroller()).getCumulVertical();
+      double cumulativeScroll = ((IScroller)((IMouse)UMinecraft.getMinecraft().mouseHandler).getScroller()).getCumulVertical();
       double scrollDelta = cumulativeScroll - lastScrollValue;
       lastScrollValue = cumulativeScroll;
       return scrollDelta;
@@ -56,12 +56,12 @@ public class MousePlatformImpl implements MousePlatform {
 
    @Override
    public double getMouseDX() {
-      return ((IMouse)UMinecraft.getMinecraft().mouse).getCursorDeltaX();
+      return ((IMouse)UMinecraft.getMinecraft().mouseHandler).getCursorDeltaX();
    }
 
    @Override
    public double getMouseDY() {
-      return ((IMouse)UMinecraft.getMinecraft().mouse).getCursorDeltaY();
+      return ((IMouse)UMinecraft.getMinecraft().mouseHandler).getCursorDeltaY();
    }
 
    @Override

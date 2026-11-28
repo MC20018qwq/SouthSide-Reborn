@@ -34,7 +34,7 @@ import cc.polyfrost.oneconfig.config.options.impl.Text;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.TextRenderer;
 import java.util.List;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class SingleTextHud extends TextHud {
    public Switch brackets = new Switch("Brackets", false);
@@ -76,7 +76,7 @@ public abstract class SingleTextHud extends TextHud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrices, float x, float y, float scale, boolean example) {
+   public void draw(GuiGraphics context, UMatrixStack matrices, float x, float y, float scale, boolean example) {
       float textX = x;
       if (brackets.getValue()) {
          drawLine("[", x, y, bracketsColor.getValue(), scale);

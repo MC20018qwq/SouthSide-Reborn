@@ -1,10 +1,10 @@
 package dev.southside.gui.hud.targethud;
 
 import dev.southside.render.nanovg.ContinuousCorners;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
@@ -14,17 +14,17 @@ public final class TargetSkinRenderer {
    private int cachedTextureId = -1;
    private int cachedImageSize = -1;
 
-   public void draw(long vg, AbstractClientPlayerEntity player, float x, float y, float size, float radius) {
-      Identifier skin = player.getSkinTextures().texture();
+   public void draw(long vg, AbstractClientPlayer player, float x, float y, float size, float radius) {
+      Identifier skin = player.getSkin().body().texturePath();
       if (skin == null) {
          return;
       }
-      AbstractTexture texture = MinecraftClient.getInstance().getTextureManager().getTexture(skin);
+      AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(skin);
       if (texture == null) {
          return;
       }
 
-      int textureId = texture.getGlId();
+      int textureId = dev.southside.utils.render.OpenGlTargets.textureId(texture.getTexture());
       int imageSize = Math.max(1, Math.round(size));
       if (imageHandle == -1 || cachedTextureId != textureId || cachedImageSize != imageSize) {
          imageHandle = NanoVGGL3.nvglCreateImageFromHandle(vg, textureId, imageSize, -imageSize, 0);

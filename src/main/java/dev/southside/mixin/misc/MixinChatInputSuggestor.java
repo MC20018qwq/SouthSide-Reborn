@@ -5,10 +5,10 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestions;
 import dev.southside.manager.CommandManager;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.gui.screen.ChatInputSuggestor;
-import net.minecraft.client.gui.screen.ChatInputSuggestor.SuggestionWindow;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.command.CommandSource;
+import net.minecraft.client.gui.components.CommandSuggestions;
+import net.minecraft.client.gui.components.CommandSuggestions.SuggestionsList;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.commands.SharedSuggestionProvider;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,22 +18,22 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
-@Mixin({ChatInputSuggestor.class})
+@Mixin({CommandSuggestions.class})
 public abstract class MixinChatInputSuggestor {
    @Shadow
    @Final
-   TextFieldWidget textField;
+   EditBox input;
    @Shadow
-   boolean completingSuggestions;
+   boolean keepSuggestions;
    @Shadow
-   private ParseResults<CommandSource> parse;
+   private ParseResults<SharedSuggestionProvider> currentParse;
    @Shadow
    private CompletableFuture<Suggestions> pendingSuggestions;
    @Shadow
-   private SuggestionWindow window;
+   private SuggestionsList suggestions;
 
    @Inject(
-      method = {"Lnet/minecraft/client/gui/screen/ChatInputSuggestor;refresh()V"},
+      method = {"Lnet/minecraft/client/gui/components/CommandSuggestions;updateCommandInfo()V"},
       at = {@At(
          value = "INVOKE",
          target = "Lcom/mojang/brigadier/StringReader;canRead()Z",
@@ -47,13 +47,13 @@ public abstract class MixinChatInputSuggestor {
       int prefixLength = prefix.length();
       if (reader.canRead(prefixLength) && reader.getString().startsWith(prefix, reader.getCursor())) {
          reader.setCursor(reader.getCursor() + prefixLength);
-         if (this.parse == null) {
-            this.parse = CommandManager.getInstance().commandDispatcher.parse(reader, CommandManager.getInstance().commandSource);
+         if (this.currentParse == null) {
+            this.currentParse = CommandManager.getInstance().commandDispatcher.parse(reader, CommandManager.getInstance().commandSource);
          }
 
-         int cursor = this.textField.getCursor();
-         if (cursor >= 1 && (this.window == null || !this.completingSuggestions)) {
-            this.pendingSuggestions = CommandManager.getInstance().commandDispatcher.getCompletionSuggestions(this.parse, cursor);
+         int cursor = this.input.getCursorPosition();
+         if (cursor >= 1 && (this.suggestions == null || !this.keepSuggestions)) {
+            this.pendingSuggestions = CommandManager.getInstance().commandDispatcher.getCompletionSuggestions(this.currentParse, cursor);
             this.pendingSuggestions.thenRun(this::showSuggestionsWhenReady);
          }
 
@@ -64,10 +64,10 @@ public abstract class MixinChatInputSuggestor {
    @Unique
    private void showSuggestionsWhenReady() {
       if (this.pendingSuggestions.isDone()) {
-         this.showCommandSuggestions();
+         this.updateUsageInfo();
       }
    }
 
    @Shadow
-   protected abstract void showCommandSuggestions();
+   protected abstract void updateUsageInfo();
 }

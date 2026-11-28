@@ -3,17 +3,17 @@ package dev.southside.gui.hud;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.utils.player.SlotUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class ItemCounterHudElement extends Hud {
    private static final int INVENTORY_SLOTS = 36;
@@ -37,7 +37,7 @@ public class ItemCounterHudElement extends Hud {
 
    @Override
    public float getWidth(float scale, boolean preview) {
-      if (client.textRenderer == null) {
+      if (client.font == null) {
          return 140.0F * scale;
       }
       return isFullyConfigured() ? getPanelWidth(buildEntryList(preview)) * scale : 180.0F * scale;
@@ -45,15 +45,15 @@ public class ItemCounterHudElement extends Hud {
 
    @Override
    public float getHeight(float scale, boolean preview) {
-      if (client.textRenderer == null) {
+      if (client.font == null) {
          return 20.0F * scale;
       }
       return isFullyConfigured() ? getPanelHeight(buildEntryList(preview)) * scale : 70.0F * scale;
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
-      if (client.textRenderer == null || !isFullyConfigured()) {
+   public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+      if (client.font == null || !isFullyConfigured()) {
          return;
       }
 
@@ -64,10 +64,10 @@ public class ItemCounterHudElement extends Hud {
 
       float panelWidth = getPanelWidth(entries);
       float panelHeight = getPanelHeight(entries);
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
-      matrices.translate(x, y, 0.0F);
-      matrices.scale(scale, scale, 1.0F);
+      var matrices = context.pose();
+      matrices.pushMatrix();
+      matrices.translate(x, y);
+      matrices.scale(scale, scale);
       context.fill(0, 0, Math.round(panelWidth), Math.round(panelHeight), 0x66000000);
 
       int countColumnWidth = getMaxCountWidth(entries);
@@ -76,14 +76,14 @@ public class ItemCounterHudElement extends Hud {
          ItemCountEntry entry = entries.get(row);
          int rowY = PADDING + row * ROW_HEIGHT;
          int textY = rowY + 5;
-         context.drawItem(entry.stack(), PADDING, rowY + 2);
-         context.drawText(client.textRenderer, entry.name(), NAME_X, textY, -1, false);
-         int countWidth = client.textRenderer.getWidth(entry.countText());
+         context.renderItem(entry.stack(), PADDING, rowY + 2);
+         context.drawString(client.font, entry.name(), NAME_X, textY, -1, false);
+         int countWidth = client.font.width(entry.countText());
          int countX = countColumnX + (countColumnWidth - countWidth);
-         context.drawText(client.textRenderer, entry.countText(), countX, textY, -8064, false);
+         context.drawString(client.font, entry.countText(), countX, textY, -8064, false);
       }
 
-      matrices.pop();
+      matrices.popMatrix();
    }
 
    private boolean isFullyConfigured() {
@@ -138,17 +138,17 @@ public class ItemCounterHudElement extends Hud {
          return new ItemStack(Items.STONE);
       }
 
-      ItemStack mainHand = client.player.getMainHandStack();
+      ItemStack mainHand = client.player.getMainHandItem();
       if (isTrackedItem(mainHand)) {
          return mainHand;
       }
-      ItemStack offHand = client.player.getOffHandStack();
+      ItemStack offHand = client.player.getOffhandItem();
       if (isTrackedItem(offHand)) {
          return offHand;
       }
 
       for (int slot = 0; slot < INVENTORY_SLOTS; slot++) {
-         ItemStack stack = client.player.getInventory().getStack(slot);
+         ItemStack stack = client.player.getInventory().getItem(slot);
          if (isTrackedItem(stack)) {
             return stack;
          }
@@ -171,13 +171,13 @@ public class ItemCounterHudElement extends Hud {
    private int countInventory(Predicate<ItemStack> matches) {
       int count = 0;
       for (int slot = 0; slot < INVENTORY_SLOTS; slot++) {
-         ItemStack stack = client.player.getInventory().getStack(slot);
+         ItemStack stack = client.player.getInventory().getItem(slot);
          if (matches.test(stack)) {
             count += stack.getCount();
          }
       }
 
-      ItemStack offHand = client.player.getOffHandStack();
+      ItemStack offHand = client.player.getOffhandItem();
       if (matches.test(offHand)) {
          count += offHand.getCount();
       }
@@ -201,25 +201,25 @@ public class ItemCounterHudElement extends Hud {
    }
 
    private int getMaxNameWidth(List<ItemCountEntry> entries) {
-      if (client.textRenderer == null) {
+      if (client.font == null) {
          return 40;
       }
 
       int width = 0;
       for (ItemCountEntry entry : entries) {
-         width = Math.max(width, client.textRenderer.getWidth(entry.name()));
+         width = Math.max(width, client.font.width(entry.name()));
       }
       return width;
    }
 
    private int getMaxCountWidth(List<ItemCountEntry> entries) {
-      if (client.textRenderer == null) {
+      if (client.font == null) {
          return 20;
       }
 
       int width = 0;
       for (ItemCountEntry entry : entries) {
-         width = Math.max(width, client.textRenderer.getWidth(entry.countText()));
+         width = Math.max(width, client.font.width(entry.countText()));
       }
       return width;
    }

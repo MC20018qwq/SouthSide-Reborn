@@ -14,11 +14,11 @@ import dev.southside.module.Module;
 import dev.southside.utils.EnchantmentUtil;
 import dev.southside.utils.misc.Pair;
 import dev.southside.utils.types.Rotation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.enchantment.Enchantments;
 import dev.southside.utils.rotation.RotationUtils;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
 
 public class KBController extends Module {
    public final Slider horizontalAngle = new Slider("Horizontal Angle", 0.0, -180.0, 180.0, 1.0);
@@ -65,7 +65,7 @@ public class KBController extends Module {
 
    @EventHandler(priority = 200)
    public void onAttackEntity(AttackEntityEvent event) {
-      if (event.phase != Stage.PRE || minecraftClient.player == null || minecraftClient.world == null) {
+      if (event.phase != Stage.PRE || minecraftClient.player == null || minecraftClient.level == null) {
          return;
       }
       if (this.replayingAttack) {
@@ -76,7 +76,7 @@ public class KBController extends Module {
          return;
       }
       if (this.onlyKnockbackEnchantment.getValue()
-         && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, minecraftClient.player.getMainHandStack()) <= 0) {
+         && EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, minecraftClient.player.getMainHandItem()) <= 0) {
          return;
       }
       event.setCancelled(true);
@@ -85,16 +85,16 @@ public class KBController extends Module {
       if (rotation == null) {
          rotation = RotationUtils.client.player == null
             ? new Rotation(0.0F, 0.0F)
-            : new Rotation(RotationUtils.client.player.getYaw(), RotationUtils.client.player.getPitch());
+            : new Rotation(RotationUtils.client.player.getYRot(), RotationUtils.client.player.getXRot());
       }
-      float yaw = MathHelper.wrapDegrees(rotation.yaw + this.horizontalAngle.getValue().floatValue());
+      float yaw = Mth.wrapDegrees(rotation.yaw + this.horizontalAngle.getValue().floatValue());
       this.targetRotation = new Rotation(yaw, rotation.pitch);
       this.rotationReached = false;
    }
 
    @EventHandler(priority = 100)
    public void onUpdate(RotationEvent event) {
-      if (minecraftClient.player == null || minecraftClient.world == null || this.target == null || this.targetRotation == null) {
+      if (minecraftClient.player == null || minecraftClient.level == null || this.target == null || this.targetRotation == null) {
          return;
       }
       if (!this.target.isAlive()) {
@@ -106,14 +106,14 @@ public class KBController extends Module {
 
    @EventHandler
    public void onMotion(MotionEvent event) {
-      if (event.getPhase() != Stage.POST || minecraftClient.player == null || minecraftClient.world == null
+      if (event.getPhase() != Stage.POST || minecraftClient.player == null || minecraftClient.level == null
          || this.target == null || this.targetRotation == null) {
          return;
       }
       if (!this.target.isAlive()) {
          this.resetState();
       } else if (!this.rotationReached) {
-         float yawError = Math.abs(MathHelper.wrapDegrees(event.getYaw() - this.targetRotation.yaw));
+         float yawError = Math.abs(Mth.wrapDegrees(event.getYaw() - this.targetRotation.yaw));
          float pitchError = Math.abs(event.getPitch() - this.targetRotation.pitch);
          if (yawError < 1.0F && pitchError < 1.0F) {
             this.rotationReached = true;
@@ -123,8 +123,8 @@ public class KBController extends Module {
 
    @EventHandler(priority = -200)
    public void onPlayerTick(PlayerTickEvent event) {
-      if (!this.rotationReached || minecraftClient.player == null || minecraftClient.world == null
-         || this.target == null || minecraftClient.interactionManager == null) {
+      if (!this.rotationReached || minecraftClient.player == null || minecraftClient.level == null
+         || this.target == null || minecraftClient.gameMode == null) {
          return;
       }
       if (!this.target.isAlive()) {
@@ -132,8 +132,8 @@ public class KBController extends Module {
          return;
       }
       this.replayingAttack = true;
-      minecraftClient.interactionManager.attackEntity(minecraftClient.player, this.target);
-      minecraftClient.player.swingHand(Hand.MAIN_HAND);
+      minecraftClient.gameMode.attack(minecraftClient.player, this.target);
+      minecraftClient.player.swing(InteractionHand.MAIN_HAND);
       this.resetState();
    }
 }

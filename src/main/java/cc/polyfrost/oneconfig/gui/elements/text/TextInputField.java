@@ -46,10 +46,9 @@ import cc.polyfrost.oneconfig.utils.InputHandler;
 import cc.polyfrost.oneconfig.utils.MathUtils;
 import cc.polyfrost.oneconfig.utils.TextUtils;
 import org.lwjgl.glfw.GLFW;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-
 import java.util.ArrayList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 public class TextInputField extends BasicElement implements TextInputTarget {
 
@@ -238,7 +237,7 @@ public class TextInputField extends BasicElement implements TextInputTarget {
             }
 
             float globalAlpha = nanoVGHelper.getGlobalAlpha();
-            if (toggled && !disabled && MinecraftClient.getInstance().currentScreen instanceof OneConfigGui) {
+            if (toggled && !disabled && Minecraft.getInstance().screen instanceof OneConfigGui) {
                 float caretX = centered && !multiLine
                         ? x + this.width / 2f - halfTextWidth + width : x + width + 12;
                 float caretY = multiLine ? y + 20 + getCaretLine(caretPos) * 24 : y + height / 2f;
@@ -333,15 +332,15 @@ public class TextInputField extends BasicElement implements TextInputTarget {
         if (key == GLFW.GLFW_KEY_KP_ENTER) key = GLFW.GLFW_KEY_ENTER;
         try {
             if (toggled) {
-                if (Screen.isCopy(key)) {
+                if (cc.polyfrost.oneconfig.libs.universal.UKeyboard.isCopy(key)) {
                     if (selectedText != null && start != 0f && end != 0f) {
-                        MinecraftClient.getInstance().keyboard.setClipboard(selectedText);
+                        Minecraft.getInstance().keyboardHandler.setClipboard(selectedText);
                     }
                     return;
                 }
-                if (Screen.isPaste(key)) {
+                if (cc.polyfrost.oneconfig.libs.universal.UKeyboard.isPaste(key)) {
                     try {
-                        String clip = MinecraftClient.getInstance().keyboard.getClipboard();
+                        String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                         commitText(clip);
                         return;
                     } catch (Exception e) {
@@ -364,7 +363,7 @@ public class TextInputField extends BasicElement implements TextInputTarget {
                         }
                         return;
                     }
-                    if (Screen.isSelectAll(key)) {
+                    if (cc.polyfrost.oneconfig.libs.universal.UKeyboard.isSelectAll(key)) {
                         prevCaret = 0;
                         caretPos = input.length();
                         start = !centered ? x + 12 : x + this.width / 2f - this.getTextWidth(vg, input) / 2f;
@@ -377,9 +376,9 @@ public class TextInputField extends BasicElement implements TextInputTarget {
                         }
                         return;
                     }
-                    if (Screen.isCut(key)) {
+                    if (cc.polyfrost.oneconfig.libs.universal.UKeyboard.isCut(key)) {
                         if (selectedText != null && start != 0f && end != 0f) {
-                            MinecraftClient.getInstance().keyboard.setClipboard(selectedText);
+                            Minecraft.getInstance().keyboardHandler.setClipboard(selectedText);
                             key = GLFW.GLFW_KEY_BACKSPACE;
                         } else return;
                     }

@@ -39,7 +39,7 @@ import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import cc.polyfrost.oneconfig.renderer.TextRenderer;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class TextHud extends BasicHud {
    protected transient List<String> lines = new ArrayList<>();
@@ -69,7 +69,7 @@ public abstract class TextHud extends BasicHud {
    }
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrices, float x, float y, float scale, boolean example) {
+   public void draw(GuiGraphics context, UMatrixStack matrices, float x, float y, float scale, boolean example) {
       if (lines != null && lines.size() != 0) {
          float lineY = y;
          for (String line : lines) {

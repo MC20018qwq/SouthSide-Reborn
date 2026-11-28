@@ -3,44 +3,44 @@ package dev.southside.utils;
 import dev.southside.Southside;
 import dev.southside.event.events.SetScreenEvent;
 import dev.southside.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.item.Items;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Items;
 
 public class AutoReport {
-   private static final MinecraftClient mc = MinecraftClient.getInstance();
+   private static final Minecraft mc = Minecraft.getInstance();
    private static boolean pendingReport;
 
    public static void startReport(String playerName) {
-      if (mc.player == null || mc.player.networkHandler == null) {
-         sendMessage("Player is not in game.", Formatting.RED);
+      if (mc.player == null || mc.player.connection == null) {
+         sendMessage("Player is not in game.", ChatFormatting.RED);
          return;
       }
       pendingReport = true;
       Southside.INSTANCE.getEventBus().subscribeClass(AutoReport.class);
-      mc.player.networkHandler.sendCommand("report " + playerName);
+      mc.player.connection.sendCommand("report " + playerName);
       sendMessage("Sending report for " + playerName + "...", null);
    }
 
    @EventHandler
    public static void onSetScreen(SetScreenEvent event) {
-      if (pendingReport && event.screen instanceof GenericContainerScreen screen) {
+      if (pendingReport && event.screen instanceof ContainerScreen screen) {
          pendingReport = false;
          new Thread(() -> awaitReportMenu(screen)).start();
       }
    }
 
-   private static void awaitReportMenu(GenericContainerScreen screen) {
+   private static void awaitReportMenu(ContainerScreen screen) {
       long startedAt = System.currentTimeMillis();
       while (System.currentTimeMillis() - startedAt < 2000L) {
-         for (Slot slot : screen.getScreenHandler().slots) {
-            if (slot.getStack().getItem() == Items.DIAMOND_SWORD) {
+         for (Slot slot : screen.getMenu().slots) {
+            if (slot.getItem().getItem() == Items.DIAMOND_SWORD) {
                mc.execute(() -> submitReport(screen, slot));
                return;
             }
@@ -53,25 +53,25 @@ public class AutoReport {
       mc.execute(AutoReport::onTimeout);
    }
 
-   private static void submitReport(GenericContainerScreen screen, Slot slot) {
-      mc.interactionManager.clickSlot(screen.getScreenHandler().syncId, slot.id, 0, SlotActionType.PICKUP, mc.player);
+   private static void submitReport(ContainerScreen screen, Slot slot) {
+      mc.gameMode.handleInventoryMouseClick(screen.getMenu().containerId, slot.index, 0, ClickType.PICKUP, mc.player);
       sendMessage("Report submitted.", null);
       Southside.INSTANCE.getEventBus().unsubscribeClass(AutoReport.class);
    }
 
    private static void onTimeout() {
-      sendMessage("Diamond sword not found in report menu (timeout 2s).", Formatting.RED);
+      sendMessage("Diamond sword not found in report menu (timeout 2s).", ChatFormatting.RED);
       Southside.INSTANCE.getEventBus().unsubscribeClass(AutoReport.class);
    }
 
-   private static void sendMessage(String message, Formatting color) {
-      if (mc.inGameHud == null) {
+   private static void sendMessage(String message, ChatFormatting color) {
+      if (mc.gui == null) {
          return;
       }
-      MutableText content = Text.literal(message);
+      MutableComponent content = Component.literal(message);
       if (color != null) {
          content.setStyle(Style.EMPTY.withColor(color));
       }
-      mc.inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix).append(content));
+      mc.gui.getChat().addMessage(Component.empty().append(ChatUtils.chatPrefix).append(content));
    }
 }

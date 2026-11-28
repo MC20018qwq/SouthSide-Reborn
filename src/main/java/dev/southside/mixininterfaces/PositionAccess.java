@@ -1,15 +1,15 @@
 package dev.southside.mixininterfaces;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public interface PositionAccess {
-   Vec3d getInterpolatedPosition();
+   Vec3 getInterpolatedPosition();
 
-   void setInterpolatedPosition(Vec3d position);
+   void setInterpolatedPosition(Vec3 position);
 
-   Vec3d getTargetPosition();
+   Vec3 getTargetPosition();
 
-   void setTargetPosition(Vec3d position);
+   void setTargetPosition(Vec3 position);
 
    int getInterpolationTicks();
 

@@ -1,23 +1,24 @@
 package dev.southside.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -38,8 +39,8 @@ public final class MenuIslandNectarDrops {
     private static final List<Drop> DROPS = new ArrayList<>();
 
     static {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        WorldRenderEvents.AFTER_ENTITIES.register(MenuIslandNectarDrops::render);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        NeoForge.EVENT_BUS.addListener(MenuIslandNectarDrops::render);
     }
 
     private MenuIslandNectarDrops() {}
@@ -54,7 +55,7 @@ public final class MenuIslandNectarDrops {
 
     private static void tick() {
         if (DROPS.isEmpty()) return;
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
         long now = System.currentTimeMillis();
         Iterator<Drop> iterator = DROPS.iterator();
         while (iterator.hasNext()) {
@@ -68,30 +69,30 @@ public final class MenuIslandNectarDrops {
                 continue;
             }
             drop.y -= FALL_STEP;
-            BlockPos below = BlockPos.ofFloored(drop.x, drop.y - 0.001, drop.z);
+            BlockPos below = BlockPos.containing(drop.x, drop.y - 0.001, drop.z);
             BlockState state = world.getBlockState(below);
             VoxelShape shape = state.getCollisionShape(world, below);
             if (!shape.isEmpty()) {
-                drop.y = below.getY() + shape.getMax(Direction.Axis.Y) + 0.012;
+                drop.y = below.getY() + shape.max(Direction.Axis.Y) + 0.012;
                 drop.resting = true;
                 drop.expiresAt = now + REST_MILLIS;
                 continue;
             }
-            if (drop.y < world.getBottomY() - 1.0) iterator.remove();
+            if (drop.y < world.getMinY() - 1.0) iterator.remove();
         }
     }
 
-    private static void render(WorldRenderContext context) {
+    private static void render(RenderLevelStageEvent.AfterEntities context) {
         if (DROPS.isEmpty()) return;
-        VertexConsumerProvider consumers = context.consumers();
+        MultiBufferSource consumers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         if (consumers == null) return;
-        Camera camera = context.camera();
-        Vec3d cameraPosition = camera.getPos();
-        Quaternionf rotation = camera.getRotation();
-        MatrixStack matrices = context.matrixStack();
-        if (matrices == null) matrices = new MatrixStack();
-        VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
-        Matrix4f current = matrices.peek().getPositionMatrix();
+        var camera = context.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPosition = camera.pos;
+        Quaternionf rotation = camera.orientation;
+        PoseStack matrices = context.getPoseStack();
+        if (matrices == null) matrices = new PoseStack();
+        VertexConsumer quads = consumers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads());
+        Matrix4f current = matrices.last().pose();
         boolean cameraAlreadyRemoved = Math.abs(current.m30() + cameraPosition.x) < 0.5
                 && Math.abs(current.m31() + cameraPosition.y) < 0.5
                 && Math.abs(current.m32() + cameraPosition.z) < 0.5;
@@ -99,34 +100,34 @@ public final class MenuIslandNectarDrops {
         double offsetY = cameraAlreadyRemoved ? 0.0 : cameraPosition.y;
         double offsetZ = cameraAlreadyRemoved ? 0.0 : cameraPosition.z;
         for (Drop drop : DROPS) {
-            matrices.push();
+            matrices.pushPose();
             matrices.translate(drop.x - offsetX, drop.y - offsetY, drop.z - offsetZ);
             if (drop.resting) {
-                groundSplat(quads, matrices.peek(), SPLAT_SIZE, SPLAT_ALPHA);
+                groundSplat(quads, matrices.last(), SPLAT_SIZE, SPLAT_ALPHA);
             } else {
-                matrices.multiply(rotation);
-                billboard(quads, matrices.peek(), DROP_SIZE, DROP_ALPHA);
+                matrices.mulPose(rotation);
+                billboard(quads, matrices.last(), DROP_SIZE, DROP_ALPHA);
             }
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
-    private static void billboard(VertexConsumer quads, MatrixStack.Entry entry, float size, int alpha) {
+    private static void billboard(VertexConsumer quads, PoseStack.Pose entry, float size, int alpha) {
         vertex(quads, entry, -size, -size, 0.0F, alpha);
         vertex(quads, entry, size, -size, 0.0F, alpha);
         vertex(quads, entry, size, size, 0.0F, alpha);
         vertex(quads, entry, -size, size, 0.0F, alpha);
     }
 
-    private static void groundSplat(VertexConsumer quads, MatrixStack.Entry entry, float size, int alpha) {
+    private static void groundSplat(VertexConsumer quads, PoseStack.Pose entry, float size, int alpha) {
         vertex(quads, entry, -size, 0.0F, -size, alpha);
         vertex(quads, entry, size, 0.0F, -size, alpha);
         vertex(quads, entry, size, 0.0F, size, alpha);
         vertex(quads, entry, -size, 0.0F, size, alpha);
     }
 
-    private static void vertex(VertexConsumer quads, MatrixStack.Entry entry, float x, float y, float z, int alpha) {
-        quads.vertex(entry, x, y, z).color(255, 255, 255, alpha);
+    private static void vertex(VertexConsumer quads, PoseStack.Pose entry, float x, float y, float z, int alpha) {
+        quads.addVertex(entry, x, y, z).setColor(255, 255, 255, alpha);
     }
 
     private static final class Drop {

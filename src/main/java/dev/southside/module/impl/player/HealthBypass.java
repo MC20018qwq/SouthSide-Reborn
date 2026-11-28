@@ -8,10 +8,10 @@ import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
 
 public class HealthBypass extends Module {
    public final Switch smooth = new Switch("Smooth", false);
@@ -31,15 +31,15 @@ public class HealthBypass extends Module {
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (!(event.getPacket() instanceof ScoreboardScoreUpdateS2CPacket packet)
-         || mc.world == null || packet.objectiveName() == null) {
+      if (!(event.getPacket() instanceof ClientboundSetScorePacket packet)
+         || mc.level == null || packet.objectiveName() == null) {
          return;
       }
-      ScoreboardObjective objective = mc.world.getScoreboard().getNullableObjective(packet.objectiveName());
-      if (mc.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME) == objective) {
+      Objective objective = mc.level.getScoreboard().getObjective(packet.objectiveName());
+      if (mc.level.getScoreboard().getDisplayObjective(DisplaySlot.BELOW_NAME) == objective) {
          mc.execute(() -> {
-            if (mc.player != null && !packet.scoreHolderName().equals(mc.player.getGameProfile().getName())) {
-               healthScores.put(packet.scoreHolderName(), packet.score());
+            if (mc.player != null && !packet.owner().equals(mc.player.getGameProfile().name())) {
+               healthScores.put(packet.owner(), packet.score());
             }
          });
       }
@@ -47,10 +47,10 @@ public class HealthBypass extends Module {
 
    @EventHandler
    public void onPlayerTick(PlayerTickEvent event) {
-      if (mc.world == null) {
+      if (mc.level == null) {
          return;
       }
-      for (PlayerEntity player : mc.world.getPlayers()) {
+      for (Player player : mc.level.players()) {
          if (player == mc.player) {
             continue;
          }

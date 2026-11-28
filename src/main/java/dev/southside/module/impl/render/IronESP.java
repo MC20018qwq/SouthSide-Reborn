@@ -3,6 +3,7 @@ package dev.southside.module.impl.render;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.Category;
@@ -14,18 +15,17 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public class IronESP extends Module {
    private static final Set<Block> IRON_BLOCKS =
@@ -48,28 +48,28 @@ public class IronESP extends Module {
 
    @EventHandler
    public void onRender3D(Render3DEvent event) {
-      if (mc.world == null || mc.player == null) {
+      if (mc.level == null || mc.player == null) {
          return;
       }
       labels.clear();
       int renderRange = range.getValue().intValue();
       int squaredRange = renderRange * renderRange;
-      Vec3d playerPosition = mc.player.getPos();
-      ChunkPos playerChunk = mc.player.getChunkPos();
+      Vec3 playerPosition = mc.player.position();
+      ChunkPos playerChunk = mc.player.chunkPosition();
       int chunkRadius = (renderRange >> 4) + 1;
       Color lines = boxLines.getValue() ? lineColor.getValue().toJavaColor() : null;
       Color sides = boxSides.getValue() ? sideColor.getValue().toJavaColor() : null;
       for (int chunkX = playerChunk.x - chunkRadius; chunkX <= playerChunk.x + chunkRadius; chunkX++) {
          for (int chunkZ = playerChunk.z - chunkRadius; chunkZ <= playerChunk.z + chunkRadius; chunkZ++) {
-            if (!mc.world.getChunkManager().isChunkLoaded(chunkX, chunkZ)) {
+            if (!mc.level.getChunkSource().hasChunk(chunkX, chunkZ)) {
                continue;
             }
-            WorldChunk chunk = mc.world.getChunk(chunkX, chunkZ);
-            ChunkSection[] sections = chunk.getSectionArray();
+            LevelChunk chunk = mc.level.getChunk(chunkX, chunkZ);
+            LevelChunkSection[] sections = chunk.getSections();
             for (int sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
-               ChunkSection section = sections[sectionIndex];
-               if (!section.isEmpty()) {
-                  scanSection(section, chunkX << 4, chunk.getBottomY() + (sectionIndex << 4),
+               LevelChunkSection section = sections[sectionIndex];
+               if (!section.hasOnlyAir()) {
+                  scanSection(section, chunkX << 4, chunk.getMinY() + (sectionIndex << 4),
                      chunkZ << 4, playerPosition, squaredRange, lines, sides);
                }
             }
@@ -77,8 +77,8 @@ public class IronESP extends Module {
       }
    }
 
-   private void scanSection(ChunkSection section, int startX, int startY, int startZ,
-                            Vec3d playerPosition, int squaredRange, Color lines, Color sides) {
+   private void scanSection(LevelChunkSection section, int startX, int startY, int startZ,
+                            Vec3 playerPosition, int squaredRange, Color lines, Color sides) {
       for (int localX = 0; localX < 16; localX++) {
          for (int localY = 0; localY < 16; localY++) {
             for (int localZ = 0; localZ < 16; localZ++) {
@@ -96,7 +96,7 @@ public class IronESP extends Module {
                   continue;
                }
                BlockPos position = new BlockPos(x, y, z);
-               Box bounds = new Box(position);
+               AABB bounds = new AABB(position);
                if (lines != null) {
                   Render3D.boxLines(bounds, lines);
                }
@@ -123,26 +123,26 @@ public class IronESP extends Module {
 
    @EventHandler
    public void onRender2D(Render2DEvent event) {
-      if (mc.world == null || mc.player == null || !tag.getValue()) {
+      if (mc.level == null || mc.player == null || !tag.getValue()) {
          return;
       }
-      DrawContext context = event.getDrawContext();
+      GuiGraphics context = event.getDrawContext();
       for (OreLabel label : labels) {
-         Vec3d position = label.position.toCenterPos().add(0.0, 0.5, 0.0);
-         Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
+         Vec3 position = label.position.getCenter().add(0.0, 0.5, 0.0);
+         Vec2 screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, 0.0, 0.0);
          if (screenPosition == null) {
             continue;
          }
-         int width = mc.textRenderer.getWidth(label.text);
-         MatrixStack matrices = context.getMatrices();
-         matrices.push();
+         int width = mc.font.width(label.text);
+         var matrices = context.pose();
+         matrices.pushMatrix();
          try {
-            matrices.translate(screenPosition.x, screenPosition.y, 0.0F);
-            matrices.scale(0.8F, 0.8F, 1.0F);
+            matrices.translate(screenPosition.x, screenPosition.y);
+            matrices.scale(0.8F, 0.8F);
             context.fill(-width / 2 - 3, -12, width / 2 + 3, 3, 0x66000000);
-            context.drawText(mc.textRenderer, Text.literal(label.text), -width / 2, -9, -1, true);
+            context.drawString(mc.font, Component.literal(label.text), -width / 2, -9, -1, true);
          } finally {
-            matrices.pop();
+            matrices.popMatrix();
          }
       }
    }

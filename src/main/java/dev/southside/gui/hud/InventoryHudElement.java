@@ -4,11 +4,11 @@ import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.render.InventoryHUD;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 public class InventoryHudElement extends Hud {
    private static final int SLOT_SIZE = 16;
@@ -26,19 +26,19 @@ public class InventoryHudElement extends Hud {
    public final Switch bindToTab = new Switch("Bind to Tab", false);
 
    @Override
-   public void draw(DrawContext context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
+   public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
       if (client.player == null) {
          return;
       }
 
       if (!preview && bindToTab != null && bindToTab.getValue()) {
-         if (!client.options.playerListKey.isPressed()) {
+         if (!client.options.keyPlayerList.isDown()) {
             return;
          }
 
          int scaledPanelWidth = (int)(PANEL_WIDTH * scale);
-         x = (float)(client.getWindow().getScaledWidth() - scaledPanelWidth) / 2.0F;
-         y = (float)client.getWindow().getScaledHeight() / 2.0F + 10.0F;
+         x = (float)(client.getWindow().getGuiScaledWidth() - scaledPanelWidth) / 2.0F;
+         y = (float)client.getWindow().getGuiScaledHeight() / 2.0F + 10.0F;
       }
 
       drawInventoryGrid(context, x, y, scale);
@@ -59,16 +59,16 @@ public class InventoryHudElement extends Hud {
       return showTitle != null && showTitle.getValue();
    }
 
-   private void drawInventoryGrid(DrawContext context, float x, float y, float scale) {
-      PlayerInventory inventory = client.player.getInventory();
+   private void drawInventoryGrid(GuiGraphics context, float x, float y, float scale) {
+      Inventory inventory = client.player.getInventory();
       boolean simple = InventoryHUD.modeSetting.isMode("Simple");
       int titleHeight = !simple && isTitleVisible() ? TITLE_HEIGHT : 0;
       int panelHeight = GRID_HEIGHT + titleHeight;
 
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
-      matrices.translate(x, y, 0.0F);
-      matrices.scale(scale, scale, 1.0F);
+      var matrices = context.pose();
+      matrices.pushMatrix();
+      matrices.translate(x, y);
+      matrices.scale(scale, scale);
 
       if (simple) {
          context.fill(0, 0, PANEL_WIDTH, panelHeight, 0xB4000000);
@@ -79,21 +79,21 @@ public class InventoryHudElement extends Hud {
       for (int row = 0; row < ROWS; row++) {
          for (int column = 0; column < COLUMNS; column++) {
             int inventorySlot = COLUMNS + row * COLUMNS + column;
-            ItemStack stack = inventory.getStack(inventorySlot);
+            ItemStack stack = inventory.getItem(inventorySlot);
             int slotX = PADDING + column * SLOT_SPACING;
             int slotY = PADDING + titleHeight + row * SLOT_SPACING;
             context.fill(slotX, slotY, slotX + SLOT_SIZE, slotY + SLOT_SIZE, 0x40000000);
             if (!stack.isEmpty()) {
-               context.drawItem(stack, slotX, slotY);
-               context.drawStackOverlay(client.textRenderer, stack, slotX, slotY);
+               context.renderItem(stack, slotX, slotY);
+               context.renderItemDecorations(client.font, stack, slotX, slotY);
             }
          }
       }
 
-      matrices.pop();
+      matrices.popMatrix();
    }
 
-   private void drawPanel(DrawContext context, int height) {
+   private void drawPanel(GuiGraphics context, int height) {
       if (background != null && background.getValue()) {
          int alpha = backgroundAlpha != null ? backgroundAlpha.getValue().intValue() : 120;
          context.fill(0, 0, PANEL_WIDTH, height, alpha << 24 | 0x141414);
@@ -104,7 +104,7 @@ public class InventoryHudElement extends Hud {
       }
 
       if (isTitleVisible()) {
-         context.drawText(client.textRenderer, "Inventory", PADDING, 2, -1, false);
+         context.drawString(client.font, "Inventory", PADDING, 2, -1, false);
       }
    }
 }

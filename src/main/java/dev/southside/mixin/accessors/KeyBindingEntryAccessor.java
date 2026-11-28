@@ -1,11 +1,11 @@
 package dev.southside.mixin.accessors;
 
-import net.minecraft.client.gui.screen.option.ControlsListWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ControlsListWidget.KeyBindingEntry.class)
+@Mixin(KeyBindsList.KeyEntry.class)
 public interface KeyBindingEntryAccessor {
-    @Accessor("bindingName") Text bindingName();
+    @Accessor("name") Component bindingName();
 }

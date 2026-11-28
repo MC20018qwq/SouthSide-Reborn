@@ -5,59 +5,59 @@ import dev.southside.event.events.EntityMoveEvent;
 import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.phys.Vec3;
 
 public final class MovementUtils {
    public static final MovementUtils INSTANCE = new MovementUtils();
    public static int velocityHoldTicks = 0;
    public static boolean cancelMove = false;
-   public static Vec3d savedVelocity;
-   public static float savedFallDistance = 0.0F;
+   public static Vec3 savedVelocity;
+   public static double savedFallDistance = 0.0F;
    public static int holdTicks = 0;
-   public static MinecraftClient mc = MinecraftClient.getInstance();
+   public static Minecraft mc = Minecraft.getInstance();
    public static boolean externalOverride;
 
    private static boolean isWorldUnavailable() {
-      return MinecraftClient.getInstance() == null
-         || MinecraftClient.getInstance().player == null
-         || MinecraftClient.getInstance().world == null;
+      return Minecraft.getInstance() == null
+         || Minecraft.getInstance().player == null
+         || Minecraft.getInstance().level == null;
    }
 
    public static void cancelMove() {
-      if (mc.player == null || mc.world == null || cancelMove) {
+      if (mc.player == null || mc.level == null || cancelMove) {
          return;
       }
-      savedVelocity = mc.player.getVelocity();
+      savedVelocity = mc.player.getDeltaMovement();
       savedFallDistance = mc.player.fallDistance;
       cancelMove = true;
    }
 
    public static void resetMove() {
-      if (isWorldUnavailable() || mc.player.getVelocity() == null || savedVelocity == null) {
+      if (isWorldUnavailable() || mc.player.getDeltaMovement() == null || savedVelocity == null) {
          return;
       }
       cancelMove = false;
       velocityHoldTicks = 0;
-      mc.player.setVelocity(savedVelocity);
+      mc.player.setDeltaMovement(savedVelocity);
       savedVelocity = null;
       mc.player.fallDistance = savedFallDistance;
    }
 
    @EventHandler
    public void onPlayerTick(PlayerTickEvent event) {
-      if (isWorldUnavailable() || mc.player.getVelocity() == null) {
+      if (isWorldUnavailable() || mc.player.getDeltaMovement() == null) {
          return;
       }
       if (holdTicks > 0) {
          holdTicks--;
-         if (!isWorldUnavailable() && mc.player.getVelocity() != null
+         if (!isWorldUnavailable() && mc.player.getDeltaMovement() != null
             && !externalOverride && mc.player != null && !cancelMove) {
             cancelMove = true;
-            savedVelocity = mc.player.getVelocity();
+            savedVelocity = mc.player.getDeltaMovement();
             savedFallDistance = mc.player.fallDistance;
          }
       }
@@ -68,7 +68,7 @@ public final class MovementUtils {
 
    @EventHandler
    public void onClientTick(TickEvent event) {
-      if (isWorldUnavailable() || mc.player.getVelocity() == null) {
+      if (isWorldUnavailable() || mc.player.getDeltaMovement() == null) {
          return;
       }
       if (event.getState() == Stage.PRE) {
@@ -81,28 +81,28 @@ public final class MovementUtils {
 
    @EventHandler
    public void onEntityMove(EntityMoveEvent event) {
-      if (!isWorldUnavailable() && mc.player.getVelocity() != null && cancelMove) {
+      if (!isWorldUnavailable() && mc.player.getDeltaMovement() != null && cancelMove) {
          event.setCancelled(true);
       }
    }
 
    private static void restoreSavedMovement() {
-      mc.player.setVelocity(savedVelocity);
+      mc.player.setDeltaMovement(savedVelocity);
       mc.player.fallDistance = savedFallDistance;
    }
 
    public static void onPacketReceived(Packet<?> packet) {
-      if (isWorldUnavailable() || mc.player.getVelocity() == null) {
+      if (isWorldUnavailable() || mc.player.getDeltaMovement() == null) {
          return;
       }
-      if (packet instanceof EntityVelocityUpdateS2CPacket velocity && cancelMove && mc.player.getId() == velocity.getEntityId()) {
-         savedVelocity = new Vec3d(
-            velocity.getVelocityX() / 8000.0,
-            velocity.getVelocityY() / 8000.0,
-            velocity.getVelocityZ() / 8000.0
+      if (packet instanceof ClientboundSetEntityMotionPacket velocity && cancelMove && mc.player.getId() == velocity.getId()) {
+         savedVelocity = new Vec3(
+            velocity.getMovement().x,
+            velocity.getMovement().y,
+            velocity.getMovement().z
          );
       }
-      if (packet instanceof ExplosionS2CPacket explosion && cancelMove) {
+      if (packet instanceof ClientboundExplodePacket explosion && cancelMove) {
          explosion.playerKnockback().ifPresent(MovementUtils::onExplosionKnockback);
       }
    }
@@ -113,7 +113,7 @@ public final class MovementUtils {
       }
    }
 
-   public static void onExplosionKnockback(Vec3d knockback) {
+   public static void onExplosionKnockback(Vec3 knockback) {
       // The recovered baseline discards the new vector returned by add.
       savedVelocity.add(knockback.x, knockback.y, knockback.z);
    }

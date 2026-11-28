@@ -13,16 +13,16 @@ import dev.southside.utils.ChatUtils;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 
 public class FriendCommand extends Command {
    public FriendCommand() {
@@ -30,7 +30,7 @@ public class FriendCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
       builder.executes(context -> this.listFriends());
       builder.then(literal("list").executes(context -> this.listFriends()));
       builder.then(literal("add").then(argument("name", StringArgumentType.word())
@@ -51,7 +51,7 @@ public class FriendCommand extends Command {
             .forEach(name -> this.printFriendText(this.buildFriendLine(name)));
       }
 
-      if (client.getNetworkHandler() != null) {
+      if (client.getConnection() != null) {
          List<String> onlinePlayers = this.getAddablePlayers(manager).toList();
          if (!onlinePlayers.isEmpty()) {
             this.printFriendMessage("在线玩家，可点击添加:", null);
@@ -64,10 +64,10 @@ public class FriendCommand extends Command {
    private int addFriend(String name) {
       FriendManager manager = Southside.INSTANCE.getFriendManager();
       if (manager.friends.contains(name)) {
-         this.printFriendMessage(name + " 已经在好友列表中。", Formatting.RED);
+         this.printFriendMessage(name + " 已经在好友列表中。", ChatFormatting.RED);
       } else {
          manager.addFriend(name);
-         this.printFriendMessage("已添加好友: " + name, Formatting.GRAY);
+         this.printFriendMessage("已添加好友: " + name, ChatFormatting.GRAY);
       }
       return SINGLE_SUCCESS;
    }
@@ -75,64 +75,64 @@ public class FriendCommand extends Command {
    private int removeFriend(String name) {
       FriendManager manager = Southside.INSTANCE.getFriendManager();
       if (!manager.friends.contains(name)) {
-         this.printFriendMessage("好友不存在: " + name, Formatting.RED);
+         this.printFriendMessage("好友不存在: " + name, ChatFormatting.RED);
       } else {
          manager.removeFriend(name);
-         this.printFriendMessage("已删除好友: " + name, Formatting.GRAY);
+         this.printFriendMessage("已删除好友: " + name, ChatFormatting.GRAY);
       }
       return SINGLE_SUCCESS;
    }
 
-   private CompletableFuture<Suggestions> suggestOnlinePlayers(CommandContext<CommandSource> context, SuggestionsBuilder builder) {
-      if (client.getNetworkHandler() == null) {
+   private CompletableFuture<Suggestions> suggestOnlinePlayers(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
+      if (client.getConnection() == null) {
          return Suggestions.empty();
       }
       FriendManager manager = Southside.INSTANCE.getFriendManager();
-      return CommandSource.suggestMatching(this.getAddablePlayers(manager), builder);
+      return SharedSuggestionProvider.suggest(this.getAddablePlayers(manager), builder);
    }
 
-   private CompletableFuture<Suggestions> suggestFriends(CommandContext<CommandSource> context, SuggestionsBuilder builder) {
+   private CompletableFuture<Suggestions> suggestFriends(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
       FriendManager manager = Southside.INSTANCE.getFriendManager();
-      return CommandSource.suggestMatching(manager.friends.stream().sorted(String.CASE_INSENSITIVE_ORDER), builder);
+      return SharedSuggestionProvider.suggest(manager.friends.stream().sorted(String.CASE_INSENSITIVE_ORDER), builder);
    }
 
    private Stream<String> getAddablePlayers(FriendManager manager) {
-      return client.getNetworkHandler().getPlayerList().stream()
-         .map(PlayerListEntry::getProfile)
-         .map(GameProfile::getName)
+      return client.getConnection().getOnlinePlayers().stream()
+         .map(PlayerInfo::getProfile)
+         .map(GameProfile::name)
          .filter(name -> name != null && !name.isBlank())
          .filter(name -> !(client.player != null && name.equalsIgnoreCase(client.player.getName().getString())))
          .filter(name -> !manager.friends.contains(name))
          .sorted(String.CASE_INSENSITIVE_ORDER);
    }
 
-   private MutableText buildFriendLine(String name) {
-      return Text.empty()
-         .append(Text.literal("- ").formatted(Formatting.GRAY))
-         .append(Text.literal(name).formatted(Formatting.GREEN))
-         .append(Text.literal(" "))
-         .append(this.makeClickButton("删除", Formatting.RED, ".friend del " + name, "点击删除好友 " + name));
+   private MutableComponent buildFriendLine(String name) {
+      return Component.empty()
+         .append(Component.literal("- ").withStyle(ChatFormatting.GRAY))
+         .append(Component.literal(name).withStyle(ChatFormatting.GREEN))
+         .append(Component.literal(" "))
+         .append(this.makeClickButton("删除", ChatFormatting.RED, ".friend del " + name, "点击删除好友 " + name));
    }
 
-   private MutableText buildAddableLine(String name) {
-      return Text.empty()
-         .append(Text.literal("- ").formatted(Formatting.GRAY))
-         .append(Text.literal(name).formatted(Formatting.WHITE))
-         .append(Text.literal(" "))
-         .append(this.makeClickButton("添加", Formatting.GREEN, ".friend add " + name, "点击添加好友 " + name));
+   private MutableComponent buildAddableLine(String name) {
+      return Component.empty()
+         .append(Component.literal("- ").withStyle(ChatFormatting.GRAY))
+         .append(Component.literal(name).withStyle(ChatFormatting.WHITE))
+         .append(Component.literal(" "))
+         .append(this.makeClickButton("添加", ChatFormatting.GREEN, ".friend add " + name, "点击添加好友 " + name));
    }
 
-   private MutableText makeClickButton(String label, Formatting color, String command, String tooltip) {
-      return Text.literal("[" + label + "]").setStyle(Style.EMPTY.withColor(color)
-         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal(tooltip))));
+   private MutableComponent makeClickButton(String label, ChatFormatting color, String command, String tooltip) {
+      return Component.literal("[" + label + "]").setStyle(Style.EMPTY.withColor(color)
+         .withClickEvent(new ClickEvent.RunCommand(command))
+         .withHoverEvent(new HoverEvent.ShowText(Component.literal(tooltip))));
    }
 
-   private void printFriendMessage(String message, Formatting color) {
-      if (MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText prefix = Text.empty().append(ChatUtils.chatPrefix);
-         MutableText text = Text.literal(message);
+   private void printFriendMessage(String message, ChatFormatting color) {
+      if (Minecraft.getInstance().gui != null) {
+         ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+         MutableComponent prefix = Component.empty().append(ChatUtils.chatPrefix);
+         MutableComponent text = Component.literal(message);
          if (color != null) {
             text.setStyle(Style.EMPTY.withColor(color));
          }
@@ -140,9 +140,9 @@ public class FriendCommand extends Command {
       }
    }
 
-   private void printFriendText(Text text) {
-      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(ChatUtils.chatPrefix).append(text));
+   private void printFriendText(Component text) {
+      if (text != null && Minecraft.getInstance().gui != null) {
+         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(ChatUtils.chatPrefix).append(text));
       }
    }
 }

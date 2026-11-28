@@ -3,6 +3,7 @@ package dev.southside.module.impl.render;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.events.Render2DEvent;
 import dev.southside.event.events.Render3DEvent;
 import dev.southside.event.events.SetWorldEvent;
@@ -20,33 +21,32 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.EggItem;
-import net.minecraft.item.EnderPearlItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SnowballItem;
-import net.minecraft.item.ThrowablePotionItem;
-import net.minecraft.item.TridentItem;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.EggItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SnowballItem;
+import net.minecraft.world.item.ThrowablePotionItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 public class Trajectories extends Module {
@@ -82,12 +82,12 @@ public class Trajectories extends Module {
    @EventHandler
    public void onRender3D(Render3DEvent event) {
       landingMarkers.clear();
-      if (mc.world == null || mc.player == null) {
+      if (mc.level == null || mc.player == null) {
          clearPredictions();
          return;
       }
 
-      for (PlayerEntity player : mc.world.getPlayers()) {
+      for (Player player : mc.level.players()) {
          if (otherPlayers.getValue() || player == mc.player) {
             simulateHeldItem(player, event.tickDelta);
             renderPaths(event);
@@ -100,11 +100,11 @@ public class Trajectories extends Module {
       }
 
       Set<Integer> activePearls = new HashSet<>();
-      for (Entity entity : mc.world.getEntities()) {
-         if (!(entity instanceof ProjectileEntity)) {
+      for (Entity entity : mc.level.entitiesForRendering()) {
+         if (!(entity instanceof Projectile)) {
             continue;
          }
-         boolean pearl = entity instanceof EnderPearlEntity;
+         boolean pearl = entity instanceof ThrownEnderpearl;
          boolean drawPath = firedProjectiles.getValue() && (!firedProjectilesOnlyPearl.getValue() || pearl);
          boolean drawMarker = pearlLandingTag.getValue() && pearl;
          if (!drawPath && !drawMarker) {
@@ -127,7 +127,7 @@ public class Trajectories extends Module {
             renderPaths(event);
          }
          if (drawMarker && cachedMarker == null) {
-            createPearlLandingMarker((EnderPearlEntity) entity);
+            createPearlLandingMarker((ThrownEnderpearl) entity);
          }
       }
       pearlMarkers.keySet().removeIf(id -> !activePearls.contains(id));
@@ -140,11 +140,11 @@ public class Trajectories extends Module {
       }
    }
 
-   private void simulateHeldItem(PlayerEntity player, float tickDelta) {
+   private void simulateHeldItem(Player player, float tickDelta) {
       resetPaths();
-      ItemStack stack = player.getMainHandStack();
+      ItemStack stack = player.getMainHandItem();
       if (stack.isEmpty() || !isTrackableItem(stack.getItem())) {
-         stack = player.getOffHandStack();
+         stack = player.getOffhandItem();
       }
       if (stack.isEmpty() || !isTrackableItem(stack.getItem())
          || !simulateItem(player, stack, 0.0, tickDelta)) {
@@ -158,7 +158,7 @@ public class Trajectories extends Module {
       }
    }
 
-   private boolean simulateItem(PlayerEntity player, ItemStack stack, double yawOffset, float tickDelta) {
+   private boolean simulateItem(Player player, ItemStack stack, double yawOffset, float tickDelta) {
       if (!simulator.setupFromItem(player, stack, yawOffset, accurate.getValue(),
          tntTrajectories.getValue(), false, tickDelta)) {
          return false;
@@ -170,7 +170,7 @@ public class Trajectories extends Module {
    private static boolean isTrackableItem(Item item) {
       return item instanceof BowItem || item instanceof CrossbowItem || item instanceof FishingRodItem
          || item instanceof TridentItem || item instanceof SnowballItem || item instanceof EggItem
-         || item instanceof EnderPearlItem || item instanceof ExperienceBottleItem
+         || item instanceof EnderpearlItem || item instanceof ExperienceBottleItem
          || item instanceof ThrowablePotionItem || item == Items.TNT;
    }
 
@@ -195,7 +195,7 @@ public class Trajectories extends Module {
       paths.forEach(TrajectoryPath::reset);
    }
 
-   private void createPearlLandingMarker(EnderPearlEntity pearl) {
+   private void createPearlLandingMarker(ThrownEnderpearl pearl) {
       if (paths.isEmpty() || paths.getFirst().impactPosition == null) {
          return;
       }
@@ -203,8 +203,8 @@ public class Trajectories extends Module {
       Entity owner = pearl.getOwner();
       PearlLandingMarker marker = new PearlLandingMarker(
          owner == null ? "Unknown" : owner.getName().getString(),
-         new Vec3d(impact.x, impact.y, impact.z),
-         MathHelper.floor(impact.x), MathHelper.floor(impact.y), MathHelper.floor(impact.z)
+         new Vec3(impact.x, impact.y, impact.z),
+         Mth.floor(impact.x), Mth.floor(impact.y), Mth.floor(impact.z)
       );
       pearlMarkers.put(pearl.getId(), marker);
       landingMarkers.add(marker);
@@ -212,12 +212,12 @@ public class Trajectories extends Module {
 
    @EventHandler
    public void onRender2D(Render2DEvent event) {
-      if (!pearlLandingTag.getValue() || mc.world == null || mc.player == null) {
+      if (!pearlLandingTag.getValue() || mc.level == null || mc.player == null) {
          return;
       }
       for (PearlLandingMarker marker : landingMarkers) {
-         Vec3d position = marker.position;
-         Vec2f screenPosition = WorldToScreen.getBoxScreenCenter(
+         Vec3 position = marker.position;
+         Vec2 screenPosition = WorldToScreen.getBoxScreenCenter(
             position.x, position.y + 0.25, position.z, 0.0, 0.0
          );
          if (screenPosition != null) {
@@ -226,26 +226,26 @@ public class Trajectories extends Module {
       }
    }
 
-   private void renderPearlLandingTag(DrawContext context, Vec2f position, PearlLandingMarker marker) {
+   private void renderPearlLandingTag(GuiGraphics context, Vec2 position, PearlLandingMarker marker) {
       String title = marker.ownerName + " Pearl";
       String coordinates = "XYZ: " + marker.blockX + ", " + marker.blockY + ", " + marker.blockZ;
-      int width = Math.max(mc.textRenderer.getWidth(title), mc.textRenderer.getWidth(coordinates)) + 8;
+      int width = Math.max(mc.font.width(title), mc.font.width(coordinates)) + 8;
       int left = -width / 2;
-      float alpha = MathHelper.clamp(pearlTagBgAlpha.getValue().floatValue(), 0.0F, 1.0F);
+      float alpha = Mth.clamp(pearlTagBgAlpha.getValue().floatValue(), 0.0F, 1.0F);
       int background = (int) (alpha * 255.0F) << 24;
       float scale = pearlTagScale.getValue().floatValue();
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
+      var matrices = context.pose();
+      matrices.pushMatrix();
       try {
-         matrices.translate(position.x, position.y, 0.0F);
-         matrices.scale(scale, scale, 1.0F);
+         matrices.translate(position.x, position.y);
+         matrices.scale(scale, scale);
          context.fill(left, -28, left + width, -2, background);
-         context.drawText(mc.textRenderer, title,
-            left + (width - mc.textRenderer.getWidth(title)) / 2, -26, -1, true);
-         context.drawText(mc.textRenderer, coordinates,
-            left + (width - mc.textRenderer.getWidth(coordinates)) / 2, -15, -1, true);
+         context.drawString(mc.font, title,
+            left + (width - mc.font.width(title)) / 2, -26, -1, true);
+         context.drawString(mc.font, coordinates,
+            left + (width - mc.font.width(coordinates)) / 2, -15, -1, true);
       } finally {
-         matrices.pop();
+         matrices.popMatrix();
       }
    }
 
@@ -266,18 +266,18 @@ public class Trajectories extends Module {
       pearlMarkers.clear();
    }
 
-   private record PearlLandingMarker(String ownerName, Vec3d position, int blockX, int blockY, int blockZ) {
+   private record PearlLandingMarker(String ownerName, Vec3 position, int blockX, int blockY, int blockZ) {
    }
 
    private final class TrajectoryPath {
       private final List<Vector3d> points = new ArrayList<>();
-      private Vec3d[] impactFace;
+      private Vec3[] impactFace;
       private Entity hitEntity;
       private Vector3d impactPosition;
 
       private void simulate() {
          addPoint();
-         int maxSteps = MathHelper.clamp(simulationSteps.getValue().intValue(), 50, 5000);
+         int maxSteps = Mth.clamp(simulationSteps.getValue().intValue(), 50, 5000);
          for (int step = 0; step < maxSteps; step++) {
             HitResult hit = simulator.step();
             if (hit != null) {
@@ -289,10 +289,10 @@ public class Trajectories extends Module {
       }
 
       private void applyHitResult(HitResult hit) {
-         Vec3d position = hit.getPos();
+         Vec3 position = hit.getLocation();
          impactPosition = new Vector3d(position.x, position.y, position.z);
          if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
-            Direction.Axis axis = blockHit.getSide().getAxis();
+            Direction.Axis axis = blockHit.getDirection().getAxis();
             double minX = position.x - (axis == Direction.Axis.X ? 0.0 : 0.25);
             double minY = position.y - (axis == Direction.Axis.Y ? 0.0 : 0.25);
             double minZ = position.z - (axis == Direction.Axis.Z ? 0.0 : 0.25);
@@ -300,14 +300,14 @@ public class Trajectories extends Module {
             double maxY = position.y + (axis == Direction.Axis.Y ? 0.0 : 0.25);
             double maxZ = position.z + (axis == Direction.Axis.Z ? 0.0 : 0.25);
             impactFace = axis == Direction.Axis.Y
-               ? new Vec3d[] {new Vec3d(minX, minY, minZ), new Vec3d(minX, minY, maxZ),
-                  new Vec3d(maxX, minY, maxZ), new Vec3d(maxX, minY, minZ)}
-               : new Vec3d[] {new Vec3d(minX, minY, minZ), new Vec3d(minX, maxY, minZ),
-                  new Vec3d(maxX, maxY, maxZ), new Vec3d(maxX, minY, maxZ)};
+               ? new Vec3[] {new Vec3(minX, minY, minZ), new Vec3(minX, minY, maxZ),
+                  new Vec3(maxX, minY, maxZ), new Vec3(maxX, minY, minZ)}
+               : new Vec3[] {new Vec3(minX, minY, minZ), new Vec3(minX, maxY, minZ),
+                  new Vec3(maxX, maxY, maxZ), new Vec3(maxX, minY, maxZ)};
             points.add(vectorPool.acquire().set(position.x, position.y, position.z));
          } else if (hit instanceof EntityHitResult entityHit) {
             hitEntity = entityHit.getEntity();
-            points.add(vectorPool.acquire().set(position.x, position.y + hitEntity.getHeight() / 2.0, position.z));
+            points.add(vectorPool.acquire().set(position.x, position.y + hitEntity.getBbHeight() / 2.0, position.z));
          }
       }
 
@@ -329,10 +329,10 @@ public class Trajectories extends Module {
             renderImpactFace(lineArgb);
          }
          if (hitEntity != null && hitEntity != mc.player) {
-            Box box = hitEntity.getBoundingBox().offset(
-               (hitEntity.getX() - hitEntity.prevX) * tickDelta,
-               (hitEntity.getY() - hitEntity.prevY) * tickDelta,
-               (hitEntity.getZ() - hitEntity.prevZ) * tickDelta
+            AABB box = hitEntity.getBoundingBox().move(
+               (hitEntity.getX() - hitEntity.xo) * tickDelta,
+               (hitEntity.getY() - hitEntity.yo) * tickDelta,
+               (hitEntity.getZ() - hitEntity.zo) * tickDelta
             );
             Render3D.boxLines(box, lineColor.getValue().toJavaColor());
             Render3D.boxSides(box, sideColor.getValue().toJavaColor());
@@ -344,7 +344,7 @@ public class Trajectories extends Module {
          int[] fill = new int[4];
          int fillArgb = sideColor.getValue().getRGB();
          for (int corner = 0; corner < 4; corner++) {
-            Vec3d point = impactFace[corner];
+            Vec3 point = impactFace[corner];
             outline[corner] = Render3D.lineBatch.addVertex(point.x, point.y, point.z).color(lineArgb).vertex();
             fill[corner] = Render3D.quadBatch.addVertex(point.x, point.y, point.z).color(fillArgb).vertex();
          }

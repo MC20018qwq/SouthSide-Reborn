@@ -33,7 +33,7 @@ public class ArrayListRenderer implements MinecraftInstance {
    }
 
    public float getListWidth() {
-      return entries.isEmpty() ? 0.0F : entries.getFirst().getTextWidth() / (float) client.getWindow().getScaleFactor();
+      return entries.isEmpty() ? 0.0F : entries.getFirst().getTextWidth() / (float) client.getWindow().getGuiScale();
    }
 
    public float getVisibleListHeight() {
@@ -41,7 +41,7 @@ public class ArrayListRenderer implements MinecraftInstance {
       float[] lineHeight = new float[1];
       renderer.setupAndDraw(true, vg -> lineHeight[0] = renderer.getTextHeight(vg, 20.0F, font));
       return (entries.stream().filter(entry -> entry.module.isEnabled()).count() * (lineHeight[0] + 5.0F) + 10.0F)
-         / (float) client.getWindow().getScaleFactor();
+         / (float) client.getWindow().getGuiScale();
    }
 
    public void renderList(Font selectedFont) {
@@ -55,7 +55,7 @@ public class ArrayListRenderer implements MinecraftInstance {
          entries.sort((first, second) -> Float.compare(second.textWidth, first.textWidth));
          lineHeight[0] = renderer.getTextHeight(vg, 20.0F, selectedFont);
       });
-      float x = (float) ((client.getWindow().getScaledWidth() - getListWidth()) * client.getWindow().getScaleFactor() - 10.0);
+      float x = (float) ((client.getWindow().getGuiScaledWidth() - getListWidth()) * client.getWindow().getGuiScale() - 10.0);
       float rowOffset = 0.0F;
       for (ArrayListEntry entry : entries) {
          boolean enabled = entry.module.isEnabled();
@@ -136,7 +136,7 @@ public class ArrayListRenderer implements MinecraftInstance {
       }
 
       private void drawEntry(NanoVGHelper renderer, long vg, float lineHeight) {
-         float x = entryX + owner.getListWidth() * (float) client.getWindow().getScaleFactor() - textWidth;
+         float x = entryX + owner.getListWidth() * (float) client.getWindow().getGuiScale() - textWidth;
          float centerX = x + textWidth / 2.0F;
          float y = entryY + (float) slideAnim.getValue();
          float centerY = y + lineHeight / 2.0F;

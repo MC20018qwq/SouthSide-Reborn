@@ -9,9 +9,9 @@ import dev.southside.utils.ChatUtils;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 
 public class MatchingBypass extends Module {
     private static final Pattern PLAYER_COUNT = Pattern.compile("\\(\\s*(\\d+)\\s*/\\s*(\\d+)\\s*\\)");
@@ -27,15 +27,15 @@ public class MatchingBypass extends Module {
     }
 
     private boolean isOnGlassBlock() {
-        if (mc.world == null || mc.player == null) {
+        if (mc.level == null || mc.player == null) {
             return false;
         }
-        BlockPos position = mc.player.getBlockPos();
-        return isGlassAt(position.down()) || isGlassAt(position.up());
+        BlockPos position = mc.player.blockPosition();
+        return isGlassAt(position.below()) || isGlassAt(position.above());
     }
 
     private boolean isGlassAt(BlockPos position) {
-        return mc.world.getBlockState(position).getBlock().toString().toLowerCase(Locale.ROOT).contains("glass");
+        return mc.level.getBlockState(position).getBlock().toString().toLowerCase(Locale.ROOT).contains("glass");
     }
 
     private void parseJoinCountMessage(String message) {
@@ -62,9 +62,9 @@ public class MatchingBypass extends Module {
 
     @EventHandler
     public void onPacket(PacketEvent event) {
-        if (event.getPacket() instanceof ChatMessageS2CPacket message) {
+        if (event.getPacket() instanceof ClientboundPlayerChatPacket message) {
             parseJoinCountMessage(message.body().content());
-        } else if (event.getPacket() instanceof GameMessageS2CPacket message) {
+        } else if (event.getPacket() instanceof ClientboundSystemChatPacket message) {
             parseJoinCountMessage(message.content().getString());
         }
     }
@@ -74,9 +74,9 @@ public class MatchingBypass extends Module {
         if (!pendingBypass || System.currentTimeMillis() - joinMessageTime < MATCH_DELAY_MS) {
             return;
         }
-        if (mc.player != null && mc.player.networkHandler != null && isOnGlassBlock()
+        if (mc.player != null && mc.player.connection != null && isOnGlassBlock()
                 && currentGameCount < maxGameCount && currentGameCount <= 7) {
-            mc.player.networkHandler.sendCommand("play swrsolo");
+            mc.player.connection.sendCommand("play swrsolo");
             ChatUtils.info("bypass");
         }
         pendingBypass = false;

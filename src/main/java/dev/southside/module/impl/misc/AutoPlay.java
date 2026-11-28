@@ -24,13 +24,13 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import javax.imageio.ImageIO;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 
 public class AutoPlay extends Module {
     public final Switch autoScreenShot = new Switch("AutoScreenShot", true);
@@ -50,14 +50,14 @@ public class AutoPlay extends Module {
 
     @EventHandler
     public void onPacket(PacketEvent event) {
-        if (event.getDirection() != PacketDirection.RECEIVE || mc.world == null
-                || !(event.getPacket() instanceof TitleS2CPacket title)) {
+        if (event.getDirection() != PacketDirection.RECEIVE || mc.level == null
+                || !(event.getPacket() instanceof ClientboundSetTitleTextPacket title)) {
             return;
         }
-        ClientWorld world = mc.world;
+        ClientLevel world = mc.level;
         String message = title.text().getString();
         mc.execute(() -> {
-            if (isEnabled() && mc.world == world) {
+            if (isEnabled() && mc.level == world) {
                 handleTitle(message);
             }
         });
@@ -67,7 +67,7 @@ public class AutoPlay extends Module {
         boolean victory = title.contains("胜利");
         if (victory && autoScreenShot.getValue()) {
             if (auto3rdPerson.getValue()) {
-                mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
             pendingScreenshot = true;
             screenshotTimer.reset();
@@ -98,20 +98,20 @@ public class AutoPlay extends Module {
     }
 
     private void useNextGameItem() {
-        if (mc.interactionManager == null) {
+        if (mc.gameMode == null) {
             return;
         }
         for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = mc.player.getInventory().getStack(slot);
-            if (stack.isEmpty() || !stack.getName().getString().contains("再来一局")) {
+            ItemStack stack = mc.player.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.getHoverName().getString().contains("再来一局")) {
                 continue;
             }
-            int previousSlot = mc.player.getInventory().selectedSlot;
-            mc.player.getInventory().selectedSlot = slot;
+            int previousSlot = mc.player.getInventory().getSelectedSlot();
+            mc.player.getInventory().setSelectedSlot(slot);
             try {
-                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             } finally {
-                mc.player.getInventory().selectedSlot = previousSlot;
+                mc.player.getInventory().setSelectedSlot(previousSlot);
             }
             showNotification("Used item to join next game", Notification.iconWarn);
             return;
@@ -121,20 +121,20 @@ public class AutoPlay extends Module {
     private void takeScreenshot() {
         String fileName = "[AutoScreenshot]" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date()) + ".jpg";
         try {
-            ScreenshotRecorder.saveScreenshot(mc.runDirectory, fileName, mc.getFramebuffer(),
+            Screenshot.grab(mc.gameDirectory, fileName, mc.getMainRenderTarget(), 1,
                     message -> onScreenshotSaved(fileName, message));
         } finally {
             if (auto3rdPerson.getValue()) {
-                mc.options.setPerspective(Perspective.FIRST_PERSON);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
         }
     }
 
-    private void onScreenshotSaved(String fileName, Text message) {
+    private void onScreenshotSaved(String fileName, Component message) {
         mc.execute(() -> {
-            mc.inGameHud.getChatHud().addMessage(message);
+            mc.gui.getChat().addMessage(message);
             if (screenCopy.getValue()) {
-                File screenshot = new File(mc.runDirectory, "screenshots/" + fileName);
+                File screenshot = new File(mc.gameDirectory, "screenshots/" + fileName);
                 EventQueue.invokeLater(() -> copyScreenshotToClipboard(screenshot));
             }
         });
@@ -157,7 +157,7 @@ public class AutoPlay extends Module {
     }
 
     private static void showNotification(String message, Icon icon, double durationSeconds) {
-        if (mc.world == null && !(mc.currentScreen instanceof OneUIScreen)) {
+        if (mc.level == null && !(mc.screen instanceof OneUIScreen)) {
             return;
         }
         double durationMillis = durationSeconds * 1000.0;

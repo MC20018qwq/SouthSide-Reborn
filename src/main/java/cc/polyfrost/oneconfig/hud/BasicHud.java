@@ -31,8 +31,8 @@ import cc.polyfrost.oneconfig.config.options.impl.Color;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import net.minecraft.client.gui.GuiGraphics;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
-import net.minecraft.client.gui.DrawContext;
 
 public abstract class BasicHud extends Hud {
    public Switch background = new Switch("Background", "If the background of the HUD is enabled.", false);
@@ -71,7 +71,7 @@ public abstract class BasicHud extends Hud {
    }
 
    @Override
-   public void drawAll(DrawContext context, UMatrixStack matrices, boolean example) {
+   public void drawAll(GuiGraphics context, UMatrixStack matrices, boolean example) {
       if (example || shouldShow()) {
          preRender(example);
          position.getValue().setSize(

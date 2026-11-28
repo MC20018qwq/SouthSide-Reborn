@@ -1,12 +1,12 @@
 package dev.southside.utils.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.render.Render3D;
 
 import java.awt.Color;
-import net.minecraft.client.util.math.MatrixStack;
 
 public class WorldRenderBatch {
-   public static void begin(MatrixStack matrixStack) {
+   public static void begin(PoseStack matrixStack) {
       Render3D.quadBatch.enableWorldSpace();
       Render3D.lineBatch.enableWorldSpace();
       Render3D.quadBatch.setMatrixStack(matrixStack);

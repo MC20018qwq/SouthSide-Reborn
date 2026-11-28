@@ -7,17 +7,17 @@ import dev.southside.command.Command;
 import dev.southside.command.argument.StickerArgumentType;
 import dev.southside.render.StickerManager;
 import java.util.List;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 public class StickersCommand extends Command {
-   private int disableSticker(CommandContext<CommandSource> context) {
+   private int disableSticker(CommandContext<SharedSuggestionProvider> context) {
       Southside.INSTANCE.getStickerManager().clearSelection();
       this.sendMessage("§7Sticker disabled");
       return SINGLE_SUCCESS;
    }
 
-   private int listStickers(CommandContext<CommandSource> context) {
+   private int listStickers(CommandContext<SharedSuggestionProvider> context) {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
       List<String> names = stickerManager.getStickerNames();
       if (names.isEmpty()) {
@@ -38,14 +38,14 @@ public class StickersCommand extends Command {
       return SINGLE_SUCCESS;
    }
 
-   private int reloadStickers(CommandContext<CommandSource> context) {
+   private int reloadStickers(CommandContext<SharedSuggestionProvider> context) {
       Southside.INSTANCE.getStickerManager().reload();
       List<String> names = Southside.INSTANCE.getStickerManager().getStickerNames();
       this.sendMessage("§aReloaded! Found " + names.size() + " sticker(s)");
       return SINGLE_SUCCESS;
    }
 
-   private int useSticker(CommandContext<CommandSource> context) {
+   private int useSticker(CommandContext<SharedSuggestionProvider> context) {
       String name = context.getArgument("name", String.class).trim();
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
       List<String> names = stickerManager.getStickerNames();
@@ -62,7 +62,7 @@ public class StickersCommand extends Command {
 
    private void sendMessage(String message) {
       if (client.player != null) {
-         client.player.sendMessage(Text.literal(message), false);
+         client.player.displayClientMessage(Component.literal(message), false);
       }
    }
 
@@ -70,7 +70,7 @@ public class StickersCommand extends Command {
       super("stickers", "Manage HUD stickers", "sticker");
    }
 
-   private int printUsage(CommandContext<CommandSource> context) {
+   private int printUsage(CommandContext<SharedSuggestionProvider> context) {
       this.sendMessage("§eUsage:");
       this.sendMessage("§7  .stickers list §8- List available stickers");
       this.sendMessage("§7  .stickers use <name> §8- Show a sticker");
@@ -80,7 +80,7 @@ public class StickersCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> builder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
       builder.executes(this::printUsage);
       builder.then(literal("list").executes(this::listStickers));
       builder.then(literal("use").then(argument("name", StickerArgumentType.getInstance()).executes(this::useSticker)));

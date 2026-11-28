@@ -7,8 +7,8 @@ import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.misc.TimerUtil;
+import net.minecraft.world.item.BlockItem;
 import dev.southside.mixininterfaces.IMinecraftClient;
-import net.minecraft.item.BlockItem;
 import org.apache.commons.lang3.RandomUtils;
 
 public class AutoClicker extends Module {
@@ -48,8 +48,8 @@ public class AutoClicker extends Module {
    private void handleLeftClick() {
       if (this.leftClick.getValue()
          && this.leftClickTimer.hasElapsed((double)this.leftClickDelay)
-         && minecraftClient.options.attackKey.isPressed()
-         && (!this.stopWhileBreaking.getValue() || !minecraftClient.interactionManager.isBreakingBlock())) {
+         && minecraftClient.options.keyAttack.isDown()
+         && (!this.stopWhileBreaking.getValue() || !minecraftClient.gameMode.isDestroying())) {
          this.leftClickTimer.reset();
          ((IMinecraftClient)minecraftClient).setAttackCooldown(0);
          ((IMinecraftClient)minecraftClient).attack();
@@ -60,10 +60,10 @@ public class AutoClicker extends Module {
    private void handleRightClick() {
       if (this.rightClick.getValue()
          && this.rightClickTimer.hasElapsed((double)this.rightClickDelay)
-         && minecraftClient.options.useKey.isPressed()
+         && minecraftClient.options.keyUse.isDown()
          && (!this.onlyBlocks.getValue()
-            || minecraftClient.player.getMainHandStack().getItem() instanceof BlockItem
-            || minecraftClient.player.getOffHandStack().getItem() instanceof BlockItem)) {
+            || minecraftClient.player.getMainHandItem().getItem() instanceof BlockItem
+            || minecraftClient.player.getOffhandItem().getItem() instanceof BlockItem)) {
          this.rightClickTimer.reset();
          ((IMinecraftClient)minecraftClient).useItem();
          this.rightClickDelay = nextClickDelay(this.minRightCps, this.maxRightCps);

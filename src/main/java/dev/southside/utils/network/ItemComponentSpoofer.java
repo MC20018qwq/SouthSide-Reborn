@@ -3,65 +3,65 @@ package dev.southside.utils.network;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.component.ComponentType;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.data.DataTracker.SerializedEntry;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityEquipmentUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.SetCursorItemS2CPacket;
-import net.minecraft.network.packet.s2c.play.SetPlayerInventoryS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
+import net.minecraft.network.syncher.SynchedEntityData.DataValue;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 
 public final class ItemComponentSpoofer {
    private ItemComponentSpoofer() {
    }
 
    public static Packet<?> spoofPacket(Packet<?> packet) {
-      if (packet instanceof InventoryS2CPacket inventory) {
+      if (packet instanceof ClientboundContainerSetContentPacket inventory) {
          return spoofInventory(inventory);
       }
-      if (packet instanceof ScreenHandlerSlotUpdateS2CPacket slotUpdate) {
-         ItemStack replacement = spoofStack(slotUpdate.getStack());
-         if (replacement != slotUpdate.getStack()) {
-            return new ScreenHandlerSlotUpdateS2CPacket(
-               slotUpdate.getSyncId(), slotUpdate.getRevision(), slotUpdate.getSlot(), replacement
+      if (packet instanceof ClientboundContainerSetSlotPacket slotUpdate) {
+         ItemStack replacement = spoofStack(slotUpdate.getItem());
+         if (replacement != slotUpdate.getItem()) {
+            return new ClientboundContainerSetSlotPacket(
+               slotUpdate.getContainerId(), slotUpdate.getStateId(), slotUpdate.getSlot(), replacement
             );
          }
       }
-      if (packet instanceof SetPlayerInventoryS2CPacket inventorySlot) {
+      if (packet instanceof ClientboundSetPlayerInventoryPacket inventorySlot) {
          ItemStack replacement = spoofStack(inventorySlot.contents());
          if (replacement != inventorySlot.contents()) {
-            return new SetPlayerInventoryS2CPacket(inventorySlot.slot(), replacement);
+            return new ClientboundSetPlayerInventoryPacket(inventorySlot.slot(), replacement);
          }
       }
-      if (packet instanceof SetCursorItemS2CPacket cursorUpdate) {
+      if (packet instanceof ClientboundSetCursorItemPacket cursorUpdate) {
          ItemStack replacement = spoofStack(cursorUpdate.contents());
          if (replacement != cursorUpdate.contents()) {
-            return new SetCursorItemS2CPacket(replacement);
+            return new ClientboundSetCursorItemPacket(replacement);
          }
       }
-      if (packet instanceof EntityEquipmentUpdateS2CPacket equipment) {
+      if (packet instanceof ClientboundSetEquipmentPacket equipment) {
          return spoofEquipmentUpdate(equipment);
       }
-      if (packet instanceof EntityTrackerUpdateS2CPacket trackedData) {
+      if (packet instanceof ClientboundSetEntityDataPacket trackedData) {
          return spoofTrackerUpdate(trackedData);
       }
       return packet;
    }
 
-   public static Packet<?> spoofTrackerUpdate(EntityTrackerUpdateS2CPacket packet) {
+   public static Packet<?> spoofTrackerUpdate(ClientboundSetEntityDataPacket packet) {
       boolean changed = false;
-      List<SerializedEntry<?>> entries = new ArrayList<>(packet.trackedValues().size());
-      for (SerializedEntry<?> entry : packet.trackedValues()) {
+      List<DataValue<?>> entries = new ArrayList<>(packet.packedItems().size());
+      for (DataValue<?> entry : packet.packedItems()) {
          if (entry.value() instanceof ItemStack original) {
             ItemStack replacement = spoofStack(original);
             if (replacement != original) {
@@ -72,42 +72,42 @@ public final class ItemComponentSpoofer {
          }
          entries.add(entry);
       }
-      return changed ? new EntityTrackerUpdateS2CPacket(packet.id(), entries) : packet;
+      return changed ? new ClientboundSetEntityDataPacket(packet.id(), entries) : packet;
    }
 
    @SuppressWarnings("unchecked")
-   public static SerializedEntry<ItemStack> replaceEntryStack(SerializedEntry<?> entry, ItemStack stack) {
-      SerializedEntry<ItemStack> itemEntry = (SerializedEntry<ItemStack>)entry;
-      return new SerializedEntry<>(itemEntry.id(), itemEntry.handler(), stack);
+   public static DataValue<ItemStack> replaceEntryStack(DataValue<?> entry, ItemStack stack) {
+      DataValue<ItemStack> itemEntry = (DataValue<ItemStack>)entry;
+      return new DataValue<>(itemEntry.id(), itemEntry.serializer(), stack);
    }
 
-   public static Packet<?> spoofEquipmentUpdate(EntityEquipmentUpdateS2CPacket packet) {
+   public static Packet<?> spoofEquipmentUpdate(ClientboundSetEquipmentPacket packet) {
       boolean changed = false;
-      List<Pair<EquipmentSlot, ItemStack>> equipment = new ArrayList<>(packet.getEquipmentList().size());
-      for (Pair<EquipmentSlot, ItemStack> entry : packet.getEquipmentList()) {
+      List<Pair<EquipmentSlot, ItemStack>> equipment = new ArrayList<>(packet.getSlots().size());
+      for (Pair<EquipmentSlot, ItemStack> entry : packet.getSlots()) {
          ItemStack original = entry.getSecond();
          ItemStack replacement = spoofStack(original);
          equipment.add(Pair.of(entry.getFirst(), replacement));
          changed |= replacement != original;
       }
-      return changed ? new EntityEquipmentUpdateS2CPacket(packet.getEntityId(), equipment) : packet;
+      return changed ? new ClientboundSetEquipmentPacket(packet.getEntity(), equipment) : packet;
    }
 
-   public static Packet<?> spoofInventory(InventoryS2CPacket packet) {
+   public static Packet<?> spoofInventory(ClientboundContainerSetContentPacket packet) {
       boolean changed = false;
-      List<ItemStack> contents = packet.getContents();
-      DefaultedList<ItemStack> replacements = DefaultedList.ofSize(contents.size(), ItemStack.EMPTY);
+      List<ItemStack> contents = packet.items();
+      NonNullList<ItemStack> replacements = NonNullList.withSize(contents.size(), ItemStack.EMPTY);
       for (int slot = 0; slot < contents.size(); slot++) {
          ItemStack original = contents.get(slot);
          ItemStack replacement = spoofStack(original);
          replacements.set(slot, replacement);
          changed |= replacement != original;
       }
-      ItemStack cursor = packet.getCursorStack();
+      ItemStack cursor = packet.carriedItem();
       ItemStack replacementCursor = spoofStack(cursor);
       changed |= replacementCursor != cursor;
       return changed
-         ? new InventoryS2CPacket(packet.getSyncId(), packet.getRevision(), replacements, replacementCursor)
+         ? new ClientboundContainerSetContentPacket(packet.containerId(), packet.stateId(), replacements, replacementCursor)
          : packet;
    }
 
@@ -125,8 +125,8 @@ public final class ItemComponentSpoofer {
    }
 
    public static boolean customDataContains(ItemStack stack, String text) {
-      NbtComponent customData = stack.get(DataComponentTypes.CUSTOM_DATA);
-      return customData != null && !customData.isEmpty() && customData.copyNbt().toString().contains(text);
+      CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+      return customData != null && !customData.isEmpty() && customData.copyTag().toString().contains(text);
    }
 
    public static ItemStack createSpoofedStack(ItemStack original, Item item) {
@@ -136,16 +136,16 @@ public final class ItemComponentSpoofer {
    }
 
    public static void copyComponents(ItemStack source, ItemStack destination) {
-      copyComponent(source, destination, DataComponentTypes.CUSTOM_DATA);
-      copyComponent(source, destination, DataComponentTypes.LORE);
-      copyComponent(source, destination, DataComponentTypes.ENCHANTMENTS);
-      copyComponent(source, destination, DataComponentTypes.UNBREAKABLE);
-      copyComponent(source, destination, DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
-      copyComponent(source, destination, DataComponentTypes.REPAIR_COST);
+      copyComponent(source, destination, DataComponents.CUSTOM_DATA);
+      copyComponent(source, destination, DataComponents.LORE);
+      copyComponent(source, destination, DataComponents.ENCHANTMENTS);
+      copyComponent(source, destination, DataComponents.UNBREAKABLE);
+      copyComponent(source, destination, DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+      copyComponent(source, destination, DataComponents.REPAIR_COST);
       copyCustomName(source, destination);
    }
 
-   public static <T> void copyComponent(ItemStack source, ItemStack destination, ComponentType<T> type) {
+   public static <T> void copyComponent(ItemStack source, ItemStack destination, DataComponentType<T> type) {
       T value = source.get(type);
       if (value != null) {
          destination.set(type, value);
@@ -153,13 +153,13 @@ public final class ItemComponentSpoofer {
    }
 
    public static void copyCustomName(ItemStack source, ItemStack destination) {
-      Text customName = source.getCustomName();
+      Component customName = source.getCustomName();
       if (customName == null) {
          return;
       }
       String name = customName.getString();
       if (!name.contains("1.21 Mace") && !name.contains("1.21 Wind Charge")) {
-         destination.set(DataComponentTypes.CUSTOM_NAME, customName);
+         destination.set(DataComponents.CUSTOM_NAME, customName);
       }
    }
 }

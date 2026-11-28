@@ -1,20 +1,20 @@
 package dev.southside.gui.menu;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import java.util.function.Function;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.util.Identifier;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
 
 /** Fixed daytime backdrop for the menu diorama; independent of worlds and camera input. */
 public final class MenuSkyRenderer {
     private static final int SKY_TOP = 0xFF94B0C6;
     private static final int SKY_HORIZON = 0xFFC6D8E3;
     private static final int SKY_BOTTOM = 0xFFE1EBF0;
-    private static final Identifier SUN = Identifier.ofVanilla("textures/environment/sun.png");
-    private static final Function<Identifier, RenderLayer> SUN_LAYER = RenderLayer::getCelestial;
+    private static final Identifier SUN = Identifier.withDefaultNamespace("textures/environment/celestial/sun.png");
+    private static final com.mojang.blaze3d.pipeline.RenderPipeline SUN_LAYER =
+            com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("southside", "pipeline/menu_sun"))
+                    .withBlend(new com.mojang.blaze3d.pipeline.BlendFunction(
+                            com.mojang.blaze3d.platform.SourceFactor.SRC_ALPHA,
+                            com.mojang.blaze3d.platform.DestFactor.ONE)).build();
 
     // Each cloud is a union of rectangular slabs, measured on the same block-like grid.
     private static final int[][][] CLOUD_SHAPES = {
@@ -32,66 +32,31 @@ public final class MenuSkyRenderer {
             new Cloud(0.99F, 0.49F, 0.45F, 0.35F, 0)
     };
 
-    public void render(DrawContext context, int width, int height, float elapsedSeconds) {
+    public void render(GuiGraphics context, int width, int height, float elapsedSeconds) {
         if (width <= 0 || height <= 0) return;
 
-        // Finish the caller's batch before changing shader tint or blending.
-        context.draw();
-        float[] color = RenderSystem.getShaderColor();
-        float red = color[0], green = color[1], blue = color[2], alpha = color[3];
-        boolean blending = GL11.glIsEnabled(GL11.GL_BLEND);
-        int sourceRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-        int destinationRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-        int sourceAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-        int destinationAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        int depthFunction = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-
-        try {
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-            RenderSystem.disableDepthTest();
-            RenderLayer background = RenderLayer.getGuiOverlay();
-            int horizon = Math.max(1, Math.round(height * 0.72F));
-            context.fillGradient(background, 0, 0, width, horizon, SKY_TOP, SKY_HORIZON, 0);
-            context.fillGradient(background, 0, horizon, width, height, SKY_HORIZON, SKY_BOTTOM, 0);
-            context.draw();
-
-            drawSun(context, width, height);
-
-            // The celestial layer owns its additive blend and must finish before opaque clouds.
-            context.draw();
-            RenderSystem.disableDepthTest();
-            RenderSystem.defaultBlendFunc();
-            float unit = Math.max(1, Math.min(width / 96F, height / 54F));
-            float time = Float.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
-            for (Cloud cloud : CLOUDS) drawCloud(context, background, cloud, width, height, unit, time);
-        } finally {
-            try {
-                context.draw();
-            } finally {
-                RenderSystem.setShaderColor(red, green, blue, alpha);
-                RenderSystem.blendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha);
-                if (blending) RenderSystem.enableBlend();
-                else RenderSystem.disableBlend();
-                RenderSystem.depthMask(depthWrite);
-                RenderSystem.depthFunc(depthFunction);
-                if (depthTest) RenderSystem.enableDepthTest();
-                else RenderSystem.disableDepthTest();
-            }
-        }
+        int horizon = Math.max(1, Math.round(height * 0.72F));
+        context.fillGradient(0, 0, width, horizon, SKY_TOP, SKY_HORIZON);
+        context.fillGradient(0, horizon, width, height, SKY_HORIZON, SKY_BOTTOM);
+        // Keep the old background -> additive sun -> clouds flush order in the deferred GUI.
+        context.nextStratum();
+        drawSun(context, width, height);
+        context.nextStratum();
+        float unit = Math.max(1, Math.min(width / 96F, height / 54F));
+        float time = Float.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
+        for (Cloud cloud : CLOUDS) drawCloud(context, cloud, width, height, unit, time);
     }
 
-    private static void drawSun(DrawContext context, int width, int height) {
+    private static void drawSun(GuiGraphics context, int width, int height) {
         int size = Math.max(18, Math.round(Math.min(width * 0.12F, height * 0.21F)));
         int x = Math.round(width * 0.80F - size / 2F);
         int y = Math.round(height * 0.17F - size / 2F);
         // Vanilla sun.png has a black background: its celestial layer adds light without a black square.
         // The explicit 32x32 source region preserves the full texture when its GUI size changes.
-        context.drawTexture(SUN_LAYER, SUN, x, y, 0, 0, size, size, 32, 32, 32, 32);
+        context.blit(SUN_LAYER, SUN, x, y, 0, 0, size, size, 32, 32, 32, 32);
     }
 
-    private static void drawCloud(DrawContext context, RenderLayer layer, Cloud cloud,
+    private static void drawCloud(GuiGraphics context, Cloud cloud,
                                   int width, int height, float unit, float time) {
         float cell = unit * cloud.scale();
         float span = cell * 14;
@@ -107,13 +72,13 @@ public final class MenuSkyRenderer {
         int[][] shape = CLOUD_SHAPES[cloud.shape()];
 
         // Draw all undersides first so adjacent slabs form one cloud, without internal seams.
-        for (int[] slab : shape) drawSlab(context, layer, slab, x, y + thickness, cell, shade);
-        for (int[] slab : shape) drawSlab(context, layer, slab, x, y, cell, face);
+        for (int[] slab : shape) drawSlab(context, slab, x, y + thickness, cell, shade);
+        for (int[] slab : shape) drawSlab(context, slab, x, y, cell, face);
     }
 
-    private static void drawSlab(DrawContext context, RenderLayer layer, int[] slab,
+    private static void drawSlab(GuiGraphics context, int[] slab,
                                  float x, float y, float cell, int color) {
-        context.fill(layer, Math.round(x + slab[0] * cell), Math.round(y + slab[1] * cell),
+        context.fill( Math.round(x + slab[0] * cell), Math.round(y + slab[1] * cell),
                 Math.round(x + slab[2] * cell), Math.round(y + slab[3] * cell), color);
     }
 

@@ -9,10 +9,10 @@ import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.render.Render3D;
 import java.awt.Color;
-import net.minecraft.block.Block;
-import net.minecraft.item.BlockItem;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 
 public class ItemHighlight extends Module {
    public final Dropdown mode = new Dropdown("Mode", "Both", "Sides", "Lines", "Both");
@@ -28,24 +28,24 @@ public class ItemHighlight extends Module {
 
    @EventHandler
    public void onRender3D(Render3DEvent event) {
-      if (mc.player == null || mc.world == null || !(mc.player.getMainHandStack().getItem() instanceof BlockItem heldItem)) {
+      if (mc.player == null || mc.level == null || !(mc.player.getMainHandItem().getItem() instanceof BlockItem heldItem)) {
          return;
       }
       Block heldBlock = heldItem.getBlock();
-      BlockPos center = mc.player.getBlockPos();
+      BlockPos center = mc.player.blockPosition();
       int searchRadius = radius.getValue().intValue();
       String selectedMode = mode.getMode();
       Color sides = "Lines".equals(selectedMode) ? null : colorSides.getValue().toJavaColor();
       Color lines = "Sides".equals(selectedMode) ? null : colorLine.getValue().toJavaColor();
-      BlockPos.Mutable position = new BlockPos.Mutable();
+      BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
       for (int x = center.getX() - searchRadius; x <= center.getX() + searchRadius; x++) {
          for (int y = center.getY() - searchRadius; y <= center.getY() + searchRadius; y++) {
             for (int z = center.getZ() - searchRadius; z <= center.getZ() + searchRadius; z++) {
                position.set(x, y, z);
-               if (mc.world.getBlockState(position).getBlock() != heldBlock) {
+               if (mc.level.getBlockState(position).getBlock() != heldBlock) {
                   continue;
                }
-               Box bounds = new Box(position);
+               AABB bounds = new AABB(position);
                if (sides != null) {
                   Render3D.boxSides(bounds, sides);
                }
