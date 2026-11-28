@@ -47,9 +47,11 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
-/** NyaClient/packageClient NoteBot port, adapted to Yarn 1.21.4. */
+/** Note block playback with confirmed network interactions. */
 public final class NoteBot extends Module {
     private static final int MAX_NOTE_RECORDS_PER_TICK = 32768;
     private static final int MAX_LOOKAHEAD_NOTES = 256;
@@ -62,6 +64,7 @@ public final class NoteBot extends Module {
     public final Button refreshSongs = new Button("Refresh Songs", "Refresh", "Refresh the NBS playlist", 2, this::refreshSongs);
     public final Slider radius = new Slider("Radius", 5, 3, 10, 1);
     public final Switch autoTune = new Switch("Auto Tune", true);
+    public final Slider tuneBlocksPerTick = new Slider("Tune Blocks Per Tick", 1, 1, 32, 1);
     public final Switch autoNext = new Switch("Auto Next", false);
     public final Switch lookAt = new Switch("Look At Note Blocks", true);
     public final Switch wallCheck = new Switch("Wall Check", "Skip note blocks obstructed by other blocks", true);
@@ -73,6 +76,7 @@ public final class NoteBot extends Module {
     private final NbsSongLoader loader = new NbsSongLoader();
     private final Set<Packet<?>> pendingWrites = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Integer> unavailableKeys = new HashSet<>();
+    private final Map<BlockPos, PendingTuning> pendingTunings = new LinkedHashMap<>();
     private List<String> playlist = List.of();
     private String playlistError = "";
     private long nextPlaylistRefresh;
@@ -92,11 +96,7 @@ public final class NoteBot extends Module {
     private long writeDeadline;
     private long nextPrime;
     private boolean synchronizePose;
-    private BlockPos tuningPos;
-    private int tuningPitch;
-    private int tuningSequence = -1;
-    private boolean tuningStateReceived;
-    private boolean tuningAcknowledged;
+    private int tuningActionsThisTick;
     private boolean observedWallCheck;
 
     public NoteBot() {
@@ -115,6 +115,7 @@ public final class NoteBot extends Module {
         super.initPostRunnable();
         addDependency(keepTempo.getLabel(), lookAt.getLabel());
         addDependency(rotationSpeed.getLabel(), lookAt.getLabel());
+        hideIf(tuneBlocksPerTick.getLabel(), () -> lookAt.getValue() || !autoTune.getValue());
     }
 
     private String selectedSong() {
@@ -210,6 +211,7 @@ public final class NoteBot extends Module {
 
     @EventHandler public void onTick(TickEvent event) {
         if (event.getState() != Stage.PRE) return;
+        tuningActionsThisTick = 0;
         if (sessionWorld != mc.level || sessionPlayer != mc.player) {
             sessionWorld = mc.level;
             sessionPlayer = mc.player;
@@ -217,19 +219,21 @@ public final class NoteBot extends Module {
             resetWorld();
             if (phase != Phase.LOADING && phase != Phase.ERROR) phase = Phase.IDLE;
         }
-        if ((!pendingWrites.isEmpty() || tuningPos != null) && System.nanoTime() > writeDeadline) {
-            fail("interaction was cancelled, replaced, delayed or not confirmed; rescan");
+        long now = System.nanoTime();
+        if (!pendingWrites.isEmpty() && now > writeDeadline) {
+            Southside.LOGGER.warn("NoteBot timed out waiting for {} packet write(s) during {}", pendingWrites.size(), phase);
+            fail("packet was cancelled, replaced or not written; rescan");
             return;
         }
+        if (!checkTuningResponses(now)) return;
         // 等待正在发送的调音完成，再按新的墙检设置重新扫描当前歌曲。
         if (current != null && observedWallCheck != wallCheck.getValue() && pendingWrites.isEmpty()
-                && (tuningPos == null || tuningStateReceived && tuningAcknowledged)) {
+                && pendingTunings.isEmpty()) {
             observedWallCheck = wallCheck.getValue();
             resetWorld();
             phase = Phase.IDLE;
         }
         String selected = NbsSongLoader.normalizeName(selectedSong());
-        long now = System.nanoTime();
         if (!selected.equalsIgnoreCase(observedSongName)) {
             observedSongName = selected;
             songNameChangedAt = now;
@@ -329,45 +333,70 @@ public final class NoteBot extends Module {
         else { tuneIndex = 0; phase = Phase.TUNING; }
     }
 
+    private boolean checkTuningResponses(long now) {
+        var requests = pendingTunings.entrySet().iterator();
+        while (requests.hasNext()) {
+            var entry = requests.next();
+            PendingTuning tuning = entry.getValue();
+            if (tuning.stateReceived && tuning.acknowledged) {
+                BlockState state = mc.level.getBlockState(entry.getKey());
+                if (!state.is(Blocks.NOTE_BLOCK) || state.getValue(NoteBlock.NOTE) != tuning.pitch) {
+                    fail("server note pitch differs from the requested pitch; rescan");
+                    return false;
+                }
+                requests.remove();
+            } else if (now > tuning.deadline) {
+                Southside.LOGGER.warn("NoteBot tuning timed out at {}: pitch={}, sequence={}, stateReceived={}, acknowledged={}",
+                        entry.getKey(), tuning.pitch, tuning.sequence, tuning.stateReceived, tuning.acknowledged);
+                fail("server did not confirm note block tuning; rescan");
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void tune(LocalPlayer player) {
-        if (tuningPos != null) {
-            if (!tuningStateReceived || !tuningAcknowledged) return;
-            if (!mc.level.getBlockState(tuningPos).is(Blocks.NOTE_BLOCK)
-                    || mc.level.getBlockState(tuningPos).getValue(NoteBlock.NOTE) != tuningPitch) {
-                fail("server note pitch differs from the requested pitch; rescan"); return;
+        boolean rotate = lookAt.getValue();
+        // Finish a previously concurrent batch before resuming turn-by-turn tuning.
+        if (rotate && !pendingTunings.isEmpty()) return;
+        int limit = rotate ? 1 : Mth.clamp(tuneBlocksPerTick.getValue().intValue(), 1, 32);
+        var tasks = layout.tuning();
+        for (int index = tuneIndex; index < tasks.size(); index++) {
+            var task = tasks.get(index);
+            // Never send another pitch increment until this block's previous one is confirmed.
+            if (pendingTunings.containsKey(task.pos())) continue;
+            if (!validBlock(task.pos()) || !matchesInstrument(task.pos())) {
+                fail("note block layout changed during tuning; rescan");
+                return;
             }
-            tuningPos = null;
-            tuningSequence = -1;
-        }
-        var task = layout.tuning().get(tuneIndex);
-        if (!validBlock(task.pos()) || !matchesInstrument(task.pos())) {
-            fail("note block layout changed during tuning; rescan"); return;
-        }
-        int pitch = mc.level.getBlockState(task.pos()).getValue(NoteBlock.NOTE);
-        if (pitch == task.targetPitch()) {
-            if (++tuneIndex == layout.tuning().size()) startPlayback(player);
-            return;
-        }
-        BlockHitResult hit = prepareHit(player, task.pos());
-        if (hit == null) {
-            if (!lookAt.getValue() || !aimAt(player, task.pos())) {
-                fail("note block is obstructed or out of reach; rescan");
+            int pitch = mc.level.getBlockState(task.pos()).getValue(NoteBlock.NOTE);
+            if (pitch == task.targetPitch()) {
+                if (index == tuneIndex) tuneIndex++;
+                continue;
             }
-            return;
+            if (tuningActionsThisTick >= limit || pendingTunings.size() >= limit) return;
+            BlockHitResult hit = prepareHit(player, task.pos());
+            if (hit == null) {
+                if (!rotate || !aimAt(player, task.pos())) {
+                    fail("note block is obstructed or out of reach; rescan");
+                }
+                return;
+            }
+            mc.gameMode.ensureHasSentCarriedItem();
+            long deadline = System.nanoTime() + RESPONSE_TIMEOUT;
+            PendingTuning tuning = new PendingTuning((pitch + 1) % 25, deadline);
+            pendingTunings.put(task.pos(), tuning);
+            writeDeadline = deadline;
+            mc.gameMode.startPrediction(mc.level, sequence -> {
+                tuning.sequence = sequence;
+                var packet = new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, sequence);
+                pendingWrites.add(packet);
+                return packet;
+            });
+            tuningActionsThisTick++;
+            swingHand();
         }
-        mc.gameMode.ensureHasSentCarriedItem();
-        tuningPos = task.pos();
-        tuningPitch = (pitch + 1) % 25;
-        tuningStateReceived = false;
-        tuningAcknowledged = false;
-        writeDeadline = System.nanoTime() + RESPONSE_TIMEOUT;
-        mc.gameMode.startPrediction(mc.level, sequence -> {
-            tuningSequence = sequence;
-            var packet = new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, sequence);
-            pendingWrites.add(packet);
-            return packet;
-        });
-        swingHand();
+        if (tuneIndex == tasks.size() && pendingTunings.isEmpty()) startPlayback(player);
     }
 
     @EventHandler public void onWritten(NoteBotTransport.Written event) {
@@ -380,15 +409,19 @@ public final class NoteBot extends Module {
             if (phase != Phase.LOADING && phase != Phase.ERROR) phase = Phase.IDLE;
             return;
         }
-        if (tuningPos == null) return;
+        if (pendingTunings.isEmpty()) return;
         if (event.packet() instanceof ClientboundBlockUpdatePacket update) observeTuningState(update.getPos(), update.getBlockState());
         if (event.packet() instanceof ClientboundSectionBlocksUpdatePacket updates) updates.runUpdates(this::observeTuningState);
-        if (event.packet() instanceof ClientboundBlockChangedAckPacket response && tuningSequence >= 0
-                && response.sequence() >= tuningSequence) tuningAcknowledged = true;
+        if (event.packet() instanceof ClientboundBlockChangedAckPacket response) {
+            for (PendingTuning tuning : pendingTunings.values()) {
+                if (tuning.sequence >= 0 && response.sequence() >= tuning.sequence) tuning.acknowledged = true;
+            }
+        }
     }
 
     private void observeTuningState(BlockPos pos, BlockState state) {
-        if (pos.equals(tuningPos)) tuningStateReceived = state.is(Blocks.NOTE_BLOCK) && state.getValue(NoteBlock.NOTE) == tuningPitch;
+        PendingTuning tuning = pendingTunings.get(pos);
+        if (tuning != null) tuning.stateReceived = state.is(Blocks.NOTE_BLOCK) && state.getValue(NoteBlock.NOTE) == tuning.pitch;
     }
 
     private Rotation sentRotation() { return NoteBotTransport.rotation(); }
@@ -531,7 +564,7 @@ public final class NoteBot extends Module {
     }
 
     private void swingHand() {
-        // 1.21.4 has HandSwing, not 26.3's ServerboundPunch. Always preserve the protocol action.
+        // Keep the protocol swing even when the local hand animation is disabled.
         if (swing.getValue()) mc.player.swing(InteractionHand.MAIN_HAND);
         else sendTracked(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
     }
@@ -592,8 +625,21 @@ public final class NoteBot extends Module {
         nextPrime = 0;
         pendingWrites.clear();
         unavailableKeys.clear();
-        tuningPos = null;
-        tuningSequence = -1;
+        pendingTunings.clear();
+        tuningActionsThisTick = 0;
+    }
+
+    private static final class PendingTuning {
+        private final int pitch;
+        private final long deadline;
+        private int sequence = -1;
+        private boolean stateReceived;
+        private boolean acknowledged;
+
+        private PendingTuning(int pitch, long deadline) {
+            this.pitch = pitch;
+            this.deadline = deadline;
+        }
     }
 
     public static Path songDirectory() { return Southside.DIRECTORY.toPath().resolve("notebot"); }
