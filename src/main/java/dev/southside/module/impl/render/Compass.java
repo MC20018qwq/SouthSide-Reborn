@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,6 +13,7 @@ import dev.southside.event.events.Render3DEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
+import dev.southside.utils.render.DeferredGuiLayer;
 import dev.southside.utils.render.MultisampleFramebuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -28,6 +28,7 @@ public class Compass extends Module {
    private float interpolatedYaw;
    private double interpolatedX;
    private double interpolatedZ;
+   private MultisampleFramebuffer pointerFramebuffer;
 
    public Compass() {
       super(Category.Render, "Compass");
@@ -69,8 +70,17 @@ public class Compass extends Module {
          spawnPosition.getX() - interpolatedX)) - 90.0 - interpolatedYaw);
       float centerX = mc.getWindow().getGuiScaledWidth() / 2.0F;
       float centerY = mc.getWindow().getGuiScaledHeight() / 2.0F;
-      dev.southside.utils.render.DeferredGuiLayer.submit(event.getDrawContext(), consumers ->
-         MultisampleFramebuffer.runWithMsaa(() -> drawPointer(new PoseStack(), centerX, centerY, angle)));
+      // The tip rotates at radius 45; keep a fixed-size layer with room for antialiasing.
+      // Local coordinates retain the half-pixel center at odd GUI sizes.
+      int left = (int)Math.floor(centerX) - 48;
+      int top = (int)Math.floor(centerY) - 48;
+      DeferredGuiLayer.submit(event.getDrawContext(), left, top, 96, 96, consumers -> {
+         if (pointerFramebuffer == null) {
+            pointerFramebuffer = new MultisampleFramebuffer(Math.min(16, MultisampleFramebuffer.MAX_SAMPLES));
+         }
+         MultisampleFramebuffer.runWithMsaa(pointerFramebuffer,
+            () -> drawPointer(new PoseStack(), centerX - left, centerY - top, angle));
+      });
    }
 
    private void drawPointer(PoseStack matrices, float centerX, float centerY, float angle) {

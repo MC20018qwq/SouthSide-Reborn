@@ -42,7 +42,7 @@ public class GodItemDetector extends Module {
             "Select which module renders God item tags", 4, 1);
 
     private final Set<UUID> detectedUuids = new HashSet<>();
-    private final Map<UUID, String> lastHeldItems = new HashMap<>();
+    private final Map<UUID, HeldItems> lastHeldItems = new HashMap<>();
 
     public GodItemDetector() {
         super(Category.Misc, "GodItemDetector", "防止被黑客偷袭，，，");
@@ -77,19 +77,19 @@ public class GodItemDetector extends Module {
             UUID uuid = living.getUUID();
             ItemStack mainHand = living.getMainHandItem();
             ItemStack offHand = living.getOffhandItem();
-            String heldItems = itemSignature(mainHand) + "|" + itemSignature(offHand);
-            if (!heldItems.equals(lastHeldItems.get(uuid))) {
+            HeldItems heldItems = lastHeldItems.get(uuid);
+            if (heldItems == null || !ItemStack.isSameItemSameComponents(mainHand, heldItems.mainHand())
+                    || !ItemStack.isSameItemSameComponents(offHand, heldItems.offHand())) {
                 detectedUuids.remove(uuid);
-                lastHeldItems.put(uuid, heldItems);
+                lastHeldItems.put(uuid, new HeldItems(mainHand.copy(), offHand.copy()));
             }
             checkGodItem(living, mainHand, false);
             checkGodItem(living, offHand, true);
         }
     }
 
-    private static String itemSignature(ItemStack stack) {
-        return stack.isEmpty() ? "" : stack.getItem().toString() + stack.getComponents();
-    }
+    // Snapshots retain the original item/component comparison while ignoring stack count.
+    private record HeldItems(ItemStack mainHand, ItemStack offHand) {}
 
     private static String displayName(Entity entity) {
         return entity instanceof Player player && player.getGameProfile() != null

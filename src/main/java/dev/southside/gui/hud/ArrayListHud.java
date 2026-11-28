@@ -18,10 +18,10 @@ import dev.southside.module.Module;
 import dev.southside.module.impl.client.Watermark;
 import dev.southside.utils.render.ChromaJS;
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -45,7 +45,7 @@ public class ArrayListHud extends Hud {
    public final Slider customSpeed = new Slider("Custom Speed", 10.0, 5.0, 20.0);
    private ArrayListRenderer entryRenderer;
    private ChromaJS.Scale gradient;
-   private CopyOnWriteArrayList<ModuleEntry> entries = new CopyOnWriteArrayList<>();
+   private final List<ModuleEntry> entries = new ArrayList<>();
    private final Map<Module, ModuleEntry> entryCache = new HashMap<>();
    private float renderScale = 1.0F;
    private float unscaledHeight = 50.0F;
@@ -93,9 +93,11 @@ public class ArrayListHud extends Hud {
          updateGradient();
       }
       renderScale = scale;
-      refreshEntries();
       AtomicReference<ListMetrics> metrics = new AtomicReference<>();
-      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> metrics.set(renderEntries(vg, x, y, scale)));
+      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+         refreshEntries(vg);
+         metrics.set(renderEntries(vg, x, y, scale));
+      });
       if (useVanillaFont()) {
          for (ModuleEntry entry : entries) {
             entry.drawCachedText(context);
@@ -119,32 +121,22 @@ public class ArrayListHud extends Hud {
          && (!onlyBoundModules.getValue() || hasBinding);
    }
 
-   private void refreshEntries() {
+   private void refreshEntries(long vg) {
       List<Module> modules = Southside.INSTANCE.getModuleManager().getConfigModules();
       if (lastModuleCount != modules.size()) {
          entryRenderer = new ArrayListRenderer();
          lastModuleCount = modules.size();
       }
-      entries = new CopyOnWriteArrayList<>();
+      entries.clear();
       for (Module module : modules) {
          ModuleEntry entry = entryCache.computeIfAbsent(module, key -> new ModuleEntry(this, key));
-         if (shouldShowModule(module)) {
+         entry.visible = shouldShowModule(module);
+         if (entry.visible) {
+            entry.measureText(vg, renderScale);
             entries.add(entry);
          }
       }
-      float fontSize = 6.0F * renderScale;
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.setupAndDraw(true, vg -> entries.sort((first, second) -> compareEntries(renderer, vg, fontSize, first, second)));
-   }
-
-   private int compareEntries(NanoVGHelper renderer, long vg, float fontSize, ModuleEntry first, ModuleEntry second) {
-      String secondLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(second.module);
-      String firstLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(first.module);
-      float secondWidth = useVanillaFont() ? client.font.width(secondLabel) * renderScale
-         : renderer.getTextWidth(vg, secondLabel, fontSize, getFont());
-      float firstWidth = useVanillaFont() ? client.font.width(firstLabel) * renderScale
-         : renderer.getTextWidth(vg, firstLabel, fontSize, getFont());
-      return (int) (10000.0F * secondWidth - 10000.0F * firstWidth);
+      entries.sort((first, second) -> (int) (10000.0F * second.labelWidth - 10000.0F * first.labelWidth));
    }
 
    private ListMetrics renderEntries(long vg, float x, float y, float scale) {
@@ -169,7 +161,7 @@ public class ArrayListHud extends Hud {
          maxWidth = Math.max(maxWidth, width);
       }
       for (ModuleEntry entry : entryCache.values()) {
-         if (!shouldShowModule(entry.module)) {
+         if (!entry.visible) {
             entry.slideY.setTarget(0.0F);
             entry.slideX.setTarget(scale * horizontalDirection * 110.0F * 0.3F);
             entry.drawEntry(vg, x, y, background.getValue(), scale);
@@ -244,6 +236,10 @@ public class ArrayListHud extends Hud {
       private final AnimatedFloat slideX = new AnimatedFloat(3.0F, 0.0F);
       private final AnimatedFloat slideY = new AnimatedFloat(3.0F, 0.0F);
       private float entryHeight;
+      private boolean visible;
+      private String gradientLabel = "";
+      private float labelWidth;
+      private float backgroundLabelWidth;
       private float textX;
       private float textY;
       private float textScale;
@@ -278,29 +274,39 @@ public class ArrayListHud extends Hud {
          textDirty = true;
       }
 
-      private float drawEntry(long vg, float x, float y, boolean hasBackground, float scale) {
+      private void measureText(long vg, float scale) {
+         var manager = Southside.INSTANCE.getModuleManager();
+         gradientLabel = manager.getArrayListLabelGradient(module);
+         String plainLabel = manager.getArrayListLabelPlain(module);
+         NanoVGHelper renderer = NanoVGHelper.INSTANCE;
          float fontSize = 6.0F * scale;
+         boolean vanillaFont = useVanillaFont();
+         labelWidth = vanillaFont ? client.font.width(plainLabel) * scale
+            : renderer.getTextWidth(vg, plainLabel, fontSize, getFont());
+         // Keep the existing corner layout for every font mode.
+         backgroundLabelWidth = vanillaFont
+            ? renderer.getTextWidth(vg, plainLabel, fontSize, getFont()) : labelWidth;
+         float lineHeight = vanillaFont ? 9.0F * scale : renderer.getTextHeight(vg, fontSize, getFont());
+         entryHeight = lineHeight + 3.0F * scale;
+      }
+
+      private float drawEntry(long vg, float x, float y, boolean hasBackground, float scale) {
          int horizontalDirection = switch (parent.position.getValue().anchor) {
             case TOP_LEFT, MIDDLE_LEFT, BOTTOM_LEFT -> -1;
             default -> 1;
          };
-         String gradientLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelGradient(module);
-         String plainLabel = Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(module);
+         float slideOffset = slideX.getValue();
+         if (horizontalDirection * slideOffset >= HIDDEN_OFFSET * scale) {
+            return 0.0F;
+         }
+         // Visible rows were measured once before sorting; only fading rows need more work.
+         if (!visible) measureText(vg, scale);
+         float fontSize = 6.0F * scale;
+         float textWidth = labelWidth;
+         float rowHeight = entryHeight;
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
          boolean vanillaFont = useVanillaFont();
-         float textWidth = vanillaFont ? client.font.width(plainLabel) * scale
-            : renderer.getTextWidth(vg, plainLabel, fontSize, getFont());
-         float lineHeight = vanillaFont ? 9.0F * scale : renderer.getTextHeight(vg, fontSize, getFont());
-         float rowHeight = lineHeight + 3.0F * scale;
-         entryHeight = rowHeight;
-         if (horizontalDirection == 1 && slideX.getValue() >= HIDDEN_OFFSET * scale) {
-            return 0.0F;
-         }
-         if (horizontalDirection == -1 && slideX.getValue() <= -HIDDEN_OFFSET * scale) {
-            return 0.0F;
-         }
-
-         float rowX = x + slideX.getValue() - textWidth;
+         float rowX = x + slideOffset - textWidth;
          float rowY = y + slideY.getValue();
          switch (parent.position.getValue().anchor) {
             case TOP_LEFT, MIDDLE_LEFT -> rowX += textWidth + ENTRY_PADDING * scale;
@@ -344,8 +350,7 @@ public class ArrayListHud extends Hud {
             float nextWidth = 0.0F;
             if (hasNext) {
                ModuleEntry next = parent.entries.get(index + 1);
-               nextWidth = renderer.getTextWidth(vg, Southside.INSTANCE.getModuleManager().getArrayListLabelPlain(next.module), fontSize, getFont())
-                  + ENTRY_PADDING * scale;
+               nextWidth = next.backgroundLabelWidth + ENTRY_PADDING * scale;
             }
             switch (parent.position.getValue().anchor) {
                case TOP_LEFT -> {

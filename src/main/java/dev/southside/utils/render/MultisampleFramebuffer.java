@@ -73,11 +73,16 @@ public class MultisampleFramebuffer extends OpenGlFramebuffer {
    }
 
    public static void runWithMsaa(Runnable drawAction) {
+      runWithMsaa(null, drawAction);
+   }
+
+   /** A dedicated buffer prevents small GUI layers from resizing the world MSAA target every frame. */
+   public static void runWithMsaa(MultisampleFramebuffer buffer, Runnable drawAction) {
       GlStateStack.push();
       try {
          RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
          if (Renders.renders.msaa.getValue()) {
-            renderWithMsaa(Math.min(16, MAX_SAMPLES), target, drawAction);
+            renderWithMsaa(buffer != null ? buffer : getOrCreate(Math.min(16, MAX_SAMPLES)), target, drawAction);
          } else {
             // GPU render passes unbind their target on close; raw draws cannot inherit it.
             OpenGlTargets.bind(target, true);
@@ -157,13 +162,16 @@ public class MultisampleFramebuffer extends OpenGlFramebuffer {
    }
 
    public static void renderWithMsaa(int samples, RenderTarget target, Runnable drawAction) {
+      renderWithMsaa(getOrCreate(samples), target, drawAction);
+   }
+
+   private static void renderWithMsaa(MultisampleFramebuffer multisample, RenderTarget target, Runnable drawAction) {
       RenderSystem.assertOnRenderThread();
       var colorOverride = RenderSystem.outputColorTextureOverride;
       boolean overridden = target == Minecraft.getInstance().getMainRenderTarget() && colorOverride != null;
       int width = overridden ? colorOverride.texture().getWidth(0) : target.width;
       int height = overridden ? colorOverride.texture().getHeight(0) : target.height;
       int sourceFramebuffer = OpenGlTargets.framebuffer(target);
-      MultisampleFramebuffer multisample = getOrCreate(samples);
       multisample.resize(width, height);
       multisample.sourceFramebufferId = sourceFramebuffer;
       GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, sourceFramebuffer);

@@ -139,11 +139,15 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 
 public class ModuleManager {
    public static File MODULES_FILE = Southside.DIRECTORY.toPath().resolve("module.json").toFile();
    public List<Module> modules = new ArrayList<>();
+   private final Map<Class<?>, Module> modulesByClass = new ConcurrentHashMap<>();
 
    public void init() {
       Southside.INSTANCE.getEventBus().subscribe(this);
@@ -303,7 +307,9 @@ public class ModuleManager {
    }
 
    public <T extends Module> T getModuleByClass(Class<T> moduleClass) {
-      return moduleClass.cast(this.modules.stream().filter(module -> hasExactClass(moduleClass, module)).findFirst().orElseThrow());
+      Module module = this.modulesByClass.get(moduleClass);
+      if (module == null) throw new NoSuchElementException("Module not registered: " + moduleClass.getName());
+      return moduleClass.cast(module);
    }
 
    public synchronized void saveToFile() throws IOException {
@@ -330,7 +336,8 @@ public class ModuleManager {
 
    public String getArrayListLabelGradient(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         return module.getInfoText().isEmpty() ? module.getName() : String.format("%s %s%s", module.getName(), ChatFormatting.GRAY, module.getInfoText());
+         String suffix = module.getInfoText();
+         return suffix.isEmpty() ? module.getName() : module.getName() + " " + ChatFormatting.GRAY + suffix;
       } else {
          return module.getName();
       }
@@ -383,11 +390,14 @@ public class ModuleManager {
       }
 
       this.modules.add(module);
+      // Exact-class lookup keeps the first registration, matching the original list search.
+      this.modulesByClass.putIfAbsent(module.getClass(), module);
    }
 
    public String getArrayListLabelPlain(Module module) {
       if (ArrayListHud.showSuffix.getValue()) {
-         return module.getInfoText().isEmpty() ? module.getName() : String.format("%s %s", module.getName(), module.getInfoText());
+         String suffix = module.getInfoText();
+         return suffix.isEmpty() ? module.getName() : module.getName() + " " + suffix;
       } else {
          return module.getName();
       }

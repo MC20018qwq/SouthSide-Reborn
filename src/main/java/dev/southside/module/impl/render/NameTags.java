@@ -23,6 +23,9 @@ import dev.southside.render.nanovg.NanoVgPainter;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.render.WorldToScreen;
 import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.LongConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -67,10 +70,18 @@ public class NameTags extends Module {
       if (mc.level == null) {
          return;
       }
+      List<LongConsumer> tags = new ArrayList<>();
       for (Entity entity : mc.level.entitiesForRendering()) {
          if (entity instanceof LivingEntity living && isDisplayedType(entity)) {
-            renderEntity(living, event.getTickDelta());
+            LongConsumer tag = prepareEntity(living, event.getTickDelta());
+            if (tag != null) tags.add(tag);
          }
+      }
+      if (!tags.isEmpty()) {
+         // Preserve entity order and each tag's saved transform/scissor in one GUI layer.
+         NanoVGHelper.INSTANCE.setupAndDraw(true, context -> {
+            for (LongConsumer tag : tags) tag.accept(context);
+         });
       }
    }
 
@@ -78,9 +89,9 @@ public class NameTags extends Module {
       return !(entity instanceof FakePlayerEntity) && TargetFilter.isTargetTypeEnabled(entity);
    }
 
-   private void renderEntity(LivingEntity entity, float tickDelta) {
+   private LongConsumer prepareEntity(LivingEntity entity, float tickDelta) {
       if (entity == mc.player && (hideMe.getValue() || mc.options.getCameraType().isFirstPerson())) {
-         return;
+         return null;
       }
 
       String name = entity.getDisplayName().getString();
@@ -111,7 +122,7 @@ public class NameTags extends Module {
       double height = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
       Vec2 screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, halfWidth, height);
       if (screenPosition == null) {
-         return;
+         return null;
       }
 
       name = addGodItemTags(entity, name);
@@ -136,8 +147,7 @@ public class NameTags extends Module {
       }
 
       String displayName = name;
-      NanoVGHelper.INSTANCE.setupAndDraw(true,
-         context -> drawNameTag(context, entity, tickDelta, screenPosition, displayName));
+      return context -> drawNameTag(context, entity, tickDelta, screenPosition, displayName);
    }
 
    private String addGodItemTags(LivingEntity entity, String name) {

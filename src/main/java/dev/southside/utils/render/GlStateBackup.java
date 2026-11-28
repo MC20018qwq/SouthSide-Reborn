@@ -115,7 +115,10 @@ final class GlStateBackup {
          GL45.glPolygonMode(GL45.GL_FRONT_AND_BACK, this.polygonMode[0]);
       }
 
+      // Restore the driver and the managed viewport together. Sodium/Iris cache _viewport;
+      // restoring only raw GL leaves that cache pointing at the offscreen layer's size.
       GL45.glViewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+      GlStateManager._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
       GL45.glScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
       GL45.glDepthFunc(this.depthFunction);
       GlStateManager._depthFunc(this.depthFunction);

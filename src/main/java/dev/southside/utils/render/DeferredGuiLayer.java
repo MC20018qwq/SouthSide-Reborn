@@ -24,16 +24,22 @@ public final class DeferredGuiLayer {
 
     public static void submit(GuiGraphics graphics, Consumer<MultiBufferSource.BufferSource> draw) {
         var window = Minecraft.getInstance().getWindow();
-        var state = new State(window.getGuiScaledWidth(), window.getGuiScaledHeight(), draw);
+        submit(graphics, 0, 0, window.getGuiScaledWidth(), window.getGuiScaledHeight(), draw);
+    }
+
+    /** Draws in local coordinates into an offscreen texture covering only the supplied GUI bounds. */
+    public static void submit(GuiGraphics graphics, int x, int y, int width, int height,
+                              Consumer<MultiBufferSource.BufferSource> draw) {
+        if (width <= 0 || height <= 0) return;
+        var state = new State(x, y, x + width, y + height, draw);
         ((GuiGraphicsAccessor)graphics).southside$renderState().submitPicturesInPictureState(state);
     }
 
-    public record State(int x1, int y1, Consumer<MultiBufferSource.BufferSource> draw) implements PictureInPictureRenderState {
-        public int x0() { return 0; }
-        public int y0() { return 0; }
+    public record State(int x0, int y0, int x1, int y1, Consumer<MultiBufferSource.BufferSource> draw)
+            implements PictureInPictureRenderState {
         public float scale() { return 1; }
         public ScreenRectangle scissorArea() { return null; }
-        public ScreenRectangle bounds() { return new ScreenRectangle(0, 0, x1, y1); }
+        public ScreenRectangle bounds() { return new ScreenRectangle(x0, y0, x1 - x0, y1 - y0); }
     }
 
     private static final class Renderer extends PictureInPictureRenderer<State> {
@@ -47,7 +53,7 @@ public final class DeferredGuiLayer {
             RenderSystem.getModelViewStack().pushMatrix();
             try {
                 RenderSystem.getModelViewStack().identity();
-                RenderSystem.setProjectionMatrix(projection.getBuffer(state.x1(), state.y1()), ProjectionType.ORTHOGRAPHIC);
+                RenderSystem.setProjectionMatrix(projection.getBuffer(state.x1() - state.x0(), state.y1() - state.y0()), ProjectionType.ORTHOGRAPHIC);
                 OpenGlTargets.bind(Minecraft.getInstance().getMainRenderTarget(), true);
                 state.draw().accept(bufferSource);
                 bufferSource.endBatch();
