@@ -121,6 +121,7 @@ import dev.southside.module.impl.render.RainLove;
 import dev.southside.module.impl.render.ScoreBoard;
 import dev.southside.module.impl.render.TNTips;
 import dev.southside.module.impl.render.TargetHUD;
+import dev.southside.module.impl.render.TextReplace;
 import dev.southside.module.impl.render.Trajectories;
 import dev.southside.module.impl.render.ViewClip;
 import dev.southside.module.impl.render.WorldManager;
@@ -136,7 +137,6 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -239,6 +239,7 @@ public class ModuleManager {
       this.registerModule(new ItemHighlight());
       this.registerModule(new Trajectories());
       this.registerModule(new NameProtect());
+      this.registerModule(new TextReplace());
       this.registerModule(new ItemPhysics());
       this.registerModule(new ScoreBoard());
       this.registerModule(new FullBright());
@@ -305,7 +306,7 @@ public class ModuleManager {
       return moduleClass.cast(this.modules.stream().filter(module -> hasExactClass(moduleClass, module)).findFirst().orElseThrow());
    }
 
-   public void saveToFile() throws IOException {
+   public synchronized void saveToFile() throws IOException {
       if (!MODULES_FILE.exists()) {
          MODULES_FILE.createNewFile();
       }
@@ -317,9 +318,10 @@ public class ModuleManager {
          moduleConfigurations.add(module.mod.name, moduleConfiguration);
       }
 
-      PrintWriter writer = new PrintWriter(new FileWriter(MODULES_FILE));
-      writer.println(Southside.GSON.toJson(moduleConfigurations));
-      writer.close();
+      try (FileWriter writer = new FileWriter(MODULES_FILE)) {
+         writer.write(Southside.GSON.toJson(moduleConfigurations));
+         writer.write(System.lineSeparator());
+      }
    }
 
    public static boolean matchesName(String name, Module module) {
@@ -350,16 +352,27 @@ public class ModuleManager {
    }
 
    public void loadFromFile() throws IOException {
-      if (!MODULES_FILE.exists()) {
-         this.saveToFile();
+      JsonObject moduleConfigurations = new JsonObject();
+      try {
+         if (!MODULES_FILE.exists()) {
+            this.saveToFile();
+         }
+
+         try (BufferedReader reader = new BufferedReader(new FileReader(MODULES_FILE))) {
+            JsonElement configurationData = JsonParser.parseReader(reader);
+            if (configurationData instanceof JsonNull) {
+               return;
+            }
+            moduleConfigurations = configurationData.getAsJsonObject();
+         }
+      } finally {
+         this.getModuleByClass(TextReplace.class).loadReplacements(moduleConfigurations);
       }
 
-      JsonElement configurationData = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
-      if (!(configurationData instanceof JsonNull)) {
-         JsonObject moduleConfigurations = configurationData.getAsJsonObject();
-         this.modules.forEach(module -> loadModuleFromJson(moduleConfigurations, module));
-         this.saveToFile();
+      for (Module module : this.modules) {
+         loadModuleFromJson(moduleConfigurations, module);
       }
+      this.saveToFile();
    }
 
    public void registerModule(Module module) {

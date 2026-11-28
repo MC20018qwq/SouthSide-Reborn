@@ -13,6 +13,7 @@ import dev.southside.command.impl.GotoCommand;
 import dev.southside.command.impl.IrcCommand;
 import dev.southside.command.impl.StickersCommand;
 import dev.southside.command.impl.TestCommand;
+import dev.southside.command.impl.TextReplaceCommand;
 import dev.southside.command.impl.ToggleCommand;
 import dev.southside.utils.MinecraftInstance;
 import java.util.ArrayList;
@@ -53,6 +54,7 @@ public class CommandManager {
       this.registerCommand(new IrcCommand());
       this.registerCommand(new StickersCommand());
       this.registerCommand(new FriendCommand());
+      this.registerCommand(new TextReplaceCommand());
       this.commands.sort(Command::compareTo);
    }
 

@@ -22,11 +22,7 @@ public abstract class MixinLanguage {
       List<FormattedCharSequence> protectedTexts = new ArrayList<>();
 
       for (FormattedCharSequence orderedText : orderedTexts) {
-         if (orderedText != null) {
-            protectedTexts.add(new NameProtectManager.TextReplacer(orderedText));
-         } else {
-            protectedTexts.add(null);
-         }
+         protectedTexts.add(NameProtectManager.withReplacements(orderedText));
       }
 
       callbackInfoReturnable.setReturnValue(protectedTexts);

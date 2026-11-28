@@ -24,7 +24,7 @@ neoForge {
     runs {
         client {
             client()
-            gameDirectory = file('F:/SouthsideNeoForge/run')
+            gameDirectory = project.file('run')
             jvmArgument '--enable-native-access=ALL-UNNAMED'
         }
     }

@@ -1,3 +1,6 @@
+import org.gradle.internal.jvm.inspection.JavaInstallationRegistry
+import org.gradle.jvm.toolchain.internal.InstallationLocation
+
 pluginManagement {
 	repositories {
 		maven { name = 'NeoForge'; url = 'https://maven.neoforged.net/releases' }
@@ -5,6 +8,29 @@ pluginManagement {
 		gradlePluginPortal()
 	}
 }
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+// Gradle's Windows registry scan can miss the Microsoft OpenJDK installer.
+if (System.getProperty('os.name').startsWith('Windows') &&
+        providers.gradleProperty('org.gradle.java.installations.auto-detect').getOrElse('true').toBoolean()) {
+    def programFiles = providers.environmentVariable('ProgramW6432')
+        .orElse(providers.environmentVariable('ProgramFiles')).orNull
+    if (programFiles) {
+        def microsoftJdks = new File(programFiles, 'Microsoft').listFiles()?.findAll { jdk ->
+            new File(jdk, 'bin/java.exe').isFile() && new File(jdk, 'bin/javac.exe').isFile()
+        }
+        if (microsoftJdks) {
+            def installations = gradle.services.get(JavaInstallationRegistry)
+            microsoftJdks.each { jdk ->
+                installations.addInstallation(InstallationLocation.autoDetected(jdk, 'Microsoft JDK installation directory'))
+            }
+        }
+    }
+}
+
 rootProject.name = 'southside'
 include 'server'
 

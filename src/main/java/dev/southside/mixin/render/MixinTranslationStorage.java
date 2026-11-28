@@ -18,7 +18,7 @@ public class MixinTranslationStorage {
    private void onReorderReturn(CallbackInfoReturnable<FormattedCharSequence> callbackInfoReturnable) {
       FormattedCharSequence returnValue = callbackInfoReturnable.getReturnValue();
       if (returnValue != null) {
-         callbackInfoReturnable.setReturnValue(new NameProtectManager.TextReplacer(returnValue));
+         callbackInfoReturnable.setReturnValue(NameProtectManager.withReplacements(returnValue));
       }
    }
 }

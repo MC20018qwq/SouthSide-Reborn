@@ -90,6 +90,7 @@
     "hud.MixinPlayerListHud",
     "input.MixinMouse",
     "misc.MixinChatInputSuggestor",
+    "misc.MixinChatSuggestionList",
     "misc.MixinGenericContainerScreen",
     "misc.MixinRenderTickCounter",
     "network.MixinClientPlayerInteractionManager",

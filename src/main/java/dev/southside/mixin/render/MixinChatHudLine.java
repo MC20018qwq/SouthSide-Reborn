@@ -3,6 +3,8 @@ package dev.southside.mixin.render;
 import dev.southside.utils.text.NameProtectManager;
 import net.minecraft.client.GuiMessage.Line;
 import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.resources.language.ClientLanguage;
+import net.minecraft.locale.Language;
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,6 +32,9 @@ public class MixinChatHudLine {
       )}
    )
    private void onInitField(int addedTime, FormattedCharSequence content, GuiMessageTag indicator, boolean endOfEntry, CallbackInfo callbackInfo) {
-      this.content = new NameProtectManager.TextReplacer(this.content);
+      // ClientLanguage already wrapped each line before chat added its indentation.
+      if (!(Language.getInstance() instanceof ClientLanguage)) {
+         this.content = NameProtectManager.withReplacements(this.content);
+      }
    }
 }
