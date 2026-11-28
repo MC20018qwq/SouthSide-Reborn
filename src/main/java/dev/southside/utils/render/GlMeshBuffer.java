@@ -126,6 +126,12 @@ public class GlMeshBuffer {
          GlStateManager._glBindVertexArray(this.vaoId);
          GlStateManager._glBindBuffer(GL45C.GL_ARRAY_BUFFER, this.vertexBufferId);
          GlStateManager._glBindBuffer(GL45C.GL_ELEMENT_ARRAY_BUFFER, this.indexBufferId);
+         // A managed effect can close a render pass between world-batch flushes.
+         // Rebind on every draw, including the active MSAA target and output overrides.
+         RenderTarget target = this.framebuffer != null ? this.framebuffer : MinecraftInstance.client.getMainRenderTarget();
+         OpenGlTargets.bind(target, true);
+         GlStateManager._glBindFramebuffer(GL45C.GL_DRAW_FRAMEBUFFER,
+            MultisampleFramebuffer.redirectFramebuffer(this.getFramebufferId(target)));
          GlStateManager._drawElements(GlConst.toGl(this.drawMode), indexCount, GL45C.GL_UNSIGNED_INT, 0L);
          GlStateManager._glBindVertexArray(previousVaoId);
          GlStateManager._glBindBuffer(GL45C.GL_ELEMENT_ARRAY_BUFFER, previousIndexBufferId);

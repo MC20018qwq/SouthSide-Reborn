@@ -73,10 +73,18 @@ public class MultisampleFramebuffer extends OpenGlFramebuffer {
    }
 
    public static void runWithMsaa(Runnable drawAction) {
-      if (Renders.renders.msaa.getValue()) {
-         renderWithMsaa(Math.min(16, MAX_SAMPLES), Minecraft.getInstance().getMainRenderTarget(), drawAction);
-      } else {
-         drawAction.run();
+      GlStateStack.push();
+      try {
+         RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
+         if (Renders.renders.msaa.getValue()) {
+            renderWithMsaa(Math.min(16, MAX_SAMPLES), target, drawAction);
+         } else {
+            // GPU render passes unbind their target on close; raw draws cannot inherit it.
+            OpenGlTargets.bind(target, true);
+            drawAction.run();
+         }
+      } finally {
+         GlStateStack.pop();
       }
    }
 
