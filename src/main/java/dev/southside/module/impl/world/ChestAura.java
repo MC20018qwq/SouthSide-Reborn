@@ -3,6 +3,7 @@ package dev.southside.module.impl.world;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
+import dev.southside.manager.GameplayState;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.AttackEntityEvent;
 import dev.southside.event.events.MovementInputEvent;
@@ -64,7 +65,7 @@ public class ChestAura extends Module {
 
    @EventHandler
    public void onSetWorld(SetWorldEvent event) {
-      this.playerMoving = false;
+      this.pauseForCombat();
    }
 
    @Override
@@ -72,39 +73,56 @@ public class ChestAura extends Module {
       this.delayTimer.reset();
       this.updateDelay();
       this.playerMoving = false;
+      this.pendingChest = null;
+      this.attackCooldownTicks = 0;
    }
 
    @Override
    public void onDisable() {
+      this.pauseForCombat();
+   }
+
+   public void pauseForCombat() {
+      this.pendingChest = null;
+      this.lastAimRotation = null;
       this.playerMoving = false;
+      this.attackCooldownTicks = 10;
+      this.delayTimer.reset();
+   }
+
+   private boolean isOpeningBlocked() {
+      if (!GameplayState.canAct() || minecraftClient.screen != null) {
+         return true;
+      }
+      ModuleManager modules = Southside.INSTANCE.getModuleManager();
+      KillAura aura = modules.getModuleByClass(KillAura.class);
+      return aura.hasCombatTarget() || minecraftClient.player.isUsingItem()
+         || modules.getModuleByClass(Scaffold.class).isEnabled() || modules.getModuleByClass(Blink.class).isEnabled()
+         || minecraftClient.player.hurtTime != 0 || minecraftClient.player.fallDistance > 3.0F
+         || NoSlow.holding || !modules.getModuleByClass(Stealer.class).isEnabled()
+         || InventoryUtil.isInventoryFull(minecraftClient.player.getInventory())
+         || this.noMove.getValue() && this.playerMoving;
    }
 
    @EventHandler
    public void onUpdate(RotationEvent event) {
-      if (minecraftClient.player == null || minecraftClient.level == null) {
-         return;
-      }
+      this.pendingChest = null;
+      this.lastAimRotation = null;
       if (this.attackCooldownTicks > 0) {
          this.attackCooldownTicks--;
          return;
       }
-      if (!this.delayTimer.hasPassed(this.nextDelay)) {
-         return;
-      }
-      ModuleManager modules = Southside.INSTANCE.getModuleManager();
-      if (KillAura.target != null && modules.getModuleByClass(KillAura.class).isEnabled()
-         || minecraftClient.player.isUsingItem() || modules.getModuleByClass(Scaffold.class).isEnabled()
-         || modules.getModuleByClass(Blink.class).isEnabled() || minecraftClient.player.hurtTime != 0
-         || minecraftClient.player.fallDistance > 3.0F || NoSlow.holding || minecraftClient.screen != null
-         || InventoryUtil.isInventoryFull(minecraftClient.player.getInventory()) || this.noMove.getValue() && this.playerMoving) {
+      if (!this.delayTimer.hasPassed(this.nextDelay) || this.isOpeningBlocked()) {
          return;
       }
       BlockPos chest = this.findNearestChest();
-      if (chest == null || !modules.getModuleByClass(Stealer.class).isEnabled() || modules.getModuleByClass(Scaffold.class).isEnabled()) {
+      if (chest == null) {
          return;
       }
       this.aimAtChest(chest);
-      this.pendingChest = chest;
+      if (this.lastAimRotation != null) {
+         this.pendingChest = chest;
+      }
    }
 
    private BlockPos findNearestChest() {
@@ -175,11 +193,7 @@ public class ChestAura extends Module {
    }
 
    private void openPendingChest() {
-      if (minecraftClient.player == null || minecraftClient.getConnection() == null) {
-         return;
-      }
-      ModuleManager modules = Southside.INSTANCE.getModuleManager();
-      if (!modules.getModuleByClass(Stealer.class).isEnabled() || modules.getModuleByClass(Scaffold.class).isEnabled()) {
+      if (this.attackCooldownTicks > 0 || this.isOpeningBlocked() || minecraftClient.getConnection() == null) {
          return;
       }
       Rotation rotation = RotationUtils.getRotation();

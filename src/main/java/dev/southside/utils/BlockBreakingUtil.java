@@ -18,9 +18,18 @@ public final class BlockBreakingUtil implements MinecraftInstance {
    }
 
    private static void sendAction(Action action, BlockPos position, Direction face) {
+      sendAction(action, position, face, false);
+   }
+
+   private static void sendAction(Action action, BlockPos position, Direction face, boolean predictDestruction) {
       if (client.gameMode != null && client.level != null) {
-         client.gameMode.startPrediction(client.level,
-            sequence -> new ServerboundPlayerActionPacket(action, position, face, sequence));
+         client.gameMode.startPrediction(client.level, sequence -> {
+            // The changed block (including the other bed half) must be retained until this sequence is acknowledged.
+            if (predictDestruction) {
+               client.gameMode.destroyBlock(position);
+            }
+            return new ServerboundPlayerActionPacket(action, position, face, sequence);
+         });
       }
    }
 
@@ -63,8 +72,7 @@ public final class BlockBreakingUtil implements MinecraftInstance {
          currentFace = targetFace;
       }
       client.player.swing(InteractionHand.MAIN_HAND);
-      sendAction(Action.STOP_DESTROY_BLOCK, currentBlock, currentFace);
-      client.gameMode.destroyBlock(currentBlock);
+      sendAction(Action.STOP_DESTROY_BLOCK, currentBlock, currentFace, true);
       client.level.destroyBlockProgress(client.player.getId(), currentBlock, -1);
       reset();
    }
@@ -100,16 +108,14 @@ public final class BlockBreakingUtil implements MinecraftInstance {
          progress += delta;
          client.level.destroyBlockProgress(client.player.getId(), currentBlock, Math.max(0, (int) (progress * 10.0F) - 1));
          if (progress >= 1.0F) {
-            sendAction(Action.STOP_DESTROY_BLOCK, currentBlock, currentFace);
-            client.gameMode.destroyBlock(currentBlock);
+            sendAction(Action.STOP_DESTROY_BLOCK, currentBlock, currentFace, true);
             client.level.destroyBlockProgress(client.player.getId(), currentBlock, -1);
             reset();
          }
       } else {
          client.player.swing(InteractionHand.MAIN_HAND);
          sendAction(Action.START_DESTROY_BLOCK, targetPos, targetFace);
-         sendAction(Action.STOP_DESTROY_BLOCK, targetPos, targetFace);
-         client.gameMode.destroyBlock(targetPos);
+         sendAction(Action.STOP_DESTROY_BLOCK, targetPos, targetFace, true);
          client.level.destroyBlockProgress(client.player.getId(), targetPos, -1);
          reset();
       }

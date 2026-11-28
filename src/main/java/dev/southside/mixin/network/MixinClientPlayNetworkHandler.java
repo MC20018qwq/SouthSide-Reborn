@@ -17,6 +17,7 @@ import dev.southside.utils.MinecraftInstance;
 import dev.southside.utils.types.Rotation;
 import dev.southside.event.events.UnknownCustomPayloadEvent;
 import dev.southside.manager.ServerPacketManager;
+import dev.southside.manager.GameplayState;
 import dev.southside.mixininterfaces.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.Set;
@@ -36,6 +37,10 @@ import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
+import net.minecraft.world.level.GameType;
 import net.minecraft.network.protocol.game.ClientboundStartConfigurationPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -87,7 +92,38 @@ public class MixinClientPlayNetworkHandler {
       target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
       shift = Shift.AFTER))
    private void onTp2BedRespawn(ClientboundRespawnPacket packet, CallbackInfo callbackInfo) {
+      GameplayState.stopActions();
+      GameplayState.resetSession();
       TP2Bed.beforeServerRespawn((ClientPacketListener)(Object)this);
+   }
+
+   @Inject(method = "handleSystemChat", at = @At("TAIL"))
+   private void onGameplaySystemMessage(ClientboundSystemChatPacket packet, CallbackInfo callbackInfo) {
+      GameplayState.onSystemMessage(packet.content(), packet.overlay());
+   }
+
+   @Inject(method = "handleSetHealth", at = @At("TAIL"))
+   private void onGameplayHealth(ClientboundSetHealthPacket packet, CallbackInfo callbackInfo) {
+      if (packet.getHealth() <= 0.0F) {
+         GameplayState.stopActions();
+      }
+   }
+
+   @Inject(method = "handlePlayerCombatKill", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
+      shift = Shift.AFTER))
+   private void onGameplayDeath(ClientboundPlayerCombatKillPacket packet, CallbackInfo callbackInfo) {
+      LocalPlayer player = Minecraft.getInstance().player;
+      if (player != null && packet.playerId() == player.getId()) {
+         GameplayState.stopActions();
+      }
+   }
+
+   @Inject(method = "handleGameEvent", at = @At("TAIL"))
+   private void onGameplayMode(ClientboundGameEventPacket packet, CallbackInfo callbackInfo) {
+      if (packet.getEvent() == ClientboundGameEventPacket.CHANGE_GAME_MODE) {
+         GameplayState.onGameMode(GameType.byId((int)packet.getParam()) == GameType.SPECTATOR);
+      }
    }
 
    @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE",

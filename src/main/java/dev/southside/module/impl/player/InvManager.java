@@ -4,6 +4,7 @@ import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
+import dev.southside.manager.GameplayState;
 import dev.southside.event.PacketDirection;
 import dev.southside.event.Stage;
 import dev.southside.event.events.MotionEvent;
@@ -138,6 +139,10 @@ public class InvManager extends Module {
       resetState();
    }
 
+   public void suspendManaging() {
+      this.resetState();
+   }
+
    private void resetState() {
       goldenAppleMergePending = false;
       usedItemRecently = false;
@@ -227,6 +232,10 @@ public class InvManager extends Module {
       if (event.getPhase() != Stage.PRE) {
          return;
       }
+      if (!GameplayState.canAct()) {
+         this.resetState();
+         return;
+      }
       if (autoDisable.getValue() && mc.level != null && mc.player != null) {
          if (!mc.player.isAlive()) {
             setEnabled(false);
@@ -278,7 +287,7 @@ public class InvManager extends Module {
    }
 
    private void manageInventory() {
-      if (mc.player == null || mc.level == null || mc.gameMode == null) {
+      if (!GameplayState.canAct() || mc.gameMode == null) {
          return;
       }
       if (isSilentMode()) {

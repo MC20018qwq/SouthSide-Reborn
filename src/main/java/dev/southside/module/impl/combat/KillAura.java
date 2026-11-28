@@ -5,6 +5,8 @@ import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
+import dev.southside.manager.GameplayState;
+import dev.southside.module.impl.player.Stealer;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.PlayerTickEvent;
 import dev.southside.event.events.RotationAppliedEvent;
@@ -136,6 +138,11 @@ public class KillAura extends Module {
 
    @Override
    public void onDisable() {
+      this.clearCombatState();
+   }
+
+   public void clearCombatState() {
+      this.attackReady = false;
       this.hasTarget = false;
       target = null;
       this.canKeepSprinting = true;
@@ -146,7 +153,7 @@ public class KillAura extends Module {
 
    @EventHandler(priority = -200)
    public void onPreInputTick(RotationAppliedEvent event) {
-      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null
+      if (!GameplayState.canAct() || minecraftClient.screen != null
          || this.isHoldingCrystal() || target == null || !target.isAlive() || !minecraftClient.player.hasLineOfSight(target)) {
          return;
       }
@@ -163,7 +170,7 @@ public class KillAura extends Module {
    }
 
    private void performScheduledAttack() {
-      if (minecraftClient.player == null || minecraftClient.player.isUsingItem() || this.isHoldingCrystal()
+      if (!GameplayState.canAct() || minecraftClient.screen != null || minecraftClient.player.isUsingItem() || this.isHoldingCrystal()
          || minecraftClient.player.getMainHandItem().getItem() == Items.ENDER_PEARL) {
          return;
       }
@@ -231,7 +238,9 @@ public class KillAura extends Module {
    public void onUpdate(RotationEvent event) {
       EntityEffectRenderer.updateAnimation();
       this.hasTarget = target != null;
-      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
+      this.attackReady = false;
+      if (!GameplayState.canAct()) {
+         this.clearCombatState();
          return;
       }
       if (this.isHoldingCrystal()) {
@@ -240,9 +249,15 @@ public class KillAura extends Module {
       }
       this.findTargets();
       if (targetList.isEmpty()) {
+         this.hasTarget = false;
          return;
       }
       this.updateCurrentTarget();
+      this.hasTarget = target != null;
+      Stealer stealer = Southside.INSTANCE.getModuleManager().getModuleByClass(Stealer.class);
+      if (stealer != null && stealer.isEnabled()) {
+         stealer.interruptForCombat();
+      }
       if (target != null && target.isAlive() && minecraftClient.player.hasLineOfSight(target)) {
          this.updateTargetRotation();
          this.attackReady = true;
@@ -369,7 +384,7 @@ public class KillAura extends Module {
          this.clearTargetForCrystal();
       }
       if (this.autoDisable.getValue() && minecraftClient.level != null) {
-         if (!minecraftClient.player.isAlive()) {
+         if (!GameplayState.canAct()) {
             this.setEnabled(false);
             return;
          }
@@ -383,7 +398,15 @@ public class KillAura extends Module {
       target = null;
       this.canKeepSprinting = true;
       targetRotations.clear();
+      targetList.clear();
+      this.hasTarget = false;
       this.attackReady = false;
+   }
+
+   public boolean hasCombatTarget() {
+      return this.isEnabled() && GameplayState.canAct() && target != null && target.isAlive()
+         && this.distanceToTargetBox(target) <= this.range.asDouble()
+         && minecraftClient.player.hasLineOfSight(target);
    }
 
    public static boolean isBlockingAnimationActive() {

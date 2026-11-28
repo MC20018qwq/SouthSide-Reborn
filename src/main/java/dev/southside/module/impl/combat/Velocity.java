@@ -14,6 +14,7 @@ import dev.southside.event.events.RotationAppliedEvent;
 import dev.southside.event.events.RotationEvent;
 import dev.southside.event.events.SetWorldEvent;
 import dev.southside.manager.ServerPacketManager;
+import dev.southside.manager.GameplayState;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.misc.AutoGApple;
@@ -83,16 +84,14 @@ public class Velocity extends Module {
    }
 
    private void resetHeldVelocity() {
-      if (!velocityHeld) {
-         return;
-      }
+      boolean wasHeld = velocityHeld;
       this.reductionTarget = null;
-      if (!NoSlow.holding) {
-         ServerPacketManager.reset(false);
-      }
       velocityHeld = false;
       pendingAttacks = 0;
       this.heldVelocityPacket = null;
+      if (wasHeld && !NoSlow.holding) {
+         ServerPacketManager.reset(false);
+      }
    }
 
    @EventHandler
@@ -111,7 +110,7 @@ public class Velocity extends Module {
 
    @EventHandler
    public void onPreInputTick(RotationAppliedEvent event) {
-      if (this.fireballCooldownTicks > 0 || minecraftClient.player == null || minecraftClient.level == null) {
+      if (!GameplayState.canAct() || this.fireballCooldownTicks > 0) {
          return;
       }
       if (velocityHeld && ServerPacketManager.deSyncing && this.isReadyToReduce()) {
@@ -287,7 +286,7 @@ public class Velocity extends Module {
 
    @EventHandler(priority = -200)
    public void onUpdate(RotationEvent event) {
-      if (minecraftClient.player == null) {
+      if (!GameplayState.canAct()) {
          this.resetHeldVelocity();
          return;
       }
@@ -341,6 +340,7 @@ public class Velocity extends Module {
 
    @EventHandler
    public void onKeyboardInputTick(MovementInputEvent event) {
+      if (!GameplayState.canAct()) return;
       if (minecraftClient.screen == null && (velocityHeld && ServerPacketManager.deSyncing || pendingAttacks > 0)) {
          event.setModified(true);
          event.setForward(true);
@@ -370,8 +370,11 @@ public class Velocity extends Module {
 
    @EventHandler
    public void onPacket(PacketEvent event) {
-      if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null
-         || event.getDirection().equals(PacketDirection.SEND)) {
+      if (!GameplayState.canAct() || event.getDirection().equals(PacketDirection.SEND)) {
+         return;
+      }
+      BedAura bedAura = Southside.INSTANCE.getModuleManager().getModuleByClass(BedAura.class);
+      if (bedAura != null && bedAura.isDelayingVelocity()) {
          return;
       }
       Packet<?> packet = event.getPacket();

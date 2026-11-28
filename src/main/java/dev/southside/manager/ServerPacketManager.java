@@ -15,14 +15,44 @@ import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 
 public final class ServerPacketManager {
    public static Minecraft client = Minecraft.getInstance();
-   public static boolean deSyncing = false;
+   public static volatile boolean deSyncing = false;
+   private static Object holdOwner;
    public static LinkedBlockingQueue<Object> packetQueue = new LinkedBlockingQueue<>();
    public static int deSyncTick;
    public static int holdLimit = 0;
 
    public static void setup() {
-      if (!deSyncing) {
+      synchronized (packetQueue) {
+         // An existing consumer (for example NoSlow) takes responsibility for releasing the queue.
+         holdOwner = null;
          deSyncing = true;
+      }
+   }
+
+   public static boolean tryHold(Object owner) {
+      synchronized (packetQueue) {
+         if (deSyncing) return false;
+         holdOwner = owner;
+         deSyncing = true;
+         return true;
+      }
+   }
+
+   public static boolean isHeldBy(Object owner) {
+      synchronized (packetQueue) {
+         return deSyncing && holdOwner == owner;
+      }
+   }
+
+   public static void releaseHold(Object owner, boolean discard) {
+      synchronized (packetQueue) {
+         if (holdOwner != owner) return;
+         holdOwner = null;
+         if (discard) {
+            releaseAll();
+         } else {
+            reset(false);
+         }
       }
    }
 
@@ -57,9 +87,12 @@ public final class ServerPacketManager {
    }
 
    public static void releaseAll() {
-      deSyncing = false;
-      deSyncTick = 0;
-      packetQueue.clear();
+      synchronized (packetQueue) {
+         holdOwner = null;
+         deSyncing = false;
+         deSyncTick = 0;
+         packetQueue.clear();
+      }
    }
 
    public static void tick() {
@@ -89,6 +122,7 @@ public final class ServerPacketManager {
                   action.run();
                   continue;
                } else {
+                  holdOwner = null;
                   deSyncing = false;
                   deSyncTick = 0;
                   break;

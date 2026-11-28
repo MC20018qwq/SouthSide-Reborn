@@ -7,7 +7,15 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.Stage;
+import dev.southside.event.PacketDirection;
+import dev.southside.event.events.PacketEvent;
+import dev.southside.event.events.PacketSendPostEvent;
+import dev.southside.event.events.SetWorldEvent;
+import dev.southside.event.events.DisconnectEvent;
+import dev.southside.manager.ServerPacketManager;
+import dev.southside.module.impl.movement.NoSlow;
 import dev.southside.event.events.Render3DEvent;
+import dev.southside.event.events.MotionEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.event.events.UpdateHeldItemEvent;
 import dev.southside.module.Category;
@@ -15,6 +23,7 @@ import dev.southside.module.Module;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.utils.BlockBreakingUtil;
 import dev.southside.utils.OwnBedTracker;
+import dev.southside.manager.GameplayState;
 import dev.southside.utils.misc.Pair;
 import dev.southside.utils.types.Rotation;
 import dev.southside.utils.rotation.RotationUtils;
@@ -29,8 +38,17 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -49,6 +67,8 @@ public class BedAura extends Module {
    public final Slider fov = new Slider("FOV", 360, 30, 360, 5);
    public final Dropdown breakMode = new Dropdown("Break Mode", "BreakNearBlock", "BreakNearBlock", "Full", "OnlyBed");
    public final Switch autoTool = new Switch("Auto Tool", true);
+   public final Switch delayVelocity = new Switch("Delay Velocity", false);
+   public final Slider velocityDelayLimit = new Slider("Velocity Delay Limit", 1000, 100, 3000, 50);
    public final Switch ignoreSelf = new Switch("Ignore Self", false);
    public final Switch pauseForKillAura = new Switch("Pause KillAura", true);
    public final Switch renderBox = new Switch("Render Box", true);
@@ -68,13 +88,20 @@ public class BedAura extends Module {
    private BlockPos currentBreakPos;
    private BlockPos lastMinedPos;
    private float breakProgress;
-   private boolean breaking;
+   private volatile boolean breaking;
+   private volatile long velocityDelayStarted;
+   private volatile boolean velocityDelayExhausted;
    private long nextTargetTime;
    private long lastTargetSearchTime;
    private long nextMineTime;
    private int bestToolSlot;
    private int previousToolSlot = -1;
    private boolean toolSwitched;
+   private LocalPlayer toolOwner;
+   private BlockPos pendingBreakPos;
+   private Rotation miningRotation;
+   private volatile Rotation sentMiningRotation;
+   private BlockState miningState;
    private ProgressBarOverlay.ProgressHandle progressHandle;
    private final List<BlockPos> breakPath = new ArrayList<>();
 
@@ -85,6 +112,7 @@ public class BedAura extends Module {
    @Override
    public void initPostRunnable() {
       super.initPostRunnable();
+      this.hideIf(this.velocityDelayLimit.getLabel(), () -> !this.delayVelocity.getValue());
       this.hideIf(this.bedSideColor.getLabel(), this::areRenderColorsHidden);
       this.hideIf(this.bedLineColor.getLabel(), this::areRenderColorsHidden);
       this.hideIf(this.currentBreakSideColor.getLabel(), this::areRenderColorsHidden);
@@ -104,6 +132,7 @@ public class BedAura extends Module {
       this.targetBed = null;
       this.lastTargetSearchTime = 0L;
       this.nextMineTime = 0L;
+      this.sentMiningRotation = null;
    }
 
    @Override
@@ -117,7 +146,14 @@ public class BedAura extends Module {
 
    @EventHandler
    public void onTick(TickEvent event) {
-      if (event.getState() == Stage.POST || minecraftClient.player == null || minecraftClient.level == null || minecraftClient.gameMode == null) {
+      if (event.getState() == Stage.POST) {
+         return;
+      }
+      this.pendingBreakPos = null;
+      this.updateVelocityDelay();
+      if (!GameplayState.canAct() || minecraftClient.gameMode == null || minecraftClient.screen != null
+         || minecraftClient.player.isUsingItem() || NoSlow.holding) {
+         this.suspendMining();
          return;
       }
       this.updateProgressBar();
@@ -158,8 +194,77 @@ public class BedAura extends Module {
       if (target == null) {
          this.resetBreaking();
       } else {
-         this.mineBlock(target);
+         this.pendingBreakPos = target.immutable();
+         this.requestRotation(target);
       }
+   }
+
+   public boolean isDelayingVelocity() {
+      return ServerPacketManager.isHeldBy(this);
+   }
+
+   @EventHandler(priority = 100)
+   public void onPacket(PacketEvent event) {
+      if (event.getDirection() != PacketDirection.RECEIVE || event.isCancelled() || minecraftClient.player == null) {
+         return;
+      }
+      Packet<?> packet = event.getPacket();
+      if (this.isDelayingVelocity() && (packet instanceof ClientboundPlayerPositionPacket
+         || packet instanceof ClientboundRespawnPacket || packet instanceof ClientboundGameEventPacket
+         || packet instanceof ClientboundPlayerCombatKillPacket
+         || packet instanceof ClientboundSystemChatPacket message && GameplayState.isObserverMessage(message.content()))) {
+         minecraftClient.execute(this::suspendMining);
+         return;
+      }
+      synchronized (ServerPacketManager.packetQueue) {
+         if (packet instanceof ClientboundSetEntityMotionPacket velocity && velocity.getId() == minecraftClient.player.getId()
+            && this.isEnabled() && this.delayVelocity.getValue() && this.breaking && !this.velocityDelayExhausted
+            && !NoSlow.holding && !Velocity.velocityHeld && GameplayState.canAct()
+            && ServerPacketManager.tryHold(this)) {
+            this.velocityDelayStarted = System.nanoTime();
+         }
+      }
+   }
+
+   @EventHandler
+   public void onPacketSent(PacketSendPostEvent event) {
+      if (minecraftClient.player != null && event.getPacket() instanceof ServerboundMovePlayerPacket move && move.hasRotation()) {
+         this.sentMiningRotation = new Rotation(move.getYRot(minecraftClient.player.getYRot()), move.getXRot(minecraftClient.player.getXRot()));
+      }
+   }
+
+   private void updateVelocityDelay() {
+      if (this.velocityDelayStarted == 0L) return;
+      if (!this.delayVelocity.getValue() || !this.breaking || !this.isDelayingVelocity()
+         || System.nanoTime() - this.velocityDelayStarted >= this.velocityDelayLimit.getValue().longValue() * 1_000_000L) {
+         this.velocityDelayExhausted = true;
+         this.releaseVelocity();
+      }
+   }
+
+   private void releaseVelocity() {
+      this.velocityDelayStarted = 0L;
+      ServerPacketManager.releaseHold(this, false);
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      synchronized (ServerPacketManager.packetQueue) {
+         this.breaking = false;
+         ServerPacketManager.releaseHold(this, true);
+      }
+      this.sentMiningRotation = null;
+      this.suspendMining();
+   }
+
+   @EventHandler
+   public void onDisconnect(DisconnectEvent event) {
+      synchronized (ServerPacketManager.packetQueue) {
+         this.breaking = false;
+         ServerPacketManager.releaseHold(this, true);
+      }
+      this.sentMiningRotation = null;
+      this.suspendMining();
    }
 
    private BedTarget findNearbyBed() {
@@ -322,21 +427,43 @@ public class BedAura extends Module {
       return false;
    }
 
-   private void mineBlock(BlockPos pos) {
-      if (pos == null || minecraftClient.player == null || minecraftClient.level == null || !this.isInRange(pos)) {
+   @EventHandler
+   public void onMotion(MotionEvent event) {
+      if (event.getPhase() != Stage.POST) {
+         return;
+      }
+      BlockPos pos = this.pendingBreakPos;
+      this.pendingBreakPos = null;
+      if (pos == null || !GameplayState.canAct() || minecraftClient.screen != null
+         || this.pauseForKillAura.getValue() && KillAura.target != null) {
          this.resetBreaking();
          return;
       }
-      if (this.fov.getValue().doubleValue() < 360.0 && !this.isWithinFov(pos)) {
+      // Motion POST follows the movement packet. Never start mining using last tick's aim.
+      Rotation sent = this.sentMiningRotation != null ? this.sentMiningRotation : RotationUtils.serverRotation;
+      if (sent == null || this.miningRotation == null
+         || RotationUtils.normalizeYawDiff(sent.yaw, this.miningRotation.yaw) > 2.0
+         || Math.abs(sent.pitch - this.miningRotation.pitch) > 2.0F) {
+         this.resetBreaking();
+         return;
+      }
+      this.mineBlock(pos);
+   }
+
+   private void mineBlock(BlockPos pos) {
+      if (!this.isInRange(pos) || this.fov.getValue().doubleValue() < 360.0 && !this.isWithinFov(pos)) {
+         this.resetBreaking();
          return;
       }
       BlockState state = minecraftClient.level.getBlockState(pos);
-      if (state.isAir()) {
+      if (state.isAir() || state.getDestroySpeed(minecraftClient.level, pos) < 0.0F) {
          this.resetBreaking();
          return;
       }
-      this.currentBreakPos = pos;
-      this.selectBestTool(state);
+      if (this.breaking && (!pos.equals(this.currentBreakPos) || state != this.miningState
+         || minecraftClient.player.getInventory().getSelectedSlot() != this.bestToolSlot)) {
+         this.resetBreaking();
+      }
       long now = System.currentTimeMillis();
       long delay = (long)(this.miningDelay.getValue().doubleValue() * 1000.0);
       if (!this.breaking) {
@@ -347,22 +474,26 @@ public class BedAura extends Module {
          if (hit == null) {
             return;
          }
-         this.requestRotation(pos);
-         this.runWithBestTool(() -> BlockBreakingUtil.startBreaking(hit));
+         this.currentBreakPos = pos.immutable();
+         this.miningState = state;
+         this.selectBestTool(state);
+         this.holdBestTool();
+         BlockBreakingUtil.startBreaking(hit);
          this.breaking = true;
          this.breakProgress = 0.0F;
          this.nextMineTime = now + delay;
+         // A normal START begins the cycle; progress starts on the following tick.
+         return;
       }
-      this.breakProgress += this.getBreakProgressPerTick(state);
-      this.breakProgress = Math.min(1.0F, this.breakProgress);
+      this.breakProgress = Math.min(1.0F, this.breakProgress + this.getBreakProgressPerTick(state));
+      minecraftClient.player.swing(InteractionHand.MAIN_HAND);
       int stage = Math.min(9, Math.max(0, (int)(this.breakProgress * 10.0F) - 1));
       minecraftClient.level.destroyBlockProgress(minecraftClient.player.getId(), pos, stage);
       this.updateProgressBar();
-      if ((!(this.breakProgress < 1.0F) || minecraftClient.level.getBlockState(pos).isAir()) && now >= this.nextMineTime) {
+      if (this.breakProgress >= 1.0F && now >= this.nextMineTime) {
          BlockHitResult hit = this.raycastOrFaceHit(pos);
          if (hit != null) {
-            this.requestRotation(pos);
-            this.runWithBestTool(() -> BlockBreakingUtil.breakInstantly(hit));
+            BlockBreakingUtil.breakInstantly(hit);
             this.nextMineTime = now + delay;
             this.finishCurrentBlock(pos);
          }
@@ -370,7 +501,8 @@ public class BedAura extends Module {
    }
 
    private void requestRotation(BlockPos pos) {
-      RotationUtils.rotationList.add(new Pair<>(this.rotationToBlock(pos), 2));
+      this.miningRotation = this.rotationToBlock(pos);
+      RotationUtils.rotationList.add(new Pair<>(this.miningRotation, 2));
    }
 
    private Rotation rotationToBlock(BlockPos pos) {
@@ -442,41 +574,27 @@ public class BedAura extends Module {
       }
    }
 
-   private void runWithBestTool(Runnable action) {
-      if (minecraftClient.player != null && minecraftClient.gameMode != null && this.autoTool.getValue()
-         && this.bestToolSlot != minecraftClient.player.getInventory().getSelectedSlot()) {
-         int previousSlot = minecraftClient.player.getInventory().getSelectedSlot();
-         minecraftClient.player.getInventory().setSelectedSlot(this.bestToolSlot);
-         minecraftClient.gameMode.ensureHasSentCarriedItem();
-         try {
-            action.run();
-         } finally {
-            minecraftClient.player.getInventory().setSelectedSlot(previousSlot);
+   private void holdBestTool() {
+      this.toolOwner = minecraftClient.player;
+      minecraftClient.player.getInventory().setSelectedSlot(this.bestToolSlot);
+      minecraftClient.gameMode.ensureHasSentCarriedItem();
+   }
+
+   private void restoreTool() {
+      if (this.toolOwner != null && minecraftClient.player == this.toolOwner && this.previousToolSlot >= 0
+         && this.toolOwner.getInventory().getSelectedSlot() == this.bestToolSlot) {
+         this.toolOwner.getInventory().setSelectedSlot(this.previousToolSlot);
+         if (minecraftClient.gameMode != null) {
             minecraftClient.gameMode.ensureHasSentCarriedItem();
          }
-      } else {
-         action.run();
       }
+      this.toolOwner = null;
+      this.previousToolSlot = -1;
+      this.toolSwitched = false;
    }
 
    private float getBreakProgressPerTick(BlockState state) {
-      if (minecraftClient.player == null || minecraftClient.level == null) {
-         return 0.0F;
-      }
-      BlockPos pos = this.currentBreakPos != null ? this.currentBreakPos : BlockPos.ZERO;
-      if (this.bestToolSlot >= 0 && this.bestToolSlot < 9) {
-         ItemStack stack = minecraftClient.player.getInventory().getItem(this.bestToolSlot);
-         if (!stack.isEmpty()) {
-            float speed = stack.getDestroySpeed(state);
-            if (speed > 1.0F && stack.isCorrectToolForDrops(state)) {
-               float hardness = state.getDestroySpeed(minecraftClient.level, pos);
-               if (hardness > 0.0F) {
-                  return speed / hardness / 30.0F;
-               }
-            }
-         }
-      }
-      return state.getDestroyProgress(minecraftClient.player, minecraftClient.level, pos);
+      return state.getDestroyProgress(minecraftClient.player, minecraftClient.level, this.currentBreakPos);
    }
 
    @EventHandler
@@ -507,11 +625,24 @@ public class BedAura extends Module {
    }
 
    private void resetCurrentBreak() {
+      synchronized (ServerPacketManager.packetQueue) {
+         this.breaking = false;
+         this.releaseVelocity();
+         this.velocityDelayExhausted = false;
+      }
+      this.restoreTool();
+      this.miningState = null;
       this.breakProgress = 0.0F;
       this.currentBreakPos = null;
-      this.breaking = false;
       this.bestToolSlot = minecraftClient.player == null ? 0 : minecraftClient.player.getInventory().getSelectedSlot();
       this.toolSwitched = false;
+   }
+
+   public void suspendMining() {
+      this.pendingBreakPos = null;
+      this.miningRotation = null;
+      this.resetBreaking();
+      this.targetBed = null;
    }
 
    private void resetBreaking() {

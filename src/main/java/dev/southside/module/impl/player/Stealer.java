@@ -5,6 +5,10 @@ import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
 import dev.southside.event.Stage;
 import dev.southside.event.events.MotionEvent;
+import dev.southside.event.events.RotationEvent;
+import dev.southside.manager.GameplayState;
+import dev.southside.module.impl.combat.KillAura;
+import dev.southside.module.impl.world.ChestAura;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.world.Scaffold;
@@ -100,14 +104,17 @@ public class Stealer extends Module {
       if (event.getPhase() == Stage.POST || mc.player == null || mc.level == null) {
          return;
       }
-      if (autoDisable.getValue()) {
-         if (!mc.player.isAlive()) {
-            setEnabled(false);
-            return;
-         }
-         if (mc.player.tickCount <= 1) {
-            setEnabled(false);
-         }
+      if (!GameplayState.canAct()) {
+         this.resetLooting();
+         if (autoDisable.getValue()) setEnabled(false);
+         return;
+      }
+      if (autoDisable.getValue() && mc.player.tickCount <= 1) {
+         setEnabled(false);
+         return;
+      }
+      if (this.interruptForCombat()) {
+         return;
       }
 
       Screen currentScreen = mc.screen;
@@ -129,6 +136,42 @@ public class Stealer extends Module {
          }
       }
       previousScreen = currentScreen;
+   }
+
+   @Override
+   public void onDisable() {
+      this.resetLooting();
+   }
+
+   public void resetLooting() {
+      this.previousScreen = null;
+      this.nextClickDelay = 0L;
+      saveIntervalTimer.reset();
+      closeDelayTimer.reset();
+   }
+
+   @EventHandler(priority = -150)
+   public void onRotation(RotationEvent event) {
+      this.interruptForCombat();
+   }
+
+   public boolean interruptForCombat() {
+      if (!GameplayState.canAct() || !(mc.screen instanceof ContainerScreen container)
+         || !this.isSupportedContainer(container)) {
+         return false;
+      }
+      KillAura aura = Southside.INSTANCE.getModuleManager().getModuleByClass(KillAura.class);
+      if (mc.player.hurtTime <= 0 && (aura == null || !aura.hasCombatTarget())) {
+         return false;
+      }
+      ChestAura chestAura = Southside.INSTANCE.getModuleManager().getModuleByClass(ChestAura.class);
+      if (chestAura != null) chestAura.pauseForCombat();
+      // An interrupted chest is still available to loot after combat.
+      Southside.INSTANCE.getChestTracker().openedChests.clear();
+      Southside.INSTANCE.getChestTracker().pendingOpenChests.clear();
+      mc.player.closeContainer();
+      this.resetLooting();
+      return true;
    }
 
    private boolean isSupportedContainer(ContainerScreen container) {

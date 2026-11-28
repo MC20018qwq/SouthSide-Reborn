@@ -247,6 +247,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
       at = {@At("HEAD")}
    )
    public void onSetWorldHead(ClientLevel clientWorld, CallbackInfo callbackInfo) {
+      dev.southside.manager.GameplayState.resetSession();
       Southside.INSTANCE.getEventBus().post(new SetWorldEvent(clientWorld));
       PlayerUtils.sprinting = false;
       PingSpoofManager.delayedPackets.clear();
@@ -502,6 +503,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClient {
    )
    public void onTickHead(CallbackInfo callbackInfo) {
       MinecraftTickTimerUtils.setMultiplier(1.0F);
+      dev.southside.manager.GameplayState.tick();
       Southside.INSTANCE.getEventBus().post(new TickEvent(Stage.PRE));
       PingSpoofManager.tick();
       ServerPacketManager.tick();
