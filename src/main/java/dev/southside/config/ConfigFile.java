@@ -10,6 +10,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 public class ConfigFile {
     public final String name;
@@ -25,7 +26,7 @@ public class ConfigFile {
         if (!file.isFile()) {
             return;
         }
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
             JsonElement data = JsonParser.parseReader(reader);
             if (data instanceof JsonNull) {
                 return;

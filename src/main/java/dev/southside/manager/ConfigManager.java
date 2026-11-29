@@ -7,6 +7,7 @@ import dev.southside.module.Module;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +36,7 @@ public class ConfigManager {
         for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
             configuration.add(module.mod.name, module.serialize());
         }
-        try (PrintWriter writer = new PrintWriter(new FileWriter(file))) {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(file, StandardCharsets.UTF_8))) {
             writer.println(Southside.GSON.toJson(configuration));
         }
         refreshConfigList();
