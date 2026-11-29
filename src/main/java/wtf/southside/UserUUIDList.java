@@ -1,6 +1,7 @@
 package wtf.southside;
 
 import dev.southside.bootstrap.WebsocketClient;
+import dev.southside.manager.ServerIdentityManager;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -65,6 +66,11 @@ public class UserUUIDList implements MinecraftInstance {
          return;
       }
 
-      connection.updateLocalPresence(client.player.getUUID().toString(), ClientSettings.ircAllowPvp.getValue());
+      java.util.UUID uuid = ServerIdentityManager.INSTANCE.presenceUuid();
+      if (uuid == null) {
+         connection.clearLocalPresence();
+      } else {
+         connection.updateLocalPresence(uuid.toString(), ClientSettings.ircAllowPvp.getValue());
+      }
    }
 }

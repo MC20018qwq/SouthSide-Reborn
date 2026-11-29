@@ -18,6 +18,7 @@ import dev.southside.utils.types.Rotation;
 import dev.southside.event.events.UnknownCustomPayloadEvent;
 import dev.southside.manager.ServerPacketManager;
 import dev.southside.manager.GameplayState;
+import dev.southside.manager.ServerIdentityManager;
 import dev.southside.mixininterfaces.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
 import java.util.Set;
@@ -35,6 +36,7 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
@@ -72,6 +74,12 @@ public class MixinClientPlayNetworkHandler {
    @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
    private void onNelPlayerList(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo callbackInfo) {
       NelSkins.onPlayerList((ClientPacketListener)(Object)this, packet);
+      ServerIdentityManager.INSTANCE.onPlayerInfo((ClientPacketListener)(Object)this, packet);
+   }
+
+   @Inject(method = "handlePlayerInfoRemove", at = @At("TAIL"))
+   private void onIdentityPlayerRemoved(ClientboundPlayerInfoRemovePacket packet, CallbackInfo callbackInfo) {
+      ServerIdentityManager.INSTANCE.onPlayerRemoved((ClientPacketListener)(Object)this, packet);
    }
 
    @Inject(method = "handlePlayerAbilities", at = @At(value = "INVOKE",

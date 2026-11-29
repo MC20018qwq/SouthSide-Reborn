@@ -9,6 +9,7 @@ import dev.southside.event.events.GameJoinPostEvent;
 import dev.southside.event.events.PacketEvent;
 import dev.southside.event.events.SendChatMessageEvent;
 import dev.southside.event.events.SetWorldEvent;
+import dev.southside.event.events.ServerSessionResetEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.render.NameProtect;
@@ -46,7 +47,8 @@ public final class IrcManager implements MinecraftInstance {
    }
 
    public static OnlineUser getSelfUser() {
-      return client.player == null ? null : findOnlineUser(client.player.getUUID().toString());
+      java.util.UUID uuid = ServerIdentityManager.INSTANCE.presenceUuid();
+      return client.player == null || uuid == null ? null : findOnlineUser(uuid.toString());
    }
 
    @EventHandler
@@ -65,6 +67,7 @@ public final class IrcManager implements MinecraftInstance {
 
    @EventHandler
    public void onAddEntity(AddEntityEvent event) {
+      if (event.entity instanceof Player player) ServerIdentityManager.INSTANCE.onPlayerAdded(player);
       if (NameProtect.isIrcProtectionActive() && event.entity instanceof Player player) {
          OnlineUser user = findOnlineUser(player.getUUID().toString());
          if (user != null) nameOverrides.put(user, player.getGameProfile().name());
@@ -94,11 +97,21 @@ public final class IrcManager implements MinecraftInstance {
 
    @EventHandler
    public void onGameJoin(GameJoinPostEvent event) {
+      ServerIdentityManager.INSTANCE.begin(client.getConnection());
       UserUUIDList.syncLocalPresence();
    }
 
    @EventHandler
+   public void onSessionReset(ServerSessionResetEvent event) {
+      ServerIdentityManager.INSTANCE.clear();
+      nameOverrides.clear();
+      WebsocketClient connection = WebsocketClient.getInstance();
+      if (connection.isConnected()) connection.clearLocalPresence();
+   }
+
+   @EventHandler
    public void onDisconnect(DisconnectEvent event) {
+      ServerIdentityManager.INSTANCE.disconnect();
       WebsocketClient connection = WebsocketClient.getInstance();
       if (connection.isConnected()) {
          connection.clearLocalPresence();
