@@ -7,15 +7,14 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import dev.southside.Southside;
+import dev.southside.config.ConfigJson;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -37,7 +36,7 @@ public final class TextReplace extends Module {
       super.initialize();
       this.registerToggleListener(enabled -> {
          try {
-            Southside.INSTANCE.getModuleManager().saveToFile();
+            Southside.INSTANCE.getModuleManager().getConfigStore().saveCurrent();
          } catch (IOException exception) {
             Southside.LOGGER.error("Failed to save TextReplace module state", exception);
          }
@@ -126,17 +125,6 @@ public final class TextReplace extends Module {
    private static void writeReplacements(Map<String, String> replacements) throws IOException {
       JsonObject rules = new JsonObject();
       replacements.forEach(rules::addProperty);
-      Files.createDirectories(REPLACEMENTS_FILE.getParent());
-      Path temporary = Files.createTempFile(REPLACEMENTS_FILE.getParent(), "textreplace-", ".tmp");
-      try {
-         Files.writeString(temporary, Southside.GSON.toJson(rules) + System.lineSeparator(), StandardCharsets.UTF_8);
-         try {
-            Files.move(temporary, REPLACEMENTS_FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-         } catch (AtomicMoveNotSupportedException exception) {
-            Files.move(temporary, REPLACEMENTS_FILE, StandardCopyOption.REPLACE_EXISTING);
-         }
-      } finally {
-         Files.deleteIfExists(temporary);
-      }
+      ConfigJson.write(REPLACEMENTS_FILE, Southside.GSON, rules);
    }
 }

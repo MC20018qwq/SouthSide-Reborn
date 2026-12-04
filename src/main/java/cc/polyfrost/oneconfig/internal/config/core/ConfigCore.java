@@ -28,20 +28,25 @@ package cc.polyfrost.oneconfig.internal.config.core;
 
 import cc.polyfrost.oneconfig.config.data.Mod;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
+import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.hud.HudCore;
+import dev.southside.Southside;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 public class ConfigCore {
     public static List<Mod> mods = new ArrayList<>();
 
     public static void saveAll() {
-        for (Mod modData : mods) {
-            modData.config.save();
+        try {
+            Southside.INSTANCE.getModuleManager().getConfigStore().saveCurrent();
+        } catch (IOException exception) {
+            Southside.LOGGER.error("Failed to save running module configuration", exception);
         }
+        Preferences.getInstance().save();
+        OneConfigConfig.getInstance().save();
     }
 
     public static void reInitAll() {
@@ -68,15 +73,5 @@ public class ConfigCore {
         mods.removeAll(ConfigCore.mods);
         ConfigCore.mods.addAll(mods.stream().sorted().collect(Collectors.toList()));
         OneConfigConfig.getInstance().save();
-    }
-
-    static {
-        Executors.newSingleThreadScheduledExecutor()
-                .scheduleAtFixedRate(
-                        ConfigCore::saveAll,
-                        0,
-                        30,
-                        TimeUnit.SECONDS
-                );
     }
 }

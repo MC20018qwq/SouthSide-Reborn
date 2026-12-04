@@ -46,7 +46,7 @@ import cc.polyfrost.oneconfig.gui.pages.Page;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
-import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
+import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import cc.polyfrost.oneconfig.internal.renderer.NanoVGHelperImpl;
 import cc.polyfrost.oneconfig.libs.universal.UResolution;
 import cc.polyfrost.oneconfig.platform.Platform;
@@ -61,7 +61,6 @@ import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
 import cc.polyfrost.oneconfig.events.EventManager;
 import dev.southside.event.Stage;
-import dev.southside.Southside;
 import dev.southside.input.TextInputManager;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import dev.southside.orbit.EventHandler;
@@ -120,7 +119,7 @@ public class OneConfigGui extends OneUIScreen {
         super.initScreen(width, height);
         if (!screenOpen) {
             screenOpen = true;
-            saveRunningConfiguration();
+            ConfigCore.saveAll();
         }
         if (currentPage == null) {
             currentPage = new ModsPage(0);
@@ -609,7 +608,7 @@ public class OneConfigGui extends OneUIScreen {
             shouldDisplayHud = finished && Preferences.INSTANCE.guiOpenAnimation.getValue()
                     && Preferences.INSTANCE.guiClosingAnimation.getValue();
             if (!shouldDisplayHud) animationScaleFactor = transparencyFactor = 0;
-            saveRunningConfiguration();
+            ConfigCore.saveAll();
             super.onScreenClose();
         }
     }
@@ -622,16 +621,6 @@ public class OneConfigGui extends OneUIScreen {
         } finally {
             super.removed();
         }
-    }
-
-    private void saveRunningConfiguration() {
-        try {
-            Southside.INSTANCE.getModuleManager().saveToFile();
-        } catch (java.io.IOException exception) {
-            Southside.LOGGER.error("Failed to save running configuration at ClickGUI transition", exception);
-        }
-        Preferences.INSTANCE.save();
-        OneConfigConfig.getInstance().save();
     }
 
     @EventHandler

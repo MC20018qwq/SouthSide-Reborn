@@ -39,7 +39,11 @@ import cc.polyfrost.oneconfig.events.event.ShutdownEvent;
 import cc.polyfrost.oneconfig.internal.config.compatibility.forge.ForgeCompat;
 import dev.southside.orbit.EventHandler;
 import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
+import dev.southside.Southside;
+import dev.southside.event.Stage;
+import dev.southside.event.events.TickEvent;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,6 +51,9 @@ public class OneConfig {
    public static final OneConfig INSTANCE = new OneConfig();
    public static final Logger LOGGER = LogManager.getLogger("OneConfig");
    public static boolean initialized = false;
+
+   private static final long SAVE_INTERVAL = TimeUnit.SECONDS.toNanos(30);
+   private long lastSave;
 
    public OneConfig() {
       EventManager.INSTANCE.register(this);
@@ -74,11 +81,22 @@ public class OneConfig {
       }
 
       finish();
+      lastSave = System.nanoTime();
+   }
+
+   @EventHandler
+   public void onTick(TickEvent event) {
+      if (!initialized || event.getState() != Stage.POST || Southside.INSTANCE.shutdownStarted.get()) return;
+      long now = System.nanoTime();
+      if (now - lastSave >= SAVE_INTERVAL) {
+         lastSave = now;
+         ConfigCore.saveAll();
+      }
    }
 
    @EventHandler
    public void onShutdown(ShutdownEvent event) {
-      ConfigCore.saveAll();
+      if (initialized) ConfigCore.saveAll();
    }
 
    private static void finish() {

@@ -40,7 +40,6 @@ import dev.southside.utils.render.MeshBuilder;
 import cc.polyfrost.oneconfig.renderer.font.FontHelper;
 import dev.southside.world.ChestTracker;
 import java.io.File;
-import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
 import java.util.concurrent.Executors;
@@ -90,17 +89,11 @@ public class Southside implements MinecraftInstance {
          return;
       }
 
-      try {
-         if (this.moduleManager != null) this.moduleManager.saveToFile();
-      } catch (IOException exception) {
-         Southside.LOGGER.error("Unexpected error in Southside", exception);
-      }
-
+      EventManager.INSTANCE.postShutdownEvent();
       dev.southside.netease.NelService.getInstance().shutdown();
       WebsocketClient.getInstance().disconnect();
       this.scheduler.shutdownNow();
       NanoVgCleanup.shutdown();
-      EventManager.INSTANCE.postShutdownEvent();
    }
 
    public ChestTracker getChestTracker() {
@@ -201,8 +194,7 @@ public class Southside implements MinecraftInstance {
    private void initializeManagers() {
       this.moduleManager = new ModuleManager();
       this.moduleManager.init();
-      this.configManager = new ConfigManager();
-      this.configManager.refreshConfigList();
+      this.configManager = new ConfigManager(moduleManager.getConfigStore());
       this.commandManager = new CommandManager();
       this.commandManager.init();
       this.friendManager = new FriendManager();

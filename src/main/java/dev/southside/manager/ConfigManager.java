@@ -1,83 +1,61 @@
 package dev.southside.manager;
 
-import com.google.gson.JsonObject;
 import dev.southside.Southside;
-import dev.southside.config.ConfigFile;
-import dev.southside.module.Module;
-import java.io.File;
-import java.io.FileWriter;
+import dev.southside.config.ModuleConfigStore;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 public class ConfigManager {
     private static final String FILE_EXTENSION = ".json";
-    public static final File configDirectory = Southside.DIRECTORY.toPath().resolve("configs").toFile();
-    public final List<ConfigFile> configs = new ArrayList<>();
+    private final Path directory = Southside.DIRECTORY.toPath().resolve("configs");
+    private final ModuleConfigStore store;
 
-    public ConfigManager() {
-        if (!configDirectory.exists()) {
-            configDirectory.mkdirs();
+    public ConfigManager(ModuleConfigStore store) {
+        this.store = store;
+        try {
+            Files.createDirectories(directory);
+        } catch (IOException e) {
+            Southside.LOGGER.error("Cannot create preset directory {}", directory, e);
         }
+    }
+
+    private Path presetFile(String name) {
+        Path filename = Path.of(name + FILE_EXTENSION);
+        if (name.isBlank() || !filename.toString().equals(name + FILE_EXTENSION) || !filename.equals(filename.getFileName())) {
+            throw new IllegalArgumentException("Expected a preset name, not a path: " + name);
+        }
+        return directory.resolve(filename);
     }
 
     public void saveConfig(String name) throws IOException {
-        File file = new File(configDirectory, name + FILE_EXTENSION);
-        if (!file.exists() || !file.isFile()) {
-            file.createNewFile();
-        }
-
-        JsonObject configuration = new JsonObject();
-        for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-            configuration.add(module.mod.name, module.serialize());
-        }
-        try (PrintWriter writer = new PrintWriter(new FileWriter(file, StandardCharsets.UTF_8))) {
-            writer.println(Southside.GSON.toJson(configuration));
-        }
-        refreshConfigList();
-    }
-
-    public void deleteConfig(String name) {
-        File file = new File(configDirectory, name + FILE_EXTENSION);
-        if (file.exists() && file.isFile() && file.delete()) {
-            configs.removeIf(config -> config.file.getName().equals(name + FILE_EXTENSION));
-        }
-    }
-
-    public void refreshConfigList() {
-        configs.clear();
-        try (Stream<Path> paths = Files.list(configDirectory.toPath())) {
-            paths.forEach(this::registerConfigFile);
-        } catch (IOException exception) {
-            Southside.LOGGER.error("Unexpected error in ConfigManager", exception);
-        }
-    }
-
-    private void registerConfigFile(Path path) {
-        File file = path.toFile();
-        String fileName = file.getName();
-        if (file.isFile() && fileName.endsWith(FILE_EXTENSION)) {
-            String name = fileName.substring(0, fileName.length() - FILE_EXTENSION.length());
-            configs.add(new ConfigFile(name, file));
-        }
+        store.saveSnapshot(presetFile(name));
     }
 
     public void loadConfig(String name) throws IOException {
-        for (ConfigFile config : configs) {
-            if (config.name.equals(name)) {
-                config.loadFromDisk();
-                return;
-            }
+        store.loadPreset(presetFile(name));
+    }
+
+    public void deleteConfig(String name) throws IOException {
+        Path file = presetFile(name);
+        if (!Files.isRegularFile(file)) throw new IOException("Not a preset file: " + file);
+        Files.delete(file);
+    }
+
+    public List<String> listConfigs() throws IOException {
+        try (var paths = Files.list(directory)) {
+            return paths.filter(Files::isRegularFile).map(path -> path.getFileName().toString())
+                    .filter(name -> name.endsWith(FILE_EXTENSION))
+                    .map(name -> name.substring(0, name.length() - FILE_EXTENSION.length())).sorted().toList();
         }
     }
 
     public boolean configFileExists(String name) {
-        File file = new File(configDirectory, name + FILE_EXTENSION);
-        return file.exists() && file.isFile();
+        try {
+            return Files.isRegularFile(presetFile(name));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 }

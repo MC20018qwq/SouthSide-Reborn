@@ -6,10 +6,9 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.southside.Southside;
 import dev.southside.command.Command;
 import dev.southside.command.argument.ConfigArgumentType;
-import dev.southside.config.ConfigFile;
+import java.io.IOException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.SharedSuggestionProvider;
-import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 
 public class ConfigCommand extends Command {
    public ConfigCommand() {
@@ -17,14 +16,14 @@ public class ConfigCommand extends Command {
    }
 
    private int deleteConfig(CommandContext<SharedSuggestionProvider> context) {
-      Southside.INSTANCE.getConfigManager().refreshConfigList();
       String name = context.getArgument("name", String.class);
 
       try {
          Southside.INSTANCE.getConfigManager().deleteConfig(name);
          this.sendChatGrayPlaceholder("成功删除参数 " + name + ".");
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder("Error: " + exception);
+         this.sendChatErrorPlaceholder("Error: " + exception.getMessage());
+         return 0;
       }
 
       return SINGLE_SUCCESS;
@@ -37,22 +36,22 @@ public class ConfigCommand extends Command {
          Southside.INSTANCE.getConfigManager().saveConfig(name);
          this.sendChatGrayPlaceholder("成功保存参数 " + name + ".");
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder("Error: " + exception);
+         this.sendChatErrorPlaceholder("Error: " + exception.getMessage());
+         return 0;
       }
 
       return SINGLE_SUCCESS;
    }
 
    private int loadConfig(CommandContext<SharedSuggestionProvider> context) {
-      Southside.INSTANCE.getConfigManager().refreshConfigList();
       String name = context.getArgument("name", String.class);
 
       try {
-         ConfigCore.saveAll();
          Southside.INSTANCE.getConfigManager().loadConfig(name);
          this.sendChatGrayPlaceholder("成功加载参数 " + name + ".");
       } catch (Exception exception) {
-         this.sendChatErrorPlaceholder("Error: " + exception);
+         this.sendChatErrorPlaceholder("Error: " + exception.getMessage());
+         return 0;
       }
 
       return SINGLE_SUCCESS;
@@ -67,11 +66,15 @@ public class ConfigCommand extends Command {
    }
 
    private int listConfigs(CommandContext<SharedSuggestionProvider> context) {
-      Southside.INSTANCE.getConfigManager().refreshConfigList();
       this.sendChatPrefix("------Configs------");
 
-      for (ConfigFile configFile : Southside.INSTANCE.getConfigManager().configs) {
-         this.sendChatInfo(ChatFormatting.RED + configFile.name);
+      try {
+         for (String name : Southside.INSTANCE.getConfigManager().listConfigs()) {
+            this.sendChatInfo(ChatFormatting.RED + name);
+         }
+      } catch (IOException exception) {
+         this.sendChatErrorPlaceholder("Error: " + exception.getMessage());
+         return 0;
       }
 
       return SINGLE_SUCCESS;

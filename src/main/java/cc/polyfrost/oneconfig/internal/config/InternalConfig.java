@@ -31,19 +31,17 @@ import cc.polyfrost.oneconfig.config.data.Mod;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.southside.Southside;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import dev.southside.config.ConfigJson;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 public abstract class InternalConfig extends Config {
     protected final transient Gson gson;
     protected final File configFile;
+    private transient boolean preserveOriginal;
 
     public InternalConfig(String title, String configFile) {
         super(new Mod(title, null));
@@ -64,17 +62,12 @@ public abstract class InternalConfig extends Config {
 
     @Override
     public JsonObject save() {
+        if (preserveOriginal) return new JsonObject();
         try {
-            if (!configFile.exists()) {
-                configFile.createNewFile();
-            }
-        } catch (IOException ignored) {
-        }
-
-        try (BufferedWriter writer = Files.newBufferedWriter(configFile.toPath(), StandardCharsets.UTF_8)) {
-            writer.write(gson.toJson(saveConfig(new JsonObject(), this)));
+            JsonObject snapshot = saveConfig(new JsonObject(), this);
+            ConfigJson.write(configFile.toPath(), gson, snapshot);
         } catch (Exception exception) {
-            exception.printStackTrace();
+            logger.error("Cannot save {}", configFile, exception);
         }
         return new JsonObject();
     }
@@ -86,13 +79,16 @@ public abstract class InternalConfig extends Config {
     @Override
     public void load(JsonObject ignored) {
         Path path = configFile.toPath();
-        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            JsonObject config = JsonParser.parseReader(reader).getAsJsonObject();
-            parseConfig(config, this);
+        try {
+            parseConfig(ConfigJson.read(path), this);
         } catch (Exception exception) {
-            exception.printStackTrace();
-            File file = path.toFile();
-            file.renameTo(new File(file.getParentFile(), file.getName() + ".corrupted"));
+            logger.error("Cannot load {}", path, exception);
+            try {
+                Files.move(path, path.resolveSibling(path.getFileName() + ".corrupted"));
+            } catch (IOException backupFailure) {
+                preserveOriginal = true;
+                logger.error("Could not back up {}; leaving the original untouched", path, backupFailure);
+            }
         }
     }
 }

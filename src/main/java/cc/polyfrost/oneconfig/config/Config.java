@@ -123,9 +123,9 @@ public class Config {
       this.logger.trace("Reinitializing config for {}...", this.mod.name);
       if (this instanceof Module module) {
          try {
-            Southside.INSTANCE.getModuleManager().loadModulesFromFile(List.of(module));
+            Southside.INSTANCE.getModuleManager().getConfigStore().reload(module);
          } catch (IOException ioException) {
-            ioException.printStackTrace();
+            this.logger.error("Cannot reload {}", this.mod.name, ioException);
          }
       } else {
          this.initialize();
@@ -143,15 +143,11 @@ public class Config {
 
    public JsonObject save() {
       this.logger.trace("Saving config for {}...", this.mod.name);
-      JsonObject output = new JsonObject();
-
       try {
-         saveConfig(output, this);
+         return saveConfig(new JsonObject(), this);
       } catch (Exception exception) {
-         exception.printStackTrace();
+         throw new IllegalStateException("Cannot serialize " + this.mod.name, exception);
       }
-
-      return output;
    }
 
    public void load(JsonObject root) {
@@ -161,7 +157,7 @@ public class Config {
          JsonObject moduleObject = root.getAsJsonObject(this.mod.name);
          parseConfig(moduleObject, this);
       } catch (Exception exception) {
-         exception.printStackTrace();
+         throw new IllegalArgumentException("Invalid settings for " + this.mod.name + ": " + exception.getMessage(), exception);
       }
    }
 

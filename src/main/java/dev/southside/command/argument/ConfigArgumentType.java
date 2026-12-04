@@ -8,9 +8,10 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.southside.Southside;
+import java.io.IOException;
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
@@ -19,11 +20,6 @@ public class ConfigArgumentType implements ArgumentType<String> {
    private static final DynamicCommandExceptionType UNKNOWN_CONFIG = new DynamicCommandExceptionType(
       name -> Component.literal("Config with name " + name + " doesn't exist.")
    );
-   private static final Collection<String> EXAMPLES = Southside.INSTANCE.getConfigManager().configs.stream()
-      .limit(3L)
-      .map(config -> config.name)
-      .collect(Collectors.toList());
-
    private ConfigArgumentType() {
    }
 
@@ -46,11 +42,15 @@ public class ConfigArgumentType implements ArgumentType<String> {
 
    @Override
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-      return SharedSuggestionProvider.suggest(Southside.INSTANCE.getConfigManager().configs.stream().map(config -> config.name), builder);
+      try {
+         return SharedSuggestionProvider.suggest(Southside.INSTANCE.getConfigManager().listConfigs(), builder);
+      } catch (IOException e) {
+         return Suggestions.empty();
+      }
    }
 
    @Override
    public Collection<String> getExamples() {
-      return EXAMPLES;
+      return List.of("default");
    }
 }

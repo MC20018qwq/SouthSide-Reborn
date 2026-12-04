@@ -208,8 +208,6 @@ public abstract class Module extends Config implements ChatLogger, JsonSerializa
       if (jsonObject.has(this.mod.name)) {
          this.load(jsonObject);
       }
-      Mod descriptor = this.mod;
-      this.generateOptionList(this, this.mod.defaultPage, descriptor);
       return this;
    }
 

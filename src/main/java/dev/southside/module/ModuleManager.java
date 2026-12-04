@@ -1,10 +1,7 @@
 package dev.southside.module;
 
 import cc.polyfrost.oneconfig.config.Config;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import dev.southside.config.ModuleConfigStore;
 import dev.southside.Southside;
 import dev.southside.gui.hud.ArrayListHud;
 import dev.southside.module.impl.client.ClientSettings;
@@ -132,10 +129,6 @@ import dev.southside.module.impl.world.EntityEditor;
 import dev.southside.module.impl.world.FastPlace;
 import dev.southside.module.impl.world.LightningTracker;
 import dev.southside.module.impl.world.Scaffold;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,8 +138,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 
 public class ModuleManager {
-   public static File MODULES_FILE = Southside.DIRECTORY.toPath().resolve("module.json").toFile();
-   public List<Module> modules = new ArrayList<>();
+   public final List<Module> modules = new ArrayList<>();
+   private final ModuleConfigStore configStore = new ModuleConfigStore(Southside.DIRECTORY.toPath().resolve("module.json"), modules);
    private final Map<Class<?>, Module> modulesByClass = new ConcurrentHashMap<>();
 
    public void init() {
@@ -278,56 +271,42 @@ public class ModuleManager {
       this.registerModule(new FakerVSBin());
       this.registerModule(new InventoryHUD());
 
-       for (Module module : this.modules) {
-           module.mod.config = module;
-           boolean enabledByDefault = module.isEnabledByDefault();
-           if (enabledByDefault) {
-               module.setEnabled(true);
-           }
-       }
-
-      try {
-         this.loadFromFile();
-      } catch (IOException e) {
-         Southside.LOGGER.error("Failed to load module configuration", e);
+      for (Module module : this.modules) {
+         module.mod.config = module;
+         if (module.isEnabledByDefault()) module.setEnabled(true);
       }
 
-       for (Module module : this.modules) {
-           module.initialize();
-           module.initPostRunnable();
-       }
+      try {
+         configStore.restore(getModuleByClass(TextReplace.class)::loadReplacements);
+      } catch (IOException e) {
+         Southside.LOGGER.error("Failed to restore module configuration", e);
+      }
+
+      for (Module module : this.modules) {
+         module.generateOptionList(module, module.mod.defaultPage, module.mod);
+      }
+      for (Module module : this.modules) {
+         module.initialize();
+         module.initPostRunnable();
+      }
    }
 
-   public static void loadModuleFromJson(JsonObject configuration, Module module) {
-      module.deserialize(configuration);
+   public ModuleConfigStore getConfigStore() {
+      return configStore;
    }
 
    public static boolean hasExactClass(Class<?> moduleClass, Module module) {
       return module.getClass().equals(moduleClass);
    }
 
+   public <T extends Module> T findModuleByClass(Class<T> moduleClass) {
+      return moduleClass.cast(this.modulesByClass.get(moduleClass));
+   }
+
    public <T extends Module> T getModuleByClass(Class<T> moduleClass) {
       Module module = this.modulesByClass.get(moduleClass);
       if (module == null) throw new NoSuchElementException("Module not registered: " + moduleClass.getName());
       return moduleClass.cast(module);
-   }
-
-   public synchronized void saveToFile() throws IOException {
-      if (!MODULES_FILE.exists()) {
-         MODULES_FILE.createNewFile();
-      }
-
-      JsonObject moduleConfigurations = new JsonObject();
-
-      for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
-         JsonObject moduleConfiguration = module.serialize();
-         moduleConfigurations.add(module.mod.name, moduleConfiguration);
-      }
-
-      try (FileWriter writer = new FileWriter(MODULES_FILE)) {
-         writer.write(Southside.GSON.toJson(moduleConfigurations));
-         writer.write(System.lineSeparator());
-      }
    }
 
    public static boolean matchesName(String name, Module module) {
@@ -349,37 +328,6 @@ public class ModuleManager {
 
    public static boolean isInCategory(Category category, Module module) {
       return module.getCategory() == category;
-   }
-
-   public static void loadFromJsonElement(JsonElement configurationData, Module module) {
-      JsonObject moduleConfigurations = configurationData.getAsJsonObject();
-      if (moduleConfigurations.has(module.mod.name)) {
-         module.load(moduleConfigurations);
-      }
-   }
-
-   public void loadFromFile() throws IOException {
-      JsonObject moduleConfigurations = new JsonObject();
-      try {
-         if (!MODULES_FILE.exists()) {
-            this.saveToFile();
-         }
-
-         try (BufferedReader reader = new BufferedReader(new FileReader(MODULES_FILE))) {
-            JsonElement configurationData = JsonParser.parseReader(reader);
-            if (configurationData instanceof JsonNull) {
-               return;
-            }
-            moduleConfigurations = configurationData.getAsJsonObject();
-         }
-      } finally {
-         this.getModuleByClass(TextReplace.class).loadReplacements(moduleConfigurations);
-      }
-
-      for (Module module : this.modules) {
-         loadModuleFromJson(moduleConfigurations, module);
-      }
-      this.saveToFile();
    }
 
    public void registerModule(Module module) {
@@ -405,12 +353,5 @@ public class ModuleManager {
 
    public List getEnabledModules() {
       return this.modules.stream().filter(Config::isEnabled).toList();
-   }
-
-   public void loadModulesFromFile(List<Module> modules) throws IOException {
-      JsonElement configurationData = JsonParser.parseReader(new BufferedReader(new FileReader(MODULES_FILE)));
-      if (!(configurationData instanceof JsonNull)) {
-         modules.forEach(module -> loadFromJsonElement(configurationData, module));
-      }
    }
 }
