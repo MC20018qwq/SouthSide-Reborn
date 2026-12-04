@@ -80,7 +80,7 @@ public class HudGui extends UScreen implements GuiPause {
          getHudsInRegion(selectX, selectY, mouseX, mouseY);
       } else if (isScaling && editingHuds.size() == 1) {
          renderer.setupAndDraw(vg -> {
-            Hud hud = (Hud)editingHuds.keySet().toArray()[0];
+            Hud hud = editingHuds.keySet().iterator().next();
             Position position = hud.position.getValue();
             float snappedX = getXSnapping(vg, lineWidth, mouseX, position.getWidth(), false);
             float scale = (snappedX - position.getX()) / (position.getWidth() / hud.getScale());
@@ -89,63 +89,58 @@ public class HudGui extends UScreen implements GuiPause {
       }
 
       float scaleFactor = UResolution.getScaleFactor();
+      boolean hasHud = false;
       for (Hud hud : HudCore.huds.values()) {
-         if (!hud.isEnabled()) {
-            continue;
-         }
-
-         Position position = hud.position.getValue();
+         if (!hud.isEnabled()) continue;
          hud.drawAll(context, matrices, true);
-         if (editingHuds.containsKey(hud)) {
-            renderer.setupAndDraw(vg -> renderer.drawText(
-               vg, position.anchor.toString(), (position.getX() + 2.0F) * scaleFactor,
-               (position.getY() - 6.0F) * scaleFactor, -16777216, 10.0F * scaleFactor, Fonts.MINECRAFT_REGULAR
-            ));
-            renderer.setupAndDraw(true, vg -> renderer.drawRect(
-               vg, position.getX(), position.getY(), position.getWidth(), position.getHeight(), new Color(0, 128, 128, 60).getRGB()
-            ));
-         }
-         if (hud.isLocked()) {
-            renderer.setupAndDraw(true, vg -> renderer.drawRect(
-               vg, position.getX(), position.getY(), position.getWidth(), position.getHeight(), new Color(238, 36, 36, 60).getRGB()
-            ));
-         }
-
-         renderer.setupAndDraw(vg -> drawSelectionBorder(renderer, position, scaleFactor, lineWidth, vg));
-         if (editingHuds.containsKey(hud) && editingHuds.size() == 1) {
-            renderer.setupAndDraw(true, vg -> renderer.drawRect(
-               vg, position.getRightX() - 4.0F, position.getBottomY() - 4.0F, 8.0F, 8.0F, new Color(0, 128, 128, 200).getRGB()
-            ));
-         }
+         hasHud = true;
       }
-
-      if (isSelecting) {
-         renderer.setupAndDraw(true, vg -> renderer.drawRect(
-            vg, selectX, selectY, mouseX - selectX, mouseY - selectY, new Color(0, 0, 255, 100).getRGB()
-         ));
-      }
+      if (!hasHud && !isSelecting) return;
+      // Paint editor annotations above the previews, together in framebuffer coordinates.
+      renderer.setupAndDraw(vg -> {
+         for (Hud hud : HudCore.huds.values()) {
+            if (!hud.isEnabled()) continue;
+            Position position = hud.position.getValue();
+            float x = position.getX() * scaleFactor, y = position.getY() * scaleFactor;
+            float w = position.getWidth() * scaleFactor, h = position.getHeight() * scaleFactor;
+            boolean selected = editingHuds.containsKey(hud);
+            if (selected) {
+               renderer.drawText(vg, position.anchor.toString(), x + 2.0F * scaleFactor, y - 6.0F * scaleFactor,
+                  0xFF000000, 10.0F * scaleFactor, Fonts.MINECRAFT_REGULAR);
+               renderer.drawRect(vg, x, y, w, h, 0x3C008080);
+            }
+            if (hud.isLocked()) renderer.drawRect(vg, x, y, w, h, 0x3CEE2424);
+            drawSelectionBorder(renderer, position, scaleFactor, lineWidth, vg);
+            if (selected && editingHuds.size() == 1) {
+               renderer.drawRect(vg, x + w - 4.0F * scaleFactor, y + h - 4.0F * scaleFactor,
+                  8.0F * scaleFactor, 8.0F * scaleFactor, 0xC8008080);
+            }
+         }
+         if (isSelecting) renderer.drawRect(vg, selectX * scaleFactor, selectY * scaleFactor,
+            (mouseX - selectX) * scaleFactor, (mouseY - selectY) * scaleFactor, 0x640000FF);
+      });
    }
 
    private static void drawSelectionBorder(NanoVGHelper renderer, Position position, float scale, int lineWidth, long vg) {
       renderer.drawLine(
          vg, position.getX() * scale - lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
          position.getRightX() * scale + lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
-         lineWidth, new Color(255, 255, 255).getRGB()
+         lineWidth, 0xFFFFFFFF
       );
       renderer.drawLine(
          vg, position.getX() * scale - lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
          position.getRightX() * scale + lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
-         lineWidth, new Color(255, 255, 255).getRGB()
+         lineWidth, 0xFFFFFFFF
       );
       renderer.drawLine(
          vg, position.getX() * scale - lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
          position.getX() * scale - lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
-         lineWidth, new Color(255, 255, 255).getRGB()
+         lineWidth, 0xFFFFFFFF
       );
       renderer.drawLine(
          vg, position.getRightX() * scale + lineWidth / 2.0F, position.getY() * scale - lineWidth / 2.0F,
          position.getRightX() * scale + lineWidth / 2.0F, position.getBottomY() * scale + lineWidth / 2.0F,
-         lineWidth, new Color(255, 255, 255).getRGB()
+         lineWidth, 0xFFFFFFFF
       );
    }
 
@@ -172,7 +167,7 @@ public class HudGui extends UScreen implements GuiPause {
       isSelecting = false;
       isScaling = false;
       if (editingHuds.size() == 1) {
-         Position position = ((Hud)editingHuds.keySet().toArray()[0]).position.getValue();
+         Position position = (editingHuds.keySet().iterator().next()).position.getValue();
          if (mouseX >= (position.getRightX() - 7.0F) && mouseX <= (position.getRightX() + 7.0F)
             && mouseY >= (position.getBottomY() - 7.0F) && mouseY <= (position.getBottomY() + 7.0F)) {
             isScaling = true;

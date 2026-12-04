@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -50,14 +49,13 @@ public class DragonWingsFeatureRenderer extends RenderLayer<AvatarRenderState, P
          float modelScale = 1.2F;
          matrices.scale(modelScale, modelScale, modelScale);
          float phase = (float)(System.currentTimeMillis() % 1000L) / 1000.0F;
-         int color = Color.getHSBColor(phase, 0.8F, 1.0F).getRGB();
-         // Each submission owns its animated model; later entities cannot overwrite it.
-         WingModel snapshot = new WingModel();
-         snapshot.applyWingAnimation(phase * (float)Math.PI * 2.0F);
-         var type = net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(WINGS_TEXTURE);
-         collector.submitModelPart(snapshot.root(), matrices, type, light, OverlayTexture.NO_OVERLAY, null, color, null);
+         int color = Color.HSBtoRGB(phase, 0.8F, 1.0F);
+         // Queue the phase, not a mutable pose: the world and paper doll may draw at different times.
+         Float animationPhase = phase * (float)Math.PI * 2.0F;
+         var type = this.wingsModel.renderType(WINGS_TEXTURE);
+         collector.submitModel(this.wingsModel, animationPhase, matrices, type, light, OverlayTexture.NO_OVERLAY, color, null, 0, null);
          matrices.scale(-1.0F, 1.0F, 1.0F);
-         collector.submitModelPart(snapshot.root(), matrices, type, light, OverlayTexture.NO_OVERLAY, null, color, null);
+         collector.submitModel(this.wingsModel, animationPhase, matrices, type, light, OverlayTexture.NO_OVERLAY, color, null, 0, null);
          matrices.popPose();
       }
    }

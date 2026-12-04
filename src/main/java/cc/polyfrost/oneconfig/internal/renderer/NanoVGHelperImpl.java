@@ -58,6 +58,7 @@ import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.system.MemoryStack;
 
 public final class NanoVGHelperImpl implements NanoVGHelper {
    public long nvgContext = NanoVgCleanup.nvgContextHandle;
@@ -375,54 +376,39 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    @Override
    public void drawTextWithFormatting(long vg, String text, float x, float y, int color, float size, Font font) {
-      float offset = 0F;
-      int currentColor = color;
-      for (int i = 0; i < text.length(); i++) {
-         String s = String.valueOf(text.charAt(i));
-         if (s.equals("§") && i + 1 < text.length()) {
-            int colorIndex = "0123456789abcdefklmnor".indexOf(text.charAt(i + 1));
-            if (colorIndex != -1) {
-               switch (colorIndex) {
-                  case 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 -> {
-                     currentColor = dev.southside.utils.color.ColorUtil.withAlphaInt(ColorCodes.colorCode[colorIndex], 255);
-                  }
-                  case 21 -> {
-                     currentColor = color;
-                  }
-               }
-               i++;
-               continue;
-            }
-         }
-         this.drawText(vg, s, x + offset, y, currentColor, size, font);
-         offset += this.getTextWidth(vg, s, size, font);
-      }
+      drawFormattedRuns(vg, text, x, y, color, size, font, NanoVG.NVG_ALIGN_MIDDLE);
    }
 
    @Override
    public void drawRawTextWithFormatting(long vg, String text, float x, float y, int color, float size, Font font) {
-      float offset = 0F;
-      int currentColor = color;
-      for (int i = 0; i < text.length(); i++) {
-         String s = String.valueOf(text.charAt(i));
-         if (s.equals("§") && i + 1 < text.length()) {
-            int colorIndex = "0123456789abcdefklmnor".indexOf(text.charAt(i + 1));
-            if (colorIndex != -1) {
-               switch (colorIndex) {
-                  case 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 -> {
-                     currentColor = dev.southside.utils.color.ColorUtil.withAlphaInt(ColorCodes.colorCode[colorIndex], 255);
-                  }
-                  case 21 -> {
-                     currentColor = color;
-                  }
-               }
-               i++;
-               continue;
-            }
+      drawFormattedRuns(vg, text, x, y, color, size, font, NanoVG.NVG_ALIGN_TOP);
+   }
+
+   private void drawFormattedRuns(long vg, String text, float x, float y, int color, float size, Font font, int align) {
+      if (text.isEmpty()) return;
+      NanoVG.nvgFontSize(vg, size);
+      NanoVG.nvgFontFace(vg, font.getName());
+      NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | align);
+      try (var stack = MemoryStack.stackPush()) {
+         NVGColor paint = NVGColor.malloc(stack);
+         int start = 0, current = color;
+         for (int i = text.indexOf('§'); i >= 0 && i + 1 < text.length(); i = text.indexOf('§', i + 1)) {
+            int code = "0123456789abcdefklmnor".indexOf(text.charAt(i + 1));
+            if (code < 0) continue;
+            if (start < i) x = drawRun(vg, text.substring(start, i), x, y, current, paint);
+            if (code < 16) current = dev.southside.utils.color.ColorUtil.withAlphaInt(ColorCodes.colorCode[code], 255);
+            else if (code == 21) current = color;
+            i++;
+            start = i + 1;
          }
-         this.drawRawText(vg, s, x + offset, y, currentColor, size, font);
-         offset += this.getTextWidth(vg, s, size, font);
+         if (start < text.length()) drawRun(vg, start == 0 ? text : text.substring(start), x, y, current, paint);
       }
+   }
+
+   private static float drawRun(long vg, String text, float x, float y, int color, NVGColor paint) {
+      NanoVG.nvgRGBA((byte)(color >> 16), (byte)(color >> 8), (byte)color, (byte)(color >>> 24), paint);
+      NanoVG.nvgFillColor(vg, paint);
+      return NanoVG.nvgText(vg, x, y, text); // Absolute pen position of the next run.
    }
 
    @Override
@@ -651,17 +637,20 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    @Override
    public float getTextWidth(long context, String text, float fontSize, Font font) {
-      for (int i = 0; i < text.length(); i++) {
-         String characterText = String.valueOf(text.charAt(i));
-         if (characterText.equals("§") && i + 1 < text.length()) {
-            text = text.replace(characterText + text.charAt(i + 1), "");
+      int code = text.indexOf('§');
+      if (code >= 0 && code + 1 < text.length()) {
+         StringBuilder plain = new StringBuilder(text.length());
+         int start = 0;
+         while (code >= 0 && code + 1 < text.length()) {
+            plain.append(text, start, code);
+            start = code + 2;
+            code = text.indexOf('§', start);
          }
+         text = plain.append(text, start, text.length()).toString();
       }
-
-      float[] bounds = new float[4];
       NanoVG.nvgFontSize(context, fontSize);
       NanoVG.nvgFontFace(context, font.getName());
-      return NanoVG.nvgTextBounds(context, 0.0F, 0.0F, text, bounds);
+      return NanoVG.nvgTextBounds(context, 0.0F, 0.0F, text, (float[]) null);
    }
 
    @Override

@@ -1,16 +1,11 @@
 package dev.southside.utils.render;
 
 import dev.southside.utils.MinecraftInstance;
-import java.util.Arrays;
-import java.util.List;
-import net.minecraft.client.Camera;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
-import org.joml.Vector4d;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 
@@ -22,48 +17,59 @@ public class WorldToScreen {
    public static Matrix4f positionMatrix = new Matrix4f();
    public static double scaleFactor;
 
+   // A viewport belongs to the current render target, not necessarily the whole frame.
+   // Capture it once per overlay pass, before projecting that pass's entities.
+   public static final class Projection {
+      private final int[] viewport = new int[4];
+      private final int windowHeight = MinecraftInstance.client.getWindow().getScreenHeight();
+      private final Vec3 camera = MinecraftInstance.client.getEntityRenderDispatcher().camera.position();
+      private final double guiScale = scaleFactor;
+      private final Matrix4f view = new Matrix4f(modelViewMatrix);
+      private final Matrix4f projection = new Matrix4f(positionMatrix).mul(projectionMatrix);
+      private final Vector4f eye = new Vector4f();
+      private final Vector3f pixel = new Vector3f();
+
+      public Projection() {
+         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+      }
+
+      private void project(double x, double y, double z) {
+         eye.set((float)(x - camera.x), (float)(y - camera.y), (float)(z - camera.z), 1.0F).mul(view);
+         projection.project(eye.x, eye.y, eye.z, viewport, pixel);
+      }
+
+      public ScreenBounds box(double x, double y, double z, double halfWidth, double height) {
+         double left = Double.POSITIVE_INFINITY, right = Double.NEGATIVE_INFINITY;
+         double top = Double.POSITIVE_INFINITY, bottom = Double.NEGATIVE_INFINITY;
+         int corners = halfWidth == 0.0 && height == 0.0 ? 1 : 8;
+         for (int i = 0; i < corners; i++) {
+            project((i & 2) == 0 ? x - halfWidth : x + halfWidth, (i & 1) == 0 ? y : y + height,
+               (i & 4) == 0 ? z - halfWidth : z + halfWidth);
+            double sx = pixel.x / guiScale, sy = (windowHeight - pixel.y) / guiScale;
+            if (!(pixel.z >= 0.0F && pixel.z < 1.0F) || !Double.isFinite(sx) || !Double.isFinite(sy)) continue;
+            left = Math.min(left, sx);
+            right = Math.max(right, sx);
+            top = Math.min(top, sy);
+            bottom = Math.max(bottom, sy);
+         }
+         return Double.isFinite(left) ? new ScreenBounds(left, top, right, bottom) : null;
+      }
+   }
+
+   public record ScreenBounds(double left, double top, double right, double bottom) {
+      public double height() { return bottom - top; }
+      public Vec2 labelAnchor() { return new Vec2((float)(left + (right - left) * 0.5), (float)(top - 2.0)); }
+   }
+
    public static Vec3 worldToScreen(Vec3 worldPosition) {
-      Camera camera = MinecraftInstance.client.getEntityRenderDispatcher().camera;
-      int windowHeight = MinecraftInstance.client.getWindow().getScreenHeight();
-      int[] viewport = new int[4];
-      GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-      Vector3f projectedPosition = new Vector3f();
-      double relativeX = worldPosition.x - camera.position().x;
-      double relativeY = worldPosition.y - camera.position().y;
-      double relativeZ = worldPosition.z - camera.position().z;
-      Vector4f viewPosition = new Vector4f((float)relativeX, (float)relativeY, (float)relativeZ, 1.0F).mul(modelViewMatrix);
-      Matrix4f combinedMatrix = new Matrix4f(positionMatrix);
-      Matrix4f projectionCopy = new Matrix4f(projectionMatrix);
-      combinedMatrix.mul(projectionCopy).project(viewPosition.x(), viewPosition.y(), viewPosition.z(), viewport, projectedPosition);
-      return new Vec3((double)projectedPosition.x / scaleFactor, (double)((float)windowHeight - projectedPosition.y) / scaleFactor, (double)projectedPosition.z);
+      Projection pass = new Projection();
+      pass.project(worldPosition.x, worldPosition.y, worldPosition.z);
+      return new Vec3(pass.pixel.x / pass.guiScale, (pass.windowHeight - pass.pixel.y) / pass.guiScale, pass.pixel.z);
    }
 
    public static Vec2 getBoxScreenCenter(double x, double y, double z, double halfWidth, double height) {
-      AABB box = new AABB(x - halfWidth, y, z - halfWidth, x + halfWidth, y + height, z + halfWidth);
-      List<Vec3> corners = Arrays.asList(
-         new Vec3(box.minX, box.minY, box.minZ),
-         new Vec3(box.minX, box.maxY, box.minZ),
-         new Vec3(box.maxX, box.minY, box.minZ),
-         new Vec3(box.maxX, box.maxY, box.minZ),
-         new Vec3(box.minX, box.minY, box.maxZ),
-         new Vec3(box.minX, box.maxY, box.maxZ),
-         new Vec3(box.maxX, box.minY, box.maxZ),
-         new Vec3(box.maxX, box.maxY, box.maxZ)
-      );
-      Vector4d screenBounds = null;
-
-      for (Vec3 corner : corners) {
-         corner = worldToScreen(corner);
-         if (corner.z >= 0.0 && corner.z < 1.0 && Double.isFinite(corner.x) && Double.isFinite(corner.y)) {
-            if (screenBounds == null) {
-               screenBounds = new Vector4d(corner.x, corner.y, corner.x, corner.y);
-            }
-
-            screenBounds = new Vector4d(Math.min(corner.x, screenBounds.x()), Math.min(corner.y, screenBounds.y()), Math.max(corner.x, screenBounds.z()), Math.max(corner.y, screenBounds.w()));
-         }
-      }
-
-      return screenBounds == null ? null : new Vec2((float)(screenBounds.x() + (screenBounds.z() - screenBounds.x()) / 2.0), (float)(screenBounds.y() - 2.0));
+      ScreenBounds bounds = new Projection().box(x, y, z, halfWidth, height);
+      return bounds == null ? null : bounds.labelAnchor();
    }
 
    public static void updateMatrices(Matrix4f modelView, Matrix4f projection, Matrix4f position) {

@@ -21,17 +21,17 @@ final class GlStateBackup {
    private final int[] blendDstAlpha = new int[1];
    private final int[] blendEquationRgb = new int[1];
    private final int[] blendEquationAlpha = new int[1];
-   private final boolean blendEnabled;
-   private final boolean cullFaceEnabled;
-   private final boolean depthTestEnabled;
-   private final boolean stencilTestEnabled;
-   private final boolean scissorTestEnabled;
-   private final boolean primitiveRestartEnabled;
-   private final boolean depthWriteEnabled;
-   private final int depthFunction;
-   private final int drawFramebuffer;
-   private final int readFramebuffer;
-   private final int clearStencil;
+   private boolean blendEnabled;
+   private boolean cullFaceEnabled;
+   private boolean depthTestEnabled;
+   private boolean stencilTestEnabled;
+   private boolean scissorTestEnabled;
+   private boolean primitiveRestartEnabled;
+   private boolean depthWriteEnabled;
+   private int depthFunction;
+   private int drawFramebuffer;
+   private int readFramebuffer;
+   private int clearStencil;
    private final float[] clearColor = new float[4];
    private final boolean[] colorMask = new boolean[4];
    private final int[] stencilFront = new int[7];
@@ -39,6 +39,9 @@ final class GlStateBackup {
 
    GlStateBackup(int glVersion) {
       this.glVersion = glVersion;
+   }
+
+   void capture() {
       GL45.glGetIntegerv(GL45.GL_ACTIVE_TEXTURE, this.activeTexture);
       // Capture on unit zero through both APIs: managed draws may run inside this scope.
       // Raw glActiveTexture alone leaves Minecraft thinking the previous lightmap unit is active.

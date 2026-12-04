@@ -42,7 +42,7 @@ public class PlusTargetRenderer {
       float fontSize = 20.0F * scale;
       float padding = 6.0F * scale;
       double health = player.getHealth();
-      String name = player.getDisplayName().getString();
+      String name = player.getGameProfile().name();
       double roundedHealth = new BigDecimal(health).setScale(1, RoundingMode.HALF_UP).doubleValue();
       String text = name + " " + roundedHealth + " HP";
       float textWidth = renderer.getTextWidth(vg, text, fontSize, Fonts.SEMIBOLD);

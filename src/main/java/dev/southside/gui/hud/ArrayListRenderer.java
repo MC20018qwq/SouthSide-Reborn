@@ -4,150 +4,122 @@ import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.renderer.asset.NVGAsset;
 import cc.polyfrost.oneconfig.renderer.font.Font;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import dev.southside.Southside;
 import dev.southside.gui.animation.EasedValue;
 import dev.southside.gui.animation.Easing;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.MinecraftInstance;
-import java.awt.Color;
-import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 
 public class ArrayListRenderer implements MinecraftInstance {
    private static final String SHADOW_TEXTURE = "/assets/southside/textures/gui/hud/arraylist/shadow.png";
-   private static Font font = Fonts.REGULAR;
+   private Font measuredFont;
+   private long measuredContext;
+   private int measuredGuiScale;
+   private float lineHeight;
+   private float visibleHeight = 10.0F;
    private final List<ArrayListEntry> entries = new ArrayList<>();
 
    public ArrayListRenderer() {
       for (Module module : Southside.INSTANCE.getModuleManager().getConfigModules()) {
          if (module.getCategory() != Category.Render) {
-            entries.add(new ArrayListEntry(module, this));
+            entries.add(new ArrayListEntry(module));
          }
       }
    }
 
    public float getListWidth() {
-      return entries.isEmpty() ? 0.0F : entries.getFirst().getTextWidth() / (float) client.getWindow().getGuiScale();
+      return entries.isEmpty() ? 0.0F : entries.getFirst().textWidth / (float) client.getWindow().getGuiScale();
    }
 
    public float getVisibleListHeight() {
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      float[] lineHeight = new float[1];
-      renderer.setupAndDraw(true, vg -> lineHeight[0] = renderer.getTextHeight(vg, 20.0F, font));
-      return (entries.stream().filter(entry -> entry.module.isEnabled()).count() * (lineHeight[0] + 5.0F) + 10.0F)
-         / (float) client.getWindow().getGuiScale();
+      return visibleHeight / client.getWindow().getGuiScale();
    }
 
-   public void renderList(Font selectedFont) {
-      font = selectedFont;
+   public void renderList(Font font) {
+      boolean visible = false;
+      for (ArrayListEntry entry : entries) {
+         entry.enabled = entry.module.isEnabled();
+         double fade = entry.fadeAnim.getValueAnimated(entry.enabled ? 1.0 : 0.0);
+         visible |= entry.enabled || fade > 0.0;
+      }
+      if (!visible) {
+         visibleHeight = 10.0F;
+         return;
+      }
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      float[] lineHeight = new float[1];
-      renderer.setupAndDraw(true, vg -> {
+      // Legacy Jello geometry uses framebuffer pixels; HUD size queries return GUI units.
+      renderer.setupAndDraw(false, vg -> {
+         int guiScale = client.getWindow().getGuiScale();
+         boolean metricsChanged = font != measuredFont || vg != measuredContext || guiScale != measuredGuiScale;
+         if (metricsChanged) {
+            lineHeight = renderer.getTextHeight(vg, 20.0F, font);
+            measuredFont = font;
+            measuredContext = vg;
+            measuredGuiScale = guiScale;
+         }
+         boolean sort = false;
          for (ArrayListEntry entry : entries) {
-            entry.textWidth = renderer.getTextWidth(vg, entry.module.getDisplayName(), 20.0F, selectedFont);
+            String name = entry.module.getDisplayName();
+            if (metricsChanged || !name.equals(entry.name)) {
+               entry.name = name;
+               entry.textWidth = renderer.getTextWidth(vg, name, 20.0F, font);
+               sort = true;
+            }
          }
-         entries.sort((first, second) -> Float.compare(second.textWidth, first.textWidth));
-         lineHeight[0] = renderer.getTextHeight(vg, 20.0F, selectedFont);
+         if (sort) entries.sort((a, b) -> Float.compare(b.textWidth, a.textWidth));
+         float right = client.getWindow().getWidth() - 10.0F;
+         float offset = 0.0F;
+         var assets = AssetHelper.INSTANCE;
+         NVGAsset shadow = assets.loadImage(vg, SHADOW_TEXTURE, ArrayListRenderer.class) ? assets.getNVGImage(SHADOW_TEXTURE) : null;
+         try (var stack = MemoryStack.stackPush()) {
+            NVGPaint paint = NVGPaint.malloc(stack);
+            for (ArrayListEntry entry : entries) {
+               float y = 20.0F + (float)entry.slideAnim.getValueAnimated(offset);
+               if (entry.enabled) offset += lineHeight + 5.0F;
+               float fade = (float)entry.fadeAnim.getValue();
+               if (!entry.enabled && fade <= 0.0F) continue;
+               float x = right - entry.textWidth;
+               if (entry.enabled && shadow != null) {
+                  float w = entry.textWidth + 64.0F, h = lineHeight + 48.0F;
+                  NanoVG.nvgImagePattern(vg, x - 24, y - 24, w, h, 0, shadow.getImage(), 0.57F, paint);
+                  NanoVG.nvgBeginPath(vg);
+                  NanoVG.nvgRect(vg, x - 24, y - 24, w, h);
+                  NanoVG.nvgFillPaint(vg, paint);
+                  NanoVG.nvgFill(vg);
+               }
+               NanoVG.nvgSave(vg);
+               try {
+                  float cx = x + entry.textWidth / 2, cy = y + lineHeight / 2;
+                  renderer.translate(vg, cx, cy);
+                  renderer.scale(vg, fade, fade);
+                  renderer.translate(vg, -cx, -cy);
+                  int color = (Math.round(fade * 0.95F * 255) << 24) | 0xFFFFFF;
+                  renderer.drawText(vg, entry.name, x, y, color, 20.0F, font);
+               } finally {
+                  NanoVG.nvgRestore(vg);
+               }
+            }
+         }
+         visibleHeight = offset + 10.0F;
       });
-      float x = (float) ((client.getWindow().getGuiScaledWidth() - getListWidth()) * client.getWindow().getGuiScale() - 10.0);
-      float rowOffset = 0.0F;
-      for (ArrayListEntry entry : entries) {
-         boolean enabled = entry.module.isEnabled();
-         entry.updateBounds(enabled, x, 20.0F, rowOffset);
-         if (enabled) {
-            rowOffset += lineHeight[0] + 5.0F;
-         }
-      }
-      for (ArrayListEntry entry : entries) {
-         if (entry.module.isEnabled() || !entry.fadeAnim.isFinished()) {
-            renderer.setupAndDraw(true, vg -> entry.drawEntry(renderer, vg, lineHeight[0]));
-         }
-      }
    }
 
-   private static void drawShadowTexture(long vg, float x, float y, float width, float height, float opacity) {
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      AssetHelper assets = AssetHelper.INSTANCE;
-      AtomicBoolean loaded = new AtomicBoolean();
-      renderer.setupAndDraw(context -> loaded.set(assets.loadImage(context, SHADOW_TEXTURE, ArrayListRenderer.class)));
-      if (loaded.get()) {
-         NVGAsset image = assets.getNVGImage(SHADOW_TEXTURE);
-         drawImagePattern(vg, image, x, y, 0.0F, 0.0F, width, height, image.getWidth(), image.getHeight(), opacity);
-      }
-   }
-
-   private static void drawImagePattern(long vg, NVGAsset image, float x, float y, float sourceX, float sourceY,
-                                        float width, float height, float sourceWidth, float sourceHeight, float opacity) {
-      float textureWidth = image.getWidth();
-      float textureHeight = image.getHeight();
-      float startU = sourceX / textureWidth;
-      float startV = sourceY / textureHeight;
-      float scaleU = (sourceX + sourceWidth) / textureWidth - startU;
-      float scaleV = (sourceY + sourceHeight) / textureHeight - startV;
-      try (NVGPaint paint = NVGPaint.calloc()) {
-         NanoVG.nvgImagePattern(vg, x, y, width, height, 0.0F, image.getImage(), opacity, paint);
-         FloatBuffer transform = paint.xform();
-         transform.put(0, scaleU * transform.get(0));
-         transform.put(1, scaleV * transform.get(1));
-         transform.put(2, scaleU * transform.get(2));
-         transform.put(3, scaleV * transform.get(3));
-         transform.put(4, scaleU * transform.get(4) + startU);
-         transform.put(5, scaleV * transform.get(5) + startV);
-         NanoVG.nvgBeginPath(vg);
-         NanoVG.nvgRect(vg, x, y, width, height);
-         NanoVG.nvgFillPaint(vg, paint);
-         NanoVG.nvgFill(vg);
-      }
-   }
-
-   public static class ArrayListEntry {
+   private static final class ArrayListEntry {
       private final Module module;
-      private final ArrayListRenderer owner;
       private final EasedValue fadeAnim = new EasedValue(Easing.EASE_OUT_EXPO, 500L);
       private final EasedValue slideAnim = new EasedValue(Easing.EASE_OUT_EXPO, 500L);
-      private float entryX;
-      private float entryY;
+      private boolean enabled;
+      private String name;
       private float textWidth;
 
-      private ArrayListEntry(Module module, ArrayListRenderer owner) {
+      private ArrayListEntry(Module module) {
          this.module = module;
-         this.owner = owner;
-      }
-
-      public Module getModule() {
-         return module;
-      }
-
-      public float getTextWidth() {
-         return textWidth;
-      }
-
-      private void updateBounds(boolean visible, float x, float y, float rowOffset) {
-         entryX = x;
-         entryY = y;
-         fadeAnim.getValueAnimated(visible ? 1.0 : 0.0);
-         slideAnim.getValueAnimated(rowOffset);
-      }
-
-      private void drawEntry(NanoVGHelper renderer, long vg, float lineHeight) {
-         float x = entryX + owner.getListWidth() * (float) client.getWindow().getGuiScale() - textWidth;
-         float centerX = x + textWidth / 2.0F;
-         float y = entryY + (float) slideAnim.getValue();
-         float centerY = y + lineHeight / 2.0F;
-         if (module.isEnabled()) {
-            drawShadowTexture(vg, x - 24.0F, y - 24.0F, textWidth + 64.0F, lineHeight + 48.0F, 0.57F);
-         }
-         renderer.translate(vg, centerX, centerY);
-         renderer.scale(vg, (float) fadeAnim.getValue(), (float) fadeAnim.getValue());
-         renderer.translate(vg, -centerX, -centerY);
-         int color = new Color(1.0F, 1.0F, 1.0F, (float) fadeAnim.getValue() * 0.95F).getRGB();
-         renderer.drawText(vg, module.getDisplayName(), x, y, color, 20.0F, font);
       }
    }
 }

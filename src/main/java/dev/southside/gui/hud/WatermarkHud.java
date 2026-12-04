@@ -30,7 +30,11 @@ public class WatermarkHud extends Hud {
       new String[]{"None", "FPS", "Player Role name", "Playtime", "Ping", "Hitokoto", "Auto Switch"},
       "Choose the watermark subtitle", 6, 1);
    public final Switch backgroundGlow = new Switch("Background Glow", false);
-   private float targetPanelWidth;
+   private float targetPanelWidth, compactHeight;
+   private String measuredName, measuredSubtitle, compactText;
+   private int measuredGuiScale;
+   private long measuredContext, playtimeSecond = -1;
+   private String playtimeText;
    private float animatedPanelWidth;
    private float panelWidth;
    private float panelHeight;
@@ -113,9 +117,17 @@ public class WatermarkHud extends Hud {
    private void drawCompactPanel(NanoVGHelper renderer, long vg, float x, float y, float scale, boolean editing) {
       String name = getClientName();
       String subtitle = getSubtitle();
-      String text = subtitle.isEmpty() ? name + " NextGen" : name + " NextGen · " + subtitle;
-      targetPanelWidth = renderer.getTextWidth(vg, text, 10.0F, Fonts.SEMIBOLD) + 6.0F + 22.0F;
-      panelHeight = renderer.getTextHeight(vg, 10.0F, Fonts.SEMIBOLD) * 2.0F;
+      int guiScale = client.getWindow().getGuiScale();
+      if (vg != measuredContext || guiScale != measuredGuiScale || !name.equals(measuredName) || !subtitle.equals(measuredSubtitle)) {
+         measuredName = name;
+         measuredSubtitle = subtitle;
+         compactText = subtitle.isEmpty() ? name + " NextGen" : name + " NextGen · " + subtitle;
+         targetPanelWidth = renderer.getTextWidth(vg, compactText, 10.0F, Fonts.SEMIBOLD) + 28.0F;
+         if (vg != measuredContext || guiScale != measuredGuiScale) compactHeight = renderer.getTextHeight(vg, 10.0F, Fonts.SEMIBOLD) * 2.0F;
+         measuredContext = vg;
+         measuredGuiScale = guiScale;
+      }
+      panelHeight = compactHeight;
       animatedPanelWidth += (targetPanelWidth - animatedPanelWidth) * 0.15F;
       float width = getWidth(scale, editing);
       float height = getHeight(scale, editing);
@@ -127,7 +139,7 @@ public class WatermarkHud extends Hud {
       renderer.drawSvg(vg, SVGs.SOUTHSIDE, x + 5.0F * scale, y + 2.0F * scale,
          15.0F * scale, 15.0F * scale, -1, 3.0F);
       int textColor = new Color(255, 255, 255, (int) (255.0F * subtitleFade)).getRGB();
-      renderer.drawText(vg, text, x + 22.0F * scale, y + 10.5F * scale,
+      renderer.drawText(vg, compactText, x + 22.0F * scale, y + 10.5F * scale,
          textColor, 10.0F * scale, Fonts.SEMIBOLD);
    }
 
@@ -248,7 +260,11 @@ public class WatermarkHud extends Hud {
          case 2 -> client.player != null ? client.player.getName().getString() : "Player";
          case 3 -> {
             long seconds = (System.currentTimeMillis() - startTime) / 1000L;
-            yield String.format("%02d:%02d:%02d", seconds / 3600L, seconds % 3600L / 60L, seconds % 60L);
+            if (seconds != playtimeSecond) {
+               playtimeText = String.format("%02d:%02d:%02d", seconds / 3600L, seconds % 3600L / 60L, seconds % 60L);
+               playtimeSecond = seconds;
+            }
+            yield playtimeText;
          }
          case 4 -> client.player != null
             ? client.player.getPlayerInfo().getLatency() + " ms" : "Ping";
@@ -269,7 +285,7 @@ public class WatermarkHud extends Hud {
 
    private void refreshHitokotoIfNeeded() {
       long now = System.currentTimeMillis();
-      boolean needsRefresh = now - lastHitokotoFetch >= 20000L || "曹家豪130185200910260034".equals(hitokotoText);
+      boolean needsRefresh = now - lastHitokotoFetch >= 20000L;
       if (needsRefresh && hitokotoFetching.compareAndSet(false, true)) {
          Multithreading.runAsync(this::fetchHitokoto);
       }

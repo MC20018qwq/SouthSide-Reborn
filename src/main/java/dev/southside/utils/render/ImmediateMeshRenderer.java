@@ -33,6 +33,7 @@ public final class ImmediateMeshRenderer {
             if (texture != null) setup.withTexture("Sampler0", texture);
             return RenderType.create("southside_effect", setup.createRenderSetup());
         });
+        WorldRenderBatch.prepareDrawTarget();
         layer.draw(mesh);
     }
 

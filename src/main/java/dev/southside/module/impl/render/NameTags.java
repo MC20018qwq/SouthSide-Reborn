@@ -4,9 +4,8 @@ import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Font;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
-import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
-import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import dev.southside.Southside;
 import dev.southside.event.events.RenderWorldOverlayEvent;
 import dev.southside.module.Category;
@@ -19,13 +18,15 @@ import dev.southside.module.impl.misc.Teams;
 import dev.southside.orbit.EventHandler;
 import dev.southside.player.FakePlayerEntity;
 import dev.southside.player.FriendManager;
-import dev.southside.render.nanovg.NanoVgPainter;
 import dev.southside.utils.combat.TargetFilter;
 import dev.southside.utils.render.WorldToScreen;
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.function.LongConsumer;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.nanovg.NanoVG;
 import wtf.southside.OnlineUser;
 import wtf.southside.UserUUIDList;
 
@@ -54,6 +56,11 @@ public class NameTags extends Module {
    public final Switch displayIRC = new Switch("Display IRC", true);
    public final Slider scale = new Slider("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
 
+   // Reused in draw order; no slot holds an entity or world between frames.
+   private final transient List<Tag> tags = new ArrayList<>();
+   private transient Set<OnlineUser> indexedUsers;
+   private final transient Map<String, OnlineUser> usersById = new HashMap<>();
+
    public NameTags() {
       super(Category.Render, "NameTags", "视奸。。。");
    }
@@ -67,63 +74,85 @@ public class NameTags extends Module {
 
    @EventHandler
    public void onRender(RenderWorldOverlayEvent event) {
-      if (mc.level == null) {
-         return;
-      }
-      List<LongConsumer> tags = new ArrayList<>();
+      if (mc.level == null) return;
+      String mode = style.getMode();
+      boolean compact = mode.equals("Simple") || mode.equals("Summer");
+      boolean byDistance = !customScale.getValue() && distanceScale.getValue();
+      float fixedScale = customScale.getValue() ? (float)scale.getDouble() : 1.0F;
+      indexUsers(displayIRC.getValue() ? UserUUIDList.onlineUsers : Set.of());
+      Locale locale = Locale.getDefault(Locale.Category.FORMAT);
+      WorldToScreen.Projection projection = null;
+      int count = 0;
       for (Entity entity : mc.level.entitiesForRendering()) {
-         if (entity instanceof LivingEntity living && isDisplayedType(entity)) {
-            LongConsumer tag = prepareEntity(living, event.getTickDelta());
-            if (tag != null) tags.add(tag);
-         }
+         if (!(entity instanceof LivingEntity living) || !isDisplayedType(entity)
+            || entity == mc.player && (hideMe.getValue() || mc.options.getCameraType().isFirstPerson())) continue;
+         if (projection == null) projection = new WorldToScreen.Projection();
+         Vec3 position = entity.getPosition(event.getTickDelta());
+         double height = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
+         var bounds = projection.box(position.x, position.y, position.z, (entity.getBbWidth() + 0.2) / 2.0, height);
+         if (bounds == null) continue;
+         Vec2 anchor = bounds.labelAnchor();
+         double distance = compact || byDistance ? mc.gameRenderer.getMainCamera().position().distanceTo(position) : 0.0;
+         float factor = byDistance ? (float)Math.max(1.0 - distance * 0.01, 0.5) : fixedScale;
+         // Retro text is clipped to the panel. Include glow and antialiasing in its extent.
+         if (mode.equals("Retro") && (anchor.y + (PANEL_TOP + PANEL_HEIGHT + 12) * factor < -1
+            || anchor.y + (PANEL_TOP - 12) * factor > mc.getWindow().getGuiScaledHeight() + 1)) continue;
+         if (count == tags.size()) tags.add(new Tag());
+         Tag tag = tags.get(count++);
+         tag.anchor = anchor;
+         tag.scale = factor;
+         tag.name = displayName(living);
+         tag.updateVitals(living.getHealth(), living.getMaxHealth(), distance, compact, locale);
       }
-      if (!tags.isEmpty()) {
-         // Preserve entity order and each tag's saved transform/scissor in one GUI layer.
-         NanoVGHelper.INSTANCE.setupAndDraw(true, context -> {
-            for (LongConsumer tag : tags) tag.accept(context);
+      if (tags.size() > count) tags.subList(count, tags.size()).clear();
+      if (count != 0) {
+         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            int guiScale = mc.getWindow().getGuiScale();
+            for (Tag tag : tags) drawNameTag(vg, tag, mode, guiScale);
          });
       }
+   }
+
+   @Override
+   public void onDisable() {
+      tags.clear();
+      usersById.clear();
+      indexedUsers = null;
+   }
+
+   private void indexUsers(Set<OnlineUser> users) {
+      if (indexedUsers == users) return;
+      usersById.clear();
+      for (OnlineUser user : users) {
+         for (String id : user.getUuids()) usersById.put(id, user);
+      }
+      indexedUsers = users; // Presence changes publish a new snapshot.
    }
 
    private static boolean isDisplayedType(Entity entity) {
       return !(entity instanceof FakePlayerEntity) && TargetFilter.isTargetTypeEnabled(entity);
    }
 
-   private LongConsumer prepareEntity(LivingEntity entity, float tickDelta) {
-      if (entity == mc.player && (hideMe.getValue() || mc.options.getCameraType().isFirstPerson())) {
-         return null;
-      }
-
-      String name = entity.getDisplayName().getString();
+   private String displayName(LivingEntity entity) {
+      String name;
       OnlineUser ircUser = null;
       boolean friend = false;
       boolean teammate = false;
       if (entity instanceof Player player) {
-         if (displayIRC.getValue()) {
-            String uuid = player.getUUID().toString();
-            for (OnlineUser onlineUser : UserUUIDList.onlineUsers) {
-               if (onlineUser.getUuids().contains(uuid)) {
-                  ircUser = onlineUser;
-               }
-            }
-         }
+         ircUser = usersById.get(player.getStringUUID());
          if (player.getGameProfile() != null) {
             name = player.getGameProfile().name();
             FriendManager friends = Southside.INSTANCE.getFriendManager();
             friend = friends != null && friends.friends.contains(name);
+         } else {
+            name = entity.getDisplayName().getString();
          }
-         teammate = isDisplayedType(player) && Teams.isTeammate(player);
+         teammate = Teams.isTeammate(player);
+      } else {
+         name = entity.getDisplayName().getString();
       }
       boolean bot = AntiBot.isBot(entity);
       boolean hacker = Southside.INSTANCE.getModuleManager().getModuleByClass(HackerDetector.class).isFlaggedHacker(entity);
-
-      Vec3 position = entity.getPosition(tickDelta);
-      double halfWidth = (entity.getBbWidth() + 0.2) / 2.0;
-      double height = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
-      Vec2 screenPosition = WorldToScreen.getBoxScreenCenter(position.x, position.y, position.z, halfWidth, height);
-      if (screenPosition == null) {
-         return null;
-      }
 
       name = addGodItemTags(entity, name);
       if (showMurder.getValue() && MurderFinder.isMurderer(entity)) {
@@ -146,8 +175,7 @@ public class NameTags extends Module {
          name = NameProtect.isIrcProtectionActive() ? ircName : ircName + ChatFormatting.RESET + name;
       }
 
-      String displayName = name;
-      return context -> drawNameTag(context, entity, tickDelta, screenPosition, displayName);
+      return name;
    }
 
    private String addGodItemTags(LivingEntity entity, String name) {
@@ -178,33 +206,33 @@ public class NameTags extends Module {
       return color + "[" + tag + "] " + ChatFormatting.RESET + name;
    }
 
-   private void drawNameTag(long context, LivingEntity entity, float tickDelta, Vec2 position, String name) {
-      double distance = mc.gameRenderer.getMainCamera().position().distanceTo(entity.getPosition(tickDelta));
-      double renderScale = customScale.getValue() ? scale.getDouble()
-         : distanceScale.getValue() ? Mth.clamp(1.0 - distance * 0.01, 0.5, 2.147483647E9) : 1.0;
-      NanoVgPainter.scale(position.x, position.y, (float)renderScale);
+   private void drawNameTag(long context, Tag tag, String mode, int guiScale) {
+      NanoVG.nvgSave(context);
       try {
-         NanoVGHelper.INSTANCE.translate(context, position.x, position.y);
-         switch (style.getMode()) {
-            case "Classic" -> drawHealthPanel(context, entity, name, false);
-            case "Retro" -> drawHealthPanel(context, entity, name, true);
-            case "Summer" -> drawCompactPanel(context, entity, name, distance, true);
-            case "Simple" -> drawCompactPanel(context, entity, name, distance, false);
+         NanoVG.nvgTranslate(context, tag.anchor.x, tag.anchor.y);
+         if (tag.scale != 1.0F) NanoVG.nvgScale(context, tag.scale, tag.scale);
+         tag.prepareMetrics(context, guiScale, mode);
+         switch (mode) {
+            case "Classic", "Retro" -> drawHealthPanel(context, tag, mode.equals("Retro"));
+            case "Summer", "Simple" -> drawCompactPanel(context, tag, mode.equals("Summer"));
          }
       } finally {
-         NanoVgPainter.restore();
+         NanoVG.nvgRestore(context);
       }
    }
 
-   private void drawHealthPanel(long context, LivingEntity entity, String name, boolean retro) {
+   private void drawHealthPanel(long context, Tag tag, boolean retro) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      ScissorHelper scissors = ScissorHelper.INSTANCE;
-      String health = String.format("Health: %.1f / %.1f", entity.getHealth(), entity.getMaxHealth());
-      float width = retro ? Math.max(renderer.getTextWidth(context, name, 18.0F, Fonts.SEMIBOLD),
-         renderer.getTextWidth(context, health, 12.0F, Fonts.REGULAR)) + 18.0F : 197.5F;
+      String name = tag.name, health = tag.health;
+      float width = retro ? Math.max(tag.nameWidth.measure(context, name, 18.0F, Fonts.SEMIBOLD),
+         tag.healthWidth.measure(context, health, 12.0F, Fonts.REGULAR)) + 18.0F : 197.5F;
+      if (retro) {
+         float extent = (width * 0.5F + 12.0F) * tag.scale + 1.0F;
+         if (tag.anchor.x + extent < 0 || tag.anchor.x - extent > mc.getWindow().getGuiScaledWidth()) return;
+      }
       float left = -width / 2.0F;
-      float healthWidth = width * healthRatio(entity);
-      float lineHeight = renderer.getTextHeight(context, 12.0F, Fonts.REGULAR);
+      float healthWidth = width * tag.ratio;
+      float lineHeight = tag.lineHeight;
       float textY = PANEL_TOP + (((retro ? 60.0F : 52.5F) - 30.0F) / 2.0F + lineHeight / 2.0F);
       if (backgroundGlow.getValue()) {
          renderer.drawDropShadow(context, left, PANEL_TOP, width, PANEL_HEIGHT,
@@ -212,48 +240,52 @@ public class NameTags extends Module {
       }
 
       if (retro) {
-         Scissor emptyPart = scissors.scissor(context, left + healthWidth, PANEL_TOP, width - healthWidth, PANEL_HEIGHT);
-         try {
-            drawRetroSection(context, left, width, textY, lineHeight, name, health, PANEL_BACKGROUND.getRGB(), Color.WHITE.getRGB());
-         } finally {
-            scissors.resetScissor(context, emptyPart);
+         if (healthWidth < width) {
+            drawClippedRetro(context, left + healthWidth, width - healthWidth, left, width, textY, lineHeight,
+               name, health, PANEL_BACKGROUND.getRGB(), Color.WHITE.getRGB());
          }
-         Scissor filledPart = scissors.scissor(context, left, PANEL_TOP, healthWidth, PANEL_HEIGHT);
-         try {
-            drawRetroSection(context, left, width, textY, lineHeight, name, health, 0x7FFFFFFF, Color.BLACK.getRGB());
-         } finally {
-            scissors.resetScissor(context, filledPart);
+         if (healthWidth > 0.0F) {
+            drawClippedRetro(context, left, healthWidth, left, width, textY, lineHeight,
+               name, health, 0x7FFFFFFF, Color.BLACK.getRGB());
          }
       } else {
          renderer.drawRoundedRect(context, left, PANEL_TOP, width, PANEL_HEIGHT, PANEL_BACKGROUND.getRGB(), CORNER_RADIUS);
-         Scissor healthBar = scissors.scissor(context, left, -14.0F, healthWidth, 4.0F);
-         try {
-            renderer.drawRoundedRectVaried(context, left, PANEL_TOP, width, PANEL_HEIGHT,
-               Color.WHITE.getRGB(), 0.0F, 0.0F, CORNER_RADIUS, CORNER_RADIUS);
-         } finally {
-            scissors.resetScissor(context, healthBar);
+         if (healthWidth > 0.0F) {
+            NanoVG.nvgSave(context);
+            try {
+               NanoVG.nvgIntersectScissor(context, left, -14.0F, healthWidth, 4.0F);
+               renderer.drawRoundedRectVaried(context, left, PANEL_TOP, width, PANEL_HEIGHT,
+                  Color.WHITE.getRGB(), 0.0F, 0.0F, CORNER_RADIUS, CORNER_RADIUS);
+            } finally {
+               NanoVG.nvgRestore(context);
+            }
          }
          renderer.drawTextWithFormatting(context, name, left + 9.0F, textY, Color.WHITE.getRGB(), 13.0F, Fonts.SEMIBOLD);
          renderer.drawTextWithFormatting(context, health, left + 9.0F, textY + lineHeight + 4.5F, Color.WHITE.getRGB(), 8.0F, Fonts.REGULAR);
       }
    }
 
-   private static void drawRetroSection(long context, float left, float width, float textY, float lineHeight,
-                                       String name, String health, int backgroundColor, int textColor) {
-      NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      renderer.drawRoundedRect(context, left, PANEL_TOP, width, PANEL_HEIGHT, backgroundColor, CORNER_RADIUS);
-      renderer.drawTextWithFormatting(context, name, left + 9.0F, textY, textColor, 18.0F, Fonts.SEMIBOLD);
-      renderer.drawTextWithFormatting(context, health, left + 9.0F, textY + lineHeight + 4.5F, textColor, 12.0F, Fonts.REGULAR);
+   private static void drawClippedRetro(long vg, float clipX, float clipWidth, float left, float width,
+                                        float textY, float lineHeight, String name, String health, int background, int text) {
+      NanoVG.nvgSave(vg);
+      try {
+         NanoVG.nvgIntersectScissor(vg, clipX, PANEL_TOP, clipWidth, PANEL_HEIGHT);
+         NanoVGHelper renderer = NanoVGHelper.INSTANCE;
+         renderer.drawRoundedRect(vg, left, PANEL_TOP, width, PANEL_HEIGHT, background, CORNER_RADIUS);
+         renderer.drawTextWithFormatting(vg, name, left + 9.0F, textY, text, 18.0F, Fonts.SEMIBOLD);
+         renderer.drawTextWithFormatting(vg, health, left + 9.0F, textY + lineHeight + 4.5F, text, 12.0F, Fonts.REGULAR);
+      } finally {
+         NanoVG.nvgRestore(vg);
+      }
    }
 
-   private void drawCompactPanel(long context, LivingEntity entity, String name, double distance, boolean summer) {
+   private void drawCompactPanel(long context, Tag tag, boolean summer) {
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-      String health = " " + (int)entity.getHealth() + "HP";
-      String range = " " + String.format("%.1f", distance) + "m";
-      float lineHeight = renderer.getTextHeight(context, 13.0F, Fonts.SEMIBOLD);
-      float nameWidth = renderer.getTextWidth(context, name, 13.0F, Fonts.SEMIBOLD);
-      float healthWidth = renderer.getTextWidth(context, health, 13.0F, Fonts.SEMIBOLD);
-      float rangeWidth = renderer.getTextWidth(context, range, 13.0F, Fonts.SEMIBOLD);
+      String name = tag.name, health = tag.health, range = tag.range;
+      float lineHeight = tag.lineHeight;
+      float nameWidth = tag.nameWidth.measure(context, name, 13.0F, Fonts.SEMIBOLD);
+      float healthWidth = tag.healthWidth.measure(context, health, 13.0F, Fonts.SEMIBOLD);
+      float rangeWidth = tag.rangeWidth.measure(context, range, 13.0F, Fonts.SEMIBOLD);
       float width = nameWidth + healthWidth + rangeWidth + 20.0F;
       float height = lineHeight + 20.0F;
       float left = -width / 2.0F;
@@ -275,11 +307,60 @@ public class NameTags extends Module {
       renderer.drawTextWithFormatting(context, range, textX, textY, summer ? 0xFF808080 : 0xFFB4B4B4, 13.0F, Fonts.SEMIBOLD);
       if (!summer) {
          renderer.drawRect(context, left, top + height, width, 2.0F, 0x1EFFFFFF);
-         renderer.drawRect(context, left, top + height, width * healthRatio(entity), 2.0F, 0xDCFFFFFF);
+         renderer.drawRect(context, left, top + height, width * tag.ratio, 2.0F, 0xDCFFFFFF);
       }
    }
 
-   private static float healthRatio(LivingEntity entity) {
-      return Mth.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F);
+   private static final class Tag {
+      Vec2 anchor;
+      float scale, ratio, lineHeight;
+      String name, health, range;
+      private float lastHp, lastMaxHp, measuredScale;
+      private double lastDistance;
+      private boolean wasCompact;
+      private Locale locale;
+      private long measuredContext;
+      private int measuredGuiScale;
+      private String measuredMode;
+      final Width nameWidth = new Width(), healthWidth = new Width(), rangeWidth = new Width();
+
+      void updateVitals(float hp, float maxHp, double distance, boolean compact, Locale current) {
+         boolean changed = !current.equals(locale) || wasCompact != compact;
+         if (changed || hp != lastHp || maxHp != lastMaxHp) {
+            health = compact ? " " + (int)hp + "HP" : String.format(current, "Health: %.1f / %.1f", hp, maxHp);
+            lastHp = hp;
+            lastMaxHp = maxHp;
+         }
+         if (compact && (changed || distance != lastDistance)) {
+            range = String.format(current, " %.1fm", distance);
+            lastDistance = distance;
+         }
+         locale = current;
+         wasCompact = compact;
+         ratio = Mth.clamp(hp / maxHp, 0.0F, 1.0F);
+      }
+
+      void prepareMetrics(long vg, int guiScale, String mode) {
+         if (vg == measuredContext && guiScale == measuredGuiScale && scale == measuredScale && mode.equals(measuredMode)) return;
+         nameWidth.text = healthWidth.text = rangeWidth.text = null;
+         boolean compact = mode.equals("Simple") || mode.equals("Summer");
+         lineHeight = NanoVGHelper.INSTANCE.getTextHeight(vg, compact ? 13.0F : 12.0F, compact ? Fonts.SEMIBOLD : Fonts.REGULAR);
+         measuredContext = vg;
+         measuredGuiScale = guiScale;
+         measuredScale = scale;
+         measuredMode = mode;
+      }
+   }
+
+   private static final class Width {
+      String text;
+      float width;
+      float measure(long vg, String value, float size, Font font) {
+         if (!value.equals(text)) {
+            width = NanoVGHelper.INSTANCE.getTextWidth(vg, value, size, font);
+            text = value;
+         }
+         return width;
+      }
    }
 }

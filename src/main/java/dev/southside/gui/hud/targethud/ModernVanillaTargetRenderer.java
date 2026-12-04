@@ -34,7 +34,7 @@ public class ModernVanillaTargetRenderer {
       renderer.drawRoundedRect(vg, x, renderY, width, height, 0x32FFFFFF, radius);
       renderer.drawRoundedRect(vg, x + border, renderY + border, width - border * 2.0F,
          height - border * 2.0F, 0x64141414, radius - border);
-      renderer.drawTextWithFormatting(vg, player.getDisplayName().getString(), x + 44.0F * scale,
+      renderer.drawTextWithFormatting(vg, player.getGameProfile().name(), x + 44.0F * scale,
          renderY + 11.0F * scale, -1, 10.0F * scale, Fonts.REGULAR);
 
       float barX = x + 44.0F * scale;

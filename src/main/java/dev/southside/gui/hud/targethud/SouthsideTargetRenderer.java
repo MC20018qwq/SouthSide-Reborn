@@ -71,7 +71,7 @@ public class SouthsideTargetRenderer {
       float padding = 6.0F * scale;
       float headX = x + 5.0F * scale;
       float contentX = headX + 24.0F * scale + padding;
-      String name = player.getDisplayName().getString();
+      String name = player.getGameProfile().name();
       float nameSize = 9.0F * scale;
       float availableWidth = x + width - contentX - padding;
       name = truncateToWidth(renderer, vg, name, availableWidth, nameSize, Fonts.SEMIBOLD);

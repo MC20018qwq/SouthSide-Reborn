@@ -4,13 +4,9 @@ import cc.polyfrost.oneconfig.gui.animations.CubicBezier;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import dev.southside.gui.animation.ChatLineAnimations;
 import dev.southside.mixin.hud.ChatHudAccessor;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.GuiMessage.Line;
 import net.minecraft.client.GuiMessageTag;
 import net.minecraft.client.Minecraft;
@@ -19,11 +15,8 @@ import net.minecraft.util.Mth;
 
 public class ChatRenderer {
    private static final Minecraft minecraftClient = Minecraft.getInstance();
-   private static final Map<Integer, ChatLineAnimations> lineAnimations = new HashMap<>();
-   private static final Set<Integer> initializedLineHashes = new HashSet<>();
-   private static final Map<Integer, Integer> lineCreationTicks = new HashMap<>();
-   private static final List<Line> visibleLines = new ArrayList<>();
-   private static int lastPruneTick = -1;
+   // GuiMessage.Line is immutable. Evicted history must not be retained by its animation.
+   private static final Map<Line, ChatLineAnimations> lineAnimations = new WeakHashMap<>();
    private static ChatLineAnimations backgroundAnimations;
    private static ChatLineAnimations openStateAnimation;
    private static boolean chatOpen;
@@ -31,7 +24,7 @@ public class ChatRenderer {
    private static int lastScroll;
    private static float smoothedScroll;
    private static CubicBezier newLineSlideAnimation;
-   private static int lastTopLineHash = Integer.MIN_VALUE;
+   private static Line lastTopLine;
    private static float newLineSlideOffset;
 
    public static void renderChat(GuiGraphics context, int tick, int mouseX, int mouseY) {
@@ -64,72 +57,19 @@ public class ChatRenderer {
       }
       smoothedScroll = currentScroll;
       if (messageCount <= 0) {
+         lastTopLine = null;
+         if (!lineAnimations.isEmpty()) lineAnimations.clear();
          renderCollapsedBackground(context, chat, openStateAnimation == null ? 1.0F : openStateAnimation.getAlpha());
          return;
       }
-      collectVisibleLines(chat, scroll, visibleLineCount);
-      pruneStaleAnimations(chat, tick);
-      registerNewLineAnimations(tick);
       updateNewLineSlide(chat, scroll);
       drawChatPanel(context, chat, tick, mouseX, mouseY, focused, canShowChat, currentScroll, visibleLineCount,
          openStateAnimation == null ? 1.0F : openStateAnimation.getAlpha());
    }
 
-   private static void collectVisibleLines(ChatHudAccessor chat, int scroll, int visibleLineCount) {
-      visibleLines.clear();
-      int end = scroll + visibleLineCount;
-      for (int index = scroll; index < Math.min(end, chat.getVisibleMessages().size()); index++) {
-         if (index >= 0) {
-            Line line = chat.getVisibleMessages().get(index);
-            if (line != null) {
-               visibleLines.add(line);
-            }
-         }
-      }
-   }
-
-   private static void registerNewLineAnimations(int tick) {
-      for (Line line : visibleLines) {
-         int hash = Objects.hash(line.addedTime(), line.content());
-         if (!initializedLineHashes.contains(hash)) {
-            getOrCreateLineAnimation(hash, tick);
-         }
-      }
-   }
-
-   private static void pruneStaleAnimations(ChatHudAccessor chat, int tick) {
-      if (lastPruneTick == tick) {
-         return;
-      }
-      lastPruneTick = tick;
-      List<Line> messages = chat.getVisibleMessages();
-      if (messages.isEmpty()) {
-         lineAnimations.clear();
-         initializedLineHashes.clear();
-         lineCreationTicks.clear();
-         return;
-      }
-      Set<Integer> currentHashes = new HashSet<>(messages.size());
-      for (Line line : messages) {
-         if (line != null) {
-            currentHashes.add(Objects.hash(line.addedTime(), line.content()));
-         }
-      }
-      lineAnimations.keySet().removeIf(hash -> !currentHashes.contains(hash));
-      initializedLineHashes.removeIf(hash -> !currentHashes.contains(hash));
-      lineCreationTicks.keySet().removeIf(hash -> !currentHashes.contains(hash));
-   }
-
-   private static ChatLineAnimations getOrCreateLineAnimation(int hash, int tick) {
-      ChatLineAnimations animation = lineAnimations.get(hash);
-      if (animation != null) {
-         return animation;
-      }
-      initializedLineHashes.add(hash);
-      lineCreationTicks.put(hash, tick);
-      animation = new ChatLineAnimations(800, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
+   private static ChatLineAnimations createLineAnimation(Line unused) {
+      ChatLineAnimations animation = new ChatLineAnimations(800, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
       animation.animateTo(800, 0.0F, 0.0F, 1.0F);
-      lineAnimations.put(hash, animation);
       return animation;
    }
 
@@ -148,7 +88,7 @@ public class ChatRenderer {
       double spacing = chat.getClient().options.chatLineSpacing().get();
       int lineHeight = chat.invokeGetLineHeight();
       int textYOffset = (int) Math.round(-8.0 * (spacing + 1.0) + 4.0 * spacing);
-      ChatSize size = measureVisibleChat(chat, tick, focused, limitMessageAge);
+      ChatSize size = measureVisibleChat(chat, tick, focused, limitMessageAge, lineHeight, visibleLineCount);
       if (backgroundAnimations == null) {
          backgroundAnimations = new ChatLineAnimations(200, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F);
       }
@@ -160,7 +100,7 @@ public class ChatRenderer {
       float width = backgroundAnimations.getBackgroundWidth();
       float height = backgroundAnimations.getBackgroundHeight();
       float alpha = backgroundAnimations.getBackgroundAlpha() * openAlpha;
-      if ((size.height() > 0 || height > 0.1F) && alpha > 0.0F) {
+      if ((size.height() > 0 || height > 0.1F) && alpha > 0.0F && backgroundOpacity > 0.0) {
          int opacity = (int) (255.0 * backgroundOpacity * (double) alpha);
          renderer.setupAndDraw(true, vg -> drawChatBackground(renderer, bottom, height, width, opacity, vg));
       }
@@ -191,7 +131,6 @@ public class ChatRenderer {
             continue;
          }
          int age = tick - line.addedTime();
-         int hash = Objects.hash(line.addedTime(), line.content());
          if (!(age < 200 || focused || !limitMessageAge)) {
             continue;
          }
@@ -200,7 +139,7 @@ public class ChatRenderer {
          if (opacity <= 3) {
             continue;
          }
-         ChatLineAnimations animation = getOrCreateLineAnimation(hash, tick);
+         ChatLineAnimations animation = lineAnimations.computeIfAbsent(line, ChatRenderer::createLineAnimation);
          if (animation.getAlphaTarget() < 0.999F) {
             animation.animateTo(800, 0.0F, 0.0F, 1.0F);
          }
@@ -229,13 +168,18 @@ public class ChatRenderer {
       }
    }
 
-   private static ChatSize measureVisibleChat(ChatHudAccessor chat, int tick, boolean focused, boolean limitMessageAge) {
+   private static ChatSize measureVisibleChat(ChatHudAccessor chat, int tick, boolean focused, boolean limitMessageAge, int lineHeight, int count) {
       int height = 0;
       int width = 0;
-      for (Line line : visibleLines) {
+      List<Line> lines = chat.getVisibleMessages();
+      int start = Math.max(0, chat.getScrolledLines());
+      int end = Math.min(lines.size(), start + count);
+      for (int i = start; i < end; i++) {
+         Line line = lines.get(i);
+         if (line == null) continue;
          int age = tick - line.addedTime();
          if (age < 200 || focused || !limitMessageAge) {
-            height += chat.invokeGetLineHeight();
+            height += lineHeight;
             int lineWidth = chat.getClient().font.width(line.content());
             if (lineWidth > width) {
                width = lineWidth;
@@ -275,16 +219,15 @@ public class ChatRenderer {
    private static void updateNewLineSlide(ChatHudAccessor chat, int scroll) {
       if (chat.getVisibleMessages().isEmpty()) {
          newLineSlideOffset = 0.0F;
-         lastTopLineHash = Integer.MIN_VALUE;
+         lastTopLine = null;
          return;
       }
       Line topLine = chat.getVisibleMessages().getFirst();
-      int hash = Objects.hash(topLine.addedTime(), topLine.content());
-      if (lastTopLineHash != Integer.MIN_VALUE && hash != lastTopLineHash && scroll == 0) {
+      if (lastTopLine != null && topLine != lastTopLine && scroll == 0) {
          float lineHeight = (float) chat.invokeGetLineHeight();
          newLineSlideAnimation = new CubicBezier(new float[]{0.22F, 1.0F, 0.36F, 1.0F}, 180.0F, lineHeight, 0.0F, false);
       }
-      lastTopLineHash = hash;
+      lastTopLine = topLine;
       newLineSlideOffset = newLineSlideAnimation != null && !newLineSlideAnimation.isFinished()
          ? newLineSlideAnimation.get() : 0.0F;
    }

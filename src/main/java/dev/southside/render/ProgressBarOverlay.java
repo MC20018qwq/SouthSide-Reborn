@@ -111,7 +111,8 @@ public class ProgressBarOverlay implements MinecraftInstance {
 
    private synchronized List<ProgressRenderEntry> collectRenderEntries() {
       this.pruneExpired();
-      List<ProgressRenderEntry> entries = new ArrayList<>();
+      if (tasks.isEmpty()) return List.of();
+      List<ProgressRenderEntry> entries = new ArrayList<>(tasks.size());
       int index = 0;
       long nowMillis = System.currentTimeMillis();
 
@@ -181,7 +182,7 @@ public class ProgressBarOverlay implements MinecraftInstance {
          if (entry.hasLabel) {
             context.drawString(textRenderer, entry.text, x, labelY, multiplyAlpha(-1, alpha), false);
          }
-         context.drawString(textRenderer, Component.literal(percentageText), x + barWidth - percentageWidth, labelY, multiplyAlpha(-3355444, alpha), false);
+         context.drawString(textRenderer, percentageText, x + barWidth - percentageWidth, labelY, multiplyAlpha(-3355444, alpha), false);
          drawClassicBar(context, progress, x, barY, barWidth, alpha);
       }
    }
@@ -230,9 +231,9 @@ public class ProgressBarOverlay implements MinecraftInstance {
    private static void drawPanelBackground(float x, float y, float height, float alpha) {
       float edgeSize = 8.0F;
       long context = NanoVgCleanup.nvgContextHandle;
-      try (NVGPaint shadowPaint = NVGPaint.calloc();
-           NVGColor innerShadowColor = NVGColor.calloc();
-           NVGColor outerShadowColor = NVGColor.calloc()) {
+      try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
+         NVGPaint shadowPaint = NVGPaint.malloc(stack);
+         NVGColor innerShadowColor = NVGColor.malloc(stack), outerShadowColor = NVGColor.malloc(stack);
          setColor(innerShadowColor, new Color(0, 0, 0, (int)(40.0F * alpha)));
          setColor(outerShadowColor, new Color(0, 0, 0, 0));
          NanoVG.nvgBoxGradient(context, x, y, PANEL_WIDTH, height, 0.0F, edgeSize, innerShadowColor, outerShadowColor, shadowPaint);

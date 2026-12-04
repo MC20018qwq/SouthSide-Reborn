@@ -1,21 +1,20 @@
 package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
-import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.utils.player.SlotUtils;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class ItemCounterHudElement extends Hud {
+public class ItemCounterHudElement extends LayoutHud<ItemCounterHudElement.Panel> {
    private static final int INVENTORY_SLOTS = 36;
    private static final int PADDING = 5;
    private static final int ROW_HEIGHT = 20;
@@ -40,7 +39,7 @@ public class ItemCounterHudElement extends Hud {
       if (client.font == null) {
          return 140.0F * scale;
       }
-      return isFullyConfigured() ? getPanelWidth(buildEntryList(preview)) * scale : 180.0F * scale;
+      return isFullyConfigured() ? layout(preview).width() * scale : 180.0F * scale;
    }
 
    @Override
@@ -48,7 +47,7 @@ public class ItemCounterHudElement extends Hud {
       if (client.font == null) {
          return 20.0F * scale;
       }
-      return isFullyConfigured() ? getPanelHeight(buildEntryList(preview)) * scale : 70.0F * scale;
+      return isFullyConfigured() ? layout(preview).height() * scale : 70.0F * scale;
    }
 
    @Override
@@ -57,29 +56,27 @@ public class ItemCounterHudElement extends Hud {
          return;
       }
 
-      List<ItemCountEntry> entries = buildEntryList(preview);
+      Panel panel = layout(preview);
+      var entries = panel.entries();
       if (entries.isEmpty()) {
          return;
       }
 
-      float panelWidth = getPanelWidth(entries);
-      float panelHeight = getPanelHeight(entries);
+      float panelWidth = panel.width();
+      float panelHeight = panel.height();
       var matrices = context.pose();
       matrices.pushMatrix();
       matrices.translate(x, y);
       matrices.scale(scale, scale);
       context.fill(0, 0, Math.round(panelWidth), Math.round(panelHeight), 0x66000000);
 
-      int countColumnWidth = getMaxCountWidth(entries);
-      int countColumnX = Math.round(panelWidth) - PADDING - countColumnWidth;
       for (int row = 0; row < entries.size(); row++) {
          ItemCountEntry entry = entries.get(row);
          int rowY = PADDING + row * ROW_HEIGHT;
          int textY = rowY + 5;
          context.renderItem(entry.stack(), PADDING, rowY + 2);
          context.drawString(client.font, entry.name(), NAME_X, textY, -1, false);
-         int countWidth = client.font.width(entry.countText());
-         int countX = countColumnX + (countColumnWidth - countWidth);
+         int countX = Math.round(panelWidth) - PADDING - entry.countWidth();
          context.drawString(client.font, entry.countText(), countX, textY, -8064, false);
       }
 
@@ -100,88 +97,61 @@ public class ItemCounterHudElement extends Hud {
 
    private List<ItemCountEntry> buildEntryList(boolean preview) {
       List<ItemCountEntry> entries = new ArrayList<>();
-      if (diamond.getValue()) {
-         addEntry(entries, new ItemStack(Items.DIAMOND), "Diamond", countItem(Items.DIAMOND, preview), preview);
+      boolean demo = preview || client.player == null;
+      Tally tally = new Tally();
+      if (!demo) {
+         var inventory = client.player.getInventory();
+         for (int slot = 0; slot < INVENTORY_SLOTS; slot++) tally.add(inventory.getItem(slot));
+         tally.add(client.player.getOffhandItem());
       }
-      if (emerald.getValue()) {
-         addEntry(entries, new ItemStack(Items.EMERALD), "Emerald", countItem(Items.EMERALD, preview), preview);
-      }
-      if (ironIngot.getValue()) {
-         addEntry(entries, new ItemStack(Items.IRON_INGOT), "Iron", countItem(Items.IRON_INGOT, preview), preview);
-      }
-      if (goldIngot.getValue()) {
-         addEntry(entries, new ItemStack(Items.GOLD_INGOT), "Gold", countItem(Items.GOLD_INGOT, preview), preview);
-      }
-      if (mushroomStew.getValue()) {
-         addEntry(entries, new ItemStack(Items.MUSHROOM_STEW), "Stew", countItem(Items.MUSHROOM_STEW, preview), preview);
-      }
+      if (diamond.getValue()) addItem(entries, Items.DIAMOND, "Diamond", tally, demo, preview);
+      if (emerald.getValue()) addItem(entries, Items.EMERALD, "Emerald", tally, demo, preview);
+      if (ironIngot.getValue()) addItem(entries, Items.IRON_INGOT, "Iron", tally, demo, preview);
+      if (goldIngot.getValue()) addItem(entries, Items.GOLD_INGOT, "Gold", tally, demo, preview);
+      if (mushroomStew.getValue()) addItem(entries, Items.MUSHROOM_STEW, "Stew", tally, demo, preview);
       if (scaffoldBlocks.getValue()) {
-         addEntry(entries, getScaffoldBlockStack(preview), "Blocks", countTrackedBlocks(preview), preview);
+         ItemStack icon = tally.blockIcon.isEmpty() ? new ItemStack(Items.STONE) : tally.blockIcon;
+         addEntry(entries, icon, "Blocks", demo ? 128 : tally.blocks, preview);
       }
       if (godItems.getValue()) {
-         addEntry(entries, new ItemStack(Items.GOLDEN_AXE), "God Axe", countGodAxes(preview), preview);
-         addEntry(entries, new ItemStack(Items.MACE), "Mace", countItem(Items.MACE, preview), preview);
-         addEntry(entries, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), "E-GApple", countItem(Items.ENCHANTED_GOLDEN_APPLE, preview), preview);
-         addEntry(entries, new ItemStack(Items.END_CRYSTAL), "Crystal", countItem(Items.END_CRYSTAL, preview), preview);
+         addEntry(entries, new ItemStack(Items.GOLDEN_AXE), "God Axe", demo ? 1 : tally.axes, preview);
+         addItem(entries, Items.MACE, "Mace", tally, demo, preview);
+         addItem(entries, Items.ENCHANTED_GOLDEN_APPLE, "E-GApple", tally, demo, preview);
+         addItem(entries, Items.END_CRYSTAL, "Crystal", tally, demo, preview);
       }
       return entries;
    }
 
+   private final class Tally {
+      final Map<Item, Integer> counts = new IdentityHashMap<>();
+      final boolean trackBlocks = scaffoldBlocks.getValue(), trackAxes = godItems.getValue();
+      int blocks, axes, iconPriority;
+      ItemStack blockIcon = ItemStack.EMPTY;
+
+      void add(ItemStack stack) {
+         if (stack.isEmpty()) return;
+         counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+         if (trackAxes && isGodAxe(stack)) axes += stack.getCount();
+         if (trackBlocks && isTrackedItem(stack)) {
+            blocks += stack.getCount();
+            int priority = stack == client.player.getMainHandItem() ? 3 : stack == client.player.getOffhandItem() ? 2 : 1;
+            if (priority > iconPriority) {
+               blockIcon = stack;
+               iconPriority = priority;
+            }
+         }
+      }
+   }
+
+   private void addItem(List<ItemCountEntry> entries, Item item, String name, Tally tally, boolean demo, boolean preview) {
+      addEntry(entries, new ItemStack(item), name, demo ? 64 : tally.counts.getOrDefault(item, 0), preview);
+   }
+
    private void addEntry(List<ItemCountEntry> entries, ItemStack stack, String name, int count, boolean preview) {
       if (preview || !hideZeroCount.getValue() || count > 0) {
-         entries.add(new ItemCountEntry(stack, name, count));
+         String text = Integer.toString(count);
+         entries.add(new ItemCountEntry(stack, name, text, client.font.width(text)));
       }
-   }
-
-   private ItemStack getScaffoldBlockStack(boolean preview) {
-      if (preview || client.player == null) {
-         return new ItemStack(Items.STONE);
-      }
-
-      ItemStack mainHand = client.player.getMainHandItem();
-      if (isTrackedItem(mainHand)) {
-         return mainHand;
-      }
-      ItemStack offHand = client.player.getOffhandItem();
-      if (isTrackedItem(offHand)) {
-         return offHand;
-      }
-
-      for (int slot = 0; slot < INVENTORY_SLOTS; slot++) {
-         ItemStack stack = client.player.getInventory().getItem(slot);
-         if (isTrackedItem(stack)) {
-            return stack;
-         }
-      }
-      return new ItemStack(Items.STONE);
-   }
-
-   private int countItem(Item item, boolean preview) {
-      return preview || client.player == null ? 64 : countInventory(stack -> !stack.isEmpty() && stack.getItem() == item);
-   }
-
-   private int countTrackedBlocks(boolean preview) {
-      return preview || client.player == null ? 128 : countInventory(this::isTrackedItem);
-   }
-
-   private int countGodAxes(boolean preview) {
-      return preview || client.player == null ? 1 : countInventory(this::isGodAxe);
-   }
-
-   private int countInventory(Predicate<ItemStack> matches) {
-      int count = 0;
-      for (int slot = 0; slot < INVENTORY_SLOTS; slot++) {
-         ItemStack stack = client.player.getInventory().getItem(slot);
-         if (matches.test(stack)) {
-            count += stack.getCount();
-         }
-      }
-
-      ItemStack offHand = client.player.getOffhandItem();
-      if (matches.test(offHand)) {
-         count += offHand.getCount();
-      }
-      return count;
    }
 
    private boolean isTrackedItem(ItemStack stack) {
@@ -200,47 +170,18 @@ public class ItemCounterHudElement extends Hud {
          && stack.getComponents().toString().contains("一刀999!");
    }
 
-   private int getMaxNameWidth(List<ItemCountEntry> entries) {
-      if (client.font == null) {
-         return 40;
-      }
-
-      int width = 0;
+   @Override
+   protected Panel buildLayout(boolean preview) {
+      List<ItemCountEntry> entries = buildEntryList(preview);
+      int nameWidth = 0, countWidth = 0;
       for (ItemCountEntry entry : entries) {
-         width = Math.max(width, client.font.width(entry.name()));
+         nameWidth = Math.max(nameWidth, client.font.width(entry.name()));
+         countWidth = Math.max(countWidth, entry.countWidth());
       }
-      return width;
+      return entries.isEmpty() ? new Panel(entries, 0, 0)
+         : new Panel(entries, NAME_X + nameWidth + COUNT_GAP + countWidth + PADDING, PADDING * 2 + ROW_HEIGHT * entries.size());
    }
 
-   private int getMaxCountWidth(List<ItemCountEntry> entries) {
-      if (client.font == null) {
-         return 20;
-      }
-
-      int width = 0;
-      for (ItemCountEntry entry : entries) {
-         width = Math.max(width, client.font.width(entry.countText()));
-      }
-      return width;
-   }
-
-   private float getPanelWidth(List<ItemCountEntry> entries) {
-      if (entries.isEmpty()) {
-         return 0.0F;
-      }
-
-      int nameWidth = getMaxNameWidth(entries);
-      int countWidth = getMaxCountWidth(entries);
-      return (float)(NAME_X + nameWidth + COUNT_GAP + countWidth + PADDING);
-   }
-
-   private float getPanelHeight(List<ItemCountEntry> entries) {
-      return entries.isEmpty() ? 0.0F : PADDING * 2.0F + (float)(ROW_HEIGHT * entries.size());
-   }
-
-   private record ItemCountEntry(ItemStack stack, String name, int count) {
-      private String countText() {
-         return String.valueOf(count);
-      }
-   }
+   record Panel(List<ItemCountEntry> entries, int width, int height) {}
+   private record ItemCountEntry(ItemStack stack, String name, String countText, int countWidth) {}
 }

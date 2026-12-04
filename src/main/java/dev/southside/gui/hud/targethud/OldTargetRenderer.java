@@ -24,7 +24,7 @@ public class OldTargetRenderer {
 
       float top = offsetAnimation.getValue() + y;
       double health = player.getHealth();
-      String name = player.getDisplayName().getString();
+      String name = player.getGameProfile().name();
       double roundedHealth = new BigDecimal(health).setScale(1, RoundingMode.HALF_UP).doubleValue();
       String text = name + " " + roundedHealth + " HP";
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;

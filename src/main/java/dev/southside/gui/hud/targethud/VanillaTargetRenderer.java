@@ -73,7 +73,7 @@ public class VanillaTargetRenderer {
       float nameSize = 13.0F * scale;
       float lineHeight = renderer.getTextHeight(vg, nameSize, Fonts.SEMIBOLD);
       float nameY = renderY + HEADER_PADDING * scale + lineHeight / 2.0F;
-      renderer.drawTextWithFormatting(vg, player.getDisplayName().getString(), (int) contentX,
+      renderer.drawTextWithFormatting(vg, player.getGameProfile().name(), (int) contentX,
          nameY, -1, nameSize, Fonts.SEMIBOLD);
 
       int armor = player.getArmorValue();
@@ -122,17 +122,11 @@ public class VanillaTargetRenderer {
       }
    }
 
-   public void renderEntry(float scale, float x, float y) {
+   public void renderEntry(long vg, float scale, float x, float y) {
       float headSize = 30.0F * scale;
       float headX = x + 16.0F * scale;
       float headY = y + slideOffset.getValue() + HEADER_PADDING * scale;
       float radius = 6.0F * scale;
-      ScissorHelper scissors = ScissorHelper.INSTANCE;
-      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-         Scissor clip = scissors.scissor(vg, x - 5.0F * scale, y,
-            UResolution.getScaledWidth(), UResolution.getScaledHeight());
-         skinRenderer.draw(vg, player, headX, headY, headSize, radius);
-         scissors.resetScissor(vg, clip);
-      });
+      skinRenderer.draw(vg, player, headX, headY, headSize, radius);
    }
 }

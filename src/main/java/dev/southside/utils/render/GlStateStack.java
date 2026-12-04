@@ -1,24 +1,33 @@
 package dev.southside.utils.render;
 
-import java.util.Stack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.ArrayList;
 import org.lwjgl.opengl.GL30;
 
 public final class GlStateStack {
    private static final int GL_VERSION;
-   private static final Stack<GlStateBackup> stack = new Stack<>();
+   // One scratch snapshot per active nesting level on the render thread.
+   private static final ArrayList<GlStateBackup> snapshots = new ArrayList<>();
+   private static int depth;
 
    private GlStateStack() {
    }
 
    public static void push() {
-      stack.push(new GlStateBackup(GL_VERSION));
+      RenderSystem.assertOnRenderThread();
+      if (depth == snapshots.size()) {
+         snapshots.add(new GlStateBackup(GL_VERSION));
+      }
+      snapshots.get(depth).capture();
+      depth++;
    }
 
    public static void pop() {
-      if (stack.isEmpty()) {
+      RenderSystem.assertOnRenderThread();
+      if (depth == 0) {
          throw new IllegalStateException("No state to restore.");
       }
-      stack.pop().restore();
+      snapshots.get(--depth).restore();
    }
 
    static {

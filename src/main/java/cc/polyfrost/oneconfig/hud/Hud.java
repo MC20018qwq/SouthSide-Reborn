@@ -110,8 +110,10 @@ public abstract class Hud implements MinecraftInstance {
    public void drawAll(GuiGraphics context, UMatrixStack matrices, boolean example) {
       if (example || shouldShow()) {
          preRender(example);
-         position.getValue().setSize(getWidth(scale.getValue().floatValue(), example), getHeight(scale.getValue().floatValue(), example));
-         draw(context, matrices, position.getValue().getX(), position.getValue().getY(), scale.getValue().floatValue(), example);
+         float factor = getScale();
+         Position current = position.getValue();
+         current.setSize(getWidth(factor, example), getHeight(factor, example));
+         draw(context, matrices, current.getX(), current.getY(), factor, example);
       }
    }
 

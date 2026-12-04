@@ -52,6 +52,7 @@ public class Compass extends Module {
       }
       spawnPosition = mc.level.getRespawnData().pos().immutable();
       hasCompass = false;
+      if (!compassOnly.getValue()) return;
       for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {
          if (mc.player.getInventory().getItem(slot).is(Items.COMPASS)) {
             hasCompass = true;
@@ -63,7 +64,7 @@ public class Compass extends Module {
    @EventHandler
    public void onRender(Render2DEvent event) {
       if (mc.player == null || mc.level == null || spawnPosition == null || compassOnly.getValue() && !hasCompass
-         || noPlayerOnly.getValue() && mc.level.players().stream().anyMatch(player -> player != mc.player)) {
+         || noPlayerOnly.getValue() && (mc.level.players().size() > 1 || mc.level.players().size() == 1 && mc.level.players().getFirst() != mc.player)) {
          return;
       }
       float angle = (float)(Math.toDegrees(Math.atan2(spawnPosition.getZ() - interpolatedZ,

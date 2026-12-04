@@ -11,6 +11,7 @@ import dev.southside.module.Module;
 import dev.southside.orbit.EventHandler;
 import dev.southside.utils.render.FrustumUtil;
 import dev.southside.utils.render.WorldToScreen;
+import dev.southside.utils.render.WorldToScreen.ScreenBounds;
 import java.awt.Color;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class ESP2D extends Module {
@@ -60,11 +60,12 @@ public class ESP2D extends Module {
       }
       NanoVGHelper renderer = NanoVGHelper.INSTANCE;
       renderer.setupAndDraw(true, context -> {
+         WorldToScreen.Projection projection = new WorldToScreen.Projection();
          for (Entity entity : mc.level.entitiesForRendering()) {
             if (!shouldRenderEntity(entity) || !FrustumUtil.isEntityVisible(entity) || mc.player.distanceTo(entity) < 1.0F) {
                continue;
             }
-            ScreenBounds bounds = projectEntity(entity, event.getTickDelta());
+            ScreenBounds bounds = projectEntity(projection, entity, event.getTickDelta());
             if (bounds == null) {
                continue;
             }
@@ -88,31 +89,11 @@ public class ESP2D extends Module {
       });
    }
 
-   private ScreenBounds projectEntity(Entity entity, float tickDelta) {
+   private ScreenBounds projectEntity(WorldToScreen.Projection projection, Entity entity, float tickDelta) {
       Vec3 position = entity.getPosition(tickDelta);
       double halfWidth = entity.getBbWidth() / 1.5;
       double height = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
-      AABB bounds = new AABB(position.x - halfWidth, position.y, position.z - halfWidth,
-         position.x + halfWidth, position.y + height, position.z + halfWidth);
-      double left = Double.POSITIVE_INFINITY;
-      double top = Double.POSITIVE_INFINITY;
-      double right = Double.NEGATIVE_INFINITY;
-      double bottom = Double.NEGATIVE_INFINITY;
-      for (int corner = 0; corner < 8; corner++) {
-         Vec3 projected = WorldToScreen.worldToScreen(new Vec3(
-            (corner & 2) == 0 ? bounds.minX : bounds.maxX,
-            (corner & 1) == 0 ? bounds.minY : bounds.maxY,
-            (corner & 4) == 0 ? bounds.minZ : bounds.maxZ));
-         if (projected == null || !(projected.z >= 0.0 && projected.z < 1.0)
-            || !Double.isFinite(projected.x) || !Double.isFinite(projected.y)) {
-            continue;
-         }
-         left = Math.min(left, projected.x);
-         top = Math.min(top, projected.y);
-         right = Math.max(right, projected.x);
-         bottom = Math.max(bottom, projected.y);
-      }
-      return Double.isFinite(left) ? new ScreenBounds(left, top, right, bottom) : null;
+      return projection.box(position.x, position.y, position.z, halfWidth, height);
    }
 
    private void drawHealthBar(NanoVGHelper renderer, long context, ScreenBounds bounds, LivingEntity entity) {
@@ -188,11 +169,5 @@ public class ESP2D extends Module {
          || passives.getValue() && (living instanceof Villager || living instanceof AbstractGolem)
          || animals.getValue() && living instanceof Animal;
       return matchingType && entity.isAlive() && (!entity.isInvisible() || invisible.getValue());
-   }
-
-   private record ScreenBounds(double left, double top, double right, double bottom) {
-      double height() {
-         return bottom - top;
-      }
    }
 }

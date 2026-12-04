@@ -1,13 +1,15 @@
 package dev.southside.module.impl.render;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
+import dev.southside.utils.text.NameProtectManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Font.DisplayMode;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.Component;
@@ -15,9 +17,14 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 public class LineBreakFormatter extends Module {
+   // The visual sequence already reflects language and glyph order. Weak identity keys
+   // allow labels to disappear with their entities, even when their text changes rapidly.
+   private final transient Cache<FormattedCharSequence, List<FormattedCharSequence>> splitCache =
+      CacheBuilder.newBuilder().weakKeys().maximumSize(256).build();
+   private transient long rulesRevision;
+
    public LineBreakFormatter() {
       // Retain the module key used by existing configurations.
       super(Category.Render, "LineBreakFormattor", "Render nametags that contain literal \\n on multiple lines.");
@@ -39,11 +46,10 @@ public class LineBreakFormatter extends Module {
          return false;
       }
 
-      LineBreakResult result = splitLines(text.getVisualOrderText());
-      if (!result.hasLineBreak()) {
+      List<FormattedCharSequence> lines = linesFor(text.getVisualOrderText());
+      if (lines.isEmpty()) {
          return false;
       }
-      List<FormattedCharSequence> lines = result.lines();
       boolean sneaking = state.isDiscrete;
       Font textRenderer = Module.minecraftClient.font;
       float verticalOffset = "deadmau5".equals(text.getString()) ? -10.0F : 0.0F;
@@ -77,10 +83,42 @@ public class LineBreakFormatter extends Module {
       }
    }
 
-   private static LineBreakResult splitLines(FormattedCharSequence text) {
-      LineSplitter splitter = new LineSplitter();
-      text.accept(splitter);
-      return splitter.finish();
+   @Override
+   public void onDisable() {
+      splitCache.invalidateAll();
+   }
+
+   private List<FormattedCharSequence> linesFor(FormattedCharSequence text) {
+      long revision = NameProtectManager.revision();
+      if (rulesRevision != revision) {
+         splitCache.invalidateAll();
+         rulesRevision = revision;
+      }
+      List<FormattedCharSequence> lines = splitCache.getIfPresent(text);
+      if (lines == null) {
+         BreakProbe probe = new BreakProbe();
+         text.accept(probe);
+         if (probe.found) {
+            LineSplitter splitter = new LineSplitter();
+            text.accept(splitter);
+            lines = splitter.finish();
+         } else {
+            lines = List.of(); // Fall through to vanilla without allocating a character per glyph.
+         }
+         splitCache.put(text, lines);
+      }
+      return lines;
+   }
+
+   private static final class BreakProbe implements FormattedCharSink {
+      boolean backslash, found;
+
+      @Override
+      public boolean accept(int index, Style style, int codePoint) {
+         found = backslash && codePoint == 'n';
+         backslash = codePoint == '\\';
+         return !found;
+      }
    }
 
    private static FormattedCharSequence toOrderedText(List<StyledCharacter> characters) {
@@ -100,7 +138,6 @@ public class LineBreakFormatter extends Module {
       private final List<FormattedCharSequence> lines = new ArrayList<>();
       private final List<StyledCharacter> currentLine = new ArrayList<>();
       private StyledCharacter pendingBackslash;
-      private boolean hasLineBreak;
 
       @Override
       public boolean accept(int index, Style style, int codePoint) {
@@ -109,7 +146,6 @@ public class LineBreakFormatter extends Module {
                this.lines.add(toOrderedText(this.currentLine));
                this.currentLine.clear();
                this.pendingBackslash = null;
-               this.hasLineBreak = true;
                return true;
             }
             this.currentLine.add(this.pendingBackslash);
@@ -124,16 +160,13 @@ public class LineBreakFormatter extends Module {
          return true;
       }
 
-      private LineBreakResult finish() {
+      private List<FormattedCharSequence> finish() {
          if (this.pendingBackslash != null) {
             this.currentLine.add(this.pendingBackslash);
          }
          this.lines.add(toOrderedText(this.currentLine));
-         return new LineBreakResult(this.lines, this.hasLineBreak);
+         return this.lines;
       }
-   }
-
-   private record LineBreakResult(List<FormattedCharSequence> lines, boolean hasLineBreak) {
    }
 
    private record StyledCharacter(Style style, int codePoint) {

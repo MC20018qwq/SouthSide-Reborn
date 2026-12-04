@@ -36,7 +36,7 @@ public class NewTargetRenderer {
       healthAnimation.setTarget(healthRatio);
       float animatedHealth = healthAnimation.getValue();
       int healthPercent = Math.round(animatedHealth * 100.0F);
-      String name = player.getDisplayName().getString();
+      String name = player.getGameProfile().name();
       float nameSize = 18.0F * scale;
       float percentSize = 15.0F * scale;
       float textY = renderY + padding + renderer.getTextHeight(vg, nameSize, Fonts.SEMIBOLD) / 2.0F;

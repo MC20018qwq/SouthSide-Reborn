@@ -2,7 +2,6 @@ package dev.southside.mixin.render;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,16 +32,12 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.raytrace.RayCastUtils;
 import dev.southside.utils.rotation.RotationUtils;
-import dev.southside.utils.render.GlStateManagerUtil;
-import dev.southside.utils.render.MultisampleFramebuffer;
 import dev.southside.utils.render.WorldRenderBatch;
 import dev.southside.utils.render.WorldToScreen;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11C;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -67,8 +62,6 @@ public abstract class MixinGameRenderer {
    @Shadow
    @Final
    private Camera mainCamera;
-   @Unique
-   private Matrix4f worldRenderMatrix;
 
    @Inject(method = "render", at = @At(value = "INVOKE",
       target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
@@ -115,7 +108,6 @@ public abstract class MixinGameRenderer {
       boolean renderFlag, Camera mainCamera, Matrix4f worldMatrix, Matrix4f projectionMatrix,
       Matrix4f cullingProjection, com.mojang.blaze3d.buffers.GpuBufferSlice fog, org.joml.Vector4f fogColor, boolean renderSky
    ) {
-      this.worldRenderMatrix = new Matrix4f(worldMatrix);
       WorldToScreen.updateMatrices(worldMatrix, RenderSystem.getModelViewMatrix(), projectionMatrix);
       RainLove rainLove = Southside.INSTANCE.getModuleManager().getModuleByClass(RainLove.class);
       rainLove.setRenderingWorld(true);
@@ -135,41 +127,9 @@ public abstract class MixinGameRenderer {
       )}
    )
    private void renderWorldOverlays(DeltaTracker tickCounter, CallbackInfo callbackInfo) {
-      GlStateManagerUtil.currentSnapshot = null;
-      GlStateManagerUtil.rootSnapshot.depthTestEnabled = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
-      GlStateManagerUtil.rootSnapshot.blendEnabled = GL11C.glIsEnabled(GL11C.GL_BLEND);
-      GlStateManagerUtil.rootSnapshot.cullEnabled = GL11C.glIsEnabled(GL11C.GL_CULL_FACE);
-      GlStateManagerUtil.rootSnapshot.scissorEnabled = GL11C.glIsEnabled(GL11C.GL_SCISSOR_TEST);
       PoseStack matrices = new PoseStack();
-      MultisampleFramebuffer.runWithMsaa(() -> {
-         matrices.pushPose();
-         WorldRenderBatch.begin(matrices);
-         Render3DEvent event = new Render3DEvent(this.mainCamera, matrices, tickCounter.getGameTimeDeltaPartialTick(false));
-         Southside.INSTANCE.getEventBus().post(event);
-         WorldRenderBatch.end();
-         matrices.popPose();
-      });
-      GlStateManagerUtil.currentSnapshot = null;
-      if (GlStateManagerUtil.rootSnapshot.depthTestEnabled) {
-         GlStateManager._enableDepthTest();
-      } else {
-         GlStateManager._disableDepthTest();
-      }
-      if (GlStateManagerUtil.rootSnapshot.blendEnabled) {
-         GlStateManager._enableBlend();
-      } else {
-         GlStateManager._disableBlend();
-      }
-      if (GlStateManagerUtil.rootSnapshot.cullEnabled) {
-         GlStateManager._enableCull();
-      } else {
-         GlStateManager._disableCull();
-      }
-      if (GlStateManagerUtil.rootSnapshot.scissorEnabled) {
-         GlStateManager._enableScissorTest();
-      } else {
-         GlStateManager._disableScissorTest();
-      }
+      WorldRenderBatch.renderFrame(matrices, () -> Southside.INSTANCE.getEventBus().post(
+         new Render3DEvent(this.mainCamera, matrices, tickCounter.getGameTimeDeltaPartialTick(false))));
    }
 
    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "render",

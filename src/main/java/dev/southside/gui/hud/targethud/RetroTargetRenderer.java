@@ -32,7 +32,7 @@ public class RetroTargetRenderer {
       ScissorHelper scissors = ScissorHelper.INSTANCE;
       float width = Math.max(
          Math.max(renderer.getTextWidth(vg, healthText, 14.0F * scale, Fonts.REGULAR) + 80.0F * scale,
-            renderer.getTextWidth(vg, player.getDisplayName().getString(), 18.0F * scale, Fonts.SEMIBOLD) + 80.0F * scale),
+            renderer.getTextWidth(vg, player.getGameProfile().name(), 18.0F * scale, Fonts.SEMIBOLD) + 80.0F * scale),
          197.5F * scale);
       float filledWidth = width * healthAnimation.getValue();
       float lineHeight = renderer.getTextHeight(vg, 13.0F * scale, Fonts.SEMIBOLD);
@@ -58,23 +58,23 @@ public class RetroTargetRenderer {
    private void drawPanelLayer(long vg, NanoVGHelper renderer, float x, float y, float scale, float width,
                                float textOffset, float lineHeight, String healthText, int backgroundColor, int textColor) {
       renderer.drawRoundedRect(vg, x, y, width, 62.5F * scale, backgroundColor, 9.0F * scale);
-      renderer.drawTextWithFormatting(vg, player.getDisplayName().getString(), (int) (x + 60.0F * scale),
+      renderer.drawTextWithFormatting(vg, player.getGameProfile().name(), (int) (x + 60.0F * scale),
          y + textOffset, textColor, 18.0F * scale, Fonts.SEMIBOLD);
       renderer.drawTextWithFormatting(vg, healthText, x + 60.0F * scale,
          y + textOffset + lineHeight + 7.5F * scale, textColor, 14.0F * scale, Fonts.REGULAR);
    }
 
-   public void renderHead(float scale, float x, float y) {
+   public void renderHead(long vg, float scale, float x, float y) {
       float headSize = 40.0F * scale;
       float headX = x + 12.0F * scale;
       float headY = y + offsetAnimation.getValue() + (61.25F * scale - headSize) / 2.0F;
       float radius = 3.0F * scale;
       ScissorHelper scissors = ScissorHelper.INSTANCE;
-      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-         Scissor clip = scissors.scissor(vg, x - 5.0F * scale, y + 1.0F,
-            UResolution.getScaledWidth(), UResolution.getScaledHeight());
+      Scissor clip = scissors.scissor(vg, x - 5.0F * scale, y + 1.0F, UResolution.getScaledWidth(), UResolution.getScaledHeight());
+      try {
          skinRenderer.draw(vg, player, headX, headY, headSize, radius);
+      } finally {
          scissors.resetScissor(vg, clip);
-      });
+      }
    }
 }

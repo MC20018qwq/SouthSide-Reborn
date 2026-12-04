@@ -10,7 +10,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.gui.animation.AnimatedFloat;
 import dev.southside.module.impl.render.PotionEffects;
 import dev.southside.utils.MinecraftInstance;
-import java.util.ArrayList;
+import net.minecraft.core.Holder;
+import net.minecraft.locale.Language;
+import net.minecraft.world.effect.MobEffect;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,7 +27,7 @@ import net.minecraft.world.effect.MobEffectUtil;
 
 public class PotionHud extends Hud {
    private static final float WIDTH = 150.0F;
-   private final Map<String, StatusEffectEntry> effectRows = new HashMap<>();
+   private final Map<Holder<MobEffect>, StatusEffectEntry> effectRows = new HashMap<>();
    private final AnimatedFloat listHeight = new AnimatedFloat(4.0F, 200.0F);
 
    public PotionHud(float x, float y, float scale) {
@@ -34,21 +36,22 @@ public class PotionHud extends Hud {
 
    @Override
    public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
-      if (client.player == null) {
+      if (preview || client.player == null) {
          return;
       }
       Collection<MobEffectInstance> effects = client.player.getActiveEffects();
-      if (listHeight.getValue() < 1.0F && !preview && effects.isEmpty()) {
+      if (effects.isEmpty() && (effectRows.isEmpty() || listHeight.getValue() < 1.0F)) {
+         effectRows.clear();
+         listHeight.setTarget(0.0F);
          return;
       }
 
       ScissorHelper scissors = ScissorHelper.INSTANCE;
-      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> renderEffects(vg, scissors, x, y, scale, preview, effects));
-      if (!preview) {
-         context.enableScissor((int) x, (int) y, (int) (x + WIDTH * scale), (int) (y + listHeight.getValue()));
-         for (StatusEffectEntry entry : effectRows.values()) {
-            entry.drawIcon(context, x, y, scale);
-         }
+      NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> renderEffects(vg, scissors, x, y, scale, effects));
+      context.enableScissor((int) x, (int) y, (int) (x + WIDTH * scale), (int) (y + listHeight.getValue()));
+      try {
+         for (StatusEffectEntry entry : effectRows.values()) entry.drawIcon(context, x, y, scale);
+      } finally {
          context.disableScissor();
       }
    }
@@ -64,33 +67,47 @@ public class PotionHud extends Hud {
    }
 
    private void renderEffects(long vg, ScissorHelper scissors, float x, float y, float scale,
-                              boolean preview, Collection<MobEffectInstance> effects) {
+                              Collection<MobEffectInstance> effects) {
+      boolean simple = PotionEffects.modeSetting.isMode("Simple");
+      float spacing = (simple ? 46.0F : 37.5F) * scale;
       Scissor listClip = scissors.scissor(vg, x, y, WIDTH * scale, listHeight.getValue());
-      if (!preview) {
+      try {
          float rowOffset = 0.0F;
-         for (MobEffectInstance effect : new ArrayList<>(effects)) {
-            String name = effect.getEffect().value().getDisplayName().getString();
-            StatusEffectEntry entry = effectRows.computeIfAbsent(name, key -> new StatusEffectEntry(effect));
+         for (MobEffectInstance effect : effects) {
+            var type = effect.getEffect();
+            StatusEffectEntry entry = effectRows.get(type);
+            if (entry == null) effectRows.put(type, entry = new StatusEffectEntry(effect));
             entry.effect = effect;
+            entry.initialDuration = Math.max(entry.initialDuration, effect.getDuration());
+            entry.active = true;
             entry.slideOffset.setTarget(rowOffset);
-            entry.drawEntry(vg, x, y, scale);
-            rowOffset += (PotionEffects.modeSetting.isMode("Simple") ? 46.0F : 37.5F) * scale;
+            entry.drawEntry(vg, x, y, scale, simple);
+            rowOffset += spacing;
          }
-
-         for (StatusEffectEntry entry : effectRows.values()) {
-            if (!effects.contains(entry.effect)) {
+         var it = effectRows.values().iterator();
+         while (it.hasNext()) {
+            var entry = it.next();
+            if (!entry.active) {
                entry.slideOffset.setTarget(-75.0F * scale);
-               entry.drawEntry(vg, x, y, scale);
+               if (entry.slideOffset.getValue() <= -30.0F * scale) { it.remove(); continue; }
+               entry.drawEntry(vg, x, y, scale, simple);
             }
+            entry.active = false;
          }
-         listHeight.setTarget(rowOffset > 0.0F ? rowOffset : 0.0F);
+         listHeight.setTarget(rowOffset);
+      } finally {
+         scissors.resetScissor(vg, listClip);
       }
-      scissors.resetScissor(vg, listClip);
    }
 
    private static final class StatusEffectEntry {
       private final AnimatedFloat slideOffset = new AnimatedFloat(3.0F, 0.0F);
-      private final int initialDuration;
+      private int initialDuration;
+      private boolean active;
+      private Language language;
+      private int amplifier = -1, durationTicks = Integer.MIN_VALUE;
+      private float tickRate;
+      private String name, duration;
       private MobEffectInstance effect;
 
       private StatusEffectEntry(MobEffectInstance effect) {
@@ -98,19 +115,28 @@ public class PotionHud extends Hud {
          initialDuration = effect.getDuration();
       }
 
-      private void drawEntry(long vg, float x, float listY, float scale) {
-         if (slideOffset.getValue() < -30.0F || MinecraftInstance.client.player == null) {
+      private void drawEntry(long vg, float x, float listY, float scale, boolean simple) {
+         if (slideOffset.getValue() < -30.0F * scale || MinecraftInstance.client.player == null) {
             return;
          }
          float rowY = slideOffset.getValue() + listY;
          NanoVGHelper renderer = NanoVGHelper.INSTANCE;
-         String duration = null;
-         if (MinecraftInstance.client.level != null) {
-            duration = MobEffectUtil.formatDuration(effect, 1.0F,
-               MinecraftInstance.client.level.tickRateManager().tickrate()).getString();
+         Language locale = Language.getInstance();
+         if (language != locale || amplifier != effect.getAmplifier()) {
+            language = locale;
+            amplifier = effect.getAmplifier();
+            name = getDisplayName().getString();
+            durationTicks = Integer.MIN_VALUE;
          }
-
-         if (PotionEffects.modeSetting.isMode("Simple")) {
+         if (MinecraftInstance.client.level != null) {
+            float rate = MinecraftInstance.client.level.tickRateManager().tickrate();
+            if (tickRate != rate || durationTicks != effect.getDuration()) {
+               tickRate = rate;
+               durationTicks = effect.getDuration();
+               duration = MobEffectUtil.formatDuration(effect, 1.0F, rate).getString();
+            }
+         }
+         if (simple) {
             drawSimpleEntry(vg, renderer, x, rowY, scale, duration);
          } else {
             drawTimedEntry(vg, renderer, x, rowY, listY, scale, duration);
@@ -120,7 +146,7 @@ public class PotionHud extends Hud {
       private void drawTimedEntry(long vg, NanoVGHelper renderer, float x, float rowY,
                                   float listY, float scale, String duration) {
          float width = WIDTH * scale;
-         float filledWidth = width * (1.0F * effect.getDuration() / initialDuration);
+         float filledWidth = width * (durationFraction());
          float height = 36.5F * scale;
          int effectCount = MinecraftInstance.client.player.getActiveEffects().size();
          RowShape shape;
@@ -134,12 +160,16 @@ public class PotionHud extends Hud {
          }
 
          ScissorHelper scissors = ScissorHelper.INSTANCE;
-         Scissor remainingClip = scissors.scissor(vg, x + filledWidth, rowY + scale, width - filledWidth, height);
-         drawTimedLayer(vg, renderer, x, rowY, scale, duration, shape, 0x4D000000, -1);
-         scissors.resetScissor(vg, remainingClip);
-         Scissor filledClip = scissors.scissor(vg, x, rowY + scale, filledWidth, height);
-         drawTimedLayer(vg, renderer, x, rowY, scale, duration, shape, 0x87FFFFFF, 0xFF000000);
-         scissors.resetScissor(vg, filledClip);
+         if (filledWidth < width) {
+            Scissor remainingClip = scissors.scissor(vg, x + filledWidth, rowY + scale, width - filledWidth, height);
+            drawTimedLayer(vg, renderer, x, rowY, scale, duration, shape, 0x4D000000, -1);
+            scissors.resetScissor(vg, remainingClip);
+         }
+         if (filledWidth > 0.0F) {
+            Scissor filledClip = scissors.scissor(vg, x, rowY + scale, filledWidth, height);
+            drawTimedLayer(vg, renderer, x, rowY, scale, duration, shape, 0x87FFFFFF, 0xFF000000);
+            scissors.resetScissor(vg, filledClip);
+         }
       }
 
       private void drawTimedLayer(long vg, NanoVGHelper renderer, float x, float rowY, float scale,
@@ -155,7 +185,7 @@ public class PotionHud extends Hud {
             renderer.drawRoundedRectVaried(vg, x, rowY + scale, width, height, backgroundColor,
                topRadius, topRadius, bottomRadius, bottomRadius);
          }
-         renderer.drawText(vg, getDisplayName().getString(), x + 32.5F * scale,
+         renderer.drawText(vg, name, x + 32.5F * scale,
             rowY + 18.75F * scale, textColor, 11.25F * scale, Fonts.SEMIBOLD);
          if (duration != null) {
             float durationX = x + 147.5F * scale - renderer.getTextWidth(vg, duration, 8.75F * scale, Fonts.REGULAR);
@@ -168,7 +198,6 @@ public class PotionHud extends Hud {
          float width = WIDTH * scale;
          float height = 40.0F * scale;
          renderer.drawRect(vg, x, rowY + scale, width, height, 0xB4000000);
-         String name = getDisplayName().getString();
          float fontSize = 11.25F * scale;
          float textY = rowY + scale + height / 2.0F;
          renderer.drawText(vg, name, x + 32.5F * scale, textY, -1, fontSize, Fonts.SEMIBOLD);
@@ -180,7 +209,7 @@ public class PotionHud extends Hud {
 
          float barY = rowY + scale + height - 2.0F * scale;
          float barHeight = 2.0F * scale;
-         float durationRatio = 1.0F * effect.getDuration() / initialDuration;
+         float durationRatio = durationFraction();
          renderer.drawRect(vg, x, barY, width, barHeight, 0x1EFFFFFF);
          if (durationRatio > 0.0F) {
             renderer.drawRect(vg, x, barY, width * durationRatio, barHeight, 0xDCFFFFFF);
@@ -188,7 +217,7 @@ public class PotionHud extends Hud {
       }
 
       private void drawIcon(GuiGraphics context, float x, float listY, float scale) {
-         if (slideOffset.getValue() < -30.0F) {
+         if (slideOffset.getValue() < -30.0F * scale) {
             return;
          }
          float rowY = slideOffset.getValue() + listY;
@@ -199,6 +228,10 @@ public class PotionHud extends Hud {
          matrices.scale(scale * 1.25F, scale * 1.25F);
          context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sprite, 5, 5, 18, 18);
          matrices.popMatrix();
+      }
+
+      private float durationFraction() {
+         return effect.isInfiniteDuration() ? 1.0F : Math.clamp((float)effect.getDuration() / Math.max(1, initialDuration), 0.0F, 1.0F);
       }
 
       private Component getDisplayName() {

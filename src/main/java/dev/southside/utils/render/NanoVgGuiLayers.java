@@ -47,8 +47,6 @@ public final class NanoVgGuiLayers {
         used++;
         var color = RenderSystem.outputColorTextureOverride;
         var depth = RenderSystem.outputDepthTextureOverride;
-        int oldDraw = GL30C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
-        int oldRead = GL30C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING);
         GlStateStack.push();
         RenderSystem.backupProjectionMatrix();
         RenderSystem.getModelViewStack().pushMatrix();
@@ -73,8 +71,6 @@ public final class NanoVgGuiLayers {
             RenderSystem.outputDepthTextureOverride = depth;
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.restoreProjectionMatrix();
-            com.mojang.blaze3d.opengl.GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, oldDraw);
-            com.mojang.blaze3d.opengl.GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, oldRead);
             GlStateStack.pop();
         }
         context.nextStratum();

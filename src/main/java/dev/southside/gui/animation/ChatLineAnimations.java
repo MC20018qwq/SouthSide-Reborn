@@ -17,9 +17,12 @@ public class ChatLineAnimations {
    }
 
    public void animateBackground(int duration, float targetWidth, float targetHeight, float targetAlpha) {
-      this.backgroundWidthAnimation = new EaseOutQuad(duration, this.backgroundWidthAnimation.get(), targetWidth, false);
-      this.backgroundHeightAnimation = new EaseOutQuad(duration, this.backgroundHeightAnimation.get(), targetHeight, false);
-      this.backgroundAlphaAnimation = new EaseOutQuad(duration, this.backgroundAlphaAnimation.get(), targetAlpha, false);
+      if (targetWidth != backgroundWidthAnimation.getEnd())
+         this.backgroundWidthAnimation = new EaseOutQuad(duration, this.backgroundWidthAnimation.get(), targetWidth, false);
+      if (targetHeight != backgroundHeightAnimation.getEnd())
+         this.backgroundHeightAnimation = new EaseOutQuad(duration, this.backgroundHeightAnimation.get(), targetHeight, false);
+      if (targetAlpha != backgroundAlphaAnimation.getEnd())
+         this.backgroundAlphaAnimation = new EaseOutQuad(duration, this.backgroundAlphaAnimation.get(), targetAlpha, false);
    }
 
    public float getBackgroundWidth() {

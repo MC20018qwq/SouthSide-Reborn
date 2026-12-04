@@ -33,6 +33,8 @@ public final class Notification {
    private final ColorAnimation titlePaint = new ColorAnimation(new ColorPalette(Colors.WHITE_80, Colors.WHITE, Colors.WHITE));
    private final ColorAnimation messagePaint = new ColorAnimation(new ColorPalette(Colors.WHITE_60, Colors.WHITE_90, Colors.WHITE_90));
    private boolean hovered;
+   private long measuredContext;
+   private float measuredScale, messageHeight;
 
    public Notification(String title, String message, @Nullable Icon icon, float duration,
                        @Nullable Callable<Float> progressBar, @Nullable Runnable action) {
@@ -55,7 +57,11 @@ public final class Notification {
       float x = (float)UResolution.getWindowWidth() / scale - this.animation.get(frameDelta);
       float textX = this.icon == null ? x + 16.0F : x + 64.0F;
       float textWidth = this.icon == null ? 268.0F : 220.0F;
-      float messageHeight = renderer.getWrappedStringHeight(nvgContext, this.message, textWidth, 12.0F, 1.0F, Fonts.REGULAR);
+      if (nvgContext != measuredContext || scale != measuredScale) {
+         messageHeight = renderer.getWrappedStringHeight(nvgContext, message, textWidth, 12.0F, 1.0F, Fonts.REGULAR);
+         measuredContext = nvgContext;
+         measuredScale = scale;
+      }
       float height = this.getHeight(messageHeight);
       float y = bottom - height;
       this.hovered = this.input.isAreaHovered(x, y, WIDTH, height);

@@ -28,6 +28,7 @@ public final class NameProtectManager implements MinecraftInstance {
       "\ue0fc", "[VIP5]", "\ue0fd", "[VIP6]", "\ue0fe", "[VIP7]", "\ue0ff", "[VIP8]"
    );
    private static final int GRAY_COLOR = ChatFormatting.GRAY.getColor();
+   private static volatile long revision;
    private static volatile ReplacementState state = new ReplacementState(List.of(), List.of());
    private final TextReplace textReplace;
    private List<TextReplacement> nameReplacements = List.of();
@@ -89,6 +90,12 @@ public final class NameProtectManager implements MinecraftInstance {
 
    private void publishReplacements() {
       state = new ReplacementState(this.customReplacements, this.nameReplacements);
+      revision++;
+   }
+
+   /** Changes when a new visual-order sequence must be made under different name/custom rules. */
+   public static long revision() {
+      return revision;
    }
 
    private static List<TextReplacement> combineRules(List<TextReplacement> custom, List<TextReplacement> names) {

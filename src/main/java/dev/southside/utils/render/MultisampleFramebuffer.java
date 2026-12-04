@@ -78,18 +78,49 @@ public class MultisampleFramebuffer extends OpenGlFramebuffer {
 
    /** A dedicated buffer prevents small GUI layers from resizing the world MSAA target every frame. */
    public static void runWithMsaa(MultisampleFramebuffer buffer, Runnable drawAction) {
-      GlStateStack.push();
-      try {
-         RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
-         if (Renders.renders.msaa.getValue()) {
-            renderWithMsaa(buffer != null ? buffer : getOrCreate(Math.min(16, MAX_SAMPLES)), target, drawAction);
-         } else {
-            // GPU render passes unbind their target on close; raw draws cannot inherit it.
-            OpenGlTargets.bind(target, true);
-            drawAction.run();
+      try (var scope = new DrawScope()) {
+         scope.prepare(buffer);
+         drawAction.run();
+         scope.resolve();
+      }
+   }
+
+   /** A pass can collect CPU geometry without touching GL until its first actual draw. */
+   static final class DrawScope implements AutoCloseable {
+      private boolean started;
+      private MultisampleFramebuffer multisample;
+
+      void prepare(MultisampleFramebuffer preferred) {
+         if (started) return;
+         var target = Minecraft.getInstance().getMainRenderTarget();
+         int samples = Integer.highestOneBit(Math.min(16, MAX_SAMPLES));
+         bind(target, Renders.renders.msaa.getValue() && samples >= 2
+            ? (preferred != null ? preferred : getOrCreate(samples)) : null);
+      }
+
+      private void bind(RenderTarget target, MultisampleFramebuffer buffer) {
+         GlStateStack.push();
+         started = true;
+         multisample = buffer;
+         if (buffer != null) buffer.copyFrom(target);
+         else OpenGlTargets.bind(target, true);
+      }
+
+      void resolve() {
+         if (multisample != null && multisample.active) multisample.copyToSource();
+      }
+
+      @Override public void close() {
+         if (!started) return;
+         try {
+            if (multisample != null && multisample.active) {
+               multisample.unbindWrite();
+               multisample.sourceFramebufferId = -1;
+               multisample.clear();
+            }
+         } finally {
+            GlStateStack.pop();
          }
-      } finally {
-         GlStateStack.pop();
       }
    }
 
@@ -162,36 +193,33 @@ public class MultisampleFramebuffer extends OpenGlFramebuffer {
    }
 
    public static void renderWithMsaa(int samples, RenderTarget target, Runnable drawAction) {
-      renderWithMsaa(getOrCreate(samples), target, drawAction);
+      try (var scope = new DrawScope()) {
+         scope.bind(target, getOrCreate(samples));
+         drawAction.run();
+         scope.resolve();
+      }
    }
 
-   private static void renderWithMsaa(MultisampleFramebuffer multisample, RenderTarget target, Runnable drawAction) {
+   private void copyFrom(RenderTarget target) {
       RenderSystem.assertOnRenderThread();
       var colorOverride = RenderSystem.outputColorTextureOverride;
       boolean overridden = target == Minecraft.getInstance().getMainRenderTarget() && colorOverride != null;
       int width = overridden ? colorOverride.texture().getWidth(0) : target.width;
       int height = overridden ? colorOverride.texture().getHeight(0) : target.height;
       int sourceFramebuffer = OpenGlTargets.framebuffer(target);
-      multisample.resize(width, height);
-      multisample.sourceFramebufferId = sourceFramebuffer;
-      GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, sourceFramebuffer);
-      GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, multisample.frameBufferId);
-      GlStateManager._glBlitFrameBuffer(
-         0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
-      );
-      multisample.bindWrite(true);
-      try {
-         drawAction.run();
-         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, multisample.frameBufferId);
-         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, sourceFramebuffer);
-         GlStateManager._glBlitFrameBuffer(
-            0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
-         );
-      } finally {
-         multisample.unbindWrite();
-         multisample.sourceFramebufferId = -1;
-         multisample.clear();
-         OpenGlTargets.bind(target, false);
-      }
+      resize(width, height);
+      sourceFramebufferId = sourceFramebuffer;
+      blitColor(sourceFramebuffer, frameBufferId);
+      bindWrite(true);
+   }
+
+   private void copyToSource() {
+      blitColor(frameBufferId, sourceFramebufferId);
+   }
+
+   private void blitColor(int read, int draw) {
+      GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+      GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+      GlStateManager._glBlitFrameBuffer(0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
    }
 }

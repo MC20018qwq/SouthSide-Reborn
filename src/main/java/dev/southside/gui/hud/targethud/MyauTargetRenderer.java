@@ -33,7 +33,7 @@ public class MyauTargetRenderer {
       renderer.drawRect(vg, x, renderY, width, height, 0x32FFFFFF);
       renderer.drawRect(vg, x + border, renderY + border, width - border * 2.0F,
          height - border * 2.0F, 0x64141414);
-      renderer.drawTextWithFormatting(vg, player.getDisplayName().getString(), x + 44.0F * scale,
+      renderer.drawTextWithFormatting(vg, player.getGameProfile().name(), x + 44.0F * scale,
          renderY + 11.0F * scale, -1, 10.0F * scale, Fonts.REGULAR);
 
       float barX = x + 44.0F * scale;

@@ -7,33 +7,34 @@ import dev.southside.render.StickerManager;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-public class StickerHudElement extends Hud {
+public class StickerHudElement extends LayoutHud<StickerManager.StickerRenderInfo> {
    private static final float PREVIEW_SIZE = 64.0F;
+
+   public StickerHudElement() {
+      super(0.0F, 0.0F, 0, 1.0F);
+   }
 
    @Override
    public float getHeight(float scale, boolean preview) {
-      StickerManager.StickerRenderInfo sticker = getSelectedSticker();
+      StickerManager.StickerRenderInfo sticker = layout(preview);
       return (sticker == null ? PREVIEW_SIZE : sticker.height()) * scale;
    }
 
    @Override
    public float getWidth(float scale, boolean preview) {
-      StickerManager.StickerRenderInfo sticker = getSelectedSticker();
+      StickerManager.StickerRenderInfo sticker = layout(preview);
       return (sticker == null ? PREVIEW_SIZE : sticker.width()) * scale;
    }
 
-   private StickerManager.StickerRenderInfo getSelectedSticker() {
+   @Override
+   protected StickerManager.StickerRenderInfo buildLayout(boolean preview) {
       StickerManager manager = Southside.INSTANCE.getStickerManager();
       return manager == null ? null : manager.getSelectedRenderInfo();
    }
 
    @Override
    public void draw(GuiGraphics context, UMatrixStack matrixStack, float x, float y, float scale, boolean preview) {
-      StickerManager manager = Southside.INSTANCE.getStickerManager();
-      if (manager == null) {
-         return;
-      }
-      StickerManager.StickerRenderInfo sticker = manager.getSelectedRenderInfo();
+      StickerManager.StickerRenderInfo sticker = layout(preview);
       if (sticker == null) {
          if (preview) {
             context.fill((int) x, (int) y, (int) (x + PREVIEW_SIZE * scale),

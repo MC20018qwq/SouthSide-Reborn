@@ -222,21 +222,25 @@ public class MeshBuilder {
    public void flush() {
       Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
       modelViewStack.pushMatrix();
-      if (this.matrixStack != null) {
-         modelViewStack.mul(this.matrixStack.last().pose());
-      }
+      try {
+         if (this.matrixStack != null) {
+            modelViewStack.mul(this.matrixStack.last().pose());
+         }
 
-      if (this.worldSpace) {
-         Vec3 cameraPosition = MinecraftInstance.client.gameRenderer.getMainCamera().position();
-         modelViewStack.translate(0.0F, (float)(-cameraPosition.y), 0.0F);
-      }
+         if (this.worldSpace) {
+            Vec3 cameraPosition = MinecraftInstance.client.gameRenderer.getMainCamera().position();
+            modelViewStack.translate(0.0F, (float)(-cameraPosition.y), 0.0F);
+         }
 
-      this.renderer.draw(this.indexCount);
-      modelViewStack.popMatrix();
+         this.renderer.draw(this.indexCount);
+      } finally {
+         modelViewStack.popMatrix();
+      }
    }
 
    public void draw() {
       this.end();
+      if (this.indexCount == 0) return;
       GlStateManagerUtil.disableDepth();
       GlStateManagerUtil.enableBlend();
       GlStateManagerUtil.disableCull();

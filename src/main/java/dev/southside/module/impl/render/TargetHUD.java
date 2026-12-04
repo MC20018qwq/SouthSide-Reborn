@@ -47,6 +47,7 @@ public class TargetHUD extends Module {
    );
 
    private final Map<UUID, TrackedTarget> targets = new HashMap<>();
+   private final List<TrackedTarget> visible = new ArrayList<>();
    private final AnimatedFloat selectionOffset = new AnimatedFloat(4.0F, 0.0F);
 
    public TargetHUD() {
@@ -80,19 +81,19 @@ public class TargetHUD extends Module {
    }
 
    private List<TrackedTarget> visibleTargets() {
-      targets.values().removeIf(target -> target.lastUpdate.hasElapsed(10_000.0));
-
-      List<TrackedTarget> visible = new ArrayList<>();
-      for (TrackedTarget target : targets.values()) {
-         if (multipleTargets.getValue() || target.player == KillAura.target) {
-            visible.add(target);
-         }
+      visible.clear();
+      boolean multiple = multipleTargets.getValue();
+      for (var it = targets.values().iterator(); it.hasNext();) {
+         TrackedTarget target = it.next();
+         if (target.lastUpdate.hasElapsed(10_000.0)) it.remove();
+         else if (multiple || target.player == KillAura.target) visible.add(target);
       }
       return visible;
    }
 
    private void clearTrackedTargets() {
       targets.clear();
+      visible.clear();
    }
 
    @EventHandler
@@ -149,47 +150,44 @@ public class TargetHUD extends Module {
       }
 
       private boolean hasHeadPass() {
-         return this != OLD && this != NEW;
+         return this != OLD && this != NEW && this != VANILLA && this != RETRO;
       }
    }
 
    private static final class TrackedTarget {
       private AbstractClientPlayer player;
       private final TimerUtil lastUpdate = new TimerUtil();
-      private final VanillaTargetRenderer vanilla;
-      private final RetroTargetRenderer retro;
-      private final ModernVanillaTargetRenderer modernVanilla;
-      private final OldTargetRenderer old;
-      private final PlusTargetRenderer plus;
-      private final MyauTargetRenderer myau;
-      private final NewTargetRenderer newStyle;
-      private final SouthsideTargetRenderer southside;
-      private final SimpleTargetRenderer simple;
+      private VanillaTargetRenderer vanilla;
+      private RetroTargetRenderer retro;
+      private ModernVanillaTargetRenderer modernVanilla;
+      private OldTargetRenderer old;
+      private PlusTargetRenderer plus;
+      private MyauTargetRenderer myau;
+      private NewTargetRenderer newStyle;
+      private SouthsideTargetRenderer southside;
+      private SimpleTargetRenderer simple;
 
       private TrackedTarget(AbstractClientPlayer player) {
-         vanilla = new VanillaTargetRenderer(player);
-         retro = new RetroTargetRenderer(player);
-         modernVanilla = new ModernVanillaTargetRenderer(player);
-         old = new OldTargetRenderer(player);
-         plus = new PlusTargetRenderer(player);
-         myau = new MyauTargetRenderer(player);
-         newStyle = new NewTargetRenderer(player);
-         southside = new SouthsideTargetRenderer(player);
-         simple = new SimpleTargetRenderer(player);
+         this.player = player;
       }
 
       private void refresh(AbstractClientPlayer player) {
          this.player = player;
-         vanilla.player = player;
-         retro.player = player;
-         modernVanilla.player = player;
-         old.player = player;
-         plus.player = player;
-         myau.player = player;
-         newStyle.player = player;
-         southside.player = player;
-         simple.player = player;
          lastUpdate.reset();
+      }
+
+      private void prepare(Style style) {
+         switch (style) {
+            case VANILLA -> { if (vanilla == null) vanilla = new VanillaTargetRenderer(player); else vanilla.player = player; }
+            case RETRO -> { if (retro == null) retro = new RetroTargetRenderer(player); else retro.player = player; }
+            case MODERN_VANILLA -> { if (modernVanilla == null) modernVanilla = new ModernVanillaTargetRenderer(player); else modernVanilla.player = player; }
+            case OLD -> { if (old == null) old = new OldTargetRenderer(player); else old.player = player; }
+            case PLUS -> { if (plus == null) plus = new PlusTargetRenderer(player); else plus.player = player; }
+            case MYAU -> { if (myau == null) myau = new MyauTargetRenderer(player); else myau.player = player; }
+            case NEW -> { if (newStyle == null) newStyle = new NewTargetRenderer(player); else newStyle.player = player; }
+            case SOUTHSIDE -> { if (southside == null) southside = new SouthsideTargetRenderer(player); else southside.player = player; }
+            case SIMPLE -> { if (simple == null) simple = new SimpleTargetRenderer(player); else simple.player = player; }
+         }
       }
 
       private AnimatedFloat offset(Style style) {
@@ -222,14 +220,12 @@ public class TargetHUD extends Module {
 
       private void drawHead(Style style, GuiGraphics context, float scale, float x, float y) {
          switch (style) {
-            case VANILLA -> vanilla.renderEntry(scale, x, y);
-            case RETRO -> retro.renderHead(scale, x, y);
             case MODERN_VANILLA -> modernVanilla.drawHead(context, scale, x, y);
             case PLUS -> plus.drawHead(context, scale, x, y);
             case MYAU -> myau.drawHead(context, scale, x, y);
             case SOUTHSIDE -> southside.drawHead(context, scale, x, y);
             case SIMPLE -> simple.drawHead(context, scale, x, y);
-            case OLD, NEW -> { }
+            case OLD, NEW, VANILLA, RETRO -> { }
          }
       }
    }
@@ -244,6 +240,10 @@ public class TargetHUD extends Module {
                                 float x, float y, float scale, boolean editing) {
          Style style = selectedStyle();
          List<TrackedTarget> visible = visibleTargets();
+         if (visible.isEmpty()) {
+            selectionOffset.setTarget(-50.0F * scale);
+            return;
+         }
          NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> drawPanels(vg, visible, style, x, y, scale));
          if (style.hasHeadPass()) {
             drawHeads(context, visible, style, x, y, scale);
@@ -260,6 +260,7 @@ public class TargetHUD extends Module {
             float nextOffset = 0.0F;
             float selectedOffset = -50.0F * scale;
             for (TrackedTarget target : visible) {
+               target.prepare(style);
                AnimatedFloat offset = target.offset(style);
                if (target.lastUpdate.hasElapsed(1000.0)) {
                   offset.setTarget(-style.exitDistance * scale);
@@ -271,6 +272,13 @@ public class TargetHUD extends Module {
                   selectedOffset = offset.getValue();
                }
                target.drawPanel(style, vg, scale, x, y);
+            }
+            // These styles use NanoVG heads. Paint them above every panel in the same layer.
+            if (style == Style.VANILLA || style == Style.RETRO) {
+               for (TrackedTarget target : visible) {
+                  if (style == Style.VANILLA) target.vanilla.renderEntry(vg, scale, x, y);
+                  else target.retro.renderHead(vg, scale, x, y);
+               }
             }
             if (style == Style.SOUTHSIDE) {
                selectionOffset.setTarget(selectedOffset);

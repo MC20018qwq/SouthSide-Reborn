@@ -1,6 +1,7 @@
 package dev.southside.mixin.entity;
 
 import dev.southside.Southside;
+import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.Glow;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,14 +40,8 @@ public class MixinEntityGlow {
 
    @Unique
    private Glow getGlowModule() {
-      try {
-         return Southside.INSTANCE.getModuleManager().getConfigModules().stream()
-            .filter(module -> module.getClass() == Glow.class)
-            .map(Glow.class::cast)
-            .findFirst()
-            .orElse(null);
-      } catch (Exception ignored) {
-         return null;
-      }
+      Southside client = Southside.INSTANCE;
+      ModuleManager modules = client == null ? null : client.getModuleManager();
+      return modules == null ? null : modules.findModuleByClass(Glow.class);
    }
 }

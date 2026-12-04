@@ -54,7 +54,7 @@ public class SimpleTargetRenderer {
       float barY = headBottom - barHeight - scale;
       float nameSize = 10.0F * scale;
       float nameY = headTop + renderer.getTextHeight(vg, nameSize, Fonts.SEMIBOLD) / 2.0F;
-      renderer.drawTextWithFormatting(vg, player.getDisplayName().getString(), contentX, nameY,
+      renderer.drawTextWithFormatting(vg, player.getGameProfile().name(), contentX, nameY,
          -1, nameSize, Fonts.SEMIBOLD);
 
       float healthRatio = player.getHealth() / player.getMaxHealth();
