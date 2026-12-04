@@ -34,11 +34,21 @@ public final class ServerIdentityManager {
         List.of(NativeBoxIdentityDetector::new);
 
     public enum Mode { LOCAL, RESOLVING, AUTOMATIC, MANUAL }
+    public record EntryMethod(String name, int color) {
+        public Component label() {
+            return Component.literal(name).withStyle(style -> style.withColor(color));
+        }
+    }
+
     public record Identity(ClientPacketListener connection, Mode mode, GameProfile local,
-                           GameProfile server, int candidates, String detector) {}
+                           GameProfile server, int candidates, List<EntryMethod> entryMethods) {
+        public Identity {
+            entryMethods = List.copyOf(entryMethods);
+        }
+    }
 
     // Hooks/commands mutate on the game thread. Packet/IRC readers get an immutable snapshot.
-    private volatile Identity identity = new Identity(null, Mode.LOCAL, null, null, 0, "");
+    private volatile Identity identity = new Identity(null, Mode.LOCAL, null, null, 0, List.of());
     private List<ServerIdentityDetector> detectors = List.of();
     private final Map<ServerIdentityDetector, Detection> results = new LinkedHashMap<>();
     private WeakReference<Connection> announcementConnection = new WeakReference<>(null);
@@ -51,7 +61,7 @@ public final class ServerIdentityManager {
     public Identity current() {
         Identity value = identity;
         return value.connection() == Minecraft.getInstance().getConnection() ? value
-            : new Identity(null, Mode.LOCAL, null, null, 0, "");
+            : new Identity(null, Mode.LOCAL, null, null, 0, List.of());
     }
 
     public UUID presenceUuid() {
@@ -63,7 +73,7 @@ public final class ServerIdentityManager {
         results.clear();
         if (connection == null) {
             detectors = List.of();
-            publish(new Identity(null, Mode.LOCAL, null, null, 0, ""));
+            publish(new Identity(null, Mode.LOCAL, null, null, 0, List.of()));
             return;
         }
         GameProfile local = connection.getLocalGameProfile();
@@ -77,10 +87,11 @@ public final class ServerIdentityManager {
         detectors = DETECTORS.stream().map(factory -> factory.apply(connection)).toList();
         for (ServerIdentityDetector detector : detectors) detector.resume(previousIdentities.get(detector.name()));
         boolean suspected = detectors.stream().anyMatch(detector -> detector.suspected() || announced.contains(detector.name()));
-        String knownNames = detectors.stream().map(ServerIdentityDetector::name).filter(announced::contains)
-            .sorted().collect(java.util.stream.Collectors.joining(", "));
+        List<EntryMethod> knownMethods = detectors.stream().filter(detector -> announced.contains(detector.name()))
+            .sorted(java.util.Comparator.comparing(ServerIdentityDetector::name))
+            .map(detector -> new EntryMethod(detector.name(), detector.displayColor())).toList();
         publish(new Identity(connection, suspected ? Mode.RESOLVING : Mode.LOCAL,
-            local, suspected ? null : local, 0, knownNames));
+            local, suspected ? null : local, 0, knownMethods));
     }
 
     public void clear() {
@@ -98,9 +109,9 @@ public final class ServerIdentityManager {
     public boolean useAutomatic() {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection == null || Minecraft.getInstance().player == null) return false;
-        boolean knownProxy = current().mode() == Mode.RESOLVING || !current().detector().isEmpty();
+        boolean knownProxy = current().mode() == Mode.RESOLVING || !current().entryMethods().isEmpty();
         begin(connection);
-        if (knownProxy) publish(new Identity(connection, Mode.RESOLVING, identity.local(), null, 0, identity.detector()));
+        if (knownProxy) publish(new Identity(connection, Mode.RESOLVING, identity.local(), null, 0, identity.entryMethods()));
         // Remembered identity is only a candidate; fresh player-info evidence is mandatory.
         return true;
     }
@@ -127,7 +138,7 @@ public final class ServerIdentityManager {
                 detector.resume(selected);
             }
         }
-        publish(new Identity(connection, Mode.MANUAL, identity.local(), matches.getFirst(), 1, identity.detector()));
+        publish(new Identity(connection, Mode.MANUAL, identity.local(), matches.getFirst(), 1, identity.entryMethods()));
         return true;
     }
 
@@ -140,7 +151,7 @@ public final class ServerIdentityManager {
         if (!accepts(connection)) return;
         if (identity.mode() == Mode.MANUAL && identity.server() != null
             && packet.profileIds().contains(identity.server().id())) {
-            publish(new Identity(connection, Mode.MANUAL, identity.local(), null, 0, identity.detector()));
+            publish(new Identity(connection, Mode.MANUAL, identity.local(), null, 0, identity.entryMethods()));
         }
         update(detector -> detector.onPlayerRemoved(packet));
     }
@@ -167,16 +178,18 @@ public final class ServerIdentityManager {
             }
             changed = true;
             if (result.detected() && announced.add(detector.name())) {
-                ChatUtils.sendInfo(Component.literal("已识别到：" + detector.name()));
+                ChatUtils.sendInfo(Component.literal("已识别到：")
+                    .append(new EntryMethod(detector.name(), detector.displayColor()).label()));
                 LOGGER.info("Detected forwarding client: {}", detector.name());
             }
         }
         if (!changed) return;
-        String detectedNames = results.entrySet().stream().filter(entry -> entry.getValue().detected())
-            .map(entry -> entry.getKey().name()).sorted().collect(java.util.stream.Collectors.joining(", "));
+        List<EntryMethod> detectedMethods = results.entrySet().stream().filter(entry -> entry.getValue().detected())
+            .map(Map.Entry::getKey).sorted(java.util.Comparator.comparing(ServerIdentityDetector::name))
+            .map(detector -> new EntryMethod(detector.name(), detector.displayColor())).toList();
         if (identity.mode() == Mode.MANUAL) {
             publish(new Identity(identity.connection(), Mode.MANUAL, identity.local(), identity.server(),
-                identity.server() == null ? 0 : 1, detectedNames));
+                identity.server() == null ? 0 : 1, detectedMethods));
             return;
         }
         Map<UUID, GameProfile> confirmed = new LinkedHashMap<>();
@@ -188,7 +201,7 @@ public final class ServerIdentityManager {
         int candidates = confirmed.size() > 1 ? confirmed.size()
             : results.values().stream().mapToInt(Detection::candidates).max().orElse(0);
         publish(new Identity(identity.connection(), profile == null ? Mode.RESOLVING : Mode.AUTOMATIC,
-            identity.local(), profile, candidates, detectedNames));
+            identity.local(), profile, candidates, detectedMethods));
     }
 
     private void publish(Identity updated) {

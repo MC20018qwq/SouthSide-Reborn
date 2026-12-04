@@ -78,8 +78,11 @@ public class IrcCommand extends Command {
          case AUTOMATIC -> "自动识别";
          case MANUAL -> identity.server() == null ? "手动角色已离线，请重新选择" : "手动选择";
       };
-      ChatUtils.sendInfo(Component.literal("服务器身份：" + status
-         + (identity.detector().isEmpty() ? "" : " · " + identity.detector())));
+      MutableComponent statusMessage = Component.literal("服务器身份：" + status);
+      for (ServerIdentityManager.EntryMethod method : identity.entryMethods()) {
+         statusMessage.append(" · ").append(method.label());
+      }
+      ChatUtils.sendInfo(statusMessage);
       GameProfile local = identity.local();
       if (local != null) ChatUtils.sendInfo(Component.literal("本地：" + local.name() + " · " + local.id()));
       GameProfile server = identity.server();

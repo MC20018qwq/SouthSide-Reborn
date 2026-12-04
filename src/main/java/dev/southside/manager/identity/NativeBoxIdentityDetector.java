@@ -53,6 +53,7 @@ public final class NativeBoxIdentityDetector implements ServerIdentityDetector {
     }
 
     @Override public String name() { return "NativeBox"; }
+    @Override public int displayColor() { return 0xFF80AB; }
     @Override public boolean suspected() { return hint; }
 
     @Override

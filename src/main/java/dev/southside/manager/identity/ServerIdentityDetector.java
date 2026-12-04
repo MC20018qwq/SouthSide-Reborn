@@ -9,6 +9,9 @@ import net.minecraft.world.entity.player.Player;
 public interface ServerIdentityDetector {
     String name();
 
+    /** RGB color of the entry-method name in recognition announcements and identity status. */
+    default int displayColor() { return 0xAAAAAA; }
+
     /** A hint may suppress a temporary IRC identity, but must not trigger a detection announcement. */
     boolean suspected();
 
