@@ -21,6 +21,7 @@ import dev.southside.manager.GameplayState;
 import dev.southside.manager.ServerIdentityManager;
 import dev.southside.mixininterfaces.PositionAccess;
 import dev.southside.utils.rotation.RotationUtils;
+import dev.southside.utils.player.MovementUtils;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
 import net.minecraft.ChatFormatting;
@@ -213,6 +214,13 @@ public class MixinClientPlayNetworkHandler {
          Rotation rotation2 = getPositionUpdateRotation();
          clientPlayerEntity2.setXRot(rotation2.getPitch());
       }
+   }
+
+   @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;setValuesFromPositionPacket(Lnet/minecraft/world/entity/PositionMoveRotation;Ljava/util/Set;Lnet/minecraft/world/entity/Entity;Z)Z",
+      shift = Shift.AFTER))
+   private void afterServerPositionApplied(ClientboundPlayerPositionPacket packet, CallbackInfo callbackInfo) {
+      MovementUtils.onServerPositionApplied();
    }
 
    @Unique

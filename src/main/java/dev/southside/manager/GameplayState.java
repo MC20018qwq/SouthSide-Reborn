@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 /** Local participation, including servers that implement observers without spectator game mode. */
 public final class GameplayState {
    private static volatile boolean serverObserver;
+   private static boolean killAuraStopHandled;
 
    private GameplayState() {
    }
@@ -27,6 +28,7 @@ public final class GameplayState {
 
    public static void resetSession() {
       serverObserver = false;
+      killAuraStopHandled = false;
    }
 
    public static boolean isObserverMessage(Component message) {
@@ -45,13 +47,20 @@ public final class GameplayState {
       serverObserver = spectator;
       if (spectator) {
          stopActions();
+      } else if (canAct()) {
+         killAuraStopHandled = false;
       }
    }
 
    public static void tick() {
       Minecraft client = Minecraft.getInstance();
-      if (client.player != null && client.level != null && (!canAct() || client.player.tickCount <= 1)) {
+      if (client.player == null || client.level == null) {
+         return;
+      }
+      if (!canAct() || client.player.tickCount <= 1) {
          stopActions();
+      } else {
+         killAuraStopHandled = false;
       }
    }
 
@@ -61,7 +70,10 @@ public final class GameplayState {
          return;
       }
       KillAura aura = modules.getModuleByClass(KillAura.class);
-      if (aura != null) {
+      if (aura != null && !killAuraStopHandled) {
+         // Handle the transition once; a manual re-enable during the same
+         // observer/death state must keep both the module and its targets active.
+         killAuraStopHandled = true;
          aura.clearCombatState();
          if (aura.autoDisable.getValue()) aura.setEnabled(false);
       }

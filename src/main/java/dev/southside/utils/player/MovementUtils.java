@@ -3,6 +3,7 @@ package dev.southside.utils.player;
 import dev.southside.event.Stage;
 import dev.southside.event.events.EntityMoveEvent;
 import dev.southside.event.events.PlayerTickEvent;
+import dev.southside.event.events.SetWorldEvent;
 import dev.southside.event.events.TickEvent;
 import dev.southside.orbit.EventHandler;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,7 @@ public final class MovementUtils {
    public static int holdTicks = 0;
    public static Minecraft mc = Minecraft.getInstance();
    public static boolean externalOverride;
+   private static boolean awaitingPositionTick;
 
    private static boolean isWorldUnavailable() {
       return Minecraft.getInstance() == null
@@ -28,12 +30,35 @@ public final class MovementUtils {
    }
 
    public static void cancelMove() {
-      if (mc.player == null || mc.level == null || cancelMove) {
+      if (mc.player == null || mc.level == null || cancelMove || externalOverride) {
          return;
       }
       savedVelocity = mc.player.getDeltaMovement();
       savedFallDistance = mc.player.fallDistance;
       cancelMove = true;
+   }
+
+   public static void onServerPositionApplied() {
+      // The resolved server movement supersedes the pre-teleport snapshot.
+      // Do not call resetMove(): that would overwrite the new velocity again.
+      clearHeldMovement();
+      awaitingPositionTick = true;
+      externalOverride = true;
+   }
+
+   @EventHandler
+   public void onSetWorld(SetWorldEvent event) {
+      clearHeldMovement();
+      awaitingPositionTick = false;
+      externalOverride = false;
+   }
+
+   private static void clearHeldMovement() {
+      cancelMove = false;
+      savedVelocity = null;
+      savedFallDistance = 0.0;
+      holdTicks = 0;
+      velocityHoldTicks = 0;
    }
 
    public static void resetMove() {
@@ -50,6 +75,12 @@ public final class MovementUtils {
    @EventHandler
    public void onPlayerTick(PlayerTickEvent event) {
       if (isWorldUnavailable() || mc.player.getDeltaMovement() == null) {
+         return;
+      }
+      if (awaitingPositionTick) {
+         // Keep externalOverride for this whole tick so vanilla can resolve the
+         // teleport's velocity and ground collision before a module freezes again.
+         awaitingPositionTick = false;
          return;
       }
       if (holdTicks > 0) {
@@ -72,7 +103,7 @@ public final class MovementUtils {
          return;
       }
       if (event.getState() == Stage.PRE) {
-         externalOverride = false;
+         externalOverride = awaitingPositionTick;
          resetMove();
       } else if (cancelMove) {
          restoreSavedMovement();

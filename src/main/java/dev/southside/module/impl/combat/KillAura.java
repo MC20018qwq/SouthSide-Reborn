@@ -5,7 +5,6 @@ import cc.polyfrost.oneconfig.config.options.impl.Dropdown;
 import cc.polyfrost.oneconfig.config.options.impl.Slider;
 import cc.polyfrost.oneconfig.config.options.impl.Switch;
 import dev.southside.Southside;
-import dev.southside.manager.GameplayState;
 import dev.southside.module.impl.player.Stealer;
 import dev.southside.orbit.EventHandler;
 import dev.southside.event.events.PlayerTickEvent;
@@ -117,6 +116,13 @@ public class KillAura extends Module {
       return this.targetMode.getCurrentValue().equalsIgnoreCase("Multi");
    }
 
+   private boolean canRunCombat() {
+      // GameplayState owns the one-time Auto Disable transition. Once enabled,
+      // spectator detection must not override the user's choice every tick.
+      return minecraftClient.player != null && minecraftClient.level != null
+         && minecraftClient.gameMode != null && minecraftClient.player.isAlive();
+   }
+
    private boolean isHoldingCrystal() {
       return minecraftClient.player != null
          && (minecraftClient.player.getMainHandItem().is(Items.END_CRYSTAL) || minecraftClient.player.getOffhandItem().is(Items.END_CRYSTAL));
@@ -153,7 +159,7 @@ public class KillAura extends Module {
 
    @EventHandler(priority = -200)
    public void onPreInputTick(RotationAppliedEvent event) {
-      if (!GameplayState.canAct() || minecraftClient.screen != null
+      if (!this.canRunCombat() || minecraftClient.screen != null
          || this.isHoldingCrystal() || target == null || !target.isAlive() || !minecraftClient.player.hasLineOfSight(target)) {
          return;
       }
@@ -170,7 +176,7 @@ public class KillAura extends Module {
    }
 
    private void performScheduledAttack() {
-      if (!GameplayState.canAct() || minecraftClient.screen != null || minecraftClient.player.isUsingItem() || this.isHoldingCrystal()
+      if (!this.canRunCombat() || minecraftClient.screen != null || minecraftClient.player.isUsingItem() || this.isHoldingCrystal()
          || minecraftClient.player.getMainHandItem().getItem() == Items.ENDER_PEARL) {
          return;
       }
@@ -239,7 +245,7 @@ public class KillAura extends Module {
       EntityEffectRenderer.updateAnimation();
       this.hasTarget = target != null;
       this.attackReady = false;
-      if (!GameplayState.canAct()) {
+      if (!this.canRunCombat()) {
          this.clearCombatState();
          return;
       }
@@ -383,15 +389,6 @@ public class KillAura extends Module {
       if (this.isHoldingCrystal()) {
          this.clearTargetForCrystal();
       }
-      if (this.autoDisable.getValue() && minecraftClient.level != null) {
-         if (!GameplayState.canAct()) {
-            this.setEnabled(false);
-            return;
-         }
-         if (minecraftClient.player.tickCount <= 1) {
-            this.setEnabled(false);
-         }
-      }
    }
 
    private void clearTargetForCrystal() {
@@ -404,7 +401,7 @@ public class KillAura extends Module {
    }
 
    public boolean hasCombatTarget() {
-      return this.isEnabled() && GameplayState.canAct() && target != null && target.isAlive()
+      return this.isEnabled() && this.canRunCombat() && target != null && target.isAlive()
          && this.distanceToTargetBox(target) <= this.range.asDouble()
          && minecraftClient.player.hasLineOfSight(target);
    }
